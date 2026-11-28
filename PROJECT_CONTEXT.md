@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v66.js, styles-v66.css, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v67.js, styles-v67.css, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -37,3 +37,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Resume prompt
 Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop120/troop120-toolbox on main, inspect the latest commits and active code, reconcile with the previous project conversation if available, and continue from the verified checkpoint without restarting or repeating completed work. Preserve the existing workflow, functionality, design, security and zero-cost requirement. Update PROJECT_CONTEXT.md after significant changes. State any unverified deployment steps or missing context.
+
+## Leadership navigation checkpoint (2026-11-28)
+- Leadership replaces Leadership Reports as the primary navigation label. Secondary navigation immediately to its right on desktop: Reports (default), PLC, Troop Meetings. On smaller screens it stacks.
+- Existing report preview and authorization unchanged. PLC and Troop Meetings are placeholders only; no database changes. Browser and deployment verification pending.

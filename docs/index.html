@@ -8,11 +8,11 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v66.css">
+<link rel="stylesheet" href="./styles-v67.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./app-v66.js"></script>
+<script defer src="./app-v67.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -54,6 +54,7 @@
 </div>
 <div class="sidebar-landscape" aria-hidden="true"></div>
 </aside>
+<aside id="leadership-navigation" class="leadership-navigation" aria-label="Leadership tools" hidden><p class="eyebrow">Leadership</p><nav><button type="button" data-section="reports" aria-current="page">Reports</button><button type="button" data-section="plc">PLC</button><button type="button" data-section="meetings">Troop Meetings</button></nav></aside>
 <div class="panel">
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
@@ -106,6 +107,7 @@
 <dialog id="photos-dialog" aria-labelledby="photos-dialog-title"><div class="photos-dialog-head"><h2 id="photos-dialog-title"></h2><button type="button" id="photos-close" class="secondary">Close</button></div><div id="photos-dialog-body"></div></dialog>
 </section>
 <section id="leadership-reports-panel" hidden>
+<div id="leadership-report-content">
 <h2>Leadership Reports</h2>
 <p>Leadership updates for the Assistant Senior Patrol Leader (ASPL).</p>
 <div class="leadership-preview-note"><strong>Development preview</strong><p>Adult administrator testing only. Use fictional reports and sample positions, not actual Scout names or personal information. Reports are not delivered to Scouts or an actual ASPL yet.</p></div>
@@ -125,6 +127,9 @@
 </section>
 <section id="leadership-results" hidden><h3 id="leadership-results-title"></h3><div id="leadership-mine-filter" class="field" hidden><label for="leadership-mine-position">Simulate reports from this position</label><select id="leadership-mine-position"><option value="">Choose a position</option><option value="quartermaster">Quartermaster</option><option value="scribe">Scribe</option><option value="historian">Historian</option><option value="librarian">Librarian</option><option value="chaplain-aide">Chaplain's Aide</option><option value="instructor">Instructor</option><option value="troop-guide">Troop Guide</option><option value="den-chief">Den Chief</option><option value="outdoor-ethics">Outdoor Ethics Guide</option><option value="webmaster">Webmaster</option><option value="bugler">Bugler</option><option value="oa-representative">OA Representative</option></select></div><p id="leadership-results-note" class="small"></p><div id="leadership-report-list"></div></section>
 </div>
+</div>
+<section id="leadership-plc-content" hidden><h2>PLC</h2><p>Patrol Leaders’ Council planning tools are planned.</p></section>
+<section id="leadership-meetings-content" hidden><h2>Troop Meetings</h2><p>Troop meeting planning tools are planned.</p></section>
 </section>
 <section id="eagles-panel" hidden>
 <div class="eagle-honor-banner"><img class="eagle-emblem" src="./eagle-medal.png" alt="" width="36" height="84"><div><p class="eyebrow">Troop 120 &middot; Honor roll</p><h2>Eagles Nest</h2><p>Recognizing the Scouts who achieved Scouting's highest rank with Troop 120.</p></div></div>
