@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check history, audit existing schema (read-only), or apply new migrations
+        description: Check status, audit legacy schema, or deploy forward-only migrations
         type: choice
         options:
           - check
@@ -14,9 +14,10 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/*.sql'
-      - 'supabase/ci/audit_baseline.py'
-      - 'supabase/ci/catalog-audit.sql'
-
+      - 'supabase/ci/forward.py'
+      - 'supabase/ci/forward-manifest.json'
+      - 'supabase/tests/030b_resource_management.sql'
+      - '.github/workflows/supabase-migrations.yml'
 permissions:
   contents: read
 concurrency:
@@ -28,26 +29,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
       - name: Read-only migration history check
+        if: github.event_name == 'workflow_dispatch' && inputs.mode != 'apply'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python3 supabase/ci/migrations.py
-      - name: Rebuild and compare historical schema (read-only on Supabase)
-        if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'audit') || (github.event_name == 'push' && vars.SUPABASE_MIGRATIONS_READY != 'true')
+      - name: Compare historical schema (read-only)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'audit'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python3 supabase/ci/audit_baseline.py
       - name: Install pinned Supabase CLI
-        if: vars.SUPABASE_MIGRATIONS_READY == 'true' && (github.event_name == 'push' || inputs.mode == 'apply')
-        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        if: vars.SUPABASE_MIGRATIONS_PAUSED != 'true' && (github.event_name == 'push' || inputs.mode == 'apply')
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
         with:
           version: 3.4.0
-      - name: Deploy only new migrations
-        if: vars.SUPABASE_MIGRATIONS_READY == 'true' && (github.event_name == 'push' || inputs.mode == 'apply')
+      - name: Validate, test and deploy only post-baseline migrations
+        if: vars.SUPABASE_MIGRATIONS_PAUSED != 'true' && (github.event_name == 'push' || inputs.mode == 'apply')
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SUPABASE_MIGRATIONS_READY: ${{ vars.SUPABASE_MIGRATIONS_READY }}
-        run: python3 supabase/ci/migrations.py --apply
+        run: python3 supabase/ci/forward.py

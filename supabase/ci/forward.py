@@ -1,0 +1,156 @@
+"""Forward-only migration lane for an existing manually migrated database.
+Historical SQL is a pinned reference, NOT pending deployment and NOT falsely
+marked applied. Only explicitly registered post-baseline files reach db push.
+Public CI logs contain no credentials, live definitions, or personal records.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+from migrations import ROOT, MANIFEST, connection, query, local_versions, fail
+from audit_baseline import CI, CONTAINER, run_local, local_sql
+
+FORWARD = CI / "forward-manifest.json"
+CATALOG = "set search_path=public,pg_catalog;\n" + (CI/"catalog-audit.sql").read_text()
+
+def blob_hash(path):
+    data=path.read_bytes()
+    return hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()
+
+def history(env):
+    exists=query("select to_regclass('supabase_migrations.schema_migrations') is not null;",env)
+    if exists=="f": return set()
+    if exists!="t": fail("Unexpected migration history state.")
+    return set(query("select version from supabase_migrations.schema_migrations order by version;",env).splitlines())
+
+def keys_for(data,prefixes):
+    return {k for k in data if any(k==p or (p.endswith((".", "(", "_")) and k.startswith(p)) for p in prefixes)}
+
+# Restricted formatting-only comparison for existing plain SQL/PLpgSQL bodies.
+# String/quoted identifier content is preserved. Unrecognized/dollar-quoted
+# syntax fails closed rather than guessing semantic equivalence.
+TOKEN=re.compile(r"""'(?:''|[^'])*'|"(?: "" | [^"] )*"|--[^\r\n]*|/\*[\s\S]*?\*/|[a-zA-Z_][a-zA-Z0-9_$]*|[0-9]+(?:\.[0-9]+)?|::|<>|!=|<=|>=|:=|\|\||[(),.;=*<>+\-/]|\s+""",re.X)
+def tokens(body):
+    pos=0; out=[]
+    for m in TOKEN.finditer(body):
+        if m.start()!=pos: return None
+        v=m.group();pos=m.end()
+        if v.isspace() or v.startswith(("--","/*")): continue
+        out.append(v if v.startswith(("'","\"")) else v.lower())
+    return out if pos==len(body) else None
+
+def equivalent(left,right):
+    if left==right: return True
+    if not isinstance(left,dict) or not isinstance(right,dict): return False
+    if not {"body","definition"}.issubset(left) or set(left)!=set(right): return False
+    if any(left[k]!=right[k] for k in left if k not in ("body","definition")): return False
+    # Definition wrapper, including signature and function options, must match.
+    if left["body"] not in left["definition"] or right["body"] not in right["definition"]: return False
+    if left["definition"].replace(left["body"],"<body>",1)!=right["definition"].replace(right["body"],"<body>",1): return False
+    a,b=tokens(left["body"]),tokens(right["body"])
+    return a is not None and b is not None and a==b
+
+def compare(expected,actual,prefixes,label):
+    ks=keys_for(expected,prefixes)
+    if not ks: fail("Empty verification scope: "+label)
+    bad=sorted(k for k in ks if k not in actual or not equivalent(expected[k],actual[k]))
+    extra=keys_for(actual,prefixes)-ks
+    for k in bad: print("Dependency or postcondition differs:",k)
+    if extra: print("Unexpected objects in verification scope:",len(extra))
+    if bad or extra: fail(label+" did not match the reviewed schema. No further migration applied.")
+    print(label+": "+str(len(ks))+" matching objects.",flush=True)
+
+def cli(args,cwd):
+    try:
+        proc=subprocess.run(["supabase",*args],cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+                            timeout=240,check=False)
+    except (OSError,subprocess.TimeoutExpired):
+        fail("Supabase CLI did not complete; inspect recorded versions before retry.")
+    if proc.returncode:
+        # Avoid printing connection URIs or database error text to public logs.
+        fail("Supabase CLI failed in "+("initialization" if args[0]=="init" else "dry run" if "--dry-run" in args else "deployment")+". Check recorded history before retry.")
+    return proc
+
+def main():
+    url,env=connection()
+    local,legacy=local_versions()
+    registered=json.loads(FORWARD.read_text())
+    versions=[r["version"] for r in registered]
+    if versions!=sorted(set(versions)) or set(versions)!=local-legacy:
+        fail("Each post-baseline migration must have exactly one reviewed manifest entry.")
+    for row in registered:
+        p=ROOT/row["path"]
+        if (p.parent!=ROOT/"supabase/migrations" or not p.name.startswith(row["version"]+"_")
+                or blob_hash(p)!=row["git_blob"] or not row["requires"] or not row["creates"]
+                or not (ROOT/row["test"]).is_file()):
+            fail("Unreviewed or changed forward migration: "+row["version"])
+    remote=history(env)
+    if remote-set(versions) or remote!=set(versions[:len(remote)]):
+        fail("Unexpected migration ledger; no old migrations will be replayed or marked applied.")
+    pending=[r for r in registered if r["version"] not in remote]
+    print("Legacy SQL files preserved, not replayed on hosted database:",len(legacy))
+    print("Forward migrations already recorded:",len(remote))
+    print("Forward migrations pending:",", ".join(r["version"] for r in pending) or "none",flush=True)
+    if not pending: return
+    major=query("select current_setting('server_version_num')::int / 10000;",env)
+    if major not in ("15","16","17","18"): fail("Unsupported PostgreSQL version.")
+    try:
+        p=run_local(["docker","run","-d","--rm","--name",CONTAINER,"-e","POSTGRES_HOST_AUTH_METHOD=trust","postgres:"+major],timeout=240)
+        if p.returncode: fail("Could not start reference PostgreSQL.")
+        for _ in range(60):
+            if run_local(["docker","exec",CONTAINER,"pg_isready","-U","postgres"],timeout=5).returncode==0:
+                time.sleep(2);break
+            time.sleep(1)
+        else: fail("Reference database not ready.")
+        local_sql((CI/"reference-auth.sql").read_text(),"reference auth")
+        for row in json.loads(MANIFEST.read_text()):
+            local_sql((ROOT/row["path"]).read_text(),row["version"])
+        # Reconstruct the reviewed forward history locally.
+        for row in registered:
+            if row["version"] not in remote: break
+            local_sql((ROOT/row["path"]).read_text(),row["version"])
+        before=json.loads(local_sql(CATALOG,"reference dependencies"))
+        actual=json.loads(query(CATALOG,env))
+        # Verify ALL pending work in the reference DB first. Never ship a
+        # dependency mismatch or a migration whose regression test failed.
+        for row in pending:
+            compare(before,actual,row["requires"],"Hosted prerequisites for "+row["version"])
+            if keys_for(actual,row["creates"]):
+                fail("Unrecorded target objects already exist for "+row["version"])
+            local_sql((ROOT/row["path"]).read_text(),row["version"])
+            local_sql((ROOT/row["test"]).read_text(),"test "+row["version"])
+            print("PASS: disposable regression test "+row["version"],flush=True)
+            before=json.loads(local_sql(CATALOG,"reference postconditions"))
+        expected_after=before
+        # A fresh temporary CLI project contains ONLY reviewed forward files,
+        # not the 42 historical scripts, seed files, roles, or vault settings.
+        # Supabase itself records successful forward versions in its ledger.
+        with tempfile.TemporaryDirectory(prefix="toolbox-forward-") as work:
+            cli(["init"],work)
+            dest=Path(work)/"supabase/migrations"
+            dest.mkdir(parents=True,exist_ok=True)
+            for row in registered:
+                source=ROOT/row["path"]
+                shutil.copyfile(source,dest/source.name)
+            if history(env)!=remote:
+                fail("Migration history changed during preflight.")
+            args=["db","push","--remote="+url,"--skip-vault","--yes"]
+            cli(args+["--dry-run"],work)
+            print("Forward-only dry run passed. Applying reviewed files.",flush=True)
+            cli(args,work)
+        if history(env)!=set(versions):
+            fail("Hosted migration ledger did not confirm expected forward versions.")
+        actual=json.loads(query(CATALOG,env))
+        for row in pending:
+            compare(expected_after,actual,row["creates"],"Hosted postconditions for "+row["version"])
+        print("SUCCESS: forward migrations applied, recorded and verified.",flush=True)
+    finally:
+        run_local(["docker","rm","-f",CONTAINER],timeout=30)
+
+if __name__=="__main__":
+    main()

@@ -103,7 +103,7 @@ def inspect(env, local, baseline):
     """, env)
     print("Preliminary schema checks:", json.dumps(json.loads(signals), sort_keys=True))
     if missing:
-        print("Automatic deployment blocked: reconcile the manually installed migrations first.")
+        print("Legacy audit incomplete; legacy files are excluded from the separate forward-only deployment lane.")
     if unknown:
         print("Automatic deployment blocked: unknown remote history entries.")
     return remote, missing, unknown, pending
