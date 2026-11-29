@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v68.js, styles-v67.css, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v69.js, styles-v69.css, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -47,3 +47,9 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 
 ## Upcoming Events navigation (2026-11-28)
 - Renamed Home to Upcoming Events in the primary navigation, using the calendar icon. Existing dashboard behavior unchanged. Active JavaScript app-v68.js; stylesheet styles-v67.css. Live verification pending.
+
+## Appearance checkpoint (2026-11-28)
+- Administration > Appearance: drag/drop and accessible Up/Down buttons for primary troop navigation, Save Changes, Reset to Default (then save), Reload. Only active adult administrators can access the editor. Includes role-conditional My Scouts; existing authorization remains authoritative and nonvisible tools cannot be exposed by order. Secondary, account, and admin navigation unchanged.
+- Frontend app-v69.js and styles-v69.css. Reads the shared order after sign-in; if unavailable, uses default order without blocking other tools. New items append automatically; unknown and duplicate keys ignored. Other sessions pick up the order on reload.
+- New additive migration `supabase/migrations/20261128002300_navigation_appearance.sql` uses an RLS member-read table, admin-only RPC and audit logging. **Pending: apply this migration once to the existing Supabase project, after previous migrations.** Use Supabase SQL Editor and verify the final grant/RLS result; expected true,true,false,false,false,true in displayed column order. Do not reset or recreate the database.
+- Rollback-only SQL regression test: `supabase/tests/023b_navigation_appearance.sql`. Run after migration; SQL test and live authenticated browser checks not yet run. Six pure JavaScript order/normalization tests passed during code generation; manual checks still needed for drag/drop, save, reset, reload on another account, and non-admin access.

@@ -8,11 +8,11 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v67.css">
+<link rel="stylesheet" href="./styles-v69.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./app-v68.js"></script>
+<script defer src="./app-v69.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -204,6 +204,17 @@
 <p id="planned-category" class="eyebrow"></p><h2 id="planned-title"></h2>
 <div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to the Toolbox</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
 </section>
+<section id="appearance-panel" hidden>
+<h2>Appearance</h2>
+<div class="appearance-editor">
+<h3>Navigation Order</h3>
+<p>Drag the items up or down, or use the arrow buttons. Save Changes to apply the new order to the troop's left navigation.</p>
+<p class="small">Items remain visible only to accounts with the appropriate access. Account and Administration menus are not changed.</p>
+<ol id="appearance-list" aria-label="Troop navigation order"></ol>
+<div class="appearance-actions"><button id="appearance-reset" class="secondary" type="button" disabled>Reset to Default</button><button id="appearance-reload" class="secondary" type="button" disabled>Reload</button><button id="appearance-save" type="button" disabled>Save Changes</button></div>
+<p id="appearance-status" class="status" role="status" aria-live="polite"></p>
+</div>
+</section>
 <section id="admin-panel" hidden>
 <div class="directory-header">
 <div><h2>Accounts &amp; members</h2><p>Manage accounts, membership records and family relationships in one place.</p></div>
@@ -254,6 +265,6 @@
 </section>
 <aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
 </main>
-<footer>Troop 120 Toolbox &middot; Application preview 0.66</footer>
+<footer>Troop 120 Toolbox &middot; Application preview 0.69</footer>
 </body>
 </html>
