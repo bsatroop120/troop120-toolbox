@@ -441,5 +441,48 @@
       "function:public.grant_toolbox_administrator("
     ],
     "test": "supabase/tests/040b_administrator_delegation.sql"
+  },
+  {
+    "version": "20261129004100",
+    "path": "supabase/migrations/20261129004100_permanent_administrator.sql",
+    "git_blob": "eac703b4ebf89603b54801cc01b8210ebf28461b",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.roles",
+      "column:public.roles.",
+      "constraint:public.roles.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "function:public.grant_toolbox_administrator("
+    ],
+    "creates": [
+      "table:toolbox_private.permanent_administrator",
+      "column:toolbox_private.permanent_administrator.",
+      "constraint:toolbox_private.permanent_administrator.",
+      "index:toolbox_private.permanent_administrator_",
+      "function:toolbox_private.bind_permanent_administrator(",
+      "function:toolbox_private.permanent_administrator_ready(",
+      "function:public.get_toolbox_admin_role_protection(",
+      "function:public.manage_toolbox_administrator_role("
+    ],
+    "test": "supabase/tests/041b_permanent_administrator.sql"
   }
 ]
