@@ -1,4 +1,4 @@
-// Troop 120 Toolbox issue-notification mailer. Install in an administrator-owned
+// Troop 120 Basecamp issue-notification mailer. Install in an administrator-owned
 // standalone Google Apps Script project. Never commit its Script Properties.
 const TOOLBOX_URL='https://vionsmadqxigjmygqtoe.supabase.co';
 const TOOLBOX_PUBLIC_KEY='sb_publishable_JNtssN1rIQknWgW4oQhxNA_yMWPlH5Y';
@@ -7,7 +7,7 @@ function issueRpc_(name,body){
   const response=UrlFetchApp.fetch(TOOLBOX_URL+'/rest/v1/rpc/'+name,{
     method:'post',contentType:'application/json',headers:{apikey:TOOLBOX_PUBLIC_KEY},
     payload:JSON.stringify(body),muteHttpExceptions:true,followRedirects:false});
-  if(response.getResponseCode()!==200)throw new Error('Toolbox mail request failed ('+response.getResponseCode()+').');
+  if(response.getResponseCode()!==200)throw new Error('Basecamp mail request failed ('+response.getResponseCode()+').');
   return JSON.parse(response.getContentText());
 }
 function runIssueMailer(){
@@ -24,8 +24,8 @@ function runIssueMailer(){
       let sent=props.getProperty(receipt)==='yes';
       if(!sent){
         try{
-          MailApp.sendEmail({to:job.recipient,subject:'Troop 120 Toolbox: New issue report',name:'Troop 120 Toolbox',
-            body:'A new issue report was submitted to the Troop 120 Toolbox.\n\nSign in and open Administration > Issue Reports to read the subject and description.\n\n'+TOOLBOX_APP+'\n\nReport reference: '+job.report_id});
+          MailApp.sendEmail({to:job.recipient,subject:'Troop 120 Basecamp: New issue report',name:'Troop 120 Basecamp',
+            body:'A new issue report was submitted to Troop 120 Basecamp.\n\nSign in and open Administration > Issue Reports to read the subject and description.\n\n'+TOOLBOX_APP+'\n\nReport reference: '+job.report_id});
           sent=true;
           props.setProperty(receipt,'yes');
         }catch(e){if(sent)throw new Error('Mail accepted but receipt could not be stored.');}

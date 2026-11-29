@@ -6,20 +6,20 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://vionsmadqxigjmygqtoe.supabase.co; img-src 'self' https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="color-scheme" content="light">
-<title>Troop 120 Toolbox</title>
+<title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
 <link rel="stylesheet" href="./styles-v98.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./meal-planning-v13.js"></script>
+<script defer src="./meal-planning-v14.js"></script>
 <script defer src="./resources-v4.js"></script>
 <script defer src="./issue-reports-v1.js"></script>
-<script defer src="./app-v99.js"></script>
+<script defer src="./app-v100.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
-<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Toolbox Upcoming Events" disabled><span class="unit-mark" aria-hidden="true">120</span><span class="unit-brand-copy"><strong>Troop 120 Toolbox</strong><span class="unit-brand-subtitle">Troop 120 &ndash; Seneca, SC</span></span></button>
+<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Upcoming Events" disabled><span class="unit-mark" aria-hidden="true">120</span><span class="unit-brand-copy"><strong>Troop 120 Basecamp</strong><span class="unit-brand-subtitle">Troop 120 &ndash; Seneca, SC</span></span></button>
 <section id="announcement-banner" class="announcement-banner" aria-label="Troop announcements" hidden>
 <div class="announcement-header"><strong>Announcements</strong><div id="announcement-controls" class="announcement-controls" hidden><span id="announcement-position" aria-hidden="true"></span><button type="button" id="announcement-prev" aria-label="Previous announcement" title="Previous announcement">&#8249;</button><button type="button" id="announcement-pause" aria-label="Pause announcement rotation" title="Pause announcement rotation">Pause</button><button type="button" id="announcement-next" aria-label="Next announcement" title="Next announcement">&#8250;</button></div></div>
 <div id="announcement-display" class="announcement-display" aria-live="off"><p>No announcements at this time.</p></div>
@@ -38,7 +38,7 @@
 <main id="main">
 <section id="login-card" class="card" aria-labelledby="title">
 <p class="eyebrow">Troop management portal</p>
-<h1 id="title">Welcome to the Toolbox</h1>
+<h1 id="title">Welcome to Basecamp</h1>
 <p class="intro">A central place for troop planning, resources and administration.</p>
 <div id="signed-out" hidden>
 <button type="button" id="google-sign-in" disabled>Continue with Google <span aria-hidden="true">&rarr;</span></button>
@@ -286,7 +286,7 @@
 </section>
 <section id="planned-panel" hidden>
 <p id="planned-category" class="eyebrow"></p><h2 id="planned-title"></h2>
-<div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to the Toolbox</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
+<div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to Basecamp</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
 </section>
 <section id="patrol-admin-panel" hidden>
 <h2>Patrol Management</h2><p class="small">Development preview: use fictional patrols and Scout records only. Archive rather than delete patrols to preserve historical plans.</p>
@@ -361,7 +361,7 @@
 <dialog id="issue-report-dialog" aria-labelledby="issue-report-title">
 <form id="issue-report-form">
 <h2 id="issue-report-title">Report Issues to Admins</h2>
-<p class="small">Report a problem with the Toolbox. Do not include passwords or sensitive Scout information. For urgent safety concerns, contact an appropriate adult leader directly.</p>
+<p class="small">Report a problem with Basecamp. Do not include passwords or sensitive Scout information. For urgent safety concerns, contact an appropriate adult leader directly.</p>
 <div class="field"><label for="issue-subject">Subject</label><input id="issue-subject" maxlength="120" required placeholder="Brief summary of the issue"></div>
 <div class="field"><label for="issue-description">Description</label><textarea id="issue-description" maxlength="4000" rows="6" required placeholder="Describe the issue and what happened."></textarea></div>
 <p id="issue-submit-status" class="status" role="status" aria-live="polite"></p>
@@ -369,6 +369,6 @@
 </form>
 </dialog>
 <div id="meal-print" aria-hidden="true"></div>
-<footer>Troop 120 Toolbox &middot; Application preview 0.99</footer>
+<footer>Troop 120 Basecamp &middot; Application preview 0.100</footer>
 </body>
 </html>

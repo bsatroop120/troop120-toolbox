@@ -1,4 +1,4 @@
-# Troop 120 Toolbox — development handoff
+# Troop 120 Basecamp — development handoff
 
 Last reviewed: 2026-11-28. This is a living handoff, not a substitute for checking the current repository or deployed environment.
 
@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v99.js, styles-v98.css, meal-planning-v13.js, resources-v4.js, issue-reports-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v100.js, styles-v98.css, meal-planning-v14.js, resources-v4.js, issue-reports-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -36,7 +36,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 6. If a prior chat ends abruptly, compare this checkpoint with latest commits and recover the current state before proceeding. Never put secret values or personal Scout data in this document.
 
 ## Resume prompt
-Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop120/troop120-toolbox on main, inspect the latest commits and active code, reconcile with the previous project conversation if available, and continue from the verified checkpoint without restarting or repeating completed work. Preserve the existing workflow, functionality, design, security and zero-cost requirement. Update PROJECT_CONTEXT.md after significant changes. State any unverified deployment steps or missing context.
+Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop120/troop120-toolbox on main, inspect the latest commits and active code, reconcile with the previous project conversation if available, and continue from the verified checkpoint without restarting or repeating completed work. Preserve the existing workflow, functionality, design, security and zero-cost requirement. Update PROJECT_CONTEXT.md after significant changes. State any unverified deployment steps or missing context.
 
 ## Leadership navigation checkpoint (2026-11-28)
 - Leadership replaces Leadership Reports as the primary navigation label. Secondary navigation immediately to its right on desktop: Reports (default), PLC, Troop Meetings. On smaller screens it stacks.
@@ -156,3 +156,5 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - Version 98: Administration > Resource Management secondary nav now contains Manage Resources (Uniform Guide, Eagle, Advancement Resources), Troop Bylaws (unchanged Google Drive reader/sync), Position of Responsibility, Electronic Use Policy, and Camping Gear. The last three use separate scoped editor/list views without section dropdowns. General dropdowns exclude those categories; all existing resource records remain in their original categories, troop-side navigation unchanged. Scope-filtered queries and submit validation, active submenu state, category-specific refresh and unsaved-change warnings preserved. No SQL changes. Static DOM, scope and routing checks passed; browser verification pending.
 
 - Version 99: alphabetize the primary Administration left navigation by visible label. Preserve all routes, icons, permissions, default Accounts & Members destination, Resource Management submenu and troop navigation; Back to Troop Tools remains below the menu. No SQL changes. Static order verification passed; live visual verification pending.
+
+- Version 100: rebrand visible app as Troop 120 Basecamp (temporary working name). Update header, browser title, welcome screen, planned-feature text, footer, issue dialog, album messages, initialization error, meal-plan reload message and repository mailer email branding. Preserve GitHub repo, Pages URL, Supabase RPCs, keys, script properties and existing database records. Keep exact comparison of legacy backend error `Reload the Toolbox to use daily duties` intact while changing displayed message. Any previously installed Apps Script mailer must be updated from Code.gs separately for new email wording. No SQL changes. Static naming/reference checks passed; live verification pending.
