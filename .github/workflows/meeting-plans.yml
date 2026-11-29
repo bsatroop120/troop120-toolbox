@@ -1,0 +1,41 @@
+name: Meeting plan Drive archive deployment
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/meeting-plans/**'
+      - '.github/workflows/meeting-plans.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: meeting-plans-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check Meeting plan JavaScript
+        run: |
+          node --check docs/meeting-plans-v1.js
+          node --check docs/app-v107.js
+      - name: Explain missing deployment credential
+        if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: |
+          echo 'Meeting plan archive not deployed: SUPABASE_ACCESS_TOKEN is not configured.'
+          exit 1
+      - name: Install pinned Supabase CLI
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Deploy Meeting plan archive only
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: supabase functions deploy meeting-plans --remote=vionsmadqxigjmygqtoe --use-api --no-verify-jwt --yes
