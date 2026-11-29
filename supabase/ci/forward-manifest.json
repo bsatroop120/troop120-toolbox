@@ -567,7 +567,7 @@
   {
     "version": "20261129004400",
     "path": "supabase/migrations/20261129004400_assigned_leadership_reports.sql",
-    "git_blob": "3eae62b2b06254ecc542c25674d451bd895eb181",
+    "git_blob": "c5345e58c729651bac2603e40fe950e8b49c974c",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -594,7 +594,10 @@
       "table:public.toolbox_scout_responsibilities",
       "column:public.toolbox_scout_responsibilities.",
       "constraint:public.toolbox_scout_responsibilities.",
-      "index:public.patrol_one_position_idx"
+      "index:public.patrol_one_position_idx",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships."
     ],
     "creates": [
       "table:public.toolbox_leadership_reports",
@@ -606,7 +609,8 @@
       "function:toolbox_private.leadership_report_assignments(",
       "function:toolbox_private.can_read_leadership_report(",
       "function:public.get_toolbox_leadership_report_access(",
-      "function:public.save_toolbox_leadership_report("
+      "function:public.save_toolbox_leadership_report(",
+      "function:toolbox_private.can_submit_leadership_report_for("
     ],
     "test": "supabase/tests/044b_assigned_leadership_reports.sql"
   }
