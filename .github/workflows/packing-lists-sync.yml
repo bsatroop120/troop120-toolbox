@@ -1,0 +1,41 @@
+name: Packing list Drive sync deployment
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/packing-lists-refresh/**'
+      - '.github/workflows/packing-lists-sync.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: packing-lists-sync-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check frontend JavaScript syntax
+        run: |
+          node --check docs/packing-lists-v1.js
+          node --check docs/app-v103.js
+      - name: Explain missing deployment credential
+        if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: |
+          echo 'Packing list sync not deployed: SUPABASE_ACCESS_TOKEN is not configured. The database migration is independent.'
+          exit 1
+      - name: Install pinned Supabase CLI
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Deploy packing list sync only
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: supabase functions deploy packing-lists-refresh --project-ref vionsmadqxigjmygqtoe --use-api --no-verify-jwt

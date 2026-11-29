@@ -8,14 +8,15 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v102.css">
+<link rel="stylesheet" href="./styles-v103.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-planning-v14.js"></script>
 <script defer src="./resources-v4.js"></script>
 <script defer src="./issue-reports-v1.js"></script>
-<script defer src="./app-v100.js"></script>
+<script defer src="./packing-lists-v1.js"></script>
+<script defer src="./app-v103.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -61,6 +62,7 @@
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button></nav></aside>
 <aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button id="resources-bylaws-nav" type="button" aria-current="page">Troop Bylaws</button><button type="button" data-resource-category="electronic-use-policy">Electronic Use Policy</button><button type="button" data-resource-category="uniform-guide">Uniform Guide</button><button type="button" data-resource-category="eagle-source">Eagle</button><button type="button" data-resource-category="leadership-resources">Position of Responsibility</button><button type="button" data-resource-category="advancement-resources">Advancement Resources</button><button type="button" data-resource-category="camping-gear">Camping Gear</button></nav></aside>
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button id="resource-admin-bylaws-nav" type="button">Troop Bylaws</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button type="button" data-admin-resource-category="electronic-use-policy">Electronic Use Policy</button><button type="button" data-admin-resource-category="camping-gear">Camping Gear</button></nav></aside>
+<aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <div class="panel">
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
@@ -207,6 +209,23 @@
 <p id="bylaws-count" class="small" role="status" aria-live="polite"></p>
 <div class="bylaws-layout"><nav id="bylaws-toc" aria-label="Bylaws table of contents"></nav><article id="bylaws-content" aria-label="Bylaws text"></article></div>
 </div>
+</section>
+<section id="packing-panel" hidden>
+<div class="packing-heading"><h2 id="packing-title">Packing Lists</h2><button type="button" id="packing-refresh" class="secondary">Refresh</button></div>
+<p id="packing-status" class="status" role="status" aria-live="polite"></p>
+<div id="packing-documents"></div>
+</section>
+<section id="packing-admin-panel" hidden>
+<div class="packing-heading"><h2>Packing List Management</h2><button type="button" id="packing-admin-refresh" class="secondary">Refresh</button></div>
+<p class="small">Google Drive is the source of truth. Select documents to publish a read-only text snapshot for authorized troop members. Only include approved gear lists, never personal information. Original document permissions are unchanged.</p>
+<p id="packing-admin-status" class="status" role="status" aria-live="polite"></p>
+<form id="packing-source-form" class="resource-editor">
+<label class="meal-field" for="packing-folder-url">Google Drive packing-list folder<input type="url" id="packing-folder-url" required maxlength="1000" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"></label>
+<div class="packing-actions"><button type="submit" id="packing-source-save" disabled>Save Folder</button><button type="button" id="packing-scan" class="secondary" disabled>Find Drive Documents</button></div>
+<p class="small">The folder must be shared with the existing Google read-only service account. Native Google Docs are supported. PDF copies and other files are not imported.</p>
+</form>
+<h3>Google Drive Documents</h3><div id="packing-candidates"></div>
+<h3>Published Packing Lists</h3><p class="small">To update or move a list, find its original document above and sync it again. Removing a list here does not delete the Drive document.</p><div id="packing-published"></div>
 </section>
 <section id="resource-library-panel" hidden>
 <div class="resource-heading"><h2 id="resource-library-title">Resources</h2><button id="resource-library-refresh" type="button" class="secondary">Refresh</button></div>
@@ -369,6 +388,7 @@
 </form>
 </dialog>
 <div id="meal-print" aria-hidden="true"></div>
-<footer>Troop 120 Basecamp &middot; Application preview 0.102</footer>
+<div id="packing-print" aria-hidden="true"></div>
+<footer>Troop 120 Basecamp &middot; Application preview 0.103</footer>
 </body>
 </html>
