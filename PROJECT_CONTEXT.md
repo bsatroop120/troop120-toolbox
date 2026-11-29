@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v74.js, styles-v76.css, meal-planning-v5.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v74.js, styles-v77.css, meal-planning-v6.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -77,3 +77,7 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - Saved plans are first, with one compact row per plan (event, patrol, date, status and small Open button). Patrol filtering and New/Refresh share a toolbar. New Meal Plan opens a small dismissible dialog instead of expanding a form in the list. Editor keeps three horizontal tabs, shared Save/Print controls at the top, compact menu rows and non-full-width action buttons. Shortened but retained fictional-data/Scout-account preview notice. All changes scoped to Meal Planning; no permissions or database changes. Migration 025 remains required; role and visual browser checks pending.
 
 - Version 76: each active Meal Planning tab has its own explicit Print Menu / Print Duty Roster / Print Shopping List button (no print dropdown). Shared Save Patrol Plan saves all three sections. Small gaps after Assistant Cook and Assistant Cleanup in editable, read-only and printed duty rosters. UI only; browser verification pending.
+
+## Daily campsite duties (version 77)
+- Head/Assistant Cook and Head/Assistant Cleanup remain per meal. Fire & Water, Site Cleanup, Tool Yard are one assignment per day. Daily table uses unique meal day labels (case-insensitive) plus saved/additional duty-only days. Shoppers remain two per event. Both editable/review and printed rosters use separate meal and daily tables.
+- Additive migration `supabase/migrations/20261128002600_daily_duty_roster.sql` after 025: introduces validated `plan.daily_duties` array; no bulk rewrite, legacy plans are converted in memory and only saved by an authorized editor. Conflicting older assignments are shown and require a deliberate selection before save. Existing name snapshots retain prior assignees in the same day/duty. Cached clients cannot discard converted daily assignments. Existing access, event binding and optimistic locking preserved. Expected grant result true,false,false,false,true. Rollback test `supabase/tests/026b_daily_duty_roster.sql`; SQL/browser testing pending.
