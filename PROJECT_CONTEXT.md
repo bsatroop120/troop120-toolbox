@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v88.js, styles-v86.css, meal-planning-v13.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v89.js, styles-v89.css, meal-planning-v13.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -122,3 +122,5 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - Version 87: remove standalone PLC Agendas and Meeting Planning entries from primary navigation and Appearance. Existing Leadership submenu now labels its corresponding sections PLC Agendas and Meeting Planning; Reports remains default. Existing planned placeholders and permissions unchanged. Existing saved nav orders automatically ignore the retired primary keys; no SQL or migration automation changes. Static navigation/markup checks passed; live verification pending.
 
 - Version 88: move standalone Quartermaster equipment-management placeholder into Leadership submenu immediately after Reports. Retire its primary navigation and Appearance key; saved orders ignore it automatically. Preserve existing Quartermaster reporting role, permissions, planned status and Reports default. No SQL changes. Static routing and markup checks passed; live verification pending.
+
+- Version 89: Resources now opens its own secondary sidebar with Troop Bylaws (default) and Electronic Use Policy. Remove standalone Troop Bylaws from main navigation and Appearance. Retain existing bylaws reader, sync, permissions and separate admin Bylaws entry; resource submenu hidden in Administration. Electronic Use Policy is a clearly labeled placeholder pending the actual troop document, not a fabricated policy. No SQL changes. Static DOM, routing and asset checks passed; browser verification pending.

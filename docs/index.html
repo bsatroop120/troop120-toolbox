@@ -8,12 +8,12 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v86.css">
+<link rel="stylesheet" href="./styles-v89.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-planning-v13.js"></script>
-<script defer src="./app-v88.js"></script>
+<script defer src="./app-v89.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -57,6 +57,7 @@
 </aside>
 <aside id="leadership-navigation" class="leadership-navigation" aria-label="Leadership tools" hidden><p class="eyebrow">Leadership</p><nav><button type="button" data-section="reports" aria-current="page">Reports</button><button type="button" data-section="quartermaster">Quartermaster</button><button type="button" data-section="plc">PLC Agendas</button><button type="button" data-section="meetings">Meeting Planning</button></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button></nav></aside>
+<aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button id="resources-bylaws-nav" type="button" aria-current="page">Troop Bylaws</button><button id="resources-electronic-policy-nav" type="button">Electronic Use Policy</button></nav></aside>
 <div class="panel">
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
@@ -203,6 +204,10 @@
 <div class="bylaws-layout"><nav id="bylaws-toc" aria-label="Bylaws table of contents"></nav><article id="bylaws-content" aria-label="Bylaws text"></article></div>
 </div>
 </section>
+<section id="electronic-use-policy-panel" hidden>
+<h2>Electronic Use Policy</h2>
+<p class="small">The troop’s Electronic Use Policy document has not been added yet.</p>
+</section>
 <section id="patrol-roster-panel" hidden>
 <h2>Patrol Roster</h2>
 <p class="small">Development preview — fictional data only.</p>
@@ -324,6 +329,6 @@
 <aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
 </main>
 <div id="meal-print" aria-hidden="true"></div>
-<footer>Troop 120 Toolbox &middot; Application preview 0.88</footer>
+<footer>Troop 120 Toolbox &middot; Application preview 0.89</footer>
 </body>
 </html>
