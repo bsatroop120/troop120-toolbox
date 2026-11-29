@@ -768,5 +768,42 @@
       "function:public.save_toolbox_plc_minutes("
     ],
     "test": "supabase/tests/047b_plc_minutes.sql"
+  },
+  {
+    "version": "20261129004800",
+    "path": "supabase/migrations/20261129004800_advancement_workbook.sql",
+    "git_blob": "01e14130cd21a5ed8ac34bce11221f65f19ff287",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "function:toolbox_private.lock_family_lifecycle("
+    ],
+    "creates": [
+      "table:public.toolbox_advancement_answers",
+      "column:public.toolbox_advancement_answers.",
+      "constraint:public.toolbox_advancement_answers.",
+      "index:public.toolbox_advancement_answers_",
+      "policy:public.toolbox_advancement_answers.",
+      "function:toolbox_private.advancement_is_staff(",
+      "function:toolbox_private.advancement_workbook_scope(",
+      "function:public.get_toolbox_advancement_access(",
+      "function:public.can_read_toolbox_advancement(",
+      "function:public.save_toolbox_advancement_answer("
+    ],
+    "test": "supabase/tests/048b_advancement_workbook.sql"
   }
 ]

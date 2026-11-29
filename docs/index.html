@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v140.css">
+<link rel="stylesheet" href="./styles-v141.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -22,7 +22,8 @@
 <script defer src="./meeting-plans-v1.js"></script>
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v2.js"></script>
-<script defer src="./app-v121.js"></script>
+<script defer src="./advancement-v1.js"></script>
+<script defer src="./app-v122.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -386,7 +387,12 @@
 <div id="meal-tab-content"></div>
 </div>
 </section>
-<section id="advancement-panel" hidden><h2 id="advancement-rank-title">Scout</h2><p class="small">Rank requirements and progress tracking will be added here. Scoutbook remains the official advancement record.</p></section>
+<section id="advancement-panel" hidden>
+<div class="advancement-heading"><h2 id="advancement-rank-title">Scout</h2><div id="advancement-review-choice" class="field" hidden><label for="advancement-scout">Scout</label><select id="advancement-scout"><option value="">Select Scout</option></select></div></div>
+<p class="small advancement-note">Personal workbook for preparation and activity notes. Topic labels follow the 2025 standard requirements; <a id="advancement-source" href="https://www.scouting.org/programs/scouts-bsa/advancement-and-awards/" target="_blank" rel="noopener noreferrer">read the official requirement wording</a>. Written notes are optional and do not replace demonstrations, approval or Scoutbook. Do not enter private family, medical, safety disclosures, addresses or contact information; record only general learning or completion notes.</p>
+<div class="advancement-actions"><p id="advancement-status" class="status" role="status" aria-live="polite"></p><button type="button" class="secondary" id="advancement-retry" hidden>Retry Save</button><button type="button" class="secondary" id="advancement-reload">Reload</button></div>
+<div id="advancement-workbooks"></div>
+</section>
 <section id="planned-panel" hidden>
 <p id="planned-category" class="eyebrow"></p><h2 id="planned-title"></h2>
 <div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to Basecamp</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
