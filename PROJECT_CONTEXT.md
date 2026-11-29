@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v83.js, styles-v83.css, meal-planning-v11.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v83.js, styles-v84.css, meal-planning-v12.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -102,3 +102,6 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - 028b rollback test staged: verifies admin and linked-parent removal, denied read-only and out-of-patrol removal, stale version/wrong patrol rejection, unaffected other patrol, audit entries and available unique event/patrol slot. Not executed. Version 82 UI uses compact stacked actions on narrow screens.
 
 - Version 83: replace saved meal plan Remove text with a small trash-can icon beside Open, with descriptive aria-label, tooltip and focus indicator. Existing confirmation, authorization and removal RPC unchanged; migration 028 still required. UI only, static wiring verified; browser verification pending.
+
+## Meal plan attending headcount (version 84)
+- Each patrol/event plan has an optional manually entered Attending count (people eating with the patrol, 0–500 whole number; blank is unknown). Shared header visible across Menu, Duty Roster and Shopping List; saved-list summary and print header show count. Existing plans without a count display Not set; no assumption based on roster size. Existing BAND calendar snapshot imports event title, location, time and link only, not RSVP responses. No individual attendance records or automatic RSVP sync added. Existing edit rights and single Save Patrol Plan apply. Additive migration `supabase/migrations/20261128002900_meal_plan_attending.sql` replaces corrected 026 save RPC with optional validated `plan.attending`; retains saved count if older client omits it and explicit null clears it. No data rewrite or permission changes. Expected grant booleans same as 026 true,false,false,false,true. 15 frontend helper tests passed, static wiring/SQL checks performed; live SQL/browser tests pending. Rollback test `supabase/tests/029b_meal_plan_attending.sql`.

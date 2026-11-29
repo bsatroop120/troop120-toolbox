@@ -8,11 +8,11 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v83.css">
+<link rel="stylesheet" href="./styles-v84.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./meal-planning-v11.js"></script>
+<script defer src="./meal-planning-v12.js"></script>
 <script defer src="./app-v83.js"></script>
 </head>
 <body>
@@ -238,7 +238,7 @@
 </div>
 <div id="meal-editor" hidden>
 <button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button>
-<div class="meal-editor-heading"><h3 id="meal-event-title"></h3><p id="meal-event-detail"></p></div>
+<div class="meal-editor-heading meal-attendance-heading"><div class="meal-event-info"><h3 id="meal-event-title"></h3><p id="meal-event-detail"></p></div><div class="meal-attendance"><label id="meal-attending-field" class="meal-field" for="meal-attending">Attending<input id="meal-attending" type="number" min="0" max="500" step="1" inputmode="numeric" placeholder="Not set" aria-describedby="meal-attending-note"></label><p id="meal-attending-readonly" hidden></p><p id="meal-attending-note" class="small">Number eating with this patrol</p></div></div>
 <div class="meal-editor-toolbar">
 <nav id="meal-tabs" class="meal-tabs" aria-label="Meal plan sections"><button data-tab="menu" type="button" aria-current="page">Menu</button><button data-tab="roster" type="button">Duty Roster</button><button data-tab="shopping" type="button">Shopping List</button></nav>
 <div class="meal-save-bar"><span id="meal-editor-state" class="small"></span><button id="meal-save" type="button">Save Patrol Plan</button></div>
@@ -322,6 +322,6 @@
 <aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
 </main>
 <div id="meal-print" aria-hidden="true"></div>
-<footer>Troop 120 Toolbox &middot; Application preview 0.83</footer>
+<footer>Troop 120 Toolbox &middot; Application preview 0.84</footer>
 </body>
 </html>
