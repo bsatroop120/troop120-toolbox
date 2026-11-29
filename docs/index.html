@@ -23,7 +23,7 @@
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./advancement-v5.js"></script>
-<script defer src="./app-v133.js"></script>
+<script defer src="./app-v134.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -453,6 +453,347 @@
 </form>
 </details>
 <p id="member-message" class="status" role="status" aria-live="polite"></p>
+<section aria-labelledby="inactive-members-heading">
+<div class="directory-header"><div><h3 id="inactive-members-heading">Inactive Members</h3><p id="inactive-directory-count" role="status" aria-live="polite">No records loaded.</p></div></div>
+<div class="directory-scroll" tabindex="0" role="region" aria-label="Inactive members">
+<table class="directory-table"><thead><tr><th scope="col">Scout name</th><th scope="col">Your relationship</th><th scope="col">Position of Responsibility</th><th scope="col">Membership</th></tr></thead><tbody id="my-scouts-body"></tbody></table>
+</div>
+<p class="small">Alpha: linked Scout membership information and workbooks are available according to account permissions. Scoutbook remains the official advancement record.</p>
+</section>
+<section id="profile-panel" hidden>
+<p class="eyebrow">Your account</p><h2>My Profile</h2>
+<div class="profile-grid"><div class="module"><h3>Google account</h3><p id="profile-name"></p><p id="profile-email"></p><p class="small">Account UID: <span id="profile-account-uid"></span></p><p class="small">Member UID: <span id="profile-member-uid"></span></p></div><div class="module"><h3>Troop access</h3><p id="profile-roles"></p></div></div>
+<div id="profile-responsibility-card" class="module" hidden><h3>Position of Responsibility</h3><p id="profile-responsibility"></p></div>
+<p class="small">Your sign-in identity comes from Google. Troop roles are assigned by an administrator.</p>
+<button id="profile-access" class="secondary" type="button">View my access requests</button>
+</section>
+<section id="photos-panel" hidden>
+<div class="photos-heading"><div><h2>Pictures &amp; Albums</h2></div><div class="photos-heading-actions"><button type="button" id="photos-categories" class="secondary" hidden>Manage Categories</button><button type="button" id="photos-add" hidden>+ Add Album</button></div></div>
+<p id="photos-message" class="status" role="status" aria-live="polite"></p>
+<div class="photos-filters">
+<div class="field photos-search"><label for="photos-search">Search albums</label><input type="search" id="photos-search" placeholder="Event, location or category"></div>
+<div class="field"><label for="photos-year">Year</label><select id="photos-year"><option value="">All years</option></select></div>
+<div class="field"><label for="photos-category">Event type</label><select id="photos-category"><option value="">All events</option></select></div>
+<div class="field"><label for="photos-sort">Sort by</label><select id="photos-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Album name</option></select></div>
+</div>
+<div class="photos-toolbar"><p id="photos-count" role="status" aria-live="polite"></p><div class="photos-view"><button type="button" id="photos-reset" class="secondary">Clear filters</button><div class="photos-switch" role="group" aria-label="Gallery layout"><button id="photos-grid-view" type="button" aria-pressed="true">Grid</button><button id="photos-list-view" type="button" aria-pressed="false">List</button></div></div></div>
+<div id="photos-gallery" class="photos-gallery"></div>
+<button id="photos-more" type="button" class="secondary" hidden>Show more albums</button>
+<dialog id="photos-dialog" aria-labelledby="photos-dialog-title"><div class="photos-dialog-head"><h2 id="photos-dialog-title"></h2><button type="button" id="photos-close" class="secondary">Close</button></div><div id="photos-dialog-body"></div></dialog>
+</section>
+<section id="leadership-reports-panel" hidden>
+<div id="leadership-report-content">
+<div class="leadership-report-toolbar"><div class="leadership-report-heading"><h2>Leadership Reports</h2><span class="leadership-purpose">For the ASPL at PLC meetings</span></div><div class="leadership-report-tools"><span id="leadership-summary" class="small" role="status" aria-live="polite"></span><button id="leadership-refresh" type="button" class="secondary leadership-refresh-icon" title="Refresh reports" aria-label="Refresh reports"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button></div></div>
+<p id="leadership-status" class="status" role="status" aria-live="polite"></p>
+<div id="leadership-workspace" hidden>
+<div class="leadership-report-filters">
+<div class="field leadership-month-field"><input id="leadership-month" type="month" min="2020-01" aria-label="PLC report month"><span class="leadership-month-suffix">PLC REPORT</span></div>
+<div id="leadership-position-choice" class="field" hidden><label for="leadership-position">Position</label><select id="leadership-position"></select></div>
+<div id="leadership-position-fixed" class="field" hidden><label>Your assigned position</label><p id="leadership-position-name" class="leadership-fixed-position"></p></div>
+</div>
+<p class="leadership-guidance small"><span id="leadership-access-note"></span> Keep personal and confidential information out of reports.</p>
+<div id="leadership-current-report" class="leadership-report-card leadership-current-report">
+<div class="leadership-card-header"><strong id="leadership-target-title"></strong><span id="leadership-report-state" class="leadership-state" hidden></span></div>
+<p id="leadership-editor-note" class="small" hidden></p>
+<form id="leadership-form" hidden>
+<div class="field"><label for="leadership-completed">What did you accomplish?</label><textarea id="leadership-completed" rows="4" maxlength="1500" required placeholder="Responsibilities completed since the last PLC meeting"></textarea></div>
+<div class="field"><label for="leadership-planned">What are you planning next?</label><textarea id="leadership-planned" rows="3" maxlength="1500"></textarea></div>
+<div class="field"><label for="leadership-assistance">Issues or help needed from the ASPL</label><textarea id="leadership-assistance" rows="3" maxlength="1000"></textarea></div>
+<button id="leadership-send" type="submit" disabled>Submit Report</button>
+</form>
+</div>
+</div>
+</div>
+<section id="leadership-quartermaster-content" hidden><h2>Quartermaster</h2><p>Track troop equipment, checkout, condition and maintenance.</p><p class="small">This tool is planned and not yet available.</p></section>
+<section id="leadership-plc-content" hidden>
+<div class="plc-agenda-toolbar"><h2 id="plc-agenda-document-title">PLC Agendas</h2><div class="plc-agenda-tools"><button id="plc-agenda-refresh" type="button" class="secondary plc-agenda-icon" title="Refresh agendas" aria-label="Refresh agendas"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="plc-agenda-actions" class="plc-agenda-tools" hidden><a id="plc-agenda-print" class="plc-agenda-icon" target="_blank" rel="noopener noreferrer" title="Print agenda (open printable PDF)" aria-label="Open printable agenda PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="plc-agenda-original" class="plc-agenda-original" target="_blank" rel="noopener noreferrer">Open Original</a></div></div></div>
+<p id="plc-agenda-status" class="status" role="status" aria-live="polite"></p>
+<div id="plc-agenda-preview" hidden><iframe id="plc-agenda-frame" title="PLC agenda preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small plc-agenda-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p></div>
+<details id="plc-agenda-config" hidden><summary>Archive settings (administrator)</summary><form id="plc-agenda-source-form"><label class="meal-field" for="plc-agenda-source-url">Google Drive agenda archive folder<input id="plc-agenda-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="plc-agenda-source-save" type="submit" disabled>Save Folder</button></form><p id="plc-agenda-config-status" class="status" role="status" aria-live="polite"></p></details>
+</section>
+<section id="leadership-minutes-content" hidden>
+<div class="minutes-heading minutes-main-heading"><h2>PLC Minutes</h2><p id="minutes-status" class="status" role="status" aria-live="polite"></p><div class="minutes-actions"><button id="minutes-refresh" type="button" class="secondary">Refresh</button><button id="minutes-new" type="button" hidden>Create New</button></div></div>
+<section id="minutes-archive" hidden><h3>Past Minutes</h3><div id="minutes-list"></div><button id="minutes-more" type="button" class="secondary" hidden>Show More</button></section>
+<section id="minutes-document" hidden>
+<div class="minutes-heading"><h3 id="minutes-document-title">Meeting Minutes</h3><div class="minutes-actions"><button id="minutes-back" type="button" class="secondary">Back to Past Minutes</button><button id="minutes-save" type="button" hidden>Save Minutes</button></div></div>
+<div class="minutes-fields"><div class="field"><label for="minutes-name">Name</label><input id="minutes-name" maxlength="160" placeholder="e.g. November 2026 PLC Minutes"></div><div class="field"><label for="minutes-date">Meeting Date</label><input id="minutes-date" type="date" min="2000-01-01" max="2100-12-31"></div></div>
+<div id="minutes-toolbar" class="minutes-toolbar" role="toolbar" aria-label="Text formatting" hidden>
+<button type="button" class="secondary" data-command="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+<button type="button" class="secondary" data-command="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+<button type="button" class="secondary" data-command="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+<button type="button" class="secondary" data-command="formatBlock" data-value="h2">Heading</button>
+<button type="button" class="secondary" data-command="formatBlock" data-value="p">Paragraph</button>
+<button type="button" class="secondary" data-command="insertUnorderedList">Bullets</button>
+<button type="button" class="secondary" data-command="insertOrderedList">Numbering</button>
+<button type="button" class="secondary" data-command="undo">Undo</button>
+<button type="button" class="secondary" data-command="redo">Redo</button>
+</div>
+<div id="minutes-body" class="minutes-body" role="textbox" aria-label="Meeting minutes" aria-multiline="true" contenteditable="false" spellcheck="true"></div>
+<p class="small">Keep personal and confidential information out of shared minutes.</p>
+</section></section>
+<section id="leadership-meetings-content" hidden>
+<div class="meeting-plan-toolbar"><h2 id="meeting-plan-document-title">Meeting Plans</h2><div class="meeting-plan-tools"><button id="meeting-plan-refresh" type="button" class="secondary meeting-plan-icon" title="Refresh meeting plans" aria-label="Refresh meeting plans"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="meeting-plan-actions" class="meeting-plan-tools" hidden><a id="meeting-plan-print" class="meeting-plan-icon" target="_blank" rel="noopener noreferrer" title="Print meeting plan (open printable PDF)" aria-label="Open printable meeting plan PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="meeting-plan-original" class="meeting-plan-original" target="_blank" rel="noopener noreferrer">Open Original</a></div></div></div>
+<p id="meeting-plan-status" class="status" role="status" aria-live="polite"></p>
+<div id="meeting-plan-preview" hidden><iframe id="meeting-plan-frame" title="Meeting plan preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small meeting-plan-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p></div>
+<details id="meeting-plan-config" hidden><summary>Archive settings (administrator)</summary><form id="meeting-plan-source-form"><label class="meal-field" for="meeting-plan-source-url">Google Drive meeting plan folder<input id="meeting-plan-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="meeting-plan-source-save" type="submit" disabled>Save Folder</button></form><p id="meeting-plan-config-status" class="status" role="status" aria-live="polite"></p></details>
+</section>
+</section>
+<section id="eagles-panel" hidden>
+<div class="eagle-honor-banner"><img class="eagle-emblem" src="./eagle-medal.png" alt="" width="36" height="84"><div><p class="eyebrow">Troop 120 &middot; Honor roll</p><h2>Eagles Nest</h2><p>Recognizing the Scouts who achieved Scouting's highest rank with Troop 120.</p></div></div>
+<div class="eagle-toolbar"><h3>Troop 120 Eagle Scouts</h3><label class="eagle-search-label" for="eagle-search">Search names <input id="eagle-search" type="search" maxlength="160" placeholder="Find an Eagle Scout" disabled></label></div>
+<p id="eagle-status" class="status" role="status" aria-live="polite"></p>
+<div id="eagle-list" class="eagle-list"></div>
+</section>
+<section id="eagle-admin-panel" hidden>
+<h2>Eagle Honor Roll</h2>
+<p>Add an Eagle Scout or correct an existing name or advancement date. Changes appear in Eagles Nest for authorized troop members.</p>
+<div class="eagle-admin-box">
+<h3 id="eagle-admin-form-heading">Add Eagle Scout</h3>
+<form id="eagle-admin-form">
+<div class="eagle-admin-fields">
+<div class="field"><label for="eagle-admin-name">Full name</label><input id="eagle-admin-name" maxlength="160" required autocomplete="off" disabled></div>
+<div class="field"><label for="eagle-admin-date">Date earned</label><input type="date" id="eagle-admin-date" min="1912-01-01" required disabled></div>
+</div>
+<div class="eagle-admin-actions"><button type="submit" id="eagle-admin-save" disabled>Add Eagle Scout</button><button type="button" id="eagle-admin-cancel" class="secondary" hidden>Cancel Edit</button></div>
+</form>
+<p id="eagle-admin-status" class="status" role="status" aria-live="polite"></p>
+</div>
+<div class="eagle-toolbar"><h3>Current Honor Roll</h3><label class="eagle-search-label" for="eagle-admin-search">Search names <input type="search" id="eagle-admin-search" maxlength="160" placeholder="Find an Eagle Scout" disabled></label><button type="button" id="eagle-admin-reload" class="secondary" disabled>Refresh</button></div>
+<p id="eagle-admin-count" class="small" role="status"></p>
+<div id="eagle-admin-list" class="eagle-admin-list"></div>
+</section>
+<section id="announcements-admin-panel" hidden>
+<h2>Announcements</h2>
+<p>Publish short troop-wide messages in the scrolling header. Only authorized troop members can see them.</p>
+<form id="announcement-form">
+<div class="field"><label for="announcement-text">New announcement</label><textarea id="announcement-text" rows="3" maxlength="240" required placeholder="Type your announcement here..." disabled></textarea></div>
+<div class="announcement-form-actions"><button type="submit" id="announcement-add" disabled>Add</button><span class="small" id="announcement-length">0 / 240 characters</span></div>
+</form>
+<p id="announcement-admin-status" class="status" role="status" aria-live="polite"></p>
+<section class="announcement-list-box" aria-labelledby="announcement-list-heading"><h3 id="announcement-list-heading">Current Announcements</h3><div id="announcement-admin-list"></div></section>
+<p class="small">Newest announcements appear first and slide into view, pause for reading, then slide to the next announcement. Remove notices when they are no longer needed. Limit: 30 active announcements. Do not include private Scout or family information.</p>
+</section>
+<section id="band-admin-panel" hidden>
+<div class="band-heading"><h2>BAND Integration</h2><button type="button" id="band-refresh">Sync Events from BAND</button></div>
+<p>Upcoming events are imported from the private BAND calendar subscription. The subscription URL is stored securely in Supabase and is not displayed here.</p>
+<p class="small">Upcoming Events displays all imported upcoming events, excluding regular Troop Meetings and respecting the optional PLC and Parent Meeting filter.</p>
+<p id="band-admin-status" class="status" role="status" aria-live="polite"></p>
+<p id="band-admin-synced" class="small band-synced"></p>
+<div id="band-admin-events" class="band-events"></div>
+<p class="small">Upcoming Events checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details and RSVPs.</p>
+</section>
+<section id="troop-calendar-panel" hidden>
+<div class="troop-calendar-heading"><h2>Troop Calendar</h2><button type="button" id="troop-calendar-refresh" hidden>Sync Calendar from Google Drive</button></div>
+<div id="troop-calendar-source-settings" class="calendar-source-settings" hidden>
+<div class="field"><label for="troop-calendar-source-url">Google Sheets URL</label><input type="url" id="troop-calendar-source-url" maxlength="2048" placeholder="Paste the new calendar share link" autocomplete="off"></div>
+<div class="calendar-source-buttons"><button type="button" id="troop-calendar-test" class="secondary">Test Connection</button><button type="button" id="troop-calendar-save">Save Source &amp; Update</button></div>
+<p class="small">Share the new spreadsheet with the existing Google service account as Viewer. Use the same annual calendar layout. The current calendar stays in place until the new source imports successfully.</p>
+<p id="troop-calendar-source-status" class="status" role="status" aria-live="polite"></p>
+</div>
+<p id="troop-calendar-version" class="small"></p>
+<p id="troop-calendar-status" class="status" role="status" aria-live="polite"></p>
+<div id="troop-calendar-reader" hidden>
+<div class="troop-calendar-toolbar"><h3 id="troop-calendar-title"></h3><div class="field"><label for="troop-calendar-month">Show month</label><select id="troop-calendar-month"><option value="">All months</option></select></div></div>
+<div id="troop-calendar-grid"></div>
+<div id="troop-calendar-notes" class="small"></div>
+</div>
+</section>
+<section id="bylaws-panel" hidden>
+<div class="bylaws-heading"><h2>Troop Bylaws</h2><div class="bylaws-actions"><button type="button" id="bylaws-refresh" hidden>Sync Bylaws from Google Drive</button></div></div>
+<p id="bylaws-version" class="small"></p>
+<p id="bylaws-status" class="status" role="status" aria-live="polite"></p>
+<div id="bylaws-reader" hidden>
+<div class="field bylaws-search"><label for="bylaws-search">Search bylaws</label><input type="search" id="bylaws-search" placeholder="Search by topic, keyword or section number"></div>
+<p id="bylaws-count" class="small" role="status" aria-live="polite"></p>
+<div class="bylaws-layout"><nav id="bylaws-toc" aria-label="Bylaws table of contents"></nav><article id="bylaws-content" aria-label="Bylaws text"></article></div>
+</div>
+</section>
+<section id="electronic-policy-panel" hidden>
+<div class="bylaws-heading"><h2>Electronic Use Policy</h2><div class="bylaws-actions"><button type="button" id="policy-refresh" hidden>Sync Policy from Google Drive</button></div></div>
+<details id="policy-source-settings" class="resource-editor policy-source-settings" hidden><summary>Google Drive source</summary>
+<div class="field"><label for="policy-source-url">Google Docs policy URL</label><input type="url" id="policy-source-url" maxlength="2048" placeholder="https://docs.google.com/document/d/..." autocomplete="off"></div>
+<p class="small">Share the document with the existing bylaws read-only Google service account as Viewer. Sync publishes a text copy to authorized troop members; the original's sharing settings are unchanged.</p></details>
+<p id="policy-version" class="small"></p>
+<p id="policy-status" class="status" role="status" aria-live="polite"></p>
+<div id="policy-reader" hidden>
+<div class="field bylaws-search"><label for="policy-search">Search electronic use policy</label><input type="search" id="policy-search" placeholder="Search by topic or keyword"></div>
+<p id="policy-count" class="small" role="status" aria-live="polite"></p>
+<div class="bylaws-layout"><nav id="policy-toc" aria-label="Policy table of contents"></nav><article id="policy-content" aria-label="Electronic use policy text"></article></div>
+</div>
+</section>
+<section id="packing-panel" hidden>
+<div class="packing-heading"><h2 id="packing-title">Packing Lists</h2><button type="button" id="packing-refresh" class="secondary">Refresh</button></div>
+<p id="packing-status" class="status" role="status" aria-live="polite"></p>
+<div id="packing-documents"></div>
+</section>
+<section id="packing-admin-panel" hidden>
+<div class="packing-heading"><h2>Packing List Management</h2><button type="button" id="packing-admin-refresh" class="secondary">Refresh</button></div>
+<p class="small">Google Drive is the source of truth. Select documents to publish a read-only text snapshot for authorized troop members. Only include approved gear lists, never personal information. Original document permissions are unchanged.</p>
+<p id="packing-admin-status" class="status" role="status" aria-live="polite"></p>
+<form id="packing-source-form" class="resource-editor">
+<label class="meal-field" for="packing-folder-url">Google Drive packing-list folder<input type="url" id="packing-folder-url" required maxlength="1000" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"></label>
+<div class="packing-actions"><button type="submit" id="packing-source-save" disabled>Save Folder</button><button type="button" id="packing-scan" class="secondary" disabled>Find Drive Documents</button></div>
+<p class="small">The folder must be shared with the existing Google read-only service account. Native Google Docs are supported. PDF copies and other files are not imported.</p>
+</form>
+<h3>Google Drive Documents</h3><div id="packing-candidates"></div>
+<h3>Published Packing Lists</h3><p class="small">Use the pencil to change a list's Basecamp name, or choose a category and click the save icon to move it. Sync the original document above to update its contents. Removing a list here does not delete the Drive document.</p><div id="packing-published"></div>
+</section>
+<section id="eagle-resources-panel" hidden>
+<div class="packing-heading"><h2>Road to Eagle</h2><button id="eagle-resources-refresh" type="button" class="secondary">Refresh</button></div>
+<p id="eagle-resources-status" class="status" role="status" aria-live="polite"></p>
+<div class="eagle-resources-layout"><nav id="eagle-resources-documents" aria-label="Road to Eagle documents"></nav><section id="eagle-resources-preview" hidden>
+<div class="eagle-resource-toolbar"><h3 id="eagle-resources-title"></h3><div class="eagle-resource-tools"><a id="eagle-resources-print" class="eagle-resource-icon" target="_blank" rel="noopener noreferrer" aria-label="Open document for printing"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="eagle-resources-original" class="eagle-resource-link" target="_blank" rel="noopener noreferrer">Open Original</a></div></div>
+<iframe id="eagle-resources-frame" title="Road to Eagle document preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small">Google Drive permissions apply. If the preview requires sign-in, use Open Original.</p>
+</section></div>
+<div id="eagle-resources-other" class="resource-library-list"></div>
+</section>
+<section id="eagle-resources-admin-panel" hidden>
+<div class="packing-heading"><h2>Road to Eagle</h2><button id="eagle-resources-admin-refresh" type="button" class="secondary">Refresh</button></div>
+<p class="small">Select general Eagle resources to publish. Sync updates the saved Drive name and link; the original file stays in Drive and retains its existing sharing permissions. Never publish completed Eagle applications, confidential recommendations, or personal Scout records.</p>
+<p id="eagle-resources-admin-status" class="status" role="status" aria-live="polite"></p>
+<form id="eagle-resources-source-form" class="resource-editor">
+<label class="meal-field" for="eagle-resources-folder-url">Google Drive folder<input id="eagle-resources-folder-url" type="url" required maxlength="1000" placeholder="https://drive.google.com/drive/folders/..." autocomplete="off"></label>
+<div class="packing-actions"><button id="eagle-resources-save" type="submit" disabled>Save Folder</button><button id="eagle-resources-scan" type="button" class="secondary" disabled>Find Drive Documents</button></div>
+<p class="small">Only direct Google Docs and PDFs are listed. Subfolders and shortcuts are excluded. Before sharing with the existing read-only service account, use a resources-only folder or restrict sensitive subfolders so they do not inherit access.</p>
+</form>
+<h3>Google Drive Documents</h3><div id="eagle-resources-candidates"></div>
+<h3>Published Documents</h3><p class="small">Use the pencil to edit the displayed name. Sync an original document above to refresh its metadata. Remove unpublishes it from Basecamp without deleting it from Drive. Existing manual resource links can still be managed under Manage Resources.</p><div id="eagle-resources-published"></div>
+</section>
+<section id="resource-library-panel" hidden>
+<div class="resource-heading"><h2 id="resource-library-title">Resources</h2><button id="resource-library-refresh" type="button" class="secondary">Refresh</button></div>
+<p id="resource-library-status" class="status" role="status" aria-live="polite"></p>
+<section id="camping-sheet-panel" hidden>
+<div class="camping-sheet-toolbar"><h3 id="camping-sheet-title"></h3><div id="camping-sheet-actions" class="eagle-resource-tools" hidden><a id="camping-sheet-print" class="eagle-resource-icon" target="_blank" rel="noopener noreferrer" title="Open printable PDF" aria-label="Open printable spreadsheet PDF"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="camping-sheet-original" class="eagle-resource-link" target="_blank" rel="noopener noreferrer">Open Original</a></div></div>
+<label id="camping-sheet-choice" class="meal-field" hidden>Workbook<select id="camping-sheet-picker"></select></label>
+<iframe id="camping-sheet-frame" title="Camping Gear spreadsheet preview" referrerpolicy="no-referrer" loading="lazy"></iframe>
+<p class="small camping-sheet-note">Use the workbook tabs to browse gear categories, or Open Original for the full Google Sheets view. Original sharing permissions apply.</p>
+<p id="camping-sheet-description" class="resource-text" hidden></p>
+</section>
+<div id="resource-library-list" class="resource-library-list"></div>
+</section>
+<section id="issue-admin-panel" hidden>
+<div class="issue-heading"><h2>Issue Reports</h2><button type="button" id="issue-admin-refresh" class="secondary">Refresh</button></div>
+<p class="small">Private reports from authorized troop members. The email notification directs current administrators here to read the report.</p>
+<p id="issue-admin-status" class="status" role="status" aria-live="polite"></p>
+<details id="issue-mailer-settings" class="issue-mailer-settings"><summary>Email notification setup</summary><p id="issue-mailer-status"></p><p class="small">Connect the troop’s Google account to the mail-only worker. Never share the connection token, enter it in a report, or commit it to GitHub.</p>
+<div class="issue-actions"><button id="issue-mailer-create" type="button" class="secondary" disabled>Generate connection token</button><button id="issue-mailer-revoke" type="button" class="danger" disabled>Disconnect mailer</button></div>
+<div id="issue-token-box" hidden><p class="small">Copy this one-time connection token into the Google Apps Script project’s Script Properties as TOOLBOX_ISSUE_MAIL_TOKEN.</p><button id="issue-token-copy" type="button" class="secondary">Copy token</button><p id="issue-token-status" class="small" role="status"></p></div>
+<p><a href="https://github.com/bsatroop120/troop120-toolbox/blob/main/integrations/issue-mailer/README.md" target="_blank" rel="noopener noreferrer">Google mailer setup instructions</a></p></details>
+<div id="issue-admin-list" class="issue-admin-list"></div>
+</section>
+<section id="resource-admin-panel" hidden>
+<div class="resource-heading"><h2 id="resource-admin-title">Resource Management</h2><button id="resource-admin-refresh" type="button" class="secondary">Refresh</button></div>
+<p id="resource-admin-intro" class="small">Manage uniform, Road to Eagle and advancement resources. Use the submenu for other resource categories and Troop Bylaws. Do not add personal records or private Scout information.</p>
+<p id="resource-admin-status" class="status" role="status" aria-live="polite"></p>
+<form id="resource-admin-form" class="resource-editor">
+<h3 id="resource-form-title">Add Resource</h3>
+<div class="resource-fields"><label id="resource-category-field" class="meal-field">Section<select id="resource-category" required><option value="uniform-guide">Uniform Guide</option><option value="eagle-source">Road to Eagle</option><option value="advancement-resources">Advancement Resources</option></select></label><label class="meal-field">Title<input id="resource-title" maxlength="160" required></label></div>
+<label class="meal-field">Document or website link (optional)<input id="resource-url" type="url" maxlength="2048" placeholder="https://…" autocomplete="off"></label>
+<label class="meal-field">Description or written guidance (optional)<textarea id="resource-body" rows="4" maxlength="30000" placeholder="Add context, instructions or the approved policy text"></textarea></label>
+<p class="small">Provide a link, written guidance, or both. Linked documents keep their original sharing permissions.</p>
+<div class="resource-form-actions"><button id="resource-cancel" type="button" class="secondary" hidden>Cancel Edit</button><button id="resource-save" type="submit" disabled>Save Resource</button></div>
+</form>
+<div class="resource-heading resource-list-heading"><h3>Saved Resources</h3><label id="resource-filter-field" class="meal-field">Section<select id="resource-filter"><option value="">All sections</option><option value="uniform-guide">Uniform Guide</option><option value="eagle-source">Road to Eagle</option><option value="advancement-resources">Advancement Resources</option></select></label></div>
+<div id="resource-admin-list"></div>
+</section>
+<section id="patrol-roster-panel" hidden>
+<h2>Patrol Roster</h2>
+<p class="small">Alpha — approved troop members only. Use minimum necessary roster information.</p>
+<div class="roster-view-heading"><h3 id="roster-view-name">Patrol</h3><span id="roster-view-count" class="small"></span><button id="roster-view-refresh" type="button" class="secondary">Refresh</button></div>
+<p id="roster-view-status" class="status" role="status" aria-live="polite"></p>
+<div id="roster-view-members"></div>
+<form id="roster-view-form" hidden>
+<h3>Patrol Leadership</h3>
+<div class="roster-leadership-fields"><label class="meal-field">Patrol Leader<select id="roster-view-pl"></select></label><label class="meal-field">Assistant Patrol Leader<select id="roster-view-apl"></select></label><button id="roster-view-save" type="submit" disabled>Save Leadership</button></div>
+<p class="small">Administrators can update leadership assignments. Manage membership through Patrol Management.</p>
+</form>
+</section>
+<section id="meal-planning-panel" hidden>
+<div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Alpha — approved accounts only. Use minimum necessary information.</p></div>
+<p id="meal-status" class="status" role="status" aria-live="polite"></p>
+<div id="meal-list-view">
+<div class="meal-toolbar">
+<div class="meal-toolbar-title"><h3>Saved Meal Plans</h3><p id="meal-access-summary" class="small" role="status"></p></div>
+<label id="meal-patrol-filter-field" class="meal-field" hidden>Patrol<select id="meal-patrol-filter"><option value="">All Patrols</option></select></label>
+<button id="meal-reload" type="button" class="secondary">Refresh</button><button id="meal-new" type="button" disabled>+ New Meal Plan</button>
+</div>
+<div id="meal-plan-list" class="meal-plan-list"></div>
+<dialog id="meal-create-dialog" aria-labelledby="meal-create-title">
+<form id="meal-create">
+<h3 id="meal-create-title">New Meal Plan</h3>
+<p id="meal-new-patrol-name" class="small" hidden></p>
+<label id="meal-new-patrol-field" class="meal-field" hidden>Patrol<select id="meal-new-patrol" required></select></label>
+<label class="meal-field">Upcoming Event<select id="meal-new-event" required></select></label>
+<p id="meal-create-status" class="status" role="status" aria-live="polite"></p>
+<div class="meal-create-actions"><button id="meal-cancel-create" type="button" class="secondary">Cancel</button><button id="meal-start" type="submit" disabled>Create Meal Plan</button></div>
+</form>
+</dialog>
+</div>
+<div id="meal-editor" hidden>
+<div class="meal-editor-heading meal-attendance-heading">
+  <div class="meal-event-info"><h3 id="meal-event-title"></h3><div class="meal-event-meta"><p id="meal-event-detail"></p><div class="meal-attendance"><label id="meal-attending-field" class="meal-field" for="meal-attending">Attending<input id="meal-attending" type="number" min="0" max="500" step="1" inputmode="numeric" placeholder="Not set" aria-describedby="meal-attending-note"></label><p id="meal-attending-readonly" hidden></p><p id="meal-attending-note" class="small">Number eating with this patrol</p></div></div></div>
+  <div class="meal-save-bar"><span id="meal-editor-state" class="small"></span><button id="meal-save" type="button">Save Patrol Plan</button></div>
+</div>
+<div class="meal-editor-toolbar">
+  <nav id="meal-tabs" class="meal-tabs" aria-label="Meal plan sections"><button data-tab="menu" type="button" aria-current="page">Menu</button><button data-tab="roster" type="button">Duty Roster</button><button data-tab="shopping" type="button">Shopping List</button></nav>
+  <div class="meal-section-print"><button id="meal-print-menu" type="button" class="secondary">Print Menu</button><button id="meal-print-roster" type="button" class="secondary" hidden>Print Duty Roster</button><button id="meal-print-shopping" type="button" class="secondary" hidden>Print Shopping List</button></div>
+</div>
+<h3 id="meal-section-title" class="meal-visually-hidden">Menu</h3>
+<div id="meal-tab-content"></div>
+</div>
+</section>
+<section id="advancement-panel" hidden>
+<div class="advancement-heading"><h2 id="advancement-rank-title">Scout</h2><div id="advancement-review-choice" class="field" hidden><label for="advancement-scout">Scout</label><select id="advancement-scout"><option value="">Select Scout</option></select></div></div>
+<p id="advancement-rank-note" class="small advancement-note">Personal workbook for preparation and activity notes. Topic labels and optional study prompts are based on the 2025 standard requirements; <a id="advancement-source" href="https://www.scouting.org/programs/scouts-bsa/advancement-and-awards/" target="_blank" rel="noopener noreferrer">read the official requirement wording</a>. Written notes are optional and do not replace demonstrations, approval or Scoutbook. Do not enter private family, medical, safety disclosures, addresses or contact information; record only general learning or completion notes.</p>
+<p id="advancement-mb-note" class="small advancement-note" hidden>Personal merit badge workbooks. Read the official requirements for the edition you are working on with your counselor. Prompts and notes are optional; choice groups do not require completing every option. Do not enter private family, medical, safety disclosures, addresses or contact information. Scoutbook remains the official advancement record.</p>
+<div class="advancement-actions"><p id="advancement-status" class="status" role="status" aria-live="polite"></p><button type="button" class="secondary" id="advancement-retry" hidden>Retry Save</button><button type="button" class="secondary" id="advancement-reload">Reload</button></div>
+<div id="advancement-workbooks"></div>
+</section>
+<section id="planned-panel" hidden>
+<p id="planned-category" class="eyebrow"></p><h2 id="planned-title"></h2>
+<div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to Basecamp</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
+</section>
+<section id="patrol-admin-panel" hidden>
+<h2>Patrol Management</h2><p class="small">Alpha: manage approved troop patrols and member assignments. Archive rather than delete patrols to preserve historical plans.</p>
+<p id="patrol-status" class="status" role="status" aria-live="polite"></p>
+<div class="meal-toolbar"><h3>Patrols</h3><button id="patrol-refresh" type="button" class="secondary">Refresh</button><button id="patrol-add" type="button" disabled>+ Add Patrol</button></div>
+<div id="patrol-directory" class="patrol-directory"></div>
+<details id="patrol-archived" hidden><summary>Removed patrols</summary><div id="patrol-archive-list" class="patrol-directory"></div></details>
+<form id="patrol-form" class="meal-card"><div class="patrol-form-heading"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label></div><div class="patrol-name-field-row"><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><button id="patrol-save" type="submit" disabled>Save Patrol</button></div></form>
+<h3>Patrol Roster</h3><p class="small">Assign or transfer active Scouts using the patrol dropdown. Select Unassigned to remove the current assignment.</p><div id="patrol-roster" class="patrol-directory"></div>
+</section>
+<section id="appearance-panel" hidden>
+<h2>Appearance</h2>
+<div class="appearance-editor">
+<h3>Navigation Order</h3>
+<p>Drag the items up or down, or use the arrow buttons. Save Changes to apply the new order to the troop's left navigation.</p>
+<p class="small">Items remain visible only to accounts with the appropriate access. Account and Administration menus are not changed.</p>
+<ol id="appearance-list" aria-label="Troop navigation order"></ol>
+<div class="appearance-actions"><button id="appearance-reset" class="secondary" type="button" disabled>Reset to Default</button><button id="appearance-reload" class="secondary" type="button" disabled>Reload</button><button id="appearance-save" type="button" disabled>Save Changes</button></div>
+<p id="appearance-status" class="status" role="status" aria-live="polite"></p>
+</div>
+</section>
+<section id="admin-panel" hidden>
+<div class="directory-header">
+<div><h2>Accounts &amp; members</h2><p>Manage accounts, membership records and family relationships in one place.</p></div>
+<button type="button" id="admin-refresh" class="secondary">Refresh</button>
+</div>
+<div class="directory-filters" aria-label="Filter accounts and members">
+<div class="field search-field"><label for="directory-search">Search</label><input id="directory-search" type="search" placeholder="Name, email or linked family member" autocomplete="off"></div>
+<div class="field"><label for="directory-role">Assigned role</label><select id="directory-role"><option value="">All roles</option><option value="admin">Administrator</option><option value="leader">Adult leader</option><option value="parent">Parent or guardian</option><option value="scout">Scout</option><option value="none">No roles</option></select></div>
+<div class="field"><label for="directory-type">Member type</label><select id="directory-type"><option value="">All types</option><option value="adult">Adult</option><option value="youth">Scout</option><option value="none">No member</option></select></div>
+<div class="field"><label for="directory-status">Membership</label><select id="directory-status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="none">No member</option></select></div>
+<div class="field"><label for="directory-link">Account</label><select id="directory-link"><option value="">All accounts</option><option value="linked">Linked</option><option value="unlinked">Not linked</option><option value="applicant">Applicant only</option></select></div>
+<div class="field"><label for="directory-request">Request status</label><select id="directory-request"><option value="">All requests</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="denied">Denied</option><option value="none">No requests</option></select></div>
+<div class="field"><label for="directory-family">Family links</label><select id="directory-family"><option value="">All members</option><option value="linked">Has family links</option><option value="none">No family links</option></select></div>
+</div>
+<div class="directory-toolbar"><p id="directory-count" role="status" aria-live="polite">Loading records...</p><div class="directory-view-controls"><label for="directory-view">View</label><select id="directory-view"><option value="family">Family grouping</option><option value="flat">Alphabetical list</option></select><button id="directory-clear" type="button" class="secondary">Clear filters</button></div></div>
+<p id="admin-message" class="status" role="status" aria-live="polite"></p>
+<p id="lifecycle-message" class="status" role="status" aria-live="polite"></p>
+<div class="directory-scroll" tabindex="0" role="region" aria-label="Account and member directory">
+<table class="directory-table">
+<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Type</th><th scope="col">Assigned roles</th><th scope="col">Membership</th><th scope="col">Account</th><th scope="col">Request</th><th scope="col">Scout account permission</th><th scope="col">Family links</th><th scope="col">Actions</th></tr></thead><tbody id="inactive-directory-body"></tbody></table>
+</div></section>
 <dialog id="manage-dialog" aria-labelledby="manage-title">
 <header class="manage-top">
 <div class="manage-header"><div class="manage-identity"><p class="eyebrow">Manage account / member</p><h2 id="manage-title"></h2><p id="manage-email"></p></div><button type="button" class="secondary" id="manage-close">Close</button></div>
