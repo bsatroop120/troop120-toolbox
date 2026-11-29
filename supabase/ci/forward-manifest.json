@@ -34,5 +34,56 @@
       "function:public.remove_toolbox_resource("
     ],
     "test": "supabase/tests/030b_resource_management.sql"
+  },
+  {
+    "version": "20261128003100",
+    "path": "supabase/migrations/20261128003100_scout_responsibility.sql",
+    "git_blob": "cba3fd8f2ae8a4a66459b01bc67e0799a791a6e6",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.patrol_members",
+      "column:public.patrol_members.",
+      "constraint:public.patrol_members.",
+      "index:public.patrol_one_position_idx",
+      "trigger:public.patrol_members.patrol_position_on_transfer",
+      "trigger:public.members.patrol_position_on_deactivation",
+      "function:toolbox_private.clear_inactive_patrol_position(",
+      "function:toolbox_private.clear_transferred_patrol_position(",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.can_read_member(",
+      "function:toolbox_private.lock_family_lifecycle("
+    ],
+    "creates": [
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.",
+      "constraint:public.toolbox_scout_responsibilities.",
+      "index:public.toolbox_scout_responsibilities_",
+      "trigger:public.members.scout_responsibility_on_deactivation",
+      "function:toolbox_private.clear_inactive_scout_responsibility(",
+      "function:public.get_toolbox_scout_responsibility(",
+      "function:public.save_toolbox_scout_responsibility("
+    ],
+    "test": "supabase/tests/031b_scout_responsibility.sql"
   }
 ]

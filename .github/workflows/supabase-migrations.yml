@@ -16,7 +16,7 @@ on:
       - 'supabase/migrations/*.sql'
       - 'supabase/ci/forward.py'
       - 'supabase/ci/forward-manifest.json'
-      - 'supabase/tests/030b_resource_management.sql'
+      - 'supabase/tests/*b_*.sql'
       - '.github/workflows/supabase-migrations.yml'
 permissions:
   contents: read
