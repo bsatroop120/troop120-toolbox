@@ -15,7 +15,7 @@ It is not enabled yet. No old migration will be replayed automatically.
 3. In Actions > Supabase database migrations, Run workflow on main with
    mode **check**. This only queries migration history and a few schema
    metadata signals. It does not write to the database.
-4. Review the result with the maintainer. The 42 existing historical migration
+4. Run the workflow again in **audit** mode. It replays the 42 files in disposable PostgreSQL matching the hosted major version, compares catalog definitions and selected seed/backfill invariants using a read-only production connection, and reports differences without row data. Review the result with the maintainer. The 42 existing historical migration
    files were manually run (or need verification); their timestamps are not
    automatically evidence of application. Reconcile every historical migration
    against the actual hosted schema, grants, and relevant data initialization.

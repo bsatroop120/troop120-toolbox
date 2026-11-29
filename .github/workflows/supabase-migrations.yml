@@ -3,10 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check migration history (read-only) or apply new migrations
+        description: Check history, audit existing schema (read-only), or apply new migrations
         type: choice
         options:
           - check
+          - audit
           - apply
         default: check
   push:
@@ -32,6 +33,11 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python3 supabase/ci/migrations.py
+      - name: Rebuild and compare historical schema (read-only on Supabase)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'audit'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 supabase/ci/audit_baseline.py
       - name: Install pinned Supabase CLI
         if: vars.SUPABASE_MIGRATIONS_READY == 'true' && (github.event_name == 'push' || inputs.mode == 'apply')
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
