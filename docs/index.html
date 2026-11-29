@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://vionsmadqxigjmygqtoe.supabase.co; img-src 'self' https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; base-uri 'none'; form-action 'none'; frame-src https://docs.google.com; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://vionsmadqxigjmygqtoe.supabase.co; img-src 'self' https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; base-uri 'none'; form-action 'none'; frame-src https://docs.google.com https://drive.google.com; object-src 'none'">
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v117.css">
+<link rel="stylesheet" href="./styles-v119.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -17,7 +17,8 @@
 <script defer src="./issue-reports-v1.js"></script>
 <script defer src="./packing-lists-v9.js"></script>
 <script defer src="./plc-agendas-v3.js"></script>
-<script defer src="./app-v106.js"></script>
+<script defer src="./meeting-plans-v1.js"></script>
+<script defer src="./app-v107.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -61,6 +62,7 @@
 </aside>
 <aside id="leadership-navigation" class="leadership-navigation" aria-label="PLC &amp; Leadership tools" hidden><p class="eyebrow">PLC &amp; Leadership</p><nav><button type="button" data-section="reports" aria-current="page">Reports</button><button type="button" data-section="quartermaster">Quartermaster</button><button type="button" data-section="plc">PLC Agendas</button><button type="button" data-section="meetings">Meeting Plans</button></nav></aside>
 <aside id="plc-agenda-navigation" class="leadership-navigation plc-agenda-navigation" aria-label="PLC agenda years and months" hidden><p class="eyebrow">Agendas by Year</p><nav id="plc-agenda-years" aria-label="Choose a PLC agenda"></nav></aside>
+<aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button></nav></aside>
 <aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button type="button" data-resource-category="advancement-resources">Advancement Resources</button><button type="button" data-resource-category="camping-gear">Camping Gear</button><button type="button" data-resource-category="eagle-source">Eagle</button><button type="button" data-resource-category="electronic-use-policy">Electronic Use Policy</button><button type="button" data-resource-category="leadership-resources">Position of Responsibility</button><button id="resources-bylaws-nav" type="button" aria-current="page">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" data-resource-category="uniform-guide">Uniform Guide</button></nav></aside>
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button id="resource-admin-bylaws-nav" type="button">Troop Bylaws</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button type="button" data-admin-resource-category="electronic-use-policy">Electronic Use Policy</button><button type="button" data-admin-resource-category="camping-gear">Camping Gear</button></nav></aside>
@@ -146,7 +148,12 @@
 <div id="plc-agenda-preview" hidden><iframe id="plc-agenda-frame" title="PLC agenda preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small plc-agenda-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p></div>
 <details id="plc-agenda-config" hidden><summary>Archive settings (administrator)</summary><form id="plc-agenda-source-form"><label class="meal-field" for="plc-agenda-source-url">Google Drive agenda archive folder<input id="plc-agenda-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="plc-agenda-source-save" type="submit" disabled>Save Folder</button></form><p id="plc-agenda-config-status" class="status" role="status" aria-live="polite"></p></details>
 </section>
-<section id="leadership-meetings-content" hidden><h2>Meeting Plans</h2><p>Build troop meeting plans, activities and assignments.</p><p class="small">This tool is planned and not yet available.</p></section>
+<section id="leadership-meetings-content" hidden>
+<div class="meeting-plan-toolbar"><h2 id="meeting-plan-document-title">Meeting Plans</h2><div class="meeting-plan-tools"><button id="meeting-plan-refresh" type="button" class="secondary meeting-plan-icon" title="Refresh meeting plans" aria-label="Refresh meeting plans"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="meeting-plan-actions" class="meeting-plan-tools" hidden><a id="meeting-plan-print" class="meeting-plan-icon" target="_blank" rel="noopener noreferrer" title="Print meeting plan (open printable PDF)" aria-label="Open printable meeting plan PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="meeting-plan-original" class="meeting-plan-original" target="_blank" rel="noopener noreferrer">Open Original</a></div></div></div>
+<p id="meeting-plan-status" class="status" role="status" aria-live="polite"></p>
+<div id="meeting-plan-preview" hidden><iframe id="meeting-plan-frame" title="Meeting plan preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small meeting-plan-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p></div>
+<details id="meeting-plan-config" hidden><summary>Archive settings (administrator)</summary><form id="meeting-plan-source-form"><label class="meal-field" for="meeting-plan-source-url">Google Drive meeting plan folder<input id="meeting-plan-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="meeting-plan-source-save" type="submit" disabled>Save Folder</button></form><p id="meeting-plan-config-status" class="status" role="status" aria-live="polite"></p></details>
+</section>
 </section>
 <section id="eagles-panel" hidden>
 <div class="eagle-honor-banner"><img class="eagle-emblem" src="./eagle-medal.png" alt="" width="36" height="84"><div><p class="eyebrow">Troop 120 &middot; Honor roll</p><h2>Eagles Nest</h2><p>Recognizing the Scouts who achieved Scouting's highest rank with Troop 120.</p></div></div>
