@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v94.js, styles-v94.css, meal-planning-v13.js, resources-v2.js, issue-reports-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v94.js, styles-v94.css, meal-planning-v13.js, resources-v3.js, issue-reports-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -144,3 +144,6 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - Migration 031 automatic deployment succeeded (run 46229411028); no manual SQL.
 
 - Version 94: add Report Issues to Admins to active-member account menu; modal Subject + Description + Submit, idempotent retries and rate limit. Private admin Issue Reports inbox with notification counts and mailer setup. Migration 032 registered: admin recipient snapshot, revalidate active admin at claim, leased queue, retries, token-hash-only mail worker credential, no direct client table privileges. Generic email notification links to private inbox rather than exposing report contents. Google MailApp worker in integrations/issue-mailer/Code.gs polls approximately every five minutes and uses dedicated scoped token; one-time Google authorization and Script Property setup required. No external mail delivery claimed until setup and fictional end-to-end email test. No new cost within free quotas; no SMTP password or service role key. Migration 032 automatic deployment pending. Preview remains fictional; no account activation changes.
+
+- Migration 032 and Pages deployment succeeded (runs 46230045284 and 46230045080); Google MailApp authorization and real email delivery still require setup/verification.
+- Version 95: add Camping Gear to Resources, resource editor category picker, filter and reader. Migration 033 widens only the resource category check; existing categories, rows, grants and RPCs unchanged. Forward manifest supports explicit alterations with exact pre/post catalog verification. SQL regression test reuses fictional admin/member fixtures to verify camping gear CRUD, access scope and stale-version rejection. No new resources seeded; automated deployment pending.

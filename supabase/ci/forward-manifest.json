@@ -131,5 +131,44 @@
       "function:public.finish_toolbox_issue_mail("
     ],
     "test": "supabase/tests/032b_issue_reports.sql"
+  },
+  {
+    "version": "20261129003300",
+    "path": "supabase/migrations/20261129003300_camping_gear_resources.sql",
+    "git_blob": "82b50db029299797147e2e5e3df053206fc97232",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.can_read_album_archive(",
+      "table:public.toolbox_resources",
+      "column:public.toolbox_resources.",
+      "constraint:public.toolbox_resources.",
+      "index:public.toolbox_resources_",
+      "policy:public.toolbox_resources.",
+      "function:public.save_toolbox_resource(",
+      "function:public.remove_toolbox_resource(",
+      "constraint:public.toolbox_resources.toolbox_resources_category_check"
+    ],
+    "creates": [],
+    "alters": [
+      "constraint:public.toolbox_resources.toolbox_resources_category_check"
+    ],
+    "test": "supabase/tests/033b_camping_gear_resources.sql"
   }
 ]

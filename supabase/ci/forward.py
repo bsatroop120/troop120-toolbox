@@ -86,9 +86,12 @@ def main():
     for row in registered:
         p=ROOT/row["path"]
         if (p.parent!=ROOT/"supabase/migrations" or not p.name.startswith(row["version"]+"_")
-                or blob_hash(p)!=row["git_blob"] or not row["requires"] or not row["creates"]
+                or blob_hash(p)!=row["git_blob"] or not row["requires"] or not (row["creates"] or row.get("alters"))
                 or not (ROOT/row["test"]).is_file()):
             fail("Unreviewed or changed forward migration: "+row["version"])
+        alters=row.get("alters",[])
+        if not isinstance(alters,list) or len(set(alters))!=len(alters) or any(not isinstance(k,str) or k not in row["requires"] or k.endswith((".", "(", "_")) for k in alters):
+            fail("Altered objects must be named exactly and checked as prerequisites: "+row["version"])
     remote=history(env)
     if remote-set(versions) or remote!=set(versions[:len(remote)]):
         fail("Unexpected migration ledger; no old migrations will be replayed or marked applied.")
@@ -122,6 +125,8 @@ def main():
             compare(before,actual,row["requires"],"Hosted prerequisites for "+row["version"])
             if keys_for(actual,row["creates"]):
                 fail("Unrecorded target objects already exist for "+row["version"])
+            alters=row.get("alters",[])
+            old_catalog=before
             local_sql((ROOT/row["path"]).read_text(),row["version"])
             # This is the isolated reference database with fictional fixtures.
             # Print only its error headline, never production CLI output.
@@ -134,6 +139,14 @@ def main():
                 fail("Disposable regression test failed for "+row["version"]+". No hosted changes made.")
             print("PASS: disposable regression test "+row["version"],flush=True)
             before=json.loads(local_sql(CATALOG,"reference postconditions"))
+            for k in alters:
+                if k not in old_catalog or k not in before or equivalent(old_catalog[k],before[k]):
+                    fail("Expected explicit alteration not found: "+k)
+            # Confirm the reference migration made only its declared schema changes.
+            affected=keys_for(before,row["creates"])|set(alters)
+            changed={k for k in set(old_catalog)|set(before) if old_catalog.get(k)!=before.get(k)}
+            if alters and changed!=affected:
+                fail("Unexpected reference schema change in "+row["version"])
         expected_after=before
         # A fresh temporary CLI project contains ONLY reviewed forward files,
         # not the 42 historical scripts, seed files, roles, or vault settings.
@@ -155,7 +168,7 @@ def main():
             fail("Hosted migration ledger did not confirm expected forward versions.")
         actual=json.loads(query(CATALOG,env))
         for row in pending:
-            compare(expected_after,actual,row["creates"],"Hosted postconditions for "+row["version"])
+            compare(expected_after,actual,row["creates"]+row.get("alters",[]),"Hosted postconditions for "+row["version"])
         print("SUCCESS: forward migrations applied, recorded and verified.",flush=True)
     finally:
         run_local(["docker","rm","-f",CONTAINER],timeout=30)
