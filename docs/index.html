@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v139.css">
+<link rel="stylesheet" href="./styles-v140.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -22,7 +22,7 @@
 <script defer src="./meeting-plans-v1.js"></script>
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v2.js"></script>
-<script defer src="./app-v120.js"></script>
+<script defer src="./app-v121.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -64,6 +64,7 @@
 <a id="scoutbook-plus-link" class="scoutbook-quick-link" href="https://advancements.scouting.org/roster" target="_blank" rel="noopener noreferrer" aria-label="Scoutbook Plus roster (opens in a new tab)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-3-7-3-10-2v15c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 2v14M5 12l2 2 3-3"/></svg><span>Scoutbook Plus</span><svg class="scoutbook-external-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>
 </div>
 </aside>
+<aside id="advancement-navigation" class="leadership-navigation" aria-label="My Advancement ranks" hidden><p class="eyebrow">My Advancement</p><nav><button type="button" data-rank="Scout" aria-current="page">Scout</button><button type="button" data-rank="Tenderfoot">Tenderfoot</button><button type="button" data-rank="Second Class">Second Class</button><button type="button" data-rank="First Class">First Class</button></nav></aside>
 <aside id="leadership-navigation" class="leadership-navigation" aria-label="PLC &amp; Leadership tools" hidden><p class="eyebrow">PLC &amp; Leadership</p><nav><button type="button" data-section="reports" aria-current="page">Reports</button><button type="button" data-section="quartermaster">Quartermaster</button><button type="button" data-section="plc">PLC Agendas</button><button type="button" data-section="minutes">PLC Minutes</button><button type="button" data-section="meetings">Meeting Plans</button></nav></aside>
 <aside id="plc-agenda-navigation" class="leadership-navigation plc-agenda-navigation" aria-label="PLC agenda years and months" hidden><p class="eyebrow">Agendas by Year</p><nav id="plc-agenda-years" aria-label="Choose a PLC agenda"></nav></aside>
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
@@ -385,6 +386,7 @@
 <div id="meal-tab-content"></div>
 </div>
 </section>
+<section id="advancement-panel" hidden><h2 id="advancement-rank-title">Scout</h2><p class="small">Rank requirements and progress tracking will be added here. Scoutbook remains the official advancement record.</p></section>
 <section id="planned-panel" hidden>
 <p id="planned-category" class="eyebrow"></p><h2 id="planned-title"></h2>
 <div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to Basecamp</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
