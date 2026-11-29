@@ -8,13 +8,14 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v93.css">
+<link rel="stylesheet" href="./styles-v94.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-planning-v13.js"></script>
 <script defer src="./resources-v2.js"></script>
-<script defer src="./app-v93.js"></script>
+<script defer src="./issue-reports-v1.js"></script>
+<script defer src="./app-v94.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -211,6 +212,16 @@
 <p id="resource-library-status" class="status" role="status" aria-live="polite"></p>
 <div id="resource-library-list" class="resource-library-list"></div>
 </section>
+<section id="issue-admin-panel" hidden>
+<div class="issue-heading"><h2>Issue Reports</h2><button type="button" id="issue-admin-refresh" class="secondary">Refresh</button></div>
+<p class="small">Private reports from authorized troop members. The email notification directs current administrators here to read the report.</p>
+<p id="issue-admin-status" class="status" role="status" aria-live="polite"></p>
+<details id="issue-mailer-settings" class="issue-mailer-settings"><summary>Email notification setup</summary><p id="issue-mailer-status"></p><p class="small">Connect the troop’s Google account to the mail-only worker. Never share the connection token, enter it in a report, or commit it to GitHub.</p>
+<div class="issue-actions"><button id="issue-mailer-create" type="button" class="secondary" disabled>Generate connection token</button><button id="issue-mailer-revoke" type="button" class="danger" disabled>Disconnect mailer</button></div>
+<div id="issue-token-box" hidden><p class="small">Copy this one-time connection token into the Google Apps Script project’s Script Properties as TOOLBOX_ISSUE_MAIL_TOKEN.</p><button id="issue-token-copy" type="button" class="secondary">Copy token</button><p id="issue-token-status" class="small" role="status"></p></div>
+<p><a href="https://github.com/bsatroop120/troop120-toolbox/blob/main/integrations/issue-mailer/README.md" target="_blank" rel="noopener noreferrer">Google mailer setup instructions</a></p></details>
+<div id="issue-admin-list" class="issue-admin-list"></div>
+</section>
 <section id="resource-admin-panel" hidden>
 <div class="resource-heading"><h2>Resource Management</h2><button id="resource-admin-refresh" type="button" class="secondary">Refresh</button></div>
 <p class="small">Manage troop-wide reference links and written guidance. Troop Bylaws is managed separately. Do not add personal records or private Scout information.</p>
@@ -346,7 +357,17 @@
 </section>
 <aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
 </main>
+<dialog id="issue-report-dialog" aria-labelledby="issue-report-title">
+<form id="issue-report-form">
+<h2 id="issue-report-title">Report Issues to Admins</h2>
+<p class="small">Report a problem with the Toolbox. Do not include passwords or sensitive Scout information. For urgent safety concerns, contact an appropriate adult leader directly.</p>
+<div class="field"><label for="issue-subject">Subject</label><input id="issue-subject" maxlength="120" required placeholder="Brief summary of the issue"></div>
+<div class="field"><label for="issue-description">Description</label><textarea id="issue-description" maxlength="4000" rows="6" required placeholder="Describe the issue and what happened."></textarea></div>
+<p id="issue-submit-status" class="status" role="status" aria-live="polite"></p>
+<div class="issue-actions"><button id="issue-cancel" type="button" class="secondary">Cancel</button><button id="issue-submit" type="submit">Submit</button></div>
+</form>
+</dialog>
 <div id="meal-print" aria-hidden="true"></div>
-<footer>Troop 120 Toolbox &middot; Application preview 0.93</footer>
+<footer>Troop 120 Toolbox &middot; Application preview 0.94</footer>
 </body>
 </html>

@@ -85,5 +85,51 @@
       "function:public.save_toolbox_scout_responsibility("
     ],
     "test": "supabase/tests/031b_scout_responsibility.sql"
+  },
+  {
+    "version": "20261129003200",
+    "path": "supabase/migrations/20261129003200_issue_reports.sql",
+    "git_blob": "3328068ff9b59156b7733813da801e57a000c4ca",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_issue_reports",
+      "column:public.toolbox_issue_reports.",
+      "constraint:public.toolbox_issue_reports.",
+      "index:public.toolbox_issue_reports_",
+      "table:toolbox_private.issue_mailer_settings",
+      "column:toolbox_private.issue_mailer_settings.",
+      "constraint:toolbox_private.issue_mailer_settings.",
+      "index:toolbox_private.issue_mailer_settings_",
+      "table:toolbox_private.issue_mail_deliveries",
+      "column:toolbox_private.issue_mail_deliveries.",
+      "constraint:toolbox_private.issue_mail_deliveries.",
+      "index:toolbox_private.issue_mail_deliveries_",
+      "function:public.submit_toolbox_issue(",
+      "function:public.get_toolbox_issue_admin(",
+      "function:public.set_toolbox_issue_mailer(",
+      "function:public.claim_toolbox_issue_mail(",
+      "function:public.finish_toolbox_issue_mail("
+    ],
+    "test": "supabase/tests/032b_issue_reports.sql"
   }
 ]
