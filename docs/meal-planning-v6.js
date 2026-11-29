@@ -454,7 +454,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     const u=getMealUnit(),g=getGeneration();if(!u||!editor||busy||!dirty||!canEditCurrent())return;
     if(editor.plan.meals.some(m=>!m.day.trim()||!m.kind.trim())){message("meal-status","Enter a day and meal name for every meal.",true);return}
     dailyRows();
-    if((editor.dailyConflicts||[]).length){tab="roster";renderTab();message("meal-status","Choose one Scout or Unassigned for each conflicting previous daily duty before saving.",true);return}
+    if((editor.dailyConflicts||[]).length){tab="roster";renderTab();message("meal-status","Enable the Duty Roster if needed, then choose one Scout or Unassigned for each conflicting previous daily duty before saving.",true);return}
     if(editor.plan.daily_duties.length>40){message("meal-status","Use no more than 40 daily duty days.",true);return}
     if(editor.plan.shopping.some(i=>!i.item.trim())){message("meal-status","Enter a name for every shopping item, or remove the empty row.",true);return}
     if(editor.plan.shoppers[0]&&editor.plan.shoppers[0]===editor.plan.shoppers[1]){message("meal-status","Choose two different Shoppers.",true);return}
@@ -469,7 +469,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
         if(e?.message==="Meal plan edit access required"){
           editor=null;dirty=false;mealRoster=[];$("meal-tab-content").replaceChildren();await open();
           if(validMeal(u,g))message("meal-status","Your patrol edit access has changed. Showing your current authorized patrols.",true);
-        }else message("meal-status",e?.message==="Meal plan changed; reload before saving"?"Another user saved this plan. Your changes are still here. Copy them before reopening the latest version.":"Save failed. Your changes are still here; check assignments and try again.",true);
+        }else message("meal-status",e?.message==="Meal plan changed; reload before saving"?"Another user saved this plan. Your changes are still here. Copy them before reopening the latest version.":e?.message==="Reload the Toolbox to use daily duties"?"Reload the Toolbox to use daily duties. Copy any unsaved changes first.":"Save failed. Your changes are still here; verify migration 026 and check assignments.",true);
       }
     }
     finally{if(validMeal(u,g)){busy=false;syncEditor();renderTab()}}
