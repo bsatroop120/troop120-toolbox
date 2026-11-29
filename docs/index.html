@@ -8,11 +8,12 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v69.css">
+<link rel="stylesheet" href="./styles-v70.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./app-v69.js"></script>
+<script defer src="./meal-planning-v1.js"></script>
+<script defer src="./app-v70.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -200,9 +201,35 @@
 <div class="bylaws-layout"><nav id="bylaws-toc" aria-label="Bylaws table of contents"></nav><article id="bylaws-content" aria-label="Bylaws text"></article></div>
 </div>
 </section>
+<section id="meal-planning-panel" hidden>
+<h2>Meal Planning</h2>
+<p id="meal-preview-note" class="leadership-preview-note">Development preview: adult administrator testing with fictional records only. Scout access remains disabled pending consent safeguards.</p>
+<p id="meal-status" class="status" role="status" aria-live="polite"></p>
+<div id="meal-list-view">
+<div class="meal-toolbar"><h3>Saved Meal Plans</h3><button id="meal-reload" type="button" class="secondary">Refresh</button><button id="meal-new" type="button" disabled>+ New Meal Plan</button></div>
+<label class="meal-field">Patrol<select id="meal-patrol-filter"><option value="">All Patrols</option></select></label>
+<form id="meal-create" class="meal-card" hidden><h3>New Patrol Meal Plan</h3><label class="meal-field">Patrol<select id="meal-new-patrol" required></select></label><label class="meal-field">Upcoming Event<select id="meal-new-event" required></select></label><div class="actions"><button id="meal-start" type="submit" disabled>Create Meal Plan</button><button id="meal-cancel-create" type="button" class="secondary">Cancel</button></div></form>
+<div id="meal-plan-list" class="meal-plan-list"></div>
+</div>
+<div id="meal-editor" hidden>
+<button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button>
+<div class="meal-editor-heading"><h3 id="meal-event-title"></h3><p id="meal-event-detail"></p></div>
+<nav id="meal-tabs" class="meal-tabs" aria-label="Meal plan sections"><button data-tab="menu" type="button" aria-current="page">Menu</button><button data-tab="roster" type="button">Duty Roster</button><button data-tab="shopping" type="button">Shopping List</button></nav>
+<div id="meal-tab-content"></div>
+<div class="meal-save-bar"><span id="meal-editor-state" class="small"></span><label class="meal-print-select">Print<select id="meal-print-section"><option value="all">Entire Meal Plan</option><option value="menu">Menu</option><option value="roster">Duty Roster</option><option value="shopping">Shopping List</option></select></label><button id="meal-print-button" type="button" class="secondary">Print</button><button id="meal-save" type="button">Save Meal Plan</button></div>
+</div>
+</section>
 <section id="planned-panel" hidden>
 <p id="planned-category" class="eyebrow"></p><h2 id="planned-title"></h2>
 <div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to the Toolbox</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
+</section>
+<section id="patrol-admin-panel" hidden>
+<h2>Patrol Management</h2><p class="small">Development preview: use fictional patrols and Scout records only. Archive rather than delete patrols to preserve historical plans.</p>
+<p id="patrol-status" class="status" role="status" aria-live="polite"></p>
+<div class="meal-toolbar"><h3>Patrols</h3><button id="patrol-refresh" type="button" class="secondary">Refresh</button><button id="patrol-add" type="button" disabled>+ Add Patrol</button></div>
+<div id="patrol-directory" class="patrol-directory"></div>
+<form id="patrol-form" class="meal-card"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label><button id="patrol-save" type="submit" disabled>Save Patrol</button></form>
+<h3>Patrol Roster</h3><p class="small">Assign or transfer active Scouts using the patrol dropdown. Select Unassigned to remove the current assignment.</p><div id="patrol-roster" class="patrol-directory"></div>
 </section>
 <section id="appearance-panel" hidden>
 <h2>Appearance</h2>
@@ -265,6 +292,7 @@
 </section>
 <aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
 </main>
-<footer>Troop 120 Toolbox &middot; Application preview 0.69</footer>
+<div id="meal-print" aria-hidden="true"></div>
+<footer>Troop 120 Toolbox &middot; Application preview 0.70</footer>
 </body>
 </html>
