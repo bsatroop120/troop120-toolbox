@@ -896,5 +896,48 @@
       "function:public.save_toolbox_merit_badge_answer("
     ],
     "test": "supabase/tests/050b_merit_badge_workbooks.sql"
+  },
+  {
+    "version": "20261129005100",
+    "path": "supabase/migrations/20261129005100_role_first_onboarding.sql",
+    "git_blob": "f2773cdb078e68cb28a9d70201f02e042147160a",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.access_requests",
+      "column:public.access_requests.",
+      "constraint:public.access_requests.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "table:toolbox_private.scout_account_consent_events",
+      "column:toolbox_private.scout_account_consent_events.",
+      "constraint:toolbox_private.scout_account_consent_events.",
+      "function:public.record_toolbox_scout_consent(",
+      "function:toolbox_private.scout_account_consent_valid("
+    ],
+    "creates": [
+      "function:public.approve_toolbox_member_request("
+    ],
+    "test": "supabase/tests/051b_role_first_onboarding.sql"
   }
 ]
