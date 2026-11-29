@@ -102,7 +102,8 @@ begin
  perform set_config('request.jwt.claim.sub',current_setting('eagle_test.admin'),true);
  r:=public.rename_toolbox_eagle_resource(u,rid,3,'');
  if r->>'display_title' is not null then raise exception 'FAIL: restore original name';end if;
- if not public.remove_toolbox_eagle_resource(u,rid,4) or exists(select 1 from public.toolbox_eagle_resources where id=rid) then raise exception 'FAIL: remove';end if;
+ if not public.remove_toolbox_eagle_resource(u,rid,4) then raise exception 'FAIL: remove';end if;
+ if exists(select 1 from public.toolbox_eagle_resources where id=rid) then raise exception 'FAIL: removed resource still visible';end if;
 end;
 $$;
 reset role;
