@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v70.js, styles-v70.css, meal-planning-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v70.js, styles-v71.css, meal-planning-v2.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -60,3 +60,6 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - **Current stage is adult administrator-only fictional-data testing**, including backend RLS and writes. Existing temporary Scout-role/consent gate and peer roster policies are unchanged. Before production or Scout self-service, complete consent/access safeguards and add explicitly tested same-patrol access. No actual Scout records during preview.
 - Pending: apply `supabase/migrations/20261128002400_patrol_meal_planning.sql` once after prior migrations; expected final booleans true,false,false,false,true. Rollback-only test: `supabase/tests/024b_patrol_meal_planning.sql`. User previously reported completing Appearance SQL; its permission/test result is still unverified.
 - Frontend app-v70.js/styles-v70.css/meal-planning-v1.js. Static ID and navigation integration checks performed; database and authenticated browser validation pending; no additional paid services. Patrol emblem upload and patrol ordering not included in this first version. Manually create the shopping list from the menu (no recipe/ingredient automation).
+
+## Patrol Management layout (2026-11-28)
+- Compact single-row patrol directory, with name and Scout count left, Edit and Remove right. Remove archives (no deletion); removed patrols are grouped in a collapsed, restorable list. Scoped CSS fixes global full-width buttons. No database changes. Browser verification pending.
