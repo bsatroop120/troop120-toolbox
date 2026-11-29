@@ -1,0 +1,77 @@
+-- 056B: synthetic dual-role access, UID isolation, and staff-parent workbook editing.
+begin;
+do $$
+declare u uuid; a uuid; m uuid; mode text;
+begin
+ select id into strict u from public.units where slug='troop-120';
+ foreach mode in array array['admin','leader','parent','otherparent','scout','other','inactive','outsider'] loop
+  a:=gen_random_uuid();
+  insert into auth.users(id,email) values(a,a::text||'@example.invalid');
+  insert into public.profiles(id,display_name) values(a,'Fictional Dual Role '||mode);
+  perform set_config('dual.test.'||mode,a::text,true);
+  if mode='outsider' then continue;end if;
+  insert into public.members(unit_id,display_name,member_type,active)
+   values(u,'Fictional Dual Role '||mode,case when mode in ('scout','other') then 'youth' else 'adult' end,mode<>'inactive') returning id into m;
+  perform set_config('dual.test.member_'||mode,m::text,true);
+  insert into public.member_accounts(profile_id,unit_id,member_id) values(a,u,m);
+  insert into public.user_roles(profile_id,unit_id,role_code)
+   values(a,u,case when mode='inactive' then 'admin' when mode in ('parent','otherparent') then 'parent' when mode in ('scout','other') then 'scout' else mode end);
+ end loop;
+ insert into public.user_roles(profile_id,unit_id,role_code) values(current_setting('dual.test.admin')::uuid,u,'parent');
+ insert into public.family_relationships(unit_id,adult_member_id,scout_member_id,relationship_type) values
+ (u,current_setting('dual.test.member_admin')::uuid,current_setting('dual.test.member_scout')::uuid,'parent'),
+ (u,current_setting('dual.test.member_parent')::uuid,current_setting('dual.test.member_scout')::uuid,'parent'),
+ (u,current_setting('dual.test.member_otherparent')::uuid,current_setting('dual.test.member_other')::uuid,'guardian');
+ perform set_config('dual.test.unit',u::text,true);
+end;$$;
+-- Exercise both explicitly assigned Parent and verified family link + staff.
+insert into public.family_relationships(unit_id,adult_member_id,scout_member_id,relationship_type)
+ values(current_setting('dual.test.unit')::uuid,current_setting('dual.test.member_leader')::uuid,current_setting('dual.test.member_other')::uuid,'guardian');
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('dual.test.unit')::uuid; s uuid:=current_setting('dual.test.member_scout')::uuid; o uuid:=current_setting('dual.test.member_other')::uuid;
+ r jsonb; w uuid; mode text; denied boolean; can_s boolean; can_o boolean; req jsonb:='[{"id":"1","number":"1","depth":0,"hint":"Study and discuss."}]';
+begin
+ foreach mode in array array['admin','leader','parent','otherparent','scout','other','inactive','outsider'] loop
+  perform set_config('request.jwt.claim.sub',current_setting('dual.test.'||mode),true);
+  r:=public.get_toolbox_advancement_access(u);
+  if (r->>'staff')::boolean is distinct from (mode in ('admin','leader')) then raise exception 'FAIL: staff scope %',mode;end if;
+  can_s:=exists(select 1 from jsonb_array_elements(r->'scouts') q(v) where (v->>'scout_id')::uuid=s and (v->>'can_edit')::boolean);
+  can_o:=exists(select 1 from jsonb_array_elements(r->'scouts') q(v) where (v->>'scout_id')::uuid=o and (v->>'can_edit')::boolean);
+  if can_s is distinct from (mode in ('admin','parent','scout')) or can_o is distinct from (mode in ('leader','otherparent','other')) then raise exception 'FAIL: per-Scout edit scope %',mode;end if;
+  if mode in ('admin','leader') and (not public.can_read_toolbox_advancement(u,s) or not public.can_read_toolbox_advancement(u,o)) then raise exception 'FAIL: staff review %',mode;end if;
+  if not can_s then
+   denied:=false;
+   begin perform public.import_toolbox_merit_badge(u,s,'fictional-unauthorized','Unauthorized','fictional-2026','2026-01-01','https://www.scouting.org/skills/merit-badges/all/',req);
+   exception when raise_exception then if sqlerrm<>'Workbook edit access required' then raise;end if;denied:=true;end;
+   if not denied then raise exception 'FAIL: unrelated import %',mode;end if;
+  end if;
+ end loop;
+ perform set_config('request.jwt.claim.sub',current_setting('dual.test.admin'),true);
+ r:=public.import_toolbox_merit_badge(u,s,'fictional','Fictional badge','fictional-2026','2026-01-01','https://www.scouting.org/skills/merit-badges/all/',req);
+ w:=(r->>'id')::uuid;
+ r:=public.save_toolbox_merit_badge_answer(u,s,w,'1','Fictional note',0);
+ if (r->>'version')::int<>1 then raise exception 'FAIL: dual-role badge edit';end if;
+ r:=public.save_toolbox_advancement_answer(u,s,'Scout','1a','Fictional rank note',0);
+ if (r->>'version')::int<>1 then raise exception 'FAIL: dual-role rank edit';end if;
+ if not public.remove_toolbox_merit_badge(u,s,w,1) then raise exception 'FAIL: dual-role remove';end if;
+ denied:=false;
+ begin perform public.import_toolbox_merit_badge(u,o,'fictional','Unauthorized','fictional-2026','2026-01-01','https://www.scouting.org/skills/merit-badges/all/',req);
+ exception when raise_exception then if sqlerrm<>'Workbook edit access required' then raise;end if;denied:=true;end;
+ if not denied then raise exception 'FAIL: administrator edit unrelated Scout';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('dual.test.leader'),true);
+ r:=public.import_toolbox_merit_badge(u,o,'fictional','Fictional badge','fictional-2026','2026-01-01','https://www.scouting.org/skills/merit-badges/all/',req);
+ if (r->>'version')::int<>1 then raise exception 'FAIL: staff family without Parent role';end if;
+end;$$;
+reset role;
+delete from public.family_relationships where unit_id=current_setting('dual.test.unit')::uuid and adult_member_id=current_setting('dual.test.member_admin')::uuid and scout_member_id=current_setting('dual.test.member_scout')::uuid;
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('dual.test.unit')::uuid; s uuid:=current_setting('dual.test.member_scout')::uuid; r jsonb;
+begin
+ perform set_config('request.jwt.claim.sub',current_setting('dual.test.admin'),true);
+ r:=public.get_toolbox_advancement_access(u);
+ if not public.can_read_toolbox_advancement(u,s) or exists(select 1 from jsonb_array_elements(r->'scouts') q(v) where (v->>'scout_id')::uuid=s and (v->>'can_edit')::boolean) then raise exception 'FAIL: removed family link retained editing';end if;
+end;$$;
+reset role;
+rollback;

@@ -1123,5 +1123,41 @@
       "function:public.get_toolbox_patrol_roster_positions("
     ],
     "test": "supabase/tests/055b_patrol_roster_troop_position.sql"
+  },
+  {
+    "version": "20261129005600",
+    "path": "supabase/migrations/20261129005600_advancement_parent_staff_scope.sql",
+    "git_blob": "a661b79ce1cd1540deb749efd0b67f1edfdd8d27",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "function:toolbox_private.advancement_is_staff(",
+      "function:toolbox_private.advancement_workbook_scope(p_unit_id uuid)",
+      "function:public.get_toolbox_advancement_access(",
+      "function:public.save_toolbox_advancement_answer(",
+      "function:toolbox_private.merit_badge_edit_allowed(",
+      "function:public.import_toolbox_merit_badge(",
+      "function:public.remove_toolbox_merit_badge(",
+      "function:public.save_toolbox_merit_badge_answer("
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.advancement_workbook_scope(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/056b_advancement_parent_staff_scope.sql"
   }
 ]
