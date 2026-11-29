@@ -169,6 +169,12 @@ def main():
         actual=json.loads(query(CATALOG,env))
         for row in pending:
             compare(expected_after,actual,row["creates"]+row.get("alters",[]),"Hosted postconditions for "+row["version"])
+        if any(row["version"]=="20261129004100" for row in pending):
+            protected=query("select toolbox_private.permanent_administrator_ready(id) from public.units where slug='troop-120';",env)
+            if protected=="t":
+                print("Permanent administrator protection: verified active and linked.",flush=True)
+            else:
+                print("Permanent administrator protection: not ready; administrator removal remains disabled.",flush=True)
         print("SUCCESS: forward migrations applied, recorded and verified.",flush=True)
     finally:
         run_local(["docker","rm","-f",CONTAINER],timeout=30)
