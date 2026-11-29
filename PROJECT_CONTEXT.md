@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v74.js, styles-v78.css, meal-planning-v7.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v74.js, styles-v78.css, meal-planning-v8.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -85,3 +85,5 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - Migration 026 correction: removed a duplicated function tail introduced by JavaScript replacement-string expansion of the UUID regex dollar/quote sequence; restored daily Scout UUID validation. Checked unique function body/return, balanced IF/LOOP delimiters and unchanged downstream SQL against 025. Original 026 failed before commit; rerun the corrected entire migration. Actual PostgreSQL execution still pending.
 
 - Version 78: move section-specific Print Menu / Print Duty Roster / Print Shopping List to their own visible right-aligned section heading below the tabs (read-only and edit). Shared Save Patrol Plan remains in the top toolbar. Editable shopping lists open with at least 10 rows, preserve existing longer lists, and add rows on demand. Completely blank rows are UI placeholders, filtered from the save payload and printed list; partial rows with quantity/checked but no item still require correction. Pure helper tests passed for distinct blanks, filtering, partial rows, and long lists. No new database migration. Authenticated browser/print verification pending.
+
+- Version 79: New Meal Plan's upcoming-event selector excludes meeting titles (including troop, PLC, patrol leaders, parent and committee meetings). Only this selector is affected; BAND calendar and existing saved plans remain unchanged. Title-based classification, 16 synthetic title tests passed. No database changes.
