@@ -227,7 +227,7 @@ create trigger scout_account_consent_on_family_unlink after delete on public.fam
  for each row execute function toolbox_private.invalidate_scout_account_consent();
 create trigger scout_account_consent_on_deactivate after update of active on public.members
  for each row when(old.active and not new.active) execute function toolbox_private.invalidate_scout_account_consent();
-create or replace function public.grant_toolbox_member_role(
+create function public.grant_toolbox_scout_role(
     p_unit_id uuid, p_member_id uuid, p_role_code text
 )
 returns void
@@ -244,7 +244,7 @@ begin
         raise exception 'Administrator access required';
     end if;
     perform toolbox_private.lock_family_lifecycle(p_unit_id);
-    if p_role_code is null or p_role_code not in ('leader','parent','scout') then
+    if p_role_code is distinct from 'scout' then
         raise exception 'Invalid role';
     end if;
     select m.* into v_member from public.members m
@@ -285,7 +285,7 @@ begin
 end;
 $$;
 
-create or replace function public.review_toolbox_access(
+create function public.review_toolbox_scout_access(
     p_request_id uuid,
     p_approve boolean,
     p_member_id uuid,
@@ -335,8 +335,9 @@ begin
         raise exception 'Denied requests cannot assign a role';
     end if;
 
+    if p_approve is distinct from true then raise exception 'Scout approval requires confirmation'; end if;
     if p_approve then
-        if p_assigned_role is null or p_assigned_role not in ('leader','parent','scout') then
+        if p_assigned_role is distinct from 'scout' then
             raise exception 'Administrator must select a valid role';
         end if;
         -- Serialize approvals for the same account.
@@ -443,3 +444,6 @@ end;
 $$;
 
 
+
+revoke all on function public.grant_toolbox_scout_role(uuid,uuid,text),public.review_toolbox_scout_access(uuid,boolean,uuid,text) from public,anon,authenticated,service_role;
+grant execute on function public.grant_toolbox_scout_role(uuid,uuid,text),public.review_toolbox_scout_access(uuid,boolean,uuid,text) to authenticated;

@@ -808,7 +808,7 @@
   {
     "version": "20261129004900",
     "path": "supabase/migrations/20261129004900_scout_account_pilot.sql",
-    "git_blob": "2ec3d6c27966eb49e486188c3f53f66e788c4426",
+    "git_blob": "d297bea53eee0b243a07b92c9f0e240f9dc001d0",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -836,9 +836,7 @@
       "column:public.audit_logs.",
       "constraint:public.audit_logs.",
       "function:toolbox_private.has_staff_access(",
-      "function:toolbox_private.lock_family_lifecycle(",
-      "function:public.grant_toolbox_member_role(p_unit_id uuid, p_member_id uuid, p_role_code text)",
-      "function:public.review_toolbox_access(p_request_id uuid, p_approve boolean, p_member_id uuid, p_assigned_role text)"
+      "function:toolbox_private.lock_family_lifecycle("
     ],
     "creates": [
       "table:toolbox_private.scout_account_consent_events",
@@ -850,11 +848,9 @@
       "function:toolbox_private.scout_account_consent_valid(",
       "function:toolbox_private.invalidate_scout_account_consent(",
       "trigger:public.family_relationships.scout_account_consent_on_family_unlink",
-      "trigger:public.members.scout_account_consent_on_deactivate"
-    ],
-    "alters": [
-      "function:public.grant_toolbox_member_role(p_unit_id uuid, p_member_id uuid, p_role_code text)",
-      "function:public.review_toolbox_access(p_request_id uuid, p_approve boolean, p_member_id uuid, p_assigned_role text)"
+      "trigger:public.members.scout_account_consent_on_deactivate",
+      "function:public.grant_toolbox_scout_role(",
+      "function:public.review_toolbox_scout_access("
     ],
     "test": "supabase/tests/049b_scout_account_pilot.sql"
   }
