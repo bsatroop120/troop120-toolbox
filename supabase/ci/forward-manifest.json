@@ -985,5 +985,50 @@
       "function:public.delete_toolbox_inactive_member("
     ],
     "test": "supabase/tests/052b_delete_inactive_member.sql"
+  },
+  {
+    "version": "20261129005300",
+    "path": "supabase/migrations/20261129005300_uid_identity.sql",
+    "git_blob": "5da2ba6696afbf1dccf505f9070fe967d6041fe2",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.access_requests",
+      "column:public.access_requests.",
+      "constraint:public.access_requests.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "table:toolbox_private.scout_account_consent_events",
+      "column:toolbox_private.scout_account_consent_events.",
+      "constraint:toolbox_private.scout_account_consent_events.",
+      "function:public.record_toolbox_scout_consent(",
+      "function:toolbox_private.scout_account_consent_valid(",
+      "function:public.approve_toolbox_member_request(p_request_id uuid, p_role text, p_member_id uuid, p_member_name text, p_related_member_id uuid, p_related_name text, p_relationship_type text, p_guardian_confirmed boolean, p_identity_verified boolean)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.approve_toolbox_member_request(p_request_id uuid, p_role text, p_member_id uuid, p_member_name text, p_related_member_id uuid, p_related_name text, p_relationship_type text, p_guardian_confirmed boolean, p_identity_verified boolean)"
+    ],
+    "test": "supabase/tests/053b_uid_identity.sql"
   }
 ]
