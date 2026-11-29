@@ -1,0 +1,204 @@
+"use strict";
+window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,getGeneration}){
+  const categories=new Map([["backpacking","Backpacking"],["truck-camping","Truck Camping"],["day-hikes","Day Hikes"],["summer-camp","Summer Camp"],["uss-yorktown","USS Yorktown"],["chuck-box","Chuck Box"]]);
+  const idPattern=/^[A-Za-z0-9_-]{10,200}$/;
+  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+  const button=(label,fn,cls="secondary")=>{const b=node("button",cls,label);b.type="button";b.addEventListener("click",fn);return b};
+  let active=null,selected=null,readerSeq=0,adminSeq=0,rows=[],candidates=[],source=null,ready=false,busy=false,sourceBaseline="";
+  const adminVisible=()=>!el("packing-admin-panel").hidden;
+  const dirty=()=>ready&&el("packing-folder-url").value.trim()!==sourceBaseline;
+  const original=id=>{
+    const a=node("a","packing-original","View Original");
+    a.href="https://docs.google.com/document/d/"+encodeURIComponent(id)+"/preview";
+    a.target="_blank";a.rel="noopener noreferrer";a.title="Open Google Docs read-only preview in a new tab";return a;
+  };
+  function printRow(row){
+    if(!idPattern.test(row.source_id)||!categories.has(row.category))return;
+    const target=el("packing-print");target.replaceChildren(node("h1","","Troop 120 Basecamp"),node("h2","",row.title),node("p","",categories.get(row.category)),node("p","packing-body",row.body_text));
+    document.body.classList.add("packing-print-mode");
+    try{window.print()}finally{document.body.classList.remove("packing-print-mode");target.replaceChildren()}
+  }
+  function clearReaderNav(){
+    el("packing-list-navigation").hidden=true;
+    el("packing-list-links").replaceChildren();
+    el("packing-list-navigation-title").textContent="Lists";
+  }
+  function closeReader(){
+    readerSeq++;active=null;selected=null;clearReaderNav();
+    el("packing-documents").replaceChildren();
+  }
+  function renderDocument(row){
+    selected=row.id;
+    const root=el("packing-documents");root.replaceChildren();
+    const card=node("article","packing-document");card.append(node("h3","",row.title));
+    const stamp=node("p","small","Source updated "+new Date(row.source_modified_at).toLocaleDateString()+" · Synced "+new Date(row.refreshed_at).toLocaleDateString());
+    const actions=node("div","packing-actions");actions.append(button("Print List",()=>printRow(row)),original(row.source_id));
+    card.append(stamp,actions,node("p","packing-body",row.body_text));root.append(card);
+    for(const b of el("packing-list-links").querySelectorAll("button")){
+      if(b.dataset.listId===selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+    }
+  }
+  function renderReader(data){
+    const root=el("packing-documents");root.replaceChildren();clearReaderNav();
+    if(!data.length){selected=null;root.append(node("p","small","No packing lists have been published for this activity yet."));return}
+    const row=data.find(item=>item.id===selected)||data[0];
+    if(data.length>1){
+      const nav=el("packing-list-links"),seq=readerSeq,category=active;
+      el("packing-list-navigation-title").textContent=categories.get(category)+" Lists";
+      for(const item of data){
+        const b=button(item.title,()=>{
+          if(seq===readerSeq&&category===active&&!el("packing-panel").hidden)renderDocument(item);
+        },"");
+        b.dataset.listId=item.id;nav.append(b);
+      }
+      el("packing-list-navigation").hidden=false;
+    }
+    renderDocument(row);
+  }
+  async function open(category){
+    if(!categories.has(category)||!getUnit())return;
+    if(active!==category)selected=null;
+    active=category;clearReaderNav();
+    const u=getUnit(),g=getGeneration(),seq=++readerSeq,valid=()=>u===getUnit()&&g===getGeneration()&&seq===readerSeq&&active===category&&!el("packing-panel").hidden;
+    el("packing-title").textContent=categories.get(category);el("packing-documents").replaceChildren();el("packing-refresh").disabled=true;
+    message("packing-status","Loading packing lists…");
+    try{
+      const {data,error}=await client.from("toolbox_packing_lists").select("id,source_id,category,title,body_text,source_modified_at,refreshed_at").eq("unit_id",u).eq("category",category).order("title").order("id").limit(100);
+      if(!valid())return;if(error||!Array.isArray(data))throw Error();
+      renderReader(data);message("packing-status","");
+    }catch{if(valid())message("packing-status","Packing lists are unavailable. Contact a troop administrator.",true)}
+    finally{if(valid())el("packing-refresh").disabled=false}
+  }
+  function folderUrl(record){
+    if(!record)return "";
+    return "https://drive.google.com/drive/folders/"+record.folder_id+(record.resource_key?"?resourcekey="+encodeURIComponent(record.resource_key):"");
+  }
+  function parseFolder(value){
+    try{
+      const u=new URL(value),m=u.pathname.match(/^\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,200})\/?$/);
+      const key=u.searchParams.get("resourcekey");
+      if(u.origin!=="https://drive.google.com"||u.username||u.password||!m||key&&!/^[A-Za-z0-9_-]{1,200}$/.test(key))return null;
+      return {folder_id:m[1],resource_key:key||null};
+    }catch{return null}
+  }
+  function guess(title){
+    if(/chuck\s*box/i.test(title))return "chuck-box";
+    if(/yorktown/i.test(title))return "uss-yorktown";
+    if(/summer\s*camp/i.test(title))return "summer-camp";
+    if(/truck\s*camp/i.test(title))return "truck-camping";
+    if(/day\s*hik/i.test(title))return "day-hikes";
+    if(/backpack/i.test(title))return "backpacking";
+    return "";
+  }
+  function sync(){
+    el("packing-folder-url").disabled=busy||!ready;
+    el("packing-source-save").disabled=busy||!ready||!dirty();
+    el("packing-scan").disabled=busy||!ready||!source||dirty();
+    el("packing-admin-refresh").disabled=busy;
+    for(const root of ["packing-candidates","packing-published"])for(const e of el(root).querySelectorAll("button,select"))e.disabled=busy||!ready;
+  }
+  function renderAdmin(){
+    const available=el("packing-candidates"),published=el("packing-published");available.replaceChildren();published.replaceChildren();
+    if(!candidates.length)available.append(node("p","small","Use Find Drive Documents to list the Google Docs in the configured folder."));
+    for(const doc of candidates){
+      const old=rows.find(row=>row.source_id===doc.id);
+      const card=node("div","packing-admin-row"),info=node("div"),actions=node("div","packing-actions"),category=node("select");
+      info.append(node("strong","",doc.title),node("p","small",old?"Published · "+categories.get(old.category):"Not published"),original(doc.id));
+      category.setAttribute("aria-label","Category for "+doc.title);
+      category.append(new Option("Choose category",""),...[...categories].map(([k,n])=>new Option(n,k)));
+      category.value=old?.category||guess(doc.title);
+      actions.append(category,button(old?"Sync / Move":"Import",()=>void importDoc(doc,category.value,old)));
+      card.append(info,actions);available.append(card);
+    }
+    if(!rows.length)published.append(node("p","small","No lists published yet."));
+    for(const row of rows){
+      const card=node("div","packing-admin-row"),info=node("div");
+      info.append(node("strong","",row.title),node("p","small",categories.get(row.category)+" · Synced "+new Date(row.refreshed_at).toLocaleString()),original(row.source_id));
+      card.append(info,button("Remove",()=>void removeRow(row),"danger"));published.append(card);
+    }
+    sync();
+  }
+  function reset(){
+    closeReader();adminSeq++;rows=[];candidates=[];source=null;ready=false;busy=false;sourceBaseline="";
+    el("packing-documents").replaceChildren();el("packing-candidates").replaceChildren();el("packing-published").replaceChildren();el("packing-folder-url").value="";
+    el("packing-title").textContent="Packing Lists";el("packing-refresh").disabled=false;
+    el("packing-print").replaceChildren();document.body.classList.remove("packing-print-mode");
+    message("packing-status","");message("packing-admin-status","");sync();
+  }
+  function canLeave(id){
+    if(!adminVisible())return true;
+    if(busy){message("packing-admin-status","Wait for the packing list operation to finish.");return false}
+    if(id==="packing-admin-panel")return true;
+    if(dirty()&&!window.confirm("Discard unsaved folder changes?"))return false;
+    el("packing-folder-url").value=sourceBaseline;return true;
+  }
+  async function openAdmin(force=false){
+    if(!getAdminUnit()||busy||!force&&dirty())return;
+    const u=getAdminUnit(),g=getGeneration(),seq=++adminSeq,valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    ready=false;busy=true;source=null;rows=[];candidates=[];sourceBaseline="";el("packing-folder-url").value="";renderAdmin();
+    message("packing-admin-status","Loading packing list management…");
+    try{
+      const [config,lists]=await Promise.all([
+        client.from("toolbox_packing_source").select("folder_id,resource_key").eq("unit_id",u).maybeSingle(),
+        client.from("toolbox_packing_lists").select("id,source_id,category,title,source_modified_at,refreshed_at,version").eq("unit_id",u).order("category").order("title").limit(100)]);
+      if(!valid())return;if(config.error||lists.error||!Array.isArray(lists.data))throw Error();
+      source=config.data;sourceBaseline=folderUrl(source);el("packing-folder-url").value=sourceBaseline;rows=lists.data;ready=true;renderAdmin();message("packing-admin-status","");
+    }catch{if(valid())message("packing-admin-status","Packing list storage is unavailable. Check the database deployment.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  }
+  function operation(){
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
+    return {u,valid:()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible()};
+  }
+  async function scan(){
+    if(!source||!ready||busy||dirty()||!getAdminUnit())return;
+    const {u,valid}=operation();busy=true;candidates=[];renderAdmin();message("packing-admin-status","Reading the Google Drive folder…");
+    try{
+      const {data,error}=await client.functions.invoke("packing-lists-refresh",{body:{unit_id:u,action:"list"}});
+      if(!valid())return;
+      if(error||!Array.isArray(data?.documents))throw Error();
+      candidates=data.documents.filter(doc=>idPattern.test(doc.id)&&typeof doc.title==="string").sort((a,b)=>a.title.localeCompare(b.title));
+      renderAdmin();message("packing-admin-status",candidates.length+" Google Docs found."+(data.skipped?" "+data.skipped+" other file(s) skipped.":"")+" Review each document before importing.");
+    }catch{if(valid())message("packing-admin-status","Unable to list Drive documents. Verify the packing-lists-refresh function is deployed and the configured folder is shared with the Google service account.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  }
+  async function importDoc(doc,category,old){
+    if(busy||!ready||!source||dirty()||!getAdminUnit())return;
+    if(!categories.has(category)){message("packing-admin-status","Choose a packing list category.",true);return}
+    if(!window.confirm("Publish the current text of "+doc.title+" to authorized troop members? Confirm this document is approved for troop-wide viewing. Google Drive sharing permissions will not change."))return;
+    const {u,valid}=operation();busy=true;sync();message("packing-admin-status","Syncing "+doc.title+"…");
+    try{
+      const {data,error}=await client.functions.invoke("packing-lists-refresh",{body:{unit_id:u,action:"import",source_id:doc.id,category,expected_version:old?.version||0}});
+      if(!valid())return;if(error||!data?.row?.id||data.row.source_id!==doc.id)throw Error();
+      const row=data.row;rows=rows.filter(r=>r.id!==row.id);rows.push(row);rows.sort((a,b)=>a.category.localeCompare(b.category)||a.title.localeCompare(b.title));
+      renderAdmin();message("packing-admin-status","Packing list synced.");
+    }catch{if(valid())message("packing-admin-status","Unable to sync. Verify the source document is still in the folder and readable, then refresh and retry. The previous published version is retained.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  }
+  async function removeRow(row){
+    if(busy||!ready||!getAdminUnit()||!window.confirm("Remove "+row.title+" from Basecamp? The original Drive document will not be deleted."))return;
+    const {u,valid}=operation();busy=true;sync();message("packing-admin-status","Removing list…");
+    try{
+      const {data,error}=await client.rpc("remove_toolbox_packing_list",{p_unit_id:u,p_id:row.id,p_expected_version:row.version});
+      if(!valid())return;if(error||data!==true)throw Error();rows=rows.filter(r=>r.id!==row.id);renderAdmin();message("packing-admin-status","Packing list removed.");
+    }catch{if(valid())message("packing-admin-status","Unable to remove. Refresh and retry.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  }
+  el("packing-folder-url").addEventListener("input",sync);
+  el("packing-source-form").addEventListener("submit",async e=>{
+    e.preventDefault();if(busy||!ready||!dirty()||!getAdminUnit())return;
+    const parsed=parseFolder(el("packing-folder-url").value.trim());
+    if(!parsed){message("packing-admin-status","Enter a valid Google Drive folder URL.",true);return}
+    const {u,valid}=operation();busy=true;sync();message("packing-admin-status","Saving Drive folder…");
+    try{
+      const {data,error}=await client.rpc("set_toolbox_packing_source",{p_unit_id:u,p_folder_id:parsed.folder_id,p_resource_key:parsed.resource_key});
+      if(!valid())return;if(error||data!==true)throw Error();
+      source=parsed;sourceBaseline=folderUrl(source);el("packing-folder-url").value=sourceBaseline;candidates=[];renderAdmin();message("packing-admin-status","Folder saved. Find Drive Documents to continue.");
+    }catch{if(valid())message("packing-admin-status","Unable to save folder. Remove published lists before switching to a different folder.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  });
+  el("packing-refresh").addEventListener("click",()=>{if(active)void open(active)});
+  el("packing-scan").addEventListener("click",()=>void scan());
+  el("packing-admin-refresh").addEventListener("click",()=>{if(!busy&&(!dirty()||window.confirm("Discard unsaved folder changes?")))void openAdmin(true)});
+  return {reset,closeReader,open,openAdmin,canLeave,hasCategory:key=>categories.has(key)};
+};
