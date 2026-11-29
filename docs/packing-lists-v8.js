@@ -191,7 +191,7 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
         return;
       }
       const pdf=packingPdfBlob(data);if(!pdf)throw Error();
-      stopReaderLayout();
+      if(readerPdfUrl)URL.revokeObjectURL(readerPdfUrl);
       readerPdfUrl=URL.createObjectURL(pdf);
       const link=node("a","packing-pdf-print","Print List");
       link.href=readerPdfUrl;link.target="_blank";link.rel="noopener noreferrer";
@@ -200,9 +200,10 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
       notice.textContent="Original Google Docs layout. Print List opens the original pages for printing.";
       if(navigator.pdfViewerEnabled===false){
         notice.textContent="Open Print List to view or print the original document. Text copy shown below.";
-        startReaderLayout(body);
         return;
       }
+      if(readerLayoutObserver)readerLayoutObserver.disconnect();
+      readerLayoutObserver=null;
       const frame=node("iframe","packing-pdf-frame");
       frame.title=displayName(row)+" — original document layout";
       frame.referrerPolicy="no-referrer";
