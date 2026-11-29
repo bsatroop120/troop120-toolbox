@@ -12,11 +12,11 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./app-v67.js"></script>
+<script defer src="./app-v68.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
-<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Toolbox Home" disabled><span class="unit-mark" aria-hidden="true">120</span><span class="unit-brand-copy"><strong>Troop 120 Toolbox</strong><span class="unit-brand-subtitle">Troop 120 &ndash; Seneca, SC</span></span></button>
+<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Toolbox Upcoming Events" disabled><span class="unit-mark" aria-hidden="true">120</span><span class="unit-brand-copy"><strong>Troop 120 Toolbox</strong><span class="unit-brand-subtitle">Troop 120 &ndash; Seneca, SC</span></span></button>
 <section id="announcement-banner" class="announcement-banner" aria-label="Troop announcements" hidden>
 <div class="announcement-header"><strong>Announcements</strong><div id="announcement-controls" class="announcement-controls" hidden><span id="announcement-position" aria-hidden="true"></span><button type="button" id="announcement-prev" aria-label="Previous announcement" title="Previous announcement">&#8249;</button><button type="button" id="announcement-pause" aria-label="Pause announcement rotation" title="Pause announcement rotation">Pause</button><button type="button" id="announcement-next" aria-label="Next announcement" title="Next announcement">&#8250;</button></div></div>
 <div id="announcement-display" class="announcement-display" aria-live="off"><p>No announcements at this time.</p></div>
@@ -168,11 +168,11 @@
 <section id="band-admin-panel" hidden>
 <div class="band-heading"><h2>BAND Integration</h2><button type="button" id="band-refresh">Sync Events from BAND</button></div>
 <p>Upcoming events are imported from the private BAND calendar subscription. The subscription URL is stored securely in Supabase and is not displayed here.</p>
-<p class="small">Home displays all imported upcoming events, excluding regular Troop Meetings and respecting the optional PLC and Parent Meeting filter.</p>
+<p class="small">Upcoming Events displays all imported upcoming events, excluding regular Troop Meetings and respecting the optional PLC and Parent Meeting filter.</p>
 <p id="band-admin-status" class="status" role="status" aria-live="polite"></p>
 <p id="band-admin-synced" class="small band-synced"></p>
 <div id="band-admin-events" class="band-events"></div>
-<p class="small">Home checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details and RSVPs.</p>
+<p class="small">Upcoming Events checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details and RSVPs.</p>
 </section>
 <section id="troop-calendar-panel" hidden>
 <div class="troop-calendar-heading"><h2>Troop Calendar</h2><button type="button" id="troop-calendar-refresh" hidden>Sync Calendar from Google Drive</button></div>

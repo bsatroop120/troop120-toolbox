@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v67.js, styles-v67.css, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v68.js, styles-v67.css, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -44,3 +44,6 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 
 ## Home dashboard checkpoint (2026-11-28)
 - Removed the Troop toolbox heading, explanatory text and visible tool cards from Home. Left navigation remains unchanged. Retained a hidden dashboard-tools container for existing JavaScript compatibility. Live browser verification pending.
+
+## Upcoming Events navigation (2026-11-28)
+- Renamed Home to Upcoming Events in the primary navigation, using the calendar icon. Existing dashboard behavior unchanged. Active JavaScript app-v68.js; stylesheet styles-v67.css. Live verification pending.
