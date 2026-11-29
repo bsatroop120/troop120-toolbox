@@ -14,6 +14,8 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/*.sql'
+      - 'supabase/ci/audit_baseline.py'
+      - 'supabase/ci/catalog-audit.sql'
 
 permissions:
   contents: read
@@ -22,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   migrations:
-    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.SUPABASE_MIGRATIONS_READY == 'true')
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,7 +36,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python3 supabase/ci/migrations.py
       - name: Rebuild and compare historical schema (read-only on Supabase)
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'audit'
+        if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'audit') || (github.event_name == 'push' && vars.SUPABASE_MIGRATIONS_READY != 'true')
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python3 supabase/ci/audit_baseline.py

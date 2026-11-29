@@ -130,8 +130,8 @@ def deploy(url, env, local, baseline):
             fail("Supabase CLI could not complete. Inspect migration history before retrying.")
         if result.returncode:
             fail("Supabase CLI reported an error. Diagnostic output withheld from public logs. Recheck history before retrying.")
-    cli(["db", "push", "--remote=" + url, "--dry-run", "--yes"])
-    cli(["db", "push", "--remote=" + url, "--yes"])
+    cli(["db", "push", "--db-url", url, "--dry-run", "--yes"])
+    cli(["db", "push", "--db-url", url, "--yes"])
     after, missing_after, unknown_after, pending_after = inspect(env, local, baseline)
     if missing_after or unknown_after or pending_after or not local.issubset(after):
         fail("Migration history did not confirm all changes. Do not assume deployment succeeded.")

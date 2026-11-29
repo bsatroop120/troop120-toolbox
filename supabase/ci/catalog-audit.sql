@@ -49,8 +49,10 @@ objects as (
  from pg_trigger t join relations r on r.oid=t.tgrelid where not t.tgisinternal
  union all
  select 'function:'||f.ns||'.'||f.proname||'('||pg_get_function_identity_arguments(f.oid)||')',
- jsonb_build_array(pg_get_functiondef(f.oid),f.prosecdef,f.provolatile,f.proparallel,f.proisstrict,pg_get_userbyid(f.proowner),
-   (select jsonb_object_agg(role_name,has_function_privilege(role_name,f.oid,'EXECUTE')) from roles where role_name<>'service_role'))
+ jsonb_build_object('definition',pg_get_functiondef(f.oid),'body',f.prosrc,
+   'security_definer',f.prosecdef,'volatility',f.provolatile,'parallel',f.proparallel,
+   'strict',f.proisstrict,'owner',pg_get_userbyid(f.proowner),'settings',f.proconfig,
+   'execute_privileges',(select jsonb_object_agg(role_name,has_function_privilege(role_name,f.oid,'EXECUTE')) from roles where role_name<>'service_role'))
  from functions f
  union all
  select 'schema:toolbox_private',

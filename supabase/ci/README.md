@@ -36,7 +36,7 @@ without manually committing inside the file. Keep migrations atomic and
 backward-compatible; verify permission checks and test locally or with safe
 fictional fixtures before committing. Never add secrets or live Scout data to
 this public repo. Only main-branch migration changes can trigger deployment.
-The workflow checks the pinned baseline, validates the remote history, runs
+Until enabled, changes to the audit scripts also trigger a read-only audit on main. The workflow checks the pinned baseline, validates the remote history, runs
 a dry run, applies pending migrations, and verifies the resulting history.
 It serializes jobs. A failure stops the job. Full DB errors are not logged
 publicly because they may contain personal data. The check workflow gives

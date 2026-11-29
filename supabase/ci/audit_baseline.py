@@ -2,6 +2,7 @@
 Never publish rows, DB connection strings, raw definitions or database errors.
 """
 import json
+from collections import Counter
 import os
 import subprocess
 import time
@@ -74,8 +75,33 @@ def main():
         print("Missing objects:",len(missing))
         for k in missing: print("MISSING",k)
         print("Different definitions/permissions:",len(differing))
-        for k in differing: print("DIFFERENT",k)
+        categories=Counter()
+        for k in differing:
+            left,right=expected[k],actual[k]
+            if isinstance(left,dict) and isinstance(right,dict):
+                fields=sorted(f for f in left.keys() | right.keys() if left.get(f)!=right.get(f))
+                # Exact comparison still blocks reconciliation even if only formatting differs.
+                if "body" in fields and isinstance(left["body"],str) and isinstance(right["body"],str):
+                    if left["body"].replace("\r\n","\n").strip()==right["body"].replace("\r\n","\n").strip():
+                        fields.append("body_matches_after_line_ending_and_outer_whitespace_normalization")
+                if "execute_privileges" in fields:
+                    fields.extend("execute_"+role+"_expected_"+str(left["execute_privileges"].get(role))+"_actual_"+str(right["execute_privileges"].get(role)) for role in ("anon","authenticated") if left["execute_privileges"].get(role)!=right["execute_privileges"].get(role))
+                categories.update(fields)
+                print("DIFFERENT",k,"fields:",",".join(fields))
+            else:
+                categories.update([k.split(":",1)[0]])
+                print("DIFFERENT",k)
+        print("Difference categories:",json.dumps(dict(categories),sort_keys=True))
         print("Additional hosted objects (review separately):",len(extra))
+        print("Additional object kinds:",json.dumps(dict(Counter(k.split(":",1)[0] for k in extra)),sort_keys=True))
+        print("Historical feature checks:",query("""
+          select json_build_object(
+            'leadership_preview_table',to_regclass('public.toolbox_test_leadership_reports') is not null,
+            'calendar_original_save',to_regprocedure('public.save_toolbox_troop_calendar_snapshot(uuid,uuid,text,text,jsonb,timestamptz)') is not null,
+            'calendar_configurable_save',to_regprocedure('public.save_toolbox_troop_calendar_snapshot(uuid,uuid,text,text,jsonb,timestamptz,timestamptz)') is not null,
+            'calendar_source_constraint_configurable',exists(select 1 from pg_constraint where conrelid=to_regclass('public.toolbox_troop_calendar') and conname='toolbox_troop_calendar_source_url_check' and position('[A-Za-z0-9_-]{10,200}' in pg_get_constraintdef(oid))>0)
+          )::text;
+        """,env))
         seeds=json.loads(query(SEED_CHECK,env))
         print("Seed/backfill checks:",json.dumps(seeds,sort_keys=True))
         if missing or differing or extra or not all(seeds.values()):
