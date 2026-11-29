@@ -28,8 +28,12 @@ type Folder={folder_id:string,resource_key:string|null};
 function driveHeaders(token:string,folder:Folder){const headers:Record<string,string>={Authorization:"Bearer "+token};if(folder.resource_key)headers["X-Goog-Drive-Resource-Keys"]=folder.folder_id+"/"+folder.resource_key;return headers;}
 async function listDocs(folder:Folder,token:string){
   const headers=driveHeaders(token,folder);
-  const docs:Record<string,unknown>[]=[];let skipped=0,total=0,pageToken:string|undefined;
+  const access=await safeFetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(folder.folder_id)+"?fields=id,mimeType,trashed&supportsAllDrives=true",{headers});
+  if(!access.ok)throw Error("Folder inaccessible");
+  const meta=await access.json();if(meta.id!==folder.folder_id||meta.trashed||meta.mimeType!=="application/vnd.google-apps.folder")throw Error("Invalid folder");
+  const docs:Record<string,unknown>[]=[];let skipped=0,total=0,pages=0,pageToken:string|undefined;
   do{
+    if(++pages>5)throw Error("Folder listing capacity exceeded");
     const query=new URLSearchParams({q:"'"+folder.folder_id+"' in parents and trashed = false",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,modifiedTime)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
     if(pageToken)query.set("pageToken",pageToken);
     const res=await safeFetch("https://www.googleapis.com/drive/v3/files?"+query,{headers});
@@ -70,7 +74,7 @@ Deno.serve(async req=>{
   let body;
   try{const raw=await req.text();if(raw.length>2048)return reply({error:"Request too large"},413);body=JSON.parse(raw);
     if(!body||typeof body.unit_id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.unit_id))||!["list","import"].includes(body.action))throw Error();
-    if(body.action==="import"&&(!idPattern.test(body.source_id)||!categories.has(body.category)||!Number.isSafeInteger(body.expected_version)||body.expected_version<0||body.expected_version>2147483646))throw Error();
+    if(body.action==="import"&&(typeof body.source_id!=="string"||!idPattern.test(body.source_id)||!categories.has(body.category)||!Number.isSafeInteger(body.expected_version)||body.expected_version<0||body.expected_version>2147483646))throw Error();
   }catch{return reply({error:"Invalid request"},400)}
   const api=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!api||!anon||!service)return reply({error:"Sync not configured"},503);
