@@ -48,7 +48,7 @@ begin
    actor:=current_setting('resource.test.'||mode)::uuid;
    perform set_config('request.jwt.claim.sub',actor::text,true);
    select count(*) into c from public.toolbox_resources where id=rid;
-   if c<>case when mode in ('leader','parent') then 1 else 0 end then raise exception 'FAIL: read scope';end if;
+   if c<>(case when mode in ('leader','parent') then 1 else 0 end) then raise exception 'FAIL: read scope';end if;
    denied:=false;
    begin perform public.remove_toolbox_resource(u,rid,2);
    exception when raise_exception then if sqlerrm<>'Administrator access required' then raise;end if;denied:=true;end;

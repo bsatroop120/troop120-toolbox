@@ -123,7 +123,15 @@ def main():
             if keys_for(actual,row["creates"]):
                 fail("Unrecorded target objects already exist for "+row["version"])
             local_sql((ROOT/row["path"]).read_text(),row["version"])
-            local_sql((ROOT/row["test"]).read_text(),"test "+row["version"])
+            # This is the isolated reference database with fictional fixtures.
+            # Print only its error headline, never production CLI output.
+            result=run_local(["docker","exec","-i",CONTAINER,"psql","-X","-qAt",
+                              "-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres"],
+                             (ROOT/row["test"]).read_bytes())
+            if result.returncode:
+                for line in result.stderr.decode(errors="replace").splitlines():
+                    if line.startswith("ERROR:"): print("Disposable test:",line[:500])
+                fail("Disposable regression test failed for "+row["version"]+". No hosted changes made.")
             print("PASS: disposable regression test "+row["version"],flush=True)
             before=json.loads(local_sql(CATALOG,"reference postconditions"))
         expected_after=before
