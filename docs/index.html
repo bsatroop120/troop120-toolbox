@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v130.css">
+<link rel="stylesheet" href="./styles-v131.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -20,7 +20,8 @@
 <script defer src="./packing-lists-v9.js"></script>
 <script defer src="./plc-agendas-v3.js"></script>
 <script defer src="./meeting-plans-v1.js"></script>
-<script defer src="./app-v116.js"></script>
+<script defer src="./leadership-reports-v1.js"></script>
+<script defer src="./app-v117.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -123,24 +124,27 @@
 </section>
 <section id="leadership-reports-panel" hidden>
 <div id="leadership-report-content">
-<h2>Leadership Reports</h2>
-<p>Leadership updates for the Assistant Senior Patrol Leader (ASPL).</p>
-<div class="leadership-preview-note"><strong>Development preview</strong><p>Adult administrator testing only. Use fictional reports and sample positions, not actual Scout names or personal information. Reports are not delivered to Scouts or an actual ASPL yet.</p></div>
-<div id="leadership-workspace" hidden>
-<div class="leadership-filter"><label for="leadership-week">Reporting week beginning Monday</label><input id="leadership-week" type="date" min="2020-01-01"><button id="leadership-refresh" type="button" class="secondary">Refresh</button></div>
-<nav class="leadership-tabs" aria-label="Leadership report views"><button id="leadership-tab-submit" type="button" data-view="submit" aria-current="page">Submit Report</button><button id="leadership-tab-mine" type="button" data-view="mine">My Reports</button><button id="leadership-tab-received" type="button" data-view="received">Reports Received</button><button id="leadership-tab-pending" type="button" data-view="pending">Pending Reports</button><button id="leadership-tab-followup" type="button" data-view="followup">Follow-Up Items</button></nav>
+<div class="leadership-report-toolbar"><h2>Leadership Reports</h2><button id="leadership-refresh" type="button" class="secondary">Refresh</button></div>
+<p class="small">Weekly updates from assigned troop and patrol leadership positions. Keep reports focused on responsibilities and troop activities; do not include confidential, medical or personal information.</p>
 <p id="leadership-status" class="status" role="status" aria-live="polite"></p>
-<section id="leadership-submit">
-<h3>Submit a test leadership report</h3>
-<form id="leadership-form">
-<div class="field"><label for="leadership-position">Sample leadership position</label><select id="leadership-position" required><option value="">Select a position</option><option value="quartermaster">Quartermaster</option><option value="scribe">Scribe</option><option value="historian">Historian</option><option value="librarian">Librarian</option><option value="chaplain-aide">Chaplain's Aide</option><option value="instructor">Instructor</option><option value="troop-guide">Troop Guide</option><option value="den-chief">Den Chief</option><option value="outdoor-ethics">Outdoor Ethics Guide</option><option value="webmaster">Webmaster</option><option value="bugler">Bugler</option><option value="oa-representative">OA Representative</option></select></div>
-<div class="field"><label for="leadership-completed">What did you accomplish?</label><textarea id="leadership-completed" rows="4" maxlength="1500" required placeholder="Fictional responsibilities completed this week"></textarea></div>
+<div id="leadership-workspace" hidden>
+<p id="leadership-access-note" class="small"></p>
+<div class="leadership-report-filters">
+<div class="field"><label for="leadership-week">Reporting week beginning Monday</label><input id="leadership-week" type="date" min="2020-01-06" step="7"></div>
+<div id="leadership-position-choice" class="field" hidden><label for="leadership-position">Position</label><select id="leadership-position"></select></div>
+<div id="leadership-position-fixed" class="field" hidden><label>Your assigned position</label><p id="leadership-position-name" class="leadership-fixed-position"></p></div>
+</div>
+<p id="leadership-summary" class="small"></p>
+<div class="leadership-report-card leadership-current-report">
+<div class="leadership-card-header"><strong id="leadership-target-title"></strong><span id="leadership-report-state" class="leadership-state" hidden></span></div>
+<p id="leadership-editor-note" class="small" hidden></p>
+<form id="leadership-form" hidden>
+<div class="field"><label for="leadership-completed">What did you accomplish?</label><textarea id="leadership-completed" rows="4" maxlength="1500" required placeholder="Responsibilities completed this week"></textarea></div>
 <div class="field"><label for="leadership-planned">What are you planning next?</label><textarea id="leadership-planned" rows="3" maxlength="1500"></textarea></div>
-<div class="field"><label for="leadership-assistance">Issues or help needed from the ASPL</label><textarea id="leadership-assistance" rows="3" maxlength="1000"></textarea></div>
-<button id="leadership-send" type="submit" disabled>Submit Test Report</button>
+<div class="field"><label for="leadership-assistance">Issues or help needed from troop leadership</label><textarea id="leadership-assistance" rows="3" maxlength="1000"></textarea></div>
+<button id="leadership-send" type="submit" disabled>Submit Report</button>
 </form>
-</section>
-<section id="leadership-results" hidden><h3 id="leadership-results-title"></h3><div id="leadership-mine-filter" class="field" hidden><label for="leadership-mine-position">Simulate reports from this position</label><select id="leadership-mine-position"><option value="">Choose a position</option><option value="quartermaster">Quartermaster</option><option value="scribe">Scribe</option><option value="historian">Historian</option><option value="librarian">Librarian</option><option value="chaplain-aide">Chaplain's Aide</option><option value="instructor">Instructor</option><option value="troop-guide">Troop Guide</option><option value="den-chief">Den Chief</option><option value="outdoor-ethics">Outdoor Ethics Guide</option><option value="webmaster">Webmaster</option><option value="bugler">Bugler</option><option value="oa-representative">OA Representative</option></select></div><p id="leadership-results-note" class="small"></p><div id="leadership-report-list"></div></section>
+</div>
 </div>
 </div>
 <section id="leadership-quartermaster-content" hidden><h2>Quartermaster</h2><p>Track troop equipment, checkout, condition and maintenance.</p><p class="small">This tool is planned and not yet available.</p></section>
