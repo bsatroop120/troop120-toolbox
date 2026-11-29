@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v70.js, styles-v72.css, meal-planning-v2.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v70.js, styles-v73.css, meal-planning-v2.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -65,3 +65,5 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - Compact single-row patrol directory, with name and Scout count left, Edit and Remove right. Remove archives (no deletion); removed patrols are grouped in a collapsed, restorable list. Scoped CSS fixes global full-width buttons. No database changes. Browser verification pending.
 
 - Version 72: Save Patrol button moved to the right of the Patrol Name input. CSS/HTML only; no database changes. Browser verification pending.
+
+- Version 73: Active checkbox moved into the Add/Edit Patrol heading row on the right. HTML/CSS only; no database changes. Browser verification pending.
