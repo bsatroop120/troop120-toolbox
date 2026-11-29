@@ -8,17 +8,17 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v124.css">
+<link rel="stylesheet" href="./styles-v126.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-planning-v14.js"></script>
-<script defer src="./resources-v4.js"></script>
+<script defer src="./resources-v5.js"></script>
 <script defer src="./issue-reports-v1.js"></script>
 <script defer src="./packing-lists-v9.js"></script>
 <script defer src="./plc-agendas-v3.js"></script>
 <script defer src="./meeting-plans-v1.js"></script>
-<script defer src="./app-v112.js"></script>
+<script defer src="./app-v113.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -243,8 +243,9 @@
 <h3>Published Packing Lists</h3><p class="small">Use the pencil to change a list's Basecamp name, or choose a category and click the save icon to move it. Sync the original document above to update its contents. Removing a list here does not delete the Drive document.</p><div id="packing-published"></div>
 </section>
 <section id="resource-library-panel" hidden>
-<div class="resource-heading"><h2 id="resource-library-title">Resources</h2><button id="resource-library-refresh" type="button" class="secondary">Refresh</button></div>
+<div class="resource-heading"><h2 id="resource-library-title">Resources</h2><div class="policy-tools"><button id="resource-library-refresh" type="button" class="secondary"><span id="resource-refresh-label">Refresh</span><svg id="policy-refresh-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="policy-doc-actions" class="policy-tools" hidden><a id="policy-doc-print" class="policy-icon" target="_blank" rel="noopener noreferrer" title="Print policy (open printable PDF)" aria-label="Open printable policy PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="policy-doc-original" class="policy-original" target="_blank" rel="noopener noreferrer">Open Original</a></div></div></div>
 <p id="resource-library-status" class="status" role="status" aria-live="polite"></p>
+<section id="policy-doc-view" hidden><label id="policy-doc-choice" class="meal-field" hidden>Document<select id="policy-doc-picker"></select></label><iframe id="policy-doc-frame" title="Electronic Use Policy preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small policy-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p><p id="policy-doc-description" class="resource-text" hidden></p></section>
 <div id="resource-library-list" class="resource-library-list"></div>
 </section>
 <section id="issue-admin-panel" hidden>
