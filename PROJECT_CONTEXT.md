@@ -41,3 +41,6 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 ## Leadership navigation checkpoint (2026-11-28)
 - Leadership replaces Leadership Reports as the primary navigation label. Secondary navigation immediately to its right on desktop: Reports (default), PLC, Troop Meetings. On smaller screens it stacks.
 - Existing report preview and authorization unchanged. PLC and Troop Meetings are placeholders only; no database changes. Browser and deployment verification pending.
+
+## Home dashboard checkpoint (2026-11-28)
+- Removed the Troop toolbox heading, explanatory text and visible tool cards from Home. Left navigation remains unchanged. Retained a hidden dashboard-tools container for existing JavaScript compatibility. Live browser verification pending.
