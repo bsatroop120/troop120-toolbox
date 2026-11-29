@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v138.css">
+<link rel="stylesheet" href="./styles-v139.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -21,7 +21,8 @@
 <script defer src="./plc-agendas-v3.js"></script>
 <script defer src="./meeting-plans-v1.js"></script>
 <script defer src="./leadership-reports-v4.js"></script>
-<script defer src="./app-v118.js"></script>
+<script defer src="./plc-minutes-v1.js"></script>
+<script defer src="./app-v119.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -152,7 +153,27 @@
 <div id="plc-agenda-preview" hidden><iframe id="plc-agenda-frame" title="PLC agenda preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small plc-agenda-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p></div>
 <details id="plc-agenda-config" hidden><summary>Archive settings (administrator)</summary><form id="plc-agenda-source-form"><label class="meal-field" for="plc-agenda-source-url">Google Drive agenda archive folder<input id="plc-agenda-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="plc-agenda-source-save" type="submit" disabled>Save Folder</button></form><p id="plc-agenda-config-status" class="status" role="status" aria-live="polite"></p></details>
 </section>
-<section id="leadership-minutes-content" hidden><h2>PLC Minutes</h2><p class="small">PLC meeting minutes will be available here once the minutes archive is configured.</p></section>
+<section id="leadership-minutes-content" hidden>
+<div class="minutes-heading"><h2>PLC Minutes</h2><div class="minutes-actions"><button id="minutes-refresh" type="button" class="secondary">Refresh</button><button id="minutes-new" type="button" hidden>Create New</button></div></div>
+<p id="minutes-status" class="status" role="status" aria-live="polite"></p>
+<section id="minutes-archive" hidden><h3>Past Minutes</h3><div id="minutes-list"></div><button id="minutes-more" type="button" class="secondary" hidden>Show More</button></section>
+<section id="minutes-document" hidden>
+<div class="minutes-heading"><h3 id="minutes-document-title">Meeting Minutes</h3><div class="minutes-actions"><button id="minutes-back" type="button" class="secondary">Back to Past Minutes</button><button id="minutes-save" type="button" hidden>Save Minutes</button></div></div>
+<div class="minutes-fields"><div class="field"><label for="minutes-name">Name</label><input id="minutes-name" maxlength="160" placeholder="e.g. November 2026 PLC Minutes"></div><div class="field"><label for="minutes-date">Meeting Date</label><input id="minutes-date" type="date" min="2000-01-01" max="2100-12-31"></div></div>
+<div id="minutes-toolbar" class="minutes-toolbar" role="toolbar" aria-label="Text formatting" hidden>
+<button type="button" class="secondary" data-command="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+<button type="button" class="secondary" data-command="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+<button type="button" class="secondary" data-command="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+<button type="button" class="secondary" data-command="formatBlock" data-value="h2">Heading</button>
+<button type="button" class="secondary" data-command="formatBlock" data-value="p">Paragraph</button>
+<button type="button" class="secondary" data-command="insertUnorderedList">Bullets</button>
+<button type="button" class="secondary" data-command="insertOrderedList">Numbering</button>
+<button type="button" class="secondary" data-command="undo">Undo</button>
+<button type="button" class="secondary" data-command="redo">Redo</button>
+</div>
+<div id="minutes-body" class="minutes-body" role="textbox" aria-label="Meeting minutes" aria-multiline="true" contenteditable="false" spellcheck="true"></div>
+<p class="small">Keep personal and confidential information out of shared minutes.</p>
+</section></section>
 <section id="leadership-meetings-content" hidden>
 <div class="meeting-plan-toolbar"><h2 id="meeting-plan-document-title">Meeting Plans</h2><div class="meeting-plan-tools"><button id="meeting-plan-refresh" type="button" class="secondary meeting-plan-icon" title="Refresh meeting plans" aria-label="Refresh meeting plans"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="meeting-plan-actions" class="meeting-plan-tools" hidden><a id="meeting-plan-print" class="meeting-plan-icon" target="_blank" rel="noopener noreferrer" title="Print meeting plan (open printable PDF)" aria-label="Open printable meeting plan PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="meeting-plan-original" class="meeting-plan-original" target="_blank" rel="noopener noreferrer">Open Original</a></div></div></div>
 <p id="meeting-plan-status" class="status" role="status" aria-live="polite"></p>

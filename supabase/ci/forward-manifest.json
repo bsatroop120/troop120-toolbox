@@ -720,5 +720,53 @@
       "function:public.save_toolbox_leadership_report(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_week_of date, p_completed text, p_planned text, p_assistance text, p_expected_version integer)"
     ],
     "test": "supabase/tests/046b_monthly_plc_reports.sql"
+  },
+  {
+    "version": "20261129004700",
+    "path": "supabase/migrations/20261129004700_plc_minutes.sql",
+    "git_blob": "aa479ff5c87fc3bdb4abc5703149db9c67927e79",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.patrol_members",
+      "column:public.patrol_members.",
+      "constraint:public.patrol_members.",
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.",
+      "constraint:public.toolbox_scout_responsibilities.",
+      "index:public.patrol_one_position_idx",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "function:toolbox_private.leadership_report_actor(p_unit_id uuid)"
+    ],
+    "creates": [
+      "table:public.toolbox_plc_minutes",
+      "column:public.toolbox_plc_minutes.",
+      "constraint:public.toolbox_plc_minutes.",
+      "index:public.toolbox_plc_minutes_",
+      "policy:public.toolbox_plc_minutes.",
+      "function:public.can_read_toolbox_plc_minutes(",
+      "function:public.can_edit_toolbox_plc_minutes(",
+      "function:public.save_toolbox_plc_minutes("
+    ],
+    "test": "supabase/tests/047b_plc_minutes.sql"
   }
 ]
