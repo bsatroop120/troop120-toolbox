@@ -409,5 +409,37 @@
       "function:public.set_toolbox_meeting_plan_source("
     ],
     "test": "supabase/tests/039b_meeting_plans.sql"
+  },
+  {
+    "version": "20261129004000",
+    "path": "supabase/migrations/20261129004000_administrator_delegation.sql",
+    "git_blob": "98cdd7ba85fa2c54234469de9c06a76c1ac47a46",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.roles",
+      "column:public.roles.",
+      "constraint:public.roles.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle("
+    ],
+    "creates": [
+      "function:public.grant_toolbox_administrator("
+    ],
+    "test": "supabase/tests/040b_administrator_delegation.sql"
   }
 ]
