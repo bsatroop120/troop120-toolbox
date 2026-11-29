@@ -8,14 +8,14 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v109.css">
+<link rel="stylesheet" href="./styles-v110.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-planning-v14.js"></script>
 <script defer src="./resources-v4.js"></script>
 <script defer src="./issue-reports-v1.js"></script>
-<script defer src="./packing-lists-v7.js"></script>
+<script defer src="./packing-lists-v8.js"></script>
 <script defer src="./app-v104.js"></script>
 </head>
 <body>
@@ -226,7 +226,7 @@
 <p class="small">The folder must be shared with the existing Google read-only service account. Native Google Docs are supported. PDF copies and other files are not imported.</p>
 </form>
 <h3>Google Drive Documents</h3><div id="packing-candidates"></div>
-<h3>Published Packing Lists</h3><p class="small">Use the pencil to change a list's Basecamp name, or choose a category and click the save icon to move it. Sync the original document above to update its contents. Removing a list here does not delete the Drive document.</p><div id="packing-published"></div>
+<div class="packing-heading packing-published-heading"><h3>Published Packing Lists</h3><button type="button" id="packing-sync-published" class="secondary" disabled>Sync Published Lists</button></div><p class="small">Sync Published Lists refreshes the original printable layouts of all published lists while retaining their names and categories. Use the pencil to change a list's Basecamp name, or choose a category and click the save icon to move it. Removing a list here does not delete the Drive document.</p><div id="packing-published"></div>
 </section>
 <section id="resource-library-panel" hidden>
 <div class="resource-heading"><h2 id="resource-library-title">Resources</h2><button id="resource-library-refresh" type="button" class="secondary">Refresh</button></div>
