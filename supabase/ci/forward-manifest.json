@@ -373,5 +373,41 @@
       "function:public.set_toolbox_plc_agenda_source("
     ],
     "test": "supabase/tests/038b_plc_agendas.sql"
+  },
+  {
+    "version": "20261129003900",
+    "path": "supabase/migrations/20261129003900_meeting_plans.sql",
+    "git_blob": "9e5850387c9a6ab85590dd904953cfea899818be",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_meeting_plan_source",
+      "column:public.toolbox_meeting_plan_source.",
+      "constraint:public.toolbox_meeting_plan_source.",
+      "index:public.toolbox_meeting_plan_source_",
+      "policy:public.toolbox_meeting_plan_source.",
+      "function:public.can_read_toolbox_meeting_plans(",
+      "function:public.set_toolbox_meeting_plan_source("
+    ],
+    "test": "supabase/tests/039b_meeting_plans.sql"
   }
 ]
