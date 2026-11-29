@@ -8,12 +8,12 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v80.css">
+<link rel="stylesheet" href="./styles-v81.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-planning-v9.js"></script>
-<script defer src="./app-v80.js"></script>
+<script defer src="./app-v81.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -56,7 +56,7 @@
 <div class="sidebar-landscape" aria-hidden="true"></div>
 </aside>
 <aside id="leadership-navigation" class="leadership-navigation" aria-label="Leadership tools" hidden><p class="eyebrow">Leadership</p><nav><button type="button" data-section="reports" aria-current="page">Reports</button><button type="button" data-section="plc">PLC</button><button type="button" data-section="meetings">Troop Meetings</button></nav></aside>
-<aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button></nav></aside>
+<aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button></nav></aside>
 <div class="panel">
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
@@ -202,6 +202,18 @@
 <div class="bylaws-layout"><nav id="bylaws-toc" aria-label="Bylaws table of contents"></nav><article id="bylaws-content" aria-label="Bylaws text"></article></div>
 </div>
 </section>
+<section id="patrol-roster-panel" hidden>
+<h2>Patrol Roster</h2>
+<p class="small">Development preview — fictional data only.</p>
+<div class="roster-view-heading"><h3 id="roster-view-name">Patrol</h3><span id="roster-view-count" class="small"></span><button id="roster-view-refresh" type="button" class="secondary">Refresh</button></div>
+<p id="roster-view-status" class="status" role="status" aria-live="polite"></p>
+<div id="roster-view-members"></div>
+<form id="roster-view-form" hidden>
+<h3>Patrol Leadership</h3>
+<div class="roster-leadership-fields"><label class="meal-field">Patrol Leader<select id="roster-view-pl"></select></label><label class="meal-field">Assistant Patrol Leader<select id="roster-view-apl"></select></label><button id="roster-view-save" type="submit" disabled>Save Leadership</button></div>
+<p class="small">Administrators can update leadership assignments. Manage membership through Patrol Management.</p>
+</form>
+</section>
 <section id="meal-planning-panel" hidden>
 <h2>Menu Planning</h2>
 <p id="meal-preview-note" class="small">Development preview — fictional data only. Scout account activation remains disabled.</p>
@@ -310,6 +322,6 @@
 <aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
 </main>
 <div id="meal-print" aria-hidden="true"></div>
-<footer>Troop 120 Toolbox &middot; Application preview 0.80</footer>
+<footer>Troop 120 Toolbox &middot; Application preview 0.81</footer>
 </body>
 </html>
