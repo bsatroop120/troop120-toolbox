@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v90.js, styles-v90.css, meal-planning-v13.js, resources-v2.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v92.js, styles-v90.css, meal-planning-v13.js, resources-v2.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -136,3 +136,5 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - Forward run 46228808527 verified all 57 hosted prerequisites for 030 and stopped before any hosted write on a disposable test failure. Parenthesized the CASE comparison in the test and added isolated-test-only error headlines for diagnostics; retry triggered by main push.
 
 - Version 91: rename visible resource categories Eagle Source to Eagle and Leadership Resources to Position of Responsibility across Resources navigation, page titles, admin dropdowns, filters and saved-resource labels. Retain internal category keys `eagle-source` and `leadership-resources` and existing resource records. No database changes. Verified automatic migration 030 succeeded in GitHub Actions run 46228872685: 57 prerequisite objects matched, disposable regression test passed, forward-only dry run and deployment passed, 22 hosted postconditions matched. Legacy audit discrepancies remain separate. Version 91 static label checks passed; live visual check pending.
+
+- Version 92: rename the primary Leadership navigation and corresponding submenu heading to PLC, including Appearance label. Keep stable `leadership-reports` key, Reports, Quartermaster, PLC Agendas and Meeting Planning sections, permissions and saved navigation order unchanged. No SQL changes. Static label and routing checks passed; live verification pending.
