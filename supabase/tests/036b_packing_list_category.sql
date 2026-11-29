@@ -51,7 +51,7 @@ $$;
 reset role;
 set local role authenticated;
 do $$
-declare u uuid:=current_setting('packing.test.unit')::uuid; rid uuid:=current_setting('packing.test.row')::uuid; mode text; denied boolean; r jsonb; category text;
+declare u uuid:=current_setting('packing.test.unit')::uuid; rid uuid:=current_setting('packing.test.row')::uuid; mode text; denied boolean; r jsonb; v_category text;
 begin
  foreach mode in array array['leader','parent','outsider','inactive'] loop
    perform set_config('request.jwt.claim.sub',current_setting('packing.test.'||mode),true);
@@ -81,9 +81,9 @@ begin
  begin perform public.move_toolbox_packing_list(u,gen_random_uuid(),3,'truck-camping');
  exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: wrong row';end if;
- foreach category in array array[null::text,'','not-a-category'] loop
+ foreach v_category in array array[null::text,'','not-a-category'] loop
    denied:=false;
-   begin perform public.move_toolbox_packing_list(u,rid,3,category);
+   begin perform public.move_toolbox_packing_list(u,rid,3,v_category);
    exception when raise_exception then if sqlerrm<>'Invalid packing list category' then raise;end if;denied:=true;end;
    if not denied then raise exception 'FAIL: invalid category';end if;
  end loop;
