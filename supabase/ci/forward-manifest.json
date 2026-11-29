@@ -613,5 +613,56 @@
       "function:toolbox_private.can_submit_leadership_report_for("
     ],
     "test": "supabase/tests/044b_assigned_leadership_reports.sql"
+  },
+  {
+    "version": "20261129004500",
+    "path": "supabase/migrations/20261129004500_aspl_report_oversight.sql",
+    "git_blob": "f90e06e7c701a50dfa5e7d4b96610e065313f1d0",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.patrol_members",
+      "column:public.patrol_members.",
+      "constraint:public.patrol_members.",
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.",
+      "constraint:public.toolbox_scout_responsibilities.",
+      "index:public.patrol_one_position_idx",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "table:public.toolbox_leadership_reports",
+      "column:public.toolbox_leadership_reports.",
+      "constraint:public.toolbox_leadership_reports.",
+      "policy:public.toolbox_leadership_reports.",
+      "function:toolbox_private.leadership_report_actor(p_unit_id uuid)",
+      "function:toolbox_private.leadership_report_assignments(",
+      "function:toolbox_private.can_submit_leadership_report_for(",
+      "function:toolbox_private.can_read_leadership_report(",
+      "function:public.get_toolbox_leadership_report_access(",
+      "function:public.save_toolbox_leadership_report("
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.leadership_report_actor(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/045b_aspl_report_oversight.sql"
   }
 ]
