@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v81.js, styles-v82.css, meal-planning-v10.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v83.js, styles-v83.css, meal-planning-v11.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -100,3 +100,5 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - Saved Meal Plans lists a compact Remove action beside Open for accounts with existing edit rights on that patrol (admin, authorized parent/Scout); read-only accounts cannot remove. Explicit confirmation names event and patrol and explains permanent deletion of all three sections. Existing BAND event and other patrols' plans are unchanged. Same upcoming event can be planned again. During removal disable list actions and guard navigation; refresh on failed/stale authorization/version. Server RPC checks unit/patrol/id and expected plan version, acquires lifecycle lock and rechecks authorization, deletes and audits atomically. No direct DELETE grants. Apply additive migration `supabase/migrations/20261128002800_remove_meal_plan.sql`; expected grants false,true,false. Static checks passed; DB/browser tests pending. Rollback test `supabase/tests/028b_remove_meal_plan.sql`.
 
 - 028b rollback test staged: verifies admin and linked-parent removal, denied read-only and out-of-patrol removal, stale version/wrong patrol rejection, unaffected other patrol, audit entries and available unique event/patrol slot. Not executed. Version 82 UI uses compact stacked actions on narrow screens.
+
+- Version 83: replace saved meal plan Remove text with a small trash-can icon beside Open, with descriptive aria-label, tooltip and focus indicator. Existing confirmation, authorization and removal RPC unchanged; migration 028 still required. UI only, static wiring verified; browser verification pending.
