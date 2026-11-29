@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Check frontend JavaScript syntax
         run: |
-          node --check docs/packing-lists-v8.js
+          node --check docs/packing-lists-v9.js
           node --check docs/app-v104.js
       - name: Explain missing deployment credential
         if: env.SUPABASE_ACCESS_TOKEN == ''
