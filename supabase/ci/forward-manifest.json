@@ -484,5 +484,41 @@
       "function:public.manage_toolbox_administrator_role("
     ],
     "test": "supabase/tests/041b_permanent_administrator.sql"
+  },
+  {
+    "version": "20261129004200",
+    "path": "supabase/migrations/20261129004200_electronic_policy_snapshot.sql",
+    "git_blob": "3635061cf2516ac0637e36395cfb8cb6506e50ed",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_electronic_policy",
+      "column:public.toolbox_electronic_policy.",
+      "constraint:public.toolbox_electronic_policy.",
+      "index:public.toolbox_electronic_policy_",
+      "policy:public.toolbox_electronic_policy.",
+      "function:public.can_refresh_toolbox_electronic_policy(",
+      "function:public.save_toolbox_electronic_policy_snapshot("
+    ],
+    "test": "supabase/tests/042b_electronic_policy_snapshot.sql"
   }
 ]
