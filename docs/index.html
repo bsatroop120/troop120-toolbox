@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v71.css">
+<link rel="stylesheet" href="./styles-v72.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -229,7 +229,7 @@
 <div class="meal-toolbar"><h3>Patrols</h3><button id="patrol-refresh" type="button" class="secondary">Refresh</button><button id="patrol-add" type="button" disabled>+ Add Patrol</button></div>
 <div id="patrol-directory" class="patrol-directory"></div>
 <details id="patrol-archived" hidden><summary>Removed patrols</summary><div id="patrol-archive-list" class="patrol-directory"></div></details>
-<form id="patrol-form" class="meal-card"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label><button id="patrol-save" type="submit" disabled>Save Patrol</button></form>
+<form id="patrol-form" class="meal-card"><h3 id="patrol-form-title">Add Patrol</h3><div class="patrol-name-field-row"><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><button id="patrol-save" type="submit" disabled>Save Patrol</button></div><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label></form>
 <h3>Patrol Roster</h3><p class="small">Assign or transfer active Scouts using the patrol dropdown. Select Unassigned to remove the current assignment.</p><div id="patrol-roster" class="patrol-directory"></div>
 </section>
 <section id="appearance-panel" hidden>
@@ -294,6 +294,6 @@
 <aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
 </main>
 <div id="meal-print" aria-hidden="true"></div>
-<footer>Troop 120 Toolbox &middot; Application preview 0.71</footer>
+<footer>Troop 120 Toolbox &middot; Application preview 0.72</footer>
 </body>
 </html>
