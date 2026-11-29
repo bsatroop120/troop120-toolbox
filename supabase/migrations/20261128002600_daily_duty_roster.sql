@@ -108,42 +108,7 @@ begin
     for pair in select key,value from jsonb_each(day_row->'duties') loop
       if not(pair.key=any(daily_keys)) or jsonb_typeof(pair.value)<>'string' then raise exception 'Invalid daily duty';end if;
       ref:=pair.value#>>'{}';
-      if ref !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
-    if jsonb_typeof(s)='null' then idx:=idx+1;continue;end if;
-    if jsonb_typeof(s)<>'string' then raise exception 'Invalid Shopper'; end if;
-    ref:=s#>>'{}';
-    if ref !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then raise exception 'Invalid Shopper'; end if;
-    if ref=(old_row.plan->'shoppers'->>idx) and old_row.duty_names ? ref then member_name:=old_row.duty_names->>ref;
-    else
-      select mm.display_name into member_name from public.patrol_members pm join public.members mm on mm.unit_id=pm.unit_id and mm.id=pm.member_id
-      where pm.unit_id=p_unit_id and pm.patrol_id=p_patrol_id and mm.active and mm.member_type='youth' and mm.id=ref::uuid;
-      if not found then raise exception 'Select a Shopper assigned to this patrol'; end if;
-    end if;
-    names:=jsonb_set(names,array[ref],to_jsonb(coalesce(old_row.duty_names->>ref,member_name)),true);idx:=idx+1;
-  end loop;
-  for s in select value from jsonb_array_elements(p_plan->'shopping') loop
-    if jsonb_typeof(s)<>'object' or not(s ?& array['item','quantity','purchased'])
-      or (s-array['item','quantity','purchased'])<>'{}'::jsonb
-      or jsonb_typeof(s->'item') is distinct from 'string'
-      or jsonb_typeof(s->'quantity') is distinct from 'string'
-      or jsonb_typeof(s->'purchased') is distinct from 'boolean'
-      or char_length(btrim(s->>'item')) not between 1 and 160 or char_length(s->>'item')>160
-      or char_length(s->>'quantity')>80 then raise exception 'Invalid shopping item'; end if;
-  end loop;
-  if p_plan_id is null then
-    insert into public.toolbox_meal_plans(unit_id,patrol_id,patrol_name,event_key,event_title,event_start,event_end,plan,duty_names)
-    values(p_unit_id,p_patrol_id,patrol_name_value,p_event_key,event->>'title',(event->>'starts_at')::timestamptz,(event->>'ends_at')::timestamptz,p_plan,names)
-    returning * into result_row;
-  else
-    update public.toolbox_meal_plans set plan=p_plan,duty_names=names,version=version+1,updated_at=clock_timestamp()
-      where unit_id=p_unit_id and id=p_plan_id returning * into result_row;
-  end if;
-  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
-    values(p_unit_id,auth.uid(),'meal_plan.saved','meal_plan',result_row.id);
-  return to_jsonb(result_row);
-end $$;
-
- then raise exception 'Invalid daily Scout assignment';end if;
+      if ref !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then raise exception 'Invalid daily Scout assignment';end if;
       previous_daily:=exists (
         select 1 from jsonb_array_elements(coalesce(old_row.plan->'daily_duties','[]'::jsonb)) as old_day(value)
         where lower(btrim(old_day.value->>'day'))=day_key and old_day.value->'duties'->>pair.key=ref
