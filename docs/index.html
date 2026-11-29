@@ -12,7 +12,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./meal-planning-v14.js"></script>
+<script defer src="./meal-planning-v15.js"></script>
 <script defer src="./resources-v7.js"></script>
 <script defer src="./electronic-policy-v1.js"></script>
 <script defer src="./eagle-resources-v1.js"></script>
@@ -23,7 +23,7 @@
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./advancement-v5.js"></script>
-<script defer src="./app-v124.js"></script>
+<script defer src="./app-v125.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -32,7 +32,7 @@
 <div class="announcement-header"><strong>Announcements</strong><div id="announcement-controls" class="announcement-controls" hidden><span id="announcement-position" aria-hidden="true"></span><button type="button" id="announcement-prev" aria-label="Previous announcement" title="Previous announcement">&#8249;</button><button type="button" id="announcement-pause" aria-label="Pause announcement rotation" title="Pause announcement rotation">Pause</button><button type="button" id="announcement-next" aria-label="Next announcement" title="Next announcement">&#8250;</button></div></div>
 <div id="announcement-display" class="announcement-display" aria-live="off"><p>No announcements at this time.</p></div>
 </section>
-<span id="preview-tag" class="tag">Development preview</span>
+<span id="preview-tag" class="tag">Alpha development</span>
 <div id="account-control" class="account-control" hidden>
 <button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial">?</span></span><span id="google-name">Your account</span><span aria-hidden="true">&#9662;</span></button>
 <div id="account-menu" class="account-menu" hidden>
@@ -78,7 +78,7 @@
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
 <p class="eyebrow">Account access</p><h2>Request troop access</h2>
-<p>Request access using your name. An administrator will verify your identity, link your membership and assign your roles. For this preview, use fictional details only.</p>
+<p>Request access using your name. An administrator will verify your identity, link your membership and assign your roles. During Alpha, request access using your own verified membership information. Scout accounts require independently verified guardian permission.</p>
 <form id="request-form">
 <div class="field"><label for="display-name">Test display name</label><input id="display-name" required maxlength="100" autocomplete="off" placeholder="Test Applicant"></div>
 <button id="request-submit" type="submit">Submit access request</button>
@@ -102,7 +102,7 @@
 <div class="directory-scroll" role="region" aria-label="My Scouts" tabindex="0">
 <table class="directory-table"><thead><tr><th scope="col">Scout name</th><th scope="col">Your relationship</th><th scope="col">Position of Responsibility</th><th scope="col">Membership</th></tr></thead><tbody id="my-scouts-body"></tbody></table>
 </div>
-<p class="small">Advancement, attendance and camping history are planned. This preview shows fictional membership information only.</p>
+<p class="small">Alpha: linked Scout membership information and workbooks are available according to account permissions. Scoutbook remains the official advancement record.</p>
 </section>
 <section id="profile-panel" hidden>
 <p class="eyebrow">Your account</p><h2>My Profile</h2>
@@ -342,7 +342,7 @@
 </section>
 <section id="patrol-roster-panel" hidden>
 <h2>Patrol Roster</h2>
-<p class="small">Development preview — fictional data only.</p>
+<p class="small">Alpha — approved troop members only. Use minimum necessary roster information.</p>
 <div class="roster-view-heading"><h3 id="roster-view-name">Patrol</h3><span id="roster-view-count" class="small"></span><button id="roster-view-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="roster-view-status" class="status" role="status" aria-live="polite"></p>
 <div id="roster-view-members"></div>
@@ -353,7 +353,7 @@
 </form>
 </section>
 <section id="meal-planning-panel" hidden>
-<div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Supervised pilot — use only approved accounts and minimum necessary information.</p></div>
+<div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Alpha — approved accounts only. Use minimum necessary information.</p></div>
 <p id="meal-status" class="status" role="status" aria-live="polite"></p>
 <div id="meal-list-view">
 <div class="meal-toolbar">
@@ -398,7 +398,7 @@
 <div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to Basecamp</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
 </section>
 <section id="patrol-admin-panel" hidden>
-<h2>Patrol Management</h2><p class="small">Development preview: use fictional patrols and Scout records only. Archive rather than delete patrols to preserve historical plans.</p>
+<h2>Patrol Management</h2><p class="small">Alpha: manage approved troop patrols and member assignments. Archive rather than delete patrols to preserve historical plans.</p>
 <p id="patrol-status" class="status" role="status" aria-live="polite"></p>
 <div class="meal-toolbar"><h3>Patrols</h3><button id="patrol-refresh" type="button" class="secondary">Refresh</button><button id="patrol-add" type="button" disabled>+ Add Patrol</button></div>
 <div id="patrol-directory" class="patrol-directory"></div>
@@ -444,8 +444,8 @@
 <p class="small" id="family-view-note">Scouts appear once, indented under a visible linked parent or guardian. Additional family links are noted in the Name column. Filters still apply to each individual record.</p>
 <p class="small">Pending requests take priority in the Request column; otherwise it shows the most recent request. An approved historical request does not mean access is currently assigned.</p>
 <details class="create-member">
-<summary>Add test member</summary>
-<p>Create a fictional roster record before linking an account.</p>
+<summary>Add Member</summary>
+<p>Create an accurate, verified troop membership record before linking an account. Check for existing records to avoid duplicates.</p>
 <form id="member-form">
 <div class="field"><label for="member-name">Test member name</label><input id="member-name" maxlength="100" required autocomplete="off" placeholder="Test Adult Leader"></div>
 <div class="field"><label for="member-type">Member type</label><select id="member-type" required><option value="">Choose member type</option><option value="adult">Adult</option><option value="youth">Scout</option></select></div>
@@ -465,7 +465,7 @@
 </section>
 </div>
 </section>
-<aside class="notice"><strong>Testing only</strong><p>Limited supervised pilot only: use fictional data for general testing and minimum necessary information for individually approved Scout accounts. Do not import the troop roster or treat this as production clearance.</p></aside>
+<aside class="notice"><strong>Alpha development</strong><p>Limited rollout to individually approved troop members. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official record. Features may change during Alpha.</p></aside>
 </main>
 <dialog id="issue-report-dialog" aria-labelledby="issue-report-title">
 <form id="issue-report-form">
@@ -479,6 +479,6 @@
 </dialog>
 <div id="meal-print" aria-hidden="true"></div>
 <div id="packing-print" aria-hidden="true"></div>
-<footer>Troop 120 Basecamp &middot; Application preview 0.104</footer>
+<footer>Troop 120 Basecamp &middot; Alpha development</footer>
 </body>
 </html>
