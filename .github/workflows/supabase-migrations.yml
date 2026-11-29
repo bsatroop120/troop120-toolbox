@@ -1,0 +1,45 @@
+name: Supabase database migrations
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check migration history (read-only) or apply new migrations
+        type: choice
+        options:
+          - check
+          - apply
+        default: check
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/*.sql'
+
+permissions:
+  contents: read
+concurrency:
+  group: troop120-supabase-migrations
+  cancel-in-progress: false
+jobs:
+  migrations:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.SUPABASE_MIGRATIONS_READY == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Read-only migration history check
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 supabase/ci/migrations.py
+      - name: Install pinned Supabase CLI
+        if: vars.SUPABASE_MIGRATIONS_READY == 'true' && (github.event_name == 'push' || inputs.mode == 'apply')
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 3.4.0
+      - name: Deploy only new migrations
+        if: vars.SUPABASE_MIGRATIONS_READY == 'true' && (github.event_name == 'push' || inputs.mode == 'apply')
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_MIGRATIONS_READY: ${{ vars.SUPABASE_MIGRATIONS_READY }}
+        run: python3 supabase/ci/migrations.py --apply

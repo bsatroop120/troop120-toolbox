@@ -1,0 +1,212 @@
+[
+  {
+    "version": "20261127000100",
+    "path": "supabase/migrations/20261127000100_initial_foundation.sql",
+    "git_blob": "5b65a5d604cf15479aeabce9a007ab21037bd27f"
+  },
+  {
+    "version": "20261127000200",
+    "path": "supabase/migrations/20261127000200_unit_roles.sql",
+    "git_blob": "97829d2ab97b4eaffd1291c757205b92abce6f41"
+  },
+  {
+    "version": "20261127000300",
+    "path": "supabase/migrations/20261127000300_member_relationships.sql",
+    "git_blob": "4c3dda38472df7ce6561a10f146d3d83d75677e2"
+  },
+  {
+    "version": "20261127000400",
+    "path": "supabase/migrations/20261127000400_patrol_organization.sql",
+    "git_blob": "ee828d6f4db7375e1e2e382bebd76f18b942eb6a"
+  },
+  {
+    "version": "20261127000500",
+    "path": "supabase/migrations/20261127000500_access_requests.sql",
+    "git_blob": "2d299fe422acc90c18f41f059f02d671cb84d438"
+  },
+  {
+    "version": "20261127000600",
+    "path": "supabase/migrations/20261127000600_audit_logs.sql",
+    "git_blob": "5bdab9a6dfb6dbc7e3c58ec0d43cf6050eec7d7d"
+  },
+  {
+    "version": "20261127000700",
+    "path": "supabase/migrations/20261127000700_application_settings.sql",
+    "git_blob": "d6b813cd548add45a4ed157d0d993e99f0dbef16"
+  },
+  {
+    "version": "20261127000800",
+    "path": "supabase/migrations/20261127000800_account_read_policies.sql",
+    "git_blob": "ea2988b6b557596c9218ac60c45cef5c4da1c958"
+  },
+  {
+    "version": "20261127000810",
+    "path": "supabase/migrations/20261127000810_unit_read_policies.sql",
+    "git_blob": "8f71fb3ec7395903287858e6023260453214aac2"
+  },
+  {
+    "version": "20261127000820",
+    "path": "supabase/migrations/20261127000820_member_read_policies.sql",
+    "git_blob": "3e9fe22e95fd81f92bb29cd5dbe1720af4216a4a"
+  },
+  {
+    "version": "20261127000830",
+    "path": "supabase/migrations/20261127000830_patrol_read_policies.sql",
+    "git_blob": "1ab965fa2f3fac04ade569921955ef44ed1291a1"
+  },
+  {
+    "version": "20261127000840",
+    "path": "supabase/migrations/20261127000840_staff_read_policies.sql",
+    "git_blob": "117d16b26d5dd41ca667e34c3d1dc1fb2868bd20"
+  },
+  {
+    "version": "20261127000850",
+    "path": "supabase/migrations/20261127000850_registration_requests.sql",
+    "git_blob": "8bf6c6477a62c7f3590b58d4873166c8a2c408a8"
+  },
+  {
+    "version": "20261127000860",
+    "path": "supabase/migrations/20261127000860_registration_review.sql",
+    "git_blob": "26c83134e51ceceea9fb1e1c86ee264a76390b8b"
+  },
+  {
+    "version": "20261127001100",
+    "path": "supabase/migrations/20261127001100_admin_member_management.sql",
+    "git_blob": "402d0b6fff3e0163dfa211b4f9780e22f78872b3"
+  },
+  {
+    "version": "20261127001200",
+    "path": "supabase/migrations/20261127001200_member_lifecycle.sql",
+    "git_blob": "a677f1dd3d84cd417717d6ab8f2ff3dee5c31298"
+  },
+  {
+    "version": "20261127001300",
+    "path": "supabase/migrations/20261127001300_admin_selected_roles.sql",
+    "git_blob": "2aa968005be56f3e26cb53d1c81b353a8061a4b0"
+  },
+  {
+    "version": "20261127001400",
+    "path": "supabase/migrations/20261127001400_family_management.sql",
+    "git_blob": "c5062ea8f5b192a556b1928de1bdf8013285ac5f"
+  },
+  {
+    "version": "20261127001410",
+    "path": "supabase/migrations/20261127001410_parent_lifecycle_safeguards.sql",
+    "git_blob": "06432579e46bc7c3e4be103954951b736756a3f4"
+  },
+  {
+    "version": "20261127001500",
+    "path": "supabase/migrations/20261127001500_scout_consent_foundation.sql",
+    "git_blob": "730ab247d34afeab88acdbd003d788f6cd25402e"
+  },
+  {
+    "version": "20261127001510",
+    "path": "supabase/migrations/20261127001510_scout_consent_history.sql",
+    "git_blob": "1199a4c1da5e989c0967adf55b04f90360458c78"
+  },
+  {
+    "version": "20261127001600",
+    "path": "supabase/migrations/20261127001600_album_management.sql",
+    "git_blob": "7548ea71482c8f1fb54a6632a441e937a6119b17"
+  },
+  {
+    "version": "20261127001610",
+    "path": "supabase/migrations/20261127001610_album_edit_remove.sql",
+    "git_blob": "107111a1771c060ec0c9c2355bf0948f9d2ed344"
+  },
+  {
+    "version": "20261127001620",
+    "path": "supabase/migrations/20261127001620_album_multiple_categories.sql",
+    "git_blob": "49c71749c3d7175c3827226a7a5c910cd352c2e2"
+  },
+  {
+    "version": "20261127001630",
+    "path": "supabase/migrations/20261127001630_album_category_catalog.sql",
+    "git_blob": "a3e2b38bfdae0c871721d8d5bc831fdb649d5eff"
+  },
+  {
+    "version": "20261127001700",
+    "path": "supabase/migrations/20261127001700_bylaws_snapshot.sql",
+    "git_blob": "3e6e9182c472682f82cc6bbebb1d9f02b9116ce5"
+  },
+  {
+    "version": "20261127001800",
+    "path": "supabase/migrations/20261127001800_troop_calendar_snapshot.sql",
+    "git_blob": "90bc5a26025cda9a8c7d1ee318e35550b7fe0d76"
+  },
+  {
+    "version": "20261127001810",
+    "path": "supabase/migrations/20261127001810_configurable_calendar_source.sql",
+    "git_blob": "354ac27f1b2e1c81534189e630f7de178ab241d1"
+  },
+  {
+    "version": "20261127001900",
+    "path": "supabase/migrations/20261127001900_band_events_snapshot.sql",
+    "git_blob": "3888273c842b0af6d95410d2be5598a93d638f63"
+  },
+  {
+    "version": "20261127001910",
+    "path": "supabase/migrations/20261127001910_band_refresh_cache.sql",
+    "git_blob": "294c56fba68718ff14824f2c96b9011fabd3d33f"
+  },
+  {
+    "version": "20261127001920",
+    "path": "supabase/migrations/20261127001920_band_display_default.sql",
+    "git_blob": "38337fd619c874b0c01387eaa99548d1a6764403"
+  },
+  {
+    "version": "20261127002000",
+    "path": "supabase/migrations/20261127002000_announcements.sql",
+    "git_blob": "993dff8dfe3c4430d1ca3f739579ae85cdddb0ea"
+  },
+  {
+    "version": "20261128002100",
+    "path": "supabase/migrations/20261128002100_eagle_honor_roll.sql",
+    "git_blob": "5d03263df980cf6fff8968ac53f88a77995db313"
+  },
+  {
+    "version": "20261128002110",
+    "path": "supabase/migrations/20261128002110_eagle_honor_management.sql",
+    "git_blob": "f0f60b2c0cee5e27f3bc1dc86e2498af101ed9fb"
+  },
+  {
+    "version": "20261128002200",
+    "path": "supabase/migrations/20261128002200_test_leadership_reports.sql",
+    "git_blob": "223195bd93aeac31a353492bd8a170bdca9443a8"
+  },
+  {
+    "version": "20261128002300",
+    "path": "supabase/migrations/20261128002300_navigation_appearance.sql",
+    "git_blob": "10f063abc43466aa3dc41d97267096517b80d4f4"
+  },
+  {
+    "version": "20261128002400",
+    "path": "supabase/migrations/20261128002400_patrol_meal_planning.sql",
+    "git_blob": "54486011c0fb8440067e382a780d6656e12e05eb"
+  },
+  {
+    "version": "20261128002500",
+    "path": "supabase/migrations/20261128002500_meal_plan_patrol_access.sql",
+    "git_blob": "70471a21adf0263e3ecb84b1111befc37fab7f31"
+  },
+  {
+    "version": "20261128002600",
+    "path": "supabase/migrations/20261128002600_daily_duty_roster.sql",
+    "git_blob": "5006257f9e309e8a8d2bbdc5aadd8a0123382f7d"
+  },
+  {
+    "version": "20261128002700",
+    "path": "supabase/migrations/20261128002700_patrol_roster.sql",
+    "git_blob": "17e540b987b41cca2bdc0341e24a34b2d0a6af1b"
+  },
+  {
+    "version": "20261128002800",
+    "path": "supabase/migrations/20261128002800_remove_meal_plan.sql",
+    "git_blob": "c890613a484fe2b20baecd5ab17a4ae920038c73"
+  },
+  {
+    "version": "20261128002900",
+    "path": "supabase/migrations/20261128002900_meal_plan_attending.sql",
+    "git_blob": "3d1f0e094d99dbf7412e724cf391853488bce8da"
+  }
+]
