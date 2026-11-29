@@ -1,0 +1,40 @@
+name: Build public merit badge catalog
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build_merit_badge_catalog.py'
+      - '.github/workflows/merit-badge-catalog.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: merit-badge-catalog
+  cancel-in-progress: false
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Basecamp
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Checkout pinned public data source
+        uses: actions/checkout@v4
+        with:
+          repository: sethmay/open-scout-api
+          ref: 8f8585295848c49fad691f8ac42115ac6068623a
+          path: .merit-catalog-source
+          persist-credentials: false
+      - name: Build structure-only catalog
+        run: python3 scripts/build_merit_badge_catalog.py .merit-catalog-source docs/merit-badge-catalog-v1.json
+      - name: Commit only the generated public catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- docs/merit-badge-catalog-v1.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Generate pinned merit badge numbering catalog"
+          git push origin HEAD:main
