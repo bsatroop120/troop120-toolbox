@@ -8,11 +8,11 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Toolbox</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v74.css">
+<link rel="stylesheet" href="./styles-v75.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./meal-planning-v3.js"></script>
+<script defer src="./meal-planning-v4.js"></script>
 <script defer src="./app-v74.js"></script>
 </head>
 <body>
@@ -203,20 +203,34 @@
 </section>
 <section id="meal-planning-panel" hidden>
 <h2>Meal Planning</h2>
-<p id="meal-preview-note" class="leadership-preview-note">Development preview: use fictional data only. Patrol access follows your verified account roles and Scout assignments. Scout account activation remains disabled pending consent safeguards.</p>
+<p id="meal-preview-note" class="small">Development preview — fictional data only. Scout account activation remains disabled.</p>
 <p id="meal-status" class="status" role="status" aria-live="polite"></p>
 <div id="meal-list-view">
-<div class="meal-toolbar"><h3>Saved Meal Plans</h3><button id="meal-reload" type="button" class="secondary">Refresh</button><button id="meal-new" type="button" disabled>+ New Meal Plan</button></div>
-<p id="meal-access-summary" class="small" role="status"></p><label id="meal-patrol-filter-field" class="meal-field">Patrol<select id="meal-patrol-filter"><option value="">All Patrols</option></select></label>
-<form id="meal-create" class="meal-card" hidden><h3>New Patrol Meal Plan</h3><label id="meal-new-patrol-field" class="meal-field">Patrol<select id="meal-new-patrol" required></select></label><p id="meal-new-patrol-name" class="small" hidden></p><label class="meal-field">Upcoming Event<select id="meal-new-event" required></select></label><div class="actions"><button id="meal-start" type="submit" disabled>Create Meal Plan</button><button id="meal-cancel-create" type="button" class="secondary">Cancel</button></div></form>
+<div class="meal-toolbar">
+<div class="meal-toolbar-title"><h3>Saved Meal Plans</h3><p id="meal-access-summary" class="small" role="status"></p></div>
+<label id="meal-patrol-filter-field" class="meal-field">Patrol<select id="meal-patrol-filter"><option value="">All Patrols</option></select></label>
+<button id="meal-reload" type="button" class="secondary">Refresh</button><button id="meal-new" type="button" disabled>+ New Meal Plan</button>
+</div>
 <div id="meal-plan-list" class="meal-plan-list"></div>
+<dialog id="meal-create-dialog" aria-labelledby="meal-create-title">
+<form id="meal-create">
+<h3 id="meal-create-title">New Meal Plan</h3>
+<p id="meal-new-patrol-name" class="small" hidden></p>
+<label id="meal-new-patrol-field" class="meal-field">Patrol<select id="meal-new-patrol" required></select></label>
+<label class="meal-field">Upcoming Event<select id="meal-new-event" required></select></label>
+<p id="meal-create-status" class="status" role="status" aria-live="polite"></p>
+<div class="meal-create-actions"><button id="meal-cancel-create" type="button" class="secondary">Cancel</button><button id="meal-start" type="submit" disabled>Create Meal Plan</button></div>
+</form>
+</dialog>
 </div>
 <div id="meal-editor" hidden>
 <button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button>
 <div class="meal-editor-heading"><h3 id="meal-event-title"></h3><p id="meal-event-detail"></p></div>
+<div class="meal-editor-toolbar">
 <nav id="meal-tabs" class="meal-tabs" aria-label="Meal plan sections"><button data-tab="menu" type="button" aria-current="page">Menu</button><button data-tab="roster" type="button">Duty Roster</button><button data-tab="shopping" type="button">Shopping List</button></nav>
-<div id="meal-tab-content"></div>
 <div class="meal-save-bar"><span id="meal-editor-state" class="small"></span><label class="meal-print-select">Print<select id="meal-print-section"><option value="all">Entire Meal Plan</option><option value="menu">Menu</option><option value="roster">Duty Roster</option><option value="shopping">Shopping List</option></select></label><button id="meal-print-button" type="button" class="secondary">Print</button><button id="meal-save" type="button">Save Meal Plan</button></div>
+</div>
+<div id="meal-tab-content"></div>
 </div>
 </section>
 <section id="planned-panel" hidden>
@@ -294,6 +308,6 @@
 <aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
 </main>
 <div id="meal-print" aria-hidden="true"></div>
-<footer>Troop 120 Toolbox &middot; Application preview 0.74</footer>
+<footer>Troop 120 Toolbox &middot; Application preview 0.75</footer>
 </body>
 </html>
