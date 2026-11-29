@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v83.js, styles-v85.css, meal-planning-v12.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v83.js, styles-v86.css, meal-planning-v13.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -109,3 +109,5 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 - 029b rollback test staged for legacy plans, saving and clearing counts, rejecting invalid counts, preservation on older-client saves, and no unrelated plan changes. Not run against Supabase.
 
 - Version 85: streamline the Menu Planning editor header. Back is a low-emphasis text link beside the retained fictional-data notice; duplicate page/section headings hidden visually in editor mode; event title and patrol/date share a compact header with the attending field directly beside metadata. Save and status occupy the right of that header; underlined tabs and the active section's labeled Print button share a single toolbar. Accessible attendance explanation and section heading retained, responsive wrap for smaller screens. HTML/CSS only, no SQL changes. Static markup/ID checks passed; visual browser verification pending.
+
+- Version 86: Menu tab meal-row Remove buttons replaced with compact red trash icons matching saved-plan removal. Existing confirmation, minimum-one-meal protection and dirty-state behavior unchanged. Accessible label and tooltip retained. Only Menu rows affected; shopping/daily actions unchanged. No database changes. Static icon/handler/asset checks passed; live visual verification pending.
