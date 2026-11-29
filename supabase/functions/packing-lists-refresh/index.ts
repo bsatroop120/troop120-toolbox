@@ -48,6 +48,26 @@ async function listDocs(folder:Folder,token:string){
   }while(pageToken);
   return {documents:docs,skipped};
 }
+const maxPdfBytes=2*1024*1024;
+async function readPdf(response:Response){
+  if(!response.ok||!response.body)throw Error("PDF export failed");
+  const length=Number(response.headers.get("Content-Length")||0);
+  if(length>maxPdfBytes){await response.body.cancel();throw Error("PDF too large")}
+  const reader=response.body.getReader(),chunks:Uint8Array[]=[];let total=0;
+  try{
+    while(true){
+      const {done,value}=await reader.read();if(done)break;
+      total+=value.byteLength;if(total>maxPdfBytes){await reader.cancel();throw Error("PDF too large")}
+      chunks.push(value);
+    }
+  }finally{reader.releaseLock()}
+  const pdf=new Uint8Array(total);let offset=0;
+  for(const chunk of chunks){pdf.set(chunk,offset);offset+=chunk.length}
+  if(total<5||pdf[0]!==37||pdf[1]!==80||pdf[2]!==68||pdf[3]!==70||pdf[4]!==45)throw Error("Invalid PDF export");
+  const pieces:string[]=[];
+  for(let i=0;i<pdf.length;i+=32768)pieces.push(String.fromCharCode(...pdf.subarray(i,i+32768)));
+  return btoa(pieces.join(""));
+}
 async function readDoc(id:string,folder:Folder,token:string){
   const base="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id),headers=driveHeaders(token,folder);
   const meta=async()=>{
@@ -58,13 +78,14 @@ async function readDoc(id:string,folder:Folder,token:string){
     return x;
   };
   const before=await meta();
-  const res=await safeFetch(base+"/export?mimeType=text%2Fplain",{headers});
+  const [res,pdfResponse]=await Promise.all([safeFetch(base+"/export?mimeType=text%2Fplain",{headers}),safeFetch(base+"/export?mimeType=application%2Fpdf",{headers})]);
   if(!res.ok)throw Error("Export failed");
-  const text=(await res.text()).replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+  const [raw,pdf_base64]=await Promise.all([res.text(),readPdf(pdfResponse)]);
+  const text=raw.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
   if(!text.trim()||text.length>30000)throw Error("Invalid packing list text");
   const after=await meta();
   if(before.version!==after.version||before.modifiedTime!==after.modifiedTime)throw Error("Document changed during export");
-  return {title:after.name,body_text:text,source_modified_at:after.modifiedTime};
+  return {title:after.name,body_text:text,source_modified_at:after.modifiedTime,pdf_base64};
 }
 Deno.serve(async req=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -73,8 +94,8 @@ Deno.serve(async req=>{
   if(!bearer?.startsWith("Bearer "))return reply({error:"Sign-in required"},401);
   let body;
   try{const raw=await req.text();if(raw.length>2048)return reply({error:"Request too large"},413);body=JSON.parse(raw);
-    if(!body||typeof body.unit_id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.unit_id))||!["list","import"].includes(body.action))throw Error();
-    if(body.action==="import"&&(typeof body.source_id!=="string"||!idPattern.test(body.source_id)||!categories.has(body.category)||!Number.isSafeInteger(body.expected_version)||body.expected_version<0||body.expected_version>2147483646))throw Error();
+    if(!body||typeof body.unit_id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.unit_id))||!["list","import","import_formatted"].includes(body.action))throw Error();
+    if(body.action!=="list"&&(typeof body.source_id!=="string"||!idPattern.test(body.source_id)||!categories.has(body.category)||!Number.isSafeInteger(body.expected_version)||body.expected_version<0||body.expected_version>2147483646))throw Error();
   }catch{return reply({error:"Invalid request"},400)}
   const api=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!api||!anon||!service)return reply({error:"Sync not configured"},503);
@@ -93,9 +114,9 @@ Deno.serve(async req=>{
     const token=await googleToken(account);
     if(body.action==="list")return reply(await listDocs(folder,token));
     const doc=await readDoc(body.source_id,folder,token);
-    const saved=await safeFetch(api+"/rest/v1/rpc/save_toolbox_packing_snapshot",{method:"POST",headers:{Authorization:"Bearer "+service,apikey:service,"Content-Type":"application/json"},
-      body:JSON.stringify({p_unit_id:body.unit_id,p_actor_id:actor,p_folder_id:folder.folder_id,p_source_id:body.source_id,p_category:body.category,p_title:doc.title,p_body_text:doc.body_text,p_source_modified_at:doc.source_modified_at,p_expected_version:body.expected_version})});
+    const saved=await safeFetch(api+"/rest/v1/rpc/save_toolbox_packing_document",{method:"POST",headers:{Authorization:"Bearer "+service,apikey:service,"Content-Type":"application/json"},
+      body:JSON.stringify({p_unit_id:body.unit_id,p_actor_id:actor,p_folder_id:folder.folder_id,p_source_id:body.source_id,p_category:body.category,p_title:doc.title,p_body_text:doc.body_text,p_source_modified_at:doc.source_modified_at,p_expected_version:body.expected_version,p_pdf_base64:doc.pdf_base64})});
     if(!saved.ok)return reply({error:"Unable to save the packing list. Previous version retained."},409);
-    const row=await saved.json();delete row.body_text;return reply({row});
+    const row=await saved.json();return reply({row});
   }catch{return reply({error:"Unable to read the configured Drive folder or document. Previous copies retained."},502)}
 });
