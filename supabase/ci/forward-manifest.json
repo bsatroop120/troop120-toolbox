@@ -772,7 +772,7 @@
   {
     "version": "20261129004800",
     "path": "supabase/migrations/20261129004800_advancement_workbook.sql",
-    "git_blob": "01e14130cd21a5ed8ac34bce11221f65f19ff287",
+    "git_blob": "50cece41ec36cf3ea1a89568c8ecc681eff1eab7",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -789,8 +789,7 @@
       "constraint:public.user_roles.",
       "table:public.family_relationships",
       "column:public.family_relationships.",
-      "constraint:public.family_relationships.",
-      "function:toolbox_private.lock_family_lifecycle("
+      "constraint:public.family_relationships."
     ],
     "creates": [
       "table:public.toolbox_advancement_answers",

@@ -66,7 +66,9 @@ declare r public.toolbox_advancement_answers%rowtype;
 begin
  if not exists(select 1 from toolbox_private.advancement_workbook_scope(p_unit_id) s where s.scout_id=p_scout_id and s.can_edit)
  then raise exception 'Workbook edit access required';end if;
- perform toolbox_private.lock_family_lifecycle(p_unit_id);
+ -- Serialize with administrative family/lifecycle changes, without requiring an admin role.
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found then raise exception 'Workbook edit access required';end if;
  if not exists(select 1 from toolbox_private.advancement_workbook_scope(p_unit_id) s where s.scout_id=p_scout_id and s.can_edit)
  then raise exception 'Workbook edit access required';end if;
  if p_answer is null or char_length(p_answer)>6000 or p_expected_version is null or p_expected_version<0 or p_expected_version>=2147483647
