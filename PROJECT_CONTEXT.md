@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v96.js, styles-v94.css, meal-planning-v13.js, resources-v3.js, issue-reports-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v97.js, styles-v97.css, meal-planning-v13.js, resources-v3.js, issue-reports-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -150,3 +150,5 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 
 - Migration 033 automatic deployment succeeded (run 46230285333).
 - Version 96: rename PLC primary navigation, Appearance label and secondary heading to PLC & Leadership. Existing stable key, sections, permissions and order unchanged. No SQL changes. Static label checks passed; browser verification pending.
+
+- Version 97: remove standalone Bylaws from Administration primary menu. Resource Management opens a secondary sidebar with Manage Resources (default) and Troop Bylaws. Both highlight Resource Management in the primary admin navigation. Keep shared bylaws reader, search and Google Drive sync, admin-only sync permissions, resource editing and unsaved-change guard. Normal troop Resources navigation unchanged. No SQL changes. Static routing/DOM/asset checks passed; live browser verification pending.
