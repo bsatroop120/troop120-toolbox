@@ -23,7 +23,7 @@
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v2.js"></script>
 <script defer src="./advancement-v2.js"></script>
-<script defer src="./app-v122.js"></script>
+<script defer src="./app-v123.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -354,7 +354,7 @@
 </form>
 </section>
 <section id="meal-planning-panel" hidden>
-<div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Development preview — fictional data only. Scout account activation remains disabled.</p></div>
+<div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Supervised pilot — use only approved accounts and minimum necessary information.</p></div>
 <p id="meal-status" class="status" role="status" aria-live="polite"></p>
 <div id="meal-list-view">
 <div class="meal-toolbar">
@@ -436,11 +436,11 @@
 <p id="lifecycle-message" class="status" role="status" aria-live="polite"></p>
 <div class="directory-scroll" tabindex="0" role="region" aria-label="Account and member directory">
 <table class="directory-table">
-<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Type</th><th scope="col">Assigned roles</th><th scope="col">Membership</th><th scope="col">Account</th><th scope="col">Request</th><th scope="col">Latest test consent</th><th scope="col">Family links</th><th scope="col">Actions</th></tr></thead>
+<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Type</th><th scope="col">Assigned roles</th><th scope="col">Membership</th><th scope="col">Account</th><th scope="col">Request</th><th scope="col">Scout account permission</th><th scope="col">Family links</th><th scope="col">Actions</th></tr></thead>
 <tbody id="directory-body"></tbody>
 </table>
 </div>
-<p class="small">Latest test consent shows only the most recent fictional consent event for each Scout, not valid consent or account eligibility. Scout account assignment remains disabled.</p>
+<p class="small">Scout account permission is based on actual recorded guardian permission; old fictional consent does not authorize access.</p>
 <p class="small" id="family-view-note">Scouts appear once, indented under a visible linked parent or guardian. Additional family links are noted in the Name column. Filters still apply to each individual record.</p>
 <p class="small">Pending requests take priority in the Request column; otherwise it shows the most recent request. An approved historical request does not mean access is currently assigned.</p>
 <details class="create-member">
@@ -465,7 +465,7 @@
 </section>
 </div>
 </section>
-<aside class="notice"><strong>Testing only</strong><p>Do not enter or import actual Scout information. This preview is not ready for production use.</p></aside>
+<aside class="notice"><strong>Testing only</strong><p>Limited supervised pilot only: use fictional data for general testing and minimum necessary information for individually approved Scout accounts. Do not import the troop roster or treat this as production clearance.</p></aside>
 </main>
 <dialog id="issue-report-dialog" aria-labelledby="issue-report-title">
 <form id="issue-report-form">
