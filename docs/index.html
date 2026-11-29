@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v123.css">
+<link rel="stylesheet" href="./styles-v124.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -18,13 +18,13 @@
 <script defer src="./packing-lists-v9.js"></script>
 <script defer src="./plc-agendas-v3.js"></script>
 <script defer src="./meeting-plans-v1.js"></script>
-<script defer src="./app-v110.js"></script>
+<script defer src="./app-v111.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
 <button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Upcoming Events" disabled><span class="unit-mark" aria-hidden="true">120</span><span class="unit-brand-copy"><strong>Troop 120 Basecamp</strong><span class="unit-brand-subtitle">Troop 120 &ndash; Seneca, SC</span></span></button>
 <section id="announcement-banner" class="announcement-banner" aria-label="Troop announcements" hidden>
-<div class="announcement-header"><strong>Announcements</strong><div id="announcement-controls" class="announcement-controls" hidden><span id="announcement-position" aria-hidden="true"></span><button type="button" id="announcement-prev" aria-label="Previous announcement" title="Previous announcement">&#8249;</button><button type="button" id="announcement-pause" aria-label="Pause announcement scrolling" title="Pause announcement scrolling">Pause</button><button type="button" id="announcement-next" aria-label="Next announcement" title="Next announcement">&#8250;</button></div></div>
+<div class="announcement-header"><strong>Announcements</strong><div id="announcement-controls" class="announcement-controls" hidden><span id="announcement-position" aria-hidden="true"></span><button type="button" id="announcement-prev" aria-label="Previous announcement" title="Previous announcement">&#8249;</button><button type="button" id="announcement-pause" aria-label="Pause announcement rotation" title="Pause announcement rotation">Pause</button><button type="button" id="announcement-next" aria-label="Next announcement" title="Next announcement">&#8250;</button></div></div>
 <div id="announcement-display" class="announcement-display" aria-live="off"><p>No announcements at this time.</p></div>
 </section>
 <span id="preview-tag" class="tag">Development preview</span>
@@ -188,7 +188,7 @@
 </form>
 <p id="announcement-admin-status" class="status" role="status" aria-live="polite"></p>
 <section class="announcement-list-box" aria-labelledby="announcement-list-heading"><h3 id="announcement-list-heading">Current Announcements</h3><div id="announcement-admin-list"></div></section>
-<p class="small">Newest announcements appear first and scroll horizontally automatically. Remove notices when they are no longer needed. Limit: 30 active announcements. Do not include private Scout or family information.</p>
+<p class="small">Newest announcements appear first and slide into view, pause for reading, then slide to the next announcement. Remove notices when they are no longer needed. Limit: 30 active announcements. Do not include private Scout or family information.</p>
 </section>
 <section id="band-admin-panel" hidden>
 <div class="band-heading"><h2>BAND Integration</h2><button type="button" id="band-refresh">Sync Events from BAND</button></div>
