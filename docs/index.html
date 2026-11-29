@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v131.css">
+<link rel="stylesheet" href="./styles-v133.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -20,7 +20,7 @@
 <script defer src="./packing-lists-v9.js"></script>
 <script defer src="./plc-agendas-v3.js"></script>
 <script defer src="./meeting-plans-v1.js"></script>
-<script defer src="./leadership-reports-v2.js"></script>
+<script defer src="./leadership-reports-v3.js"></script>
 <script defer src="./app-v117.js"></script>
 </head>
 <body>
@@ -124,24 +124,22 @@
 </section>
 <section id="leadership-reports-panel" hidden>
 <div id="leadership-report-content">
-<div class="leadership-report-toolbar"><h2>Leadership Reports</h2><button id="leadership-refresh" type="button" class="secondary">Refresh</button></div>
-<p class="small">Weekly updates from assigned troop and patrol leadership positions. Keep reports focused on responsibilities and troop activities; do not include confidential, medical or personal information.</p>
+<div class="leadership-report-toolbar"><div class="leadership-report-heading"><h2>Leadership Reports</h2><span class="leadership-purpose">For the ASPL at PLC meetings</span></div><div class="leadership-report-tools"><span id="leadership-summary" class="small" role="status" aria-live="polite"></span><button id="leadership-refresh" type="button" class="secondary leadership-refresh-icon" title="Refresh reports" aria-label="Refresh reports"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button></div></div>
 <p id="leadership-status" class="status" role="status" aria-live="polite"></p>
 <div id="leadership-workspace" hidden>
-<p id="leadership-access-note" class="small"></p>
 <div class="leadership-report-filters">
-<div class="field"><label for="leadership-week">Reporting week beginning Monday</label><input id="leadership-week" type="date" min="2020-01-06" step="7"></div>
+<div class="field"><label for="leadership-week">PLC report week (Monday)</label><input id="leadership-week" type="date" min="2020-01-06" step="7"></div>
 <div id="leadership-position-choice" class="field" hidden><label for="leadership-position">Position</label><select id="leadership-position"></select></div>
 <div id="leadership-position-fixed" class="field" hidden><label>Your assigned position</label><p id="leadership-position-name" class="leadership-fixed-position"></p></div>
 </div>
-<p id="leadership-summary" class="small"></p>
+<p class="leadership-guidance small"><span id="leadership-access-note"></span> Keep personal and confidential information out of reports.</p>
 <div class="leadership-report-card leadership-current-report">
 <div class="leadership-card-header"><strong id="leadership-target-title"></strong><span id="leadership-report-state" class="leadership-state" hidden></span></div>
 <p id="leadership-editor-note" class="small" hidden></p>
 <form id="leadership-form" hidden>
 <div class="field"><label for="leadership-completed">What did you accomplish?</label><textarea id="leadership-completed" rows="4" maxlength="1500" required placeholder="Responsibilities completed this week"></textarea></div>
 <div class="field"><label for="leadership-planned">What are you planning next?</label><textarea id="leadership-planned" rows="3" maxlength="1500"></textarea></div>
-<div class="field"><label for="leadership-assistance">Issues or help needed from troop leadership</label><textarea id="leadership-assistance" rows="3" maxlength="1000"></textarea></div>
+<div class="field"><label for="leadership-assistance">Issues or help needed from the ASPL</label><textarea id="leadership-assistance" rows="3" maxlength="1000"></textarea></div>
 <button id="leadership-send" type="submit" disabled>Submit Report</button>
 </form>
 </div>
