@@ -563,5 +563,51 @@
       "function:public.remove_toolbox_eagle_resource("
     ],
     "test": "supabase/tests/043b_eagle_resources.sql"
+  },
+  {
+    "version": "20261129004400",
+    "path": "supabase/migrations/20261129004400_assigned_leadership_reports.sql",
+    "git_blob": "3eae62b2b06254ecc542c25674d451bd895eb181",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.patrol_members",
+      "column:public.patrol_members.",
+      "constraint:public.patrol_members.",
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.",
+      "constraint:public.toolbox_scout_responsibilities.",
+      "index:public.patrol_one_position_idx"
+    ],
+    "creates": [
+      "table:public.toolbox_leadership_reports",
+      "column:public.toolbox_leadership_reports.",
+      "constraint:public.toolbox_leadership_reports.",
+      "index:public.toolbox_leadership_reports_",
+      "policy:public.toolbox_leadership_reports.",
+      "function:toolbox_private.leadership_report_actor(",
+      "function:toolbox_private.leadership_report_assignments(",
+      "function:toolbox_private.can_read_leadership_report(",
+      "function:public.get_toolbox_leadership_report_access(",
+      "function:public.save_toolbox_leadership_report("
+    ],
+    "test": "supabase/tests/044b_assigned_leadership_reports.sql"
   }
 ]
