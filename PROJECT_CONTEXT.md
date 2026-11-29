@@ -14,7 +14,7 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 
 ## Verified repository structure (2026-11-28)
 - Repository: bsatroop120/troop120-toolbox; default branch main; public.
-- Static frontend under docs/; entry point docs/index.html. At review it references app-v94.js, styles-v94.css, meal-planning-v13.js, resources-v3.js, issue-reports-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
+- Static frontend under docs/; entry point docs/index.html. At review it references app-v96.js, styles-v94.css, meal-planning-v13.js, resources-v3.js, issue-reports-v1.js, albums-v15.js and album-covers-v17.js. Older versioned assets exist; inspect active references before edits and preserve cache-busting conventions.
 - Supabase backend: supabase/migrations/ (ordered SQL), supabase/functions/ (album-preview, band-events-refresh, bylaws-refresh, troop-calendar-refresh), supabase/tests/ (SQL security and lifecycle tests), supabase/manual/ (manual bootstrap).
 - GitHub Actions under .github/workflows/ include album cover import and album cover/date tests.
 - Confirm actual hosting configuration, live URL, authentication settings, deployed migration/function state and test results when needed; these have not been independently verified in this handoff.
@@ -147,3 +147,6 @@ Continue development of Troop 120 Toolbox. Read PROJECT_CONTEXT.md in bsatroop12
 
 - Migration 032 and Pages deployment succeeded (runs 46230045284 and 46230045080); Google MailApp authorization and real email delivery still require setup/verification.
 - Version 95: add Camping Gear to Resources, resource editor category picker, filter and reader. Migration 033 widens only the resource category check; existing categories, rows, grants and RPCs unchanged. Forward manifest supports explicit alterations with exact pre/post catalog verification. SQL regression test reuses fictional admin/member fixtures to verify camping gear CRUD, access scope and stale-version rejection. No new resources seeded; automated deployment pending.
+
+- Migration 033 automatic deployment succeeded (run 46230285333).
+- Version 96: rename PLC primary navigation, Appearance label and secondary heading to PLC & Leadership. Existing stable key, sections, permissions and order unchanged. No SQL changes. Static label checks passed; browser verification pending.
