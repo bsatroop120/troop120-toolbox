@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v116.css">
+<link rel="stylesheet" href="./styles-v117.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -16,7 +16,7 @@
 <script defer src="./resources-v4.js"></script>
 <script defer src="./issue-reports-v1.js"></script>
 <script defer src="./packing-lists-v9.js"></script>
-<script defer src="./plc-agendas-v2.js"></script>
+<script defer src="./plc-agendas-v3.js"></script>
 <script defer src="./app-v106.js"></script>
 </head>
 <body>
@@ -141,9 +141,9 @@
 </div>
 <section id="leadership-quartermaster-content" hidden><h2>Quartermaster</h2><p>Track troop equipment, checkout, condition and maintenance.</p><p class="small">This tool is planned and not yet available.</p></section>
 <section id="leadership-plc-content" hidden>
-<div class="plc-agenda-heading"><div><h2>PLC Agendas</h2><p class="small">Patrol Leaders’ Council agenda archive</p></div><button id="plc-agenda-refresh" type="button" class="secondary">Refresh</button></div>
+<div class="plc-agenda-toolbar"><h2 id="plc-agenda-document-title">PLC Agendas</h2><div class="plc-agenda-tools"><button id="plc-agenda-refresh" type="button" class="secondary plc-agenda-icon" title="Refresh agendas" aria-label="Refresh agendas"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="plc-agenda-actions" class="plc-agenda-tools" hidden><a id="plc-agenda-print" class="plc-agenda-icon" target="_blank" rel="noopener noreferrer" title="Print agenda (open printable PDF)" aria-label="Open printable agenda PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="plc-agenda-original" class="plc-agenda-original" target="_blank" rel="noopener noreferrer">Open Original</a></div></div></div>
 <p id="plc-agenda-status" class="status" role="status" aria-live="polite"></p>
-<div id="plc-agenda-preview" hidden><div class="plc-agenda-heading"><h3 id="plc-agenda-document-title"></h3><a id="plc-agenda-original" class="plc-agenda-original" target="_blank" rel="noopener noreferrer">Open Original</a></div><iframe id="plc-agenda-frame" title="PLC agenda preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small">If the preview requires sign-in or is unavailable, use Open Original. Google Drive permissions still apply.</p></div>
+<div id="plc-agenda-preview" hidden><iframe id="plc-agenda-frame" title="PLC agenda preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small plc-agenda-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p></div>
 <details id="plc-agenda-config" hidden><summary>Archive settings (administrator)</summary><form id="plc-agenda-source-form"><label class="meal-field" for="plc-agenda-source-url">Google Drive agenda archive folder<input id="plc-agenda-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="plc-agenda-source-save" type="submit" disabled>Save Folder</button></form><p id="plc-agenda-config-status" class="status" role="status" aria-live="polite"></p></details>
 </section>
 <section id="leadership-meetings-content" hidden><h2>Meeting Planning</h2><p>Build troop meeting plans, activities and assignments.</p><p class="small">This tool is planned and not yet available.</p></section>
