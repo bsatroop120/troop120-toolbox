@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v133.css">
+<link rel="stylesheet" href="./styles-v134.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -20,7 +20,7 @@
 <script defer src="./packing-lists-v9.js"></script>
 <script defer src="./plc-agendas-v3.js"></script>
 <script defer src="./meeting-plans-v1.js"></script>
-<script defer src="./leadership-reports-v3.js"></script>
+<script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./app-v117.js"></script>
 </head>
 <body>
@@ -128,16 +128,16 @@
 <p id="leadership-status" class="status" role="status" aria-live="polite"></p>
 <div id="leadership-workspace" hidden>
 <div class="leadership-report-filters">
-<div class="field"><label for="leadership-week">PLC report week (Monday)</label><input id="leadership-week" type="date" min="2020-01-06" step="7"></div>
+<div class="field leadership-month-field"><label for="leadership-month">Report</label><input id="leadership-month" type="month" min="2020-01" aria-label="PLC report month"><span class="leadership-month-suffix">PLC</span></div>
 <div id="leadership-position-choice" class="field" hidden><label for="leadership-position">Position</label><select id="leadership-position"></select></div>
 <div id="leadership-position-fixed" class="field" hidden><label>Your assigned position</label><p id="leadership-position-name" class="leadership-fixed-position"></p></div>
 </div>
 <p class="leadership-guidance small"><span id="leadership-access-note"></span> Keep personal and confidential information out of reports.</p>
-<div class="leadership-report-card leadership-current-report">
+<div id="leadership-current-report" class="leadership-report-card leadership-current-report">
 <div class="leadership-card-header"><strong id="leadership-target-title"></strong><span id="leadership-report-state" class="leadership-state" hidden></span></div>
 <p id="leadership-editor-note" class="small" hidden></p>
 <form id="leadership-form" hidden>
-<div class="field"><label for="leadership-completed">What did you accomplish?</label><textarea id="leadership-completed" rows="4" maxlength="1500" required placeholder="Responsibilities completed this week"></textarea></div>
+<div class="field"><label for="leadership-completed">What did you accomplish?</label><textarea id="leadership-completed" rows="4" maxlength="1500" required placeholder="Responsibilities completed since the last PLC meeting"></textarea></div>
 <div class="field"><label for="leadership-planned">What are you planning next?</label><textarea id="leadership-planned" rows="3" maxlength="1500"></textarea></div>
 <div class="field"><label for="leadership-assistance">Issues or help needed from the ASPL</label><textarea id="leadership-assistance" rows="3" maxlength="1000"></textarea></div>
 <button id="leadership-send" type="submit" disabled>Submit Report</button>
