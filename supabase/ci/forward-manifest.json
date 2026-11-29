@@ -939,5 +939,51 @@
       "function:public.approve_toolbox_member_request("
     ],
     "test": "supabase/tests/051b_role_first_onboarding.sql"
+  },
+  {
+    "version": "20261129005200",
+    "path": "supabase/migrations/20261129005200_delete_inactive_member.sql",
+    "git_blob": "6172f428846a71e5feecfad6a19b8f6343a7c25f",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.access_requests",
+      "column:public.access_requests.",
+      "constraint:public.access_requests.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "table:toolbox_private.scout_account_consent_events",
+      "column:toolbox_private.scout_account_consent_events.",
+      "constraint:toolbox_private.scout_account_consent_events.",
+      "function:public.record_toolbox_scout_consent(",
+      "function:toolbox_private.scout_account_consent_valid(",
+      "table:toolbox_private.permanent_administrator",
+      "column:toolbox_private.permanent_administrator.",
+      "constraint:toolbox_private.permanent_administrator."
+    ],
+    "creates": [
+      "function:public.delete_toolbox_inactive_member("
+    ],
+    "test": "supabase/tests/052b_delete_inactive_member.sql"
   }
 ]
