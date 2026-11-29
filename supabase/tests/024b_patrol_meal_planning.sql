@@ -63,7 +63,7 @@ begin
  if exists(select 1 from public.toolbox_meal_plans where id=plan_id) then raise exception 'FAIL: unauthorized read';end if;
  denied:=false;
  begin perform public.save_toolbox_meal_plan(u,plan_id,2,p,event_key,plan);
- exception when raise_exception then if sqlerrm<>'Administrator access required' then raise;end if;denied:=true;end;
+ exception when raise_exception then if sqlerrm not in ('Administrator access required','Meal plan edit access required') then raise;end if;denied:=true;end;
  if not denied then raise exception 'FAIL: unauthorized write';end if;
 end $$;
 reset role;
