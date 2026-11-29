@@ -1093,5 +1093,35 @@
       "function:public.delete_toolbox_member_with_cleanup("
     ],
     "test": "supabase/tests/054b_member_delete_cleanup.sql"
+  },
+  {
+    "version": "20261129005500",
+    "path": "supabase/migrations/20261129005500_patrol_roster_troop_position.sql",
+    "git_blob": "d973092bebc2045a3de117608cd768d8b55c7a77",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.patrol_members",
+      "column:public.patrol_members.",
+      "constraint:public.patrol_members.",
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.",
+      "constraint:public.toolbox_scout_responsibilities.",
+      "function:toolbox_private.can_read_meal_patrol(",
+      "function:toolbox_private.has_staff_access(",
+      "function:public.get_toolbox_patrol_roster("
+    ],
+    "creates": [
+      "function:public.get_toolbox_patrol_roster_positions("
+    ],
+    "test": "supabase/tests/055b_patrol_roster_troop_position.sql"
   }
 ]
