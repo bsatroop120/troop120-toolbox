@@ -1,0 +1,9 @@
+/* Email authentication stays hidden until verified rollout. */
+#email-auth-options[hidden],#email-auth-profile[hidden],#email-auth-options [hidden]{display:none!important}
+#email-auth-options{margin-top:16px}
+.email-auth-divider{display:flex;align-items:center;gap:10px;margin:12px 0;color:#52615a;font-size:12px}
+.email-auth-divider::before,.email-auth-divider::after{content:"";flex:1;height:1px;background:var(--theme-border,#dbe3da)}
+#email-auth-form,#email-auth-profile-form{display:grid;gap:10px;min-width:0}
+#email-auth-form .field,#email-auth-profile-form .field{margin:0}
+#email-auth-form .status:empty,#email-auth-profile-form .status:empty{display:none}
+#email-auth-profile{margin-top:12px}

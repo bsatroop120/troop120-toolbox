@@ -1,0 +1,17 @@
+# Email sign-in rollout (staged, disabled)
+
+Existing Google sign-in remains available. Do not enable the frontend flag until the following checks are complete.
+
+1. Confirm the hosted Supabase Email provider is enabled and **Confirm email** is on. Keep the existing Google configuration and existing redirect URLs. Do not change user IDs, membership links, roles, guardian consent, or the access-request workflow. Set server password minimum to at least 12 characters; enable secure password change and use rate limits and bot protection appropriate for this public sign-in page. Do not disable email verification.
+2. Configure a transactional SMTP sender on a free plan using an existing domain that the troop controls (verify sender domain and DNS with the provider). Built-in Supabase SMTP sends only to project-team addresses and is restricted to two messages/hour. Configure SMTP directly in the Supabase Dashboard; never commit or share SMTP credentials. Keep SMTP keys out of the public repo and browser. No paid plan or domain purchase is authorized.
+3. In Authentication > Email Templates > Magic Link, use the `{{ .Token }}` variable, not a confirmation URL, and configure a 6-digit OTP with an appropriate short expiry (e.g. 10 minutes). Review the signup confirmation template too; for first-time OTP signups it must contain the token as required by the hosted Auth behavior. Ensure existing Google login remains unaffected. Do not ask users to share a code.
+4. Test in a non-production or approved pilot environment with fictional accounts and non-team email recipients. Confirm existing Google account signs in with email OTP using exactly the same account UID and member link. In My Profile, set a password; sign out and sign in using that password, then Google again; verify the UID and authorized data scope are unchanged. Confirm a new verified email account enters Request Troop Access without roles, youth consent and family access rules remain enforced, expired/incorrect OTPs fail, sign-out clears login and profile inputs, and unknown/inactive users cannot gain access. Confirm password recovery by OTP sign-in then Set or change password in My Profile. Test wrong password, mismatched passwords, repeated requests and SMTP failures.
+5. Only after successful review and tests set `window.BASECAMP_EMAIL_AUTH_ENABLED=true` in a new version of the config file and update index.html. Frontend flag is a rollout switch, not a security boundary. Supabase Auth, RLS and admin approval remain authoritative. If needed, revert the frontend flag and leave Google unchanged.
+
+References:
+- https://supabase.com/docs/guides/auth/auth-smtp
+- https://supabase.com/docs/guides/auth/auth-email-templates
+- https://supabase.com/docs/guides/auth/auth-identity-linking
+- https://supabase.com/docs/guides/auth/passwords
+
+No SQL changes or live provider configuration changes in this stage.

@@ -62,7 +62,10 @@
 <script defer src="./whats-new-v18.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v3.js"></script>
-<script defer src="./app-scoutbook-v3.js"></script>
+<script defer src="./email-auth-config-v1.js"></script>
+<script defer src="./email-auth-v1.js"></script>
+<script defer src="./app-email-auth-v1.js"></script>
+<link rel="stylesheet" href="./email-auth-v1.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
 <link rel="stylesheet" href="./issue-messages-v1.css">
@@ -98,6 +101,18 @@
 <p class="intro">A central place for troop planning, resources and administration.</p>
 <div id="signed-out" hidden>
 <button type="button" id="google-sign-in" disabled>Continue with Google <span aria-hidden="true">&rarr;</span></button>
+<div id="email-auth-options" hidden>
+<div class="email-auth-divider"><span>or use email</span></div>
+<form id="email-auth-form" novalidate>
+<label class="field" for="email-auth-address">Email address<input id="email-auth-address" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+<label class="field" id="email-auth-password-field" for="email-auth-password">Password<input id="email-auth-password" type="password" autocomplete="current-password" maxlength="128"></label>
+<label class="field" id="email-auth-code-field" for="email-auth-code" hidden>Verification code<input id="email-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+<button id="email-auth-submit" type="submit">Sign in with password</button>
+<button id="email-auth-send-code" class="secondary" type="button">Email me a verification code</button>
+<button id="email-auth-cancel-code" class="secondary" type="button" hidden>Use another sign-in method</button>
+<p class="small" id="email-auth-hint">New here or forgot your password? Use an email verification code. After signing in, set a password in My Profile. New accounts still require troop approval.</p>
+<p id="email-auth-status" class="status" role="status" aria-live="polite"></p>
+</form></div>
 <p class="small">Sign in with an authorized test account. Signing in does not grant access to troop records.</p>
 </div>
 <p id="status" class="status" role="status" aria-live="polite">Connecting to authentication...</p>
@@ -178,12 +193,13 @@
 </section>
 <section id="profile-panel" hidden>
 <p class="eyebrow">Your account</p><h2>My Profile</h2>
-<div class="profile-grid"><div class="module"><h3>Google account</h3><p id="profile-name"></p><p id="profile-email"></p><p class="small">Account UID: <span id="profile-account-uid"></span></p><p class="small">Member UID: <span id="profile-member-uid"></span></p></div><div class="module"><h3>Troop access</h3><p id="profile-roles"></p></div></div>
+<div class="profile-grid"><div class="module"><h3>Sign-in account</h3><p id="profile-name"></p><p id="profile-email"></p><p class="small">Account UID: <span id="profile-account-uid"></span></p><p class="small">Member UID: <span id="profile-member-uid"></span></p></div><div class="module"><h3>Troop access</h3><p id="profile-roles"></p></div></div>
 <div id="profile-responsibility-card" class="module" hidden><h3>Position of Responsibility</h3><p id="profile-responsibility"></p></div>
 <div id="profile-message-actions" class="profile-message-actions" hidden><button id="profile-message-send" type="button">Send Scoutmaster a Msg</button><button id="profile-message-read" type="button" class="secondary">Read Messages</button></div>
 <div id="issue-profile-message-actions" class="profile-message-actions" hidden><button id="issue-profile-message-send" type="button">Report Issues to Admins</button><button id="issue-profile-message-read" type="button" class="secondary">Issue Messages</button></div><span id="issue-message-unread-badge" hidden></span>
 <div id="profile-adult-positions-card" class="module" hidden><h3>Adult Positions</h3><p id="profile-adult-positions-primary"></p><p id="profile-adult-positions-committee" class="small"></p></div>
-<p class="small">Your sign-in identity comes from Google. Troop roles are assigned by an administrator.</p>
+<section class="module" id="email-auth-profile" hidden><h3>Set or change password</h3><p class="small">Use this password with your verified email address. This does not change your account or troop access.</p><form id="email-auth-profile-form" novalidate><label class="field" for="email-auth-new-password">New password<input type="password" id="email-auth-new-password" autocomplete="new-password" minlength="12" maxlength="128"></label><label class="field" for="email-auth-confirm-password">Confirm password<input type="password" id="email-auth-confirm-password" autocomplete="new-password" minlength="12" maxlength="128"></label><button type="submit" id="email-auth-save-password">Save password</button><p id="email-auth-profile-status" class="status" role="status" aria-live="polite"></p></form></section>
+<p class="small">Troop roles are assigned by an administrator. A verified sign-in alone does not grant access to troop records.</p>
 <div class="profile-whats-new-actions"><button id="profile-access" class="secondary" type="button">View my access requests</button><button id="profile-whats-new" class="secondary" type="button" hidden>What's New</button></div>
 </section>
 <section id="photos-panel" hidden>
