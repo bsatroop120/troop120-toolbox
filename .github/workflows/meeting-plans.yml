@@ -5,6 +5,9 @@ on:
     paths:
       - 'supabase/functions/meeting-plans/**'
       - '.github/workflows/meeting-plans.yml'
+      - 'docs/meeting-plan-preview-v1.js'
+      - 'docs/meeting-plans-v3.js'
+      - 'tests/meeting-plan-preview.test.cjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,8 +27,9 @@ jobs:
           persist-credentials: false
       - name: Check Meeting plan JavaScript
         run: |
-          node --check docs/meeting-plans-v1.js
-          node --check docs/app-v107.js
+          node --check docs/meeting-plans-v3.js
+          node --check docs/meeting-plan-preview-v1.js
+          node --test tests/meeting-plan-preview.test.cjs
       - name: Explain missing deployment credential
         if: env.SUPABASE_ACCESS_TOKEN == ''
         run: |

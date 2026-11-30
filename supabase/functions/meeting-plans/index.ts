@@ -1,7 +1,7 @@
-// Read-only meeting plan metadata, never document bodies.
-// The configured folder and resource key are stored privately, not in Git.
-// The user's own Google account must have access to open the actual document.
-const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+// Read-only meeting plan metadata and on-demand authenticated previews.
+// Only dated plans in the configured folder or its direct Troop Meeting Archive are served.
+// No document bodies, resource keys, or service-account credentials are persisted in Basecamp.
+const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const bytes=(s:string)=>new TextEncoder().encode(s);
 const b64url=(a:Uint8Array)=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
@@ -75,6 +75,40 @@ async function loadArchive(folder:Folder,token:string){
  }).sort((a,b)=>b.date.localeCompare(a.date)||(b.end_date||b.date).localeCompare(a.end_date||a.date)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
  return {years:[...new Set(documents.map(d=>d.year))].sort((a,b)=>b.localeCompare(a)),documents};
 }
+const maxDocumentBytes=10*1024*1024;
+class PreviewError extends Error{
+ constructor(message:string,public status=502){super(message);}
+}
+async function boundedBody(response:Response){
+ const length=Number(response.headers.get("content-length")||0);
+ if(length>maxDocumentBytes){await response.body?.cancel();throw new PreviewError("Meeting plan exceeds the 10 MB preview limit.",413);}
+ if(!response.body)throw new PreviewError("Drive returned an empty document.");
+ const reader=response.body.getReader();const chunks:Uint8Array[]=[];let total=0;
+ try{
+  while(true){const {value,done}=await reader.read();if(done)break;if(!value)continue;
+   total+=value.byteLength;if(total>maxDocumentBytes){await reader.cancel();throw new PreviewError("Meeting plan exceeds the 10 MB preview limit.",413);}chunks.push(value);
+  }
+ }finally{reader.releaseLock();}
+ const content=new Uint8Array(total);let offset=0;
+ for(const chunk of chunks){content.set(chunk,offset);offset+=chunk.byteLength;}
+ return content;
+}
+async function readDocument(folder:Folder,token:string,doc:{id:string;title:string;mime_type:string}){
+ const headers=driveHeaders(token,folder),base="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(doc.id);
+ const metaResponse=await safeFetch(base+"?fields=id,name,mimeType,trashed,capabilities(canDownload)&supportsAllDrives=true",{headers});
+ if(!metaResponse.ok)throw new PreviewError("Drive could not read the selected meeting plan.");
+ const meta=await metaResponse.json();
+ if(meta.id!==doc.id||meta.trashed||meta.mimeType!==doc.mime_type||typeof meta.name!=="string"||meta.name.trim()!==doc.title)throw new PreviewError("Meeting plan changed. Refresh to try again.",409);
+ if(meta.capabilities?.canDownload!==true)throw new PreviewError("Google Drive does not permit the service account to download this meeting plan.",403);
+ const native=doc.mime_type===docType;
+ const response=await safeFetch(base+(native?"/export?mimeType=application%2Fpdf":"?alt=media&supportsAllDrives=true"),{headers});
+ if(!response.ok)throw new PreviewError("Drive could not retrieve the selected meeting plan (HTTP "+response.status+").");
+ const content=await boundedBody(response);
+ const pdf=content.length>=5&&String.fromCharCode(...content.subarray(0,5))==="%PDF-";
+ const zip=content.length>=4&&content[0]===80&&content[1]===75&&content[2]===3&&content[3]===4;
+ if(native?!pdf:!zip)throw new PreviewError("Drive returned an unexpected document format.");
+ return content;
+}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
@@ -83,7 +117,7 @@ Deno.serve(async req=>{
  try{
   const raw=await req.text();if(raw.length>1024)return reply({error:"Request too large"},413);
   body=JSON.parse(raw);
-  if(!body||typeof body.unit_id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.unit_id))||body.action!=="list")throw Error();
+  if(!body||typeof body.unit_id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.unit_id))||!["list","read"].includes(body.action)||(body.action==="read"&&(typeof body.document_id!=="string"||!idPattern.test(body.document_id))))throw Error();
  }catch{return reply({error:"Invalid request"},400)}
  const api=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!api||!anon||!service)return reply({error:"Archive not configured"},503);
@@ -97,10 +131,21 @@ Deno.serve(async req=>{
   const config=await safeFetch(api+"/rest/v1/toolbox_meeting_plan_source?select=folder_id,resource_key&unit_id=eq."+encodeURIComponent(body.unit_id),{headers:{Authorization:"Bearer "+service,apikey:service}});
   if(!config.ok)throw Error("Configuration unavailable");
   const rows=await config.json(),folder=rows[0] as Folder|undefined;
-  if(!folder)return reply({configured:false,years:[],documents:[]});
+  if(!folder)return body.action==="read"?reply({error:"Meeting plan archive not connected"},404):reply({configured:false,years:[],documents:[]});
   if(!idPattern.test(folder.folder_id)||folder.resource_key!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(folder.resource_key))throw Error("Invalid configuration");
   const account=Deno.env.get("BYLAWS_GOOGLE_SERVICE_ACCOUNT");if(!account)throw Error("Drive account unavailable");
-  const result=await loadArchive(folder,await googleToken(account));
+  const token=await googleToken(account);
+  const result=await loadArchive(folder,token);
+  let content:Uint8Array|undefined;
+  if(body.action==="read"){
+   // Never proxy arbitrary Drive IDs, URLs, shortcuts, templates or unrelated files.
+   const doc=result.documents.find(d=>d.id===body.document_id);
+   if(!doc)return reply({error:"Meeting plan is not in the configured archive"},404);
+   content=await readDocument(folder,token,doc);
+   // Verify that the document is still in the selected archive before returning bytes.
+   const refreshed=await loadArchive(folder,token);
+   if(!refreshed.documents.some(d=>d.id===doc.id&&d.title===doc.title&&d.mime_type===doc.mime_type))return reply({error:"Meeting plan changed or moved; refresh"},409);
+  }
   // Re-check access and folder after the external read; do not return a stale source.
   const [recheck,latest]=await Promise.all([
    safeFetch(api+"/rest/v1/rpc/can_read_toolbox_meeting_plans",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})}),
@@ -110,6 +155,10 @@ Deno.serve(async req=>{
   if(!latest.ok)throw Error("Configuration unavailable");
   const current=(await latest.json())[0];
   if(!current||current.folder_id!==folder.folder_id||current.resource_key!==folder.resource_key)return reply({error:"Archive source changed; refresh"},409);
+  if(content)return new Response(content,{headers:{...cors,"Content-Type":"application/octet-stream","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
   return reply({configured:true,...result});
- }catch{return reply({error:"Unable to list the configured meeting plan archive. Check deployment and Drive folder access."},502)}
+ }catch(error){
+  if(error instanceof PreviewError)return reply({error:error.message},error.status);
+  return reply({error:body.action==="read"?"Unable to retrieve this meeting plan. Check archive access and deployment.":"Unable to list the configured meeting plan archive. Check deployment and Drive folder access."},502);
+ }
 });
