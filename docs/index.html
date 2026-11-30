@@ -42,7 +42,8 @@
 <script defer src="./meeting-plans-v4.js"></script>
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
-<script defer src="./advancement-v16.js"></script>
+<script defer src="./scoutbook-overlay-v1.js"></script>
+<script defer src="./advancement-v17.js"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./my-settings-v2.js"></script>
@@ -58,14 +59,15 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v5.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v14.js"></script>
+<script defer src="./whats-new-v15.js"></script>
 <script defer src="./presence-v1.js"></script>
-<script defer src="./scoutbook-upload-v2.js"></script>
+<script defer src="./scoutbook-upload-v3.js"></script>
 <script defer src="./app-scoutbook-v1.js"></script>
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
 <link rel="stylesheet" href="./issue-messages-v1.css">
 <link rel="stylesheet" href="./scoutbook-upload-v1.css">
+<link rel="stylesheet" href="./scoutbook-overlay-v1.css">
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -588,7 +590,7 @@
 <div id="resource-library-list" class="resource-library-list"></div>
 </section>
 <section id="scoutbook-admin-panel" hidden aria-labelledby="scoutbook-admin-title">
-<header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload a Scoutbook Plus advancement export for future Basecamp integration. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
+<header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload and review a Scoutbook Plus advancement export. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-upload-title">
 <h3 id="scoutbook-upload-title">Advancement Report</h3>
 <p>Export the advancement report from Scoutbook Plus as a CSV file, then select it below. The Scouts BSA Individual Advancement Record (BIAR) and regular table-format CSV exports are supported.</p>
@@ -610,12 +612,19 @@
 <div><dt>Advancement / data rows</dt><dd id="scoutbook-report-rows"></dd></div>
 <div><dt>Advancement / table columns</dt><dd id="scoutbook-report-columns"></dd></div>
 <div><dt>File size</dt><dd id="scoutbook-report-size"></dd></div>
-<div><dt>Import status</dt><dd>Stored — mapping pending</dd></div>
+<div><dt>Import status</dt><dd>Stored — confirm Scout matches below</dd></div>
 </dl>
 <div class="scoutbook-admin-actions"><button id="scoutbook-report-download" type="button" class="secondary" disabled>Download Current CSV</button><button id="scoutbook-report-remove" type="button" class="danger" disabled>Remove Report</button></div>
 </div>
 </section>
-<p class="small scoutbook-privacy-note">Advancement exports can contain private Scout information. Only authorized adult administrators can upload, retrieve or remove the stored report. It is stored in the private database, not GitHub or public website files. Do not share the export outside authorized troop leadership. No Scout advancement records are changed by uploading.</p>
+<section class="scoutbook-upload-card" aria-labelledby="scoutbook-match-title">
+<h3 id="scoutbook-match-title">Match Scouts &amp; Publish Advancement</h3>
+<p>Confirm each Scoutbook BSA ID against the corresponding active Basecamp Scout. Name matches are suggestions only. Leave unmatched Scouts unselected. Publishing replaces the previous Scoutbook snapshot, never personal notes.</p>
+<div class="scoutbook-admin-actions"><button id="scoutbook-match-preview" type="button" class="secondary" disabled>Review Scout Matches</button><button id="scoutbook-clear-published" type="button" class="danger" disabled>Clear Published Data</button></div>
+<div id="scoutbook-match-list"></div><p id="scoutbook-match-status" class="status" role="status" aria-live="polite"></p>
+<div class="scoutbook-admin-actions"><button id="scoutbook-match-publish" type="button" disabled>Publish Matched Scouts</button></div>
+</section>
+<p class="small scoutbook-privacy-note">Advancement exports can contain private Scout information. Only authorized adult administrators can upload, retrieve or remove the stored report. It is stored in the private database, not GitHub or public website files. Do not share the export outside authorized troop leadership. Uploading alone does not change advancement. Published Scoutbook snapshots are displayed separately from personal notes. Removing the raw CSV does not clear a previously published snapshot; use Clear Published Data for that.</p>
 </section>
 <section id="issue-admin-panel" hidden>
 <div class="issue-heading"><h2>Issue Reports</h2><div class="issue-actions"><button type="button" id="issue-admin-messages" class="secondary">Issue Messages</button><button type="button" id="issue-admin-refresh" class="secondary">Refresh</button></div></div>

@@ -1,0 +1,16 @@
+/* Read-only Scoutbook indicators, separate from editable personal notes. */
+.sb-summary{margin:10px 0 15px;padding:12px;border:1px solid var(--theme-border,#dbe3da);border-radius:8px;background:var(--theme-surface,#f0f5ed);display:grid;gap:6px}
+.sb-summary p{margin:0;line-height:1.45}
+.sb-summary-head,.sb-requirement-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sb-requirement-head label{flex:1 1 260px;min-width:0}
+.sb-completion{display:inline-block;color:#245b36;font-size:12px;font-weight:700;background:#e5f0e4;border:1px solid #cbdfc8;border-radius:5px;padding:3px 7px;white-space:nowrap}
+.sb-muted,.sb-progress-label{font-size:12px;color:#52675b}
+.sb-progress-label{font-weight:650}
+.sb-caution{font-size:12px;color:#80571c;font-weight:600}
+.sb-completion.sb-caution{background:#faf2df;border-color:#dfcda2;color:#80571c}
+.sb-progress{width:100%;height:8px;accent-color:var(--theme-primary,#245b45)}
+#scoutbook-match-list{display:grid;gap:5px;margin-top:12px}
+.scoutbook-match-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(200px,1fr);align-items:center;gap:12px;background:#fff;border:1px solid var(--theme-border,#dbe3da);border-radius:7px;padding:8px;font-size:13px}
+.scoutbook-match-row select{width:100%;min-width:0}
+.mb-row-actions{flex-wrap:wrap}
+@media(max-width:650px){.scoutbook-match-row{grid-template-columns:1fr}.sb-requirement-head{align-items:flex-start}.sb-completion{white-space:normal}}
