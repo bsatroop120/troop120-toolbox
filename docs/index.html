@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="./pending-accounts-v1.css">
 <link rel="stylesheet" href="./advancement-nav-v7.css">
 <link rel="stylesheet" href="./leadership-nav-v1.css">
-<link rel="stylesheet" href="./attendance-v1.css">
+<link rel="stylesheet" href="./attendance-v2.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -61,13 +61,14 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v5.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v25.js"></script>
+<script defer src="./whats-new-v26.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v3.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
 <script defer src="./email-auth-v3.js"></script>
-<script defer src="./attendance-v1.js"></script>
-<script defer src="./app-email-auth-v10.js"></script>
+<script defer src="./attendance-v2.js"></script>
+<script defer src="./attendance-admin-v1.js"></script>
+<script defer src="./app-email-auth-v11.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
@@ -260,7 +261,7 @@
 <div class="attendance-editor-top"><h3 id="attendance-editor-heading">New Attendance</h3><button id="attendance-back" type="button" class="secondary">Back to History</button></div>
 <div class="attendance-fields">
 <div class="field"><label for="attendance-date">Date</label><input id="attendance-date" type="date" min="2000-01-01" max="2100-12-31" required></div>
-<div class="field"><label for="attendance-type">Activity type</label><select id="attendance-type"><option value="troop-meeting">Troop Meeting</option><option value="plc">PLC Meeting</option><option value="campout">Campout</option><option value="service-project">Service Project</option><option value="other">Other Activity</option></select></div>
+<div class="field"><label for="attendance-type">Activity type</label><select id="attendance-type" required></select></div>
 <div class="field"><label for="attendance-title">Activity name</label><input id="attendance-title" maxlength="160" required></div>
 </div>
 <p id="attendance-totals" aria-live="polite"></p><div id="attendance-roster"></div>
@@ -336,6 +337,14 @@
 <section class="announcement-list-box" aria-labelledby="announcement-list-heading"><h3 id="announcement-list-heading">Current Announcements</h3><div id="announcement-admin-list"></div></section>
 <p class="small">Announcements appear on the Dashboard, newest first. Remove notices when they are no longer needed. Limit: 30 active announcements. Do not include private Scout or family information.</p>
 </section>
+<section id="attendance-admin-panel" hidden>
+<div class="attendance-toolbar"><div><h2>Attendance</h2><p>Manage activity types used when taking attendance.</p></div><button id="attendance-admin-refresh" class="secondary" type="button">Refresh</button></div>
+<p id="attendance-admin-status" class="status" role="status" aria-live="polite"></p>
+<div id="attendance-admin-workspace" hidden>
+<form id="attendance-admin-form" class="attendance-admin-form"><div class="field"><label for="attendance-admin-name">Activity type name</label><input id="attendance-admin-name" required maxlength="80" placeholder="e.g. Day Hike"></div><button id="attendance-admin-save" type="submit">Add Activity Type</button><button id="attendance-admin-cancel" class="secondary" type="button" hidden>Cancel</button></form>
+<h3>Activity Types</h3><div id="attendance-admin-list"></div>
+<p class="small">Retired types are hidden from new attendance sheets. Existing records keep their type and can still be edited. Renaming changes the displayed label throughout attendance history.</p>
+</div></section>
 <section id="band-admin-panel" hidden>
 <div class="band-heading"><h2>BAND Integration</h2><button type="button" id="band-refresh">Sync Events from BAND</button></div>
 <p>Upcoming events are imported from the private BAND calendar subscription. The subscription URL is stored securely in Supabase and is not displayed here.</p>

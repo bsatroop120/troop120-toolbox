@@ -1837,5 +1837,41 @@
       "function:public.save_toolbox_attendance("
     ],
     "test": "supabase/tests/076b_attendance.sql"
+  },
+  {
+    "version": "20261130007700",
+    "path": "supabase/migrations/20261130007700_attendance_activity_types.sql",
+    "git_blob": "4b1091010a6434f78d9455977aae12285ff8e076",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.toolbox_attendance",
+      "column:public.toolbox_attendance.",
+      "constraint:public.toolbox_attendance.",
+      "function:toolbox_private.has_staff_access(",
+      "function:public.can_edit_toolbox_plc_minutes(",
+      "function:public.get_toolbox_attendance_roster(",
+      "constraint:public.toolbox_attendance.toolbox_attendance_event_type_check",
+      "function:public.save_toolbox_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)"
+    ],
+    "creates": [
+      "table:public.toolbox_attendance_types",
+      "column:public.toolbox_attendance_types.",
+      "constraint:public.toolbox_attendance_types.",
+      "index:public.toolbox_attendance_types_",
+      "constraint:public.toolbox_attendance.toolbox_attendance_activity_type_fkey",
+      "function:public.get_toolbox_attendance_types(",
+      "function:public.save_toolbox_attendance_type("
+    ],
+    "alters": [
+      "constraint:public.toolbox_attendance.toolbox_attendance_event_type_check",
+      "function:public.save_toolbox_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)"
+    ],
+    "test": "supabase/tests/077b_attendance_activity_types.sql"
   }
 ]
