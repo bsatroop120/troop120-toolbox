@@ -1873,5 +1873,28 @@
       "function:public.save_toolbox_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)"
     ],
     "test": "supabase/tests/077b_attendance_activity_types.sql"
+  },
+  {
+    "version": "20261130007800",
+    "path": "supabase/migrations/20261130007800_attendance_delete.sql",
+    "git_blob": "c69394724cbb233c477adb56c303d3ad29a3415c",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.toolbox_attendance",
+      "column:public.toolbox_attendance.",
+      "constraint:public.toolbox_attendance.",
+      "function:toolbox_private.has_staff_access(",
+      "function:public.save_toolbox_attendance("
+    ],
+    "creates": [
+      "function:public.delete_toolbox_attendance("
+    ],
+    "test": "supabase/tests/078b_attendance_delete.sql"
   }
 ]
