@@ -63,9 +63,9 @@
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v3.js"></script>
 <script defer src="./email-auth-config-v2.js"></script>
-<script defer src="./email-auth-v2.js"></script>
-<script defer src="./app-email-auth-v1.js"></script>
-<link rel="stylesheet" href="./email-auth-v2.css">
+<script defer src="./email-auth-v3.js"></script>
+<script defer src="./app-email-auth-v2.js"></script>
+<link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
 <link rel="stylesheet" href="./issue-messages-v1.css">
@@ -106,14 +106,18 @@
 <div class="email-auth-divider"><span>or</span></div>
 <button id="email-auth-send-code" class="secondary" type="button"><span>Sign in with an email code<small>No password needed</small></span><span aria-hidden="true">→</span></button>
 <button id="email-auth-password-choice" class="secondary" type="button"><span>Sign in with a password<small>Use your existing Basecamp password</small></span><span aria-hidden="true">→</span></button>
+<div class="email-auth-new-account"><p>New to Basecamp?</p><button id="email-auth-create-choice" type="button"><span>Create an account</span><span aria-hidden="true">→</span></button></div>
 </div>
 <form id="email-auth-form" novalidate hidden>
 <h2 id="email-auth-heading">Sign in with an email code</h2>
 <p class="small" id="email-auth-hint"></p>
+<label class="field" id="email-auth-name-field" for="email-auth-name" hidden>Full name<input id="email-auth-name" name="name" type="text" autocomplete="name" maxlength="100"></label>
 <label class="field" for="email-auth-address">Email address<input id="email-auth-address" name="email" type="email" autocomplete="email" maxlength="254" required></label>
-<label class="field" id="email-auth-password-field" for="email-auth-password" hidden>Password<input id="email-auth-password" name="password" type="password" autocomplete="current-password" maxlength="128"></label>
+<label class="field" id="email-auth-password-field" for="email-auth-password" hidden><span id="email-auth-password-label">Password</span><input id="email-auth-password" name="password" type="password" autocomplete="current-password" maxlength="128"></label>
 <label class="field" id="email-auth-code-field" for="email-auth-code" hidden>Verification code<input id="email-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<label class="field" id="email-auth-create-confirm-field" for="email-auth-create-confirm" hidden>Confirm password<input id="email-auth-create-confirm" type="password" autocomplete="new-password" maxlength="128"></label>
 <button id="email-auth-submit" type="submit">Send verification code</button>
+<button id="email-auth-skip-password" class="secondary" type="button" hidden>Continue without a password</button>
 <button id="email-auth-forgot" class="secondary" type="button" hidden>Forgot password? Use an email code</button>
 <button id="email-auth-resend" class="secondary" type="button" hidden>Send a new code</button>
 <button id="email-auth-cancel-code" class="secondary" type="button">Back to sign-in options</button>
@@ -151,7 +155,7 @@
 <p class="eyebrow">Account access</p><h2>Request troop access</h2>
 <p>Request access using your name. An administrator will verify your identity, link your membership and assign your roles. During Alpha, request access using your own verified membership information. Scout accounts require independently verified guardian permission.</p>
 <form id="request-form">
-<div class="field"><label for="display-name">Test display name</label><input id="display-name" required maxlength="100" autocomplete="off" placeholder="Test Applicant"></div>
+<div class="field"><label for="display-name">Full name</label><input id="display-name" required maxlength="100" autocomplete="name" placeholder="Your full name"></div>
 <button id="request-submit" type="submit">Submit access request</button>
 </form>
 <p id="request-message" class="status" role="status" aria-live="polite"></p>
