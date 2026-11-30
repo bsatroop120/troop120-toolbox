@@ -1,0 +1,20 @@
+/* Matching section headers: preserve the original My Advancement eyebrow typography. */
+#advancement-navigation .advancement-section-heading{font-family:inherit;font-size:12px;font-weight:750;letter-spacing:.09em;line-height:1.4;text-transform:uppercase;color:#fff;background:var(--theme-deep,#173b32);border-left:3px solid #c4a96c;padding:10px 8px;border-radius:6px;margin:0 0 10px}
+#advancement-navigation .advancement-nav-divider{border:0;border-top:2px solid var(--theme-border,#d4dfd3);margin:26px 0 16px}
+@media(max-width:900px){#advancement-navigation .advancement-nav-divider{margin:20px 0 12px}}
+
+/* External Playbook destinations use the same visual language as the workbook menu. */
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;min-height:48px;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--theme-deep,#234739);text-decoration:none;font-family:inherit;font-size:14px;font-weight:650;line-height:1.3;text-align:left}
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link span{flex:1;min-width:0;overflow-wrap:break-word}
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link svg{width:12px;height:12px;flex:0 0 12px;opacity:.7}
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link:hover{background:var(--theme-selected,#dbe8d5);color:var(--theme-deep,#173b32);text-decoration:none}
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link:focus-visible{outline:2px solid #bd952f;outline-offset:2px;background:var(--theme-selected,#dbe8d5)}
+@media(max-width:900px){#advancement-navigation nav[aria-label="Playbook"] .resource-external-link{width:auto;max-width:100%;flex:0 1 auto}}
+
+/* Limit imported badges to six complete rows; Overview and Playbook stay outside this scroll area. */
+#advancement-navigation #advancement-badge-navigation{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#advancement-navigation #advancement-imported-badges{--badge-row-height:48px;--badge-row-gap:3px;box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:var(--badge-row-gap);max-height:calc(6 * var(--badge-row-height) + 5 * var(--badge-row-gap));min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--theme-primary,#78947e) transparent;scrollbar-gutter:stable}
+#advancement-navigation #advancement-imported-badges:empty{display:none}
+#advancement-navigation #advancement-imported-badges button{box-sizing:border-box;flex:0 0 var(--badge-row-height);height:var(--badge-row-height);min-height:var(--badge-row-height);width:100%;padding:5px 8px;line-height:1.3;overflow:hidden}
+#advancement-navigation #advancement-imported-badges .advancement-badge-nav-name{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#advancement-navigation #advancement-imported-badges button:focus-visible{outline-offset:-3px}
