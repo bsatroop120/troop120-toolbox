@@ -1670,5 +1670,37 @@
       "function:public.get_toolbox_issue_message_thread_v2("
     ],
     "test": "supabase/tests/070b_issue_message_legacy_inbox.sql"
+  },
+  {
+    "version": "20261130007100",
+    "path": "supabase/migrations/20261130007100_scoutbook_report_upload.sql",
+    "git_blob": "cfc03e5f4a2f3a498b4839f21886c65366ada808",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle("
+    ],
+    "creates": [
+      "table:public.toolbox_scoutbook_reports",
+      "column:public.toolbox_scoutbook_reports.",
+      "constraint:public.toolbox_scoutbook_reports.",
+      "index:public.toolbox_scoutbook_reports_",
+      "function:toolbox_private.require_scoutbook_report_admin(",
+      "function:toolbox_private.validate_scoutbook_csv(",
+      "function:public.get_toolbox_scoutbook_report(",
+      "function:public.save_toolbox_scoutbook_report(",
+      "function:public.download_toolbox_scoutbook_report(",
+      "function:public.remove_toolbox_scoutbook_report("
+    ],
+    "test": "supabase/tests/071b_scoutbook_report_upload.sql"
   }
 ]

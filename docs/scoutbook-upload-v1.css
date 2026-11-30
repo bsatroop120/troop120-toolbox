@@ -1,0 +1,15 @@
+/* Administrator-only Scoutbook CSV staging, consistent with Basecamp. */
+#scoutbook-admin-panel .scoutbook-admin-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+#scoutbook-admin-panel .scoutbook-admin-heading h2{margin:4px 0 6px}
+#scoutbook-admin-panel .scoutbook-admin-heading p{margin:0}
+#scoutbook-admin-panel .scoutbook-upload-card{border:1px solid var(--theme-border,#dbe3da);background:var(--theme-surface,#f8faf7);border-radius:9px;padding:17px;margin-bottom:12px}
+#scoutbook-admin-panel h3{font-size:17px;color:var(--theme-deep,#173b32);margin:0 0 8px}
+#scoutbook-admin-panel .scoutbook-upload-card p{margin:8px 0;font-size:13px;line-height:1.5}
+#scoutbook-csv-file{display:block;box-sizing:border-box;width:100%;max-width:700px;padding:9px;border:1px solid var(--theme-border,#b4c1b0);border-radius:7px;background:#fff;color:#263c31;font:inherit;font-size:14px;margin:5px 0}
+#scoutbook-admin-panel .scoutbook-admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+#scoutbook-admin-panel button{width:auto;min-height:36px;padding:8px 14px;font-size:13px;justify-content:center}
+#scoutbook-admin-panel .scoutbook-report-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0}
+#scoutbook-admin-panel .scoutbook-report-details>div{min-width:0;background:white;border:1px solid var(--theme-border,#dbe3da);border-radius:7px;padding:10px}
+#scoutbook-admin-panel .scoutbook-report-details dt{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:#59685f;margin-bottom:5px}
+#scoutbook-admin-panel .scoutbook-report-details dd{margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere;color:var(--theme-deep,#173b32)}
+#scoutbook-admin-panel .scoutbook-privacy-note{font-size:12px;max-width:820px;line-height:1.6}
