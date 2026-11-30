@@ -73,7 +73,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
      }
      const uploaded=new Date(data.uploaded_at);
      if(typeof data.uploaded_at!=="string"||Number.isNaN(uploaded.getTime()))throw Error();
-     name.textContent=typeof data.filename==="string"&&data.filename.length<=180?data.filename:"Scoutbook advancement report";
+     name.textContent="";
      date.textContent="Uploaded: "+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(uploaded);
      state.textContent=data.current_published?"Advancement data published":data.has_published_data?"Awaiting publication · Previous data still displayed":"Awaiting Scout matching and publication";
      state.dataset.state=data.current_published?"published":"pending";
