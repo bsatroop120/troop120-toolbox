@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="./my-settings-v1.css">
 <link rel="stylesheet" href="./family-access-v1.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v2.css">
-<link rel="stylesheet" href="./dashboard-v1.css">
+<link rel="stylesheet" href="./dashboard-v2.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -35,8 +35,8 @@
 <script defer src="./advancement-v13.js"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./my-settings-v1.js"></script>
-<script defer src="./dashboard-v1.js"></script>
-<script defer src="./app-v148.js"></script>
+<script defer src="./dashboard-v2.js"></script>
+<script defer src="./app-v149.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -104,10 +104,10 @@
 <section id="dashboard-panel" hidden aria-labelledby="dashboard-title">
 <header class="dashboard-heading"><div><h2 id="dashboard-title">Welcome to Troop 120 Basecamp</h2><p>Stay informed, prepared and connected.</p></div><button type="button" id="dashboard-refresh" class="secondary" title="Refresh dashboard">Refresh</button></header>
 <div class="dashboard-metrics" aria-label="Troop overview">
+<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="tent"></span><div><h3>Patrols</h3><strong id="dashboard-patrol-count" class="dashboard-number">—</strong><small>Active patrols</small></div></div>
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="people"></span><div><h3>Active Scouts</h3><strong id="dashboard-scout-count" class="dashboard-number">—</strong><small>Active troop members</small></div></div>
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="profile"></span><div><h3>Adult Leaders</h3><strong id="dashboard-leader-count" class="dashboard-number">—</strong><small>Assigned leader role</small></div></div>
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="calendar"></span><div><h3>Upcoming Events</h3><strong id="dashboard-event-count" class="dashboard-number">—</strong><small>Activities &amp; outings</small></div></div>
-<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="tent"></span><div><h3>Patrols</h3><strong id="dashboard-patrol-count" class="dashboard-number">—</strong><small>Active patrols</small></div></div>
 </div>
 <p id="dashboard-count-status" class="status small" role="status" aria-live="polite"></p>
 <div class="dashboard-row dashboard-main-row">
@@ -115,9 +115,11 @@
 <article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="chat"></span>Announcements</h3></header><div id="dashboard-announcements" class="dashboard-announcement-list"><p class="dashboard-muted">Loading announcements…</p></div></article>
 <article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="home"></span>Quick Access</h3></header><div class="dashboard-quick-grid">
 <a class="dashboard-quick-tile" href="https://band.us/band/89924015" target="_blank" rel="noopener noreferrer" aria-label="Open BAND in a new tab"><span data-dashboard-icon="chat"></span><strong>BAND</strong></a>
-<button type="button" class="dashboard-quick-tile" data-dashboard-route="photos"><span data-dashboard-icon="image"></span><strong>Photos</strong></button>
+<button type="button" class="dashboard-quick-tile" data-dashboard-route="photos"><span data-dashboard-icon="image"></span><strong>Photo Albums</strong></button>
 <button type="button" class="dashboard-quick-tile" data-dashboard-route="venmo"><span data-dashboard-icon="payment"></span><strong>Venmo</strong></button>
 <button type="button" class="dashboard-quick-tile" data-dashboard-route="packing"><span data-dashboard-icon="pack"></span><strong>Pack Lists</strong></button>
+<a class="dashboard-quick-tile" href="https://advancements.scouting.org/roster" target="_blank" rel="noopener noreferrer" aria-label="Open Scoutbook Plus in a new tab"><span data-dashboard-icon="book"></span><strong>Scoutbook Plus</strong></a>
+<button type="button" class="dashboard-quick-tile" data-dashboard-route="minutes"><span data-dashboard-icon="list"></span><strong>PLC Minutes</strong></button>
 </div></article>
 </div>
 <div class="dashboard-row dashboard-document-row">
