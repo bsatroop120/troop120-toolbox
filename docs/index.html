@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./meeting-plan-preview-v2.css">
 <link rel="stylesheet" href="./dashboard-v3.css">
 <link rel="stylesheet" href="./next-outing-v1.css">
+<link rel="stylesheet" href="./profile-toggle-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -52,7 +53,7 @@
 </section>
 <span id="preview-tag" class="tag">Alpha development</span>
 <div id="account-control" class="account-control" hidden>
-<button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial">?</span></span><span id="google-name">Your account</span><span aria-hidden="true">&#9662;</span></button>
+<button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="google-name" hidden>Your account</span></button>
 <div id="account-menu" class="account-menu" hidden>
 <p class="google-provider">Signed in with Google</p>
 <div class="account"><strong id="account-email"></strong><p id="role-status"></p></div>
