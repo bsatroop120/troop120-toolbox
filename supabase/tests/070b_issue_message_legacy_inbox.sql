@@ -56,10 +56,10 @@ begin
  foreach mode in array array['guardian','scout','unrelated','outsider'] loop
   perform set_config('request.jwt.claim.sub',current_setting('legacy_issue.'||mode),true);
   denied:=false;
-  begin perform public.get_toolbox_issue_message_thread_v2(u,youth_report);exception when raise_exception then denied:=true;end if;
+  begin perform public.get_toolbox_issue_message_thread_v2(u,youth_report);exception when raise_exception then denied:=true;end;
   if not denied then raise exception 'FAIL: legacy youth disclosure %',mode;end if;
   denied:=false;
-  begin perform public.get_toolbox_issue_message_thread_v2(u,adult_report);exception when raise_exception then denied:=true;end if;
+  begin perform public.get_toolbox_issue_message_thread_v2(u,adult_report);exception when raise_exception then denied:=true;end;
   if not denied then raise exception 'FAIL: adult conversation disclosure %',mode;end if;
  end loop;
  perform set_config('request.jwt.claim.sub',current_setting('legacy_issue.admin2'),true);
