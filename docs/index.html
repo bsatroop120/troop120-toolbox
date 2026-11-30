@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
-<link rel="stylesheet" href="./styles-v147.css">
+<link rel="stylesheet" href="./styles-v148.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -22,7 +22,7 @@
 <script defer src="./meeting-plans-v1.js"></script>
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
-<script defer src="./advancement-v11.js"></script>
+<script defer src="./advancement-v12.js"></script>
 <script defer src="./app-v138.js"></script>
 </head>
 <body>
@@ -472,6 +472,21 @@
 </section>
 <aside class="notice"><strong>Alpha development</strong><p>Limited rollout to individually approved troop members. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official record. Features may change during Alpha.</p></aside>
 </main>
+<dialog id="mb-import-dialog" aria-labelledby="mb-import-title" aria-describedby="mb-import-question">
+  <div class="mb-import-dialog-head"><div><p class="eyebrow">Before you import</p><h2 id="mb-import-title">Start a Merit Badge</h2></div><button id="mb-import-close" type="button" class="secondary" aria-label="Cancel merit badge import">Cancel</button></div>
+  <p id="mb-import-question" class="mb-import-question"></p>
+  <h3>How to Earn a Merit Badge</h3>
+  <ol class="mb-process-steps">
+    <li><strong>Pick a Subject.</strong> Explore badges that interest you. Discuss your choice with your Scoutmaster and get a counselor contact.</li>
+    <li><strong>Scout Buddy System.</strong> Bring a parent, legal guardian or another registered adult to every meeting with your counselor.</li>
+    <li><strong>Contact the Counselor.</strong> Obtain a signed merit badge application from your unit leader or use the approved electronic process. Arrange a meeting, clarify expectations and discuss any prior work.</li>
+    <li><strong>Work on Requirements.</strong> Use the merit badge pamphlet and seek your counselor's guidance while completing the activities.</li>
+    <li><strong>Show Your Stuff.</strong> Meet with your counselor to demonstrate your work and knowledge. Bring projects, photos or suitable written evidence.</li>
+    <li><strong>Get the Badge.</strong> After the counselor confirms completion, return the signed application or completion record to your unit leader for recognition.</li>
+  </ol>
+  <p class="small">Source: <a href="https://www.scouting.org/skills/merit-badges/" target="_blank" rel="noopener noreferrer">Scouting America — Merit Badge Hub</a>. Scouts may begin learning before the unit leader discussion; the counselor decides whether prior work satisfies requirements. This workbook is for preparation, not official approval.</p>
+  <div class="mb-import-dialog-actions"><button type="button" id="mb-import-not-yet" class="secondary">Not yet — Import for preparation</button><button type="button" id="mb-import-confirm">Yes — Import</button></div>
+</dialog>
 <dialog id="issue-report-dialog" aria-labelledby="issue-report-title">
 <form id="issue-report-form">
 <h2 id="issue-report-title">Report Issues to Admins</h2>
