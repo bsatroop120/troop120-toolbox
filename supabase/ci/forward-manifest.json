@@ -1233,5 +1233,40 @@
       "function:public.save_toolbox_parent_handbook_snapshot("
     ],
     "test": "supabase/tests/058b_parent_handbook_snapshot.sql"
+  },
+  {
+    "version": "20261129005900",
+    "path": "supabase/migrations/20261129005900_venmo_settings.sql",
+    "git_blob": "a37022c77e1fede4cde3c1ea81b35e572c97e40e",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_venmo_settings",
+      "column:public.toolbox_venmo_settings.",
+      "constraint:public.toolbox_venmo_settings.",
+      "index:public.toolbox_venmo_settings_",
+      "policy:public.toolbox_venmo_settings.",
+      "function:public.save_toolbox_venmo_settings("
+    ],
+    "test": "supabase/tests/059b_venmo_settings.sql"
   }
 ]

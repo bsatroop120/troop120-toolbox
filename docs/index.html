@@ -9,6 +9,7 @@
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon-v60.svg">
 <link rel="stylesheet" href="./styles-v149.css">
+<link rel="stylesheet" href="./venmo-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -24,7 +25,8 @@
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./advancement-v12.js"></script>
-<script defer src="./app-v141.js"></script>
+<script defer src="./venmo-v1.js"></script>
+<script defer src="./app-v142.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -72,8 +74,8 @@
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button></nav></aside>
 <aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="parent-handbook-nav" type="button" aria-current="page">Parent &amp; Scout Handbook</button></nav></aside>
-<aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button type="button" data-resource-category="advancement-resources" aria-current="page">Advancement Resources</button><button type="button" data-resource-category="camping-gear">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-resource-category="leadership-resources">Position of Responsibility</button><button id="resources-road-eagle-nav" type="button">Road to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" data-resource-category="uniform-guide">Uniform Guide</button></nav></aside>
-<aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button id="resource-admin-bylaws-nav" type="button">Troop Bylaws</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-admin-resource-category="camping-gear">Camping Gear</button><button id="resource-admin-handbook-nav" type="button">Parent &amp; Scout Handbook</button><button id="resource-admin-road-eagle-nav" type="button">Road to Eagle</button></nav></aside>
+<aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button type="button" data-resource-category="advancement-resources" aria-current="page">Advancement Resources</button><button type="button" data-resource-category="camping-gear">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-resource-category="leadership-resources">Position of Responsibility</button><button id="resources-road-eagle-nav" type="button">Road to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" data-resource-category="uniform-guide">Uniform Guide</button><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
+<aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button id="resource-admin-bylaws-nav" type="button">Troop Bylaws</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-admin-resource-category="camping-gear">Camping Gear</button><button id="resource-admin-handbook-nav" type="button">Parent &amp; Scout Handbook</button><button id="resource-admin-road-eagle-nav" type="button">Road to Eagle</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
 <div class="panel">
@@ -317,6 +319,29 @@
 </form>
 <h3>Google Drive Documents</h3><div id="eagle-resources-candidates"></div>
 <h3>Published Documents</h3><p class="small">Use the pencil to edit the displayed name. Sync an original document above to refresh its metadata. Remove unpublishes it from Basecamp without deleting it from Drive. Existing manual resource links can still be managed under Manage Resources.</p><div id="eagle-resources-published"></div>
+</section>
+<section id="venmo-panel" hidden>
+<div class="venmo-heading"><h2>Venmo</h2><button type="button" id="venmo-refresh" class="secondary">Refresh</button></div>
+<p id="venmo-status" class="status" role="status" aria-live="polite"></p>
+<div id="venmo-member-view" hidden>
+<div class="venmo-payment-card">
+<div class="venmo-qr-wrap" id="venmo-qr-wrap" hidden><img id="venmo-qr" alt="Troop Venmo payment QR code"><p class="small">Scan the QR code in Venmo.</p></div>
+<div class="venmo-payment-details"><h3>Venmo Username</h3><div class="venmo-username-row"><span id="venmo-username"></span><button type="button" id="venmo-copy" class="secondary">Copy</button></div><a id="venmo-pay" class="venmo-pay-link" target="_blank" rel="noopener noreferrer">Pay with Venmo</a><p class="small">Confirm the recipient and payment details in Venmo before sending money.</p></div>
+</div>
+<div id="venmo-instructions-wrap" class="venmo-instructions" hidden><h3>Venmo Payment Instructions</h3><p id="venmo-instructions"></p></div>
+</div>
+<form id="venmo-admin-form" class="resource-editor" hidden>
+<h3>Venmo Payment Settings</h3>
+<label class="meal-field" for="venmo-admin-username">Venmo Username<input id="venmo-admin-username" placeholder="@TroopUsername" maxlength="51" autocomplete="off" required></label>
+<p class="small">The Pay with Venmo link is generated from this username.</p>
+<p id="venmo-admin-link" class="venmo-link-preview small"></p>
+<label class="meal-field" for="venmo-admin-qr">Venmo QR Code Image<input id="venmo-admin-qr" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<p class="small">Upload a PNG, JPG, or WebP of the troop's Venmo QR code. A clear, uncropped image works best. Verify it points to the same account as the username.</p>
+<div class="venmo-preview-row"><img id="venmo-admin-preview" alt="QR code preview" hidden><button type="button" id="venmo-remove-qr" class="secondary" hidden>Remove QR Image</button></div>
+<label class="meal-field" for="venmo-admin-instructions">Venmo Payment Instructions<textarea id="venmo-admin-instructions" rows="7" maxlength="10000" placeholder="Enter instructions for families making payments."></textarea></label>
+<div class="resource-form-actions"><button type="submit" id="venmo-save" disabled>Save Venmo Settings</button></div>
+<p class="small">These settings are visible to authorized troop members. Payments are completed directly in Venmo, not in Basecamp.</p>
+</form>
 </section>
 <section id="resource-library-panel" hidden>
 <div class="resource-heading"><h2 id="resource-library-title">Resources</h2><button id="resource-library-refresh" type="button" class="secondary">Refresh</button></div>
