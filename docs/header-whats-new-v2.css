@@ -1,0 +1,10 @@
+/* Keep the bugle close to outing actions, separated from the account avatar. */
+#account-control:not([hidden]){display:flex;align-items:center;gap:20px}
+#account-control[hidden],#header-whats-new[hidden]{display:none!important}
+.site-header #header-whats-new{display:grid;place-items:center;box-sizing:border-box;width:34px;min-width:34px;height:34px;min-height:34px;padding:4px;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#f1deb0;flex:none;box-shadow:none}
+.site-header #header-whats-new:hover:not(:disabled){background:#d7be8526;border-color:#d7be8566;color:#fff1ce}
+.site-header #header-whats-new:focus-visible{outline:2px solid #ead6a3;outline-offset:3px}
+.site-header #header-whats-new svg{width:23px;height:18px;display:block}
+@media(min-width:1251px){#account-control:not([hidden]){gap:clamp(72px,7vw,128px)}.next-outing-actions{margin-right:18px}}
+@media(max-width:1250px){.next-outing-actions{margin-right:0}}
+@media(max-width:720px){#account-control:not([hidden]){gap:16px}.site-header #header-whats-new{width:32px;min-width:32px;height:32px;min-height:32px}.site-header #header-whats-new svg{width:21px;height:16px}}
