@@ -13,7 +13,7 @@
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-planning-v15.js"></script>
-<script defer src="./resources-v7.js"></script>
+<script defer src="./resources-v8.js"></script>
 <script defer src="./electronic-policy-v1.js"></script>
 <script defer src="./eagle-resources-v1.js"></script>
 <script defer src="./issue-reports-v1.js"></script>
@@ -23,7 +23,7 @@
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./advancement-v12.js"></script>
-<script defer src="./app-v138.js"></script>
+<script defer src="./app-v139.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -71,7 +71,7 @@
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button></nav></aside>
 <aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button type="button" data-resource-category="advancement-resources">Advancement Resources</button><button type="button" data-resource-category="camping-gear">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-resource-category="leadership-resources">Position of Responsibility</button><button id="resources-road-eagle-nav" type="button">Road to Eagle</button><button id="resources-bylaws-nav" type="button" aria-current="page">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" data-resource-category="uniform-guide">Uniform Guide</button></nav></aside>
-<aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button id="resource-admin-bylaws-nav" type="button">Troop Bylaws</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-admin-resource-category="camping-gear">Camping Gear</button><button id="resource-admin-road-eagle-nav" type="button">Road to Eagle</button></nav></aside>
+<aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button id="resource-admin-bylaws-nav" type="button">Troop Bylaws</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-admin-resource-category="camping-gear">Camping Gear</button><button type="button" data-admin-resource-category="new-scouts-parents">New Scouts &amp; Parents</button><button id="resource-admin-road-eagle-nav" type="button">Road to Eagle</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
 <div class="panel">
@@ -308,9 +308,9 @@
 <p id="resource-library-status" class="status" role="status" aria-live="polite"></p>
 <section id="camping-sheet-panel" hidden>
 <div class="camping-sheet-toolbar"><h3 id="camping-sheet-title"></h3><div id="camping-sheet-actions" class="eagle-resource-tools" hidden><a id="camping-sheet-print" class="eagle-resource-icon" target="_blank" rel="noopener noreferrer" title="Open printable PDF" aria-label="Open printable spreadsheet PDF"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="camping-sheet-original" class="eagle-resource-link" target="_blank" rel="noopener noreferrer">Open Original</a></div></div>
-<label id="camping-sheet-choice" class="meal-field" hidden>Workbook<select id="camping-sheet-picker"></select></label>
+<label id="camping-sheet-choice" class="meal-field" hidden><span id="camping-sheet-choice-label">Workbook</span><select id="camping-sheet-picker"></select></label>
 <iframe id="camping-sheet-frame" title="Camping Gear spreadsheet preview" referrerpolicy="no-referrer" loading="lazy"></iframe>
-<p class="small camping-sheet-note">Use the workbook tabs to browse gear categories, or Open Original for the full Google Sheets view. Original sharing permissions apply.</p>
+<p id="camping-sheet-note" class="small camping-sheet-note">Use the workbook tabs to browse gear categories, or Open Original for the full Google Sheets view. Original sharing permissions apply.</p>
 <p id="camping-sheet-description" class="resource-text" hidden></p>
 </section>
 <div id="resource-library-list" class="resource-library-list"></div>
