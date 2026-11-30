@@ -74,4 +74,50 @@ begin
  if not public.can_read_toolbox_advancement(u,s) or exists(select 1 from jsonb_array_elements(r->'scouts') q(v) where (v->>'scout_id')::uuid=s and (v->>'can_edit')::boolean) then raise exception 'FAIL: removed family link retained editing';end if;
 end;$$;
 reset role;
+-- A Scout's membership and family link are sufficient; no Scout auth user,
+-- profile, account link, Scout role, or account consent event is needed.
+do $$
+declare u uuid:=current_setting('dual.test.unit')::uuid; s uuid;
+begin
+ insert into public.members(unit_id,display_name,member_type,active)
+ values(u,'Fictional Scout without login','youth',true) returning id into s;
+ insert into public.family_relationships(unit_id,adult_member_id,scout_member_id,relationship_type) values
+ (u,current_setting('dual.test.member_parent')::uuid,s,'parent'),
+ (u,current_setting('dual.test.member_admin')::uuid,s,'parent');
+ perform set_config('dual.test.no_login_scout',s::text,true);
+end;$$;
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('dual.test.unit')::uuid; s uuid:=current_setting('dual.test.no_login_scout')::uuid;
+ r jsonb; w uuid; denied boolean;
+ req jsonb:='[{"id":"1","number":"1","depth":0,"hint":"Study and discuss."}]';
+begin
+ perform set_config('request.jwt.claim.sub',current_setting('dual.test.parent'),true);
+ r:=public.get_toolbox_advancement_access(u);
+ if not exists(select 1 from jsonb_array_elements(r->'scouts') q(v) where (v->>'scout_id')::uuid=s and (v->>'can_edit')::boolean) then raise exception 'FAIL: parent cannot edit Scout without login';end if;
+ r:=public.save_toolbox_advancement_answer(u,s,'Scout','1a','Fictional parent-assisted note',0);
+ if (r->>'version')::int<>1 then raise exception 'FAIL: no-login rank save';end if;
+ r:=public.import_toolbox_merit_badge(u,s,'fictional-no-login','Fictional badge','fictional-2026','2026-01-01','https://www.scouting.org/skills/merit-badges/all/',req);
+ w:=(r->>'id')::uuid;
+ r:=public.save_toolbox_merit_badge_answer(u,s,w,'1','Fictional parent-assisted badge note',0);
+ if (r->>'version')::int<>1 then raise exception 'FAIL: no-login badge save';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('dual.test.admin'),true);
+ if not exists(select 1 from public.toolbox_advancement_answers where unit_id=u and scout_id=s and answer='Fictional parent-assisted note') then raise exception 'FAIL: linked staff parent sees different rank workbook';end if;
+ r:=public.save_toolbox_merit_badge_answer(u,s,w,'1','Fictional shared workbook update',1);
+ if (r->>'version')::int<>2 then raise exception 'FAIL: linked staff parent cannot edit same badge';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('dual.test.otherparent'),true);
+ if public.can_read_toolbox_advancement(u,s) then raise exception 'FAIL: unrelated parent read';end if;
+ denied:=false;
+ begin perform public.save_toolbox_merit_badge_answer(u,s,w,'1','Unauthorized',2);
+ exception when raise_exception then if sqlerrm<>'Workbook edit access required' then raise;end if;denied:=true;end;
+ if not denied then raise exception 'FAIL: unrelated parent write';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('dual.test.parent'),true);
+ if not exists(select 1 from public.toolbox_merit_badge_answers where unit_id=u and scout_id=s and workbook_id=w and answer='Fictional shared workbook update' and version=2) then raise exception 'FAIL: same workbook not shared';end if;
+ if not public.remove_toolbox_merit_badge(u,s,w,1) then raise exception 'FAIL: no-login badge removal';end if;
+end;$$;
+reset role;
+do $$
+begin
+ if exists(select 1 from public.member_accounts where unit_id=current_setting('dual.test.unit')::uuid and member_id=current_setting('dual.test.no_login_scout')::uuid) then raise exception 'FAIL: parent workbook actions created Scout login';end if;
+end;$$;
 rollback;
