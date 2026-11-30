@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="./next-outing-v3.css">
 <link rel="stylesheet" href="./patrol-checklist-v1.css">
 <link rel="stylesheet" href="./profile-toggle-v1.css">
+<link rel="stylesheet" href="./personal-themes-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -37,7 +38,8 @@
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./advancement-v13.js"></script>
 <script defer src="./venmo-v3.js"></script>
-<script defer src="./my-settings-v1.js"></script>
+<script defer src="./personal-themes-v1.js"></script>
+<script defer src="./my-settings-v2.js"></script>
 <script defer src="./dashboard-v2.js"></script>
 <script defer src="./next-outing-v1.js"></script>
 <script defer src="./app-v151.js"></script>
@@ -506,6 +508,23 @@
 <h2>My Settings</h2>
 <div class="appearance-editor">
 <h3>Appearance</h3>
+<section class="theme-settings" aria-labelledby="theme-settings-heading">
+<h4 id="theme-settings-heading">Color Scheme</h4>
+<p class="small theme-intro">Choose a color scheme to preview. Save Color Scheme to keep it on your account across devices.</p>
+<div class="theme-options" role="group" aria-label="Personal color scheme">
+<button type="button" class="theme-option" data-theme-choice="forest" aria-pressed="true" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Forest Green</span><small>Original Basecamp</small></button>
+<button type="button" class="theme-option" data-theme-choice="blue-ridge" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Blue Ridge</span><small>Muted navy</small></button>
+<button type="button" class="theme-option" data-theme-choice="riverstone" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Riverstone</span><small>Soft deep teal</small></button>
+<button type="button" class="theme-option" data-theme-choice="mountain-slate" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Mountain Slate</span><small>Cool charcoal</small></button>
+<button type="button" class="theme-option" data-theme-choice="olive-trail" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Olive Trail</span><small>Muted olive</small></button>
+<button type="button" class="theme-option" data-theme-choice="cedar" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Cedar</span><small>Warm earth tones</small></button>
+<button type="button" class="theme-option" data-theme-choice="burgundy" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Burgundy</span><small>Muted wine</small></button>
+<button type="button" class="theme-option" data-theme-choice="heather" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Heather</span><small>Dusty plum</small></button>
+</div>
+<div class="theme-settings-actions"><button id="theme-reload" class="secondary" type="button" hidden>Retry</button><button id="theme-save" type="button" disabled>Save Color Scheme</button></div>
+<p id="theme-status" class="status small" role="status" aria-live="polite"></p>
+</section>
+<h4 class="theme-navigation-heading">Navigation Order</h4>
 <p>Arrange your troop navigation. Dashboard stays at the top. Your personal order follows your account across devices.</p>
 <p id="my-settings-mode" class="small" role="status"></p>
 <ol id="my-settings-list" aria-label="Your personal navigation order"></ol>

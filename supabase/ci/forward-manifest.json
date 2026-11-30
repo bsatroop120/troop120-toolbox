@@ -1329,5 +1329,29 @@
       "function:public.get_toolbox_dashboard_counts("
     ],
     "test": "supabase/tests/061b_dashboard_counts.sql"
+  },
+  {
+    "version": "20261129006200",
+    "path": "supabase/migrations/20261129006200_personal_theme.sql",
+    "git_blob": "bb41b399f8badbcd9b082e5ff812f95d1488723e",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_personal_theme",
+      "column:public.toolbox_personal_theme.",
+      "constraint:public.toolbox_personal_theme.",
+      "index:public.toolbox_personal_theme_",
+      "policy:public.toolbox_personal_theme.",
+      "function:public.save_toolbox_personal_theme("
+    ],
+    "test": "supabase/tests/062b_personal_theme.sql"
   }
 ]
