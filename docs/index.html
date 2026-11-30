@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://vionsmadqxigjmygqtoe.supabase.co https://raw.githubusercontent.com/bsatroop120/troop120-toolbox/main/docs/merit-badge-catalog-v1.json; img-src 'self' https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; base-uri 'none'; form-action 'none'; frame-src https://docs.google.com https://drive.google.com; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://vionsmadqxigjmygqtoe.supabase.co https://raw.githubusercontent.com/bsatroop120/troop120-toolbox/main/docs/merit-badge-catalog-v1.json; img-src 'self' blob: data: https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; base-uri 'none'; form-action 'none'; frame-src https://docs.google.com https://drive.google.com; object-src 'none'">
 <meta name="color-scheme" content="light">
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/png" sizes="48x48" href="./troop-favicon-v1.png">
@@ -26,7 +26,7 @@
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./advancement-v12.js"></script>
-<script defer src="./venmo-v1.js"></script>
+<script defer src="./venmo-v2.js"></script>
 <script defer src="./app-v142.js"></script>
 </head>
 <body>
@@ -338,6 +338,7 @@
 <p id="venmo-admin-link" class="venmo-link-preview small"></p>
 <label class="meal-field" for="venmo-admin-qr">Venmo QR Code Image<input id="venmo-admin-qr" type="file" accept="image/png,image/jpeg,image/webp"></label>
 <p class="small">Upload a PNG, JPG, or WebP of the troop's Venmo QR code. A clear, uncropped image works best. Verify it points to the same account as the username.</p>
+<p id="venmo-qr-state" class="small" role="status" aria-live="polite">No QR image attached.</p>
 <div class="venmo-preview-row"><img id="venmo-admin-preview" alt="QR code preview" hidden><button type="button" id="venmo-remove-qr" class="secondary" hidden>Remove QR Image</button></div>
 <label class="meal-field" for="venmo-admin-instructions">Venmo Payment Instructions<textarea id="venmo-admin-instructions" rows="7" maxlength="10000" placeholder="Enter instructions for families making payments."></textarea></label>
 <div class="resource-form-actions"><button type="submit" id="venmo-save" disabled>Save Venmo Settings</button></div>
