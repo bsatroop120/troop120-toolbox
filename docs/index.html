@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="./profile-toggle-v1.css">
 <link rel="stylesheet" href="./personal-themes-v1.css">
 <link rel="stylesheet" href="./shopping-list-v3.css">
+<link rel="stylesheet" href="./adult-positions-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -44,7 +45,8 @@
 <script defer src="./my-settings-v2.js"></script>
 <script defer src="./dashboard-v2.js"></script>
 <script defer src="./next-outing-v1.js"></script>
-<script defer src="./app-v151.js"></script>
+<script defer src="./adult-positions-v1.js"></script>
+<script defer src="./app-v152.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -161,6 +163,7 @@
 <p class="eyebrow">Your account</p><h2>My Profile</h2>
 <div class="profile-grid"><div class="module"><h3>Google account</h3><p id="profile-name"></p><p id="profile-email"></p><p class="small">Account UID: <span id="profile-account-uid"></span></p><p class="small">Member UID: <span id="profile-member-uid"></span></p></div><div class="module"><h3>Troop access</h3><p id="profile-roles"></p></div></div>
 <div id="profile-responsibility-card" class="module" hidden><h3>Position of Responsibility</h3><p id="profile-responsibility"></p></div>
+<div id="profile-adult-positions-card" class="module" hidden><h3>Adult Positions</h3><p id="profile-adult-positions-primary"></p><p id="profile-adult-positions-committee" class="small"></p></div>
 <p class="small">Your sign-in identity comes from Google. Troop roles are assigned by an administrator.</p>
 <button id="profile-access" class="secondary" type="button">View my access requests</button>
 </section>

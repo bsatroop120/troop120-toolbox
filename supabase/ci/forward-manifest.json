@@ -1353,5 +1353,41 @@
       "function:public.save_toolbox_personal_theme("
     ],
     "test": "supabase/tests/062b_personal_theme.sql"
+  },
+  {
+    "version": "20261129006300",
+    "path": "supabase/migrations/20261129006300_adult_positions.sql",
+    "git_blob": "bc77424c2a67778d0d2261deb8adc109a72bc196",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle("
+    ],
+    "creates": [
+      "table:public.toolbox_adult_positions",
+      "column:public.toolbox_adult_positions.",
+      "constraint:public.toolbox_adult_positions.",
+      "index:public.toolbox_adult_positions_",
+      "trigger:public.members.adult_positions_on_deactivation",
+      "function:toolbox_private.clear_inactive_adult_positions(",
+      "function:public.get_toolbox_adult_positions(",
+      "function:public.save_toolbox_adult_positions("
+    ],
+    "test": "supabase/tests/063b_adult_positions.sql"
   }
 ]
