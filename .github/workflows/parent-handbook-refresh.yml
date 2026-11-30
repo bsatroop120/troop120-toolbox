@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Check Parent handbook JavaScript
         run: |
-          node --check docs/parent-handbook-v1.js
+          node --check docs/parent-handbook-v3.js
           node --check docs/app-v140.js
       - name: Explain missing deployment credential
         if: env.SUPABASE_ACCESS_TOKEN == ''
