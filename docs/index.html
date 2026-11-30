@@ -21,12 +21,12 @@
 <link rel="stylesheet" href="./patrol-checklist-v1.css">
 <link rel="stylesheet" href="./profile-toggle-v1.css">
 <link rel="stylesheet" href="./personal-themes-v1.css">
-<link rel="stylesheet" href="./shopping-list-v2.css">
+<link rel="stylesheet" href="./shopping-list-v3.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-event-schedule-v1.js"></script>
-<script defer src="./meal-planning-v19.js"></script>
+<script defer src="./meal-planning-v20.js"></script>
 <script defer src="./resources-v10.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
@@ -472,6 +472,7 @@
 </div>
 <div class="meal-editor-toolbar">
   <nav id="meal-tabs" class="meal-tabs" aria-label="Meal plan sections"><button data-tab="menu" type="button" aria-current="page">Menu</button><button data-tab="roster" type="button">Duty Roster</button><button data-tab="shopping" type="button">Shopping List</button></nav>
+  <div id="meal-toolbar-shoppers" class="meal-toolbar-shoppers" hidden><strong>Shoppers:</strong> <span id="meal-toolbar-shopper-names"></span></div>
   <div class="meal-section-print"><button id="meal-print-menu" type="button" class="secondary">Print Menu</button><button id="meal-print-roster" type="button" class="secondary" hidden>Print Duty Roster</button><button id="meal-print-shopping" type="button" class="secondary" hidden>Print Shopping List</button></div>
 </div>
 <h3 id="meal-section-title" class="meal-visually-hidden">Menu</h3>
