@@ -1,22 +1,20 @@
--- 027B: rollback-only fictional roster access and leadership checks.
--- Apply 027 first; no actual Scout sign-in or changes to consent gates.
+-- 055B: rollback-only synthetic roster access, troop position and leadership checks.
+-- Synthetic admin and family accounts work in the disposable reference database.
 begin;
 do $$
-declare u uuid; admin_id uuid; p1 uuid; p2 uuid; child uuid; peer uuid; other_scout uuid;
+declare u uuid; admin_id uuid:=gen_random_uuid(); admin_member uuid; p1 uuid; p2 uuid; child uuid; peer uuid; other_scout uuid;
  parent_id uuid:=gen_random_uuid(); leader_id uuid:=gen_random_uuid(); outsider_id uuid:=gen_random_uuid(); actor uuid;
  parent_member uuid; leader_member uuid;
 begin
  select id into strict u from public.units where slug='troop-120';
- select ur.profile_id into admin_id from public.user_roles ur
- join public.member_accounts ma on ma.unit_id=ur.unit_id and ma.profile_id=ur.profile_id
- join public.members m on m.unit_id=ma.unit_id and m.id=ma.member_id
- where ur.unit_id=u and ur.role_code='admin' and m.active and m.member_type='adult' limit 1;
- if admin_id is null then raise exception 'Active test administrator required';end if;
- for actor in select unnest(array[parent_id,leader_id,outsider_id]) loop
-   insert into auth.users(id,aud,role,email,email_confirmed_at,created_at,updated_at,raw_app_meta_data,raw_user_meta_data)
-   values(actor,'authenticated','authenticated',actor::text||'@example.invalid',now(),now(),now(),'{}','{}');
+ for actor in select unnest(array[admin_id,parent_id,leader_id,outsider_id]) loop
+   insert into auth.users(id,email,email_confirmed_at)
+   values(actor,actor::text||'@example.invalid',now());
    insert into public.profiles(id,display_name) values(actor,'Fictional Position Roster Account') on conflict(id) do nothing;
  end loop;
+ insert into public.members(unit_id,display_name,member_type,active) values(u,'Fictional Position Roster Admin','adult',true) returning id into admin_member;
+ insert into public.member_accounts(profile_id,unit_id,member_id) values(admin_id,u,admin_member);
+ insert into public.user_roles(profile_id,unit_id,role_code) values(admin_id,u,'admin');
  insert into public.patrols(unit_id,name) values(u,'Fictional Position Roster A '||gen_random_uuid()) returning id into p1;
  insert into public.patrols(unit_id,name) values(u,'Fictional Position Roster B '||gen_random_uuid()) returning id into p2;
  insert into public.members(unit_id,display_name,member_type) values(u,'Fictional Position Roster Scout','youth') returning id into child;
@@ -55,7 +53,7 @@ begin
      exception when raise_exception then if sqlerrm<>'Patrol roster access required' then raise;end if;denied:=true;end;
      if denied=allowed then raise exception 'FAIL: roster scope % %',mode,i;end if;
      if allowed then
-       if jsonb_array_length(result->'members')<>case when i=1 then 2 else 1 end then raise exception 'FAIL: roster member count';end if;
+       if jsonb_array_length(result->'members')<>(case when i=1 then 2 else 1 end) then raise exception 'FAIL: roster member count';end if;
        if (result->>'can_manage')::boolean is distinct from (mode='admin') then raise exception 'FAIL: edit flag';end if;
        if i=1 and (result->'members'->0->>'troop_position' is distinct from 'scribe' or result->'members'->1->>'troop_position' is not null) then raise exception 'FAIL: troop positions';end if;
        if i=2 and result->'members'->0->>'troop_position' is distinct from 'historian' then raise exception 'FAIL: other patrol troop position';end if;

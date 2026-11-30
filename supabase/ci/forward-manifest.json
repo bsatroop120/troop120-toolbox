@@ -1116,8 +1116,7 @@
       "column:public.toolbox_scout_responsibilities.",
       "constraint:public.toolbox_scout_responsibilities.",
       "function:toolbox_private.can_read_meal_patrol(",
-      "function:toolbox_private.has_staff_access(",
-      "function:public.get_toolbox_patrol_roster("
+      "function:toolbox_private.has_staff_access("
     ],
     "creates": [
       "function:public.get_toolbox_patrol_roster_positions("
