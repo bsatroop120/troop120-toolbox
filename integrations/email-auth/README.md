@@ -23,3 +23,5 @@ The administrator reported authenticating bsatroop120.net in Brevo, saving custo
 Pilot URL: https://bsatroop120.github.io/troop120-toolbox/?email-auth=pilot
 
 Start in a separate private browser window with an existing adult account, compare the account and member UID to the approved Google identity, verify code delivery, then set and test a password and Google login. For a new account, use a controlled test email and do not approve membership merely to test login. The query parameter is an opt-in UI switch, not access control; existing Supabase authorization remains authoritative. Remove the parameter to return to the normal Google-only screen. Reopen the pilot link if needed after a Google OAuth redirect.
+
+Pilot UI: choose **Sign in with an email code**, enter your existing verified Google email, then **Send verification code**. The password input appears only when choosing password login. Verification has a separate six-digit code step with resend/back options. Use password login's **Forgot password? Use an email code** for recovery.

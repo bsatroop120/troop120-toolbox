@@ -63,9 +63,9 @@
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v3.js"></script>
 <script defer src="./email-auth-config-v2.js"></script>
-<script defer src="./email-auth-v1.js"></script>
+<script defer src="./email-auth-v2.js"></script>
 <script defer src="./app-email-auth-v1.js"></script>
-<link rel="stylesheet" href="./email-auth-v1.css">
+<link rel="stylesheet" href="./email-auth-v2.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
 <link rel="stylesheet" href="./issue-messages-v1.css">
@@ -102,18 +102,24 @@
 <div id="signed-out" hidden>
 <button type="button" id="google-sign-in" disabled>Continue with Google <span aria-hidden="true">&rarr;</span></button>
 <div id="email-auth-options" hidden>
-<div class="email-auth-divider"><span>or use email</span></div>
-<form id="email-auth-form" novalidate>
+<div id="email-auth-choices">
+<div class="email-auth-divider"><span>or</span></div>
+<button id="email-auth-send-code" class="secondary" type="button"><span>Sign in with an email code<small>No password needed</small></span><span aria-hidden="true">→</span></button>
+<button id="email-auth-password-choice" class="secondary" type="button"><span>Sign in with a password<small>Use your existing Basecamp password</small></span><span aria-hidden="true">→</span></button>
+</div>
+<form id="email-auth-form" novalidate hidden>
+<h2 id="email-auth-heading">Sign in with an email code</h2>
+<p class="small" id="email-auth-hint"></p>
 <label class="field" for="email-auth-address">Email address<input id="email-auth-address" name="email" type="email" autocomplete="email" maxlength="254" required></label>
-<label class="field" id="email-auth-password-field" for="email-auth-password">Password<input id="email-auth-password" type="password" autocomplete="current-password" maxlength="128"></label>
-<label class="field" id="email-auth-code-field" for="email-auth-code" hidden>Verification code<input id="email-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
-<button id="email-auth-submit" type="submit">Sign in with password</button>
-<button id="email-auth-send-code" class="secondary" type="button">Email me a verification code</button>
-<button id="email-auth-cancel-code" class="secondary" type="button" hidden>Use another sign-in method</button>
-<p class="small" id="email-auth-hint">New here or forgot your password? Use an email verification code. After signing in, set a password in My Profile. New accounts still require troop approval.</p>
+<label class="field" id="email-auth-password-field" for="email-auth-password" hidden>Password<input id="email-auth-password" name="password" type="password" autocomplete="current-password" maxlength="128"></label>
+<label class="field" id="email-auth-code-field" for="email-auth-code" hidden>Verification code<input id="email-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<button id="email-auth-submit" type="submit">Send verification code</button>
+<button id="email-auth-forgot" class="secondary" type="button" hidden>Forgot password? Use an email code</button>
+<button id="email-auth-resend" class="secondary" type="button" hidden>Send a new code</button>
+<button id="email-auth-cancel-code" class="secondary" type="button">Back to sign-in options</button>
 <p id="email-auth-status" class="status" role="status" aria-live="polite"></p>
 </form></div>
-<p class="small">Sign in with an authorized test account. Signing in does not grant access to troop records.</p>
+<p class="small" id="login-access-note">New accounts require troop administrator approval.</p>
 </div>
 <p id="status" class="status" role="status" aria-live="polite">Connecting to authentication...</p>
 <noscript><p>JavaScript is required to sign in.</p></noscript>
