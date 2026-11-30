@@ -1,0 +1,112 @@
+"use strict";
+// The dashboard reuses the existing authorized BAND, announcement and document sources.
+window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink}){
+ let seq=0,hasEvents=false;
+ const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
+ const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const empty=(id,text)=>el(id).replaceChildren(node("p","dashboard-muted",text));
+ const routes={events:["overview-panel"],photos:["photos-panel"],venmo:["venmo-panel"],packing:["packing-panel"],meetings:["leadership-reports-panel","meetings"],plc:["leadership-reports-panel","plc"],minutes:["leadership-reports-panel","minutes"],reports:["leadership-reports-panel","reports"]};
+ const metrics=["dashboard-scout-count","dashboard-leader-count","dashboard-event-count","dashboard-patrol-count"];
+ function reset(){
+  seq++;hasEvents=false;
+  for(const id of metrics)el(id).textContent="—";
+  el("dashboard-count-status").textContent="";el("dashboard-event-status").textContent="";
+  empty("dashboard-events","Loading upcoming events…");empty("dashboard-announcements","Loading announcements…");
+  for(const [id,value] of [["dashboard-meeting-title","Loading…"],["dashboard-meeting-note","Latest meeting plan"],["dashboard-plc-title","Loading…"],["dashboard-plc-note","Latest PLC agenda"],["dashboard-minutes-title","Loading…"],["dashboard-minutes-note","Latest PLC minutes"]])el(id).textContent=value;
+ }
+ function events(rows){
+  if(!visible()||!Array.isArray(rows))return;
+  hasEvents=true;el("dashboard-event-count").textContent=String(rows.length);
+  const list=el("dashboard-events");list.replaceChildren();
+  if(!rows.length){empty("dashboard-events","No upcoming activities.");return;}
+  for(const e of rows.slice(0,4)){
+   const link=node("a","dashboard-event-row");link.href=eventLink(e.event_url)||"https://band.us/band/89924015";link.target="_blank";link.rel="noopener noreferrer";
+   const day=dateKey(Date.parse(e.starts_at)),date=new Date(day+"T00:00:00Z");
+   const badge=node("span","dashboard-event-date");
+   badge.append(node("small","",new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"short"}).format(date).toUpperCase()),node("strong","",String(date.getUTCDate())));
+   const body=node("span","dashboard-event-detail");
+   body.append(node("strong","",e.title),node("small","",eventWhen(e)));
+   if(e.location)body.append(node("small","dashboard-event-location",e.location));
+   link.append(badge,body,node("span","dashboard-event-arrow","›"));list.append(link);
+  }
+ }
+ function eventNotice(text){
+  if(!visible())return;
+  if(!hasEvents){empty("dashboard-events",text||"Upcoming events are unavailable.");el("dashboard-event-status").textContent="";}
+  else el("dashboard-event-status").textContent=text&&/sync|unavailable|retry/i.test(text)?text:"";
+ }
+ function announcements(rows){
+  if(!visible())return;
+  if(!Array.isArray(rows)){empty("dashboard-announcements","Announcements are unavailable.");return;}
+  const list=el("dashboard-announcements");list.replaceChildren();
+  if(!rows.length){empty("dashboard-announcements","No announcements at this time.");return;}
+  for(const row of rows){
+   const item=node("div","dashboard-announcement-item");
+   item.append(icon("chat"),node("p","",row.body));list.append(item);
+  }
+ }
+ function validTitle(row){return typeof row?.title==="string"&&row.title.trim().length>0&&row.title.length<=500;}
+ async function open(){
+  reset();if(!visible())return;
+  const unit=getUnit(),g=getGeneration(),call=seq;
+  const valid=()=>visible()&&unit===getUnit()&&g===getGeneration()&&call===seq;
+  for(const slot of el("dashboard-panel").querySelectorAll("[data-dashboard-icon]"))slot.replaceChildren(icon(slot.dataset.dashboardIcon));
+  for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.disabled=!canOpen(routes[button.dataset.dashboardRoute][0]);
+  const tasks=[
+   (async()=>{
+    try{
+     const {data,error}=await client.rpc("get_toolbox_dashboard_counts",{p_unit_id:unit});
+     if(!valid())return;
+     if(error||!data||!["active_scouts","adult_leaders","active_patrols"].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw Error();
+     el("dashboard-scout-count").textContent=String(data.active_scouts);
+     el("dashboard-leader-count").textContent=String(data.adult_leaders);
+     el("dashboard-patrol-count").textContent=String(data.active_patrols);
+    }catch{if(valid())el("dashboard-count-status").textContent="Troop totals are unavailable. Refresh to retry.";}
+   })(),
+   (async()=>{
+    try{
+     const {data,error}=await client.functions.invoke("meeting-plans",{body:{unit_id:unit,action:"list"}});
+     if(!valid())return;if(error||!data)throw Error();
+     const latest=(Array.isArray(data.documents)?data.documents:[]).filter(validTitle).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.end_date||"").localeCompare(String(a.end_date||"")))[0];
+     el("dashboard-meeting-title").textContent=latest?.title||"No meeting plan available";
+     el("dashboard-meeting-note").textContent=latest?"View the latest plan and archive.":data.configured?"No dated plans found.":"Archive not connected.";
+    }catch{if(valid()){el("dashboard-meeting-title").textContent="Meeting Plans";el("dashboard-meeting-note").textContent="Open to check the archive.";}}
+   })(),
+   (async()=>{
+    try{
+     const initial=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"years"}});
+     if(!valid())return;if(initial.error||!initial.data)throw Error();
+     const year=(Array.isArray(initial.data.years)?initial.data.years:[]).filter(x=>typeof x==="string"&&/^20\d{2}$/.test(x)).sort().at(-1);
+     if(!year){el("dashboard-plc-title").textContent="No PLC agenda available";el("dashboard-plc-note").textContent=initial.data.configured?"No year folders found.":"Archive not connected.";return;}
+     const {data,error}=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"list",year}});
+     if(!valid())return;if(error||!data)throw Error();
+     const latest=(Array.isArray(data.documents)?data.documents:[]).filter(x=>validTitle(x)&&Number.isInteger(x.month)&&x.month>=1&&x.month<=12).sort((a,b)=>b.month-a.month||a.title.localeCompare(b.title))[0];
+     el("dashboard-plc-title").textContent=latest?new Intl.DateTimeFormat("en-US",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(Number(year),latest.month-1,1)))+" PLC Agenda":"No PLC agenda available";
+     el("dashboard-plc-note").textContent=latest?"View the latest agenda and archive.":"No agendas in the latest year.";
+    }catch{if(valid()){el("dashboard-plc-title").textContent="PLC Agendas";el("dashboard-plc-note").textContent="Open to check the archive.";}}
+   })(),
+   (async()=>{
+    try{
+     const access=await client.rpc("can_read_toolbox_plc_minutes",{p_unit_id:unit});
+     if(!valid())return;
+     if(access.error||typeof access.data!=="boolean")throw Error();
+     if(!access.data){
+      el("dashboard-minutes-title").textContent="PLC Minutes";
+      el("dashboard-minutes-note").textContent="Minutes are not available to your account.";
+      return;
+     }
+     const {data,error}=await client.from("toolbox_plc_minutes").select("title,meeting_date").eq("unit_id",unit).order("meeting_date",{ascending:false}).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle();
+     if(!valid())return;
+     if(error)throw Error();
+     el("dashboard-minutes-title").textContent=validTitle(data)?data.title:"No PLC minutes available";
+     const date=typeof data?.meeting_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(data.meeting_date)?new Date(data.meeting_date+"T00:00:00Z"):null;
+     el("dashboard-minutes-note").textContent=date&&!Number.isNaN(date.getTime())?"Meeting: "+new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",day:"numeric",year:"numeric"}).format(date):"Open to view the minutes archive.";
+    }catch{if(valid()){el("dashboard-minutes-title").textContent="PLC Minutes";el("dashboard-minutes-note").textContent="Open to check the minutes archive.";}}
+   })()
+  ];
+  await Promise.allSettled(tasks);
+ }
+ for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.addEventListener("click",()=>{const route=routes[button.dataset.dashboardRoute];if(visible()&&route&&canOpen(route[0]))navigate(...route);});
+ el("dashboard-refresh").addEventListener("click",()=>{if(visible())navigate("dashboard-panel");});
+ return {reset,open,events,eventNotice,announcements};
+};
