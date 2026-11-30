@@ -1802,5 +1802,40 @@
       "function:public.get_toolbox_dashboard_advancement_report("
     ],
     "test": "supabase/tests/075b_dashboard_advancement_report.sql"
+  },
+  {
+    "version": "20261130007600",
+    "path": "supabase/migrations/20261130007600_attendance.sql",
+    "git_blob": "5acecff3dd84a731ce2eac67a9ebf7a7959c744e",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.patrol_members",
+      "column:public.patrol_members.",
+      "constraint:public.patrol_members.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:public.can_edit_toolbox_plc_minutes(",
+      "function:toolbox_private.leadership_report_actor("
+    ],
+    "creates": [
+      "table:public.toolbox_attendance",
+      "column:public.toolbox_attendance.",
+      "constraint:public.toolbox_attendance.",
+      "index:public.toolbox_attendance_",
+      "policy:public.toolbox_attendance.",
+      "function:public.get_toolbox_attendance_roster(",
+      "function:public.save_toolbox_attendance("
+    ],
+    "test": "supabase/tests/076b_attendance.sql"
   }
 ]
