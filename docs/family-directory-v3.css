@@ -1,0 +1,82 @@
+/* Scout-centered family directory; display only, no authorization changes. */
+#family-directory[hidden],#directory-table-region[hidden],#inactive-directory-section[hidden],#family-view-note[hidden],#unlinked-view-note[hidden],#directory-request-note[hidden]{display:none!important}
+#family-directory{margin:12px 0 16px}
+#admin-panel #family-view-note,#admin-panel #unlinked-view-note{margin:6px 0;color:#52615a}
+.family-directory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
+.family-directory-section+.family-directory-section{margin-top:20px}
+#admin-panel .family-directory-section-title{font-size:15px;margin:0 0 8px}
+.family-directory-card{border:1px solid var(--theme-border,#dde3dc);border-radius:10px;background:#fff;overflow:hidden;min-width:0}
+.family-directory-card-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:12px;background:var(--theme-surface,#f1f5ef);border-bottom:1px solid var(--theme-border,#dde3dc);border-left:4px solid var(--theme-primary,#245b45)}
+.family-directory-identity{min-width:0;overflow-wrap:anywhere}
+#admin-panel .family-directory-scout-name{font-size:16px;color:var(--theme-deep,#173b32);line-height:1.3;margin:0}
+#admin-panel .family-directory-meta,#admin-panel .family-directory-roles{font-size:11px;line-height:1.4;margin:3px 0 0;color:#52615a}
+#admin-panel .family-directory-roles{font-size:12px;color:#293b32}
+.family-directory-parents{padding:0 12px}
+.family-directory-parent{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0}
+.family-directory-parent+.family-directory-parent{border-top:1px solid var(--theme-border,#dde3dc)}
+.family-directory-parent-name{font-size:13px;line-height:1.4;color:#26352c}
+.family-directory-state{font-size:11px;font-weight:650;color:#245b45;white-space:nowrap}
+.family-directory-state[data-state="inactive"]{color:#795338}
+#admin-panel button.family-directory-manage{width:auto;min-height:30px;font-size:12px;padding:5px 9px;justify-content:center;white-space:nowrap}
+#admin-panel .family-directory-empty{color:#647069;font-size:13px;margin:12px 0}
+@media(max-width:540px){.family-directory-card-header,.family-directory-parent{grid-template-columns:minmax(0,1fr) auto}.family-directory-state{grid-column:1;grid-row:2}.family-directory-manage{grid-column:2;grid-row:1/3}.family-directory-grid{gap:9px}}
+
+/* Compact disclosure rows; the Manage button remains independent of expansion. */
+#family-directory{margin:8px 0 12px}
+.family-directory-grid{gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.family-directory-card{border-radius:7px}
+.family-directory-card-header{padding:5px 8px 5px 4px;gap:6px;border-bottom:0;border-left-width:3px}
+#admin-panel button.family-directory-toggle{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:7px;min-width:0;width:100%;min-height:35px;padding:2px 3px;background:transparent;color:inherit;border:0;border-radius:4px;box-shadow:none;font:inherit}
+#admin-panel button.family-directory-toggle:hover:not(:disabled){background:var(--theme-selected,#dbe8d5)}
+.family-directory-chevron{width:7px;height:7px;border-right:1.5px solid var(--theme-primary,#245b45);border-bottom:1.5px solid var(--theme-primary,#245b45);transform:rotate(-45deg);flex:0 0 7px;margin-right:1px}
+.family-directory-toggle[aria-expanded="true"] .family-directory-chevron{transform:rotate(45deg)}
+#admin-panel .family-directory-scout-name{display:block;font-size:14px;font-weight:650;line-height:1.25}
+#admin-panel .family-directory-meta{display:block;font-size:11px;line-height:1.3;margin:2px 0 0}
+.family-directory-parents[hidden]{display:none!important}
+.family-directory-parents{padding:0 8px 0 19px;border-top:1px solid var(--theme-border,#dde3dc)}
+.family-directory-parent{gap:6px;padding:6px 0 6px 3px}
+.family-directory-parent-name{font-size:12px}
+#admin-panel button.family-directory-manage{min-height:27px;font-size:11px;padding:4px 7px}
+.family-directory-state{font-size:10px}
+#admin-panel .family-directory-empty{font-size:12px;margin:7px 0}
+@media(max-width:540px){.family-directory-card-header,.family-directory-parent{grid-template-columns:minmax(0,1fr) auto auto}.family-directory-state,.family-directory-manage{grid-column:auto;grid-row:auto}.family-directory-grid{gap:7px}}
+
+/* Scope compact administration styling to this dialog only. */
+#manage-dialog .manage-top{padding:10px 16px 8px}
+#manage-dialog .manage-header{gap:8px}
+#manage-dialog .manage-header .eyebrow{font-size:10px;margin:0 0 2px}
+#manage-dialog .manage-header h2{font-size:19px;line-height:1.2}
+#manage-dialog #manage-email{font-size:12px;margin:3px 0 0;overflow-wrap:anywhere}
+#manage-dialog #manage-close{font-size:12px;min-height:30px;padding:5px 9px}
+#manage-dialog .manage-summary{gap:4px;margin-top:7px}
+#manage-dialog .manage-chip{font-size:11px;line-height:1.3;padding:2px 5px}
+#manage-dialog .manage-tabs{gap:2px;padding:0 12px}
+#manage-dialog .manage-tabs button{font-size:12px;min-height:34px;padding:6px 9px}
+#manage-dialog .manage-body{padding:12px 16px 16px}
+#manage-dialog .manage-card,#manage-dialog .family-section{padding:10px;border-radius:7px}
+#manage-dialog .manage-body h3{font-size:14px;line-height:1.3;margin:0 0 6px}
+#manage-dialog .manage-body h4{font-size:13px;margin:8px 0 5px}
+#manage-dialog .manage-card p,#manage-dialog .family-section p{font-size:12px;line-height:1.4;margin:4px 0 7px}
+#manage-dialog .manage-body .field{margin-bottom:7px}
+#manage-dialog .manage-body label{font-size:12px}
+#manage-dialog .manage-body input:not([type="checkbox"]):not([type="radio"]),#manage-dialog .manage-body select{font-size:13px;min-height:32px;padding:5px 8px}
+#manage-dialog .manage-body button{font-size:12px;min-height:30px;padding:5px 9px}
+#manage-dialog .manage-inline-form{gap:8px;margin-bottom:9px}
+#manage-dialog .manage-membership{gap:10px;padding-top:9px}
+#manage-dialog .manage-compact-actions{gap:6px;margin-top:6px}
+#manage-dialog .family-row{padding:8px;gap:6px}
+#manage-dialog .family-add{padding:9px;gap:6px;margin-top:9px}
+#manage-dialog .family-person{font-size:13px}
+#manage-dialog .family-state,#manage-dialog .family-access-status{font-size:11px}
+#manage-dialog .family-access-row{padding-top:5px;margin-top:0;gap:5px 8px}
+#manage-dialog .manage-body .request-list li{padding:8px}
+@media(max-width:540px){#manage-dialog .manage-top{padding:9px 11px 7px}#manage-dialog .manage-body{padding:10px 11px 12px}#manage-dialog .manage-tabs{padding:0 8px}}
+
+/* Inactive Scouts remain hidden until their section is explicitly expanded. */
+#inactive-scout-families[hidden]{display:none!important}
+#admin-panel .family-directory-inactive{margin-top:14px}
+#admin-panel .family-directory-inactive .family-directory-section-title{margin:0}
+#admin-panel button.family-directory-inactive-toggle{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:34px;padding:7px 10px;font-size:13px;font-weight:650;text-align:left;border:1px solid var(--theme-border,#dde3dc);background:var(--theme-surface,#f1f5ef);color:var(--theme-deep,#173b32);border-radius:6px;box-shadow:none}
+#admin-panel button.family-directory-inactive-toggle:hover:not(:disabled){background:var(--theme-selected,#dbe8d5)}
+.family-directory-inactive-toggle[aria-expanded="true"] .family-directory-chevron{transform:rotate(45deg)}
+#inactive-scout-families{margin-top:8px}
