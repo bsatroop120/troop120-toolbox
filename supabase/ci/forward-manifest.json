@@ -1779,5 +1779,28 @@
       "constraint:public.toolbox_advancement_answers.toolbox_advancement_answers_check"
     ],
     "test": "supabase/tests/074b_advanced_rank_workbooks.sql"
+  },
+  {
+    "version": "20261130007500",
+    "path": "supabase/migrations/20261130007500_dashboard_advancement_report.sql",
+    "git_blob": "13dc3871ab2105d187d00b05866c23af2cb593ad",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.toolbox_scoutbook_reports",
+      "column:public.toolbox_scoutbook_reports.",
+      "constraint:public.toolbox_scoutbook_reports.",
+      "table:public.toolbox_scoutbook_advancement",
+      "column:public.toolbox_scoutbook_advancement.",
+      "constraint:public.toolbox_scoutbook_advancement.",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:toolbox_private.has_staff_access("
+    ],
+    "creates": [
+      "function:public.get_toolbox_dashboard_advancement_report("
+    ],
+    "test": "supabase/tests/075b_dashboard_advancement_report.sql"
   }
 ]
