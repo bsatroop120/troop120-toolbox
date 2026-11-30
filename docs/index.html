@@ -27,7 +27,7 @@
 <link rel="stylesheet" href="./pending-accounts-v1.css">
 <link rel="stylesheet" href="./advancement-nav-v7.css">
 <link rel="stylesheet" href="./leadership-nav-v1.css">
-<link rel="stylesheet" href="./attendance-v3.css">
+<link rel="stylesheet" href="./attendance-v4.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -61,13 +61,14 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v5.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v27.js"></script>
+<script defer src="./whats-new-v28.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v3.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
 <script defer src="./email-auth-v3.js"></script>
-<script defer src="./attendance-v2.js"></script>
-<script defer src="./attendance-admin-v2.js"></script>
+<script defer src="./attendance-history-filters-v1.js"></script>
+<script defer src="./attendance-v3.js"></script>
+<script defer src="./attendance-admin-v3.js"></script>
 <script defer src="./app-email-auth-v11.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -256,7 +257,14 @@
 <section id="leadership-attendance-content" hidden>
 <div class="attendance-toolbar"><div><h2>Attendance</h2><p>Record Scout participation at troop meetings and activities.</p></div><div class="attendance-actions"><button id="attendance-refresh" type="button" class="secondary">Refresh</button><button id="attendance-new" type="button" hidden>Take Attendance</button></div></div>
 <p id="attendance-status" class="status" role="status" aria-live="polite"></p>
-<div id="attendance-archive" hidden><h3>Attendance History</h3><div id="attendance-list"></div><button id="attendance-more" type="button" class="secondary" hidden>Load More</button></div>
+<div id="attendance-archive" hidden><form id="attendance-history-filters" class="attendance-history-filters" aria-label="Filter attendance history">
+<div class="field"><label for="attendance-history-filter-name">Name</label><input id="attendance-history-filter-name" type="search" maxlength="160" placeholder="Activity name"></div>
+<div class="field"><label for="attendance-history-filter-type">Type</label><select id="attendance-history-filter-type"><option value="">All types</option></select></div>
+<div class="field"><label for="attendance-history-filter-from">From date</label><input id="attendance-history-filter-from" type="date" min="2000-01-01" max="2100-12-31"></div>
+<div class="field"><label for="attendance-history-filter-to">To date</label><input id="attendance-history-filter-to" type="date" min="2000-01-01" max="2100-12-31"></div>
+<div class="field"><label for="attendance-history-filter-sort">Sort by</label><select id="attendance-history-filter-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></div>
+<div class="attendance-filter-actions"><button type="submit">Filter</button><button id="attendance-history-filter-clear" class="secondary" type="button">Clear Filters</button></div>
+</form><p class="small attendance-filter-count" id="attendance-history-filter-count" aria-live="polite"></p><h3>Attendance History</h3><div id="attendance-list"></div><button id="attendance-more" type="button" class="secondary" hidden>Load More</button></div>
 <form id="attendance-form" hidden>
 <div class="attendance-editor-top"><h3 id="attendance-editor-heading">New Attendance</h3><button id="attendance-back" type="button" class="secondary">Back to History</button></div>
 <div class="attendance-fields">
@@ -345,7 +353,14 @@
 <h3>Activity Types</h3><div id="attendance-admin-list"></div>
 <p class="small">Retired types are hidden from new attendance sheets. Existing records keep their type and can still be edited. Renaming changes the displayed label throughout attendance history.</p>
 <section class="attendance-admin-records" aria-labelledby="attendance-admin-records-heading">
-<h3 id="attendance-admin-records-heading">Attendance Records</h3>
+<form id="attendance-admin-history-filters" class="attendance-history-filters" aria-label="Filter attendance history">
+<div class="field"><label for="attendance-admin-history-filter-name">Name</label><input id="attendance-admin-history-filter-name" type="search" maxlength="160" placeholder="Activity name"></div>
+<div class="field"><label for="attendance-admin-history-filter-type">Type</label><select id="attendance-admin-history-filter-type"><option value="">All types</option></select></div>
+<div class="field"><label for="attendance-admin-history-filter-from">From date</label><input id="attendance-admin-history-filter-from" type="date" min="2000-01-01" max="2100-12-31"></div>
+<div class="field"><label for="attendance-admin-history-filter-to">To date</label><input id="attendance-admin-history-filter-to" type="date" min="2000-01-01" max="2100-12-31"></div>
+<div class="field"><label for="attendance-admin-history-filter-sort">Sort by</label><select id="attendance-admin-history-filter-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select></div>
+<div class="attendance-filter-actions"><button type="submit">Filter</button><button id="attendance-admin-history-filter-clear" class="secondary" type="button">Clear Filters</button></div>
+</form><p class="small attendance-filter-count" id="attendance-admin-history-filter-count" aria-live="polite"></p><h3 id="attendance-admin-records-heading">Attendance Records</h3>
 <p class="small">Permanently delete incorrect or test attendance sheets. This does not delete Scout accounts or activity types.</p>
 <p id="attendance-admin-records-status" class="status" role="status" aria-live="polite"></p>
 <div id="attendance-admin-records"></div>
