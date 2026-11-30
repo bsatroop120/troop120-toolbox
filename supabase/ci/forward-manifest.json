@@ -1896,5 +1896,34 @@
       "function:public.delete_toolbox_attendance("
     ],
     "test": "supabase/tests/078b_attendance_delete.sql"
+  },
+  {
+    "version": "20261130007900",
+    "path": "supabase/migrations/20261130007900_attendance_quick_access.sql",
+    "git_blob": "28285caa808f3804978f558c49ffa0a821be3135",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "function:toolbox_private.can_read_album_archive(",
+      "table:public.toolbox_personal_quick_access",
+      "column:public.toolbox_personal_quick_access.",
+      "constraint:public.toolbox_personal_quick_access.",
+      "policy:public.toolbox_personal_quick_access.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "function:toolbox_private.can_read_meal_patrol(",
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
+    ],
+    "test": "supabase/tests/079b_attendance_quick_access.sql"
   }
 ]
