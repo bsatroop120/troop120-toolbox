@@ -1268,5 +1268,38 @@
       "function:public.save_toolbox_venmo_settings("
     ],
     "test": "supabase/tests/059b_venmo_settings.sql"
+  },
+  {
+    "version": "20261129006000",
+    "path": "supabase/migrations/20261129006000_personal_navigation.sql",
+    "git_blob": "271cb6747188b8ae01b862b0430cffb6e15c420d",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_personal_navigation",
+      "column:public.toolbox_personal_navigation.",
+      "constraint:public.toolbox_personal_navigation.",
+      "index:public.toolbox_personal_navigation_",
+      "policy:public.toolbox_personal_navigation.",
+      "function:public.save_toolbox_personal_navigation("
+    ],
+    "test": "supabase/tests/060b_personal_navigation.sql"
   }
 ]
