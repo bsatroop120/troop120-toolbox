@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./meeting-plan-preview-v2.css">
 <link rel="stylesheet" href="./dashboard-v3.css">
 <link rel="stylesheet" href="./next-outing-v3.css">
+<link rel="stylesheet" href="./patrol-checklist-v1.css">
 <link rel="stylesheet" href="./profile-toggle-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
@@ -39,7 +40,7 @@
 <script defer src="./my-settings-v1.js"></script>
 <script defer src="./dashboard-v2.js"></script>
 <script defer src="./next-outing-v1.js"></script>
-<script defer src="./app-v150.js"></script>
+<script defer src="./app-v151.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -89,7 +90,7 @@
 <aside id="leadership-navigation" class="leadership-navigation" aria-label="PLC &amp; Leadership tools" hidden><p class="eyebrow">PLC &amp; Leadership</p><nav><button type="button" data-section="reports" aria-current="page">Reports</button><button type="button" data-section="quartermaster">Quartermaster</button><button type="button" data-section="plc">PLC Agendas</button><button type="button" data-section="minutes">PLC Minutes</button><button type="button" data-section="meetings">Meeting Plans</button></nav></aside>
 <aside id="plc-agenda-navigation" class="leadership-navigation plc-agenda-navigation" aria-label="PLC agenda years and months" hidden><p class="eyebrow">Agendas by Year</p><nav id="plc-agenda-years" aria-label="Choose a PLC agenda"></nav></aside>
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
-<aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button></nav></aside>
+<aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button><button id="patrol-chuck-box-nav" type="button">Chuck Box Checklist</button></nav></aside>
 <aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="parent-handbook-nav" type="button" aria-current="page">Parent &amp; Scout Handbook</button></nav></aside>
 <aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button type="button" data-resource-category="advancement-resources" aria-current="page">Advancement Resources</button><button type="button" data-resource-category="camping-gear">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-resource-category="leadership-resources">Position of Responsibility</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" data-resource-category="uniform-guide">Uniform Guide</button><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
