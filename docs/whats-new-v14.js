@@ -1,0 +1,443 @@
+"use strict";
+// Public, member-friendly release notes; append new entries in chronological order.
+// Dates are Eastern calendar dates. Source commit hashes are retained for maintenance,
+// not displayed. Group related commits and never include private member data.
+const basecampReleaseHistory=[
+  [
+    "2026-11-27",
+    true,
+    "The beginning of Troop 120 Basecamp",
+    "Development began with the Troop 120 Toolbox foundation: a private, member-oriented portal for troop planning, communication, resources and administration.",
+    "1f28a78"
+  ],
+  [
+    "2026-11-27",
+    true,
+    "Google sign-in and controlled troop access",
+    "Account sign-in, requests for access, verified membership, role assignment and administrator review established the foundation for the portal.",
+    "db52ce7"
+  ],
+  [
+    "2026-11-27",
+    false,
+    "Accounts & Members",
+    "A unified member and account directory added filtering, member creation and editing, access review, and administrator-controlled roles.",
+    "0e1a002"
+  ],
+  [
+    "2026-11-27",
+    true,
+    "Family access and My Scouts",
+    "Verified family relationships, parent account access and the My Scouts family dashboard gave parents their own login and a way to view linked Scouts.",
+    "cb93152"
+  ],
+  [
+    "2026-11-27",
+    true,
+    "Pictures & Albums",
+    "The troop's existing photo archive was brought into a gallery. Album covers, dates, categories and administrator editing made the collection easier to explore and maintain.",
+    "a4ba286"
+  ],
+  [
+    "2026-11-27",
+    false,
+    "Dedicated administration workspace",
+    "Administrative tools moved into their own navigation area. Album management and category controls became more compact.",
+    "6cd894e"
+  ],
+  [
+    "2026-11-27",
+    true,
+    "Troop documents and calendar",
+    "Searchable Troop Bylaws and the annual Troop Calendar were added, with controlled refresh from their source documents.",
+    "822ecfe"
+  ],
+  [
+    "2026-11-27",
+    false,
+    "Stationary left navigation",
+    "Desktop navigation was designed to remain available while members read or scroll through long pages.",
+    "9ecae2d"
+  ],
+  [
+    "2026-11-27",
+    true,
+    "BAND event integration",
+    "Upcoming Events gained BAND calendar information, event links, a month selector and optional PLC and parent meeting visibility. Regular troop meetings were filtered from the default event view.",
+    "395735d"
+  ],
+  [
+    "2026-11-27",
+    false,
+    "Troop announcements",
+    "Administrator-managed troop announcements were introduced with smoother transitions and a consistent header layout.",
+    "f4db42a"
+  ],
+  [
+    "2026-11-27",
+    true,
+    "Eagles Nest",
+    "An Eagle Scout honor roll was added to recognize Troop 120's Eagle Scouts, with a four-column layout and administrator tools to add or correct records.",
+    "72dca49"
+  ],
+  [
+    "2026-11-28",
+    false,
+    "Leadership workspace and Upcoming Events",
+    "Leadership gained a dedicated submenu; the former Home view became Upcoming Events. Administrators gained a configurable default navigation order.",
+    "f4e62e4"
+  ],
+  [
+    "2026-11-28",
+    true,
+    "Patrol Management and Meal Planning",
+    "Patrol-specific planning brought together menus, duty rosters and shopping lists, with shared saved plans and printing.",
+    "606405c"
+  ],
+  [
+    "2026-11-28",
+    false,
+    "Patrol tools expanded",
+    "Patrol rosters, assigned leadership positions, daily campsite duties, attendance counts and compact shopping and printing controls were added. Access follows authorized patrols and family links.",
+    "b258076"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "Resource library and administration",
+    "Troop resources were consolidated into a dedicated library. Administrators gained category management and document organization tools.",
+    "4bc12d5"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Troop leadership positions and issue reporting",
+    "Scout profiles gained troop positions of responsibility. Members gained a way to report Basecamp issues to administrators.",
+    "f04bed7"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "Introducing Troop 120 Basecamp",
+    "The portal was renamed from Troop Toolbox to Troop 120 Basecamp. A refreshed visual identity and a dedicated Scoutbook Plus shortcut followed.",
+    "f2e1706"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "Activity-specific Packing Lists",
+    "Packing lists for different outing types gained categorized documents, clear checklists, printing, and administration tools for document names and categories.",
+    "dd88133"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Certificate Builder",
+    "The Troop Certificate Builder became directly accessible from the Resources submenu.",
+    "4f30bb4"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "PLC Agendas and Meeting Plans",
+    "Dedicated year-based archives were introduced for PLC agendas and troop meeting plans, with document previews and original-document access.",
+    "c9f005a"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Resource viewers expanded",
+    "Electronic Use Policy became searchable, Trail to Eagle gained a document library, and Camping Gear gained spreadsheet preview support.",
+    "0475dc3"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "Monthly leadership reports",
+    "Position-based reports support PLC preparation, authorized leadership oversight, and verified parents helping their linked Scouts, including Scouts without their own login.",
+    "00d5ca2"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "PLC Minutes archive",
+    "A named, dated minutes archive with a rich-text editor and meeting headings was introduced, subject to existing access permissions.",
+    "1623d5c"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "My Advancement",
+    "Individual rank workbooks for Scout through First Class introduced requirement study topics and saved notes. Scoutbook remains the official advancement record.",
+    "f9ff48f"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Merit badge workbooks",
+    "Scouts and authorized linked parents gained badge imports, a merit badge overview and requirement notes. Staff review remains role-scoped.",
+    "9ed19fa"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "Controlled Alpha rollout",
+    "Basecamp moved beyond fictional-data development into a limited rollout for individually approved troop members, with verified membership and guardian permission safeguards.",
+    "004bd77"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Improved onboarding and family management",
+    "Role-first onboarding, verified family links, stable account and member identities, and clearer guardian permission management were added. Inactive members gained a separate administrative view.",
+    "f1361d7"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Shared Scout advancement and parent editing",
+    "Authorized parents can work with the same Scout workbook even when the Scout has no login. Parent editing defaults to read-only until deliberately enabled; merit badge imports include Scoutmaster discussion guidance.",
+    "8768001"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "New Scouts & Parents",
+    "A dedicated family orientation area gained a searchable Parent & Scout Handbook.",
+    "bb3c317"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Troop branding and payments",
+    "Approved Troop 120 branding was added, along with a Venmo payment resource and clearer resource navigation.",
+    "1edb595"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "My Settings and Google Integrations",
+    "Personal navigation preferences and a dedicated administration area for Google document integrations were added.",
+    "47c83e2"
+  ],
+  [
+    "2026-11-29",
+    true,
+    "Basecamp Dashboard",
+    "A pinned dashboard brings together troop metrics, upcoming events, announcements, quick links and leadership documents. The header features the next outing and countdown.",
+    "da28a15"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Personal color schemes",
+    "Eight color schemes let each account personalize the appearance of Basecamp across devices.",
+    "06aa9d4"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Patrol checklists and event-based meal planning",
+    "Patrols gained a Chuck Box Checklist, event-date-based menus and duties, and a compact shopping checklist with assigned shoppers.",
+    "b85315c"
+  ],
+  [
+    "2026-11-29",
+    false,
+    "Adult troop and committee positions",
+    "Adult position assignments were introduced separately from login permissions.",
+    "02bdd4d"
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Scoutmaster communications and account review",
+    "A Scoutmaster conversation inbox with safeguarded family routing and administrator pending-request indicators were added.",
+    "7f421e3"
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Advancement Playbook and Themed Modules",
+    "Learning resources moved into the My Advancement Playbook, including the Scout Study Guide. Themed Modules were added to PLC & Leadership.",
+    "6534f85"
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Orientation Slideshow",
+    "A ten-slide parent orientation became available directly in Basecamp, with slide selection, navigation and fullscreen viewing.",
+    "801f6b0"
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Stationary submenus",
+    "All desktop submenu columns now remain available while long documents and pages scroll independently.",
+    "c78e929"
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Trail to Eagle workbook",
+    "The official Eagle Scout Workbook was added to the Trail to Eagle document viewer, with access to the original PDF.",
+    "ad4a925"
+  ],
+  [
+    "2026-11-30",
+    true,
+    "Welcome and First Campout Gear",
+    "New Scouts & Parents gained a dedicated Welcome page explaining the troop, Scouting, Basecamp, BAND and Scoutbook, plus a practical first-campout gear guide.",
+    "30c9392"
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Personal Quick Access",
+    "My Settings gained up to six individually selected dashboard shortcuts, with custom ordering and a default-reset option.",
+    "f3346db"
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Eagles Nest and dashboard updates",
+    "The Eagles Nest header gained a transparent Eagle Scout patch. The dashboard's Reports card was replaced with PLC Minutes.",
+    "8412e28"
+  ],
+  [
+    "2026-11-30",
+    false,
+    "What's New",
+    "A dated history of Basecamp changes and milestones is available in an overlay from the profile menu.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "What's New header shortcut",
+    "A compact gold bugle opens the What's New history directly from the header.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "More Quick Access shortcuts",
+    "Choose from expanded Basecamp pages, ranks, Playbook links, packing lists, account tools and authorized patrol and administration tools, with up to six favorites.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Drag-and-drop Quick Access",
+    "My Settings now previews the selected shortcuts as dashboard-style tiles. Drag them into your preferred order before saving.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Simplified Quick Access choices",
+    "The shortcut picker now focuses on troop-facing pages, resources and authorized patrol tools. Administration and profile-menu actions remain in their dedicated menus.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Updated default Quick Access",
+    "The troop-wide default shortcuts are Scoutbook Plus, Troop Website, Welcome, Electronic Use Policy, Venmo and Leadership Reports. Personal choices remain yours to customize.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Youth-led announcements",
+    "Senior Patrol Leaders and Assistant Senior Patrol Leaders can manage troop announcements through their own accounts, without access to other administrative tools.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Logged In dashboard count",
+    "The dashboard shows the approximate number of unique connected troop accounts, refreshing every 30 seconds without displaying member identities.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Issue Messages",
+    "Report Issues to Admins now includes an in-app message box, conversation history and replies, with protected family routing for Scout messages.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Existing reports in Issue Messages",
+    "The administrator Issue Messages inbox now includes original issue reports as well as new conversations. Eligible older adult reports support replies.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Scoutbook advancement report upload",
+    "Administrators can privately upload and manage a Scoutbook Plus advancement CSV. Reports are staged for future field mapping without changing official advancement records.",
+    null
+  ],
+  [
+    "2026-11-30",
+    false,
+    "Native Scoutbook export support",
+    "The advancement upload recognizes Scoutbook Plus Individual Advancement Record CSV files with repeated Scout sections, as well as ordinary rectangular CSV exports.",
+    null
+  ]
+];
+window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
+  const dialog=el("whats-new-dialog"),list=el("whats-new-history");
+  let returnFocus=null;
+  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+  function render(){
+    const groups=new Map();
+    for(const row of basecampReleaseHistory.slice().reverse()){
+      if(!groups.has(row[0]))groups.set(row[0],[]);
+      groups.get(row[0]).push(row);
+    }
+    list.replaceChildren();
+    for(const [date,rows] of groups){
+      const section=node("section","whats-new-day"),heading=node("h3","whats-new-date");
+      const time=node("time","",new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(date+"T00:00:00Z")));
+      time.dateTime=date;heading.append(time);section.append(heading);
+      const timeline=node("ol","whats-new-timeline");
+      for(const [,milestone,title,description] of rows){
+        const row=node("li",milestone?"whats-new-entry whats-new-milestone":"whats-new-entry");
+        const marker=node("span","whats-new-marker");marker.setAttribute("aria-hidden","true");
+        if(milestone)marker.append(icon("award"));
+        const content=node("div","whats-new-entry-content");
+        if(milestone)content.append(node("span","whats-new-milestone-label","Milestone"));
+        content.append(node("h4","",title),node("p","",description));row.append(marker,content);timeline.append(row);
+      }
+      section.append(timeline);list.append(section);
+    }
+  }
+  function open(fromMenu=false){
+    if(!canOpen()||dialog.open)return;
+    returnFocus=fromMenu==="header"?el("header-whats-new"):fromMenu?el("account-toggle"):el("profile-whats-new");
+    closeAccount();render();dialog.showModal();el("whats-new-body").scrollTop=0;el("whats-new-close").focus();
+  }
+  function addMenu(){
+    if(!canOpen())return;
+    const nav=el("account-navigation");
+    if(nav.querySelector("#account-whats-new"))return;
+    const button=node("button","");button.id="account-whats-new";button.type="button";button.append(icon("list"),node("span","","What's New"));
+    button.addEventListener("click",()=>open(true));
+    const profile=nav.querySelector('button[data-panel="profile-panel"]');
+    nav.insertBefore(button,profile?profile.nextSibling:null);
+    el("profile-whats-new").hidden=false;
+    el("header-whats-new").hidden=false;
+  }
+  function reset(){
+    returnFocus=null;el("profile-whats-new").hidden=true;el("header-whats-new").hidden=true;if(dialog.open)dialog.close();list.replaceChildren();
+  }
+  for(const id of ["whats-new-close","whats-new-done"])el(id).addEventListener("click",()=>dialog.close());
+  el("profile-whats-new").addEventListener("click",()=>open());
+  el("header-whats-new").addEventListener("click",()=>open("header"));
+  dialog.addEventListener("close",()=>{const target=returnFocus;returnFocus=null;if(target?.isConnected&&!target.hidden)target.focus();});
+  return {addMenu,reset};
+};

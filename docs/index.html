@@ -58,9 +58,9 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v5.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v13.js"></script>
+<script defer src="./whats-new-v14.js"></script>
 <script defer src="./presence-v1.js"></script>
-<script defer src="./scoutbook-upload-v1.js"></script>
+<script defer src="./scoutbook-upload-v2.js"></script>
 <script defer src="./app-scoutbook-v1.js"></script>
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
@@ -591,11 +591,11 @@
 <header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload a Scoutbook Plus advancement export for future Basecamp integration. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-upload-title">
 <h3 id="scoutbook-upload-title">Advancement Report</h3>
-<p>Export the advancement report from Scoutbook Plus as a CSV file, then select it below.</p>
+<p>Export the advancement report from Scoutbook Plus as a CSV file, then select it below. The Scouts BSA Individual Advancement Record (BIAR) and regular table-format CSV exports are supported.</p>
 <form id="scoutbook-upload-form">
 <label class="field" for="scoutbook-csv-file">CSV file</label>
 <input id="scoutbook-csv-file" type="file" accept=".csv,text/csv" required disabled aria-describedby="scoutbook-file-hint">
-<p id="scoutbook-file-hint" class="small">CSV only · UTF-8 encoding · Maximum 2 MB. One current report is retained; uploading a replacement requires confirmation.</p>
+<p id="scoutbook-file-hint" class="small">CSV only · UTF-8 encoding · Maximum 2 MB. BIAR row counts exclude titles, member details and blank lines. One current report is retained; uploading a replacement requires confirmation.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-upload-submit" type="submit" disabled>Upload Advancement Report</button></div>
 </form>
 <p id="scoutbook-admin-status" class="status" role="status" aria-live="polite"></p>
@@ -607,8 +607,8 @@
 <dl class="scoutbook-report-details">
 <div><dt>Filename</dt><dd id="scoutbook-report-name"></dd></div>
 <div><dt>Uploaded</dt><dd id="scoutbook-report-date"></dd></div>
-<div><dt>Data rows</dt><dd id="scoutbook-report-rows"></dd></div>
-<div><dt>Columns</dt><dd id="scoutbook-report-columns"></dd></div>
+<div><dt>Advancement / data rows</dt><dd id="scoutbook-report-rows"></dd></div>
+<div><dt>Advancement / table columns</dt><dd id="scoutbook-report-columns"></dd></div>
 <div><dt>File size</dt><dd id="scoutbook-report-size"></dd></div>
 <div><dt>Import status</dt><dd>Stored — mapping pending</dd></div>
 </dl>

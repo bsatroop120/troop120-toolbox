@@ -1702,5 +1702,25 @@
       "function:public.remove_toolbox_scoutbook_report("
     ],
     "test": "supabase/tests/071b_scoutbook_report_upload.sql"
+  },
+  {
+    "version": "20261130007200",
+    "path": "supabase/migrations/20261130007200_scoutbook_biar_format.sql",
+    "git_blob": "ead2b84094d4da8fdcfdf99cc9c58c5d1ec630db",
+    "requires": [
+      "function:toolbox_private.validate_scoutbook_csv(p_csv text)",
+      "table:public.toolbox_scoutbook_reports",
+      "column:public.toolbox_scoutbook_reports.",
+      "constraint:public.toolbox_scoutbook_reports.",
+      "function:public.save_toolbox_scoutbook_report(",
+      "function:public.get_toolbox_scoutbook_report(",
+      "function:public.download_toolbox_scoutbook_report(",
+      "function:public.remove_toolbox_scoutbook_report("
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.validate_scoutbook_csv(p_csv text)"
+    ],
+    "test": "supabase/tests/072b_scoutbook_biar_format.sql"
   }
 ]
