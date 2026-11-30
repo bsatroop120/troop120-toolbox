@@ -24,7 +24,8 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./meal-planning-v16.js"></script>
+<script defer src="./meal-event-schedule-v1.js"></script>
+<script defer src="./meal-planning-v17.js"></script>
 <script defer src="./resources-v10.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
@@ -457,6 +458,7 @@
 <p id="meal-new-patrol-name" class="small" hidden></p>
 <label id="meal-new-patrol-field" class="meal-field" hidden>Patrol<select id="meal-new-patrol" required></select></label>
 <label class="meal-field">Upcoming Event<select id="meal-new-event" required></select></label>
+<div id="meal-event-preview" class="meal-card" hidden aria-live="polite"></div>
 <p id="meal-create-status" class="status" role="status" aria-live="polite"></p>
 <div class="meal-create-actions"><button id="meal-cancel-create" type="button" class="secondary">Cancel</button><button id="meal-start" type="submit" disabled>Create Meal Plan</button></div>
 </form>
