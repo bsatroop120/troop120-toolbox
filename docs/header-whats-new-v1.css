@@ -1,0 +1,10 @@
+/* Keep the next-outing actions clear of the new announcement shortcut. */
+#account-control:not([hidden]){display:flex;align-items:center;gap:14px}
+#account-control[hidden],#header-whats-new[hidden]{display:none!important}
+.site-header #header-whats-new{display:grid;place-items:center;box-sizing:border-box;width:40px;min-width:40px;height:40px;min-height:40px;padding:7px;margin:0;border:1px solid #d7be8566;border-radius:8px;background:#d7be8515;color:#f1deb0;flex:none}
+.site-header #header-whats-new:hover:not(:disabled){background:#d7be8533;border-color:#ead6a3;color:#fff1ce}
+.site-header #header-whats-new:focus-visible{outline:2px solid #ead6a3;outline-offset:3px}
+.site-header #header-whats-new svg{width:24px;height:24px;display:block}
+@media(min-width:1251px){.next-outing-actions{margin-right:64px}}
+@media(max-width:1250px){.next-outing-actions{margin-right:0}}
+@media(max-width:720px){#account-control:not([hidden]){gap:8px}.site-header #header-whats-new{width:36px;min-width:36px;height:36px;min-height:36px;padding:6px}.site-header #header-whats-new svg{width:21px;height:21px}}

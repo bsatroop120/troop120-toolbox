@@ -58,9 +58,10 @@
 <link rel="stylesheet" href="./quick-access-v1.css">
 <script defer src="./quick-access-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v1.js"></script>
+<script defer src="./whats-new-v2.js"></script>
 <script defer src="./app-whats-new-v1.js"></script>
 <link rel="stylesheet" href="./eagle-patch-v1.css">
+<link rel="stylesheet" href="./header-whats-new-v1.css">
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -74,6 +75,7 @@
 </section>
 <span id="preview-tag" class="tag">Alpha development</span>
 <div id="account-control" class="account-control" hidden>
+<button id="header-whats-new" type="button" title="What's New" aria-label="Open What's New" aria-haspopup="dialog" aria-controls="whats-new-dialog" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9v6h5l12 5V4L8 9H3Z"/><path d="m8 15 3 6h3l-3-5M20 8a4 4 0 0 1 0 8"/></svg></button>
 <button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="google-name" hidden>Your account</span><span id="message-unread-badge" class="message-unread-badge" aria-hidden="true" hidden></span><span id="pending-account-badge" class="pending-account-badge" aria-hidden="true" hidden></span></button>
 <div id="account-menu" class="account-menu" hidden>
 <p class="google-provider">Signed in with Google</p>
