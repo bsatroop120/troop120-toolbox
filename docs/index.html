@@ -12,10 +12,11 @@
 <link rel="stylesheet" href="./venmo-v3.css">
 <link rel="stylesheet" href="./troop-brand-v1.css">
 <link rel="stylesheet" href="./google-integrations-v1.css">
+<link rel="stylesheet" href="./patrol-admin-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
-<script defer src="./meal-planning-v15.js"></script>
+<script defer src="./meal-planning-v16.js"></script>
 <script defer src="./resources-v9.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
@@ -443,13 +444,22 @@
 <div class="module planned-module"><span class="badge">Planned &middot; not available yet</span><h3>Coming to Basecamp</h3><p id="planned-description"></p><p class="small">This preview is a navigation placeholder. No information is being imported or saved by this module.</p></div>
 </section>
 <section id="patrol-admin-panel" hidden>
-<h2>Patrol Management</h2><p class="small">Alpha: manage approved troop patrols and member assignments. Archive rather than delete patrols to preserve historical plans.</p>
+<div class="patrol-admin-header"><h2>Patrol Management</h2><button id="patrol-refresh" type="button" class="secondary">Refresh</button></div>
+<p class="small patrol-admin-intro">Manage patrols and Scout assignments. Removed patrols retain their history.</p>
 <p id="patrol-status" class="status" role="status" aria-live="polite"></p>
-<div class="meal-toolbar"><h3>Patrols</h3><button id="patrol-refresh" type="button" class="secondary">Refresh</button><button id="patrol-add" type="button" disabled>+ Add Patrol</button></div>
+<div class="patrol-admin-grid">
+<div class="patrol-admin-group">
+<div class="patrol-admin-group-header"><h3>Patrols</h3><button id="patrol-add" type="button" aria-controls="patrol-form" aria-expanded="false" disabled>+ Add Patrol</button></div>
 <div id="patrol-directory" class="patrol-directory"></div>
 <details id="patrol-archived" hidden><summary>Removed patrols</summary><div id="patrol-archive-list" class="patrol-directory"></div></details>
-<form id="patrol-form" class="meal-card"><div class="patrol-form-heading"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label></div><div class="patrol-name-field-row"><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><button id="patrol-save" type="submit" disabled>Save Patrol</button></div></form>
-<h3>Patrol Roster</h3><p class="small">Assign or transfer active Scouts using the patrol dropdown. Select Unassigned to remove the current assignment.</p><div id="patrol-roster" class="patrol-directory"></div>
+<form id="patrol-form" class="meal-card" hidden><div class="patrol-form-heading"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label></div><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><div class="patrol-form-actions"><button id="patrol-cancel" type="button" class="secondary">Cancel</button><button id="patrol-save" type="submit" disabled>Save Patrol</button></div></form>
+</div>
+<div class="patrol-admin-group">
+<div class="patrol-admin-group-header"><h3>Patrol Roster</h3></div>
+<p class="small patrol-roster-help">Select a patrol or Unassigned, then save.</p>
+<div id="patrol-roster" class="patrol-directory"></div>
+</div>
+</div>
 </section>
 <section id="appearance-panel" hidden>
 <h2>Appearance</h2>
