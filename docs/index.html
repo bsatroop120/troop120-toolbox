@@ -11,23 +11,24 @@
 <link rel="stylesheet" href="./styles-v149.css">
 <link rel="stylesheet" href="./venmo-v3.css">
 <link rel="stylesheet" href="./troop-brand-v1.css">
+<link rel="stylesheet" href="./google-integrations-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-planning-v15.js"></script>
-<script defer src="./resources-v8.js"></script>
+<script defer src="./resources-v9.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v1.js"></script>
 <script defer src="./issue-reports-v1.js"></script>
 <script defer src="./packing-lists-v9.js"></script>
-<script defer src="./plc-agendas-v3.js"></script>
-<script defer src="./meeting-plans-v1.js"></script>
+<script defer src="./plc-agendas-v4.js"></script>
+<script defer src="./meeting-plans-v2.js"></script>
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./advancement-v13.js"></script>
 <script defer src="./venmo-v3.js"></script>
-<script defer src="./app-v143.js"></script>
+<script defer src="./app-v144.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -70,13 +71,14 @@
 </div>
 </aside>
 <aside id="advancement-navigation" class="leadership-navigation" aria-label="My Advancement workbooks" hidden><p class="eyebrow">My Advancement</p><nav><button type="button" data-rank="Scout" aria-current="page">Scout</button><button type="button" data-rank="Tenderfoot">Tenderfoot</button><button type="button" data-rank="Second Class">Second Class</button><button type="button" data-rank="First Class">First Class</button></nav><hr class="advancement-nav-divider"><p class="eyebrow">Merit Badges</p><nav id="advancement-badge-navigation" aria-label="Merit badge workbooks"><button type="button" data-mb-view="mb-overview">Overview</button><div id="advancement-imported-badges"></div></nav></aside>
+<aside id="google-integrations-navigation" class="leadership-navigation" aria-label="Google Integrations" hidden><p class="eyebrow">Google Integrations</p><nav><button type="button" id="google-admin-camping-nav">Camping Gear</button><button type="button" id="resource-admin-policy-nav">Electronic Use Policy</button><button type="button" id="google-admin-meetings-nav">Meeting Plans</button><button type="button" id="google-admin-packing-nav">Packing Lists</button><button type="button" id="resource-admin-handbook-nav">Parent &amp; Scout Handbook</button><button type="button" id="google-admin-plc-nav">PLC Agendas</button><button type="button" id="resource-admin-road-eagle-nav">Road to Eagle</button><button type="button" id="resource-admin-bylaws-nav">Troop Bylaws</button></nav></aside>
 <aside id="leadership-navigation" class="leadership-navigation" aria-label="PLC &amp; Leadership tools" hidden><p class="eyebrow">PLC &amp; Leadership</p><nav><button type="button" data-section="reports" aria-current="page">Reports</button><button type="button" data-section="quartermaster">Quartermaster</button><button type="button" data-section="plc">PLC Agendas</button><button type="button" data-section="minutes">PLC Minutes</button><button type="button" data-section="meetings">Meeting Plans</button></nav></aside>
 <aside id="plc-agenda-navigation" class="leadership-navigation plc-agenda-navigation" aria-label="PLC agenda years and months" hidden><p class="eyebrow">Agendas by Year</p><nav id="plc-agenda-years" aria-label="Choose a PLC agenda"></nav></aside>
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button></nav></aside>
 <aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="parent-handbook-nav" type="button" aria-current="page">Parent &amp; Scout Handbook</button></nav></aside>
 <aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button type="button" data-resource-category="advancement-resources" aria-current="page">Advancement Resources</button><button type="button" data-resource-category="camping-gear">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-resource-category="leadership-resources">Position of Responsibility</button><button id="resources-road-eagle-nav" type="button">Road to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" data-resource-category="uniform-guide">Uniform Guide</button><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
-<aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button id="resource-admin-bylaws-nav" type="button">Troop Bylaws</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-admin-resource-category="camping-gear">Camping Gear</button><button id="resource-admin-handbook-nav" type="button">Parent &amp; Scout Handbook</button><button id="resource-admin-road-eagle-nav" type="button">Road to Eagle</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
+<aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
 <div class="panel">
@@ -156,9 +158,9 @@
 <section id="leadership-quartermaster-content" hidden><h2>Quartermaster</h2><p>Track troop equipment, checkout, condition and maintenance.</p><p class="small">This tool is planned and not yet available.</p></section>
 <section id="leadership-plc-content" hidden>
 <div class="plc-agenda-toolbar"><h2 id="plc-agenda-document-title">PLC Agendas</h2><div class="plc-agenda-tools"><button id="plc-agenda-refresh" type="button" class="secondary plc-agenda-icon" title="Refresh agendas" aria-label="Refresh agendas"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="plc-agenda-actions" class="plc-agenda-tools" hidden><a id="plc-agenda-print" class="plc-agenda-icon" target="_blank" rel="noopener noreferrer" title="Print agenda (open printable PDF)" aria-label="Open printable agenda PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="plc-agenda-original" class="plc-agenda-original" target="_blank" rel="noopener noreferrer">Open Original</a></div></div></div>
+<details id="plc-agenda-config" hidden><summary>Google Drive source</summary><form id="plc-agenda-source-form"><label class="meal-field" for="plc-agenda-source-url">Google Drive agenda archive folder<input id="plc-agenda-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="plc-agenda-source-save" type="submit" disabled>Save Folder</button></form><p id="plc-agenda-config-status" class="status" role="status" aria-live="polite"></p></details>
 <p id="plc-agenda-status" class="status" role="status" aria-live="polite"></p>
 <div id="plc-agenda-preview" hidden><iframe id="plc-agenda-frame" title="PLC agenda preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small plc-agenda-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p></div>
-<details id="plc-agenda-config" hidden><summary>Archive settings (administrator)</summary><form id="plc-agenda-source-form"><label class="meal-field" for="plc-agenda-source-url">Google Drive agenda archive folder<input id="plc-agenda-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="plc-agenda-source-save" type="submit" disabled>Save Folder</button></form><p id="plc-agenda-config-status" class="status" role="status" aria-live="polite"></p></details>
 </section>
 <section id="leadership-minutes-content" hidden>
 <div class="minutes-heading minutes-main-heading"><h2>PLC Minutes</h2><p id="minutes-status" class="status" role="status" aria-live="polite"></p><div class="minutes-actions"><button id="minutes-refresh" type="button" class="secondary">Refresh</button><button id="minutes-new" type="button" hidden>Create New</button></div></div>
@@ -182,9 +184,9 @@
 </section></section>
 <section id="leadership-meetings-content" hidden>
 <div class="meeting-plan-toolbar"><h2 id="meeting-plan-document-title">Meeting Plans</h2><div class="meeting-plan-tools"><button id="meeting-plan-refresh" type="button" class="secondary meeting-plan-icon" title="Refresh meeting plans" aria-label="Refresh meeting plans"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="meeting-plan-actions" class="meeting-plan-tools" hidden><a id="meeting-plan-print" class="meeting-plan-icon" target="_blank" rel="noopener noreferrer" title="Print meeting plan (open printable PDF)" aria-label="Open printable meeting plan PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="meeting-plan-original" class="meeting-plan-original" target="_blank" rel="noopener noreferrer">Open Original</a></div></div></div>
+<details id="meeting-plan-config" hidden><summary>Google Drive source</summary><form id="meeting-plan-source-form"><label class="meal-field" for="meeting-plan-source-url">Google Drive meeting plan folder<input id="meeting-plan-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="meeting-plan-source-save" type="submit" disabled>Save Folder</button></form><p id="meeting-plan-config-status" class="status" role="status" aria-live="polite"></p></details>
 <p id="meeting-plan-status" class="status" role="status" aria-live="polite"></p>
 <div id="meeting-plan-preview" hidden><iframe id="meeting-plan-frame" title="Meeting plan preview" referrerpolicy="no-referrer" loading="lazy"></iframe><p class="small meeting-plan-preview-note">If the preview requires sign-in, use Open Original. Google Drive permissions still apply.</p></div>
-<details id="meeting-plan-config" hidden><summary>Archive settings (administrator)</summary><form id="meeting-plan-source-form"><label class="meal-field" for="meeting-plan-source-url">Google Drive meeting plan folder<input id="meeting-plan-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="meeting-plan-source-save" type="submit" disabled>Save Folder</button></form><p id="meeting-plan-config-status" class="status" role="status" aria-live="polite"></p></details>
 </section>
 </section>
 <section id="eagles-panel" hidden>
@@ -319,7 +321,8 @@
 <p class="small">Only direct Google Docs and PDFs are listed. Subfolders and shortcuts are excluded. Before sharing with the existing read-only service account, use a resources-only folder or restrict sensitive subfolders so they do not inherit access.</p>
 </form>
 <h3>Google Drive Documents</h3><div id="eagle-resources-candidates"></div>
-<h3>Published Documents</h3><p class="small">Use the pencil to edit the displayed name. Sync an original document above to refresh its metadata. Remove unpublishes it from Basecamp without deleting it from Drive. Existing manual resource links can still be managed under Manage Resources.</p><div id="eagle-resources-published"></div>
+<h3>Published Documents</h3><p class="small">Use the pencil to edit the displayed name. Sync an original document above to refresh its metadata. Remove unpublishes it from Basecamp without deleting it from Drive. For existing manual resource links, use Manage Additional Links below.</p><div id="eagle-resources-published"></div>
+<button type="button" id="google-admin-eagle-links" class="secondary">Manage Additional Links</button>
 </section>
 <section id="venmo-panel" hidden>
 <div class="venmo-heading"><h2>Venmo</h2><button type="button" id="venmo-refresh" class="secondary">Refresh</button></div>
@@ -369,17 +372,17 @@
 </section>
 <section id="resource-admin-panel" hidden>
 <div class="resource-heading"><h2 id="resource-admin-title">Resource Management</h2><button id="resource-admin-refresh" type="button" class="secondary">Refresh</button></div>
-<p id="resource-admin-intro" class="small">Manage uniform, Road to Eagle and advancement resources. Use the submenu for other resource categories and Troop Bylaws. Do not add personal records or private Scout information.</p>
+<p id="resource-admin-intro" class="small">Manage advancement and uniform resources. Use the submenu for other categories and Google Integrations for connected documents. Do not add personal records or private Scout information.</p>
 <p id="resource-admin-status" class="status" role="status" aria-live="polite"></p>
 <form id="resource-admin-form" class="resource-editor">
 <h3 id="resource-form-title">Add Resource</h3>
-<div class="resource-fields"><label id="resource-category-field" class="meal-field">Section<select id="resource-category" required><option value="uniform-guide">Uniform Guide</option><option value="eagle-source">Road to Eagle</option><option value="advancement-resources">Advancement Resources</option></select></label><label class="meal-field">Title<input id="resource-title" maxlength="160" required></label></div>
+<div class="resource-fields"><label id="resource-category-field" class="meal-field">Section<select id="resource-category" required><option value="uniform-guide">Uniform Guide</option><option value="advancement-resources">Advancement Resources</option></select></label><label class="meal-field">Title<input id="resource-title" maxlength="160" required></label></div>
 <label class="meal-field">Document or website link (optional)<input id="resource-url" type="url" maxlength="2048" placeholder="https://…" autocomplete="off"></label>
 <label class="meal-field">Description or written guidance (optional)<textarea id="resource-body" rows="4" maxlength="30000" placeholder="Add context, instructions or the approved policy text"></textarea></label>
 <p class="small">Provide a link, written guidance, or both. Linked documents keep their original sharing permissions.</p>
 <div class="resource-form-actions"><button id="resource-cancel" type="button" class="secondary" hidden>Cancel Edit</button><button id="resource-save" type="submit" disabled>Save Resource</button></div>
 </form>
-<div class="resource-heading resource-list-heading"><h3>Saved Resources</h3><label id="resource-filter-field" class="meal-field">Section<select id="resource-filter"><option value="">All sections</option><option value="uniform-guide">Uniform Guide</option><option value="eagle-source">Road to Eagle</option><option value="advancement-resources">Advancement Resources</option></select></label></div>
+<div class="resource-heading resource-list-heading"><h3>Saved Resources</h3><label id="resource-filter-field" class="meal-field">Section<select id="resource-filter"><option value="">All sections</option><option value="uniform-guide">Uniform Guide</option><option value="advancement-resources">Advancement Resources</option></select></label></div>
 <div id="resource-admin-list"></div>
 </section>
 <section id="patrol-roster-panel" hidden>

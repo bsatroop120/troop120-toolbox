@@ -1,0 +1,11 @@
+.workspace-grid:has(>#google-integrations-navigation:not([hidden])){grid-template-columns:230px 180px minmax(0,1fr)}
+@media(min-width:1200px){
+ .workspace-grid:has(>#google-integrations-navigation:not([hidden])):has(>#plc-agenda-navigation:not([hidden])),
+ .workspace-grid:has(>#google-integrations-navigation:not([hidden])):has(>#meeting-plan-navigation:not([hidden])){grid-template-columns:230px 180px 170px minmax(0,1fr)}
+}
+@media(min-width:901px) and (max-width:1199px){
+ .workspace-grid:has(>#google-integrations-navigation:not([hidden])):has(>#plc-agenda-navigation:not([hidden]))>#google-integrations-navigation,
+ .workspace-grid:has(>#google-integrations-navigation:not([hidden])):has(>#meeting-plan-navigation:not([hidden]))>#google-integrations-navigation{grid-column:2;grid-row:1 / span 2}
+}
+@media(max-width:900px){.workspace-grid:has(>#google-integrations-navigation:not([hidden])){grid-template-columns:1fr}}
+#google-admin-eagle-links{width:auto;margin-top:12px}
