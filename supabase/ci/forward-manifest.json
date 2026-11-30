@@ -1925,5 +1925,45 @@
       "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
     ],
     "test": "supabase/tests/079b_attendance_quick_access.sql"
+  },
+  {
+    "version": "20261130008000",
+    "path": "supabase/migrations/20261130008000_approval_notifications.sql",
+    "git_blob": "0717d56dfa298a1acc330d870c80aa5a04cad902",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.access_requests",
+      "column:public.access_requests.",
+      "constraint:public.access_requests.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.scout_account_consent_valid(",
+      "function:public.approve_toolbox_member_request("
+    ],
+    "creates": [
+      "table:toolbox_private.approval_mail_queue",
+      "column:toolbox_private.approval_mail_queue.",
+      "constraint:toolbox_private.approval_mail_queue.",
+      "index:toolbox_private.approval_mail_queue_",
+      "index:toolbox_private.approval_mail_queue_pkey",
+      "trigger:public.access_requests.toolbox_approval_mail_after_approval",
+      "function:toolbox_private.queue_approval_mail(",
+      "function:toolbox_private.approval_mail_recipient(",
+      "function:toolbox_private.claim_approval_mail(",
+      "function:toolbox_private.finish_approval_mail(",
+      "function:public.get_toolbox_approval_mail_status("
+    ],
+    "test": "supabase/tests/080b_approval_notifications.sql"
   }
 ]
