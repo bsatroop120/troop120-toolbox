@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="./my-settings-v1.css">
 <link rel="stylesheet" href="./family-access-v1.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v2.css">
+<link rel="stylesheet" href="./dashboard-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -34,11 +35,12 @@
 <script defer src="./advancement-v13.js"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./my-settings-v1.js"></script>
-<script defer src="./app-v147.js"></script>
+<script defer src="./dashboard-v1.js"></script>
+<script defer src="./app-v148.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
-<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Upcoming Events" disabled><img class="unit-brand-logo" src="./troop-logo-v1.png" width="48" height="60" alt="" aria-hidden="true"><span class="unit-brand-copy"><strong>Troop 120 Basecamp</strong><span class="unit-brand-subtitle">Troop 120 &ndash; Seneca, SC</span></span></button>
+<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Dashboard" disabled><img class="unit-brand-logo" src="./troop-logo-v1.png" width="48" height="60" alt="" aria-hidden="true"><span class="unit-brand-copy"><strong>Troop 120 Basecamp</strong><span class="unit-brand-subtitle">Troop 120 &ndash; Seneca, SC</span></span></button>
 <section id="announcement-banner" class="announcement-banner" aria-label="Troop announcements" hidden>
 <div class="announcement-header"><strong>Announcements</strong><div id="announcement-controls" class="announcement-controls" hidden><span id="announcement-position" aria-hidden="true"></span><button type="button" id="announcement-prev" aria-label="Previous announcement" title="Previous announcement">&#8249;</button><button type="button" id="announcement-pause" aria-label="Pause announcement rotation" title="Pause announcement rotation">Pause</button><button type="button" id="announcement-next" aria-label="Next announcement" title="Next announcement">&#8250;</button></div></div>
 <div id="announcement-display" class="announcement-display" aria-live="off"><p>No announcements at this time.</p></div>
@@ -98,6 +100,31 @@
 </form>
 <p id="request-message" class="status" role="status" aria-live="polite"></p>
 <h3>Access request history</h3><p class="small">Past approvals do not guarantee current access. Your current assigned roles are shown in Your account.</p><ul id="own-requests" class="request-list"></ul>
+</section>
+<section id="dashboard-panel" hidden aria-labelledby="dashboard-title">
+<header class="dashboard-heading"><div><h2 id="dashboard-title">Welcome to Troop 120 Basecamp</h2><p>Stay informed, prepared and connected.</p></div><button type="button" id="dashboard-refresh" class="secondary" title="Refresh dashboard">Refresh</button></header>
+<div class="dashboard-metrics" aria-label="Troop overview">
+<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="people"></span><div><h3>Active Scouts</h3><strong id="dashboard-scout-count" class="dashboard-number">—</strong><small>Active troop members</small></div></div>
+<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="profile"></span><div><h3>Adult Leaders</h3><strong id="dashboard-leader-count" class="dashboard-number">—</strong><small>Assigned leader role</small></div></div>
+<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="calendar"></span><div><h3>Upcoming Events</h3><strong id="dashboard-event-count" class="dashboard-number">—</strong><small>Activities &amp; outings</small></div></div>
+<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="tent"></span><div><h3>Patrols</h3><strong id="dashboard-patrol-count" class="dashboard-number">—</strong><small>Active patrols</small></div></div>
+</div>
+<p id="dashboard-count-status" class="status small" role="status" aria-live="polite"></p>
+<div class="dashboard-row dashboard-main-row">
+<article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="calendar"></span>Upcoming Events</h3><button type="button" class="dashboard-link" data-dashboard-route="events">View All <span aria-hidden="true">→</span></button></header><div id="dashboard-events" class="dashboard-event-list"><p class="dashboard-muted">Loading upcoming events…</p></div><p id="dashboard-event-status" class="dashboard-muted small" role="status"></p></article>
+<article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="chat"></span>Announcements</h3></header><div id="dashboard-announcements" class="dashboard-announcement-list"><p class="dashboard-muted">Loading announcements…</p></div></article>
+<article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="home"></span>Quick Access</h3></header><div class="dashboard-quick-grid">
+<a class="dashboard-quick-tile" href="https://band.us/band/89924015" target="_blank" rel="noopener noreferrer" aria-label="Open BAND in a new tab"><span data-dashboard-icon="chat"></span><strong>BAND</strong></a>
+<button type="button" class="dashboard-quick-tile" data-dashboard-route="photos"><span data-dashboard-icon="image"></span><strong>Photos</strong></button>
+<button type="button" class="dashboard-quick-tile" data-dashboard-route="venmo"><span data-dashboard-icon="payment"></span><strong>Venmo</strong></button>
+<button type="button" class="dashboard-quick-tile" data-dashboard-route="packing"><span data-dashboard-icon="pack"></span><strong>Pack Lists</strong></button>
+</div></article>
+</div>
+<div class="dashboard-row dashboard-document-row">
+<article class="dashboard-card dashboard-document-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="list"></span>Meeting Plans</h3><button type="button" class="dashboard-link" data-dashboard-route="meetings">Open <span aria-hidden="true">→</span></button></header><div class="dashboard-document-body"><strong id="dashboard-meeting-title">Loading…</strong><p id="dashboard-meeting-note" class="dashboard-muted">Latest meeting plan</p></div></article>
+<article class="dashboard-card dashboard-document-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="meeting"></span>PLC Agenda</h3><button type="button" class="dashboard-link" data-dashboard-route="plc">Open <span aria-hidden="true">→</span></button></header><div class="dashboard-document-body"><strong id="dashboard-plc-title">Loading…</strong><p id="dashboard-plc-note" class="dashboard-muted">Latest PLC agenda</p></div></article>
+<article class="dashboard-card dashboard-document-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="list"></span>Reports</h3><button type="button" class="dashboard-link" data-dashboard-route="reports">Open <span aria-hidden="true">→</span></button></header><div class="dashboard-document-body"><strong id="dashboard-report-title">Leadership reports</strong><p id="dashboard-report-note" class="dashboard-muted">Checking your report access…</p></div></article>
+</div>
 </section>
 <section id="overview-panel" hidden>
 <section class="band-upcoming" aria-labelledby="band-home-heading">
@@ -470,7 +497,7 @@
 <h2>My Settings</h2>
 <div class="appearance-editor">
 <h3>Appearance</h3>
-<p>Arrange your troop navigation. Your personal order follows your account across devices.</p>
+<p>Arrange your troop navigation. Dashboard stays at the top. Your personal order follows your account across devices.</p>
 <p id="my-settings-mode" class="small" role="status"></p>
 <ol id="my-settings-list" aria-label="Your personal navigation order"></ol>
 <div class="appearance-actions"><button id="my-settings-reset" class="secondary" type="button" disabled>Use Troop Default</button><button id="my-settings-reload" class="secondary" type="button" disabled>Reload</button><button id="my-settings-save" type="button" disabled>Save Changes</button></div>
@@ -482,7 +509,7 @@
 <div class="appearance-editor">
 <h3>Troop Default Navigation Order</h3>
 <p>Drag the items up or down, or use the arrow buttons. Save Changes to set the default order for members who have not saved a personal order in My Settings.</p>
-<p class="small">Personal navigation preferences and account permissions are not changed.</p>
+<p class="small">Dashboard stays at the top. Personal navigation preferences and account permissions are not changed.</p>
 <ol id="appearance-list" aria-label="Troop navigation order"></ol>
 <div class="appearance-actions"><button id="appearance-reset" class="secondary" type="button" disabled>Reset to Default</button><button id="appearance-reload" class="secondary" type="button" disabled>Reload</button><button id="appearance-save" type="button" disabled>Save Changes</button></div>
 <p id="appearance-status" class="status" role="status" aria-live="polite"></p>
