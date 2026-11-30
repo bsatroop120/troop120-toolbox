@@ -1,0 +1,41 @@
+name: Parent handbook Drive archive deployment
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/parent-handbook-refresh/**'
+      - '.github/workflows/parent-handbook-refresh.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: parent-handbook-refresh-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check Parent handbook JavaScript
+        run: |
+          node --check docs/parent-handbook-v1.js
+          node --check docs/app-v140.js
+      - name: Explain missing deployment credential
+        if: env.SUPABASE_ACCESS_TOKEN == ''
+        run: |
+          echo 'Parent handbook archive not deployed: SUPABASE_ACCESS_TOKEN is not configured.'
+          exit 1
+      - name: Install pinned Supabase CLI
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Deploy Parent handbook archive only
+        if: env.SUPABASE_ACCESS_TOKEN != ''
+        run: supabase functions deploy parent-handbook-refresh --remote=vionsmadqxigjmygqtoe --use-api --no-verify-jwt --yes

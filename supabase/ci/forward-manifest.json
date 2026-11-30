@@ -1197,5 +1197,41 @@
       "constraint:public.toolbox_resources.toolbox_resources_category_check"
     ],
     "test": "supabase/tests/057b_new_scouts_parents_resources.sql"
+  },
+  {
+    "version": "20261129005800",
+    "path": "supabase/migrations/20261129005800_parent_handbook_snapshot.sql",
+    "git_blob": "ac4407d33b4f520afbddc67f2956f752ddeeba37",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_parent_handbook",
+      "column:public.toolbox_parent_handbook.",
+      "constraint:public.toolbox_parent_handbook.",
+      "index:public.toolbox_parent_handbook_",
+      "policy:public.toolbox_parent_handbook.",
+      "function:public.can_refresh_toolbox_parent_handbook(",
+      "function:public.save_toolbox_parent_handbook_snapshot("
+    ],
+    "test": "supabase/tests/058b_parent_handbook_snapshot.sql"
   }
 ]
