@@ -1,0 +1,4 @@
+/* Matching section headers: preserve the original My Advancement eyebrow typography. */
+#advancement-navigation .advancement-section-heading{font-family:inherit;font-size:12px;font-weight:750;letter-spacing:.09em;line-height:1.4;text-transform:uppercase;color:#fff;background:var(--theme-deep,#173b32);border-left:3px solid #c4a96c;padding:10px 8px;border-radius:6px;margin:0 0 10px}
+#advancement-navigation .advancement-nav-divider{border:0;border-top:2px solid var(--theme-border,#d4dfd3);margin:26px 0 16px}
+@media(max-width:900px){#advancement-navigation .advancement-nav-divider{margin:20px 0 12px}}
