@@ -1,0 +1,31 @@
+/* What's New: accessible native overlay, independent of the workspace scroll. */
+#whats-new-dialog{width:min(760px,calc(100% - 32px));max-width:none;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);padding:0;border:1px solid var(--theme-border,#b99a54);border-radius:14px;background:#fff;color:#202b26;box-shadow:0 20px 70px #10251e66;overflow:hidden}
+#whats-new-dialog[open]{display:flex;flex-direction:column}
+#whats-new-dialog::backdrop{background:#101e19aa}
+.whats-new-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 24px;background:linear-gradient(125deg,var(--theme-deep,#173f2d),#285341);border-bottom:3px solid #b99a54;color:white;flex:none}
+.whats-new-eyebrow{margin:0 0 5px;color:#efd9a6;letter-spacing:.12em;font-size:11px;font-weight:750;text-transform:uppercase}
+#whats-new-title{margin:0 0 5px;font-family:Georgia,serif;font-size:29px;line-height:1.15;color:white}
+#whats-new-description{font-size:13px;line-height:1.45;margin:0;color:#e5eee4}
+#whats-new-close{width:auto;min-height:34px;padding:6px 11px;font-size:12px;flex:none;color:#173f2d;border-color:#c8b47c}
+.whats-new-body{padding:18px 24px 20px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.whats-new-summary{display:flex;flex-direction:column;gap:4px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid #dfe7dc}
+.whats-new-summary strong{font-size:14px;color:var(--theme-deep,#173b32)}
+.whats-new-summary span{font-size:12px;color:#59685f}
+.whats-new-day+.whats-new-day{margin-top:22px}
+.whats-new-date{font-size:14px;font-weight:750;color:var(--theme-deep,#173b32);margin:0 0 11px}
+.whats-new-timeline{list-style:none;margin:0;padding:0 0 0 12px;display:grid;gap:10px;border-left:2px solid #d9e4d8}
+.whats-new-entry{position:relative;min-width:0;padding:9px 12px;border-radius:8px}
+.whats-new-marker{position:absolute;left:-20px;top:17px;width:13px;height:13px;border-radius:50%;border:2px solid white;background:var(--theme-primary,#527c60);display:grid;place-items:center}
+.whats-new-entry h4{margin:0 0 4px;font-size:15px;line-height:1.3;color:var(--theme-deep,#173b32)}
+.whats-new-entry p{font-size:13px;line-height:1.55;margin:0;color:#52615a}
+.whats-new-milestone{border:1px solid #d9c38c;border-left:4px solid #bc9850;background:#faf6eb;padding:13px 15px}
+.whats-new-milestone .whats-new-marker{width:22px;height:22px;left:-27px;top:16px;border:2px solid white;color:#fff;background:#ae883c}
+.whats-new-marker .nav-icon{width:14px;height:14px}
+.whats-new-milestone-label{display:inline-block;color:#866529;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;margin-bottom:4px}
+.whats-new-milestone h4{font-size:17px;color:#173b32}
+.whats-new-footnote{font-size:12px;line-height:1.5;color:#68756b;margin:20px 0 0}
+.whats-new-footer{display:flex;justify-content:flex-end;padding:11px 24px;border-top:1px solid #e0e7dc;background:#f8faf7;flex:none}
+#whats-new-done{width:auto;min-width:88px;min-height:36px;padding:7px 16px;justify-content:center;font-size:13px;background:var(--theme-primary,#245b45);border-color:var(--theme-deep,#173b32)}
+.profile-whats-new-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+#profile-panel .profile-whats-new-actions button{width:auto;min-height:38px;margin:0;padding:8px 13px;font-size:13px}
+@media(max-width:550px){#whats-new-dialog{width:calc(100% - 16px);max-height:calc(100dvh - 20px)}.whats-new-header{padding:16px}.whats-new-body{padding:14px 16px}.whats-new-footer{padding:10px 16px}#whats-new-title{font-size:25px}.whats-new-entry{padding:8px 9px}.whats-new-milestone{padding:11px}.whats-new-milestone h4{font-size:16px}}

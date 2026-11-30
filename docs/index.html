@@ -57,7 +57,9 @@
 <link rel="stylesheet" href="./welcome-v2.css">
 <link rel="stylesheet" href="./quick-access-v1.css">
 <script defer src="./quick-access-v1.js"></script>
-<script defer src="./app-quick-access-v1.js"></script>
+<link rel="stylesheet" href="./whats-new-v1.css">
+<script defer src="./whats-new-v1.js"></script>
+<script defer src="./app-whats-new-v1.js"></script>
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 </head>
 <body>
@@ -171,7 +173,7 @@
 <div id="profile-message-actions" class="profile-message-actions" hidden><button id="profile-message-send" type="button">Send Scoutmaster a Msg</button><button id="profile-message-read" type="button" class="secondary">Read Messages</button></div>
 <div id="profile-adult-positions-card" class="module" hidden><h3>Adult Positions</h3><p id="profile-adult-positions-primary"></p><p id="profile-adult-positions-committee" class="small"></p></div>
 <p class="small">Your sign-in identity comes from Google. Troop roles are assigned by an administrator.</p>
-<button id="profile-access" class="secondary" type="button">View my access requests</button>
+<div class="profile-whats-new-actions"><button id="profile-access" class="secondary" type="button">View my access requests</button><button id="profile-whats-new" class="secondary" type="button" hidden>What's New</button></div>
 </section>
 <section id="photos-panel" hidden>
 <div class="photos-heading"><div><h2>Pictures &amp; Albums</h2></div><div class="photos-heading-actions"><button type="button" id="photos-categories" class="secondary" hidden>Manage Categories</button><button type="button" id="photos-add" hidden>+ Add Album</button></div></div>
@@ -791,6 +793,18 @@
 </section>
 <aside class="notice"><strong>Alpha development</strong><p>Limited rollout to individually approved troop members. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official record. Features may change during Alpha.</p></aside>
 </main>
+<dialog id="whats-new-dialog" aria-labelledby="whats-new-title" aria-describedby="whats-new-description">
+  <header class="whats-new-header">
+    <div><p class="whats-new-eyebrow">Troop 120 Basecamp</p><h2 id="whats-new-title">What's New</h2><p id="whats-new-description">Explore Basecamp's journey, from its first day to the latest improvements.</p></div>
+    <button type="button" id="whats-new-close" class="secondary" autofocus aria-label="Close What's New">Close</button>
+  </header>
+  <div class="whats-new-body" id="whats-new-body" tabindex="0" aria-label="Change history, newest first">
+    <div class="whats-new-summary"><strong>November 27, 2026 — Present</strong><span>Newest first · Milestones highlighted in gold</span></div>
+    <div id="whats-new-history"></div>
+    <p class="whats-new-footnote">This history summarizes features and improvements recorded in the Basecamp project. Availability depends on deployment and your account permissions.</p>
+  </div>
+  <footer class="whats-new-footer"><button type="button" id="whats-new-done">Done</button></footer>
+</dialog>
 <dialog id="mb-import-dialog" aria-labelledby="mb-import-title" aria-describedby="mb-import-question">
   <div class="mb-import-dialog-head"><div><p class="eyebrow">Before you import</p><h2 id="mb-import-title">Start a Merit Badge</h2></div><button id="mb-import-close" type="button" class="secondary" aria-label="Cancel merit badge import">Cancel</button></div>
   <p id="mb-import-question" class="mb-import-question"></p>
