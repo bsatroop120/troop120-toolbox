@@ -54,10 +54,10 @@
 <script defer src="./orientation-v1.js"></script>
 <link rel="stylesheet" href="./stationary-navigation-v1.css">
 <link rel="stylesheet" href="./welcome-v2.css">
-<link rel="stylesheet" href="./quick-access-v1.css">
-<script defer src="./quick-access-v2.js"></script>
+<link rel="stylesheet" href="./quick-access-v2.css">
+<script defer src="./quick-access-v3.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v5.js"></script>
+<script defer src="./whats-new-v6.js"></script>
 <script defer src="./app-quick-access-v2.js"></script>
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
@@ -711,9 +711,9 @@
 </section>
 <section id="quick-access-settings" class="quick-access-settings" aria-labelledby="quick-access-heading">
 <h4 id="quick-access-heading">Quick Access</h4>
-<p>Choose up to six shortcuts for your dashboard. Use the arrows to change their order. Your selection follows your account across devices.</p>
+<p id="quick-access-reorder-hint">Choose up to six shortcuts. Drag the tiles to rearrange your dashboard, or focus a tile and use the arrow keys. Save to keep your order across devices.</p>
 <div class="quick-access-summary"><strong id="quick-access-count" role="status" aria-live="polite">0 of 6 selected</strong><span id="quick-access-mode" class="small"></span></div>
-<ol id="quick-access-selected" aria-label="Selected shortcuts in dashboard order"></ol>
+<ol id="quick-access-selected" class="dashboard-quick-grid" aria-label="Selected shortcuts in dashboard order"></ol>
 <p class="small quick-access-choose-label">Available shortcuts</p>
 <div id="quick-access-options" role="group" aria-label="Available dashboard shortcuts"></div>
 <div class="appearance-actions"><button id="quick-access-default" class="secondary" type="button" disabled>Use Default</button><button id="quick-access-reload" class="secondary" type="button" disabled>Reload</button><button id="quick-access-save" type="button" disabled>Save Quick Access</button></div>
