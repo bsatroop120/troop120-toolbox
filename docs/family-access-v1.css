@@ -1,0 +1,5 @@
+#manage-dialog .family-access-row{grid-column:1/-1;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 0 0;border-top:1px solid #e1e8df;margin-top:2px}
+#manage-dialog .family-access-status{font-size:12px;color:#52615a;flex:1 1 260px;min-width:0}
+#manage-dialog .family-access-status[data-ready="true"]{color:#245b45;font-weight:600}
+#manage-dialog .family-access-row button,#manage-dialog #manage-panel-roles .member-tools>button{width:auto;min-height:32px;font-size:12px;padding:5px 10px}
+@media(max-width:480px){#manage-dialog .family-access-row{margin-top:8px}}
