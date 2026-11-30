@@ -1,0 +1,7 @@
+/* Red = administrative account approvals; yellow lower-left remains unread conversations. */
+.header-inner #pending-account-badge{position:absolute;right:-5px;top:-4px;display:grid;place-items:center;min-width:21px;height:21px;padding:0 4px;border:2px solid var(--theme-deep,#173f2d);border-radius:999px;background:#b83b35;color:white;font-size:11px;font-weight:800;line-height:1;pointer-events:none}
+#pending-account-badge[hidden],.pending-nav-count[hidden],#pending-account-notice[hidden]{display:none!important}
+#account-navigation .pending-nav-count,#admin-navigation .pending-nav-count{margin-left:auto;min-width:20px;height:20px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:#b83b35;color:white;font-size:11px;font-weight:800;flex:none;line-height:1}
+#admin-panel .pending-account-notice{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:9px 12px;border-radius:7px;background:#fcf1e9;border:1px solid #e4c3b1;margin:10px 0 12px;color:#79392c;font-size:13px}
+#admin-panel #pending-account-summary{font-weight:650}
+#admin-panel #pending-account-review{width:auto;min-height:32px;padding:5px 10px;font-size:12px;white-space:normal;background:white;border-color:#bf8b78;color:#79392c}

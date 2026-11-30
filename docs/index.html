@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="./shopping-list-v3.css">
 <link rel="stylesheet" href="./adult-positions-v1.css">
 <link rel="stylesheet" href="./scoutmaster-messages-v1.css">
+<link rel="stylesheet" href="./pending-accounts-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -47,8 +48,8 @@
 <script defer src="./dashboard-v2.js"></script>
 <script defer src="./next-outing-v1.js"></script>
 <script defer src="./adult-positions-v1.js"></script>
-<script defer src="./scoutmaster-messages-v1.js"></script>
-<script defer src="./app-v153.js"></script>
+<script defer src="./scoutmaster-messages-v2.js"></script>
+<script defer src="./app-v154.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -62,7 +63,7 @@
 </section>
 <span id="preview-tag" class="tag">Alpha development</span>
 <div id="account-control" class="account-control" hidden>
-<button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="google-name" hidden>Your account</span><span id="message-unread-badge" class="message-unread-badge" aria-hidden="true" hidden></span></button>
+<button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="google-name" hidden>Your account</span><span id="message-unread-badge" class="message-unread-badge" aria-hidden="true" hidden></span><span id="pending-account-badge" class="pending-account-badge" aria-hidden="true" hidden></span></button>
 <div id="account-menu" class="account-menu" hidden>
 <p class="google-provider">Signed in with Google</p>
 <div class="account"><strong id="account-email"></strong><p id="role-status"></p></div>
@@ -558,6 +559,7 @@
 <div><h2>Accounts &amp; members</h2><p>Manage accounts, membership records and family relationships in one place.</p></div>
 <button type="button" id="admin-refresh" class="secondary">Refresh</button>
 </div>
+<div id="pending-account-notice" class="pending-account-notice" hidden><span id="pending-account-summary" role="status" aria-live="polite"></span><button id="pending-account-review" type="button" class="secondary">Review Pending Accounts</button></div>
 <div class="directory-filters" aria-label="Filter accounts and members">
 <div class="field search-field"><label for="directory-search">Search</label><input id="directory-search" type="search" placeholder="Name, email or linked family member" autocomplete="off"></div>
 <div class="field"><label for="directory-role">Assigned role</label><select id="directory-role"><option value="">All roles</option><option value="admin">Administrator</option><option value="leader">Adult leader</option><option value="parent">Parent or guardian</option><option value="scout">Scout</option><option value="none">No roles</option></select></div>
