@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Basecamp BC</title>
+  <rect width="64" height="64" rx="10" fill="#173b32"/>
+  <g fill="#c4a96c" fill-rule="evenodd">
+    <path d="M8 15h14c8 0 12 4 12 10 0 4-2 6-5 8 4 1 6 4 6 8 0 6-5 9-13 9H8zm7 7v8h6c4 0 6-1 6-4s-2-4-6-4zm0 14v7h7c4 0 6-1 6-4s-2-3-6-3z"/>
+    <path d="M58 19l-4 6c-2-2-4-3-7-3-4 0-7 4-7 10s3 11 7 11c3 0 5-1 7-3l4 6c-3 3-7 5-11 5-9 0-14-8-14-19s5-18 14-18c4 0 8 2 11 5z" transform="translate(7 0) scale(.89 1)"/>
+  </g>
+</svg>
