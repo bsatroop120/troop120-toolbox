@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./patrol-admin-v1.css">
 <link rel="stylesheet" href="./my-settings-v1.css">
 <link rel="stylesheet" href="./family-access-v1.css">
-<link rel="stylesheet" href="./meeting-plan-preview-v1.css">
+<link rel="stylesheet" href="./meeting-plan-preview-v2.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -28,7 +28,7 @@
 <script defer src="./packing-lists-v9.js"></script>
 <script defer src="./plc-agendas-v4.js"></script>
 <script defer src="./meeting-plan-preview-v1.js"></script>
-<script defer src="./meeting-plans-v3.js"></script>
+<script defer src="./meeting-plans-v4.js"></script>
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./advancement-v13.js"></script>
@@ -189,10 +189,10 @@
 <p class="small">Keep personal and confidential information out of shared minutes.</p>
 </section></section>
 <section id="leadership-meetings-content" hidden>
-<div class="meeting-plan-toolbar"><h2 id="meeting-plan-document-title">Meeting Plans</h2><div class="meeting-plan-tools"><button id="meeting-plan-refresh" type="button" class="secondary meeting-plan-icon" title="Refresh meeting plans" aria-label="Refresh meeting plans"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="meeting-plan-actions" class="meeting-plan-tools" hidden><a id="meeting-plan-print" class="meeting-plan-icon" target="_blank" rel="noopener noreferrer" title="Print meeting plan (open printable PDF)" aria-label="Open printable meeting plan PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="meeting-plan-download" class="meeting-plan-original" download>Download</a><a id="meeting-plan-original" class="meeting-plan-original" target="_blank" rel="noopener noreferrer" title="Requires separate Google Drive access">Open Original</a></div></div></div>
+<div class="meeting-plan-toolbar"><h2 id="meeting-plan-document-title">Meeting Plans</h2><div class="meeting-plan-tools"><button id="meeting-plan-refresh" type="button" class="secondary meeting-plan-icon" title="Refresh meeting plans" aria-label="Refresh meeting plans"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button><div id="meeting-plan-actions" class="meeting-plan-tools" hidden><a id="meeting-plan-print" class="meeting-plan-icon" target="_blank" rel="noopener noreferrer" title="Print meeting plan (open printable PDF)" aria-label="Open printable meeting plan PDF in a new tab"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="meeting-plan-original" class="meeting-plan-original" target="_blank" rel="noopener noreferrer" title="Requires separate Google Drive access">Open Original</a></div></div></div>
 <details id="meeting-plan-config" hidden><summary>Google Drive source</summary><form id="meeting-plan-source-form"><label class="meal-field" for="meeting-plan-source-url">Google Drive meeting plan folder<input id="meeting-plan-source-url" type="url" required maxlength="1000" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…" disabled></label><button id="meeting-plan-source-save" type="submit" disabled>Save Folder</button></form><p id="meeting-plan-config-status" class="status" role="status" aria-live="polite"></p></details>
 <p id="meeting-plan-status" class="status" role="status" aria-live="polite"></p>
-<div id="meeting-plan-preview" hidden><iframe id="meeting-plan-frame" title="Meeting plan preview" referrerpolicy="no-referrer" hidden></iframe><article id="meeting-plan-word-preview" class="meeting-plan-word-preview" hidden></article><p id="meeting-plan-preview-note" class="small meeting-plan-preview-note"></p></div>
+<div id="meeting-plan-preview" hidden><iframe id="meeting-plan-frame" title="Meeting plan preview" referrerpolicy="no-referrer" hidden></iframe><article id="meeting-plan-word-preview" class="meeting-plan-word-preview" hidden></article><div class="meeting-plan-footer small"><span id="meeting-plan-preview-note"></span><a id="meeting-plan-download" class="meeting-plan-original" download>Download</a></div></div>
 </section>
 </section>
 <section id="eagles-panel" hidden>
