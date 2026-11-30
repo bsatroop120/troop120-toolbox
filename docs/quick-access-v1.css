@@ -1,0 +1,20 @@
+/* Personal Quick Access — same account settings and dashboard visual language. */
+#quick-access-settings{border-top:1px solid var(--theme-border,#dbe3da);margin-top:20px;padding-top:18px}
+#quick-access-settings h4{font-size:17px;color:var(--theme-deep,#173b32);margin:0 0 6px}
+.quick-access-summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0 8px;color:var(--theme-deep,#173b32)}
+.quick-access-summary .small{margin:0}
+#quick-access-selected{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:5px}
+.quick-access-selected-row{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--theme-surface,#f1f5ef);border:1px solid var(--theme-border,#dbe3da);border-radius:7px;padding:6px 8px}
+.quick-access-name{display:flex;gap:8px;align-items:center;min-width:0;font-size:14px;font-weight:600;color:var(--theme-deep,#173b32)}
+.quick-access-name .nav-icon,.quick-access-choice .nav-icon{width:18px;height:18px;flex:none}
+.quick-access-moves{display:flex;gap:4px;flex:none}
+#quick-access-settings .quick-access-moves button{width:auto;min-height:32px;padding:5px 8px;font-size:12px;justify-content:center}
+.quick-access-choose-label{font-weight:650;margin-bottom:7px}
+#quick-access-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:6px;margin-bottom:12px}
+.quick-access-choice{display:flex;align-items:center;gap:8px;padding:8px 9px;border:1px solid var(--theme-border,#dbe3da);border-radius:7px;font-size:13px;cursor:pointer;color:var(--theme-deep,#173b32)}
+.quick-access-choice:has(input:checked){background:var(--theme-selected,#e3edde)}
+.quick-access-choice:has(input:disabled):not(:has(input:checked)){opacity:.55;cursor:default}
+.quick-access-choice input{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--theme-deep,#173b32)}
+#quick-access-settings .appearance-actions{flex-wrap:wrap}
+#dashboard-quick-grid .quick-access-empty{grid-column:1/-1;margin:7px 0;font-size:13px}
+@media(max-width:480px){.quick-access-selected-row{flex-wrap:wrap}.quick-access-moves{margin-left:auto}#quick-access-options{grid-template-columns:1fr}}

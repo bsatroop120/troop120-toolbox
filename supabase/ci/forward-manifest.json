@@ -1444,5 +1444,29 @@
       "function:public.reply_toolbox_scoutmaster_message("
     ],
     "test": "supabase/tests/064b_scoutmaster_messages.sql"
+  },
+  {
+    "version": "20261130006500",
+    "path": "supabase/migrations/20261130006500_personal_quick_access.sql",
+    "git_blob": "6d997c9e449c8bb692d139a7cc6580e9d823f4bb",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_personal_quick_access",
+      "column:public.toolbox_personal_quick_access.",
+      "constraint:public.toolbox_personal_quick_access.",
+      "index:public.toolbox_personal_quick_access_",
+      "policy:public.toolbox_personal_quick_access.",
+      "function:public.save_toolbox_personal_quick_access("
+    ],
+    "test": "supabase/tests/065b_personal_quick_access.sql"
   }
 ]
