@@ -1,0 +1,24 @@
+#venmo-panel .venmo-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+#venmo-panel .venmo-heading h2{margin:0}
+#venmo-panel button{width:auto}
+#venmo-panel .venmo-payment-card{display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:22px;border:1px solid #dce4da;border-radius:9px;background:#fff;max-width:760px}
+#venmo-panel .venmo-qr-wrap{text-align:center;flex:0 1 260px;min-width:0}
+#venmo-panel .venmo-qr-wrap img{display:block;width:100%;max-width:260px;height:auto;margin:auto}
+#venmo-panel .venmo-qr-wrap[hidden],#venmo-panel img[hidden],#venmo-panel button[hidden]{display:none}
+#venmo-panel .venmo-payment-details{flex:1 1 240px;min-width:0}
+#venmo-panel h3{margin-top:0}
+#venmo-panel .venmo-username-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0 18px}
+#venmo-username{font-weight:700;font-size:20px;overflow-wrap:anywhere;user-select:text}
+#venmo-panel .venmo-pay-link{display:inline-block;padding:10px 20px;color:white;background:#1675ce;border-radius:7px;text-decoration:none;font-weight:700}
+#venmo-panel .venmo-pay-link:hover{background:#115d9f}
+#venmo-panel .venmo-instructions{max-width:760px;border:1px solid #dce4da;border-radius:9px;background:#fff;padding:18px;margin-top:16px}
+#venmo-instructions{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin-bottom:0}
+#venmo-panel .venmo-link-preview{overflow-wrap:anywhere}
+#venmo-panel .venmo-preview-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#venmo-admin-preview{max-width:200px;max-height:240px;object-fit:contain;height:auto;width:auto}
+#venmo-admin-qr{max-width:100%}
+@media(max-width:550px){#venmo-panel .venmo-payment-card{padding:15px;gap:15px}#venmo-panel .venmo-qr-wrap{flex:1 1 100%}}
+
+#venmo-copy-status{font-size:13px;font-weight:400;color:#245b45;overflow-wrap:anywhere}
+#venmo-copy-status.error{color:#9b2c23}
+#venmo-copy-status:empty{display:none}
