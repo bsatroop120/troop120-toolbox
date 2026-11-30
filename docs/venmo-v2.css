@@ -20,5 +20,5 @@
 @media(max-width:550px){#venmo-panel .venmo-payment-card{padding:15px;gap:15px}#venmo-panel .venmo-qr-wrap{flex:1 1 100%}}
 
 #venmo-copy-status{font-size:13px;font-weight:400;color:#245b45;overflow-wrap:anywhere}
-#venmo-copy-status.error{color:#9b2c23}
+#venmo-copy-status[data-error="true"]{color:#9b2c23}
 #venmo-copy-status:empty{display:none}
