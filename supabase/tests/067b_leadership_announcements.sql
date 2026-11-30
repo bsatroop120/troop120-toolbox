@@ -41,33 +41,33 @@ begin
  if has_table_privilege('anon','public.toolbox_announcements','SELECT')
   or has_table_privilege('authenticated','public.toolbox_announcements','INSERT,UPDATE,DELETE,TRUNCATE')
   or has_function_privilege('anon','public.can_manage_toolbox_announcements(uuid)','EXECUTE')
-  or has_function_privilege('anon','public.add_toolbox_announcement(uuid,text)','EXECUTE')
-  or has_function_privilege('anon','public.remove_toolbox_announcement(uuid,uuid)','EXECUTE')
+  or has_function_privilege('anon','public.add_toolbox_leadership_announcement(uuid,text)','EXECUTE')
+  or has_function_privilege('anon','public.remove_toolbox_leadership_announcement(uuid,uuid)','EXECUTE')
  then raise exception 'FAIL: privileges';end if;
  perform set_config('request.jwt.claim.sub',current_setting('announce_test.admin'),true);
- shared_announcement:=public.add_toolbox_announcement(u,'Fictional shared notice');
+ shared_announcement:=public.add_toolbox_leadership_announcement(u,'Fictional shared notice');
  foreach mode in array array['admin','leader','spl','aspl','apl','pl','scribe','scout','parent','inactive','outsider','former','no_role'] loop
   perform set_config('request.jwt.claim.sub',current_setting('announce_test.'||mode),true);
   permitted:=mode in ('admin','spl','aspl');
   if public.can_manage_toolbox_announcements(u) is distinct from permitted then raise exception 'FAIL: capability %',mode;end if;
   if public.can_manage_toolbox_announcements(other_u) is distinct from false then raise exception 'FAIL: cross unit';end if;
-  if mode in ('spl','aspl') and toolbox_private.has_staff_access(u,true) then raise exception 'FAIL: admin escalation';end if;
+  if mode in ('spl','aspl') and public.can_manage_toolbox_albums(u) then raise exception 'FAIL: admin escalation';end if;
   denied:=false;announcement:=null;
-  begin announcement:=public.add_toolbox_announcement(u,'Fictional leadership notice');
+  begin announcement:=public.add_toolbox_leadership_announcement(u,'Fictional leadership notice');
   exception when raise_exception then if sqlerrm<>'Announcement management access required' then raise;end if;denied:=true;end;
   if denied=permitted then raise exception 'FAIL: add scope %',mode;end if;
   if permitted then
-    if announcement is null or not public.remove_toolbox_announcement(u,announcement) then raise exception 'FAIL: remove own %',mode;end if;
+    if announcement is null or not public.remove_toolbox_leadership_announcement(u,announcement) then raise exception 'FAIL: remove own %',mode;end if;
   else
     denied:=false;
-    begin perform public.remove_toolbox_announcement(u,shared_announcement);
+    begin perform public.remove_toolbox_leadership_announcement(u,shared_announcement);
     exception when raise_exception then if sqlerrm<>'Announcement management access required' then raise;end if;denied:=true;end;
     if not denied then raise exception 'FAIL: remove scope %',mode;end if;
   end if;
  end loop;
  -- SPL may manage an existing troop announcement; no authorship restriction.
  perform set_config('request.jwt.claim.sub',current_setting('announce_test.spl'),true);
- if not public.remove_toolbox_announcement(u,shared_announcement) then raise exception 'FAIL: manage shared notice';end if;
+ if not public.remove_toolbox_leadership_announcement(u,shared_announcement) then raise exception 'FAIL: manage shared notice';end if;
 end;
 $$;
 reset role;
@@ -84,7 +84,7 @@ begin
   perform set_config('request.jwt.claim.sub',current_setting('announce_test.'||mode),true);
   if public.can_manage_toolbox_announcements(u) then raise exception 'FAIL: revoked capability %',mode;end if;
   denied:=false;
-  begin perform public.add_toolbox_announcement(u,'Fictional revoked notice');
+  begin perform public.add_toolbox_leadership_announcement(u,'Fictional revoked notice');
   exception when raise_exception then if sqlerrm<>'Announcement management access required' then raise;end if;denied:=true;end;
   if not denied then raise exception 'FAIL: revoked add %',mode;end if;
  end loop;

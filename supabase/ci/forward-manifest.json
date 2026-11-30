@@ -1501,7 +1501,7 @@
   {
     "version": "20261130006700",
     "path": "supabase/migrations/20261130006700_leadership_announcements.sql",
-    "git_blob": "f76af22c890f4e7768a3868dfae754c38aa3666e",
+    "git_blob": "bb41a46a9cfc810754ae224b450d8d846cae17d6",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -1528,16 +1528,46 @@
       "policy:public.toolbox_announcements.",
       "function:toolbox_private.has_staff_access(",
       "function:toolbox_private.lock_family_lifecycle(",
-      "function:public.add_toolbox_announcement(p_unit_id uuid, p_body text)",
-      "function:public.remove_toolbox_announcement(p_unit_id uuid, p_announcement_id uuid)"
+      "function:public.can_manage_toolbox_albums("
     ],
     "creates": [
-      "function:public.can_manage_toolbox_announcements("
-    ],
-    "alters": [
-      "function:public.add_toolbox_announcement(p_unit_id uuid, p_body text)",
-      "function:public.remove_toolbox_announcement(p_unit_id uuid, p_announcement_id uuid)"
+      "function:public.can_manage_toolbox_announcements(",
+      "function:public.add_toolbox_leadership_announcement(",
+      "function:public.remove_toolbox_leadership_announcement("
     ],
     "test": "supabase/tests/067b_leadership_announcements.sql"
+  },
+  {
+    "version": "20261130006800",
+    "path": "supabase/migrations/20261130006800_logged_in_presence.sql",
+    "git_blob": "ad2d21478eb9d4013635a53470f3784e32b44cb5",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_presence",
+      "column:public.toolbox_presence.",
+      "constraint:public.toolbox_presence.",
+      "index:public.toolbox_presence_",
+      "function:public.heartbeat_toolbox_presence(",
+      "function:public.leave_toolbox_presence("
+    ],
+    "test": "supabase/tests/068b_logged_in_presence.sql"
   }
 ]

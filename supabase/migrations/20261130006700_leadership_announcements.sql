@@ -23,7 +23,7 @@ $$;
 revoke all on function public.can_manage_toolbox_announcements(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.can_manage_toolbox_announcements(uuid) to authenticated;
 
-create or replace function public.add_toolbox_announcement(p_unit_id uuid,p_body text)
+create function public.add_toolbox_leadership_announcement(p_unit_id uuid,p_body text)
 returns uuid language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -47,7 +47,7 @@ begin
 end;
 $$;
 
-create or replace function public.remove_toolbox_announcement(p_unit_id uuid,p_announcement_id uuid)
+create function public.remove_toolbox_leadership_announcement(p_unit_id uuid,p_announcement_id uuid)
 returns boolean language plpgsql security definer set search_path = ''
 as $$
 begin
@@ -65,3 +65,6 @@ begin
 end;
 $$;
 
+
+revoke all on function public.add_toolbox_leadership_announcement(uuid,text),public.remove_toolbox_leadership_announcement(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.add_toolbox_leadership_announcement(uuid,text),public.remove_toolbox_leadership_announcement(uuid,uuid) to authenticated;
