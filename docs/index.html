@@ -51,7 +51,9 @@
 <script defer src="./next-outing-v1.js"></script>
 <script defer src="./adult-positions-v1.js"></script>
 <script defer src="./scoutmaster-messages-v2.js"></script>
-<script defer src="./app-v154.js"></script>
+<link rel="stylesheet" href="./orientation-v1.css">
+<script defer src="./orientation-v1.js"></script>
+<script defer src="./app-orientation-v1.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -102,7 +104,7 @@
 <aside id="plc-agenda-navigation" class="leadership-navigation plc-agenda-navigation" aria-label="PLC agenda years and months" hidden><p class="eyebrow">Agendas by Year</p><nav id="plc-agenda-years" aria-label="Choose a PLC agenda"></nav></aside>
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button><button id="patrol-chuck-box-nav" type="button">Chuck Box Checklist</button></nav></aside>
-<aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="parent-handbook-nav" type="button" aria-current="page">Parent &amp; Scout Handbook</button></nav></aside>
+<aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="parent-handbook-nav" type="button" aria-current="page">Parent &amp; Scout Handbook</button><button id="orientation-nav" type="button">Orientation Slideshow</button></nav></aside>
 <aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button type="button" data-resource-category="camping-gear" aria-current="page">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button type="button" data-resource-category="leadership-resources">Position of Responsibility</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" data-resource-category="uniform-guide">Uniform Guide</button><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
@@ -339,6 +341,21 @@
 <p id="handbook-count" class="small" role="status" aria-live="polite"></p>
 <div class="bylaws-layout"><nav id="handbook-toc" aria-label="Handbook table of contents"></nav><article id="handbook-content" aria-label="Parent and Scout handbook text"></article></div>
 </div>
+</section>
+<section id="orientation-panel" hidden>
+<h2>Orientation Slideshow</h2>
+<div id="orientation-player" class="orientation-player" tabindex="0" aria-label="Parent orientation slideshow">
+  <div id="orientation-stage" class="orientation-stage"></div>
+  <div class="orientation-toolbar" role="group" aria-label="Slide controls">
+    <button id="orientation-prev" type="button" class="secondary">Previous</button>
+    <span id="orientation-count" class="orientation-count" role="status" aria-live="polite"></span>
+    <button id="orientation-next" type="button" class="secondary">Next</button>
+    <select id="orientation-picker" aria-label="Jump to slide"></select>
+    <button id="orientation-fullscreen" class="secondary" type="button" aria-pressed="false">Fullscreen</button>
+  </div>
+  <p id="orientation-view-status" class="small" role="status"></p>
+</div>
+<p class="small">For current youth protection requirements and reporting guidance, see <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">Scouting America Safeguarding Youth</a>.</p>
 </section>
 <section id="packing-panel" hidden>
 <div class="packing-heading"><h2 id="packing-title">Packing Lists</h2><button type="button" id="packing-refresh" class="secondary">Refresh</button></div>

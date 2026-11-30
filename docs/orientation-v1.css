@@ -1,0 +1,102 @@
+
+#orientation-panel .orientation-player {display:grid;gap:12px;min-width:0;}
+#orientation-panel .orientation-stage {width:100%;min-width:0;container-type:inline-size;}
+#orientation-panel .orientation-slide {box-sizing:border-box;position:relative;aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:#fff;color:#555;border:1px solid #d7ded8;border-radius:5px;font-family:Calibri,"Carlito","Segoe UI",Arial,sans-serif;text-align:left;font-size:1.35cqw;line-height:1.35;}
+#orientation-panel .orientation-slide * {box-sizing:border-box;}
+#orientation-panel .orientation-slide h3,#orientation-panel .orientation-slide h4,#orientation-panel .orientation-slide p {margin:0;text-transform:none;letter-spacing:normal;}
+#orientation-panel .orientation-content {flex:1;min-height:0;padding:2.3cqw 4.6cqw 2cqw;display:flex;flex-direction:column;gap:1.05cqw;}
+#orientation-panel .orientation-eyebrow {font-weight:700;color:#c8a15e;font-size:1.15cqw;line-height:1.2;}
+#orientation-panel .orientation-title {font-family:"Bookman Old Style","URW Bookman",Georgia,serif;font-weight:700;font-size:2.8cqw;line-height:1.15;color:#162e21;}
+#orientation-panel .orientation-intro {font-size:1.4cqw;color:#555;}
+#orientation-panel .orientation-items {display:grid;gap:1.6cqw;margin-top:0.9cqw;}
+#orientation-panel .orientation-item {min-width:0;padding:1.6cqw;border-radius:0.8cqw;background:#f5f5f5;display:flex;gap:1.2cqw;align-items:flex-start;}
+#orientation-panel .orientation-item-title {font-family:"Bookman Old Style","URW Bookman",Georgia,serif;color:#162e21;font-size:1.65cqw;line-height:1.18;font-weight:700;margin-bottom:0.8cqw;}
+#orientation-panel .orientation-item-body {font-size:1.35cqw;line-height:1.45;color:inherit;}
+#orientation-panel .orientation-details {min-width:0;}
+#orientation-panel .orientation-number {display:inline-grid;place-items:center;flex:0 0 3.8cqw;height:3.8cqw;border-radius:50%;font-size:1.5cqw;font-weight:700;background:#203d2b;color:#fff;}
+#orientation-panel .orientation-note {margin-top:auto;text-align:center;font-size:1.25cqw;}
+#orientation-panel .orientation-brand {display:flex;align-items:center;gap:0.7cqw;padding:0.8cqw 0.8cqw 1.25cqw 0;background:#fff;color:#0a568f;min-height:5.1cqw;}
+#orientation-panel .orientation-brand-bar {height:2.6cqw;flex:1;background:#0a568f;}
+#orientation-panel .orientation-brand-text {font-size:2.45cqw;font-weight:800;line-height:1.1;white-space:nowrap;}
+#orientation-panel .cover .orientation-content,#orientation-panel .dark .orientation-content {margin:0.55cqw 0.9cqw 0;background:#203d2b;color:#fff;padding:4cqw 5.7cqw;}
+#orientation-panel .cover .orientation-content {justify-content:center;gap:2.1cqw;}
+#orientation-panel .cover .orientation-title,#orientation-panel .dark .orientation-title,#orientation-panel .dark .orientation-item-title {color:#fff;}
+#orientation-panel .cover .orientation-title {font-size:3.1cqw;}
+#orientation-panel .cover .orientation-subtitle {font-size:1.85cqw;color:#c8a15e;}
+#orientation-panel .cover .orientation-note {margin-top:0;text-align:left;color:#fff;}
+#orientation-panel .cards .orientation-items {grid-template-columns:repeat(2,minmax(0,1fr));gap:2cqw 2.5cqw;}
+#orientation-panel .cards .orientation-item {min-height:14cqw;position:relative;display:block;padding:2cqw 2.2cqw;}
+#orientation-panel .cards .orientation-number {position:absolute;width:4cqw;height:4cqw;top:1.7cqw;left:2cqw;}
+#orientation-panel .cards .orientation-item-title {min-height:4cqw;margin:0 0 1.7cqw 5.8cqw;display:flex;align-items:center;}
+#orientation-panel .protection .orientation-item {background:#f8edf1;}
+#orientation-panel .protection .orientation-number {background:#6e1932;}
+#orientation-panel .protection .orientation-item-title {color:#6e1932;}
+#orientation-panel .structure .orientation-items {width:67%;align-self:center;gap:1.9cqw;}
+#orientation-panel .structure .orientation-item {padding:0.8cqw 1.8cqw;position:relative;background:#c8a15e;color:#162e21;}
+#orientation-panel .structure .orientation-item:nth-child(even) {background:#203d2b;color:#fff;}
+#orientation-panel .structure .orientation-item:nth-child(even) .orientation-item-title {color:#fff;}
+#orientation-panel .structure .orientation-item-title {margin-bottom:0.15cqw;}
+#orientation-panel .structure .orientation-item-body {font-size:1.19cqw;}
+#orientation-panel .structure .orientation-item:not(:last-child)::after {content:"";position:absolute;top:calc(100% + 0.35cqw);left:49%;border-left:0.7cqw solid transparent;border-right:0.7cqw solid transparent;border-top:0.9cqw solid #c8a15e;}
+#orientation-panel .methods .orientation-items {grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4cqw 1.05cqw;}
+#orientation-panel .methods .orientation-item {min-height:14cqw;background:#203d2b;color:#d6e3cd;padding:1.3cqw;}
+#orientation-panel .methods .orientation-item-title {color:#fff;min-height:3.5cqw;}
+#orientation-panel .methods .orientation-item:nth-child(n+5) {background:#c8a15e;color:#5c4820;}
+#orientation-panel .methods .orientation-item:nth-child(n+5) .orientation-item-title {color:#162e21;}
+#orientation-panel .compare .orientation-items {grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1cqw 3.8cqw;}
+#orientation-panel .orientation-comparison-head {font-family:Georgia,serif;font-size:1.4cqw;color:#162e21;}
+#orientation-panel .orientation-compare-left,#orientation-panel .orientation-compare-right {min-height:6.6cqw;display:flex;align-items:center;padding:1.4cqw 2cqw;border-radius:0.65cqw;background:#f5f5f5;font-size:1.55cqw;}
+#orientation-panel .orientation-compare-right {background:#203d2b;color:#fff;font-weight:700;}
+#orientation-panel .volunteer .orientation-items {grid-template-columns:repeat(2,minmax(0,1fr));gap:2cqw;}
+#orientation-panel .volunteer .orientation-item {min-height:29cqw;}
+#orientation-panel .orientation-list {margin:1.4cqw 0 0;padding-left:1.5em;color:#555;line-height:1.55;font-size:1.45cqw;}
+#orientation-panel .orientation-list li::marker {color:#c8a15e;}
+#orientation-panel .volunteer .orientation-note {color:#c8a15e;}
+#orientation-panel .numbered .orientation-items {gap:2cqw;margin-top:2.2cqw;}
+#orientation-panel .numbered .orientation-item {padding:0.4cqw 0;background:transparent;gap:1.7cqw;min-height:6.5cqw;}
+#orientation-panel .numbered .orientation-number {background:#c8a15e;color:#162e21;}
+#orientation-panel .numbered .orientation-item-title {margin-bottom:0.35cqw;}
+#orientation-panel .dark .orientation-content {padding-top:3.4cqw;padding-bottom:2.2cqw;}
+#orientation-panel .dark .orientation-items {gap:0.8cqw;margin-top:0.6cqw;}
+#orientation-panel .dark .orientation-item-body {color:#d6e3cd;}
+#orientation-panel .dark .orientation-note {text-align:left;color:#fff;}
+#orientation-panel .reference .orientation-items {grid-template-columns:repeat(2,minmax(0,1fr));gap:1.7cqw 3cqw;padding:2.2cqw;background:#f5f5f5;border-radius:0.8cqw;}
+#orientation-panel .reference .orientation-item {padding:0.5cqw 0;min-height:5.3cqw;background:transparent;}
+#orientation-panel .reference .orientation-item-title {font-family:inherit;font-size:1.3cqw;color:#c8a15e;margin-bottom:0.3cqw;}
+#orientation-panel .reference .orientation-item-body {font-size:1.4cqw;color:#162e21;overflow-wrap:anywhere;}
+#orientation-panel .reference .orientation-note {color:#a26a3c;}
+#orientation-panel .orientation-toolbar {display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+#orientation-panel .orientation-toolbar button {flex:0 0 auto;width:auto;}
+#orientation-panel .orientation-toolbar select {width:auto;max-width:100%;flex:1 1 14rem;min-width:0;}
+#orientation-panel .orientation-count {font-size:0.9rem;white-space:nowrap;}
+#orientation-panel .orientation-player:fullscreen {overflow:auto;padding:16px;background:#171d19;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:safe center;}
+#orientation-panel .orientation-player:fullscreen .orientation-stage {width:min(100%,calc((100dvh - 7rem)*16/9));}
+#orientation-panel .orientation-player:fullscreen .orientation-toolbar {width:min(100%,1100px);}
+#orientation-panel .orientation-player:fullscreen .orientation-count {color:#fff;}
+@container (max-width: 680px) {
+ #orientation-panel .orientation-slide {aspect-ratio:auto;min-height:22rem;font-size:15px;}
+ #orientation-panel .orientation-content,#orientation-panel .cover .orientation-content,#orientation-panel .dark .orientation-content {padding:18px;gap:12px;}
+ #orientation-panel .orientation-eyebrow {font-size:12px;}
+ #orientation-panel .orientation-title,#orientation-panel .cover .orientation-title {font-size:clamp(22px,5cqw,31px);}
+ #orientation-panel .orientation-intro,#orientation-panel .orientation-item-body,#orientation-panel .structure .orientation-item-body,#orientation-panel .orientation-list,#orientation-panel .orientation-note,#orientation-panel .reference .orientation-item-body {font-size:15px;}
+ #orientation-panel .cover .orientation-subtitle {font-size:19px;}
+ #orientation-panel .cover .orientation-content {min-height:240px;}
+ #orientation-panel .orientation-items,#orientation-panel .numbered .orientation-items,#orientation-panel .dark .orientation-items {gap:12px;margin-top:4px;}
+ #orientation-panel .cards .orientation-items,#orientation-panel .volunteer .orientation-items {grid-template-columns:1fr;}
+ #orientation-panel .methods .orientation-items {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+ #orientation-panel .orientation-item,#orientation-panel .cards .orientation-item,#orientation-panel .methods .orientation-item,#orientation-panel .volunteer .orientation-item {padding:14px;min-height:0;border-radius:8px;}
+ #orientation-panel .orientation-item-title,#orientation-panel .orientation-comparison-head,#orientation-panel .reference .orientation-item-title {font-size:15px;line-height:1.25;min-height:0;margin-bottom:6px;}
+ #orientation-panel .orientation-number,#orientation-panel .cards .orientation-number {width:32px;height:32px;flex-basis:32px;font-size:15px;left:14px;top:14px;}
+ #orientation-panel .cards .orientation-item-title {min-height:32px;margin:0 0 10px 44px;}
+ #orientation-panel .numbered .orientation-item {gap:12px;padding:6px 0;}
+ #orientation-panel .structure .orientation-items {width:100%;gap:18px;}
+ #orientation-panel .structure .orientation-item {padding:12px;}
+ #orientation-panel .structure .orientation-item:not(:last-child)::after {top:calc(100% + 4px);border-left-width:6px;border-right-width:6px;border-top-width:8px;}
+ #orientation-panel .orientation-compare-left,#orientation-panel .orientation-compare-right {padding:10px;font-size:14px;min-height:64px;border-radius:6px;}
+ #orientation-panel .orientation-list {margin-top:8px;}
+ #orientation-panel .reference .orientation-items {grid-template-columns:1fr;padding:14px;gap:14px;border-radius:8px;}
+ #orientation-panel .reference .orientation-item {padding:0;}
+ #orientation-panel .orientation-note {margin-top:12px;}
+ #orientation-panel .orientation-brand {min-height:28px;}
+ #orientation-panel .orientation-brand-text {font-size:clamp(12px,3cqw,18px);}
+}
