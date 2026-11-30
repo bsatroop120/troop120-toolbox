@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="./family-access-v1.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v2.css">
 <link rel="stylesheet" href="./dashboard-v3.css">
+<link rel="stylesheet" href="./next-outing-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -36,14 +37,18 @@
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./my-settings-v1.js"></script>
 <script defer src="./dashboard-v2.js"></script>
-<script defer src="./app-v149.js"></script>
+<script defer src="./next-outing-v1.js"></script>
+<script defer src="./app-v150.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
 <button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Dashboard" disabled><img class="unit-brand-logo" src="./troop-logo-v1.png" width="48" height="60" alt="" aria-hidden="true"><span class="unit-brand-copy"><strong>Troop 120 Basecamp</strong><span class="unit-brand-subtitle">Troop 120 &ndash; Seneca, SC</span></span></button>
-<section id="announcement-banner" class="announcement-banner" aria-label="Troop announcements" hidden>
-<div class="announcement-header"><strong>Announcements</strong><div id="announcement-controls" class="announcement-controls" hidden><span id="announcement-position" aria-hidden="true"></span><button type="button" id="announcement-prev" aria-label="Previous announcement" title="Previous announcement">&#8249;</button><button type="button" id="announcement-pause" aria-label="Pause announcement rotation" title="Pause announcement rotation">Pause</button><button type="button" id="announcement-next" aria-label="Next announcement" title="Next announcement">&#8250;</button></div></div>
-<div id="announcement-display" class="announcement-display" aria-live="off"><p>No announcements at this time.</p></div>
+<section id="next-outing-banner" class="next-outing-banner" aria-label="Next troop outing" hidden>
+<div class="next-outing-main">
+<span class="next-outing-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 21 12 3 22 21ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg></span>
+<div class="next-outing-copy"><span class="next-outing-label">Next Outing</span><strong id="next-outing-title">Loading calendar…</strong><span id="next-outing-date" class="next-outing-date" hidden></span></div>
+</div>
+<div id="next-outing-actions" class="next-outing-actions" hidden><span id="next-outing-countdown" class="next-outing-countdown"></span><a id="next-outing-link" class="next-outing-link" target="_blank" rel="noopener noreferrer">Open BAND <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a></div>
 </section>
 <span id="preview-tag" class="tag">Alpha development</span>
 <div id="account-control" class="account-control" hidden>
@@ -257,7 +262,7 @@
 </form>
 <p id="announcement-admin-status" class="status" role="status" aria-live="polite"></p>
 <section class="announcement-list-box" aria-labelledby="announcement-list-heading"><h3 id="announcement-list-heading">Current Announcements</h3><div id="announcement-admin-list"></div></section>
-<p class="small">Newest announcements appear first and slide into view, pause for reading, then slide to the next announcement. Remove notices when they are no longer needed. Limit: 30 active announcements. Do not include private Scout or family information.</p>
+<p class="small">Announcements appear on the Dashboard, newest first. Remove notices when they are no longer needed. Limit: 30 active announcements. Do not include private Scout or family information.</p>
 </section>
 <section id="band-admin-panel" hidden>
 <div class="band-heading"><h2>BAND Integration</h2><button type="button" id="band-refresh">Sync Events from BAND</button></div>
