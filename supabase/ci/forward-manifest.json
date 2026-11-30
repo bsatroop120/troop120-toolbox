@@ -1468,5 +1468,34 @@
       "function:public.save_toolbox_personal_quick_access("
     ],
     "test": "supabase/tests/065b_personal_quick_access.sql"
+  },
+  {
+    "version": "20261130006600",
+    "path": "supabase/migrations/20261130006600_expand_quick_access.sql",
+    "git_blob": "e628470e959683362cd731db7640b7d56085aff4",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "function:toolbox_private.can_read_album_archive(",
+      "table:public.toolbox_personal_quick_access",
+      "column:public.toolbox_personal_quick_access.",
+      "constraint:public.toolbox_personal_quick_access.",
+      "policy:public.toolbox_personal_quick_access.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "function:toolbox_private.can_read_meal_patrol(",
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
+    ],
+    "test": "supabase/tests/066b_expand_quick_access.sql"
   }
 ]
