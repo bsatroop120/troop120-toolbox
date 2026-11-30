@@ -1624,5 +1624,51 @@
       "function:public.reply_toolbox_issue_message("
     ],
     "test": "supabase/tests/069b_issue_messages.sql"
+  },
+  {
+    "version": "20261130007000",
+    "path": "supabase/migrations/20261130007000_issue_message_legacy_inbox.sql",
+    "git_blob": "6c5e850cce9008d80d1df3accf33199e730f8615",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.toolbox_issue_reports",
+      "column:public.toolbox_issue_reports.",
+      "constraint:public.toolbox_issue_reports.",
+      "table:public.toolbox_issue_message_threads",
+      "column:public.toolbox_issue_message_threads.",
+      "constraint:public.toolbox_issue_message_threads.",
+      "table:public.toolbox_issue_message_participants",
+      "column:public.toolbox_issue_message_participants.",
+      "constraint:public.toolbox_issue_message_participants.",
+      "table:public.toolbox_issue_messages",
+      "column:public.toolbox_issue_messages.",
+      "constraint:public.toolbox_issue_messages.",
+      "function:toolbox_private.message_accounts(",
+      "function:toolbox_private.message_lock(",
+      "function:toolbox_private.issue_message_is_admin(",
+      "function:toolbox_private.issue_message_visible(",
+      "function:toolbox_private.issue_message_route(",
+      "function:toolbox_private.issue_message_unread(",
+      "function:public.get_toolbox_issue_message_context(",
+      "function:public.get_toolbox_issue_message_thread("
+    ],
+    "creates": [
+      "table:toolbox_private.issue_message_legacy_reads",
+      "column:toolbox_private.issue_message_legacy_reads.",
+      "constraint:toolbox_private.issue_message_legacy_reads.",
+      "index:toolbox_private.issue_message_legacy_reads_",
+      "function:toolbox_private.issue_message_legacy_rows(",
+      "function:toolbox_private.issue_message_total_unread(",
+      "function:public.get_toolbox_issue_message_context_v2(",
+      "function:public.get_toolbox_issue_message_inbox_v2(",
+      "function:public.get_toolbox_issue_message_thread_v2("
+    ],
+    "test": "supabase/tests/070b_issue_message_legacy_inbox.sql"
   }
 ]
