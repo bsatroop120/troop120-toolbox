@@ -54,8 +54,8 @@
 <link rel="stylesheet" href="./orientation-v3.css">
 <script defer src="./orientation-v1.js"></script>
 <link rel="stylesheet" href="./stationary-navigation-v1.css">
-<link rel="stylesheet" href="./welcome-v1.css">
-<script defer src="./app-welcome-v1.js"></script>
+<link rel="stylesheet" href="./welcome-v2.css">
+<script defer src="./app-first-campout-v1.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -106,7 +106,7 @@
 <aside id="plc-agenda-navigation" class="leadership-navigation plc-agenda-navigation" aria-label="PLC agenda years and months" hidden><p class="eyebrow">Agendas by Year</p><nav id="plc-agenda-years" aria-label="Choose a PLC agenda"></nav></aside>
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button><button id="patrol-chuck-box-nav" type="button">Chuck Box Checklist</button></nav></aside>
-<aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="welcome-nav" type="button" aria-current="page">Welcome</button><button id="parent-handbook-nav" type="button">Parent &amp; Scout Handbook</button><button id="orientation-nav" type="button">Orientation Slideshow</button></nav></aside>
+<aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="welcome-nav" type="button" aria-current="page">Welcome</button><button id="parent-handbook-nav" type="button">Parent &amp; Scout Handbook</button><button id="orientation-nav" type="button">Orientation Slideshow</button><button id="first-campout-nav" type="button">First Campout Gear</button></nav></aside>
 <aside id="resources-navigation" class="leadership-navigation" aria-label="Resources" hidden><p class="eyebrow">Resources</p><nav><button type="button" data-resource-category="camping-gear" aria-current="page">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" data-resource-category="uniform-guide">Uniform Guide</button><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
@@ -345,6 +345,7 @@
 <div class="welcome-start-links" aria-label="Getting started resources">
   <button type="button" id="welcome-orientation-link" class="secondary welcome-action"><span><strong>Orientation Slideshow</strong><small>Start with a quick introduction to our program.</small></span><span aria-hidden="true">→</span></button>
   <button type="button" id="welcome-handbook-link" class="secondary welcome-action"><span><strong>Parent &amp; Scout Handbook</strong><small>Get to know our troop policies and expectations.</small></span><span aria-hidden="true">→</span></button>
+  <button type="button" id="welcome-campout-link" class="secondary welcome-action"><span><strong>First Campout Gear</strong><small>Pack the essentials without buying everything at once.</small></span><span aria-hidden="true">→</span></button>
 </div>
 <section class="welcome-section" aria-labelledby="welcome-scouting-heading">
   <p class="welcome-kicker">01 · The Scouting experience</p>
@@ -402,6 +403,80 @@
   <div class="welcome-callout"><strong>Safety and communication</strong><p>We follow Scouting America's safeguarding youth policies. Routine questions should generally start with the Scout's youth leaders, with adult guidance as needed. Do not use private one-on-one adult-to-youth messages. For health, safety or safeguarding concerns, contact an appropriate adult immediately and follow <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">official reporting guidance</a>; do not rely on an app for emergencies.</p></div>
 </section>
 <div class="welcome-closing"><h3>Every Scout's journey starts with a first step.</h3><p>Show up. Try something new. Help your patrol. Ask questions. Make mistakes, learn from them, and keep moving forward. We look forward to the adventures ahead.</p><strong>Welcome to the Troop 120 family!</strong></div>
+</section>
+<section id="first-campout-panel" aria-labelledby="first-campout-title" hidden>
+<header class="welcome-hero">
+  <div class="welcome-hero-copy">
+    <p class="welcome-kicker">New Scouts &amp; Parents · Getting outdoors</p>
+    <h2 id="first-campout-title">First Campout Gear</h2>
+    <p class="welcome-lead">Pack smart. Start simple. Enjoy the adventure.</p>
+    <p>A practical starter packing list for Troop 120 families, with what to bring, what to borrow or buy, and what can wait. Your Scout's first campout should be comfortable and simple. You do not need to buy a complete set of camping equipment before your first outing.</p>
+  </div>
+  <img class="welcome-troop-logo" src="./troop-logo-v1.png" alt="Troop 120 emblem" width="88" height="110">
+</header>
+
+<section class="welcome-section" aria-labelledby="campout-essentials-heading">
+  <p class="welcome-kicker">01 · Start with the basics</p>
+  <h3 id="campout-essentials-heading">What to bring on your first campout</h3>
+  <p>Use gear you already own whenever it is suitable for the weather and the type of outing. Check the trip-specific instructions in BAND before packing.</p>
+  <div class="campout-gear-grid">
+    <article class="welcome-info campout-gear-card">
+      <h4>Clothing &amp; footwear</h4>
+      <ul><li>Weather-appropriate clothes and extra layers</li><li>Rain jacket or poncho</li><li>Extra socks and underwear</li><li>Comfortable closed-toe shoes</li></ul>
+    </article>
+    <article class="welcome-info campout-gear-card">
+      <h4>Sleeping &amp; personal comfort</h4>
+      <ul><li>Sleeping bag or suitable blankets for the expected overnight temperature</li><li>Sleeping pad, if needed (ask about borrowing one)</li><li>Personal toiletries and a small towel</li></ul>
+    </article>
+    <article class="welcome-info campout-gear-card">
+      <h4>Everyday essentials</h4>
+      <ul><li>Refillable water bottle</li><li>Flashlight or headlamp with fresh batteries</li><li>Small bag for dirty or wet clothing</li></ul>
+    </article>
+    <article class="welcome-info campout-gear-card">
+      <h4>Health &amp; preparation</h4>
+      <ul><li>Required personal medication</li><li>Required health forms</li><li>Any personal health or accessibility supplies</li></ul>
+      <p class="campout-small">Coordinate medication storage, access and required forms with an adult leader before departure. Keep them appropriately secured and available to the responsible adult when needed.</p>
+    </article>
+  </div>
+</section>
+
+<section class="welcome-section" aria-labelledby="campout-spend-heading">
+  <p class="welcome-kicker">02 · Keep the cost down</p>
+  <h3 id="campout-spend-heading">Bring, borrow or buy later?</h3>
+  <p>Families often discover what they actually need after one or two outings. Ask troop leaders about available shared or loaner equipment before making large purchases.</p>
+  <div class="campout-purchase-grid">
+    <article class="campout-purchase-card"><p class="campout-purchase-label">Start here</p><h4>Bring or buy the basics</h4><p>Use what you have first. Buy only the personal essentials you are missing, such as a suitable rain layer, water bottle, headlamp or comfortable shoes.</p></article>
+    <article class="campout-purchase-card"><p class="campout-purchase-label">Ask a leader</p><h4>Borrow if available</h4><p>Check with the troop before purchasing a tent, sleeping pad, sleeping bag, cookware or backpack. Confirm what is provided for your particular outing.</p></article>
+    <article class="campout-purchase-card"><p class="campout-purchase-label">No rush</p><h4>Wait on upgrades</h4><p>Specialized backpacks, premium tents, expensive sleeping systems and other upgrades can wait until your Scout has experience and knows what works.</p></article>
+  </div>
+  <div class="welcome-callout"><strong>Fundraising can help</strong><p>Troop 120 families can ask about current troop fundraising opportunities and whether proceeds may help with individual activity expenses under troop policy. You do not need to buy everything at once.</p></div>
+</section>
+
+<section class="welcome-section" aria-labelledby="campout-pack-heading">
+  <p class="welcome-kicker">03 · Build independence</p>
+  <h3 id="campout-pack-heading">Let your Scout do the packing</h3>
+  <p>Label personal gear and organize it so your Scout can find their own items. Scouts in Troop 120 should gradually learn to pack, carry, care for and keep track of their equipment.</p>
+  <p>Parents can help their Scout work through the packing list and check that essential items are present. Encourage the Scout to put the gear into the bag personally, learn where everything goes and unpack it after returning home.</p>
+  <div class="welcome-callout"><strong>Be prepared, not overloaded.</strong><p>Pack for the actual trip and the weather forecast. Ask a leader what the patrol will provide and what each Scout is expected to bring.</p></div>
+</section>
+
+<section class="welcome-section" aria-labelledby="campout-checklist-heading">
+  <p class="welcome-kicker">04 · Before you leave</p>
+  <h3 id="campout-checklist-heading">Quick checklist</h3>
+  <ul class="campout-checklist">
+    <li><span class="campout-check" aria-hidden="true">□</span><span>Bring water, layers, rain protection and a light source.</span></li>
+    <li><span class="campout-check" aria-hidden="true">□</span><span>Pack comfortable closed-toe shoes and suitable sleeping gear.</span></li>
+    <li><span class="campout-check" aria-hidden="true">□</span><span>Ask leaders before buying expensive camping equipment.</span></li>
+    <li><span class="campout-check" aria-hidden="true">□</span><span>Label personal items and let your Scout pack their own bag.</span></li>
+    <li><span class="campout-check" aria-hidden="true">□</span><span>Coordinate medications and required health forms with the adult leader.</span></li>
+    <li><span class="campout-check" aria-hidden="true">□</span><span>Review the outing details and specific packing instructions in BAND.</span></li>
+  </ul>
+  <div class="campout-actions">
+    <button type="button" id="campout-packing-link" class="secondary welcome-action"><span><strong>Troop Packing Lists</strong><small>Explore detailed, activity-specific packing lists in Basecamp.</small></span><span aria-hidden="true">→</span></button>
+    <a class="welcome-action welcome-action-link" href="https://band.us/band/89924015" target="_blank" rel="noopener noreferrer"><span><strong>Open BAND</strong><small>Check the upcoming outing, instructions and RSVP.</small></span><span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+<div class="welcome-closing"><h3>Your first adventure is about the experience, not the equipment.</h3><p>Bring the basics, ask questions and let your Scout learn by doing. The troop is here to help your family get started.</p></div>
 </section>
 <section id="parent-handbook-panel" hidden>
 <div class="bylaws-heading"><h2>Parent &amp; Scout Handbook</h2><div class="bylaws-actions"><button type="button" id="handbook-refresh" hidden>Sync Handbook from Google Drive</button></div></div>
