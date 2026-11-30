@@ -1,6 +1,6 @@
-# Email sign-in rollout (staged, disabled)
+# Email sign-in rollout (pilot)
 
-Existing Google sign-in remains available. Do not enable the frontend flag until the following checks are complete.
+Existing Google sign-in remains available. Initial testing is opt-in through the pilot URL below; do not enable the methods on the regular sign-in page until the following checks are complete.
 
 1. Confirm the hosted Supabase Email provider is enabled and **Confirm email** is on. Keep the existing Google configuration and existing redirect URLs. Do not change user IDs, membership links, roles, guardian consent, or the access-request workflow. Set server password minimum to at least 12 characters; enable secure password change and use rate limits and bot protection appropriate for this public sign-in page. Do not disable email verification.
 2. Configure a transactional SMTP sender on a free plan using an existing domain that the troop controls (verify sender domain and DNS with the provider). Built-in Supabase SMTP sends only to project-team addresses and is restricted to two messages/hour. Configure SMTP directly in the Supabase Dashboard; never commit or share SMTP credentials. Keep SMTP keys out of the public repo and browser. No paid plan or domain purchase is authorized.
@@ -15,3 +15,11 @@ References:
 - https://supabase.com/docs/guides/auth/passwords
 
 No SQL changes or live provider configuration changes in this stage.
+
+## Pilot status (November 30, 2026)
+
+The administrator reported authenticating bsatroop120.net in Brevo, saving custom SMTP and both OTP templates in Supabase, enabling secure password change, setting 12-character minimum, 600-second OTP expiry and 6-digit codes, with existing signup and email-confirmation settings and rate limits retained. Actual SMTP delivery and authentication are not yet tested. Cloudflare Turnstile is deferred by request. No secrets stored here.
+
+Pilot URL: https://bsatroop120.github.io/troop120-toolbox/?email-auth=pilot
+
+Start in a separate private browser window with an existing adult account, compare the account and member UID to the approved Google identity, verify code delivery, then set and test a password and Google login. For a new account, use a controlled test email and do not approve membership merely to test login. The query parameter is an opt-in UI switch, not access control; existing Supabase authorization remains authoritative. Remove the parameter to return to the normal Google-only screen. Reopen the pilot link if needed after a Google OAuth redirect.
