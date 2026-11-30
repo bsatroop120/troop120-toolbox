@@ -1,0 +1,106 @@
+/* Desktop Basecamp: keep all submenu columns in view, and scroll documents
+   independently. Scope to an active submenu; preserve single-column/mobile
+   and print layouts. This also covers future .leadership-navigation asides. */
+@media screen and (min-width:901px) {
+  body:has(#workspace:not([hidden]) > .leadership-navigation:not([hidden])) {
+    height:100vh;
+    height:100dvh;
+    min-height:0;
+    overflow:hidden;
+  }
+  body:has(#workspace:not([hidden]) > .leadership-navigation:not([hidden])) > .site-header {
+    flex:none;
+  }
+  body:has(#workspace:not([hidden]) > .leadership-navigation:not([hidden])) > main.workspace {
+    display:flex;
+    flex-direction:column;
+    flex:1 1 0;
+    min-height:0;
+    min-width:0;
+  }
+  #workspace.workspace-grid:has(> .leadership-navigation:not([hidden])) {
+    flex:1 1 0;
+    min-height:0;
+    min-width:0;
+    grid-template-rows:minmax(0,1fr);
+    overflow:hidden;
+  }
+  #workspace:has(> .leadership-navigation:not([hidden])) > .panel {
+    align-self:stretch;
+    min-height:0;
+    min-width:0;
+    overflow:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+  #workspace:has(> .leadership-navigation:not([hidden])) > #troop-sidebar {
+    min-height:0;
+    overflow:hidden;
+  }
+  #workspace:has(> .leadership-navigation:not([hidden])) > #troop-sidebar .sidebar-sticky {
+    min-height:0;
+    max-height:none;
+    flex:1 1 0;
+    overscroll-behavior:contain;
+  }
+  #workspace > .leadership-navigation:not([hidden]) {
+    min-height:0;
+    min-width:0;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:var(--theme-primary,#78947e) transparent;
+  }
+  #workspace > .leadership-navigation:not([hidden]) :focus-visible {
+    outline-offset:-2px;
+  }
+  /* Preserve the existing footer and alpha notice without wasting vertical
+     space in the independently scrolling document area. */
+  main.workspace:has(> #workspace > .leadership-navigation:not([hidden])) > .notice {
+    flex:none;
+    padding:6px 24px;
+    font-size:12px;
+  }
+  body:has(#workspace:not([hidden]) > .leadership-navigation:not([hidden])) > footer {
+    flex:none;
+    padding:6px 20px;
+  }
+  /* Keep in-document indexes stationary in the document scroll pane too. */
+  #workspace #eagle-resources-documents,
+  #workspace #bylaws-toc,
+  #workspace #policy-toc,
+  #workspace #handbook-toc {
+    position:sticky;
+    top:0;
+    align-self:start;
+    max-height:60vh;
+    max-height:60dvh;
+    overflow:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+  }
+}
+/* At intermediate desktop widths these third-level menus already sit above
+   their document instead of beside it. Reserve a bounded, separately
+   scrollable first row while the document fills the remaining row. */
+@media screen and (min-width:901px) and (max-width:1100px) {
+  #workspace.workspace-grid:has(> #packing-list-navigation:not([hidden])) {
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  #workspace > #packing-list-navigation:not([hidden]) {
+    max-height:180px;
+    max-height:min(180px,24dvh);
+  }
+}
+@media screen and (min-width:901px) and (max-width:1199px) {
+  #workspace.workspace-grid:has(> #plc-agenda-navigation:not([hidden])),
+  #workspace.workspace-grid:has(> #meeting-plan-navigation:not([hidden])) {
+    grid-template-rows:auto minmax(0,1fr);
+  }
+  #workspace > #plc-agenda-navigation:not([hidden]),
+  #workspace > #meeting-plan-navigation:not([hidden]) {
+    max-height:180px;
+    max-height:min(180px,24dvh);
+  }
+}
