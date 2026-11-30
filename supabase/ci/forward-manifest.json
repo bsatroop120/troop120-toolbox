@@ -1501,7 +1501,7 @@
   {
     "version": "20261130006700",
     "path": "supabase/migrations/20261130006700_leadership_announcements.sql",
-    "git_blob": "bb41a46a9cfc810754ae224b450d8d846cae17d6",
+    "git_blob": "482639686af1b93429b9f9f46af9cc6be534e2a4",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -1527,7 +1527,6 @@
       "constraint:public.audit_logs.",
       "policy:public.toolbox_announcements.",
       "function:toolbox_private.has_staff_access(",
-      "function:toolbox_private.lock_family_lifecycle(",
       "function:public.can_manage_toolbox_albums("
     ],
     "creates": [

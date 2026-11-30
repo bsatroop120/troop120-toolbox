@@ -32,7 +32,10 @@ declare
 begin
   if not public.can_manage_toolbox_announcements(p_unit_id)
   then raise exception 'Announcement management access required'; end if;
-  perform toolbox_private.lock_family_lifecycle(p_unit_id);
+  -- Take the same unit row lock as membership and responsibility updates.
+  -- The admin-only lifecycle helper is intentionally not callable by youth.
+  perform 1 from public.units where id=p_unit_id for no key update;
+  if not found then raise exception 'Announcement management access required';end if;
   if not public.can_manage_toolbox_announcements(p_unit_id)
   then raise exception 'Announcement management access required'; end if;
   if v_body is null or char_length(v_body) not between 1 and 240 or v_body ~ '[[:cntrl:]]'
@@ -53,7 +56,10 @@ as $$
 begin
   if not public.can_manage_toolbox_announcements(p_unit_id)
   then raise exception 'Announcement management access required'; end if;
-  perform toolbox_private.lock_family_lifecycle(p_unit_id);
+  -- Take the same unit row lock as membership and responsibility updates.
+  -- The admin-only lifecycle helper is intentionally not callable by youth.
+  perform 1 from public.units where id=p_unit_id for no key update;
+  if not found then raise exception 'Announcement management access required';end if;
   if not public.can_manage_toolbox_announcements(p_unit_id)
   then raise exception 'Announcement management access required'; end if;
   delete from public.toolbox_announcements
