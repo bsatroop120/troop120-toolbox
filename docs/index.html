@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="./personal-themes-v1.css">
 <link rel="stylesheet" href="./shopping-list-v3.css">
 <link rel="stylesheet" href="./adult-positions-v1.css">
+<link rel="stylesheet" href="./scoutmaster-messages-v1.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
 <script defer src="./album-covers-v17.js"></script>
@@ -46,7 +47,8 @@
 <script defer src="./dashboard-v2.js"></script>
 <script defer src="./next-outing-v1.js"></script>
 <script defer src="./adult-positions-v1.js"></script>
-<script defer src="./app-v152.js"></script>
+<script defer src="./scoutmaster-messages-v1.js"></script>
+<script defer src="./app-v153.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -60,7 +62,7 @@
 </section>
 <span id="preview-tag" class="tag">Alpha development</span>
 <div id="account-control" class="account-control" hidden>
-<button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="google-name" hidden>Your account</span></button>
+<button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="google-name" hidden>Your account</span><span id="message-unread-badge" class="message-unread-badge" aria-hidden="true" hidden></span></button>
 <div id="account-menu" class="account-menu" hidden>
 <p class="google-provider">Signed in with Google</p>
 <div class="account"><strong id="account-email"></strong><p id="role-status"></p></div>
@@ -163,6 +165,7 @@
 <p class="eyebrow">Your account</p><h2>My Profile</h2>
 <div class="profile-grid"><div class="module"><h3>Google account</h3><p id="profile-name"></p><p id="profile-email"></p><p class="small">Account UID: <span id="profile-account-uid"></span></p><p class="small">Member UID: <span id="profile-member-uid"></span></p></div><div class="module"><h3>Troop access</h3><p id="profile-roles"></p></div></div>
 <div id="profile-responsibility-card" class="module" hidden><h3>Position of Responsibility</h3><p id="profile-responsibility"></p></div>
+<div id="profile-message-actions" class="profile-message-actions" hidden><button id="profile-message-send" type="button">Send Scoutmaster a Msg</button><button id="profile-message-read" type="button" class="secondary">Read Messages</button></div>
 <div id="profile-adult-positions-card" class="module" hidden><h3>Adult Positions</h3><p id="profile-adult-positions-primary"></p><p id="profile-adult-positions-committee" class="small"></p></div>
 <p class="small">Your sign-in identity comes from Google. Troop roles are assigned by an administrator.</p>
 <button id="profile-access" class="secondary" type="button">View my access requests</button>
@@ -629,6 +632,33 @@
 <p id="issue-submit-status" class="status" role="status" aria-live="polite"></p>
 <div class="issue-actions"><button id="issue-cancel" type="button" class="secondary">Cancel</button><button id="issue-submit" type="submit">Submit</button></div>
 </form>
+</dialog>
+<dialog id="scoutmaster-message-dialog" aria-labelledby="scoutmaster-message-title">
+<header class="scoutmaster-message-heading"><div><p class="eyebrow">Troop communication</p><h2 id="scoutmaster-message-title">Messages</h2></div><button id="scoutmaster-message-close" type="button" class="secondary">Close</button></header>
+<p id="scoutmaster-message-status" class="status" role="status" aria-live="polite"></p>
+<section id="message-compose-view" hidden>
+<form id="message-compose-form">
+<div id="message-compose-recipients" class="message-recipient-summary"></div>
+<label class="field">Reason for message<select id="message-category" required><option value="">Select a reason</option><option value="conference">Scoutmaster Conference</option><option value="merit-badge">Merit Badge Approval</option><option value="service-hours">Service Hours Approval</option><option value="event-idea">Ideas for Events or Trips</option><option value="issues">Issues or Challenges</option><option value="other">Other</option></select></label>
+<label class="field">Message<textarea id="message-body" rows="6" maxlength="4000" required placeholder="Type your message to the Scoutmaster..."></textarea></label>
+<p class="small">Conference, merit badge and service requests are not official approvals. Confirm any approval separately in the troop's official process.</p>
+<p class="message-safety-note">For routine troop communication only. All participants, including linked parents or guardians, can read Scout conversations. If it is unsafe to include a parent, do not use this inbox for that disclosure. For immediate danger call 911. For abuse or youth protection concerns, contact local authorities and the <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">Scouts First Helpline (1-844-726-8871)</a>. This inbox is not monitored for emergencies.</p>
+<div class="message-dialog-actions"><button id="message-compose-cancel" class="secondary" type="button">Cancel</button><button id="message-compose-submit" type="submit" disabled>Send Message</button></div>
+</form>
+</section>
+<section id="message-inbox-view" hidden>
+<div class="message-inbox-tools"><div class="message-filters" role="group" aria-label="Message filters"><button id="message-filter-all" type="button" class="secondary" aria-pressed="true">All Messages</button><button id="message-filter-unread" type="button" class="secondary" aria-pressed="false">Unread</button></div><button id="message-inbox-refresh" class="secondary" type="button">Refresh</button><button id="message-new-compose" type="button" hidden>New Message</button></div>
+<div id="message-inbox-list"></div>
+<div id="message-inbox-pages" class="message-dialog-actions" hidden><button id="message-prev-page" class="secondary" type="button">Previous</button><span id="message-page-info" class="small"></span><button id="message-next-page" class="secondary" type="button">Next</button></div>
+</section>
+<section id="message-thread-view" hidden>
+<div class="message-thread-tools"><button id="message-back-inbox" type="button" class="secondary">← Messages</button><button id="message-thread-refresh" class="secondary" type="button">Refresh</button></div>
+<h3 id="message-thread-category"></h3>
+<div id="message-thread-people" class="message-recipient-summary"></div>
+<div id="message-thread-history" class="message-history" role="log" aria-label="Conversation history"></div>
+<form id="message-reply-form" hidden><label class="field">Reply to everyone<textarea id="message-reply-body" rows="4" maxlength="4000" required placeholder="Type your reply..."></textarea></label><p class="small">Every reply is visible to all authorized conversation participants. You cannot remove recipients.</p><p class="message-safety-note">For routine troop communication only. All participants, including linked parents or guardians, can read Scout conversations. If it is unsafe to include a parent, do not use this inbox for that disclosure. For immediate danger call 911. For abuse or youth protection concerns, contact local authorities and the <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">Scouts First Helpline (1-844-726-8871)</a>. This inbox is not monitored for emergencies.</p><div class="message-dialog-actions"><button id="message-reply-submit" type="submit" disabled>Send Reply</button></div></form>
+<p id="message-thread-readonly" class="small"></p>
+</section>
 </dialog>
 <div id="meal-print" aria-hidden="true"></div>
 <div id="packing-print" aria-hidden="true"></div>
