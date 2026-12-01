@@ -4,27 +4,44 @@ Never print production function bodies, connection data, rows, or SQL errors.
 import difflib
 import hashlib
 import json
+import re
 import time
 from migrations import ROOT, MANIFEST, connection, query, local_versions, fail
 from audit_baseline import CI, CONTAINER, run_local, local_sql
-from forward import FORWARD, CATALOG, history, equivalent, tokens, blob_hash
+from forward import FORWARD, CATALOG, history, equivalent, TOKEN, blob_hash
 
 TARGET="20261201009400"
 NAMES=("grant_toolbox_member_role","manage_toolbox_administrator_role","approve_toolbox_member_request")
+
+# Diagnostic-only tokenizer accepts PL/pgSQL %ROWTYPE and array brackets.
+# The deployment guard is unchanged; this never approves a hosted mismatch.
+DIAGNOSTIC_TOKEN=re.compile(TOKEN.pattern+r"|[%\[\]:?]",re.X)
+def diagnostic_tokens(body):
+    pos=0
+    result=[]
+    for m in DIAGNOSTIC_TOKEN.finditer(body):
+        if m.start()!=pos: return None
+        v=m.group()
+        pos=m.end()
+        if v.isspace() or v.startswith(("--","/*")): continue
+        result.append(v if v.startswith(("'",'"')) else v.lower())
+    return result if pos==len(body) else None
 
 def safe_diff(expected, actual):
     """Display only tokens drawn from reviewed public repo definitions."""
     fields=[k for k in expected if expected[k]!=actual.get(k)]
     print("  differing attributes:",", ".join(fields),flush=True)
     if "body" not in fields: return
-    left=tokens(expected["body"])
-    right=tokens(actual["body"])
+    left=diagnostic_tokens(expected["body"])
+    right=diagnostic_tokens(actual["body"])
     print("  expected body SHA256:",hashlib.sha256(expected["body"].encode()).hexdigest())
     print("  hosted body SHA256:",hashlib.sha256(actual["body"].encode()).hexdigest())
     if left is None or right is None:
         print("  Body contains syntax outside the conservative comparison tokenizer.")
         return
     # Hosted tokens not already in the public expected source are never printed.
+    if left==right:
+        print("  Diagnostic body tokens match; differences limited to formatting/comments (metadata must still be checked).")
     known=set(left)
     matcher=difflib.SequenceMatcher(a=left,b=right,autojunk=False)
     for op,i,j,k,l in matcher.get_opcodes():
