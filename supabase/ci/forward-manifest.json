@@ -2159,5 +2159,46 @@
       "function:toolbox_private.can_administer_quartermaster("
     ],
     "test": "supabase/tests/085b_quartermaster_inventory.sql"
+  },
+  {
+    "version": "20261201008600",
+    "path": "supabase/migrations/20261201008600_quartermaster_starter_inventory.sql",
+    "git_blob": "5b0cd362422e32372a532ea15a98b5263be7d099",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:toolbox_private.quartermaster_items",
+      "column:toolbox_private.quartermaster_items.",
+      "constraint:toolbox_private.quartermaster_items.",
+      "table:toolbox_private.quartermaster_history",
+      "column:toolbox_private.quartermaster_history.",
+      "constraint:toolbox_private.quartermaster_history.",
+      "function:toolbox_private.can_administer_quartermaster(",
+      "function:toolbox_private.can_manage_quartermaster(",
+      "function:toolbox_private.leadership_report_actor(",
+      "function:public.get_toolbox_quartermaster(",
+      "function:public.get_toolbox_quartermaster_history(",
+      "constraint:toolbox_private.quartermaster_items.quartermaster_items_condition_check",
+      "function:public.save_toolbox_quartermaster_item(p_unit_id uuid, p_id uuid, p_name text, p_category text, p_asset_tag text, p_storage_location text, p_condition text, p_active boolean, p_expected_version integer)",
+      "function:public.update_toolbox_quartermaster_item(p_unit_id uuid, p_id uuid, p_action text, p_patrol_id uuid, p_condition text, p_note text, p_expected_version integer)"
+    ],
+    "creates": [],
+    "alters": [
+      "constraint:toolbox_private.quartermaster_items.quartermaster_items_condition_check",
+      "function:public.save_toolbox_quartermaster_item(p_unit_id uuid, p_id uuid, p_name text, p_category text, p_asset_tag text, p_storage_location text, p_condition text, p_active boolean, p_expected_version integer)",
+      "function:public.update_toolbox_quartermaster_item(p_unit_id uuid, p_id uuid, p_action text, p_patrol_id uuid, p_condition text, p_note text, p_expected_version integer)"
+    ],
+    "test": "supabase/tests/086b_quartermaster_starter_inventory.sql"
   }
 ]
