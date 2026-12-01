@@ -50,7 +50,7 @@ $$;
 
 -- Inventory-specific delegation; no general administrator privileges.
 create function toolbox_private.can_administer_quartermaster(p_unit_id uuid)
-returns boolean language sql stable security definer set search_path='' as $
+returns boolean language sql stable security definer set search_path='' as $$
  select exists(
   select 1 from toolbox_private.leadership_report_actor(p_unit_id) a
   join public.members m on m.id=a.member_id and m.unit_id=p_unit_id and m.active
@@ -60,7 +60,7 @@ returns boolean language sql stable security definer set search_path='' as $
     where s.unit_id=p_unit_id and s.member_id=m.id and s.position_code='quartermaster'
    ))
  );
-$;
+$$;
 
 create function public.get_toolbox_quartermaster(p_unit_id uuid,p_admin boolean default false)
 returns jsonb language plpgsql stable security definer set search_path='' as $$

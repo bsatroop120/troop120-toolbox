@@ -103,13 +103,13 @@ begin
  r:=public.update_toolbox_quartermaster_item(u,item,'checkout',null,'fair','Leader checkout',4);
  if r->>'status'<>'checked-out' then raise exception 'FAIL: leader checkout';end if;
  r:=public.update_toolbox_quartermaster_item(u,item,'checkin',null,'fair','Returned',5);
-end;$;
+end;$$;
 reset role;
 -- Simulate normal reassignment of the troop position.
 update public.toolbox_scout_responsibilities set position_code=null
  where unit_id=current_setting('qm.test.unit')::uuid and member_id=current_setting('qm.test.member_quartermaster')::uuid;
 set local role authenticated;
-do $
+do $$
 declare u uuid:=current_setting('qm.test.unit')::uuid; i uuid:=current_setting('qm.test.catalog_item')::uuid; denied boolean; d jsonb;
 begin
  perform set_config('request.jwt.claim.sub',current_setting('qm.test.quartermaster'),true);
@@ -119,6 +119,6 @@ begin
  if not denied then raise exception 'FAIL: revoked catalog read';end if;
  denied:=false;begin perform public.save_toolbox_quartermaster_item(u,i,'Unauthorized','Cooking','Q-002','','good',true,6);exception when raise_exception then if sqlerrm<>'Quartermaster administration access required' then raise;end if;denied:=true;end;
  if not denied then raise exception 'FAIL: revoked catalog write';end if;
-end;$;
+end;$$;
 reset role;
 rollback;

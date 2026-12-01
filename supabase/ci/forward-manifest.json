@@ -2119,7 +2119,7 @@
   {
     "version": "20261201008500",
     "path": "supabase/migrations/20261201008500_quartermaster_inventory.sql",
-    "git_blob": "7868b0f84a56a7268ffacd042069b8b36246255d",
+    "git_blob": "211855831bd17e4dbaa9581d63416a568e14e3b1",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
