@@ -1,4 +1,6 @@
-# Basecamp mobile alpha preview
+# Basecamp mobile Beta
+
+Status: controlled Beta as of December 1, 2026. The original document filename is retained for existing links.
 
 Use the existing Pages root with `?mobile=1`. This explicitly enables the mobile interface, and a session flag keeps it through the existing OAuth callback. `?mobile=0` returns to the normal desktop interface. Other browser sessions retain the original desktop layout. The manifest is loaded only in preview mode. No service worker is registered and no user data is cached for offline access.
 
@@ -8,4 +10,4 @@ Personal packing checks are private to each authenticated account, use hashed li
 
 The mobile sign-in screen includes an optional Install Basecamp button. It captures the browser's native install prompt when available (which may require prior engagement), otherwise shows manual installation instructions for iOS/iPadOS or other browsers. Installation is never required for sign-in. The control hides in standalone mode and after an accepted or browser-reported install. It does not register a service worker, add offline storage, or change desktop sign-in, account access or OAuth. Run `node --test tests/mobile-install.test.cjs` for the mocked event-flow regression. On real phones, scan the QR, try the button before and after browser engagement, cancel and retry, install, launch from the icon, verify the mobile layout and sign in. Test Safari and Chrome separately.
 
-Before general rollout, test actual Android and iOS sign-in, home-screen launch, parent-linked Scouts, Scout and delegated leadership roles, admin access, packing persistence and layout at small widths. This is opt-in alpha, not a general-release claim.
+Before general rollout, test actual Android and iOS sign-in, home-screen launch, parent-linked Scouts, Scout and delegated leadership roles, admin access, packing persistence and layout at small widths. This is opt-in Beta, not a general-release or production-readiness claim. Keep individually approved access, guardian permission and role boundaries. Installation and signed-in multi-role testing on physical devices remain required before general release.

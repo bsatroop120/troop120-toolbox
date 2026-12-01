@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="./leadership-nav-v1.css">
 <link rel="stylesheet" href="./attendance-v4.css">
 <link rel="stylesheet" href="./quartermaster-v2.css">
-<script src="./mobile-preview-start-v1.js"></script>
+<script src="./mobile-preview-start-v2.js"></script>
 <link rel="stylesheet" href="./mobile-install-v1.css">
 <script src="./mobile-install-v1.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
@@ -66,7 +66,7 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v9.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v50.js"></script>
+<script defer src="./whats-new-v51.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v5.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -76,7 +76,7 @@
 <script defer src="./attendance-v3.js"></script>
 <script defer src="./attendance-admin-v3.js"></script>
 <script defer src="./quartermaster-v4.js"></script>
-<script defer src="./app-email-auth-v16.js"></script>
+<script defer src="./app-email-auth-v17.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -84,7 +84,7 @@
 <link rel="stylesheet" href="./scoutbook-upload-v3.css">
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
 <link rel="stylesheet" href="./mobile-shell-v3.css">
-<script defer src="./mobile-shell-v3.js"></script>
+<script defer src="./mobile-shell-v4.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -100,7 +100,7 @@
 <summary title="Mobile App — scan with your phone or click to enlarge" aria-label="Basecamp Mobile App QR code; select to enlarge"><img src="./basecamp-mobile-qr-header-v1.svg" width="56" height="56" alt="Scan to open Basecamp Mobile App"></summary>
 <div class="header-mobile-app-popover"><strong>Basecamp Mobile App</strong><img src="./basecamp-mobile-qr-v1.svg" width="222" height="222" alt="Scan this QR code with your phone to open Basecamp Mobile App"><p>Scan with your phone's camera.</p><a href="https://bsatroop120.github.io/troop120-toolbox/?mobile=1" target="_blank" rel="noopener noreferrer">Open Mobile App</a></div>
 </details>
-<span id="preview-tag" class="tag">Alpha development</span>
+<span id="preview-tag" class="tag">Beta</span>
 <div id="account-control" class="account-control" hidden>
 <button id="header-whats-new" type="button" title="What's New" aria-label="Open What's New" aria-haspopup="dialog" aria-controls="whats-new-dialog" hidden><svg viewBox="0 0 38 25" width="28" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10.5h3.3M2 8.7v3.6M5.3 9.5v2" stroke-width="1.7"/><path d="M5.3 10.5H25c4.4 0 6.5 2.8 6.5 6s-2.5 5.8-6.2 6l-12.1.6c-4.6.2-7.3-2.6-7.3-6.3 0-2.7 1.3-4.9 4.3-6.5" stroke-width="2.8"/><path d="M9.7 11.1c2.8-3 10-3.9 16.5-6.1L34 1.9l1.6 12.1c-4.7-2.1-7.9-3.2-12.5-3.3l-13.4 1.5Z" fill="currentColor" stroke-width=".8"/><path d="M34 1.5l1.7 12.8" stroke-width="2"/></svg></button>
 <button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="google-name" hidden>Your account</span><span id="message-unread-badge" class="message-unread-badge" aria-hidden="true" hidden></span><span id="pending-account-badge" class="pending-account-badge" aria-hidden="true" hidden></span></button>
@@ -114,7 +114,7 @@
 </div></header>
 <main id="main">
 <section id="login-card" class="card" aria-labelledby="title">
-<p class="eyebrow">Troop management portal</p>
+<p class="eyebrow">Troop management portal &middot; Beta</p>
 <h1 id="title">Welcome to Basecamp</h1>
 <p class="intro">A central place for troop planning, resources and administration.</p>
 <div id="signed-out" hidden>
@@ -176,7 +176,7 @@
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
 <p class="eyebrow">Account access</p><h2>Request troop access</h2>
-<p>Request access using your name. An administrator will verify your identity, link your membership and assign your roles. During Alpha, request access using your own verified membership information. Scout accounts require independently verified guardian permission.</p>
+<p>Request access using your name. An administrator will verify your identity, link your membership and assign your roles. During Beta, request access using your own verified membership information. Scout accounts require independently verified guardian permission.</p>
 <form id="request-form">
 <div class="field"><label for="display-name">Full name</label><input id="display-name" required maxlength="100" autocomplete="name" placeholder="Your full name"></div>
 <button id="request-submit" type="submit">Submit access request</button>
@@ -222,7 +222,7 @@
 <div class="directory-scroll" role="region" aria-label="My Scouts" tabindex="0">
 <table class="directory-table"><thead><tr><th scope="col">Scout name</th><th scope="col">Your relationship</th><th scope="col">Position of Responsibility</th><th scope="col">Membership</th></tr></thead><tbody id="my-scouts-body"></tbody></table>
 </div>
-<p class="small">Alpha: linked Scout membership information and workbooks are available according to account permissions. Scoutbook remains the official advancement record.</p>
+<p class="small">Beta: linked Scout membership information and workbooks are available according to account permissions. Scoutbook remains the official advancement record.</p>
 </section>
 <section id="profile-panel" hidden>
 <p class="eyebrow">Your account</p><h2>My Profile</h2>
@@ -818,7 +818,7 @@
 </section>
 <section id="patrol-roster-panel" hidden>
 <h2>Patrol Roster</h2>
-<p class="small">Alpha — approved troop members only. Use minimum necessary roster information.</p>
+<p class="small">Beta — approved troop members only. Use minimum necessary roster information.</p>
 <div class="roster-view-heading"><h3 id="roster-view-name">Patrol</h3><span id="roster-view-count" class="small"></span><button id="roster-view-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="roster-view-status" class="status" role="status" aria-live="polite"></p>
 <div id="roster-view-members"></div>
@@ -829,7 +829,7 @@
 </form>
 </section>
 <section id="meal-planning-panel" hidden>
-<div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Alpha — approved accounts only. Use minimum necessary information.</p></div>
+<div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Beta — approved accounts only. Use minimum necessary information.</p></div>
 <p id="meal-status" class="status" role="status" aria-live="polite"></p>
 <div id="meal-list-view">
 <div class="meal-toolbar">
@@ -1007,7 +1007,7 @@
 </section>
 </div>
 </section>
-<aside class="notice"><strong>Alpha development</strong><p>Limited rollout to individually approved troop members. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official record. Features may change during Alpha.</p></aside>
+<aside class="notice"><strong>Beta release</strong><p>Basecamp is available to individually approved troop members during Beta. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official advancement record. Features may change during Beta. Report technical issues through Report Issues to Admins.</p></aside>
 </main>
 <dialog id="whats-new-dialog" aria-labelledby="whats-new-title" aria-describedby="whats-new-description">
   <header class="whats-new-header">
@@ -1102,6 +1102,6 @@
 </dialog>
 <div id="meal-print" aria-hidden="true"></div>
 <div id="packing-print" aria-hidden="true"></div>
-<footer>Troop 120 Basecamp &middot; Alpha development</footer>
+<footer>Troop 120 Basecamp &middot; Beta</footer>
 </body>
 </html>
