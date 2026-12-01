@@ -34,7 +34,8 @@ def keys_for(data,prefixes):
 # Restricted formatting-only comparison for existing plain SQL/PLpgSQL bodies.
 # String/quoted identifier content is preserved. Unrecognized/dollar-quoted
 # syntax fails closed rather than guessing semantic equivalence.
-TOKEN=re.compile(r"""'(?:''|[^'])*'|"(?: "" | [^"] )*"|--[^\r\n]*|/\*[\s\S]*?\*/|[a-zA-Z_][a-zA-Z0-9_$]*|[0-9]+(?:\.[0-9]+)?|::|<>|!=|<=|>=|:=|\|\||[(),.;=*<>+\-/]|\s+""",re.X)
+# Recognize the PL/pgSQL %ROWTYPE type attribute as one exact token.
+TOKEN=re.compile(r"""'(?:''|[^'])*'|"(?: "" | [^"] )*"|--[^\r\n]*|/\*[\s\S]*?\*/|%[Rr][Oo][Ww][Tt][Yy][Pp][Ee]\b|[a-zA-Z_][a-zA-Z0-9_$]*|[0-9]+(?:\.[0-9]+)?|::|<>|!=|<=|>=|:=|\|\||[(),.;=*<>+\-/]|\s+""",re.X)
 def tokens(body):
     pos=0; out=[]
     for m in TOKEN.finditer(body):
