@@ -2115,5 +2115,48 @@
       "function:public.publish_toolbox_scoutbook_reports(p_unit_id uuid, p_report_id uuid, p_mb_report_id uuid, p_matches jsonb)"
     ],
     "test": "supabase/tests/084b_scoutbook_automatic_publication.sql"
+  },
+  {
+    "version": "20261201008500",
+    "path": "supabase/migrations/20261201008500_quartermaster_inventory.sql",
+    "git_blob": "b976c5e71f05259f695f7a7eaa1cb9cb1b056e98",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.",
+      "constraint:public.toolbox_scout_responsibilities.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.leadership_report_actor(",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:public.can_read_toolbox_plc_minutes("
+    ],
+    "creates": [
+      "table:toolbox_private.quartermaster_items",
+      "column:toolbox_private.quartermaster_items.",
+      "constraint:toolbox_private.quartermaster_items.",
+      "index:toolbox_private.quartermaster_items_",
+      "table:toolbox_private.quartermaster_history",
+      "column:toolbox_private.quartermaster_history.",
+      "constraint:toolbox_private.quartermaster_history.",
+      "index:toolbox_private.quartermaster_history_",
+      "function:toolbox_private.can_manage_quartermaster(",
+      "function:public.get_toolbox_quartermaster(",
+      "function:public.save_toolbox_quartermaster_item(",
+      "function:public.update_toolbox_quartermaster_item(",
+      "function:public.get_toolbox_quartermaster_history("
+    ],
+    "test": "supabase/tests/085b_quartermaster_inventory.sql"
   }
 ]

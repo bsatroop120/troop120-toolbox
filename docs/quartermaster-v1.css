@@ -1,0 +1,30 @@
+/* Desktop-first, quick equipment transactions with compact rows. */
+.qm-shell .qm-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 8px}
+.qm-shell .qm-toolbar h2,.qm-shell .qm-toolbar h3{margin:0}
+.qm-shell .qm-actions,.qm-shell .qm-row-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.qm-shell button{width:auto;min-height:32px;padding:7px 11px;font-size:13px}
+.qm-shell .qm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.qm-shell .qm-stat{border:1px solid var(--theme-border,#dbe3da);border-radius:8px;background:var(--theme-surface,#f0f5ed);padding:12px;display:grid;gap:4px}
+.qm-shell .qm-stat strong{font-size:22px;color:var(--theme-deep,#173b32)}
+.qm-shell .qm-stat span{font-size:12px}
+.qm-shell .qm-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:12px;align-items:end;margin:12px 0}
+.qm-shell .qm-list{overflow-x:auto}
+.qm-shell .qm-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.qm-shell .qm-table th{background:var(--theme-surface,#f0f5ed);color:var(--theme-deep,#173b32);font-weight:650}
+.qm-shell .qm-table th,.qm-shell .qm-table td{padding:10px 8px;border-bottom:1px solid var(--theme-border,#dbe3da);vertical-align:middle}
+.qm-shell .qm-table small,.qm-shell .qm-history-row small{display:block;font-size:11px;color:var(--theme-muted,#52675b);margin-top:3px}
+.qm-shell .qm-state{font-size:12px;font-weight:600}
+.qm-shell .qm-ready{color:#245b36}.qm-shell .qm-warning{color:#985b19}
+.qm-shell .qm-editor{border:1px solid var(--theme-border,#dbe3da);background:var(--theme-surface,#f0f5ed);border-radius:8px;padding:14px;margin:12px 0}
+.qm-shell .qm-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qm-shell .qm-fields[hidden],.qm-shell [hidden]{display:none!important}
+.qm-shell .qm-history-row{padding:9px 0;border-bottom:1px solid var(--theme-border,#dbe3da)}
+.qm-shell .qm-history-row p{margin:3px 0;font-size:13px}
+@media(max-width:700px){.qm-shell .qm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.qm-shell .qm-fields,.qm-shell .qm-filters{grid-template-columns:1fr}.qm-shell .qm-table{min-width:620px}}
+@media print{
+ body.qm-printing header,body.qm-printing #workspace>aside,body.qm-printing #workspace-status,body.qm-printing .qm-actions,body.qm-printing .qm-filters,body.qm-printing .qm-editor,body.qm-printing .qm-row-actions,body.qm-printing .qm-table th:last-child:has(+td),body.qm-printing .qm-shell .status{display:none!important}
+ body.qm-printing #workspace,body.qm-printing #workspace>.panel{display:block!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;box-shadow:none!important;border:0!important}
+ body.qm-printing .qm-table{min-width:0!important}
+ body.qm-printing .qm-table tr{break-inside:avoid}
+ body.qm-printing .qm-table:has(.qm-row-actions) th:last-child{display:none!important}
+}
