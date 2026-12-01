@@ -54,11 +54,18 @@ function buildTripRequests(doc,j){
  tripValidateJob(j);
  const body=doc.body?.content||doc.tabs?.[0]?.documentTab?.body?.content||doc.tabs?.[0]?.body?.content;
  if(!Array.isArray(body))tripFail("template body unavailable");
+ // Preserve historical copies; revised copies omit the water table and retain blank time spacers.
  const tables=body.filter(x=>x.table).map(x=>x.table.tableRows);
- if(tables.length!==TRIP_SHAPE.length||tables.some((rows,i)=>rows.length!==TRIP_SHAPE[i].length||rows.some((r,k)=>r.tableCells.length!==TRIP_SHAPE[i][k])))tripFail("template table layout changed; review mapping");
+ const revised=tables.length===TRIP_SHAPE.length-1;
+ const expected=revised?TRIP_SHAPE.filter((_,i)=>i!==18):TRIP_SHAPE;
+ if(tables.length!==expected.length||tables.some((rows,i)=>rows.length!==expected[i].length||rows.some((r,k)=>r.tableCells.length!==expected[i][k])))tripFail("template table layout changed; review mapping");
+ if(revised)tables.splice(18,0,null);
  const cell=(t,r,c)=>tables[t-1][r-1].tableCells[c-1];
+ if(revised){
+   if([[13,1,8],[13,1,9],[14,1,12],[14,1,13]].some(([t,r,c])=>tripCellText(cell(t,r,c))))tripFail("revised template time spacers must remain blank");
+ }else if(!tripCellText(cell(13,1,8)).startsWith("Sunrise:")||!tripCellText(cell(14,1,12)).startsWith("Sunset:"))tripFail("legacy cost labels changed; review mapping");
  const anchors=[[2,1,8,"Packing List"],[3,1,1,"Trip Leader:"],[4,1,1,"2nd Adult:"],[5,1,1,"Trip Coordinator:"],[6,1,1,"Emergency Contact:"],[7,1,1,"Departure Location:"],[7,1,3,"Pickup Location:"],[8,1,1,"Departure Date:"],[9,1,1,"Departure Time:"],[10,1,1,"Destination Name:"],[10,1,3,"Driving Distance:"],[11,1,1,"Address:"],[12,1,1,"General Details:"],[13,1,1,"Scout Estimated Cost"],[13,1,3,"Food"],[13,1,5,"Fee:"],[14,1,1,"Adult Estimated Cost:"],[14,1,3,"Fuel:"],[14,1,6,"Rental:"],[14,1,9,"Other:"],[14,3,1,"Travel Money:"],[15,1,1,"Adults #"],[16,1,1,"Scouts #"],[17,1,1,"Purpose:"],[18,1,1,"Permits Needed/Closures:"],[19,1,1,"Sources of Drinking Water:"],[20,1,1,"Conditions / Potential Hazards:"],[21,1,1,"Driver"],[21,7,1,"Total:"],[22,1,1,"Equip. hauled by:"],[23,1,2,"Consent forms/Waiver"],[23,1,7,"Deposit/fee paid"],[23,2,2,"Health Forms"],[23,2,7,"Local requirements"],[23,3,2,"Reservation made"],[23,3,7,"Licenses and permits"],[23,4,2,"Insurance"],[24,1,1,"Event Coordinator:"],[25,1,1,"Nearest medical facility:"],[26,1,1,"Address:"],[27,1,1,"Nearest town:"],[28,1,1,"WFA-trained leaders:"],[31,1,2,"Weather Forecast (Projected)"]];
- for(const [t,r,c,label] of anchors)if(!tripCellText(cell(t,r,c)).startsWith(label))tripFail("template field label changed; review mapping");
+ for(const [t,r,c,label] of anchors)if(!(revised&&t===19)&&!tripCellText(cell(t,r,c)).startsWith(label))tripFail("template field label changed; review mapping");
  const headings=body.filter(x=>x.paragraph).flatMap(x=>x.paragraph.elements||[]).map(e=>e.textRun?.content||"").join("").replace(/\s+/g," ");
  if(!headings.includes("Event Title")||!headings.includes("Event Date(s)")||!headings.includes("Planned Itinerary"))tripFail("template headings changed; review mapping");
  const g=j.general,a=j.adult_details,t=tripTotals(j),fields=[];
@@ -74,9 +81,9 @@ function buildTripRequests(doc,j){
  add(7,1,2,g.departure_location);add(7,1,4,g.pickup_location);add(8,1,2,j.start_date);add(8,1,4,j.end_date);add(9,1,2,g.departure_time);add(9,1,4,g.pickup_time);
  add(10,1,2,g.destination);add(10,1,4,g.distance?g.distance+" mi":"");add(11,1,2,g.address);add(11,1,3,"Map",mapUrl,true);
  const explanation="Planning status: "+TRIP_STATUS[j.status]+". Not a certification of safety or approval.\nEstimated trip total: "+tripMoney(t.estimated)+". Food and fees are per person; fuel, rental and other costs are trip totals split among "+t.count+" participants. Personal travel money is separate."+(t.count?"":" Enter headcount to allocate shared costs.");
- add(12,1,2,[g.details,explanation].filter(Boolean).join("\n\n"));add(13,1,2,tripMoney(t.scoutCost));add(13,1,4,tripMoney(g.food));add(13,1,6,"Scout "+tripMoney(g.scout_fee)+" / Adult "+tripMoney(g.adult_fee));add(13,1,9,g.sunrise);
- add(14,1,2,tripMoney(t.adultCost));add(14,1,5,tripMoney(g.fuel));add(14,1,7,tripMoney(g.rental));add(14,1,10,tripMoney(g.other));add(14,1,13,g.sunset);add(14,3,2,tripMoney(g.travel_money));
- add(15,1,2,String(t.adults));add(16,1,2,String(t.scouts));add(17,1,2,g.purpose);add(18,1,2,g.permits);add(19,1,2,g.water);add(20,1,2,g.hazards);
+ add(12,1,2,[g.details,explanation].filter(Boolean).join("\n\n"));add(13,1,2,tripMoney(t.scoutCost));add(13,1,4,tripMoney(g.food));add(13,1,6,"Scout "+tripMoney(g.scout_fee)+" / Adult "+tripMoney(g.adult_fee));
+ add(14,1,2,tripMoney(t.adultCost));add(14,1,5,tripMoney(g.fuel));add(14,1,7,tripMoney(g.rental));add(14,1,10,tripMoney(g.other));add(14,3,2,tripMoney(g.travel_money));
+ add(15,1,2,String(t.adults));add(16,1,2,String(t.scouts));add(17,1,2,g.purpose);add(18,1,2,g.permits);add(20,1,2,g.hazards);
  for(let i=0;i<5;i++){const v=a.vehicles?.[i]||{};for(const [k,c] of [["driver",1],["type",2],["belts",3],["passengers",4],["trailer",5]])add(21,i+2,c,v[k]);}
  add(21,7,3,String(t.belts));add(21,7,4,String(t.passengers));add(22,1,2,a.equipment);
  for(const [r,left,right] of [[1,"consent","deposit"],[2,"health","local"],[3,"reservation","permits"],[4,"insurance","other"]]){
