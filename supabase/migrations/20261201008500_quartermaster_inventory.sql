@@ -1,5 +1,5 @@
 -- 085: Simple unit-scoped equipment inventory. One record per item or kit.
--- Catalog changes: adult admins. Transactions: leaders, SPL, ASPL, Quartermaster.
+-- Catalog changes: adult admins and assigned Quartermaster. Transactions: leaders, SPL, ASPL, Quartermaster.
 create table toolbox_private.quartermaster_items(
  id uuid primary key default gen_random_uuid(),
  unit_id uuid not null references public.units(id) on delete restrict,
@@ -48,12 +48,26 @@ returns boolean language sql stable security definer set search_path='' as $$
  and s.position_code in ('quartermaster','senior-patrol-leader','assistant-senior-patrol-leader'))));
 $$;
 
+-- Inventory-specific delegation; no general administrator privileges.
+create function toolbox_private.can_administer_quartermaster(p_unit_id uuid)
+returns boolean language sql stable security definer set search_path='' as $
+ select exists(
+  select 1 from toolbox_private.leadership_report_actor(p_unit_id) a
+  join public.members m on m.id=a.member_id and m.unit_id=p_unit_id and m.active
+  where (m.member_type='adult' and coalesce(toolbox_private.has_staff_access(p_unit_id,true),false))
+   or (m.member_type='youth' and exists(
+    select 1 from public.toolbox_scout_responsibilities s
+    where s.unit_id=p_unit_id and s.member_id=m.id and s.position_code='quartermaster'
+   ))
+ );
+$;
+
 create function public.get_toolbox_quartermaster(p_unit_id uuid,p_admin boolean default false)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare v_admin boolean; v_edit boolean; v_items jsonb; v_patrols jsonb;
 begin
  if not coalesce(public.can_read_toolbox_plc_minutes(p_unit_id),false) then raise exception 'Quartermaster access required';end if;
- v_admin:=coalesce(toolbox_private.has_staff_access(p_unit_id,true),false);
+ v_admin:=toolbox_private.can_administer_quartermaster(p_unit_id);
  if coalesce(p_admin,false) and not v_admin then raise exception 'Quartermaster administration access required';end if;
  v_edit:=toolbox_private.can_manage_quartermaster(p_unit_id);
  select coalesce(jsonb_agg(to_jsonb(i) order by lower(i.category),lower(i.name),i.asset_tag,i.id),'[]'::jsonb) into v_items
@@ -67,10 +81,10 @@ create function public.save_toolbox_quartermaster_item(p_unit_id uuid,p_id uuid,
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare old toolbox_private.quartermaster_items%rowtype; row_out toolbox_private.quartermaster_items%rowtype; v_actor text; v_action text;
 begin
- if not coalesce(toolbox_private.has_staff_access(p_unit_id,true),false) or not coalesce(public.can_read_toolbox_plc_minutes(p_unit_id),false)
+ if not toolbox_private.can_administer_quartermaster(p_unit_id)
  then raise exception 'Quartermaster administration access required';end if;
- perform toolbox_private.lock_family_lifecycle(p_unit_id);
- if not coalesce(toolbox_private.has_staff_access(p_unit_id,true),false) or not coalesce(public.can_read_toolbox_plc_minutes(p_unit_id),false)
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not toolbox_private.can_administer_quartermaster(p_unit_id)
  then raise exception 'Quartermaster administration access required';end if;
  if p_name is null or char_length(btrim(p_name)) not between 1 and 120
  or p_category is null or char_length(btrim(p_category)) not between 1 and 80
@@ -107,8 +121,9 @@ declare old toolbox_private.quartermaster_items%rowtype; row_out toolbox_private
  v_actor text; v_status text; v_assigned text; v_checkout timestamptz;
 begin
  if not toolbox_private.can_manage_quartermaster(p_unit_id) then raise exception 'Quartermaster management access required';end if;
- perform toolbox_private.lock_family_lifecycle(p_unit_id);
- if not toolbox_private.can_manage_quartermaster(p_unit_id) then raise exception 'Quartermaster management access required';end if;
+ -- Serialize with membership changes without requiring general admin privileges.
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not toolbox_private.can_manage_quartermaster(p_unit_id) then raise exception 'Quartermaster management access required';end if;
  if p_id is null or p_expected_version is null or p_expected_version<1 or p_expected_version>=2147483647
  or p_action is null or p_action not in ('checkout','checkin','condition','missing','found')
  or p_condition is null or p_condition not in ('good','fair','repair','unusable')
@@ -157,6 +172,6 @@ begin
  return result;
 end;$$;
 
-revoke all on function toolbox_private.can_manage_quartermaster(uuid) from public,anon,authenticated,service_role;
+revoke all on function toolbox_private.can_manage_quartermaster(uuid),toolbox_private.can_administer_quartermaster(uuid) from public,anon,authenticated,service_role;
 revoke all on function public.get_toolbox_quartermaster(uuid,boolean),public.save_toolbox_quartermaster_item(uuid,uuid,text,text,text,text,text,boolean,integer),public.update_toolbox_quartermaster_item(uuid,uuid,text,uuid,text,text,integer),public.get_toolbox_quartermaster_history(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.get_toolbox_quartermaster(uuid,boolean),public.save_toolbox_quartermaster_item(uuid,uuid,text,text,text,text,text,boolean,integer),public.update_toolbox_quartermaster_item(uuid,uuid,text,uuid,text,text,integer),public.get_toolbox_quartermaster_history(uuid,uuid) to authenticated;

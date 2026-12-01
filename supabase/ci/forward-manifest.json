@@ -2119,7 +2119,7 @@
   {
     "version": "20261201008500",
     "path": "supabase/migrations/20261201008500_quartermaster_inventory.sql",
-    "git_blob": "b976c5e71f05259f695f7a7eaa1cb9cb1b056e98",
+    "git_blob": "7868b0f84a56a7268ffacd042069b8b36246255d",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -2139,8 +2139,8 @@
       "constraint:public.audit_logs.",
       "function:toolbox_private.leadership_report_actor(",
       "function:toolbox_private.has_staff_access(",
-      "function:toolbox_private.lock_family_lifecycle(",
-      "function:public.can_read_toolbox_plc_minutes("
+      "function:public.can_read_toolbox_plc_minutes(",
+      "function:public.get_toolbox_scoutbook_report("
     ],
     "creates": [
       "table:toolbox_private.quartermaster_items",
@@ -2155,7 +2155,8 @@
       "function:public.get_toolbox_quartermaster(",
       "function:public.save_toolbox_quartermaster_item(",
       "function:public.update_toolbox_quartermaster_item(",
-      "function:public.get_toolbox_quartermaster_history("
+      "function:public.get_toolbox_quartermaster_history(",
+      "function:toolbox_private.can_administer_quartermaster("
     ],
     "test": "supabase/tests/085b_quartermaster_inventory.sql"
   }
