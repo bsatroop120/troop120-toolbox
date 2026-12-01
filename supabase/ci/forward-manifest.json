@@ -2422,5 +2422,56 @@
       "function:public.save_toolbox_monthly_leadership_report(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_report_month date, p_report_id uuid, p_completed text, p_planned text, p_assistance text, p_expected_version integer)"
     ],
     "test": "supabase/tests/091b_leadership_report_autosave.sql"
+  },
+  {
+    "version": "20261201009200",
+    "path": "supabase/migrations/20261201009200_trip_planner.sql",
+    "git_blob": "75baebc0339d96a152f288d003700032d928e233",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.",
+      "constraint:public.toolbox_scout_responsibilities.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle("
+    ],
+    "creates": [
+      "table:toolbox_private.trip_plans",
+      "column:toolbox_private.trip_plans.",
+      "constraint:toolbox_private.trip_plans.",
+      "index:toolbox_private.trip_plans_",
+      "index:toolbox_private.trip_plans_unit_date_idx",
+      "table:toolbox_private.trip_drive_settings",
+      "column:toolbox_private.trip_drive_settings.",
+      "constraint:toolbox_private.trip_drive_settings.",
+      "index:toolbox_private.trip_drive_settings_",
+      "function:toolbox_private.trip_access(",
+      "function:toolbox_private.trip_validate(",
+      "function:toolbox_private.trip_drive_unit(",
+      "function:public.get_toolbox_trip_access(",
+      "function:public.list_toolbox_trip_plans(",
+      "function:public.get_toolbox_trip_plan(",
+      "function:public.save_toolbox_trip_plan(",
+      "function:public.get_toolbox_trip_drive_settings(",
+      "function:public.save_toolbox_trip_drive_settings(",
+      "function:public.claim_toolbox_trip_drive_job(",
+      "function:public.finish_toolbox_trip_drive_job("
+    ],
+    "test": "supabase/tests/092b_trip_planner.sql"
   }
 ]
