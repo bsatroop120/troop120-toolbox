@@ -34,4 +34,4 @@ function regression(source){
     return "Passed: mobile defaults, all four destinations, account switching, saved choices, restore defaults, invalid storage, permissions, and desktop independence.";
   })();
 }
-test("Mobile Quick Access defaults and desktop independence",async()=>{await regression(fs.readFileSync(path.join(__dirname,"../docs/quick-access-v9.js"),"utf8"));});
+test("Mobile Quick Access defaults and desktop independence",async()=>{await regression(fs.readFileSync(path.join(__dirname,"../docs/quick-access-v10.js"),"utf8"));});

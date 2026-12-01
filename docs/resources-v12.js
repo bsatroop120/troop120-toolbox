@@ -1,0 +1,250 @@
+"use strict";
+window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration}){
+  const categories=new Map([["electronic-use-policy","Electronic Use Policy"],["eagle-source","Trail to Eagle"],["leadership-resources","Position of Responsibility"],["advancement-resources","Playbook"],["camping-gear","Camping Gear"],["new-scouts-parents","New Scouts & Parents"]]);
+  const dedicated=new Set(["leadership-resources","electronic-use-policy","camping-gear","new-scouts-parents","eagle-source"]);
+  const isAdminScope=key=>key===null||dedicated.has(key);
+  let adminScope=null;
+  const scopeKeys=()=>adminScope?[adminScope]:[...categories.keys()].filter(k=>!dedicated.has(k));
+  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+  const button=(text,fn,cls="secondary")=>{const b=node("button",cls,text);b.type="button";b.addEventListener("click",fn);return b};
+  function safeUrl(value){
+  if(typeof value!=="string"||!value||value.length>2048||/[\s\u0000-\u001f\u007f\\]/.test(value))return null;
+  try{const u=new URL(value);return /^https:\/\//.test(value)&&u.protocol==="https:"&&u.hostname&&!u.username&&!u.password?u.href:null}catch{return null}
+}
+  function campingSheetLinks(value){
+  if(typeof value!=="string"||value.length>2048||/[\s\u0000-\u001f\u007f\\]/.test(value))return null;
+  const m=value.match(/^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,200})(?:\/(?:edit|view|preview|htmlview))?\/?(?:\?([^#]*))?(?:#(.*))?$/);
+  if(!m)return null;
+  let gid=null,key=null;
+  try{
+    for(const part of (m[2]||"").split("&")){
+      const i=part.indexOf("="),name=decodeURIComponent(i<0?part:part.slice(0,i));
+      if(name!=="gid"&&name!=="resourcekey")continue;
+      const v=decodeURIComponent(i<0?"":part.slice(i+1));
+      if(name==="gid"){if(gid!==null||!/^\d{1,10}$/.test(v)||Number(v)>2147483647)return null;gid=v;}
+      else{if(key!==null||!/^[A-Za-z0-9_-]{1,200}$/.test(v))return null;key=v;}
+    }
+    const fragment=(m[3]||"").match(/(?:^|&)gid=([^&]*)/);
+    if(fragment){
+      const v=decodeURIComponent(fragment[1]);
+      if(!/^\d{1,10}$/.test(v)||Number(v)>2147483647||gid!==null&&gid!==v)return null;
+      gid=v;
+    }
+  }catch{return null}
+  const base="https://docs.google.com/spreadsheets/d/"+m[1];
+  const query=[gid!==null?"gid="+gid:"",key?"resourcekey="+key:""].filter(Boolean).join("&");
+  return {preview:base+"/preview"+(query?"?"+query:"")+(gid!==null?"#gid="+gid:""),original:value,print:base+"/export?format=pdf"+(query?"&"+query:"")};
+}
+  function handbookDocLinks(value){
+    const safe=safeUrl(value);if(!safe)return null;
+    const url=new URL(safe);
+    if(url.origin!=="https://docs.google.com")return null;
+    const match=url.pathname.match(/^\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,200})(?:\/(?:edit|view|preview))?\/?$/);
+    if(!match)return null;
+    const keys=url.searchParams.getAll("resourcekey"),tabs=url.searchParams.getAll("tab");
+    if(keys.length>1||tabs.length>1||keys.some(v=>!/^[A-Za-z0-9_-]{1,200}$/.test(v))||tabs.some(v=>!/^t\.[A-Za-z0-9_-]{1,100}$/.test(v)))return null;
+    const query=new URLSearchParams();if(keys.length)query.set("resourcekey",keys[0]);if(tabs.length)query.set("tab",tabs[0]);
+    const base="https://docs.google.com/document/d/"+match[1],suffix=query.toString()?"?"+query.toString():"";
+    const printQuery=new URLSearchParams(query);printQuery.set("format","pdf");
+    return {preview:base+"/preview"+suffix,original:base+"/edit"+suffix,print:base+"/export?"+printQuery.toString()};
+  }
+  let active=null,rows=[],editing=null,loaded=false,busy=false,readSeq=0,adminSeq=0,baseline=null;
+  let campingSheets=[],selectedSheet=null;
+  function clearCampingPreview(){
+    el("camping-sheet-panel").hidden=true;el("camping-sheet-actions").hidden=true;
+    el("camping-sheet-frame").removeAttribute("src");el("camping-sheet-frame").title="Camping Gear spreadsheet preview";
+    el("camping-sheet-original").removeAttribute("href");el("camping-sheet-print").removeAttribute("href");
+    el("camping-sheet-title").textContent="";el("camping-sheet-description").textContent="";el("camping-sheet-description").hidden=true;
+    el("camping-sheet-picker").replaceChildren();el("camping-sheet-choice").hidden=true;
+    campingSheets=[];selectedSheet=null;
+  }
+  function closeReader(){
+    readSeq++;active=null;clearCampingPreview();
+    el("resource-library-list").replaceChildren();el("resource-library-refresh").disabled=false;
+    message("resource-library-status","");
+  }
+  function showCampingSheet(id){
+    const entry=campingSheets.find(d=>d.row.id===id);
+    if(!entry||!["camping-gear","new-scouts-parents"].includes(active)||!getUnit()||el("resource-library-panel").hidden)return;
+    selectedSheet=entry.row.id;el("camping-sheet-picker").value=selectedSheet;
+    el("camping-sheet-title").textContent=entry.row.title;
+    const handbook=active==="new-scouts-parents";
+    el("camping-sheet-frame").title=entry.row.title+(handbook?" — read-only document preview":" — read-only spreadsheet preview");
+    el("camping-sheet-choice-label").textContent=handbook?"Document":"Workbook";
+    el("camping-sheet-print").setAttribute("aria-label",handbook?"Open printable document PDF":"Open printable spreadsheet PDF");
+    el("camping-sheet-note").textContent=handbook?"Use Open Original if the preview requires Google sign-in. The document’s original sharing permissions apply.":"Use the workbook tabs to browse gear categories, or Open Original for the full Google Sheets view. Original sharing permissions apply.";
+    el("camping-sheet-frame").src=entry.links.preview;
+    el("camping-sheet-original").href=entry.links.original;el("camping-sheet-print").href=entry.links.print;
+    el("camping-sheet-description").textContent=entry.row.body||"";
+    el("camping-sheet-description").hidden=!entry.row.body;
+    el("camping-sheet-panel").hidden=false;el("camping-sheet-actions").hidden=false;
+  }
+  function renderCampingGear(data,preferred){
+    campingSheets=data.flatMap(row=>{const links=active==="new-scouts-parents"?handbookDocLinks(row.url):campingSheetLinks(row.url);return links?[{row,links}]:[]});
+    if(!campingSheets.length){renderLibrary(data);return;}
+    const ids=new Set(campingSheets.map(d=>d.row.id)),other=data.filter(row=>!ids.has(row.id));
+    el("camping-sheet-picker").replaceChildren(...campingSheets.map(d=>new Option(d.row.title,d.row.id)));
+    el("camping-sheet-choice").hidden=campingSheets.length<2;
+    showCampingSheet(campingSheets.some(d=>d.row.id===preferred)?preferred:campingSheets[0].row.id);
+    if(other.length)renderLibrary(other);
+  }
+  el("camping-sheet-picker").addEventListener("change",()=>showCampingSheet(el("camping-sheet-picker").value));
+  const payload=()=>({category:el("resource-category").value,title:el("resource-title").value.trim(),url:el("resource-url").value.trim(),body:el("resource-body").value.trim()});
+  const dirty=()=>baseline!==null&&JSON.stringify(payload())!==baseline;
+  const adminVisible=()=>!el("resource-admin-panel").hidden;
+  function configureScope(scope){
+    const same=scope===adminScope,previous=el("resource-filter").value;
+    adminScope=scope;
+    const keys=scopeKeys();
+    el("resource-category").replaceChildren(...keys.map(k=>new Option(categories.get(k),k)));
+    el("resource-filter").replaceChildren(new Option("All sections",""),...keys.map(k=>new Option(categories.get(k),k)));
+    el("resource-filter").value=scope||(same&&keys.includes(previous)?previous:"");
+    el("resource-category-field").hidden=scope!==null;
+    el("resource-filter-field").hidden=scope!==null;
+    el("resource-admin-title").textContent=scope==="eagle-source"?"Trail to Eagle — Additional Links":scope?categories.get(scope):"Resource Management";
+    el("resource-admin-intro").textContent=scope==="new-scouts-parents"?"Add the handbook title and Google Docs link. Basecamp displays the original document in a read-only preview; Google Drive sharing permissions still apply.":scope==="camping-gear"?"Add or edit the title and original Google Sheets link for the gear guide. Basecamp displays the saved workbook in a read-only preview, beginning at the linked tab. Source sharing permissions still apply; changes to the original sheet do not require a new import. Other gear links and written guidance are supported.":scope?"Manage links and written guidance for this section. Do not add personal records or private Scout information.":"Manage Playbook resources. Use the submenu for other categories and Google Integrations for connected documents. Do not add personal records or private Scout information.";
+  }
+  function sync(){
+    for(const id of ["resource-category","resource-title","resource-url","resource-body","resource-filter"])el(id).disabled=busy||!loaded||(adminScope!==null&&["resource-category","resource-filter"].includes(id));
+    el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty();
+    el("resource-cancel").disabled=busy;el("resource-admin-refresh").disabled=busy;
+    for(const b of el("resource-admin-list").querySelectorAll("button"))b.disabled=busy||!loaded;
+  }
+  function form(row=null,category=null){
+    editing=row;
+    const keys=scopeKeys(),choice=row?.category||category||el("resource-filter").value;
+    el("resource-category").value=keys.includes(choice)?choice:keys[0];
+    el("resource-title").value=row?.title||"";
+    el("resource-url").value=row?.url||"";
+    el("resource-body").value=row?.body||"";
+    el("resource-form-title").textContent=row?"Edit Resource":"Add Resource";
+    el("resource-cancel").hidden=!row;
+    baseline=JSON.stringify(payload());sync();
+  }
+  function reset(){
+    closeReader();adminSeq++;rows=[];editing=null;loaded=false;busy=false;baseline=null;
+    el("resource-library-title").textContent="Resources";
+    el("resource-library-list").replaceChildren();el("resource-admin-list").replaceChildren();
+    configureScope(null);el("resource-filter").value="";el("resource-library-refresh").disabled=false;
+    message("resource-library-status","");message("resource-admin-status","");
+    form();baseline=null;sync();
+  }
+  function canLeave(id,nextScope=null){
+    if(!adminVisible())return true;
+    if(busy){message("resource-admin-status","Wait for the resource update to finish.");return false}
+    if(id==="resource-admin-panel"&&nextScope===adminScope)return true;
+    if(dirty()&&!window.confirm("Discard unsaved resource changes?"))return false;
+    form();return true;
+  }
+  function renderLibrary(data){
+    const box=el("resource-library-list");box.replaceChildren();
+    if(!data.length){box.append(node("p","small","No resources have been added to this section yet."));return}
+    for(const row of data){
+      const card=node("article","resource-library-item"),title=node("h3","",row.title);
+      card.append(title);
+      const url=safeUrl(row.url);
+      if(url){const link=node("a","","Open document or website");link.href=url;link.target="_blank";link.rel="noopener noreferrer";card.append(link)}
+      if(row.body){
+        const body=node("p","resource-text",row.body);
+        if(row.body.length>800){const details=node("details");details.append(node("summary","","Read more"),body);card.append(details)}
+        else card.append(body);
+      }
+      box.append(card);
+    }
+  }
+  async function open(category){
+    if(!categories.has(category)||!getUnit())return;
+    const preferred=active===category?selectedSheet:null;
+    closeReader();active=category;
+    const u=getUnit(),g=getGeneration(),seq=++readSeq;
+    const valid=()=>u===getUnit()&&g===getGeneration()&&seq===readSeq&&active===category&&!el("resource-library-panel").hidden;
+    el("resource-library-title").textContent=categories.get(category);el("resource-library-list").replaceChildren();
+    el("resource-library-refresh").disabled=true;message("resource-library-status","Loading resources…");
+    try{
+      const {data,error}=await client.from("toolbox_resources").select("id,title,url,body").eq("unit_id",u).eq("category",category).order("title").order("id").limit(200);
+      if(!valid())return;
+      if(error||!Array.isArray(data))throw Error();
+      if(["camping-gear","new-scouts-parents"].includes(category))renderCampingGear(data,preferred);else renderLibrary(data);
+      message("resource-library-status","");
+    }catch{if(valid())message("resource-library-status","Resources are not available yet. Check the database setup or your access.",true)}
+    finally{if(valid())el("resource-library-refresh").disabled=false}
+  }
+  function renderAdmin(){
+    const box=el("resource-admin-list");box.replaceChildren();
+    const category=adminScope||el("resource-filter").value,keys=scopeKeys();
+    const list=rows.filter(r=>keys.includes(r.category)&&(!category||r.category===category));
+    if(!list.length)box.append(node("p","small",loaded?"No saved resources in this section.":"Resource records are not loaded."));
+    for(const row of list){
+      const item=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
+      title.append(node("strong","",row.title),node("small","",categories.get(row.category)||"Unknown section"));
+      const edit=button("Edit",()=>{
+        if(busy||!loaded||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
+        form(row);el("resource-title").focus();
+      });
+      const remove=button("",()=>void removeRow(row),"danger resource-trash");
+      remove.append(icon("trash"));remove.title="Remove resource";remove.setAttribute("aria-label","Remove "+row.title);
+      actions.append(edit,remove);item.append(title,actions);box.append(item);
+    }
+    sync();
+  }
+  async function openAdmin(scope=null,force=false,draft=null){
+    if(!isAdminScope(scope)||busy||!getAdminUnit()||!force&&dirty())return;
+    configureScope(scope);
+    const u=getAdminUnit(),g=getGeneration(),seq=++adminSeq;
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    loaded=false;rows=[];form();renderAdmin();el("resource-admin-refresh").disabled=true;
+    message("resource-admin-status","Loading resources…");
+    try{
+      const {data,error}=await client.from("toolbox_resources").select("id,category,title,url,body,version").eq("unit_id",u).in("category",scopeKeys()).order("category").order("title").order("id").limit(200);
+      if(!valid())return;
+      if(error||!Array.isArray(data))throw Error();
+      loaded=true;rows=data;form();renderAdmin();message("resource-admin-status","");
+      if(scope==="new-scouts-parents"&&draft&&typeof draft.title==="string"&&draft.title.trim()&&draft.title.length<=160&&handbookDocLinks(draft.url)){
+        const doc=handbookDocLinks(draft.url);
+        const existing=rows.find(row=>handbookDocLinks(row.url)?.original===doc.original);
+        if(existing){form(existing);message("resource-admin-status","This handbook is already saved.");}
+        else{el("resource-title").value=draft.title.trim();el("resource-url").value=doc.original;sync();message("resource-admin-status","Review the handbook link and select Save Resource to publish it to Basecamp.");}
+      }
+    }catch{if(valid())message("resource-admin-status","Resource Management requires migration 030 and an active administrator account.",true)}
+    finally{if(valid())sync()}
+  }
+  async function removeRow(row){
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
+    if(!u||!loaded||busy||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
+    if(!window.confirm("Remove "+row.title+" from the resource library? The linked document itself will not be deleted."))return;
+    form();busy=true;sync();message("resource-admin-status","Removing resource…");
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    try{
+      const {data,error}=await client.rpc("remove_toolbox_resource",{p_unit_id:u,p_resource_id:row.id,p_expected_version:row.version});
+      if(!valid())return;
+      if(error||data!==true)throw Error();
+      rows=rows.filter(r=>r.id!==row.id);form();renderAdmin();message("resource-admin-status","Resource removed.");
+    }catch{if(valid())message("resource-admin-status","Unable to remove the resource. Refresh before retrying.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  }
+  el("resource-library-refresh").addEventListener("click",()=>{if(active)void open(active)});
+  el("resource-admin-refresh").addEventListener("click",()=>{if(!busy&&(!dirty()||window.confirm("Discard unsaved resource changes?")))void openAdmin(adminScope,true)});
+  el("resource-filter").addEventListener("change",renderAdmin);
+  el("resource-cancel").addEventListener("click",()=>{if(!busy&&(!dirty()||window.confirm("Discard unsaved resource changes?")))form()});
+  for(const id of ["resource-category","resource-title","resource-url","resource-body"]){
+    el(id).addEventListener("input",sync);el(id).addEventListener("change",sync);
+  }
+  el("resource-admin-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq,p=payload();
+    if(!u||!loaded||busy||!dirty()||!scopeKeys().includes(p.category))return;
+    if(!p.title||p.title.length>160||p.body.length>30000||p.url&&!safeUrl(p.url)||!p.url&&!p.body){message("resource-admin-status","Enter a title and an HTTPS link or written guidance.",true);return}
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    busy=true;sync();message("resource-admin-status","Saving resource…");
+    try{
+      const {data,error}=await client.rpc("save_toolbox_resource",{p_unit_id:u,p_resource_id:editing?.id||null,p_expected_version:editing?.version||0,p_category:p.category,p_title:p.title,p_url:p.url||null,p_body:p.body});
+      if(!valid())return;
+      if(error||!data?.id)throw error||Error();
+      rows=rows.filter(r=>r.id!==data.id);rows.push(data);
+      rows.sort((a,b)=>a.category.localeCompare(b.category)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
+      form(null,p.category);renderAdmin();message("resource-admin-status","Resource saved.");
+    }catch(err){if(valid())message("resource-admin-status",err?.message==="Resource changed or unavailable; refresh before saving"?"This resource has changed. Copy your changes before refreshing.":"Unable to save resource. Verify the link, text and administrator access.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  });
+  return {reset,canLeave,closeReader,open,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
+};
