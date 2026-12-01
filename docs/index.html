@@ -61,7 +61,7 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v7.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v34.js"></script>
+<script defer src="./whats-new-v35.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v4.js"></script>
 <script defer src="./scoutbook-mb-upload-v2.js"></script>
@@ -75,7 +75,7 @@
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
 <link rel="stylesheet" href="./issue-messages-v1.css">
-<link rel="stylesheet" href="./scoutbook-upload-v2.css">
+<link rel="stylesheet" href="./scoutbook-upload-v3.css">
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
 </head>
 <body>
@@ -701,6 +701,21 @@
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-mb-upload-title">
 <h3 id="scoutbook-mb-upload-title">Step 2 — Upload Merit Badge In-Progress Report</h3>
 <p>Upload the latest Merit Badge In-Progress Report CSV. If the current file is already up to date, continue to Step 3.</p>
+<details class="scoutbook-report-help" id="scoutbook-mb-report-guide">
+<summary>Which Scoutbook report do I need?</summary>
+<div class="scoutbook-report-help-body">
+<p>In Scoutbook Plus, open <strong>Unit Merit Badge In-Progress Report</strong> and select these settings:</p>
+<dl class="scoutbook-report-settings">
+<div><dt>Merit Badge</dt><dd>ALL</dd></div>
+<div><dt>Scouts</dt><dd>ALL</dd></div>
+<div class="scoutbook-required-setting"><dt>Include</dt><dd><strong>In-Progress Show Uncomplete Requirements</strong></dd></div>
+<div><dt>Sort By</dt><dd>Scout Name</dd></div>
+</dl>
+<p>Click <strong>Run</strong>, then <strong>CSV</strong> to export the report. Upload the downloaded CSV below.</p>
+<p class="scoutbook-report-warning"><strong>Important:</strong> Do not select “In-Progress Show All Requirements.” Basecamp treats the listed requirements as incomplete and uses omitted applicable requirements to infer completion. The wrong report setting can produce incorrect progress indicators.</p>
+</div>
+</details>
+<p class="scoutbook-report-required-note"><strong>Required:</strong> Select “In-Progress Show Uncomplete Requirements” when exporting.</p>
 <form id="scoutbook-mb-upload-form">
 <label class="field" for="scoutbook-mb-csv-file">CSV file</label>
 <input id="scoutbook-mb-csv-file" type="file" accept=".csv,text/csv" required disabled aria-describedby="scoutbook-mb-file-hint">
