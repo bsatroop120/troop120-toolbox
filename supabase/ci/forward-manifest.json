@@ -2221,5 +2221,39 @@
       "index:public.toolbox_personal_packing_checks_"
     ],
     "test": "supabase/tests/087b_personal_packing_checks.sql"
+  },
+  {
+    "version": "20261201008800",
+    "path": "supabase/migrations/20261201008800_troop_branding.sql",
+    "git_blob": "e912c071e50b0654ed16891d8f523bfe3f77cdac",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle("
+    ],
+    "creates": [
+      "table:toolbox_private.troop_branding",
+      "column:toolbox_private.troop_branding.",
+      "constraint:toolbox_private.troop_branding.",
+      "index:toolbox_private.troop_branding_",
+      "function:public.get_toolbox_troop_logo(",
+      "function:public.save_toolbox_troop_logo("
+    ],
+    "test": "supabase/tests/088b_troop_branding.sql"
   }
 ]
