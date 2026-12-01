@@ -119,8 +119,9 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare staff boolean; p toolbox_private.trip_plans%rowtype; target uuid; new_status text;
 begin
  if not toolbox_private.trip_access(p_unit_id) then raise exception 'Trip planning access required';end if;
- perform toolbox_private.lock_family_lifecycle(p_unit_id);
- if not toolbox_private.trip_access(p_unit_id) then raise exception 'Trip planning access required';end if;
+ -- Serialize with family lifecycle changes without requiring an admin role for SPL/ASPL edits.
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not toolbox_private.trip_access(p_unit_id) then raise exception 'Trip planning access required';end if;
  staff:=coalesce(toolbox_private.has_staff_access(p_unit_id,false),false);
  if p_expected_version is null or p_expected_version<0 or p_expected_version>=2147483647 or p_title is null or char_length(btrim(p_title)) not between 1 and 160
  or p_start is null or p_end is null or p_start<date '2020-01-01' or p_end<p_start or p_end>date '2100-12-31'
