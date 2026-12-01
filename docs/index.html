@@ -66,7 +66,7 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v10.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v64.js"></script>
+<script defer src="./whats-new-v65.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v5.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -77,9 +77,9 @@
 <script defer src="./attendance-admin-v3.js"></script>
 <script defer src="./quartermaster-v4.js"></script>
 <script defer src="./troop-branding-v1.js"></script>
-<link rel="stylesheet" href="./trip-planner-v6.css">
-<script defer src="./trip-layout-designer-v2.js"></script>
-<script defer src="./trip-planner-v6.js"></script>
+<link rel="stylesheet" href="./trip-planner-v7.css">
+<script defer src="./trip-layout-designer-v3.js"></script>
+<script defer src="./trip-planner-v7.js"></script>
 <script defer src="./app-email-auth-v20.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -423,7 +423,7 @@
 <p class="small">Upcoming Events checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details and RSVPs.</p>
 </section>
 <section id="trip-planner-panel" hidden>
-<div class="trip-toolbar"><div><h2>Trip Planner</h2><p>Plan troop outings, coordinate preparations and keep a record of each trip.</p></div><div class="trip-actions"><button type="button" id="trip-new" hidden>New Trip Plan</button><button type="button" id="trip-back" class="secondary" hidden>Back to Trip Plans</button><button type="button" id="trip-layout-open" class="secondary" hidden>Layout Editor</button><button type="button" id="trip-reload" class="secondary">Refresh</button></div></div>
+<div class="trip-toolbar"><div><h2>Trip Planner</h2><p>Plan troop outings, coordinate preparations and keep a record of each trip.</p></div><div class="trip-actions"><button type="button" id="trip-new" hidden>New Trip Plan</button><button type="button" id="trip-back" class="secondary" hidden>Back to Trip Plans</button><button type="button" id="trip-reload" class="secondary">Refresh</button></div></div>
 <p id="trip-status" class="status" role="status" aria-live="polite"></p>
 <div id="trip-archive" hidden>
 <div class="trip-metrics"><div><small>Upcoming Trips</small><strong id="trip-upcoming-count">0</strong></div><div><small>In Planning</small><strong id="trip-planning-count">0</strong></div><div><small>Completed Trips</small><strong id="trip-completed-count">0</strong></div></div>
@@ -437,16 +437,17 @@
 </div></section>
 <dialog id="trip-layout-dialog" aria-labelledby="trip-layout-heading">
 <div class="layout-shell">
-<header class="layout-header"><div><h2 id="trip-layout-heading">Trip Planner Layout Editor</h2><p>Temporary administrator draft · no trip data or live form changes</p></div><div class="layout-buttons"><button type="button" id="trip-layout-preview" class="secondary">Preview Layout</button><button type="button" id="trip-layout-export" class="secondary">Copy Finished Layout</button><button type="button" id="trip-layout-import" class="secondary">Import Draft</button><button type="button" id="trip-layout-reset" class="secondary">Reset</button><button type="button" id="trip-layout-close" class="secondary">Close</button></div></header>
+<header class="layout-header"><div><h2 id="trip-layout-heading">Trip Planner Layout Editor</h2><p>Administrator draft · publish to apply to all trip plans</p></div><div class="layout-buttons"><button type="button" id="trip-layout-preview" class="secondary">Preview Layout</button><button type="button" id="trip-layout-publish">Publish Layout</button><button type="button" id="trip-layout-export" class="secondary">Copy Layout</button><button type="button" id="trip-layout-import" class="secondary">Import Draft</button><button type="button" id="trip-layout-reset" class="secondary">Reset</button><button type="button" id="trip-layout-close" class="secondary">Close</button></div></header>
 <div class="layout-toolbar" id="trip-layout-tools"><strong id="trip-layout-selected">Select a field</strong><label>Row<input id="trip-layout-row" type="number" min="1" max="120" step="1"></label><label>Column<select id="trip-layout-column"></select></label><label>Width<select id="trip-layout-width"></select></label><label>Text area height<select id="trip-layout-rows"></select></label><label>Section<select id="trip-layout-section"></select></label><button type="button" id="trip-layout-up" class="secondary">Move Up ↑</button><button type="button" id="trip-layout-down" class="secondary">Move Down ↓</button><button type="button" id="trip-layout-insert-row" class="secondary">Insert Row Above</button></div>
 <p id="trip-layout-notice" role="status" aria-live="polite"></p>
 <div id="trip-layout-transfer" hidden><label for="trip-layout-json">Layout code (field positions and sizes only)</label><textarea id="trip-layout-json" spellcheck="false"></textarea><div class="layout-buttons"><button type="button" id="trip-layout-load">Load Draft</button><button type="button" id="trip-layout-transfer-close" class="secondary">Close Code</button></div></div>
 <div class="layout-scroll"><div id="trip-layout-canvas"></div></div>
 </div></dialog>
 <section id="trip-drive-admin-panel" hidden>
-<div class="trip-toolbar"><div><h2>Trip Planner – Google Drive</h2><p>Connect the troop-owned template and a private Drive folder.</p></div><button type="button" id="trip-drive-reload" class="secondary">Refresh</button></div>
+<div class="trip-toolbar"><div><h2>Trip Planner</h2><p>Manage the form layout and Google Docs synchronization.</p></div><button type="button" id="trip-drive-reload" class="secondary">Refresh</button></div>
 <p id="trip-drive-admin-status" class="status" role="status" aria-live="polite"></p>
-<form id="trip-drive-form" hidden>
+<div class="trip-help trip-layout-admin"><div class="trip-toolbar"><div><h3>Layout Editor</h3><p>Customize field positions and sizes. Preview changes, then publish the layout for everyone.</p></div><button type="button" id="trip-layout-open" class="secondary" disabled>Edit Layout</button></div><p id="trip-layout-admin-status" class="small" role="status"></p></div>
+<form id="trip-drive-form" hidden><h3>Google Drive synchronization</h3>
 <label>Template Google Doc ID or link<input type="text" id="trip-template" maxlength="500" required></label>
 <label>Private destination Google Drive folder ID or link<input type="text" id="trip-folder" maxlength="500"></label>
 <label class="trip-check"><input type="checkbox" id="trip-drive-enabled"> Enable automatic Google Docs synchronization</label>

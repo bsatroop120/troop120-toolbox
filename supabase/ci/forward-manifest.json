@@ -2473,5 +2473,31 @@
       "function:public.finish_toolbox_trip_drive_job("
     ],
     "test": "supabase/tests/092b_trip_planner.sql"
+  },
+  {
+    "version": "20261201009300",
+    "path": "supabase/migrations/20261201009300_trip_layout_publishing.sql",
+    "git_blob": "9c95b6f8533ac1a635ce5b4b132f38bb7bc6e297",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.trip_access(",
+      "function:toolbox_private.has_staff_access("
+    ],
+    "creates": [
+      "table:toolbox_private.trip_layout_settings",
+      "column:toolbox_private.trip_layout_settings.",
+      "constraint:toolbox_private.trip_layout_settings.",
+      "index:toolbox_private.trip_layout_settings_",
+      "function:toolbox_private.trip_layout_validate(",
+      "function:public.get_toolbox_trip_layout(",
+      "function:public.save_toolbox_trip_layout("
+    ],
+    "test": "supabase/tests/093b_trip_layout_publishing.sql"
   }
 ]
