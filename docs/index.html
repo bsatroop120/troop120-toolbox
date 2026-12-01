@@ -61,7 +61,7 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v7.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v35.js"></script>
+<script defer src="./whats-new-v36.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v4.js"></script>
 <script defer src="./scoutbook-mb-upload-v2.js"></script>
@@ -673,6 +673,19 @@
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-upload-title">
 <h3 id="scoutbook-upload-title">Step 1 — Upload Advancement Report</h3>
 <p>Select the latest Individual Advancement Record (BIAR) CSV from Scoutbook Plus and upload it. If the current file is already up to date, continue to Step 2.</p>
+<details class="scoutbook-report-help" id="scoutbook-advancement-report-guide">
+<summary>Which Scoutbook report do I need?</summary>
+<div class="scoutbook-report-help-body">
+<p>In Scoutbook, open <strong>Scouts BSA Individual Advancement Record (BIAR)</strong> and select these settings:</p>
+<dl class="scoutbook-report-settings">
+<div><dt>Sort By</dt><dd>Last Name, Nick Name</dd></div>
+<div class="scoutbook-required-setting"><dt>Scouts</dt><dd><strong>All</strong> — check the All box above the Scout names.</dd></div>
+</dl>
+<p>Click <strong>RUN</strong>, then <strong>CSV</strong> to export the report. Upload the downloaded CSV below.</p>
+<p class="scoutbook-report-warning"><strong>Important:</strong> Include all Scouts so their BSA Member IDs can be matched across both reports. Do not use the PDF export.</p>
+</div>
+</details>
+<p class="scoutbook-report-required-note"><strong>Required:</strong> Select all Scouts and export CSV.</p>
 <form id="scoutbook-upload-form">
 <label class="field" for="scoutbook-csv-file">CSV file</label>
 <input id="scoutbook-csv-file" type="file" accept=".csv,text/csv" required disabled aria-describedby="scoutbook-file-hint">
