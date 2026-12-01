@@ -1,0 +1,46 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+async function regression(source,assert){
+  const ids=new Map();
+  const el=id=>{if(!ids.has(id))ids.set(id,{hidden:false,value:"",textContent:"",disabled:false,dataset:{},options:[],listeners:{},replaceChildren(...options){this.options=options;this.value=options[0]?.value||"";},addEventListener(name,fn){this.listeners[name]=fn;},reset(){for(const id of ["leadership-completed","leadership-planned","leadership-assistance"])el(id).value="";}});return ids.get(id);};
+  const uid="11111111-1111-4111-8111-111111111111",pid="22222222-2222-4222-8222-222222222222",other="33333333-3333-4333-8333-333333333333",rid="44444444-4444-4444-8444-444444444444";
+  const scout={owner_member_id:uid,owner_name:"Fictional Scout",position_code:"patrol-leader",patrol_id:pid,patrol_name:"Pine Patrol",can_submit:true};
+  const quartermaster={owner_member_id:other,owner_name:"Fictional Quartermaster",position_code:"quartermaster",patrol_id:null,patrol_name:null,can_submit:false};
+  let access={member_id:uid,supervisor:false,assignments:[scout]},records=[],messages={};
+  const query={select(){return this},eq(){return this},order(){return this},limit(){return Promise.resolve({data:records,error:null})}};
+  const client={rpc(){return Promise.resolve({data:access,error:null})},from(){return query}};
+  const window={confirm:()=>true};
+  const Option=function(text,value){this.text=text;this.value=value;};
+  new Function("window","Option",source)(window,Option);
+  const form=window.createBasecampLeadershipReports({client,el,message:(id,text)=>{messages[id]=text},getUnit:()=>pid,getGeneration:()=>1,todayKey:()=>"2026-12-01"});
+  async function open(){form.open();for(let i=0;i<12;i++)await Promise.resolve();}
+  await open();
+  assert(el("leadership-target-title").textContent==="Fictional Scout","own identity");
+  assert(el("leadership-target-position").textContent==="Patrol Leader","own position");
+  assert(el("leadership-target-patrol").textContent==="Pine Patrol"&&!el("leadership-target-patrol-wrap").hidden,"patrol");
+  assert(el("leadership-position-choice").hidden,"no unnecessary single-position picker");
+  assert(!el("leadership-form").hidden,"own report editable");
+  assert(el("leadership-completed-hint").textContent.includes("Patrol meetings"),"role-specific completion hint");
+  assert(el("leadership-planned-hint").textContent.includes("patrol activities"),"role-specific planning hint");
+  assert(el("leadership-completed").value===""&&el("leadership-planned").value===""&&el("leadership-assistance").value==="","guidance not stored as answers");
+  access={member_id:other,supervisor:false,assignments:[scout]};
+  await open();
+  assert(!el("leadership-form").hidden&&el("leadership-target-title").textContent==="Fictional Scout","parent sees Scout and can submit");
+  assert(el("leadership-editor-note").textContent.includes("Your account"),"parent attribution");
+  access={member_id:other,supervisor:true,assignments:[{...scout,can_submit:false},quartermaster]};
+  await open();
+  assert(!el("leadership-position-choice").hidden,"supervisor picker");
+  assert(el("leadership-form").hidden,"supervisor pending report remains read only");
+  el("leadership-position").value=other+"|quartermaster|";el("leadership-position").listeners.change();
+  assert(el("leadership-target-title").textContent==="Fictional Quartermaster","selection updates name");
+  assert(el("leadership-target-position").textContent==="Quartermaster"&&el("leadership-target-patrol-wrap").hidden&&el("leadership-target-patrol").textContent==="","selection clears patrol");
+  assert(el("leadership-completed-hint").textContent.includes("Equipment"),"selection updates guidance");
+  records=[{...quartermaster,id:rid,version:1,week_of:"2026-12-07",report_month:"2026-12-01",completed:"Fictional saved accomplishment",planned:"Fictional plan",assistance:"",last_editor_name:"Fictional editor",updated_at:"2026-12-01T12:00:00Z"}];
+  await open();
+  el("leadership-position").value=other+"|quartermaster|";el("leadership-position").listeners.change();
+  assert(!el("leadership-form").hidden&&el("leadership-completed").value==="Fictional saved accomplishment","supervisor existing report editable");
+  assert(el("leadership-planned").value==="Fictional plan","existing report values preserved");
+  form.close();
+  assert(el("leadership-target-title").textContent===""&&el("leadership-target-position").textContent===""&&el("leadership-target-patrol").textContent==="","identity cleared on close");
+}
+test("Guided monthly PLC reports preserve identity, position examples and permissions",async()=>{const source=fs.readFileSync(path.join(__dirname,"../docs/leadership-reports-v5.js"),"utf8");await regression(source,assert.ok);});

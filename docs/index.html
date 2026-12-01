@@ -47,7 +47,7 @@
 <script defer src="./plc-agendas-v4.js"></script>
 <script defer src="./meeting-plan-preview-v1.js"></script>
 <script defer src="./meeting-plans-v4.js"></script>
-<script defer src="./leadership-reports-v4.js"></script>
+<script defer src="./leadership-reports-v5.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./scoutbook-overlay-v6.js"></script>
 <script defer src="./advancement-v26.js"></script>
@@ -66,7 +66,7 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v10.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v53.js"></script>
+<script defer src="./whats-new-v54.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v5.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -86,6 +86,7 @@
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
 <link rel="stylesheet" href="./mobile-shell-v3.css">
 <link rel="stylesheet" href="./resource-center-v1.css">
+<link rel="stylesheet" href="./leadership-reports-v1.css">
 <script defer src="./mobile-shell-v4.js"></script>
 </head>
 <body>
@@ -253,23 +254,31 @@
 </section>
 <section id="leadership-reports-panel" hidden>
 <div id="leadership-report-content">
-<div class="leadership-report-toolbar"><div class="leadership-report-heading"><h2>Leadership Reports</h2><span class="leadership-purpose">For the ASPL at PLC meetings</span></div><div class="leadership-report-tools"><span id="leadership-summary" class="small" role="status" aria-live="polite"></span><button id="leadership-refresh" type="button" class="secondary leadership-refresh-icon" title="Refresh reports" aria-label="Refresh reports"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button></div></div>
+<div class="leadership-report-toolbar"><div class="leadership-report-heading"><h2>Leadership Reports</h2><span class="leadership-purpose">Monthly PLC Report</span></div><div class="leadership-report-tools"><span id="leadership-summary" class="small" role="status" aria-live="polite"></span><button id="leadership-refresh" type="button" class="secondary leadership-refresh-icon" title="Refresh reports" aria-label="Refresh reports"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button></div></div>
 <p id="leadership-status" class="status" role="status" aria-live="polite"></p>
+<div class="leadership-report-intro"><h3>Why this report matters</h3><p>Your leadership report helps the Assistant Senior Patrol Leader (ASPL) and Patrol Leaders’ Council (PLC) understand what you have accomplished, what you plan to do next, and where you need help. Complete it before your monthly PLC meeting. Short, specific bullet points are fine.</p></div>
 <div id="leadership-workspace" hidden>
 <div class="leadership-report-filters">
 <div class="field leadership-month-field"><input id="leadership-month" type="month" min="2020-01" aria-label="PLC report month"><span class="leadership-month-suffix">PLC REPORT</span></div>
-<div id="leadership-position-choice" class="field" hidden><label for="leadership-position">Position</label><select id="leadership-position"></select></div>
-<div id="leadership-position-fixed" class="field" hidden><label>Your assigned position</label><p id="leadership-position-name" class="leadership-fixed-position"></p></div>
+<div id="leadership-position-choice" class="field" hidden><label for="leadership-position">Scout / Position</label><select id="leadership-position"></select></div>
 </div>
 <p class="leadership-guidance small"><span id="leadership-access-note"></span> Keep personal and confidential information out of reports.</p>
 <div id="leadership-current-report" class="leadership-report-card leadership-current-report">
-<div class="leadership-card-header"><strong id="leadership-target-title"></strong><span id="leadership-report-state" class="leadership-state" hidden></span></div>
+<div class="leadership-card-header leadership-identity-header">
+<dl class="leadership-report-identity">
+<div><dt>Scout Name</dt><dd id="leadership-target-title"></dd></div>
+<div><dt>Position</dt><dd id="leadership-target-position"></dd></div>
+<div id="leadership-target-patrol-wrap" hidden><dt>Patrol</dt><dd id="leadership-target-patrol"></dd></div>
+</dl>
+<span id="leadership-report-state" class="leadership-state" hidden></span>
+</div>
+<p id="leadership-legacy-week" class="small" hidden></p>
 <p id="leadership-editor-note" class="small" hidden></p>
 <form id="leadership-form" hidden>
-<div class="field"><label for="leadership-completed">What did you accomplish?</label><textarea id="leadership-completed" rows="4" maxlength="1500" required placeholder="Responsibilities completed since the last PLC meeting"></textarea></div>
-<div class="field"><label for="leadership-planned">What are you planning next?</label><textarea id="leadership-planned" rows="3" maxlength="1500"></textarea></div>
-<div class="field"><label for="leadership-assistance">Issues or help needed from the ASPL</label><textarea id="leadership-assistance" rows="3" maxlength="1000"></textarea></div>
-<button id="leadership-send" type="submit" disabled>Submit Report</button>
+<div class="field"><label for="leadership-completed">1. What did you accomplish? <span class="leadership-field-required">(Required)</span></label><p id="leadership-completed-hint" class="leadership-field-hint"></p><textarea id="leadership-completed" rows="4" maxlength="1500" required aria-describedby="leadership-completed-hint" placeholder="List what you completed since the last PLC meeting. If nothing, say so."></textarea></div>
+<div class="field"><label for="leadership-planned">2. What are you planning next? <span class="leadership-field-optional">(Optional)</span></label><p id="leadership-planned-hint" class="leadership-field-hint"></p><textarea id="leadership-planned" rows="3" maxlength="1500" aria-describedby="leadership-planned-hint" placeholder="List your next tasks, goals or upcoming activities."></textarea></div>
+<div class="field"><label for="leadership-assistance">3. What help do you need? <span class="leadership-field-optional">(Optional)</span></label><p id="leadership-assistance-hint" class="leadership-field-hint">List anything you need from the ASPL or PLC, such as supplies, assistance, or a decision. Leave blank if you do not need help.</p><textarea id="leadership-assistance" rows="3" maxlength="1000" aria-describedby="leadership-assistance-hint" placeholder="What support would help you succeed?"></textarea></div>
+<div class="leadership-submit-row"><button id="leadership-send" type="submit" disabled>Submit Report</button><span class="leadership-submit-note">Your saved report will be available to the ASPL for the PLC meeting.</span></div>
 </form>
 </div>
 </div>
