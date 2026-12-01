@@ -64,17 +64,18 @@
 <script defer src="./whats-new-v30.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v3.js"></script>
+<script defer src="./scoutbook-mb-upload-v1.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
 <script defer src="./email-auth-v3.js"></script>
 <script defer src="./attendance-history-filters-v1.js"></script>
 <script defer src="./attendance-v3.js"></script>
 <script defer src="./attendance-admin-v3.js"></script>
-<script defer src="./app-email-auth-v12.js"></script>
+<script defer src="./app-email-auth-v13.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v6.css">
 <link rel="stylesheet" href="./issue-messages-v1.css">
-<link rel="stylesheet" href="./scoutbook-upload-v1.css">
+<link rel="stylesheet" href="./scoutbook-upload-v2.css">
 <link rel="stylesheet" href="./scoutbook-overlay-v3.css">
 </head>
 <body>
@@ -666,7 +667,9 @@
 <div id="resource-library-list" class="resource-library-list"></div>
 </section>
 <section id="scoutbook-admin-panel" hidden aria-labelledby="scoutbook-admin-title">
-<header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload and review a Scoutbook Plus advancement export. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
+<header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload and review Scoutbook Plus reports. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
+<div class="scoutbook-report-grid">
+<div class="scoutbook-report-column">
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-upload-title">
 <h3 id="scoutbook-upload-title">Advancement Report</h3>
 <p>Export the advancement report from Scoutbook Plus as a CSV file, then select it below. The Scouts BSA Individual Advancement Record (BIAR) and regular table-format CSV exports are supported.</p>
@@ -693,6 +696,36 @@
 <div class="scoutbook-admin-actions"><button id="scoutbook-report-download" type="button" class="secondary" disabled>Download Current CSV</button><button id="scoutbook-report-remove" type="button" class="danger" disabled>Remove Report</button></div>
 </div>
 </section>
+</div>
+<div class="scoutbook-report-column">
+<section class="scoutbook-upload-card" aria-labelledby="scoutbook-mb-upload-title">
+<h3 id="scoutbook-mb-upload-title">Merit Badge In-Progress Report</h3>
+<p>Export the Merit Badge In-Progress Report from Scoutbook Plus as a CSV file and upload it here.</p>
+<form id="scoutbook-mb-upload-form">
+<label class="field" for="scoutbook-mb-csv-file">CSV file</label>
+<input id="scoutbook-mb-csv-file" type="file" accept=".csv,text/csv" required disabled aria-describedby="scoutbook-mb-file-hint">
+<p id="scoutbook-mb-file-hint" class="small">CSV only · UTF-8 · Maximum 2 MB. Stored separately from the Advancement Report. Uploading does not publish requirement completion dates.</p>
+<div class="scoutbook-admin-actions"><button id="scoutbook-mb-upload-submit" type="submit" disabled>Upload Merit Badge Report</button></div>
+</form>
+<p id="scoutbook-mb-admin-status" class="status" role="status" aria-live="polite"></p>
+</section>
+<section class="scoutbook-upload-card" aria-labelledby="scoutbook-mb-current-title">
+<h3 id="scoutbook-mb-current-title">Current Merit Badge Report</h3>
+<p id="scoutbook-mb-report-empty" class="small">Checking for an uploaded report…</p>
+<div id="scoutbook-mb-current-report" hidden>
+<dl class="scoutbook-report-details">
+<div><dt>Filename</dt><dd id="scoutbook-mb-report-name"></dd></div>
+<div><dt>Uploaded</dt><dd id="scoutbook-mb-report-date"></dd></div>
+<div><dt>CSV rows (including headings)</dt><dd id="scoutbook-mb-report-rows"></dd></div>
+<div><dt>Maximum columns</dt><dd id="scoutbook-mb-report-columns"></dd></div>
+<div><dt>File size</dt><dd id="scoutbook-mb-report-size"></dd></div>
+<div><dt>Import status</dt><dd>Stored — requirement mapping not yet enabled</dd></div>
+</dl>
+<div class="scoutbook-admin-actions"><button id="scoutbook-mb-report-download" type="button" class="secondary" disabled>Download Current CSV</button><button id="scoutbook-mb-report-remove" type="button" class="danger" disabled>Remove Report</button></div>
+</div>
+</section>
+</div>
+</div>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-match-title">
 <h3 id="scoutbook-match-title">Match Scouts &amp; Publish Advancement</h3>
 <p>Confirm each Scoutbook BSA ID against the corresponding active Basecamp Scout. Name matches are suggestions only. Leave unmatched Scouts unselected. Publishing replaces the previous Scoutbook snapshot, never personal notes.</p>
