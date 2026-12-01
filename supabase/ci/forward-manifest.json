@@ -2000,5 +2000,47 @@
       "function:public.remove_toolbox_scoutbook_mb_report("
     ],
     "test": "supabase/tests/081b_scoutbook_mb_report_upload.sql"
+  },
+  {
+    "version": "20261201008200",
+    "path": "supabase/migrations/20261201008200_shared_scoutbook_reports.sql",
+    "git_blob": "bf07ba8fa100c85a836f329ebb2cdc94b8a6e220",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.toolbox_scoutbook_reports",
+      "column:public.toolbox_scoutbook_reports.",
+      "constraint:public.toolbox_scoutbook_reports.",
+      "table:public.toolbox_scoutbook_mb_reports",
+      "column:public.toolbox_scoutbook_mb_reports.",
+      "constraint:public.toolbox_scoutbook_mb_reports.",
+      "table:public.toolbox_scoutbook_advancement",
+      "column:public.toolbox_scoutbook_advancement.",
+      "constraint:public.toolbox_scoutbook_advancement.",
+      "function:toolbox_private.require_scoutbook_report_admin(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.validate_scoutbook_mb_csv(",
+      "function:public.preview_toolbox_scoutbook_advancement(",
+      "function:public.publish_toolbox_scoutbook_advancement(",
+      "function:public.can_read_toolbox_advancement(",
+      "function:public.get_toolbox_scoutbook_advancement(p_unit_id uuid, p_scout_id uuid)",
+      "function:public.get_toolbox_scoutbook_mb_report(p_unit_id uuid)"
+    ],
+    "creates": [
+      "function:toolbox_private.scoutbook_mb_csv_records(",
+      "function:toolbox_private.parse_scoutbook_mb_progress(",
+      "function:public.preview_toolbox_scoutbook_reports(",
+      "function:public.publish_toolbox_scoutbook_reports("
+    ],
+    "alters": [
+      "function:public.get_toolbox_scoutbook_advancement(p_unit_id uuid, p_scout_id uuid)",
+      "function:public.get_toolbox_scoutbook_mb_report(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/082b_shared_scoutbook_reports.sql"
   }
 ]

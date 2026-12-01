@@ -44,8 +44,8 @@
 <script defer src="./meeting-plans-v4.js"></script>
 <script defer src="./leadership-reports-v4.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
-<script defer src="./scoutbook-overlay-v2.js"></script>
-<script defer src="./advancement-v23.js"></script>
+<script defer src="./scoutbook-overlay-v3.js"></script>
+<script defer src="./advancement-v24.js"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./my-settings-v2.js"></script>
@@ -61,10 +61,10 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v7.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v30.js"></script>
+<script defer src="./whats-new-v31.js"></script>
 <script defer src="./presence-v1.js"></script>
-<script defer src="./scoutbook-upload-v3.js"></script>
-<script defer src="./scoutbook-mb-upload-v1.js"></script>
+<script defer src="./scoutbook-upload-v4.js"></script>
+<script defer src="./scoutbook-mb-upload-v2.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
 <script defer src="./email-auth-v3.js"></script>
 <script defer src="./attendance-history-filters-v1.js"></script>
@@ -704,7 +704,7 @@
 <form id="scoutbook-mb-upload-form">
 <label class="field" for="scoutbook-mb-csv-file">CSV file</label>
 <input id="scoutbook-mb-csv-file" type="file" accept=".csv,text/csv" required disabled aria-describedby="scoutbook-mb-file-hint">
-<p id="scoutbook-mb-file-hint" class="small">CSV only · UTF-8 · Maximum 2 MB. Stored separately from the Advancement Report. Uploading does not publish requirement completion dates.</p>
+<p id="scoutbook-mb-file-hint" class="small">CSV only · UTF-8 · Maximum 2 MB. Stored separately from the Advancement Report. Use the shared Scout matching section below to publish the outstanding requirements. This report does not include completion dates.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-mb-upload-submit" type="submit" disabled>Upload Merit Badge Report</button></div>
 </form>
 <p id="scoutbook-mb-admin-status" class="status" role="status" aria-live="polite"></p>
@@ -719,7 +719,7 @@
 <div><dt>CSV rows (including headings)</dt><dd id="scoutbook-mb-report-rows"></dd></div>
 <div><dt>Maximum columns</dt><dd id="scoutbook-mb-report-columns"></dd></div>
 <div><dt>File size</dt><dd id="scoutbook-mb-report-size"></dd></div>
-<div><dt>Import status</dt><dd>Stored — requirement mapping not yet enabled</dd></div>
+<div><dt>Import status</dt><dd><span id="scoutbook-mb-report-published">Stored — publish below</span></dd></div>
 </dl>
 <div class="scoutbook-admin-actions"><button id="scoutbook-mb-report-download" type="button" class="secondary" disabled>Download Current CSV</button><button id="scoutbook-mb-report-remove" type="button" class="danger" disabled>Remove Report</button></div>
 </div>
@@ -727,13 +727,13 @@
 </div>
 </div>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-match-title">
-<h3 id="scoutbook-match-title">Match Scouts &amp; Publish Advancement</h3>
-<p>Confirm each Scoutbook BSA ID against the corresponding active Basecamp Scout. Name matches are suggestions only. Leave unmatched Scouts unselected. Publishing replaces the previous Scoutbook snapshot, never personal notes.</p>
+<h3 id="scoutbook-match-title">Match Scouts &amp; Publish Scoutbook Reports</h3>
+<p>Match each Scout once using the Advancement Report. The Merit Badge In-Progress Report uses the same verified BSA Member ID automatically. Review the suggested matches, leave unmatched Scouts unselected, and publish both reports together. Personal notes are never replaced.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-match-preview" type="button" class="secondary" disabled>Review Scout Matches</button><button id="scoutbook-clear-published" type="button" class="danger" disabled>Clear Published Data</button></div>
 <div id="scoutbook-match-list"></div><p id="scoutbook-match-status" class="status" role="status" aria-live="polite"></p>
-<div class="scoutbook-admin-actions"><button id="scoutbook-match-publish" type="button" disabled>Publish Matched Scouts</button></div>
+<div class="scoutbook-admin-actions"><button id="scoutbook-match-publish" type="button" disabled>Publish Matched Reports</button></div>
 </section>
-<p class="small scoutbook-privacy-note">Advancement exports can contain private Scout information. Only authorized adult administrators can upload, retrieve or remove the stored report. It is stored in the private database, not GitHub or public website files. Do not share the export outside authorized troop leadership. Uploading alone does not change advancement. Published Scoutbook snapshots are displayed separately from personal notes. Removing the raw CSV does not clear a previously published snapshot; use Clear Published Data for that.</p>
+<p class="small scoutbook-privacy-note">Scoutbook reports can contain private Scout information. Only authorized adult administrators can upload, retrieve or remove the stored report. It is stored in the private database, not GitHub or public website files. Do not share the export outside authorized troop leadership. Uploading alone does not change advancement. Published Scoutbook snapshots are displayed separately from personal notes. Removing the raw CSV does not clear a previously published snapshot; use Clear Published Data for that.</p>
 </section>
 <section id="issue-admin-panel" hidden>
 <div class="issue-heading"><h2>Issue Reports</h2><div class="issue-actions"><button type="button" id="issue-admin-messages" class="secondary">Issue Messages</button><button type="button" id="issue-admin-refresh" class="secondary">Refresh</button></div></div>

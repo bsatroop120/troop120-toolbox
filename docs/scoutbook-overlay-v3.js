@@ -1,0 +1,83 @@
+"use strict";
+window.BasecampScoutbookOverlay=(()=>{
+ const ranks=["Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle"];
+ const aliases={"cit-in-comm":"citizenship-in-the-community","cit-in-nation":"citizenship-in-the-nation","cit-in-world":"citizenship-in-the-world","pers-fitness":"personal-fitness","personal-mgmt":"personal-management","emergency-prep":"emergency-preparedness","enviro-science":"environmental-science","amer-heritage":"american-heritage","digital-tech":"digital-technology","scout-heritage":"scouting-heritage","soil-and-water-con":"soil-and-water-conservation","wilderness-surv":"wilderness-survival"};
+ const groups=[["first-aid"],["citizenship-in-the-community"],["citizenship-in-the-nation"],["citizenship-in-the-world"],["communication"],["cooking"],["personal-fitness"],["emergency-preparedness","lifesaving"],["environmental-science","sustainability"],["personal-management"],["swimming","hiking","cycling"],["camping"],["family-life"]];
+ const key=s=>{const k=String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");return aliases[k]||k;};
+ const title=k=>k.split("-").map(x=>["in","the","and","of"].includes(x)?x:x.charAt(0).toUpperCase()+x.slice(1)).join(" ");
+ function date(s){
+  const m=String(s||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})( \*)?$/);if(!m)return null;
+  const y=+m[3],mo=+m[1],d=+m[2],v=new Date(Date.UTC(y,mo-1,d));if(v.getUTCFullYear()!==y||v.getUTCMonth()!==mo-1||v.getUTCDate()!==d)return null;
+  return {iso:v.toISOString().slice(0,10),label:mo+"/"+d+"/"+y,annotated:!!m[4]};
+ }
+ function model(raw){
+  if(!raw||!Array.isArray(raw.rank_rows)||!Array.isArray(raw.badge_rows))return null;
+  const rankData=new Map(ranks.map(r=>[r,{earned:null,rows:new Map()}]));
+  for(const [r,id,label,value] of raw.rank_rows){const data=rankData.get(r);if(!data)continue;
+   if(!id){data.earned=date(value);continue;}
+   if(!data.rows.has(id))data.rows.set(id,{id,label,date:date(value)});
+  }
+  const badges=new Map();
+  for(const [name,value] of raw.badge_rows){
+   const id=key(name);if(!id)continue;const earned=date(value),match=String(value).match(/^(\d{1,3})%$/);const pct=match&&+match[1]<=100?+match[1]:null;
+   if(!earned&&pct===null)continue;
+   const old=badges.get(id);
+   if(earned){if(!old?.earned||earned.iso<old.earned.iso)badges.set(id,{id,title:title(id),earned,percent:100});}
+   else if(!old?.earned&&(!old||pct>old.percent))badges.set(id,{id,title:title(id),earned:null,percent:pct});
+  }
+  // The separately published report supplies outstanding codes, not sign-off dates.
+  if(Array.isArray(raw.mb_progress))for(const row of raw.mb_progress){
+   if(!row||typeof row.badge_name!=="string"||!Number.isInteger(row.edition_year)||typeof row.remaining!=="string")continue;
+   const id=key(row.badge_name);if(!id)continue;
+   let b=badges.get(id);if(b?.earned)continue;
+   if(!b){b={id,title:title(id),earned:null,percent:null};badges.set(id,b);}
+   (b.remainingReports??=[]).push({year:row.edition_year,remaining:row.remaining,stale:raw.mb_current_report===false});
+  }
+  const earned=[...badges.values()].filter(b=>b.earned),required=groups.filter(g=>g.some(id=>badges.get(id)?.earned)).length;
+  const highest=ranks.reduce((last,r,i)=>rankData.get(r).earned?i:last,-1),next=ranks[highest+1]||null;
+  return {rankData,badges,earned:earned.length,required,next,highest:highest<0?null:ranks[highest],reported:raw.current_rank,source:raw.generated||"Scoutbook export",stale:raw.current_report===false};
+ }
+ function element(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+ function completion(d){
+  const e=element("span",d.annotated?"sb-caution sb-completion":"sb-completion",d.annotated?"Recorded "+d.label+" *":"✓ Completed "+d.label);
+  e.title=d.annotated?"Scoutbook marked this date with an asterisk; confirm status in Scoutbook.":"Completion date recorded in Scoutbook; independent of personal notes.";return e;
+ }
+ function badgeStatus(b){
+  if(!b)return element("span","sb-muted","Personal workbook");
+  if(b.earned)return completion(b.earned);
+  return element("span","sb-progress-label",b.percent===null?"In progress — Scoutbook":b.percent+"% reported by Scoutbook");
+ }
+ function editionMatches(b,edition){
+  const reports=b?.remainingReports||[];if(!reports.length)return true;
+  const year=Number(String(edition||"").match(/^[0-9]{4}/)?.[0]);
+  return reports.length===1&&year===reports[0].year;
+ }
+ function badgeRemaining(b,edition){
+  const box=element("div","sb-summary");const reports=b?.remainingReports||[];
+  if(!reports.length){box.append(element("p","small","Scoutbook reports overall merit badge progress. No individual requirement completion dates are available."));return box;}
+  for(const r of reports){
+   box.append(element("strong","","Outstanding requirements · "+r.year+" edition"),element("p","",r.remaining||"No requirement codes supplied in this report."));
+   if(r.stale)box.append(element("p","sb-caution","Previous published Merit Badge In-Progress Report."));
+  }
+  if(edition&&!editionMatches(b,edition))box.append(element("p","sb-caution","The saved or available workbook edition differs from the reported edition. Verify the numbering with your counselor; existing notes are preserved."));
+  box.append(element("p","small","This report lists remaining requirements and choice groups, not completion dates. Unlisted requirements are not automatically signed off or locked."));
+  return box;
+ }
+ function rankProgress(m,r){
+  const d=m?.rankData.get(r);if(!d)return {done:0,total:0};
+  const rows=[...d.rows.values()];return {done:rows.filter(x=>x.date).length,total:rows.length};
+ }
+ function bar(n,total){const p=element("progress","sb-progress");p.max=Math.max(total,1);p.value=Math.min(n,p.max);p.setAttribute("aria-label",n+" of "+total+" recorded");return p;}
+ function rankSummary(m,r){
+  const box=element("div","sb-summary"),d=m.rankData.get(r),p=rankProgress(m,r);
+  const top=element("div","sb-summary-head");top.append(element("strong","","Scoutbook · "+r),d?.earned?completion(d.earned):element("span","sb-muted",p.total?Math.round(100*p.done/p.total)+"% · "+p.done+" of "+p.total+" dated requirements":"No requirement rows in export"));box.append(top);if(p.total)box.append(bar(p.done,p.total));
+  if(m.reported&&m.reported!==m.highest)box.append(element("p","sb-caution","Reported current rank differs from rank dates. Verify in Scoutbook."));
+  box.append(element("p","small",m.source+(m.stale?" · Previous published report":"")));return box;
+ }
+ function badgeSummary(m){
+  const box=element("div","sb-summary");box.append(element("strong","","Scoutbook merit badge progress"),element("p","","Earned: "+m.earned+" of 21 total · Eagle-required categories: "+m.required+" of 13"),bar(m.required,13),element("p","small","One badge per alternative category counts toward the required total. Citizenship in Society is not one of the current 13 categories; verify any transition credit in Scoutbook."),element("p","small",m.source+(m.stale?" · Previous published report":"")+" · This is an estimate from the export, not Eagle eligibility approval."));
+  const a=element("a","small","Scouting America: 2026 Eagle merit badge update");a.href="https://www.scouting.org/program-updates/citizenship-in-society-merit-badge-discontinuance/";a.target="_blank";a.rel="noopener noreferrer";box.append(a);return box;
+ }
+ function eagle(id){return groups.some(g=>g.includes(id));}
+ return {model,key,title,completion,badgeStatus,badgeRemaining,editionMatches,rankSummary,badgeSummary,eagle};
+})();
