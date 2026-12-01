@@ -30,6 +30,10 @@ async function regression(source,assert){
   access={member_id:other,supervisor:true,assignments:[{...scout,can_submit:false},quartermaster]};
   await open();
   assert(!el("leadership-position-choice").hidden,"supervisor picker");
+  assert(el("leadership-position").options.some(o=>o.text==="Patrol Leader - Fictional Scout"),"simple Scout option");
+  assert(el("leadership-position").options.some(o=>o.text==="Quartermaster - Fictional Quartermaster"),"simple second option");
+  assert(el("leadership-position").options.every(o=>!/My Scout:|My report:|Not submitted|Submitted/.test(o.text)),"no prefix or status in picker");
+  assert(el("leadership-report-state").textContent==="Not submitted","pending status retained on report");
   assert(el("leadership-form").hidden,"supervisor pending report remains read only");
   el("leadership-position").value=other+"|quartermaster|";el("leadership-position").listeners.change();
   assert(el("leadership-target-title").textContent==="Fictional Quartermaster","selection updates name");
@@ -43,4 +47,4 @@ async function regression(source,assert){
   form.close();
   assert(el("leadership-target-title").textContent===""&&el("leadership-target-position").textContent===""&&el("leadership-target-patrol").textContent==="","identity cleared on close");
 }
-test("Guided monthly PLC reports preserve identity, position examples and permissions",async()=>{const source=fs.readFileSync(path.join(__dirname,"../docs/leadership-reports-v5.js"),"utf8");await regression(source,assert.ok);});
+test("Guided monthly PLC reports preserve identity, position examples and permissions",async()=>{const source=fs.readFileSync(path.join(__dirname,"../docs/leadership-reports-v6.js"),"utf8");await regression(source,assert.ok);});
