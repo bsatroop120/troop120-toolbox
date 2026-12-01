@@ -28,6 +28,11 @@ def local_sql(sql, label, timeout=120):
     result=run_local(["docker","exec","-i",CONTAINER,"psql","-X","-qAt","-v","ON_ERROR_STOP=1",
                       "-U","postgres","-d","postgres"],sql.encode(),timeout)
     if result.returncode:
+        # Only this disposable Docker instance is queried by local_sql.
+        # The migration is repository-owned SQL with no hosted data or credentials.
+        if label == "20261201009200":
+            for line in result.stderr.decode(errors="replace").splitlines():
+                if line.startswith("ERROR:"): print("Disposable trip migration:",line[:400],flush=True)
         fail("Reference replay/query failed at "+label+". No hosted changes made.")
     return result.stdout.decode().strip()
 

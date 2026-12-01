@@ -2426,7 +2426,7 @@
   {
     "version": "20261201009200",
     "path": "supabase/migrations/20261201009200_trip_planner.sql",
-    "git_blob": "75baebc0339d96a152f288d003700032d928e233",
+    "git_blob": "dfcdb724e5cba60caaba7c8b412787774d44997d",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
