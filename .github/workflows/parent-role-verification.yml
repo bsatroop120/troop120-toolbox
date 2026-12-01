@@ -1,0 +1,26 @@
+name: Parent role verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/ci/parent_role_verification.py'
+      - '.github/workflows/parent-role-verification.yml'
+permissions:
+  contents: read
+concurrency:
+  group: troop120-supabase-migrations
+  cancel-in-progress: false
+jobs:
+  compare-and-test:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Read-only hosted function comparison and isolated sample parent test
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 supabase/ci/parent_role_verification.py
