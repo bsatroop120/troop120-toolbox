@@ -47,7 +47,7 @@
 <script defer src="./plc-agendas-v4.js"></script>
 <script defer src="./meeting-plan-preview-v1.js"></script>
 <script defer src="./meeting-plans-v4.js"></script>
-<script defer src="./leadership-reports-v6.js"></script>
+<script defer src="./leadership-reports-v7.js"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./scoutbook-overlay-v6.js"></script>
 <script defer src="./advancement-v26.js"></script>
@@ -66,7 +66,7 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v10.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v55.js"></script>
+<script defer src="./whats-new-v56.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v5.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
 <link rel="stylesheet" href="./mobile-shell-v3.css">
 <link rel="stylesheet" href="./resource-center-v1.css">
-<link rel="stylesheet" href="./leadership-reports-v1.css">
+<link rel="stylesheet" href="./leadership-reports-v2.css">
 <script defer src="./mobile-shell-v4.js"></script>
 </head>
 <body>
@@ -254,9 +254,21 @@
 </section>
 <section id="leadership-reports-panel" hidden>
 <div id="leadership-report-content">
-<div class="leadership-report-toolbar"><div class="leadership-report-heading"><h2>Leadership Reports</h2><span class="leadership-purpose">Monthly PLC Report</span></div><div class="leadership-report-tools"><span id="leadership-summary" class="small" role="status" aria-live="polite"></span><button id="leadership-refresh" type="button" class="secondary leadership-refresh-icon" title="Refresh reports" aria-label="Refresh reports"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button></div></div>
+<div class="leadership-report-toolbar"><div class="leadership-report-heading"><h2>Leadership Reports</h2><span class="leadership-purpose">Monthly PLC Report</span></div><div class="leadership-report-tools"><button id="leadership-new" type="button" hidden>Submit New Report</button><button id="leadership-back" type="button" class="secondary" hidden>Back to Reports</button><span id="leadership-summary" class="small" role="status" aria-live="polite"></span><button id="leadership-refresh" type="button" class="secondary leadership-refresh-icon" title="Refresh reports" aria-label="Refresh reports"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button></div></div>
 <p id="leadership-status" class="status" role="status" aria-live="polite"></p>
-<div class="leadership-report-intro"><h3>Why this report matters</h3><p>Your leadership report helps the Assistant Senior Patrol Leader (ASPL) and Patrol Leaders’ Council (PLC) understand what you have accomplished, what you plan to do next, and where you need help. Complete it before your monthly PLC meeting. Short, specific bullet points are fine.</p></div>
+<section id="leadership-archive" hidden aria-label="Submitted leadership reports">
+<p id="leadership-archive-intro" class="small leadership-archive-intro"></p>
+<form id="leadership-archive-filters" class="leadership-archive-filters" aria-label="Filter reports">
+<div class="field"><label for="leadership-filter-month">Report Month</label><input id="leadership-filter-month" type="month" min="2020-01"><span class="leadership-filter-note">Blank = all months</span></div>
+<div class="field"><label for="leadership-filter-position">Position</label><select id="leadership-filter-position"><option value="">All positions</option></select></div>
+<div class="field"><label for="leadership-filter-name">Scout Name</label><input id="leadership-filter-name" type="search" maxlength="160" placeholder="Search by name"></div>
+<div class="leadership-filter-actions"><button id="leadership-filter-apply" type="submit">Filter</button><button id="leadership-filter-clear" class="secondary" type="button">Clear Filters</button></div>
+</form>
+<div class="leadership-archive-table-wrap"><table class="leadership-archive-table"><thead><tr><th scope="col">Report Month</th><th scope="col">Position</th><th scope="col">Scout Name</th><th scope="col">Last Updated</th><th scope="col"><span class="leadership-action-label">Report</span></th></tr></thead><tbody id="leadership-archive-rows"></tbody></table></div>
+<p id="leadership-archive-empty" class="small" hidden></p>
+<div class="leadership-archive-pagination"><button id="leadership-prev" type="button" class="secondary" hidden>Previous</button><span id="leadership-page" class="small"></span><button id="leadership-next" type="button" class="secondary" hidden>Next</button></div>
+</section>
+<div id="leadership-editor-intro" class="leadership-report-intro" hidden><h3>Why this report matters</h3><p>Your leadership report helps the Assistant Senior Patrol Leader (ASPL) and Patrol Leaders’ Council (PLC) understand what you have accomplished, what you plan to do next, and where you need help. Complete it before your monthly PLC meeting. Short, specific bullet points are fine.</p></div>
 <div id="leadership-workspace" hidden>
 <div class="leadership-report-filters">
 <div class="field leadership-month-field"><input id="leadership-month" type="month" min="2020-01" aria-label="PLC report month"><span class="leadership-month-suffix">PLC REPORT</span></div>
