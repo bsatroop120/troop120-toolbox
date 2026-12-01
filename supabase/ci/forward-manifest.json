@@ -2064,5 +2064,56 @@
       "function:public.get_toolbox_dashboard_sb_report_dates("
     ],
     "test": "supabase/tests/083b_dashboard_sb_report_dates.sql"
+  },
+  {
+    "version": "20261201008400",
+    "path": "supabase/migrations/20261201008400_scoutbook_automatic_publication.sql",
+    "git_blob": "99eeb015ae0668c2c551ec86f2fccdefe051f039",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.toolbox_scoutbook_reports",
+      "column:public.toolbox_scoutbook_reports.",
+      "constraint:public.toolbox_scoutbook_reports.",
+      "table:public.toolbox_scoutbook_mb_reports",
+      "column:public.toolbox_scoutbook_mb_reports.",
+      "constraint:public.toolbox_scoutbook_mb_reports.",
+      "table:public.toolbox_scoutbook_advancement",
+      "column:public.toolbox_scoutbook_advancement.",
+      "constraint:public.toolbox_scoutbook_advancement.",
+      "function:toolbox_private.require_scoutbook_report_admin(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.parse_scoutbook_advancement(",
+      "function:toolbox_private.parse_scoutbook_mb_progress(",
+      "function:public.preview_toolbox_scoutbook_advancement(",
+      "function:public.save_toolbox_scoutbook_report(",
+      "function:public.save_toolbox_scoutbook_mb_report(",
+      "function:public.get_toolbox_scoutbook_report(",
+      "function:public.get_toolbox_scoutbook_mb_report(",
+      "function:public.preview_toolbox_scoutbook_reports(p_unit_id uuid, p_report_id uuid)",
+      "function:public.publish_toolbox_scoutbook_reports(p_unit_id uuid, p_report_id uuid, p_mb_report_id uuid, p_matches jsonb)"
+    ],
+    "creates": [
+      "table:toolbox_private.scoutbook_verified_matches",
+      "column:toolbox_private.scoutbook_verified_matches.",
+      "constraint:toolbox_private.scoutbook_verified_matches.",
+      "index:toolbox_private.scoutbook_verified_matches_",
+      "function:toolbox_private.sync_verified_scoutbook_reports(",
+      "function:public.upload_toolbox_scoutbook_report(",
+      "function:public.upload_toolbox_scoutbook_mb_report("
+    ],
+    "alters": [
+      "function:public.preview_toolbox_scoutbook_reports(p_unit_id uuid, p_report_id uuid)",
+      "function:public.publish_toolbox_scoutbook_reports(p_unit_id uuid, p_report_id uuid, p_mb_report_id uuid, p_matches jsonb)"
+    ],
+    "test": "supabase/tests/084b_scoutbook_automatic_publication.sql"
   }
 ]

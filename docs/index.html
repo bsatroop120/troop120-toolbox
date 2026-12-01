@@ -61,10 +61,10 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v7.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v37.js"></script>
+<script defer src="./whats-new-v38.js"></script>
 <script defer src="./presence-v1.js"></script>
-<script defer src="./scoutbook-upload-v4.js"></script>
-<script defer src="./scoutbook-mb-upload-v2.js"></script>
+<script defer src="./scoutbook-upload-v5.js"></script>
+<script defer src="./scoutbook-mb-upload-v3.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
 <script defer src="./email-auth-v3.js"></script>
 <script defer src="./attendance-history-filters-v1.js"></script>
@@ -667,7 +667,7 @@
 <div id="resource-library-list" class="resource-library-list"></div>
 </section>
 <section id="scoutbook-admin-panel" hidden aria-labelledby="scoutbook-admin-title">
-<header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload and review Scoutbook Plus reports. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
+<header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload the latest Scoutbook CSV files. Verified Scout matches publish automatically; review only new or conflicting matches. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
 <div class="scoutbook-report-grid">
 <div class="scoutbook-report-column">
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-upload-title">
@@ -689,7 +689,7 @@
 <form id="scoutbook-upload-form">
 <label class="field" for="scoutbook-csv-file">CSV file</label>
 <input id="scoutbook-csv-file" type="file" accept=".csv,text/csv" required disabled aria-describedby="scoutbook-file-hint">
-<p id="scoutbook-file-hint" class="small">CSV only · UTF-8 encoding · Maximum 2 MB. BIAR row counts exclude titles, member details and blank lines. One current report is retained; uploading a replacement requires confirmation.</p>
+<p id="scoutbook-file-hint" class="small">CSV only · UTF-8 encoding · Maximum 2 MB. BIAR row counts exclude titles, member details and blank lines. Uploading a new file replaces the previous stored CSV.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-upload-submit" type="submit" disabled>Upload Advancement Report</button></div>
 </form>
 <p id="scoutbook-admin-status" class="status" role="status" aria-live="polite"></p>
@@ -704,7 +704,7 @@
 <div><dt>Advancement / data rows</dt><dd id="scoutbook-report-rows"></dd></div>
 <div><dt>Advancement / table columns</dt><dd id="scoutbook-report-columns"></dd></div>
 <div><dt>File size</dt><dd id="scoutbook-report-size"></dd></div>
-<div><dt>Import status</dt><dd>Stored — confirm Scout matches below</dd></div>
+<div><dt>Publication</dt><dd>Verified matches publish automatically on upload</dd></div>
 </dl>
 <div class="scoutbook-admin-actions"><button id="scoutbook-report-download" type="button" class="secondary" disabled>Download Current CSV</button><button id="scoutbook-report-remove" type="button" class="danger" disabled>Remove Report</button></div>
 </div>
@@ -732,7 +732,7 @@
 <form id="scoutbook-mb-upload-form">
 <label class="field" for="scoutbook-mb-csv-file">CSV file</label>
 <input id="scoutbook-mb-csv-file" type="file" accept=".csv,text/csv" required disabled aria-describedby="scoutbook-mb-file-hint">
-<p id="scoutbook-mb-file-hint" class="small">CSV only · UTF-8 · Maximum 2 MB. Stored separately from the Advancement Report. Use the shared Scout matching section below to publish the outstanding requirements. This report does not include completion dates.</p>
+<p id="scoutbook-mb-file-hint" class="small">CSV only · UTF-8 · Maximum 2 MB. Stored separately from the Advancement Report. Verified Scout matches publish automatically. This report does not include completion dates.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-mb-upload-submit" type="submit" disabled>Upload Merit Badge Report</button></div>
 </form>
 <p id="scoutbook-mb-admin-status" class="status" role="status" aria-live="polite"></p>
@@ -755,14 +755,14 @@
 </div>
 </div>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-match-title">
-<h3 id="scoutbook-match-title">Step 3 — Review Scout Matches</h3>
-<p>Click Review Scout Matches and confirm each Scout is linked to the correct Basecamp member. Previously published matches are preselected when available. Both reports use the same BSA Member ID. Leave any unverified Scout unselected.</p>
+<h3 id="scoutbook-match-title">Step 3 — Review Scout Matches (If needed)</h3>
+<p>Review only when new Scouts or unmatched records are reported. Verified BSA Member ID links are remembered across uploads. Confirm new links and leave unverified Scouts unselected. You can also review or correct existing links.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-match-preview" type="button" class="secondary" disabled>Review Scout Matches</button></div>
 <div id="scoutbook-match-list"></div>
 </section>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-publish-title">
-<h3 id="scoutbook-publish-title">Step 4 — Publish Matched Reports</h3>
-<p>After reviewing the matches, publish both reports together. Confirm the published Scout and merit badge counts below. Unmatched records are not published. Personal notes are never replaced.</p>
+<h3 id="scoutbook-publish-title">Step 4 — Publish New or Changed Matches (If needed)</h3>
+<p>Routine uploads publish verified matches automatically. Use this button only after manually reviewing new or changed matches. Unmatched records are not published. Personal notes are never replaced.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-match-publish" type="button" disabled>Publish Matched Reports</button></div>
 <p id="scoutbook-match-status" class="status" role="status" aria-live="polite"></p>
 </section>
@@ -770,8 +770,8 @@
 <h3 id="scoutbook-review-title">Step 5 — Verify My Advancement</h3>
 <p>Open My Advancement and select Reload if needed to review the published rank and merit badge information.</p>
 </section>
-<details class="scoutbook-upload-card"><summary>Manage published data</summary><p class="small">Only use this option to remove published Scoutbook indicators. The stored CSV files and personal notes will remain.</p><div class="scoutbook-admin-actions"><button id="scoutbook-clear-published" type="button" class="danger" disabled>Clear Published Data</button></div></details>
-<p class="small scoutbook-privacy-note">Scoutbook reports can contain private Scout information. Only authorized adult administrators can upload, retrieve or remove the stored report. It is stored in the private database, not GitHub or public website files. Do not share the export outside authorized troop leadership. Uploading alone does not change advancement. Published Scoutbook snapshots are displayed separately from personal notes. Removing the raw CSV does not clear a previously published snapshot; use Clear Published Data for that.</p>
+<details class="scoutbook-upload-card"><summary>Manage published data</summary><p class="small">Only use this option to remove published Scoutbook indicators. Stored CSV files, verified Scout matches and personal notes will remain. The next successful upload can republish verified data.</p><div class="scoutbook-admin-actions"><button id="scoutbook-clear-published" type="button" class="danger" disabled>Clear Published Data</button></div></details>
+<p class="small scoutbook-privacy-note">Scoutbook reports can contain private Scout information. Only authorized adult administrators can upload, retrieve or remove the stored report. It is stored in the private database, not GitHub or public website files. Do not share the export outside authorized troop leadership. Uploading automatically publishes Basecamp snapshots for verified Scout matches; it does not change Scoutbook itself or personal notes. Published snapshots are displayed separately from personal notes. Removing the raw CSV does not clear a previously published snapshot; use Clear Published Data for that.</p>
 </section>
 <section id="issue-admin-panel" hidden>
 <div class="issue-heading"><h2>Issue Reports</h2><div class="issue-actions"><button type="button" id="issue-admin-messages" class="secondary">Issue Messages</button><button type="button" id="issue-admin-refresh" class="secondary">Refresh</button></div></div>
