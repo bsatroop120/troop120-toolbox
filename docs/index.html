@@ -66,9 +66,9 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v10.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v67.js"></script>
+<script defer src="./whats-new-v68.js"></script>
 <script defer src="./presence-v1.js"></script>
-<script defer src="./scoutbook-upload-v5.js"></script>
+<script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
 <script defer src="./email-auth-v3.js"></script>
@@ -80,7 +80,7 @@
 <link rel="stylesheet" href="./trip-planner-v7.css">
 <script defer src="./trip-layout-designer-v4.js"></script>
 <script defer src="./trip-planner-v8.js"></script>
-<script defer src="./app-email-auth-v22.js"></script>
+<script defer src="./app-email-auth-v23.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -847,13 +847,13 @@
 </div>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-match-title">
 <h3 id="scoutbook-match-title">Step 3 — Review Scout Matches (If needed)</h3>
-<p>Review only when new Scouts or unmatched records are reported. Verified BSA Member ID links are remembered across uploads. Confirm new links and leave unverified Scouts unselected. You can also review or correct existing links.</p>
+<p>Review when new Scouts or unmatched records are reported, including Scouts added to the roster without a login. You do not need to upload the reports again. Previously verified BSA Member ID links are selected automatically. Choose the new Scout's membership UID, verify it, and leave the existing correct matches unchanged.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-match-preview" type="button" class="secondary" disabled>Review Scout Matches</button></div>
 <div id="scoutbook-match-list"></div>
 </section>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-publish-title">
 <h3 id="scoutbook-publish-title">Step 4 — Publish New or Changed Matches (If needed)</h3>
-<p>Routine uploads publish verified matches automatically. Use this button only after manually reviewing new or changed matches. Unmatched records are not published. Personal notes are never replaced.</p>
+<p>Publish new or changed matches using both currently stored reports. Routine uploads publish verified matches automatically. Unmatched records remain unpublished, and personal notes are never replaced.</p>
 <div class="scoutbook-admin-actions"><button id="scoutbook-match-publish" type="button" disabled>Publish Matched Reports</button></div>
 <p id="scoutbook-match-status" class="status" role="status" aria-live="polite"></p>
 </section>
@@ -1063,11 +1063,11 @@
 <p class="small" id="directory-request-note" hidden>Pending requests take priority in the Request column; otherwise it shows the most recent request. An approved historical request does not mean access is currently assigned.</p>
 <details class="create-member">
 <summary>Add Member</summary>
-<p>Create an accurate, verified troop membership record before linking an account. Check for existing records to avoid duplicates.</p>
+<p>Add a verified Scout or adult to the roster without creating a login. Parents can be linked to a Scout immediately. Reuse this same membership UID when the person requests their own account later. Check for existing records first.</p>
 <form id="member-form">
-<div class="field"><label for="member-name">Test member name</label><input id="member-name" maxlength="100" required autocomplete="off" placeholder="Test Adult Leader"></div>
+<div class="field"><label for="member-name">Member name</label><input id="member-name" maxlength="100" required autocomplete="off" placeholder="Full member name"></div>
 <div class="field"><label for="member-type">Member type</label><select id="member-type" required><option value="">Choose member type</option><option value="adult">Adult</option><option value="youth">Scout</option></select></div>
-<button id="member-create" type="submit">Create test member</button>
+<button id="member-create" type="submit">Add Member</button>
 </form>
 </details>
 <p id="member-message" class="status" role="status" aria-live="polite"></p>

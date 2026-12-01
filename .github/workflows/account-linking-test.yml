@@ -1,0 +1,24 @@
+name: Existing membership account linking
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/app-email-auth-v23.js'
+      - 'docs/scoutbook-upload-v6.js'
+      - 'supabase/tests/account_linking.sql'
+      - 'supabase/ci/account_linking_test.py'
+      - '.github/workflows/account-linking-test.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Replay reviewed schema and test the full late-login workflow
+        run: python3 supabase/ci/account_linking_test.py
