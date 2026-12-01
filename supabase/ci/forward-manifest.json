@@ -2042,5 +2042,27 @@
       "function:public.get_toolbox_scoutbook_mb_report(p_unit_id uuid)"
     ],
     "test": "supabase/tests/082b_shared_scoutbook_reports.sql"
+  },
+  {
+    "version": "20261201008300",
+    "path": "supabase/migrations/20261201008300_dashboard_sb_report_dates.sql",
+    "git_blob": "1225e27ec16bf7909396e0d5f4fde10f38de6371",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.toolbox_scoutbook_reports",
+      "column:public.toolbox_scoutbook_reports.",
+      "constraint:public.toolbox_scoutbook_reports.",
+      "table:public.toolbox_scoutbook_mb_reports",
+      "column:public.toolbox_scoutbook_mb_reports.",
+      "constraint:public.toolbox_scoutbook_mb_reports.",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "function:public.get_toolbox_dashboard_sb_report_dates("
+    ],
+    "test": "supabase/tests/083b_dashboard_sb_report_dates.sql"
   }
 ]
