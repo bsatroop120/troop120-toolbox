@@ -2200,5 +2200,26 @@
       "function:public.update_toolbox_quartermaster_item(p_unit_id uuid, p_id uuid, p_action text, p_patrol_id uuid, p_condition text, p_note text, p_expected_version integer)"
     ],
     "test": "supabase/tests/086b_quartermaster_starter_inventory.sql"
+  },
+  {
+    "version": "20261201008700",
+    "path": "supabase/migrations/20261201008700_personal_packing_checks.sql",
+    "git_blob": "fdf374b0f1ae268ea57f8befb70583508ca57ac3",
+    "requires": [
+      "table:public.toolbox_packing_lists",
+      "column:public.toolbox_packing_lists.",
+      "constraint:public.toolbox_packing_lists.",
+      "table:public.profiles",
+      "column:public.profiles.id",
+      "constraint:public.profiles.",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_personal_packing_checks",
+      "column:public.toolbox_personal_packing_checks.",
+      "constraint:public.toolbox_personal_packing_checks.",
+      "index:public.toolbox_personal_packing_checks_"
+    ],
+    "test": "supabase/tests/087b_personal_packing_checks.sql"
   }
 ]
