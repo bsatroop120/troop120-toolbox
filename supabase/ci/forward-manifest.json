@@ -2925,5 +2925,52 @@
       "function:public.save_toolbox_rsvp("
     ],
     "test": "supabase/tests/104b_event_rsvp.sql"
+  },
+  {
+    "version": "20261202010500",
+    "path": "supabase/migrations/20261202010500_rsvp_source_visibility.sql",
+    "git_blob": "4500014676329db44e29321483e208dee0122f9a",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:toolbox_private.rsvp_events",
+      "column:toolbox_private.rsvp_events.",
+      "constraint:toolbox_private.rsvp_events.",
+      "table:toolbox_private.rsvp_aliases",
+      "column:toolbox_private.rsvp_aliases.",
+      "constraint:toolbox_private.rsvp_aliases.",
+      "table:toolbox_private.rsvp_responses",
+      "column:toolbox_private.rsvp_responses.",
+      "constraint:toolbox_private.rsvp_responses.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.rsvp_groups(",
+      "function:toolbox_private.rsvp_resolve(",
+      "function:public.get_toolbox_rsvp(",
+      "function:public.list_toolbox_rsvp_events(p_unit_id uuid)",
+      "function:public.configure_toolbox_rsvp(p_unit_id uuid, p_event_key text, p_enabled boolean, p_deadline_date date)"
+    ],
+    "creates": [
+      "table:toolbox_private.rsvp_source_settings",
+      "column:toolbox_private.rsvp_source_settings.",
+      "constraint:toolbox_private.rsvp_source_settings.",
+      "index:toolbox_private.rsvp_source_settings_",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:public.get_toolbox_rsvp_source_settings(",
+      "function:public.save_toolbox_rsvp_source_setting("
+    ],
+    "alters": [
+      "function:public.list_toolbox_rsvp_events(p_unit_id uuid)",
+      "function:public.configure_toolbox_rsvp(p_unit_id uuid, p_event_key text, p_enabled boolean, p_deadline_date date)"
+    ],
+    "test": "supabase/tests/105b_rsvp_source_visibility.sql"
   }
 ]

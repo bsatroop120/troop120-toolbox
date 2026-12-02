@@ -39,8 +39,9 @@
 <script defer src="./meal-event-schedule-v1.js"></script>
 <link rel="stylesheet" href="./meal-edit-lock-v1.css">
 <script defer src="./event-sources-v2.js"></script>
-<link rel="stylesheet" href="./event-rsvp-v1.css">
-<script defer src="./event-rsvp-v1.js"></script>
+<link rel="stylesheet" href="./event-rsvp-v2.css">
+<script defer src="./event-rsvp-v2.js"></script>
+<script defer src="./rsvp-source-settings-v1.js"></script>
 <script defer src="./meal-planning-v25.js"></script>
 <script defer src="./resources-v14.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
@@ -73,7 +74,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v16.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v96.js"></script>
+<script defer src="./whats-new-v97.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -90,7 +91,7 @@
 <script defer src="./trip-planner-v10.js"></script>
 <link rel="stylesheet" href="./posts-chats-v3.css">
 <script defer src="./posts-chats-v2.js"></script>
-<script defer src="./app-email-auth-v41.js"></script>
+<script defer src="./app-email-auth-v42.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -444,10 +445,11 @@
 <div class="band-heading"><h2>BAND Integration</h2><button type="button" id="band-refresh">Sync Events from BAND</button></div>
 <p>Upcoming events are imported from the private BAND calendar subscription. The subscription URL is stored securely in Supabase and is not displayed here.</p>
 <p class="small">Upcoming Events displays all imported upcoming events, excluding regular Troop Meetings and respecting the optional PLC and Parent Meeting filter.</p>
+<div class="rsvp-source-settings"><label class="band-meeting-toggle"><input id="band-rsvp-show-setup" type="checkbox" disabled> <span>Show RSVP Setup</span></label><p class="small">Allow leaders to set up new RSVPs for this calendar. Existing active RSVPs and calendar events remain visible when unchecked.</p><p id="band-rsvp-setup-status" class="status small" role="status" aria-live="polite"></p></div>
 <p id="band-admin-status" class="status" role="status" aria-live="polite"></p>
 <p id="band-admin-synced" class="small band-synced"></p>
 <div id="band-admin-events" class="band-events"></div>
-<p class="small">Upcoming Events checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details and RSVPs.</p>
+<p class="small">Upcoming Events checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details. Enabled Basecamp RSVPs are managed separately.</p>
 </section>
 <section id="google-calendar-admin-panel" hidden>
 <div class="directory-header"><div><h2>Google Calendar</h2><p>Import events from a dedicated troop calendar alongside BAND. Read-only synchronization.</p></div><button type="button" class="secondary" id="google-calendar-sync" disabled>Sync Now</button></div>
@@ -455,6 +457,7 @@
 <div class="field"><label for="google-calendar-url">Secret address in iCal format</label><input id="google-calendar-url" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the private iCal address" disabled><p class="small">In Google Calendar on a desktop, open the troop calendar’s Settings and sharing → Integrate calendar → Secret address in iCal format. Keep that address private. Basecamp never displays the saved URL.</p></div>
 <label class="band-meeting-toggle"><input id="google-calendar-enabled" type="checkbox" disabled> <span>Enable Google Calendar</span></label>
 <button type="button" id="google-calendar-save" disabled>Save Calendar Settings</button>
+<div class="rsvp-source-settings"><label class="band-meeting-toggle"><input id="google-rsvp-show-setup" type="checkbox" disabled> <span>Show RSVP Setup</span></label><p class="small">Allow leaders to set up new RSVPs for this calendar. Existing active RSVPs and calendar events remain visible when unchecked.</p><p id="google-rsvp-setup-status" class="status small" role="status" aria-live="polite"></p></div>
 <p class="small">Only event titles, times and locations are imported. Private/confidential events, descriptions, guests and credentials are excluded. The most recent successful snapshot is retained if a sync fails. Use a troop-only calendar, not your personal calendar.</p>
 </section>
 <section id="trip-planner-panel" hidden>
@@ -830,6 +833,7 @@
 <div class="field"><label for="scoutbook-calendar-url">Calendar subscription URL</label><input id="scoutbook-calendar-url" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the Scoutbook calendar URL" disabled><p class="small">Paste the official Scoutbook Plus troop calendar subscription URL. The saved address is not displayed or shared with troop members.</p></div>
 <label class="band-meeting-toggle"><input id="scoutbook-calendar-enabled" type="checkbox" disabled> <span>Enable Scoutbook Calendar</span></label>
 <div class="scoutbook-admin-actions"><button type="button" id="scoutbook-calendar-save" disabled>Save Calendar Settings</button></div>
+<div class="rsvp-source-settings"><label class="band-meeting-toggle"><input id="scoutbook-rsvp-show-setup" type="checkbox" disabled> <span>Show RSVP Setup</span></label><p class="small">Allow leaders to set up new RSVPs for this calendar. Existing active RSVPs and calendar events remain visible when unchecked.</p><p id="scoutbook-rsvp-setup-status" class="status small" role="status" aria-live="polite"></p></div>
 </section>
 <div class="scoutbook-report-grid">
 <div class="scoutbook-report-column">

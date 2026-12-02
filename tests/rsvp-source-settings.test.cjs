@@ -1,0 +1,13 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+test("per-calendar settings are loaded and saved independently",async()=>{
+ const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/rsvp-source-settings-v1.js","utf8"),ctx);
+ const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{},addEventListener(_,fn){this.change=fn}});return nodes.get(id)};
+ const stored={band:true,google:false,scoutbook:true},calls=[];let updated=0;
+ const client={async rpc(name,args){calls.push({name,args});if(name==="save_toolbox_rsvp_source_setting")stored[args.p_source]=args.p_show_setup;return {data:{...stored},error:null}}};
+ const api=ctx.window.createBasecampRSVPSourceSettings({client,el,getAdminUnit:()=>"fixture",getGeneration:()=>1,onSaved:()=>updated++});
+ await api.open("band-admin-panel");assert.equal(el("band-rsvp-show-setup").checked,true);
+ el("band-rsvp-show-setup").checked=false;el("band-rsvp-show-setup").change();await new Promise(setImmediate);
+ assert.equal(stored.band,false);assert.equal(stored.google,false);assert.equal(stored.scoutbook,true);assert.equal(updated,1);
+ await api.open("scoutbook-admin-panel");assert.equal(el("scoutbook-rsvp-show-setup").checked,true);assert.equal(el("band-rsvp-show-setup").disabled,true);
+ api.reset();assert.equal(el("scoutbook-rsvp-show-setup").disabled,true);
+});
