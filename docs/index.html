@@ -93,9 +93,9 @@
 <script defer src="./trip-planner-v11.js"></script>
 <link rel="stylesheet" href="./posts-chats-v3.css">
 <script defer src="./posts-chats-v4.js"></script>
-<link rel="stylesheet" href="./managed-chat-v2.css">
-<script defer src="./managed-chat-v2.js"></script>
-<script defer src="./app-email-auth-v47.js"></script>
+<link rel="stylesheet" href="./managed-chat-v3.css">
+<script defer src="./managed-chat-v3.js"></script>
+<script defer src="./app-email-auth-v48.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -1046,23 +1046,32 @@
 </section>
 <section id="posts-chats-panel" hidden aria-labelledby="posts-chats-title">
 <div class="pc-header"><div><h2 id="posts-chats-title">Posts &amp; Chats</h2><p class="pc-subtitle">Text-only group communication</p></div><button type="button" class="secondary" id="pc-refresh">Refresh</button></div>
-<div id="pc-tabs" class="pc-tabs" role="group" aria-label="Communication views"><button type="button" class="secondary" id="pc-tab-post" aria-pressed="true">Posts</button><button type="button" class="secondary" id="pc-tab-chat" aria-pressed="false">Chats</button></div>
+<div class="pc-layout">
+<nav id="pc-tabs" class="pc-submenu" aria-label="Posts and chats submenu">
+<button type="button" class="pc-post-link" id="pc-tab-post" aria-pressed="true">Posts</button>
+<h3 id="pc-tab-chat" class="pc-chat-label">Chats</h3>
+<div id="pc-room-list" aria-labelledby="pc-tab-chat"></div>
+</nav>
+<div class="pc-content">
 <p id="pc-status" class="status" role="status" aria-live="polite"></p>
 <div id="pc-feed" hidden>
+<h3 class="pc-view-title">Posts</h3>
 <form id="pc-post-form" class="pc-compose"><label for="pc-post-text">Create a post</label><textarea id="pc-post-text" maxlength="2000" required placeholder="Share something with the testing group…" disabled></textarea><button type="submit" disabled>Post</button></form>
 <div id="pc-post-list" class="pc-list" aria-label="Posts"></div><button id="pc-more-posts" class="secondary pc-more" type="button" hidden>Load older posts</button>
 <div id="pc-comments-home"><section id="pc-comments" class="pc-comments" aria-label="Post comments" hidden><h3>Comments</h3><button type="button" id="pc-more-comments" class="secondary pc-more" hidden>Load older comments</button><div id="pc-comment-list" class="pc-history"></div><form id="pc-comment-form" class="pc-compose"><label for="pc-comment-text">Write a comment</label><textarea id="pc-comment-text" maxlength="2000" required placeholder="Write a comment…" disabled></textarea><button type="submit" disabled>Comment</button></form></section></div>
 </div>
 <div id="chat-rooms-panel" hidden aria-label="Chats">
-<div class="cr-room-picker"><label for="cr-room">Chat room</label><select id="cr-room"></select></div>
 <p id="cr-status" class="status" role="status" aria-live="polite"></p>
 <div id="pc-chat" hidden><header class="pc-chat-heading"><h3>Basecamp Testing Group</h3><p>Shared conversation · Approved pilot accounts only</p></header>
 <button type="button" class="secondary pc-more" id="pc-more-chat" hidden>Load older messages</button><div id="pc-chat-list" class="pc-history" aria-label="Group chat messages"></div>
 <form id="pc-chat-form" class="pc-compose pc-chat-compose"><label for="pc-chat-text">Message</label><textarea id="pc-chat-text" maxlength="2000" required placeholder="Type a message…" disabled></textarea><button type="submit" disabled>Send</button></form></div>
-<div id="cr-managed-conversation">
+<div id="cr-managed-conversation" hidden>
+<header class="pc-chat-heading"><h3 id="cr-current-title"></h3></header>
 <p class="cr-safety">Group communication only. Verified adult supervisors and administrators can review messages. No direct messages or private replies. If a message makes you uncomfortable, tell a parent, trusted adult or Scout executive. <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">Safeguarding Youth resources</a>. For immediate danger contact emergency services.</p>
 <p id="cr-members"></p><button id="cr-older" class="secondary" type="button" hidden>Load older messages</button>
 <div id="cr-messages" class="pc-history" aria-label="Room messages"></div><form id="cr-form"><textarea id="cr-message" maxlength="2000" aria-label="Message" placeholder="Type a group message…" required disabled></textarea><button type="submit" id="cr-send" disabled>Send</button></form>
+</div>
+</div>
 </div>
 </div>
 </section>
