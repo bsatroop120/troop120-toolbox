@@ -54,7 +54,8 @@
 <script defer src="./advancement-v30.js"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
-<script defer src="./my-settings-v2.js"></script>
+<script defer src="./personal-button-colors-v1.js"></script>
+<script defer src="./my-settings-v3.js"></script>
 <script defer src="./dashboard-v6.js"></script>
 <script defer src="./next-outing-v1.js"></script>
 <script defer src="./adult-positions-v1.js"></script>
@@ -94,6 +95,7 @@
 <script defer src="./mobile-shell-v6.js"></script>
 <link rel="stylesheet" href="./mobile-section-cards-v11.css">
 <link rel="stylesheet" href="./mobile-home-colors-v2.css">
+<link rel="stylesheet" href="./personal-button-colors-v1.css">
 <script defer src="./mobile-section-cards-v5.js"></script>
 </head>
 <body>
@@ -1016,6 +1018,16 @@
 </div>
 <div class="theme-settings-actions"><button id="theme-reload" class="secondary" type="button" hidden>Retry</button><button id="theme-save" type="button" disabled>Save Color Scheme</button></div>
 <p id="theme-status" class="status small" role="status" aria-live="polite"></p>
+</section>
+<section class="theme-settings button-color-settings" aria-labelledby="button-colors-heading">
+<h4 id="button-colors-heading">Button Colors</h4>
+<p class="small theme-intro">Choose the colors for Basecamp navigation cards and buttons on desktop and mobile. Save to use the same style on your account.</p>
+<div class="theme-options button-color-options" role="group" aria-label="Personal button colors">
+<button type="button" class="theme-option button-color-option" data-button-color-choice="green-gold" aria-pressed="true" disabled><span class="button-color-sample green-gold" aria-hidden="true">Resources</span><span class="theme-option-name">Green with Gold</span><small>Default</small></button>
+<button type="button" class="theme-option button-color-option" data-button-color-choice="gold-green" aria-pressed="false" disabled><span class="button-color-sample gold-green" aria-hidden="true">Resources</span><span class="theme-option-name">Gold with Green</span><small>Reverse colors</small></button>
+</div>
+<div class="theme-settings-actions"><button id="button-colors-reload" class="secondary" type="button" hidden>Retry</button><button id="button-colors-save" type="button" disabled>Save Button Colors</button></div>
+<p id="button-colors-status" class="status small" role="status" aria-live="polite"></p>
 </section>
 <section id="quick-access-settings" class="quick-access-settings" aria-labelledby="quick-access-heading">
 <h4 id="quick-access-heading">Quick Access</h4>

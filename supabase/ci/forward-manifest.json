@@ -2593,5 +2593,29 @@
       "trigger:public.toolbox_meal_plans.meal_edit_lease_guard"
     ],
     "test": "supabase/tests/095b_meal_edit_locks.sql"
+  },
+  {
+    "version": "20261202009600",
+    "path": "supabase/migrations/20261202009600_personal_button_colors.sql",
+    "git_blob": "5082004e20ddd25109727c3a973088daee66894d",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_personal_button_colors",
+      "column:public.toolbox_personal_button_colors.",
+      "constraint:public.toolbox_personal_button_colors.",
+      "index:public.toolbox_personal_button_colors_",
+      "policy:public.toolbox_personal_button_colors.",
+      "function:public.save_toolbox_personal_button_colors("
+    ],
+    "test": "supabase/tests/096b_personal_button_colors.sql"
   }
 ]
