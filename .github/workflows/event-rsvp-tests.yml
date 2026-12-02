@@ -1,0 +1,25 @@
+name: Event RSVP frontend checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/event-rsvp-v*.js'
+      - 'docs/app-email-auth-v41.js'
+      - 'docs/dashboard-v12.js'
+      - 'docs/next-outing-v4.js'
+      - 'tests/event-rsvp.test.cjs'
+      - '.github/workflows/event-rsvp-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          for file in docs/event-rsvp-v1.js docs/app-email-auth-v41.js docs/dashboard-v12.js docs/next-outing-v4.js docs/whats-new-v96.js; do node --check "$file"; done
+          node --test tests/event-rsvp.test.cjs tests/event-sources.test.cjs

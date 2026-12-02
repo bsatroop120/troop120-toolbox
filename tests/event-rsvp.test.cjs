@@ -1,0 +1,13 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/event-rsvp-v1.js","utf8"),ctx);
+const rules=ctx.window.BasecampRSVPRules;
+test("RSVP preserves stable source keys and uses the BAND fallback only when needed",()=>{
+ assert.equal(rules.key({source:"band",title:"Trip",starts_at:"2027-01-01",event_url:"fixture"}),"band:fixture");
+ assert.equal(rules.key({source:"band",title:"Trip",starts_at:"2027-01-01"}),"band:2027-01-01|Trip");
+ assert.equal(rules.key({source:"scoutbook",event_key:"scoutbook:"+"a".repeat(64)}),"scoutbook:"+"a".repeat(64));
+ assert.equal(rules.key({source:"google",event_key:"google:"+"b".repeat(64)}),"google:"+"b".repeat(64));
+});
+test("Roster shows only Going, Not Going and unanswered responses",()=>{
+ const groups=rules.groups([{status:"going"},{status:"not-going"},{status:null}]);
+ assert.equal(groups.going.length,1);assert.equal(groups.notGoing.length,1);assert.equal(groups.pending.length,1);
+});

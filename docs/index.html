@@ -39,6 +39,8 @@
 <script defer src="./meal-event-schedule-v1.js"></script>
 <link rel="stylesheet" href="./meal-edit-lock-v1.css">
 <script defer src="./event-sources-v2.js"></script>
+<link rel="stylesheet" href="./event-rsvp-v1.css">
+<script defer src="./event-rsvp-v1.js"></script>
 <script defer src="./meal-planning-v25.js"></script>
 <script defer src="./resources-v14.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
@@ -59,8 +61,8 @@
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
 <script defer src="./my-settings-v3.js"></script>
-<script defer src="./dashboard-v11.js"></script>
-<script defer src="./next-outing-v3.js"></script>
+<script defer src="./dashboard-v12.js"></script>
+<script defer src="./next-outing-v4.js"></script>
 <script defer src="./adult-positions-v2.js"></script>
 <script defer src="./scoutmaster-messages-v3.js"></script>
 <script defer src="./issue-messages-v3.js"></script>
@@ -71,7 +73,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v16.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v95.js"></script>
+<script defer src="./whats-new-v96.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -88,7 +90,7 @@
 <script defer src="./trip-planner-v10.js"></script>
 <link rel="stylesheet" href="./posts-chats-v3.css">
 <script defer src="./posts-chats-v2.js"></script>
-<script defer src="./app-email-auth-v40.js"></script>
+<script defer src="./app-email-auth-v41.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -112,7 +114,7 @@
 <span class="next-outing-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 21 12 3 22 21ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg></span>
 <div class="next-outing-copy"><span class="next-outing-label">Next Outing</span><strong id="next-outing-title">Loading calendar…</strong><span id="next-outing-date" class="next-outing-date" hidden></span></div>
 </div>
-<div id="next-outing-actions" class="next-outing-actions" hidden><span id="next-outing-countdown" class="next-outing-countdown"></span><a id="next-outing-link" class="next-outing-link" target="_blank" rel="noopener noreferrer" title="Open BAND" aria-label="Open BAND in a new tab"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a></div>
+<div id="next-outing-actions" class="next-outing-actions" hidden><span id="next-outing-countdown" class="next-outing-countdown"></span><span id="next-outing-rsvp"></span><a id="next-outing-link" class="next-outing-link" target="_blank" rel="noopener noreferrer" title="Open BAND" aria-label="Open BAND in a new tab"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a></div>
 </section>
 <details id="header-mobile-app" class="header-mobile-app">
 <summary title="Mobile App — scan with your phone or click to enlarge" aria-label="Basecamp Mobile App QR code; select to enlarge"><img src="./basecamp-mobile-qr-header-v1.svg" width="56" height="56" alt="Scan to open Basecamp Mobile App"></summary>
@@ -1289,6 +1291,7 @@
 <p id="issue-message-thread-readonly" class="small"></p>
 </section>
 </dialog>
+<dialog id="rsvp-dialog" aria-labelledby="rsvp-title"><header class="rsvp-heading"><div><h3 id="rsvp-title">Event RSVP</h3><p id="rsvp-when"></p></div><button type="button" class="secondary" id="rsvp-close">Close</button></header><p id="rsvp-status" class="status" role="status" aria-live="polite"></p><div id="rsvp-body"></div></dialog>
 <div id="meal-print" aria-hidden="true"></div>
 <div id="packing-print" aria-hidden="true"></div>
 <footer>Troop 120 Basecamp &middot; Beta</footer>
