@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/event-rsvp-v3.js","utf8"),ctx);
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/event-rsvp-v4.js","utf8"),ctx);
 const rules=ctx.window.BasecampRSVPRules;
 test("RSVP preserves stable source keys and uses the BAND fallback only when needed",()=>{
  assert.equal(rules.key({source:"band",title:"Trip",starts_at:"2027-01-01",event_url:"fixture"}),"band:fixture");
@@ -10,4 +10,10 @@ test("RSVP preserves stable source keys and uses the BAND fallback only when nee
 test("Roster shows only Going, Not Going and unanswered responses",()=>{
  const groups=rules.groups([{status:"going"},{status:"not-going"},{status:null}]);
  assert.equal(groups.going.length,1);assert.equal(groups.notGoing.length,1);assert.equal(groups.pending.length,1);
+});
+
+test("RSVP names and roles share a compact single-line label",()=>{
+ assert.equal(rules.memberLabel({name:"Fictional Scout",kind:"Scout"}),"Fictional Scout - Scout");
+ assert.equal(rules.memberLabel({name:"Fictional Leader",kind:"Adult Leader"}),"Fictional Leader - Adult Leader");
+ assert.equal(rules.memberLabel({name:"Fictional Parent",kind:"Parent / Adult"}),"Fictional Parent - Parent / Adult");
 });
