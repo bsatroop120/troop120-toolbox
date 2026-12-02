@@ -81,7 +81,7 @@
 <link rel="stylesheet" href="./trip-planner-v7.css">
 <script defer src="./trip-layout-designer-v4.js"></script>
 <script defer src="./trip-planner-v8.js"></script>
-<script defer src="./app-email-auth-v23.js"></script>
+<script defer src="./app-email-auth-v24.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -89,7 +89,7 @@
 <link rel="stylesheet" href="./scoutbook-upload-v3.css">
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
 <link rel="stylesheet" href="./mobile-shell-v5.css">
-<link rel="stylesheet" href="./resource-center-v1.css">
+<link rel="stylesheet" href="./resource-center-v2.css">
 <link rel="stylesheet" href="./leadership-reports-v3.css">
 <script defer src="./mobile-shell-v5.js"></script>
 <link rel="stylesheet" href="./mobile-section-cards-v11.css">
@@ -478,6 +478,7 @@
 </div>
 </section>
 <section id="bylaws-panel" hidden>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Resources</button>
 <div class="bylaws-heading"><h2>Troop Bylaws</h2><div class="bylaws-actions"><button type="button" id="bylaws-refresh" hidden>Sync Bylaws from Google Drive</button></div></div>
 <p id="bylaws-version" class="small"></p>
 <p id="bylaws-status" class="status" role="status" aria-live="polite"></p>
@@ -488,6 +489,7 @@
 </div>
 </section>
 <section id="electronic-policy-panel" hidden>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Resources</button>
 <div class="bylaws-heading"><h2>Electronic Use Policy</h2><div class="bylaws-actions"><button type="button" id="policy-refresh" hidden>Sync Policy from Google Drive</button></div></div>
 <details id="policy-source-settings" class="resource-editor policy-source-settings" hidden><summary>Google Drive source</summary>
 <div class="field"><label for="policy-source-url">Google Docs policy URL</label><input type="url" id="policy-source-url" maxlength="2048" placeholder="https://docs.google.com/document/d/..." autocomplete="off"></div>
@@ -693,6 +695,7 @@
 <h3>Published Packing Lists</h3><p class="small">Use the pencil to change a list's Basecamp name, or choose a category and click the save icon to move it. Sync the original document above to update its contents. Removing a list here does not delete the Drive document.</p><div id="packing-published"></div>
 </section>
 <section id="eagle-resources-panel" hidden>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Resources</button>
 <div class="packing-heading"><h2>Trail to Eagle</h2><button id="eagle-resources-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="eagle-resources-status" class="status" role="status" aria-live="polite"></p>
 <div class="eagle-resources-layout"><nav id="eagle-resources-documents" aria-label="Trail to Eagle documents"></nav><section id="eagle-resources-preview" hidden>
@@ -715,6 +718,7 @@
 <button type="button" id="google-admin-eagle-links" class="secondary">Manage Additional Links</button>
 </section>
 <section id="venmo-panel" hidden>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Resources</button>
 <div class="venmo-heading"><h2>Venmo</h2><button type="button" id="venmo-refresh" class="secondary">Refresh</button></div>
 <p id="venmo-status" class="status" role="status" aria-live="polite"></p>
 <div id="venmo-member-view" hidden>
@@ -750,6 +754,7 @@
 </div>
 </section>
 <section id="resource-library-panel" hidden>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Resources</button>
 <div class="resource-heading"><h2 id="resource-library-title">Resources</h2><button id="resource-library-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="resource-library-status" class="status" role="status" aria-live="polite"></p>
 <section id="camping-sheet-panel" hidden>
