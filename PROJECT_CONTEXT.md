@@ -1,6 +1,6 @@
 # Troop 120 Basecamp — development handoff
 
-Last reviewed: 2026-12-01. This is a living handoff, not a substitute for checking the current repository or deployed environment.
+Last reviewed: 2026-12-02. This is a living handoff, not a substitute for checking the current repository or deployed environment.
 
 ## Start every new chat here
 Read this file, README.md, current main HEAD and recent commits. Inspect docs/index.html to identify active versioned assets, and inspect relevant migrations/functions/tests before editing. Reconcile prior chat decisions against actual code. Do not repeat completed work or assume a committed migration is deployed. Ask only for essential missing information. Continue in small, verifiable steps; explain any manual actions and wait for their actual result before marking them complete.
@@ -477,3 +477,10 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 - Migration 095 prerequisite comparison blocked deployment on legacy save_toolbox_meal_plan definition (run 46877705598). Added read-only diagnostic and disposable lock regression workflow; no production bypass.
 
 - Read-only verification 46877898528 confirmed legacy meal save differs only by formatting/comments; remove function matches; isolated lock regression passed. Extended exact-token comparison for PostgreSQL JSON/regex operators and array brackets (no semantic/metadata bypass). v23 handles lost leases after foreground restore and serializes finish/release navigation.
+
+
+## Beta checkpoint and frontend housekeeping (2026-12-02)
+- User verified the desktop announcement pause/play control, Troop Desk and PLC & Leadership spacing, all ten personal button color options across devices, mobile Quick Access touch reorder, iPhone/Android installation and login, Meeting Plans document display, and administrator Trip Planner deletion.
+- `beta-checkpoint-2026-12-02` preserves the confirmed pre-cleanup tree at `85237fac27f7b2a939c046dfc43fe03b5c2f2062`. Historical asset references above are retained as development history; retrieve removed versions from that checkpoint or earlier Git commits.
+- Housekeeping removes only 138 superseded versioned frontend assets in confirmed feature families and the superseded What's New scripts. The active index and immediate prior versions remain. `meeting-plans-v3.js` stays because the Meeting Plans workflow references it. No database migrations, live data, email notification code, or current frontend assets changed. The pending-account/approval email workflow still needs investigation (failed run 46917584405); do not mark email delivery verified.
+- Inspect current `docs/index.html` for active versions; do not rely on older version numbers in this handoff.
