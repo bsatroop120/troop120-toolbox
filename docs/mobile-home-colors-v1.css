@@ -1,0 +1,104 @@
+/* Mobile Home uses the same forest-green and gold palette as mobile section cards.
+   Keep the desktop dashboard, layout, data and permissions untouched. */
+@media screen {
+ body.mobile-basecamp #dashboard-panel,
+ body.mobile-basecamp #overview-panel {
+   --mobile-home-green:#173b32;
+   --mobile-home-hover:#245b45;
+   --mobile-home-gold:#e7c66d;
+   --mobile-home-border:#c4a96c;
+   --mobile-home-text:#f7f5ec;
+   --mobile-home-muted:#d5e1d8;
+   --mobile-home-line:#c4a96c55;
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-card,
+ body.mobile-basecamp #overview-panel .band-upcoming {
+   background:var(--mobile-home-green);
+   border:1px solid var(--mobile-home-border);
+   color:var(--mobile-home-text);
+   border-radius:12px;
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-card-heading {
+   border-bottom-color:var(--mobile-home-line);
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-card-heading h3,
+ body.mobile-basecamp #dashboard-panel .dashboard-card-heading h3>span,
+ body.mobile-basecamp #dashboard-panel button.dashboard-link,
+ body.mobile-basecamp #overview-panel #band-home-heading {
+   color:var(--mobile-home-gold);
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-heading h2 {color:var(--mobile-home-green)}
+ body.mobile-basecamp #dashboard-panel #dashboard-refresh {
+   background:var(--mobile-home-green);
+   border-color:var(--mobile-home-border);
+   color:var(--mobile-home-gold);
+   min-height:36px;
+ }
+ body.mobile-basecamp #dashboard-panel #dashboard-refresh:hover:not(:disabled) {background:var(--mobile-home-hover)}
+ body.mobile-basecamp #dashboard-panel .mobile-band-link {
+   background:var(--mobile-home-hover);
+   border:1px solid var(--mobile-home-border);
+   color:var(--mobile-home-gold);
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-event-row {
+   color:var(--mobile-home-text);
+   border-bottom-color:var(--mobile-home-line);
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-event-date {
+   background:var(--mobile-home-border);
+   color:var(--mobile-home-green);
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-event-detail small,
+ body.mobile-basecamp #dashboard-panel .dashboard-card .dashboard-muted,
+ body.mobile-basecamp #dashboard-panel .quick-access-empty {
+   color:var(--mobile-home-muted);
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-event-arrow {color:var(--mobile-home-gold)}
+ body.mobile-basecamp #dashboard-panel .dashboard-announcement-item {
+   border-bottom-color:var(--mobile-home-line);
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-announcement-item:first-child {
+   background:var(--mobile-home-hover);
+   border:1px solid var(--mobile-home-line);
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-announcement-item p {color:var(--mobile-home-text)}
+ body.mobile-basecamp #dashboard-panel .dashboard-announcement-item .nav-icon {color:var(--mobile-home-gold)}
+ body.mobile-basecamp #dashboard-panel .dashboard-quick-tile {
+   background:var(--mobile-home-green);
+   border:1px solid var(--mobile-home-border);
+   color:var(--mobile-home-gold);
+   border-radius:10px;
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-quick-tile .nav-icon {color:var(--mobile-home-gold)}
+ body.mobile-basecamp #dashboard-panel .dashboard-quick-tile:hover:not(:disabled) {
+   background:var(--mobile-home-hover);
+   border-color:var(--mobile-home-gold);
+   color:var(--mobile-home-gold);
+ }
+ body.mobile-basecamp #dashboard-panel :is(.dashboard-quick-tile,.dashboard-link,.dashboard-event-row,.mobile-band-link,#dashboard-refresh):focus-visible,
+ body.mobile-basecamp #overview-panel a:focus-visible {
+   outline:2px solid var(--mobile-home-gold);
+   outline-offset:2px;
+ }
+ /* The full event list reached through View All retains alternating month colors,
+    using gold and a lighter green instead of the desktop blue/green combination. */
+ body.mobile-basecamp #overview-panel .band-event {
+   background:var(--mobile-home-hover);
+   border-color:var(--mobile-home-line);
+ }
+ body.mobile-basecamp #overview-panel .band-event-date,
+ body.mobile-basecamp #overview-panel .band-event-date[data-month-tone="even"] {
+   background:var(--mobile-home-border);
+   color:var(--mobile-home-green);
+ }
+ body.mobile-basecamp #overview-panel .band-event-date[data-month-tone="odd"] {
+   background:#dbe8d5;
+   color:var(--mobile-home-green);
+ }
+ body.mobile-basecamp #overview-panel .band-event-title {color:var(--mobile-home-text)}
+ body.mobile-basecamp #overview-panel :is(.band-event-time,.band-location,.band-synced) {color:var(--mobile-home-muted)}
+ body.mobile-basecamp #overview-panel :is(.band-link,.band-meeting-toggle,.band-event-open) {color:var(--mobile-home-gold)}
+ body.mobile-basecamp #overview-panel .band-event-open[data-fallback="true"] {color:var(--mobile-home-muted)}
+ body.mobile-basecamp #overview-panel #band-home-month {background:#fff;color:var(--mobile-home-green);border-color:var(--mobile-home-border)}
+ body.mobile-basecamp #overview-panel .band-meeting-toggle input {accent-color:var(--mobile-home-border)}
+}
