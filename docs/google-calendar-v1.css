@@ -1,0 +1,5 @@
+#google-calendar-admin-panel .field{max-width:660px;margin:16px 0}
+#google-calendar-admin-panel #google-calendar-save{width:auto;display:block;margin-top:14px}
+.band-event-source{font-size:11px;font-weight:600;color:var(--theme-deep,#173b32);white-space:nowrap}
+.dashboard-event-source{font-size:11px;color:var(--theme-deep,#173b32)}
+#next-outing-link[hidden]{display:none!important}

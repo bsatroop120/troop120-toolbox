@@ -1,0 +1,123 @@
+// @ts-nocheck
+// Parse only a dedicated Google troop calendar; never publish private feed credentials.
+import ICAL from "npm:ical.js@2.2.1";
+const safeFetch=(url,options={})=>fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
+const troopZone="America/New_York";
+const formatters=new Map();
+function wallTimeMs(t,zone){
+  if(!formatters.has(zone))formatters.set(zone,new Intl.DateTimeFormat("en-US",{timeZone:zone,year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"}));
+  const naive=Date.UTC(t.year,t.month-1,t.day,t.hour||0,t.minute||0,t.second||0);
+  let ms=naive;
+  for(let i=0;i<4;i++){
+    const p=Object.fromEntries(formatters.get(zone).formatToParts(new Date(ms)).filter(x=>x.type!=="literal").map(x=>[x.type,Number(x.value)]));
+    const delta=naive-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+    if(!delta)return ms;
+    ms+=delta;
+  }
+  throw Error("Unresolvable local calendar time");
+}
+function toMs(t,property){
+  if(!t||!Number.isInteger(t.year)||t.year<1900||t.year>2200)throw Error("Invalid event date");
+  if(t.isDate)return wallTimeMs(t,troopZone);
+  if(t.zone&&t.zone!==ICAL.Timezone.localTimezone)return t.toUnixTime()*1000;
+  const zone=property?.getParameter("tzid")||troopZone;
+  return wallTimeMs(t,zone);
+}
+// Only Google private iCal addresses. Never log or return the URL or token.
+export async function readFeed(raw){
+ const u=new URL(raw);
+ if(u.origin!=="https://calendar.google.com"||u.username||u.password||u.search||u.hash||!/^\/calendar\/ical\/[A-Za-z0-9_@.+%~-]+\/private-[A-Za-z0-9_-]{16,128}\/basic\.ics$/.test(u.pathname))throw Error("Invalid Google Calendar address");
+ const token=u.pathname.match(/\/private-([A-Za-z0-9_-]+)\//)[1];
+ const response=await safeFetch(u.href,{headers:{Accept:"text/calendar"}});
+ if(!response.ok||!response.body)throw Error("Calendar feed unavailable");
+ const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});
+ let body="",size=0;
+ try{while(true){const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.byteLength;if(size>2*1024*1024)throw Error("Calendar feed exceeds limit");body+=decoder.decode(chunk.value,{stream:true});}body+=decoder.decode();}
+ finally{await reader.cancel().catch(()=>{});}
+ return {body,token};
+}
+export async function parseFeed(body,token,now=Date.now()){
+  if(!body.trimStart().startsWith("BEGIN:VCALENDAR")||!body.trimEnd().endsWith("END:VCALENDAR"))throw Error("Invalid iCalendar response");
+  const calendar=new ICAL.Component(ICAL.parse(body));
+  if(calendar.name!=="vcalendar"||String(calendar.getFirstPropertyValue("version"))!=="2.0")throw Error("Unsupported calendar format");
+  if(String(calendar.getFirstPropertyValue("method")||"").toUpperCase()==="CANCEL")throw Error("Cancellation message is not a full calendar");
+  ICAL.TimezoneService.reset();
+  for(const zone of calendar.getAllSubcomponents("vtimezone")){
+    const timezone=new ICAL.Timezone(zone);
+    ICAL.TimezoneService.register(timezone);
+  }
+  const components=calendar.getAllSubcomponents("vevent");
+  if(components.length>3000)throw Error("Calendar contains too many events");
+  const events=[],seen=new Set(),horizon=now+548*86400000;
+  const clean=(v,max)=>{
+    const s=String(v??"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim();
+    if((token&&s.includes(token))||/calendar\.google\.com\/calendar\/ical\/|\/private-[A-Za-z0-9_-]+\/basic\.ics/i.test(s))return "";
+    return s.slice(0,max);
+  };
+  const cancelled=c=>String(c.getFirstPropertyValue("status")||"").toUpperCase()==="CANCELLED";
+  const add=(c,start,end,master=c,original=null)=>{
+    if(cancelled(c)||/^(PRIVATE|CONFIDENTIAL)$/i.test(String(c.getFirstPropertyValue("class")??master.getFirstPropertyValue("class")??"")))return;
+    const startProp=c.getFirstProperty("dtstart")||master.getFirstProperty("dtstart");
+    const endProp=c.getFirstProperty("dtend")||master.getFirstProperty("dtend")||startProp;
+    const s=toMs(start,startProp),e=end?toMs(end,endProp):s;
+    if(!Number.isFinite(s)||!Number.isFinite(e)||e<s)throw Error("Invalid event range");
+    if(s>horizon||(e>s?e<=now:s<now))return;
+    const title=clean(c.getFirstPropertyValue("summary")??master.getFirstPropertyValue("summary"),240)||"Untitled event";
+    const location=clean(c.getFirstPropertyValue("location")??master.getFirstPropertyValue("location"),300);
+    const uid=String(master.getFirstPropertyValue("uid")||c.getFirstPropertyValue("uid")||"");
+    const rid=c.getFirstPropertyValue("recurrence-id");
+    const instance=original?toMs(original,master.getFirstProperty("dtstart")):rid?toMs(rid,c.getFirstProperty("recurrence-id")):"single";
+    const key=JSON.stringify([uid,instance]);
+    if(seen.has(key))return;seen.add(key);
+    events.push({title,location,starts_at:new Date(s).toISOString(),ends_at:new Date(e).toISOString(),all_day:!!start.isDate,event_url:null,source:"google",event_key:key});
+    if(events.length>1000)throw Error("Too many upcoming events");
+  };
+  const masters=new Map(),exceptions=new Map();
+  for(const c of components){
+    const uid=String(c.getFirstPropertyValue("uid")||"");
+    if(!uid)throw Error("Event UID missing");
+    if(c.hasProperty("recurrence-id")){
+      if(c.getFirstProperty("recurrence-id").getParameter("range"))throw Error("Unsupported recurring range override");
+      if(!exceptions.has(uid))exceptions.set(uid,[]);
+      exceptions.get(uid).push(c);
+    }else{
+      if(masters.has(uid))throw Error("Duplicate event UID");
+      masters.set(uid,c);
+    }
+  }
+  let iterations=0;
+  for(const [uid,c] of masters){
+    if(cancelled(c))continue;
+    const ev=new ICAL.Event(c,{exceptions:[],strictExceptions:true});
+    if(!ev.startDate)throw Error("Event start missing");
+    const overrides=exceptions.get(uid)||[];
+    for(const x of overrides)ev.relateException(new ICAL.Event(x,{exceptions:[]}));
+    if(ev.isRecurring()){
+      const iterator=ev.iterator();
+      let occurrence;
+      while((occurrence=iterator.next())){
+        if(++iterations>25000)throw Error("Recurrence expansion exceeds limit");
+        if(toMs(occurrence,c.getFirstProperty("dtstart"))>horizon)break;
+        const details=ev.getOccurrenceDetails(occurrence);
+        if(details.item===ev)add(c,details.startDate,details.endDate,c,occurrence);
+      }
+      for(const x of overrides){
+        if(cancelled(x))continue;
+        const override=new ICAL.Event(x,{exceptions:[]});
+        add(x,override.startDate,override.endDate,c);
+      }
+    }else{
+      if(overrides.length)throw Error("Unexpected recurrence override");
+      add(c,ev.startDate,ev.endDate);
+    }
+  }
+  for(const [uid,items] of exceptions)if(!masters.has(uid)){
+    for(const c of items){
+      if(cancelled(c))continue;
+      const ev=new ICAL.Event(c,{exceptions:[]});
+      add(c,ev.startDate,ev.endDate,c);
+    }
+  }
+  for(const event of events){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(event.event_key));event.event_key="google:"+Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");}
+  return events.sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.title.localeCompare(b.title));
+}
