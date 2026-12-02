@@ -4,8 +4,11 @@ on:
     branches: [main]
     paths:
       - 'docs/event-rsvp-v*.js'
-      - 'docs/app-email-auth-v42.js'
-      - 'docs/rsvp-source-settings-v1.js'
+      - 'docs/app-email-auth-v43.js'
+      - 'docs/calendar-visibility-v1.js'
+      - 'docs/event-sources-v3.js'
+      - 'docs/meal-planning-v26.js'
+      - 'tests/event-sources.test.cjs'
       - 'tests/rsvp-source-settings.test.cjs'
       - 'docs/dashboard-v12.js'
       - 'docs/next-outing-v4.js'
@@ -23,5 +26,5 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for file in docs/event-rsvp-v2.js docs/rsvp-source-settings-v1.js docs/app-email-auth-v42.js docs/dashboard-v12.js docs/next-outing-v4.js docs/whats-new-v97.js; do node --check "$file"; done
+          for file in docs/event-sources-v3.js docs/meal-planning-v26.js docs/event-rsvp-v3.js docs/calendar-visibility-v1.js docs/app-email-auth-v43.js docs/dashboard-v12.js docs/next-outing-v4.js docs/whats-new-v98.js; do node --check "$file"; done
           node --test tests/event-rsvp.test.cjs tests/event-sources.test.cjs tests/rsvp-source-settings.test.cjs

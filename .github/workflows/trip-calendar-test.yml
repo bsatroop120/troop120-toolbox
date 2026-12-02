@@ -19,6 +19,6 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/trip-planner-v10.js
-          node --check docs/whats-new-v95.js
+          node --check docs/trip-planner-v11.js
+          node --check docs/whats-new-v98.js
           node --test tests/trip-calendar.test.cjs tests/event-sources.test.cjs

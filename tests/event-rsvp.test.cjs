@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/event-rsvp-v2.js","utf8"),ctx);
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/event-rsvp-v3.js","utf8"),ctx);
 const rules=ctx.window.BasecampRSVPRules;
 test("RSVP preserves stable source keys and uses the BAND fallback only when needed",()=>{
  assert.equal(rules.key({source:"band",title:"Trip",starts_at:"2027-01-01",event_url:"fixture"}),"band:fixture");
