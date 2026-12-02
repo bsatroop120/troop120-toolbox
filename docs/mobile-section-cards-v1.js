@@ -77,12 +77,18 @@
       heading.after(grid);
     }
     decorate(s);setStage(s,"home");
+    // Capture eligibility before the original module handler starts loading and
+    // disables its buttons. Reveal the real panel afterward, including its
+    // saving/error status if an existing navigation guard blocks a transition.
+    const eligibleClicks=new WeakSet();
     aside.addEventListener("click",e=>{
       const target=e.target.closest("nav button,nav a");
       if(!target||target.disabled||target.hidden||target.getAttribute("aria-disabled")==="true")return;
-      // Keep the landing menu available when opening a separate external tab.
       if(target.tagName==="A"&&target.target==="_blank")return;
-      setStage(s,"detail",true);
+      eligibleClicks.add(e);
+    },true);
+    aside.addEventListener("click",e=>{
+      if(eligibleClicks.has(e)&&!aside.hidden)setStage(s,"detail",true);
     });
     new MutationObserver(()=>{if(!aside.hidden)setStage(s,"home");}).observe(aside,{attributes:true,attributeFilter:["hidden"]});
   }
