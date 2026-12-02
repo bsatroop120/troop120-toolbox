@@ -1,14 +1,14 @@
-name: Event Documents frontend and worker tests
+name: Event information editor tests
 on:
   push:
     branches: [main]
     paths:
-      - 'docs/event-documents-v*.js'
-      - 'docs/app-email-auth-v44.js'
+      - 'docs/event-information-v*.js'
+      - 'docs/app-email-auth-v45.js'
       - 'docs/dashboard-v13.js'
       - 'docs/next-outing-v5.js'
-      - 'integrations/event-documents/**'
-      - 'tests/event-documents.test.cjs'
+      - 'docs/event-information-v*.css'
+      - 'tests/event-information.test.cjs'
       - '.github/workflows/event-documents-test.yml'
   workflow_dispatch:
 permissions:
@@ -22,6 +22,5 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for file in docs/event-documents-v1.js docs/app-email-auth-v44.js docs/dashboard-v13.js docs/next-outing-v5.js docs/whats-new-v100.js; do node --check "$file"; done
-          node --check < integrations/event-documents/Code.gs
-          node --test tests/event-documents.test.cjs tests/event-rsvp.test.cjs tests/event-sources.test.cjs
+          for file in docs/event-information-v1.js docs/app-email-auth-v45.js docs/dashboard-v13.js docs/next-outing-v5.js docs/whats-new-v101.js; do node --check "$file"; done
+          node --test tests/event-information.test.cjs tests/event-rsvp.test.cjs tests/event-sources.test.cjs

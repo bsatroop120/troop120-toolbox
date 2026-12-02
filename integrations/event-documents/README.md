@@ -1,3 +1,5 @@
+> **Retired:** Event Documents was replaced by the native Basecamp event information editor. Do not install this worker. Existing files remain in Drive; the database migration disables its connection and write permissions.
+
 # Basecamp Event Documents
 
 This integration creates one native, troop-owned Google Doc for each upcoming, visible calendar event, excluding regular Troop Meetings. It detects new events from the existing BAND, Google and Scoutbook snapshots, even if nobody opens the event details page. Exact, unambiguous cross-source duplicates reuse the same document; known source keys are retained when calendars are hidden or shown. BAND events without a stable ID use their title/start fallback, so moving or renaming those may require manual reconciliation.

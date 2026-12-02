@@ -1,0 +1,26 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const ctx={window:{},URL};vm.runInNewContext(fs.readFileSync("docs/event-information-v1.js","utf8"),ctx);
+const rules=ctx.window.BasecampEventInformationRules;
+test("Only safe HTTP(S) hyperlinks are accepted",()=>{
+ assert.equal(rules.safeLink("https://example.invalid/a?q=1"),"https://example.invalid/a?q=1");
+ assert.equal(rules.safeLink("http://example.invalid"),"http://example.invalid/");
+ for(const input of ["javascript:alert(1)","data:text/html,hello","//example.invalid","https://user:pass@example.invalid","https://example.invalid/\nlink","mailto:user@example.invalid","",null])assert.equal(rules.safeLink(input),null);
+});
+test("The sanitizer reconstructs only permitted nodes and validated attributes",()=>{
+ function node(tag,attrs={},children=[]){return {nodeType:1,tagName:tag,childNodes:children,attrs,getAttribute(k){return this.attrs[k]||null},setAttribute(k,v){this.attrs[k]=v},append(n){this.childNodes.push(n)}}}
+ const txt=v=>({nodeType:3,nodeValue:v});
+ const input=[node("H2",{onclick:"bad"},[txt("Event")]),node("SCRIPT",{},[txt("bad")]),node("IMG",{src:"https://bad.invalid/x"}),node("A",{href:"javascript:bad()"},[txt("unsafe link")]),node("A",{href:"https://example.invalid",onclick:"bad",style:"bad"},[node("STRONG",{},[txt("good link")])])];
+ const doc={createElement(tag){return tag==="template"?{content:{childNodes:input},set innerHTML(v){}}:node(tag.toUpperCase())},createTextNode:txt};
+ const out=rules.clean("mock",doc);
+ assert.equal(out.childNodes.length,3);
+ assert.equal(out.childNodes[0].tagName,"H2");assert.deepEqual(out.childNodes[0].attrs,{});
+ assert.equal(out.childNodes[1].nodeValue,"unsafe link");
+ assert.equal(out.childNodes[2].tagName,"A");assert.deepEqual(out.childNodes[2].attrs,{href:"https://example.invalid/",target:"_blank",rel:"noopener noreferrer"});
+ assert.equal(out.childNodes[2].childNodes[0].tagName,"STRONG");
+});
+test("Event editor uses server read/write permissions, versions and guarded navigation",()=>{
+ const app=fs.readFileSync("docs/app-email-auth-v45.js","utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v1.js","utf8");
+ assert.ok(app.includes("!eventDetails.canLeave()"));assert.ok(!app.includes("eventDocAdmin"));assert.ok(html.includes('id="event-info-toolbar"'));assert.ok(html.includes('id="event-info-save"'));assert.ok(!html.includes('id="event-doc-admin-panel"'));assert.ok(html.includes('./event-information-v1.js'));assert.ok(!html.includes('./event-documents-v1.js'));
+ assert.ok(js.includes('record?.can_edit'));assert.ok(js.includes('p_expected_version:record.version'));assert.ok(js.includes('save_toolbox_event_information'));
+ assert.ok(js.includes('body.replaceChildren(...sanitized.childNodes)'));assert.ok(!js.includes('body.innerHTML='));
+});

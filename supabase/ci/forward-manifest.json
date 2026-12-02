@@ -3112,5 +3112,53 @@
       "function:public.get_toolbox_event_doc("
     ],
     "test": "supabase/tests/107b_event_documents.sql"
+  },
+  {
+    "version": "20261202010800",
+    "path": "supabase/migrations/20261202010800_event_information.sql",
+    "git_blob": "8706e3ef0e9ac9f5efd948ff146b5be8e2fbe653",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:toolbox_private.event_docs",
+      "column:toolbox_private.event_docs.",
+      "constraint:toolbox_private.event_docs.",
+      "table:toolbox_private.event_doc_aliases",
+      "column:toolbox_private.event_doc_aliases.",
+      "constraint:toolbox_private.event_doc_aliases.",
+      "table:toolbox_private.event_doc_settings",
+      "column:toolbox_private.event_doc_settings.",
+      "constraint:toolbox_private.event_doc_settings.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.rsvp_groups(",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:public.save_toolbox_event_doc_settings(p_unit_id uuid, p_expected_version integer, p_folder_id text, p_enabled boolean, p_rotate boolean)",
+      "function:public.claim_toolbox_event_doc_job(p_token text)",
+      "function:public.finish_toolbox_event_doc_job(p_token text, p_id uuid, p_lease uuid, p_document_id text, p_body_text text, p_success boolean)"
+    ],
+    "creates": [
+      "table:toolbox_private.event_information",
+      "column:toolbox_private.event_information.",
+      "constraint:toolbox_private.event_information.",
+      "index:toolbox_private.event_information_",
+      "table:toolbox_private.event_information_aliases",
+      "column:toolbox_private.event_information_aliases.",
+      "constraint:toolbox_private.event_information_aliases.",
+      "index:toolbox_private.event_information_aliases_",
+      "function:public.get_toolbox_event_information(",
+      "function:public.save_toolbox_event_information("
+    ],
+    "alters": [
+      "function:public.save_toolbox_event_doc_settings(p_unit_id uuid, p_expected_version integer, p_folder_id text, p_enabled boolean, p_rotate boolean)",
+      "function:public.claim_toolbox_event_doc_job(p_token text)",
+      "function:public.finish_toolbox_event_doc_job(p_token text, p_id uuid, p_lease uuid, p_document_id text, p_body_text text, p_success boolean)"
+    ],
+    "test": "supabase/tests/108b_event_information.sql"
   }
 ]
