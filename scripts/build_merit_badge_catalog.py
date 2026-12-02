@@ -100,11 +100,63 @@ def build(root):
         raise ValueError(f"Pinned source expected 140 current badges, got {len(badges)}")
     return {"schema": 1, "source": "https://github.com/sethmay/open-scout-api", "source_commit": UPSTREAM, "license": "CC BY-NC-SA 4.0 (numbering and structure; official wording not included)", "badges": badges}
 
+def build_history(root, current):
+    """Retain each available historical edition for existing partials only."""
+    latest = {b["edition"] for b in current["badges"]}
+    subjects = {}
+    for path in sorted((root / "data/merit-badges").glob("*.json")):
+        d = json.loads(path.read_text(encoding="utf-8"))
+        if not SLUG.fullmatch(str(d.get("id", ""))):
+            continue
+        versions = [v for v in d.get("versions", []) if v.get("name")]
+        if versions:
+            subjects[d["id"]] = versions[-1]
+    history = []
+    seen = set()
+    for path in sorted((root / "data/requirement-sets").glob("*.json")):
+        rs = json.loads(path.read_text(encoding="utf-8"))
+        subject = str(rs.get("subject", ""))
+        if not subject.startswith("merit-badge:"):
+            continue
+        bid, edition = subject.split(":", 1)[1], str(rs.get("id", ""))
+        if edition in latest or bid not in subjects:
+            continue
+        if not SLUG.fullmatch(bid) or not EDITION.fullmatch(edition) or edition in seen:
+            raise ValueError("Invalid or duplicate historical edition: " + path.name)
+        v = subjects[bid]
+        effective = str(rs.get("effective_from", ""))
+        title = str(v["name"])
+        if not re.match(r"^[0-9]{4}", effective) or len(effective) > 20 or not 1 <= len(title) <= 160:
+            print("Skipping incomplete historical edition:", edition)
+            continue
+        try:
+            reqs = flatten(rs.get("requirements") or [])
+        except (ValueError, TypeError):
+            print("Skipping malformed historical edition:", edition)
+            continue
+        if not 1 <= len(reqs) <= 400 or any(len(q["id"]) > 80 or len(q["hint"]) > 200 or q["depth"] > 15 for q in reqs):
+            print("Skipping unsupported historical edition:", edition)
+            continue
+        url = v.get("url") or ALL
+        if not SAFE_URL.fullmatch(url):
+            url = ALL
+        seen.add(edition)
+        history.append({"id": bid, "title": title, "edition": edition, "effective_from": effective, "source_url": url, "requirements": reqs})
+    history.sort(key=lambda b: (b["id"], b["effective_from"], b["edition"]))
+    if not history or not any(b["edition"] == "first-aid-2022" for b in history):
+        raise ValueError("Pinned historical requirement editions are missing")
+    return {**current, "badges": history}
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("upstream", type=pathlib.Path)
     p.add_argument("output", type=pathlib.Path)
+    p.add_argument("--history-output", type=pathlib.Path)
     args = p.parse_args()
     catalog = build(args.upstream)
     args.output.write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"Generated {len(catalog['badges'])} badges, {sum(len(b['requirements']) for b in catalog['badges'])} numbered workbook entries.")
+    if args.history_output:
+        history = build_history(args.upstream, catalog)
+        args.history_output.write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        print(f"Generated {len(history['badges'])} historical editions.")

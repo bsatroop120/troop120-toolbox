@@ -27,12 +27,12 @@ jobs:
           path: .merit-catalog-source
           persist-credentials: false
       - name: Build structure-only catalog
-        run: python3 scripts/build_merit_badge_catalog.py .merit-catalog-source docs/merit-badge-catalog-v1.json
+        run: python3 scripts/build_merit_badge_catalog.py .merit-catalog-source docs/merit-badge-catalog-v1.json --history-output docs/merit-badge-history-v1.json
       - name: Commit only the generated public catalog
         shell: bash
         run: |
           set -euo pipefail
-          git add -- docs/merit-badge-catalog-v1.json
+          git add -- docs/merit-badge-catalog-v1.json docs/merit-badge-history-v1.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
