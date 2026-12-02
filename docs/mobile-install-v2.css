@@ -1,0 +1,21 @@
+/* Optional install on mobile; direct link and QR on the regular login screen. */
+#mobile-install-panel[hidden],#mobile-install-guide[hidden]{display:none!important}
+html[data-mobile-preview="true"] #mobile-install-panel{margin:16px 0 4px;padding:12px;border:1px solid #cedbcf;border-radius:10px;background:#eef4eb;text-align:left;color:#173b32}
+html[data-mobile-preview="true"] #mobile-install-panel p{margin:6px 0 0;font-size:13px;line-height:1.45;color:#344b3d}
+html[data-mobile-preview="true"] #mobile-install-button{display:block;width:100%;min-height:44px;padding:10px 14px;font-size:15px;font-weight:700;background:#173b32;color:#fff;border:1px solid #173b32;border-radius:8px;text-align:center;white-space:normal}
+html[data-mobile-preview="true"] #mobile-install-button:focus-visible{outline:2px solid #b99a54;outline-offset:2px}
+html[data-mobile-preview="true"] #mobile-install-button:disabled{opacity:.65}
+html[data-mobile-preview="true"] #mobile-install-guide{padding-top:7px;border-top:1px solid #cedbcf}
+
+#login-mobile-app{display:flex;align-items:center;gap:14px;margin:14px 0 18px;padding:12px;border:1px solid #cedbcf;border-radius:10px;background:#eef4eb;color:#173b32}
+html[data-mobile-preview="true"] #login-mobile-app{display:none!important}
+#login-mobile-app .login-mobile-app-copy{flex:1;min-width:0}
+#login-mobile-app h2{font-size:15px;line-height:1.3;margin:0 0 4px;color:#173b32}
+#login-mobile-app p{margin:0 0 9px;font-size:12px;line-height:1.4;color:#344b3d}
+#login-mobile-app-link{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:9px 12px;border:1px solid #173b32;border-radius:8px;background:#173b32;color:#fff;font-size:14px;font-weight:700;text-decoration:none}
+#login-mobile-app-link:hover{background:#245b45}
+#login-mobile-app-link:focus-visible{outline:2px solid #b99a54;outline-offset:2px}
+#login-mobile-app .login-mobile-qr{flex:0 0 116px;text-align:center}
+#login-mobile-app .login-mobile-qr img{display:block;width:116px;height:116px;max-width:100%;background:#fff;border-radius:5px}
+#login-mobile-app .login-mobile-qr p{font-size:10px;margin:4px 0 0}
+@media(max-width:720px),(pointer:coarse){#login-mobile-app .login-mobile-qr{display:none}}
