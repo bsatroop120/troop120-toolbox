@@ -2678,5 +2678,23 @@
       "function:toolbox_private.finish_pending_access_mail("
     ],
     "test": "supabase/tests/098b_pending_access_notifications.sql"
+  },
+  {
+    "version": "20261202009900",
+    "path": "supabase/migrations/20261202009900_expand_button_colors.sql",
+    "git_blob": "43b57b44e36a08dfb94991f5a8b3a42d84475c3b",
+    "requires": [
+      "table:public.toolbox_personal_button_colors",
+      "column:public.toolbox_personal_button_colors.",
+      "constraint:public.toolbox_personal_button_colors.toolbox_personal_button_colors_palette_check",
+      "function:public.save_toolbox_personal_button_colors(p_unit_id uuid, p_palette text)",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [],
+    "alters": [
+      "constraint:public.toolbox_personal_button_colors.toolbox_personal_button_colors_palette_check",
+      "function:public.save_toolbox_personal_button_colors(p_unit_id uuid, p_palette text)"
+    ],
+    "test": "supabase/tests/099b_expand_button_colors.sql"
   }
 ]

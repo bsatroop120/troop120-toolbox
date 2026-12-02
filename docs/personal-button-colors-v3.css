@@ -1,0 +1,49 @@
+/* Personal navigation card colors. Functional and destructive controls retain their original semantics. */
+:root[data-basecamp-button-colors="green-gold"]{--button-card-bg:#173b32;--button-card-fg:#e7c66d;--button-card-hover:#245b45;--button-card-border:#c4a96c}
+:root[data-basecamp-button-colors="gold-green"]{--button-card-bg:#e7c66d;--button-card-fg:#173b32;--button-card-hover:#f0d991;--button-card-border:#b49a5d}
+#my-settings-panel .button-color-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+#my-settings-panel .button-color-sample{display:grid;place-items:center;min-height:46px;border:1px solid #c4a96c;border-radius:6px;font-size:13px;font-weight:750;margin-bottom:3px}
+#my-settings-panel .button-color-sample.green-gold{background:#173b32;color:#e7c66d}
+#my-settings-panel .button-color-sample.gold-green{background:#e7c66d;color:#173b32}
+#button-colors-status:empty{display:none}
+@media screen{
+:root[data-basecamp-button-colors] :is(#resource-center-panel,#leadership-center,#patrol-center-panel) .resource-center-card,
+:root[data-basecamp-button-colors] :is(.resource-back-button,.patrol-center-back),
+:root[data-basecamp-button-colors] body.mobile-basecamp #dashboard-panel .dashboard-quick-tile,
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav :is(nav button,nav a,.mobile-card-group):not(.mobile-eagle-required-card),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav>.mobile-card-back,
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-packing-document-nav nav button{
+ background:var(--button-card-bg)!important;color:var(--button-card-fg)!important;border-color:var(--button-card-border)!important
+}
+:root[data-basecamp-button-colors] :is(#resource-center-panel,#leadership-center,#patrol-center-panel) .resource-center-card:hover:not(:disabled),
+:root[data-basecamp-button-colors] :is(.resource-back-button,.patrol-center-back):hover:not(:disabled),
+:root[data-basecamp-button-colors] body.mobile-basecamp #dashboard-panel .dashboard-quick-tile:hover:not(:disabled),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav :is(nav button,nav a,.mobile-card-group):not(.mobile-eagle-required-card):hover:not(:disabled),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav>.mobile-card-back:hover:not(:disabled),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-packing-document-nav nav button:hover:not(:disabled){background:var(--button-card-hover)!important}
+:root[data-basecamp-button-colors] :is(#resource-center-panel,#leadership-center,#patrol-center-panel) .resource-center-card :is(svg,.resource-center-name,.resource-center-description,.resource-center-action),
+:root[data-basecamp-button-colors] body.mobile-basecamp #dashboard-panel .dashboard-quick-tile .nav-icon,
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav :is(nav button,nav a,.mobile-card-group):not(.mobile-eagle-required-card) :is(.mobile-card-icon,.mobile-rank-percent,.advancement-badge-nav-name),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav>.mobile-card-back .mobile-card-icon,
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-packing-document-nav nav button>.mobile-card-icon{color:var(--button-card-fg)!important}
+/* Eagle-required cards keep their original high-contrast silver-on-green appearance. */
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>#advancement-navigation #advancement-imported-badges>button.mobile-eagle-required-card{background:#173b32!important;border-color:#a3a9af!important}
+}
+
+:root[data-basecamp-button-colors="navy-cream"]{--button-card-bg:#243b53;--button-card-fg:#fff1d6;--button-card-hover:#344e68;--button-card-border:#fff1d6}
+#my-settings-panel .button-color-sample.navy-cream{background:#243b53;color:#fff1d6;border-color:#fff1d6}
+:root[data-basecamp-button-colors="sage-forest"]{--button-card-bg:#dce8d5;--button-card-fg:#173b32;--button-card-hover:#c8d9bf;--button-card-border:#173b32}
+#my-settings-panel .button-color-sample.sage-forest{background:#dce8d5;color:#173b32;border-color:#173b32}
+:root[data-basecamp-button-colors="slate-white"]{--button-card-bg:#384657;--button-card-fg:#ffffff;--button-card-hover:#48586b;--button-card-border:#ffffff}
+#my-settings-panel .button-color-sample.slate-white{background:#384657;color:#ffffff;border-color:#ffffff}
+:root[data-basecamp-button-colors="burgundy-cream"]{--button-card-bg:#692d41;--button-card-fg:#fff1df;--button-card-hover:#803c52;--button-card-border:#fff1df}
+#my-settings-panel .button-color-sample.burgundy-cream{background:#692d41;color:#fff1df;border-color:#fff1df}
+:root[data-basecamp-button-colors="teal-white"]{--button-card-bg:#145b60;--button-card-fg:#ffffff;--button-card-hover:#216d72;--button-card-border:#ffffff}
+#my-settings-panel .button-color-sample.teal-white{background:#145b60;color:#ffffff;border-color:#ffffff}
+:root[data-basecamp-button-colors="sand-brown"]{--button-card-bg:#eadcc4;--button-card-fg:#50351f;--button-card-hover:#dfcbaa;--button-card-border:#50351f}
+#my-settings-panel .button-color-sample.sand-brown{background:#eadcc4;color:#50351f;border-color:#50351f}
+:root[data-basecamp-button-colors="plum-lavender"]{--button-card-bg:#493653;--button-card-fg:#f1e3fa;--button-card-hover:#60476b;--button-card-border:#f1e3fa}
+#my-settings-panel .button-color-sample.plum-lavender{background:#493653;color:#f1e3fa;border-color:#f1e3fa}
+:root[data-basecamp-button-colors="ice-navy"]{--button-card-bg:#dceaf5;--button-card-fg:#20394f;--button-card-hover:#c8deef;--button-card-border:#20394f}
+#my-settings-panel .button-color-sample.ice-navy{background:#dceaf5;color:#20394f;border-color:#20394f}
+@media(min-width:900px){html:not([data-mobile-preview="true"]) #my-settings-panel .button-color-options{grid-template-columns:repeat(5,minmax(0,1fr))}}
