@@ -1,0 +1,70 @@
+/* Matching section headers: preserve the original My Advancement eyebrow typography. */
+#advancement-navigation .advancement-section-heading{font-family:inherit;font-size:12px;font-weight:750;letter-spacing:.09em;line-height:1.4;text-transform:uppercase;color:#fff;background:var(--theme-deep,#173b32);border-left:3px solid #c4a96c;padding:10px 8px;border-radius:6px;margin:0 0 10px}
+#advancement-navigation .advancement-nav-divider{border:0;border-top:2px solid var(--theme-border,#d4dfd3);margin:26px 0 16px}
+@media(max-width:900px){#advancement-navigation .advancement-nav-divider{margin:20px 0 12px}}
+
+/* External Playbook destinations use the same visual language as the workbook menu. */
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;min-height:48px;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--theme-deep,#234739);text-decoration:none;font-family:inherit;font-size:14px;font-weight:650;line-height:1.3;text-align:left}
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link span{flex:1;min-width:0;overflow-wrap:break-word}
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link svg{width:12px;height:12px;flex:0 0 12px;opacity:.7}
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link:hover{background:var(--theme-selected,#dbe8d5);color:var(--theme-deep,#173b32);text-decoration:none}
+#advancement-navigation nav[aria-label="Playbook"] .resource-external-link:focus-visible{outline:2px solid #bd952f;outline-offset:2px;background:var(--theme-selected,#dbe8d5)}
+@media(max-width:900px){#advancement-navigation nav[aria-label="Playbook"] .resource-external-link{width:auto;max-width:100%;flex:0 1 auto}}
+
+/* Limit imported badges to six complete rows; Overview and Playbook stay outside this scroll area. */
+#advancement-navigation #advancement-badge-navigation{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+#advancement-navigation #advancement-imported-badges{--badge-row-height:48px;--badge-row-gap:3px;box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:var(--badge-row-gap);max-height:calc(6 * var(--badge-row-height) + 5 * var(--badge-row-gap));min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--theme-primary,#78947e) transparent;scrollbar-gutter:stable}
+#advancement-navigation #advancement-imported-badges:empty{display:none}
+#advancement-navigation #advancement-imported-badges button{box-sizing:border-box;flex:0 0 var(--badge-row-height);height:var(--badge-row-height);min-height:var(--badge-row-height);width:100%;padding:5px 8px;line-height:1.3;overflow:hidden}
+#advancement-navigation #advancement-imported-badges .advancement-badge-nav-name{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#advancement-navigation #advancement-imported-badges button:focus-visible{outline-offset:-3px}
+
+/* Read the existing Drive PDF in place, without leaving advancement navigation. */
+.workspace-grid>.panel:has(#advancement-panel:not([hidden]) #scout-study-guide-content:not([hidden])){margin-top:12px;padding:12px 16px;min-width:0}
+#advancement-panel #advancement-workbook-content[hidden],#advancement-panel #scout-study-guide-content[hidden]{display:none!important}
+#scout-study-guide-content .scout-study-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+#scout-study-guide-content h2{margin:0;font-size:21px;color:var(--theme-deep,#173b32)}
+#scout-study-guide-content .scout-study-guide-original{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid var(--theme-border,#dce4da);border-radius:6px;font-weight:650;font-size:12px;text-decoration:none;color:var(--theme-deep,#234739)}
+#scout-study-guide-content .scout-study-guide-original:hover{background:var(--theme-selected,#dbe8d5)}
+#scout-study-guide-frame{display:block;box-sizing:border-box;width:100%;height:calc(100dvh - 205px);min-height:480px;border:1px solid var(--theme-border,#dce4da);border-radius:7px;background:#f5f6f4}
+#scout-study-guide-content .scout-study-guide-note{margin:8px 0 0;font-size:11px;color:#52615a}
+@media(max-width:600px){.workspace-grid>.panel:has(#advancement-panel:not([hidden]) #scout-study-guide-content:not([hidden])){padding:10px 12px;margin-top:8px}#scout-study-guide-frame{height:70vh;min-height:380px}}
+
+#advancement-navigation .advancement-section-heading{white-space:nowrap;letter-spacing:.035em;font-size:11px;padding-inline:6px}
+#advancement-navigation nav:has(>button[data-rank]){gap:2px}
+#advancement-navigation nav>button[data-rank]{min-height:32px;padding:5px 8px;line-height:1.25}
+
+/* Rank overview: match the compact merit badge overview and keep progress aligned. */
+#advancement-panel .rank-overview{margin-top:10px}
+#advancement-panel .rank-overview-current{display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap;background:var(--theme-surface,#f0f5ed);border:1px solid var(--theme-border,#dbe3da);border-radius:7px;padding:8px 10px;margin:0 0 12px}
+#advancement-panel .rank-overview-current strong{color:var(--theme-deep,#173b32);font-size:16px}
+#advancement-panel .rank-overview-row{display:grid;grid-template-columns:minmax(140px,1fr) minmax(115px,1fr) auto;gap:12px;align-items:center;padding:8px 4px}
+#advancement-panel .rank-overview-title{justify-items:start}
+#advancement-panel .rank-overview-title .small{font-size:11px}
+#advancement-panel .rank-overview-meter{display:grid;gap:5px;min-width:0}
+#advancement-panel .rank-overview-percent{font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--theme-deep,#173b32)}
+#advancement-panel .rank-overview-complete{color:#245b36}
+#advancement-panel .rank-overview-meter progress{display:block;margin:0;height:7px}
+#advancement-panel .rank-overview-row button{min-height:30px;padding:5px 12px;width:auto;font-size:12px}
+#advancement-panel .rank-overview-source{font-size:11px;line-height:1.4;margin:10px 0 0}
+@media(max-width:520px){#advancement-panel .rank-overview-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}#advancement-panel .rank-overview-title{grid-column:1}#advancement-panel .rank-overview-meter{grid-column:1;grid-row:2}#advancement-panel .rank-overview-row button{grid-column:2;grid-row:1/span 2}}
+
+/* Overview is the parent destination; individual ranks and badges are child links. */
+#advancement-navigation nav>button[data-rank="rank-overview"],
+#advancement-navigation #advancement-badge-navigation>button[data-mb-view="mb-overview"]{
+  font-size:14px;font-weight:750;line-height:1.3;min-height:34px;padding:6px 8px;
+}
+#advancement-navigation nav[aria-label="Rank advancement"]>button[data-rank]:not([data-rank="rank-overview"]){
+  font-size:12.5px;font-weight:500;padding-inline-start:20px;min-height:30px;
+}
+#advancement-navigation #advancement-imported-badges button{
+  font-size:12.5px;font-weight:500;padding-inline-start:20px;
+}
+/* Preserve the gold Eagle-required distinction and the existing six-row scroll limit. */
+#advancement-navigation #advancement-imported-badges .advancement-badge-nav-name{font-size:inherit;font-weight:inherit}
+
+/* Rank-only crops from the supplied Scoutbook reference, no personal data. */
+#advancement-panel .rank-overview-identity{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;min-width:0}
+#advancement-panel .rank-overview-patch{display:block;width:36px;height:36px;flex:none;background-image:url("data:image/webp;base64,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");background-size:700% 100%;background-position:var(--patch-position,0%) center;background-repeat:no-repeat}
+#advancement-panel .rank-overview-identity .rank-overview-title{grid-column:auto;min-width:0}
+@media(max-width:520px){#advancement-panel .rank-overview-identity{grid-column:1;grid-row:1}}
