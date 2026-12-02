@@ -38,7 +38,7 @@
 <script defer src="./meal-event-schedule-v1.js"></script>
 <link rel="stylesheet" href="./meal-edit-lock-v1.css">
 <script defer src="./meal-planning-v23.js"></script>
-<script defer src="./resources-v13.js"></script>
+<script defer src="./resources-v14.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v4.js"></script>
@@ -66,7 +66,7 @@
 <link rel="stylesheet" href="./stationary-navigation-v1.css">
 <link rel="stylesheet" href="./welcome-v2.css">
 <link rel="stylesheet" href="./quick-access-v3.css">
-<script defer src="./quick-access-v13.js"></script>
+<script defer src="./quick-access-v14.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
 <script defer src="./whats-new-v80.js"></script>
 <script defer src="./presence-v1.js"></script>
@@ -83,7 +83,7 @@
 <link rel="stylesheet" href="./trip-admin-delete-v1.css">
 <script defer src="./trip-layout-designer-v4.js"></script>
 <script defer src="./trip-planner-v9.js"></script>
-<script defer src="./app-email-auth-v28.js"></script>
+<script defer src="./app-email-auth-v29.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -181,7 +181,7 @@
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button><button id="patrol-chuck-box-nav" type="button">Chuck Box Checklist</button></nav></aside>
 <aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="welcome-nav" type="button" aria-current="page">Welcome</button><button id="parent-handbook-nav" type="button">Parent &amp; Scout Handbook</button><button id="orientation-nav" type="button">Orientation Slideshow</button><button id="first-campout-nav" type="button">First Campout Gear</button></nav></aside>
-<aside id="resources-navigation" class="leadership-navigation" aria-label="The Troop Desk" hidden><p class="eyebrow">The Troop Desk</p><nav><button type="button" id="resources-center-nav" aria-current="page">The Troop Desk</button><button type="button" id="resources-camping-nav" data-resource-category="camping-gear">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
+<aside id="resources-navigation" class="leadership-navigation" aria-label="Troop Desk" hidden><p class="eyebrow">Troop Desk</p><nav><button type="button" id="resources-center-nav" aria-current="page">Troop Desk</button><button type="button" id="resources-camping-nav" data-resource-category="camping-gear">Camping Gear</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
@@ -495,7 +495,7 @@
 </div>
 </section>
 <section id="bylaws-panel" hidden>
-<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to The Troop Desk</button>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
 <div class="bylaws-heading"><h2>Troop Bylaws</h2><div class="bylaws-actions"><button type="button" id="bylaws-refresh" hidden>Sync Bylaws from Google Drive</button></div></div>
 <p id="bylaws-version" class="small"></p>
 <p id="bylaws-status" class="status" role="status" aria-live="polite"></p>
@@ -506,7 +506,7 @@
 </div>
 </section>
 <section id="electronic-policy-panel" hidden>
-<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to The Troop Desk</button>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
 <div class="bylaws-heading"><h2>Electronic Use Policy</h2><div class="bylaws-actions"><button type="button" id="policy-refresh" hidden>Sync Policy from Google Drive</button></div></div>
 <details id="policy-source-settings" class="resource-editor policy-source-settings" hidden><summary>Google Drive source</summary>
 <div class="field"><label for="policy-source-url">Google Docs policy URL</label><input type="url" id="policy-source-url" maxlength="2048" placeholder="https://docs.google.com/document/d/..." autocomplete="off"></div>
@@ -713,7 +713,7 @@
 <h3>Published Packing Lists</h3><p class="small">Use the pencil to change a list's Basecamp name, or choose a category and click the save icon to move it. Sync the original document above to update its contents. Removing a list here does not delete the Drive document.</p><div id="packing-published"></div>
 </section>
 <section id="eagle-resources-panel" hidden>
-<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to The Troop Desk</button>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
 <div class="packing-heading"><h2>Trail to Eagle</h2><button id="eagle-resources-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="eagle-resources-status" class="status" role="status" aria-live="polite"></p>
 <div class="eagle-resources-layout"><nav id="eagle-resources-documents" aria-label="Trail to Eagle documents"></nav><section id="eagle-resources-preview" hidden>
@@ -736,7 +736,7 @@
 <button type="button" id="google-admin-eagle-links" class="secondary">Manage Additional Links</button>
 </section>
 <section id="venmo-panel" hidden>
-<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to The Troop Desk</button>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
 <div class="venmo-heading"><h2>Venmo</h2><button type="button" id="venmo-refresh" class="secondary">Refresh</button></div>
 <p id="venmo-status" class="status" role="status" aria-live="polite"></p>
 <div id="venmo-member-view" hidden>
@@ -761,7 +761,7 @@
 </form>
 </section>
 <section id="resource-center-panel" hidden aria-labelledby="resource-center-title">
-<header class="resource-center-heading"><h2 id="resource-center-title">The Troop Desk</h2><p>Troop 120 guides, policies, reference materials and Scouting tools, all in one place.</p></header>
+<header class="resource-center-heading"><h2 id="resource-center-title">Troop Desk</h2><p>Troop 120 guides, policies, reference materials and Scouting tools, all in one place.</p></header>
 <div class="resource-center-grid">
 <button type="button" data-resource-target="resources-camping-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21 12 3 22 21H2ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg><span class="resource-center-name">Camping Gear</span><span class="resource-center-description">Equipment recommendations and camping essentials.</span><span class="resource-center-action">View resource →</span></button>
 <button type="button" data-resource-target="resources-policy-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM10 18h4"/></svg><span class="resource-center-name">Electronic Use Policy</span><span class="resource-center-description">Guidelines for electronic devices during troop activities.</span><span class="resource-center-action">View resource →</span></button>
@@ -772,8 +772,8 @@
 </div>
 </section>
 <section id="resource-library-panel" hidden>
-<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to The Troop Desk</button>
-<div class="resource-heading"><h2 id="resource-library-title">The Troop Desk</h2><button id="resource-library-refresh" type="button" class="secondary">Refresh</button></div>
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
+<div class="resource-heading"><h2 id="resource-library-title">Troop Desk</h2><button id="resource-library-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="resource-library-status" class="status" role="status" aria-live="polite"></p>
 <section id="camping-sheet-panel" hidden>
 <div class="camping-sheet-toolbar"><h3 id="camping-sheet-title"></h3><div id="camping-sheet-actions" class="eagle-resource-tools" hidden><a id="camping-sheet-print" class="eagle-resource-icon" target="_blank" rel="noopener noreferrer" title="Open printable PDF" aria-label="Open printable spreadsheet PDF"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></a><a id="camping-sheet-original" class="eagle-resource-link" target="_blank" rel="noopener noreferrer">Open Original</a></div></div>
@@ -1030,8 +1030,8 @@
 <h4 id="button-colors-heading">Button Colors</h4>
 <p class="small theme-intro">Choose the colors for Basecamp navigation cards and buttons on desktop and mobile. Save to use the same style on your account.</p>
 <div class="theme-options button-color-options" role="group" aria-label="Personal button colors">
-<button type="button" class="theme-option button-color-option" data-button-color-choice="green-gold" aria-pressed="true" disabled><span class="button-color-sample green-gold" aria-hidden="true">The Troop Desk</span><span class="theme-option-name">Green with Gold</span><small>Default</small></button>
-<button type="button" class="theme-option button-color-option" data-button-color-choice="gold-green" aria-pressed="false" disabled><span class="button-color-sample gold-green" aria-hidden="true">The Troop Desk</span><span class="theme-option-name">Gold with Green</span><small>Reverse colors</small></button>
+<button type="button" class="theme-option button-color-option" data-button-color-choice="green-gold" aria-pressed="true" disabled><span class="button-color-sample green-gold" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Green with Gold</span><small>Default</small></button>
+<button type="button" class="theme-option button-color-option" data-button-color-choice="gold-green" aria-pressed="false" disabled><span class="button-color-sample gold-green" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Gold with Green</span><small>Reverse colors</small></button>
 </div>
 <div class="theme-settings-actions"><button id="button-colors-reload" class="secondary" type="button" hidden>Retry</button><button id="button-colors-save" type="button" disabled>Save Button Colors</button></div>
 <p id="button-colors-status" class="status small" role="status" aria-live="polite"></p>
