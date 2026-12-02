@@ -2729,5 +2729,31 @@
       "function:public.send_toolbox_posts_chat("
     ],
     "test": "supabase/tests/100b_posts_chats_pilot.sql"
+  },
+  {
+    "version": "20261202010100",
+    "path": "supabase/migrations/20261202010100_posts_chats_unread.sql",
+    "git_blob": "95f8b0d3a5c5f750ad92c6891f9c97a380519ce3",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:toolbox_private.posts_chat_entries",
+      "column:toolbox_private.posts_chat_entries.",
+      "constraint:toolbox_private.posts_chat_entries.",
+      "function:toolbox_private.posts_chat_access("
+    ],
+    "creates": [
+      "table:toolbox_private.posts_chat_read_state",
+      "column:toolbox_private.posts_chat_read_state.",
+      "constraint:toolbox_private.posts_chat_read_state.",
+      "index:toolbox_private.posts_chat_read_state_",
+      "function:public.get_toolbox_posts_chat_unread("
+    ],
+    "test": "supabase/tests/101b_posts_chats_unread.sql"
   }
 ]

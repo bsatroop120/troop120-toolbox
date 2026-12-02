@@ -1,0 +1,49 @@
+/* Text-only communication pilot, using the existing personal color scheme. */
+#posts-chats-panel{min-width:0}
+#posts-chats-panel .pc-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#posts-chats-panel h2{margin:0}
+#posts-chats-panel .pc-subtitle{margin:5px 0 0;font-size:13px}
+#posts-chats-panel .pc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+#posts-chats-panel button{width:auto;min-height:36px;padding:8px 12px;font-size:13px;justify-content:center}
+#posts-chats-panel .pc-tabs button{width:100%;min-height:42px}
+#posts-chats-panel .pc-tabs button[aria-pressed=true]{background:var(--theme-deep,#173b32);color:#fff;border-color:var(--theme-deep,#173b32);box-shadow:inset 0 -3px 0 #c2a45d}
+#posts-chats-panel textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:64px;max-height:180px;font:inherit;font-size:14px;color:#202b26;background:#fff;border:1px solid var(--theme-border,#cbd7cc);border-radius:9px;padding:10px}
+#posts-chats-panel .pc-compose{display:grid;gap:8px;margin:0 0 12px;padding:12px;background:var(--theme-surface,#f4f7f2);border:1px solid var(--theme-border,#dce4da);border-radius:12px}
+#posts-chats-panel .pc-compose button{justify-self:end}
+#posts-chats-panel .pc-compose label{font-weight:650;font-size:13px}
+#posts-chats-panel .pc-list{display:grid;gap:10px;min-width:0}
+#posts-chats-panel .pc-post{border:1px solid var(--theme-border,#dce4da);border-radius:12px;background:#fff;padding:13px;min-width:0}
+#posts-chats-panel .pc-entry-head{display:flex;justify-content:space-between;align-items:baseline;gap:5px 14px;flex-wrap:wrap}
+#posts-chats-panel .pc-entry-head strong{font-size:14px;color:var(--theme-deep,#173b32);overflow-wrap:anywhere}
+#posts-chats-panel .pc-entry-head time{font-size:11px;color:#596760;white-space:nowrap}
+#posts-chats-panel .pc-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font-size:14px;line-height:1.45;color:#24312a}
+#posts-chats-panel .pc-comment-toggle{margin-top:6px}
+#posts-chats-panel .pc-comments{margin-top:10px;border-top:1px solid var(--theme-border,#dce4da);padding-top:10px}
+#posts-chats-panel .pc-comments h3{font-size:14px;margin:0 0 10px}
+#posts-chats-panel .pc-comments .pc-compose{margin:8px 0 0}
+#posts-chats-panel .pc-chat-heading{background:var(--theme-deep,#173b32);color:#fff;border-radius:12px 12px 0 0;padding:13px 15px;border-bottom:3px solid #b99a54}
+#posts-chats-panel .pc-chat-heading h3{margin:0;color:#fff;font-size:17px}
+#posts-chats-panel .pc-chat-heading p{margin:3px 0 0;font-size:12px;color:#e5eadf}
+#posts-chats-panel .pc-history{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:48dvh;overflow:auto;padding:12px;background:#f8faf7;border-inline:1px solid var(--theme-border,#dce4da)}
+#posts-chats-panel .pc-comments .pc-history{min-height:0;max-height:32dvh;border:0;background:transparent;padding:4px 0}
+#posts-chats-panel .pc-bubble{max-width:88%;align-self:flex-start;background:white;border:1px solid var(--theme-border,#dce4da);border-radius:12px;padding:9px 12px;min-width:0}
+#posts-chats-panel .pc-bubble[data-mine=true]{align-self:flex-end;background:var(--theme-surface,#e8f1e5);border-color:var(--theme-primary,#779581)}
+#posts-chats-panel .pc-bubble .pc-entry-head strong{font-size:12px}
+#posts-chats-panel .pc-bubble .pc-body{margin:5px 0 0}
+#posts-chats-panel .pc-chat-compose{margin:0;border-radius:0 0 12px 12px}
+#posts-chats-panel .pc-empty{text-align:center;padding:12px;font-size:13px;color:#65736a}
+#posts-chats-panel .pc-more{margin:8px auto}
+#posts-chats-panel #pc-status{margin:5px 0 10px}
+#posts-chats-panel #pc-status:empty{display:none}
+#account-navigation .posts-chats-mobile-link{display:none!important}
+body.mobile-basecamp #account-navigation .posts-chats-mobile-link{display:flex!important}
+@media(max-width:600px){#posts-chats-panel .pc-header{gap:6px}#posts-chats-panel .pc-post{padding:10px}#posts-chats-panel .pc-bubble{max-width:94%}#posts-chats-panel .pc-history{max-height:45dvh}}
+
+/* Separate compact unread counters beside their corresponding navigation labels. */
+.pc-nav-label{display:inline-flex!important;align-items:center;gap:4px;white-space:nowrap;min-width:0}
+.pc-nav-word{display:inline-flex!important;align-items:center;gap:3px;white-space:nowrap}
+.pc-unread-badge{display:inline-grid!important;place-items:center;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#f5d04e;color:#253027!important;font-size:10px!important;font-weight:800;line-height:1!important;flex:none;text-align:center}
+.pc-unread-badge[hidden]{display:none!important}
+.pc-nav-word>.pc-unread-badge{transform:translateY(-5px)}
+#navigation button[data-panel="posts-chats-panel"],#account-navigation button[data-panel="posts-chats-panel"]{gap:7px}
+#posts-chats-panel .pc-tabs button .pc-unread-badge{margin-left:4px}
