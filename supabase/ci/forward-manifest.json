@@ -2759,7 +2759,7 @@
   {
     "version": "20261202010200",
     "path": "supabase/migrations/20261202010200_google_calendar_events.sql",
-    "git_blob": "ef5b3275479f50c8ce878278961db4d5b7cf7142",
+    "git_blob": "9f3d7205b33de1206f39483e7c1197618c3eecfe",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
