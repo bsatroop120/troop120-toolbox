@@ -1,0 +1,27 @@
+name: Event Documents frontend and worker tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/event-documents-v*.js'
+      - 'docs/app-email-auth-v44.js'
+      - 'docs/dashboard-v13.js'
+      - 'docs/next-outing-v5.js'
+      - 'integrations/event-documents/**'
+      - 'tests/event-documents.test.cjs'
+      - '.github/workflows/event-documents-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          for file in docs/event-documents-v1.js docs/app-email-auth-v44.js docs/dashboard-v13.js docs/next-outing-v5.js docs/whats-new-v100.js; do node --check "$file"; done
+          node --check < integrations/event-documents/Code.gs
+          node --test tests/event-documents.test.cjs tests/event-rsvp.test.cjs tests/event-sources.test.cjs

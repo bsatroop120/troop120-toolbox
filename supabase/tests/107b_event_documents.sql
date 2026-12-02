@@ -1,0 +1,78 @@
+-- 107B: event information documents, deduplication, worker scope and member access.
+begin;
+do $$
+declare u uuid; a uuid; m uuid; p uuid; child uuid; unrelated uuid; mode text; event jsonb;
+begin
+ select id into strict u from public.units where slug='troop-120';
+ perform set_config('rsvp_test.unit',u::text,true);
+ foreach mode in array array['admin','leader','parent','scout','other','outsider'] loop
+  a:=gen_random_uuid();
+  insert into auth.users(id,email,email_confirmed_at) values(a,a::text||'@example.invalid',now());
+  insert into public.profiles(id,display_name) values(a,'Fictional RSVP '||mode);
+  perform set_config('rsvp_test.'||mode,a::text,true);
+  if mode='outsider' then continue;end if;
+  insert into public.members(unit_id,display_name,member_type,active) values(u,'Fictional RSVP '||mode,case when mode in ('scout','other') then 'youth' else 'adult' end,true) returning id into m;
+  insert into public.member_accounts(profile_id,unit_id,member_id) values(a,u,m);
+  insert into public.user_roles(profile_id,unit_id,role_code) values(a,u,case when mode='other' then 'scout' else mode end);
+  perform set_config('rsvp_test.member_'||mode,m::text,true);
+ end loop;
+ insert into public.family_relationships(unit_id,adult_member_id,scout_member_id,relationship_type)
+ values(u,current_setting('rsvp_test.member_parent')::uuid,current_setting('rsvp_test.member_scout')::uuid,'parent');
+ event:=jsonb_build_object('title','Fictional RSVP Campout','starts_at',now()+interval '1 day','ends_at',now()+interval '2 days','all_day',false);
+ insert into public.toolbox_band_events(unit_id,events,refreshed_at) values(u,jsonb_build_array(event||jsonb_build_object('event_url','fixture-rsvp-band')),now()) on conflict(unit_id) do update set events=excluded.events;
+ insert into public.toolbox_google_calendar_events(unit_id,enabled,events,refreshed_at) values(u,true,jsonb_build_array(event||jsonb_build_object('event_key','google:'||repeat('a',64))),now()) on conflict(unit_id) do update set enabled=true,events=excluded.events;
+ insert into public.toolbox_scoutbook_calendar_events(unit_id,enabled,events,refreshed_at) values(u,true,jsonb_build_array(event||jsonb_build_object('event_key','scoutbook:'||repeat('b',64))),now()) on conflict(unit_id) do update set enabled=true,events=excluded.events;
+end;$$;
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('rsvp_test.unit')::uuid; k text:='band:fixture-rsvp-band'; r jsonb; denied boolean;
+begin
+ if has_table_privilege('authenticated','toolbox_private.event_docs','SELECT,INSERT,UPDATE,DELETE') or has_function_privilege('anon','public.get_toolbox_event_doc(uuid,text)','EXECUTE') then raise exception 'FAIL: private event information grants';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('rsvp_test.outsider'),true);
+ denied:=false;begin perform public.get_toolbox_event_doc(u,k);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: outsider event access';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('rsvp_test.scout'),true);
+ denied:=false;begin perform public.save_toolbox_event_doc_settings(u,0,'fictional_folder_123',true,true);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: Scout config access';end if;
+ r:=public.get_toolbox_event_doc(u,k);if r->>'status'<>'disabled' then raise exception 'FAIL: default disabled';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('rsvp_test.admin'),true);
+ r:=public.save_toolbox_event_doc_settings(u,0,'fictional_folder_123',true,true);
+ if not (r->>'enabled')::boolean or length(r->>'connection_key')<>64 then raise exception 'FAIL: connection key';end if;
+ perform set_config('event_doc_test.key',r->>'connection_key',true);
+ r:=public.get_toolbox_event_doc_settings(u);if r ? 'connection_key' then raise exception 'FAIL: exposed key';end if;
+end;$$;
+reset role;
+set local role anon;
+do $$
+declare token text:=current_setting('event_doc_test.key'); j jsonb; denied boolean;
+begin
+ denied:=false;begin perform public.claim_toolbox_event_doc_job(repeat('0',64));exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: unauthenticated worker';end if;
+ j:=public.claim_toolbox_event_doc_job(token);
+ if j->>'title'<>'Fictional RSVP Campout' then raise exception 'FAIL: automatic job discovery';end if;
+ if public.finish_toolbox_event_doc_job(token,(j->>'id')::uuid,gen_random_uuid(),'fictional_doc_123','Wrong lease',true) then raise exception 'FAIL: invalid lease';end if;
+ if not public.finish_toolbox_event_doc_job(token,(j->>'id')::uuid,(j->>'lease_id')::uuid,'fictional_doc_123','Meeting information for everyone.',true) then raise exception 'FAIL: completion';end if;
+ if public.claim_toolbox_event_doc_job(token) is not null then raise exception 'FAIL: duplicate event document';end if;
+end;$$;
+reset role;
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('rsvp_test.unit')::uuid; k text:='band:fixture-rsvp-band'; b text:='scoutbook:'||repeat('b',64); r jsonb; denied boolean;
+begin
+ perform set_config('request.jwt.claim.sub',current_setting('rsvp_test.scout'),true);
+ r:=public.get_toolbox_event_doc(u,b);
+ if r->>'status'<>'ready' or r->>'body_text'<>'Meeting information for everyone.' or r->>'document_id' is not null then raise exception 'FAIL: member snapshot / private file link';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('rsvp_test.admin'),true);
+ r:=public.get_toolbox_event_doc(u,k);
+ if r->>'document_id'<>'fictional_doc_123' then raise exception 'FAIL: staff edit link';end if;
+ perform public.save_toolbox_rsvp_source_setting(u,'band',false);
+ denied:=false;begin perform public.get_toolbox_event_doc(u,k);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: hidden calendar doc visible';end if;
+ r:=public.get_toolbox_event_doc(u,b);
+ if r->>'status'<>'ready' then raise exception 'FAIL: visible alias lost document';end if;
+end;$$;
+reset role;
+do $$begin
+ if (select count(*) from toolbox_private.event_docs where title='Fictional RSVP Campout')<>1 then raise exception 'FAIL: duplicate document records';end if;
+end;$$;
+rollback;
