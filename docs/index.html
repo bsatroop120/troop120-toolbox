@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="./family-access-v1.css">
 <link rel="stylesheet" href="./family-directory-v5.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v3.css">
-<link rel="stylesheet" href="./dashboard-v7.css">
+<link rel="stylesheet" href="./dashboard-v8.css">
 <link rel="stylesheet" href="./patrol-checklist-v1.css">
 <link rel="stylesheet" href="./profile-toggle-v1.css">
 <link rel="stylesheet" href="./personal-themes-v1.css">
@@ -57,7 +57,7 @@
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
 <script defer src="./my-settings-v3.js"></script>
-<script defer src="./dashboard-v7.js"></script>
+<script defer src="./dashboard-v8.js"></script>
 <script defer src="./next-outing-v1.js"></script>
 <script defer src="./adult-positions-v1.js"></script>
 <script defer src="./scoutmaster-messages-v3.js"></script>
@@ -69,7 +69,7 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v14.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v85.js"></script>
+<script defer src="./whats-new-v86.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -203,7 +203,7 @@
 <h3>Access request history</h3><p class="small">Past approvals do not guarantee current access. Your current assigned roles are shown in Your account.</p><ul id="own-requests" class="request-list"></ul>
 </section>
 <section id="dashboard-panel" hidden aria-labelledby="dashboard-title">
-<header class="dashboard-heading"><div><h2 id="dashboard-title">Welcome to Troop 120 Basecamp</h2><p>Stay informed, prepared and connected.</p></div><div id="dashboard-announcement-ticker" class="dashboard-announcement-ticker" hidden aria-hidden="true"><div id="dashboard-ticker-message" class="dashboard-ticker-message"></div></div><button type="button" id="dashboard-refresh" class="secondary" title="Refresh dashboard">Refresh</button></header>
+<header class="dashboard-heading"><div><h2 id="dashboard-title">Welcome to Troop 120 Basecamp</h2><p>Stay informed, prepared and connected.</p></div><div id="dashboard-announcement-ticker" class="dashboard-announcement-ticker" hidden><div class="dashboard-ticker-viewport" aria-hidden="true"><div id="dashboard-ticker-message" class="dashboard-ticker-message"></div></div><div class="dashboard-ticker-controls" role="group" aria-label="Announcement controls"><button type="button" id="dashboard-ticker-toggle" aria-label="Pause announcements" title="Pause announcements"><svg class="ticker-pause-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><svg class="ticker-play-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" hidden><path d="M5 2l9 6-9 6z"/></svg></button><button type="button" id="dashboard-ticker-prev" aria-label="Previous announcement" title="Previous announcement"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button><button type="button" id="dashboard-ticker-next" aria-label="Next announcement" title="Next announcement"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div></div><button type="button" id="dashboard-refresh" class="secondary" title="Refresh dashboard">Refresh</button></header>
 <div class="dashboard-metrics" aria-label="Troop overview">
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="tent"></span><div><h3>Patrols</h3><strong id="dashboard-patrol-count" class="dashboard-number">—</strong><small>Active patrols</small></div></div>
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="people"></span><div><h3>Active Scouts</h3><strong id="dashboard-scout-count" class="dashboard-number">—</strong><small>Active troop members</small></div></div>
