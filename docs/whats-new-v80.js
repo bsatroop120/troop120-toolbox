@@ -856,7 +856,15 @@ const basecampReleaseHistory=[
     "Patrol meal plan editing locks",
     "New Meal Plan reserves the patrol for one editor. Other members can view saved plans but cannot create, change or remove them until the editor saves and finishes, cancels, or leaves. The disabled button identifies the editor on hover; the name is also shown on mobile. An abandoned editing session expires after five minutes.",
     "patrol-meal-edit-lock"
-  ]
+  ],
+  ["2026-12-02",false,"Troop Desk and simplified navigation","Resources is now Troop Desk. Troop Desk, PLC & Leadership and patrol pages use green navigation cards with clear back buttons instead of desktop submenus.","bbeef48"],
+  ["2026-12-02",false,"Personal button colors","Choose green with gold lettering (default) or gold with green lettering in My Settings on desktop and mobile.","4c29220"],
+  ["2026-12-02",false,"Administrator trip plan cleanup","Administrators can delete incorrect or test trip plans under Google Integrations > Trip Planner. Existing Google Docs are retained for manual cleanup.","4b400d7"],
+  ["2026-12-02",false,"Meeting Plans document viewer","Meeting Plans now uses a PLC Agenda-style Google document preview with a secure fallback reader.","d49fa08"],
+  ["2026-12-02",false,"Expanded mobile Quick Access","Mobile Quick Access now supports six shortcuts while retaining personal choices. Packing Lists moves from the bottom navigation to the account menu and remains available as a shortcut.","8681c9e"],
+  ["2026-12-02",false,"Older merit badge requirement editions","My Advancement supports archived merit badge requirement editions and notes for unfinished reported requirement codes, helping Scouts continue their original badge work.","9178340"],
+  ["2026-12-02",false,"Account access email notifications","Basecamp queues administrator notifications for new access requests and welcome emails for approved applicants. Email delivery depends on mailer configuration and has not yet been verified.","6f5e3dd"],
+  ["2026-12-02",false,"Install the mobile app from the desktop login","The regular login screen now offers an Install Mobile App link and a QR code for computer users. Open the mobile version and follow the home-screen installation instructions before signing in. No app store is needed.","8f01f47"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");
