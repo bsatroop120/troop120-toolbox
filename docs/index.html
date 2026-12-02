@@ -80,8 +80,9 @@
 <script defer src="./quartermaster-v4.js"></script>
 <script defer src="./troop-branding-v1.js"></script>
 <link rel="stylesheet" href="./trip-planner-v7.css">
+<link rel="stylesheet" href="./trip-admin-delete-v1.css">
 <script defer src="./trip-layout-designer-v4.js"></script>
-<script defer src="./trip-planner-v8.js"></script>
+<script defer src="./trip-planner-v9.js"></script>
 <script defer src="./app-email-auth-v26.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -460,6 +461,12 @@
 <section id="trip-drive-admin-panel" hidden>
 <div class="trip-toolbar"><div><h2>Trip Planner</h2><p>Manage the form layout and Google Docs synchronization.</p></div><button type="button" id="trip-drive-reload" class="secondary">Refresh</button></div>
 <p id="trip-drive-admin-status" class="status" role="status" aria-live="polite"></p>
+<section id="trip-admin-plans" class="trip-help" aria-labelledby="trip-admin-plans-heading" hidden>
+<div class="trip-toolbar"><div><h3 id="trip-admin-plans-heading">Manage Trip Plans</h3><p>Administrator only. Permanently delete test plans or plans created in error. Any existing Google Doc is retained in Drive for manual cleanup.</p></div><button id="trip-admin-plans-refresh" class="secondary" type="button">Refresh Plans</button></div>
+<label for="trip-admin-plans-search">Search trip plans<input id="trip-admin-plans-search" type="search" placeholder="Trip name"></label>
+<p id="trip-admin-plans-status" class="status" role="status" aria-live="polite"></p>
+<div id="trip-admin-plans-list"></div></section>
+
 <div class="trip-help trip-layout-admin"><div class="trip-toolbar"><div><h3>Layout Editor</h3><p>Customize field positions and sizes. Preview changes, then publish the layout for everyone.</p></div><button type="button" id="trip-layout-open" class="secondary" disabled>Edit Layout</button></div><p id="trip-layout-admin-status" class="small" role="status"></p></div>
 <form id="trip-drive-form" hidden><h3>Google Drive synchronization</h3>
 <label>Template Google Doc ID or link<input type="text" id="trip-template" maxlength="500" required></label>

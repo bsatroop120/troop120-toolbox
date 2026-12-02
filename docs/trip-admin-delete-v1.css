@@ -1,0 +1,10 @@
+/* Admin-only trip plan management, responsive to mobile and desktop. */
+#trip-admin-plans h3{margin:0 0 4px}
+#trip-admin-plans-search{display:block;width:100%;max-width:420px;margin:5px 0 10px}
+#trip-admin-plans .trip-list-row .trip-admin-row-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#trip-admin-plans .trip-admin-row-actions a{font-size:12px;white-space:nowrap}
+#trip-admin-plans button.danger{background:#a33737;color:#fff;border:1px solid #842626}
+#trip-admin-plans button.danger:hover:not(:disabled){background:#842626}
+#trip-admin-plans button.danger:focus-visible{outline:2px solid #842626;outline-offset:2px}
+#trip-admin-plans-status:empty{display:none}
+@media(max-width:480px){#trip-admin-plans .trip-list-row .trip-admin-row-actions{flex:1 1 auto}#trip-admin-plans .trip-list-row button{min-height:44px}}

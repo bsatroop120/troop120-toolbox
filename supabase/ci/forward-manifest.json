@@ -2617,5 +2617,28 @@
       "function:public.save_toolbox_personal_button_colors("
     ],
     "test": "supabase/tests/096b_personal_button_colors.sql"
+  },
+  {
+    "version": "20261202009700",
+    "path": "supabase/migrations/20261202009700_trip_plan_delete.sql",
+    "git_blob": "da1956f8404984004d89084fd1cdf2fc60e77b91",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "table:toolbox_private.trip_plans",
+      "column:toolbox_private.trip_plans.",
+      "constraint:toolbox_private.trip_plans.",
+      "function:toolbox_private.trip_access(",
+      "function:toolbox_private.has_staff_access("
+    ],
+    "creates": [
+      "function:public.delete_toolbox_trip_plan("
+    ],
+    "test": "supabase/tests/097b_trip_plan_delete.sql"
   }
 ]
