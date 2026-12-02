@@ -2696,5 +2696,38 @@
       "function:public.save_toolbox_personal_button_colors(p_unit_id uuid, p_palette text)"
     ],
     "test": "supabase/tests/099b_expand_button_colors.sql"
+  },
+  {
+    "version": "20261202010000",
+    "path": "supabase/migrations/20261202010000_posts_chats_pilot.sql",
+    "git_blob": "579abacbd89060d7b713915c668f658f8ef34227",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles."
+    ],
+    "creates": [
+      "table:toolbox_private.posts_chat_entries",
+      "column:toolbox_private.posts_chat_entries.",
+      "constraint:toolbox_private.posts_chat_entries.",
+      "index:toolbox_private.posts_chat_entries_",
+      "function:toolbox_private.posts_chat_access(",
+      "function:public.list_toolbox_posts_chat(",
+      "function:public.send_toolbox_posts_chat("
+    ],
+    "test": "supabase/tests/100b_posts_chats_pilot.sql"
   }
 ]

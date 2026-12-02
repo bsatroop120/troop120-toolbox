@@ -84,7 +84,9 @@
 <link rel="stylesheet" href="./trip-admin-delete-v1.css">
 <script defer src="./trip-layout-designer-v4.js"></script>
 <script defer src="./trip-planner-v9.js"></script>
-<script defer src="./app-email-auth-v34.js"></script>
+<link rel="stylesheet" href="./posts-chats-v1.css">
+<script defer src="./posts-chats-v1.js"></script>
+<script defer src="./app-email-auth-v35.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -1009,7 +1011,17 @@
 </section>
 </section>
 <section id="posts-chats-panel" hidden aria-labelledby="posts-chats-title">
-<h2 id="posts-chats-title">Posts &amp; Chats</h2>
+<div class="pc-header"><div><h2 id="posts-chats-title">Posts &amp; Chats</h2><p class="pc-subtitle">Private adult testing group · Text only</p></div><button type="button" class="secondary" id="pc-refresh">Refresh</button></div>
+<div class="pc-tabs" role="group" aria-label="Communication views"><button type="button" class="secondary" id="pc-tab-post" aria-pressed="true">Posts</button><button type="button" class="secondary" id="pc-tab-chat" aria-pressed="false">Chat</button></div>
+<p id="pc-status" class="status" role="status" aria-live="polite"></p>
+<div id="pc-feed">
+<form id="pc-post-form" class="pc-compose"><label for="pc-post-text">Create a post</label><textarea id="pc-post-text" maxlength="2000" required placeholder="Share something with the testing group…" disabled></textarea><button type="submit" disabled>Post</button></form>
+<div id="pc-post-list" class="pc-list" aria-label="Posts"></div><button id="pc-more-posts" class="secondary pc-more" type="button" hidden>Load older posts</button>
+<div id="pc-comments-home"><section id="pc-comments" class="pc-comments" aria-label="Post comments" hidden><h3>Comments</h3><button type="button" id="pc-more-comments" class="secondary pc-more" hidden>Load older comments</button><div id="pc-comment-list" class="pc-history"></div><form id="pc-comment-form" class="pc-compose"><label for="pc-comment-text">Write a comment</label><textarea id="pc-comment-text" maxlength="2000" required placeholder="Write a comment…" disabled></textarea><button type="submit" disabled>Comment</button></form></section></div>
+</div>
+<div id="pc-chat" hidden><header class="pc-chat-heading"><h3>Basecamp Testing Group</h3><p>Shared conversation · Approved pilot accounts only</p></header>
+<button type="button" class="secondary pc-more" id="pc-more-chat" hidden>Load older messages</button><div id="pc-chat-list" class="pc-history" aria-label="Group chat messages"></div>
+<form id="pc-chat-form" class="pc-compose pc-chat-compose"><label for="pc-chat-text">Message</label><textarea id="pc-chat-text" maxlength="2000" required placeholder="Type a message…" disabled></textarea><button type="submit" disabled>Send</button></form></div>
 </section>
 <section id="planned-panel" hidden>
 <p id="planned-category" class="eyebrow"></p><h2 id="planned-title"></h2>
