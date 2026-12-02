@@ -81,7 +81,7 @@
 <link rel="stylesheet" href="./trip-planner-v7.css">
 <script defer src="./trip-layout-designer-v4.js"></script>
 <script defer src="./trip-planner-v8.js"></script>
-<script defer src="./app-email-auth-v25.js"></script>
+<script defer src="./app-email-auth-v26.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -89,12 +89,12 @@
 <link rel="stylesheet" href="./scoutbook-upload-v3.css">
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
 <link rel="stylesheet" href="./mobile-shell-v5.css">
-<link rel="stylesheet" href="./resource-center-v3.css">
+<link rel="stylesheet" href="./resource-center-v4.css">
 <link rel="stylesheet" href="./leadership-reports-v3.css">
-<script defer src="./mobile-shell-v5.js"></script>
+<script defer src="./mobile-shell-v6.js"></script>
 <link rel="stylesheet" href="./mobile-section-cards-v11.css">
 <link rel="stylesheet" href="./mobile-home-colors-v2.css">
-<script defer src="./mobile-section-cards-v4.js"></script>
+<script defer src="./mobile-section-cards-v5.js"></script>
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
@@ -686,6 +686,7 @@
 <p class="small">For current youth protection requirements and reporting guidance, see <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">Scouting America Safeguarding Youth</a>.</p>
 </section>
 <section id="packing-panel" hidden>
+<button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
 <div class="packing-heading"><h2 id="packing-title">Packing Lists</h2><button type="button" id="packing-refresh" class="secondary">Refresh</button></div>
 <p id="packing-status" class="status" role="status" aria-live="polite"></p>
 <div id="packing-documents"></div>
@@ -907,6 +908,7 @@
 <div id="resource-admin-list"></div>
 </section>
 <section id="patrol-roster-panel" hidden>
+<button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
 <h2>Patrol Roster</h2>
 <p class="small">Beta — approved troop members only. Use minimum necessary roster information.</p>
 <div class="roster-view-heading"><h3 id="roster-view-name">Patrol</h3><span id="roster-view-count" class="small"></span><button id="roster-view-refresh" type="button" class="secondary">Refresh</button></div>
@@ -918,7 +920,11 @@
 <p class="small">Administrators can update leadership assignments. Manage membership through Patrol Management.</p>
 </form>
 </section>
+<section id="patrol-center-panel" hidden><h2 id="patrol-center-title">Patrol</h2><div class="resource-center-grid"><button type="button" class="resource-center-card" data-patrol-target="patrol-menu-planning"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM8 7h8M8 12h8M8 17h5"/></svg><span class="resource-center-name">Menu Planning</span></button>
+<button type="button" class="resource-center-card" data-patrol-target="patrol-roster-nav"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8M17 4a4 4 0 0 1 0 8m2 3a4 4 0 0 1 3 4v2"/></svg><span class="resource-center-name">Patrol Roster</span></button>
+<button type="button" class="resource-center-card" data-patrol-target="patrol-chuck-box-nav"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 7v5h6V7"/></svg><span class="resource-center-name">Chuck Box Checklist</span></button></div></section>
 <section id="meal-planning-panel" hidden>
+<button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
 <div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Beta — approved accounts only. Use minimum necessary information.</p></div>
 <p id="meal-status" class="status" role="status" aria-live="polite"></p>
 <div id="meal-list-view">
