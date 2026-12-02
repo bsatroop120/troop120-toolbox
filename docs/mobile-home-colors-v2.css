@@ -1,0 +1,34 @@
+/* Keep the mobile Home dashboard light and readable. Only action tiles
+   use the forest-green and gold treatment of the other mobile menus. */
+@media screen {
+ body.mobile-basecamp #dashboard-panel .dashboard-card {
+   border-top:2px solid #c4a96c;
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-quick-tile {
+   background:#173b32;
+   border:1px solid #c4a96c;
+   border-radius:10px;
+   color:#e7c66d;
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-quick-tile .nav-icon {
+   color:#e7c66d;
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-quick-tile:hover:not(:disabled) {
+   background:#245b45;
+   border-color:#c4a96c;
+   color:#e7c66d;
+ }
+ body.mobile-basecamp #dashboard-panel .dashboard-quick-tile:focus-visible {
+   outline:2px solid #173b32;
+   outline-offset:2px;
+ }
+ body.mobile-basecamp #dashboard-panel .mobile-band-link {
+   background:#f4ecd7;
+   border:1px solid #c4a96c;
+   color:#173b32;
+ }
+ body.mobile-basecamp #dashboard-panel .mobile-band-link:focus-visible {
+   outline:2px solid #173b32;
+   outline-offset:2px;
+ }
+}
