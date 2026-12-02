@@ -38,8 +38,8 @@
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-event-schedule-v1.js"></script>
 <link rel="stylesheet" href="./meal-edit-lock-v1.css">
-<script defer src="./event-sources-v1.js"></script>
-<script defer src="./meal-planning-v24.js"></script>
+<script defer src="./event-sources-v2.js"></script>
+<script defer src="./meal-planning-v25.js"></script>
 <script defer src="./resources-v14.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
@@ -59,8 +59,8 @@
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
 <script defer src="./my-settings-v3.js"></script>
-<script defer src="./dashboard-v10.js"></script>
-<script defer src="./next-outing-v2.js"></script>
+<script defer src="./dashboard-v11.js"></script>
+<script defer src="./next-outing-v3.js"></script>
 <script defer src="./adult-positions-v2.js"></script>
 <script defer src="./scoutmaster-messages-v3.js"></script>
 <script defer src="./issue-messages-v3.js"></script>
@@ -71,7 +71,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v16.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v93.js"></script>
+<script defer src="./whats-new-v94.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -88,7 +88,7 @@
 <script defer src="./trip-planner-v9.js"></script>
 <link rel="stylesheet" href="./posts-chats-v3.css">
 <script defer src="./posts-chats-v2.js"></script>
-<script defer src="./app-email-auth-v39.js"></script>
+<script defer src="./app-email-auth-v40.js"></script>
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -822,6 +822,13 @@
 </section>
 <section id="scoutbook-admin-panel" hidden aria-labelledby="scoutbook-admin-title">
 <header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload the latest Scoutbook CSV files. Verified Scout matches publish automatically; review only new or conflicting matches. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
+<section class="scoutbook-upload-card" aria-labelledby="scoutbook-calendar-title">
+<div class="directory-header"><div><h3 id="scoutbook-calendar-title">Scoutbook Calendar</h3><p>Read-only synchronization of troop events from Scoutbook Plus alongside BAND and Google Calendar.</p></div><button type="button" class="secondary" id="scoutbook-calendar-sync" disabled>Sync Now</button></div>
+<p id="scoutbook-calendar-summary" class="small"></p><p id="scoutbook-calendar-status" class="status" role="status" aria-live="polite"></p>
+<div class="field"><label for="scoutbook-calendar-url">Calendar subscription URL</label><input id="scoutbook-calendar-url" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the Scoutbook calendar URL" disabled><p class="small">Paste the official Scoutbook Plus troop calendar subscription URL. The saved address is not displayed or shared with troop members.</p></div>
+<label class="band-meeting-toggle"><input id="scoutbook-calendar-enabled" type="checkbox" disabled> <span>Enable Scoutbook Calendar</span></label>
+<div class="scoutbook-admin-actions"><button type="button" id="scoutbook-calendar-save" disabled>Save Calendar Settings</button></div>
+</section>
 <div class="scoutbook-report-grid">
 <div class="scoutbook-report-column">
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-upload-title">

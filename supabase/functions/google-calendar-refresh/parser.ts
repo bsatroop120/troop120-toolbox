@@ -28,15 +28,19 @@ export async function readFeed(raw){
  const u=new URL(raw);
  if(u.origin!=="https://calendar.google.com"||u.username||u.password||u.search||u.hash||!/^\/calendar\/ical\/[A-Za-z0-9_@.+%~-]+\/private-[A-Za-z0-9_-]{16,128}\/basic\.ics$/.test(u.pathname))throw Error("Invalid Google Calendar address");
  const token=u.pathname.match(/\/private-([A-Za-z0-9_-]+)\//)[1];
+ return {body:await readCalendarBody(u),token};
+}
+export async function readCalendarBody(u){
  const response=await safeFetch(u.href,{headers:{Accept:"text/calendar"}});
  if(!response.ok||!response.body)throw Error("Calendar feed unavailable");
  const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});
  let body="",size=0;
  try{while(true){const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.byteLength;if(size>2*1024*1024)throw Error("Calendar feed exceeds limit");body+=decoder.decode(chunk.value,{stream:true});}body+=decoder.decode();}
  finally{await reader.cancel().catch(()=>{});}
- return {body,token};
+ return body;
 }
-export async function parseFeed(body,token,now=Date.now()){
+export async function parseFeed(body,token,now=Date.now(),source="google"){
+  if(!["google","scoutbook"].includes(source))throw Error("Unsupported calendar source");
   if(!body.trimStart().startsWith("BEGIN:VCALENDAR")||!body.trimEnd().endsWith("END:VCALENDAR"))throw Error("Invalid iCalendar response");
   const calendar=new ICAL.Component(ICAL.parse(body));
   if(calendar.name!=="vcalendar"||String(calendar.getFirstPropertyValue("version"))!=="2.0")throw Error("Unsupported calendar format");
@@ -51,7 +55,7 @@ export async function parseFeed(body,token,now=Date.now()){
   const events=[],seen=new Set(),horizon=now+548*86400000;
   const clean=(v,max)=>{
     const s=String(v??"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim();
-    if((token&&s.includes(token))||/calendar\.google\.com\/calendar\/ical\/|\/private-[A-Za-z0-9_-]+\/basic\.ics/i.test(s))return "";
+    if((token&&s.includes(token))||/calendar\.google\.com\/calendar\/ical\/|\/private-[A-Za-z0-9_-]+\/basic\.ics|api\.scouting\.org\/advancements\/events\/calendar\//i.test(s))return "";
     return s.slice(0,max);
   };
   const cancelled=c=>String(c.getFirstPropertyValue("status")||"").toUpperCase()==="CANCELLED";
@@ -69,7 +73,7 @@ export async function parseFeed(body,token,now=Date.now()){
     const instance=original?toMs(original,master.getFirstProperty("dtstart")):rid?toMs(rid,c.getFirstProperty("recurrence-id")):"single";
     const key=JSON.stringify([uid,instance]);
     if(seen.has(key))return;seen.add(key);
-    events.push({title,location,starts_at:new Date(s).toISOString(),ends_at:new Date(e).toISOString(),all_day:!!start.isDate,event_url:null,source:"google",event_key:key});
+    events.push({title,location,starts_at:new Date(s).toISOString(),ends_at:new Date(e).toISOString(),all_day:!!start.isDate,event_url:null,source,event_key:key});
     if(events.length>1000)throw Error("Too many upcoming events");
   };
   const masters=new Map(),exceptions=new Map();
@@ -118,6 +122,6 @@ export async function parseFeed(body,token,now=Date.now()){
       add(c,ev.startDate,ev.endDate,c);
     }
   }
-  for(const event of events){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(event.event_key));event.event_key="google:"+Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");}
+  for(const event of events){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(event.event_key));event.event_key=source+":"+Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");}
   return events.sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.title.localeCompare(b.title));
 }

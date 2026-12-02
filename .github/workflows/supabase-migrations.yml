@@ -11,7 +11,7 @@ on:
           - apply
         default: check
       deploy_google_calendar:
-        description: Deploy the Google Calendar function after successful migration apply
+        description: Deploy the Google and Scoutbook Calendar functions after successful migration apply
         type: boolean
         default: false
   push:
@@ -19,6 +19,8 @@ on:
     paths:
       - 'supabase/migrations/*.sql'
       - 'supabase/functions/google-calendar-refresh/**'
+      - 'supabase/functions/scoutbook-calendar-refresh/**'
+      - 'tests/event-sources.test.cjs'
       - 'supabase/ci/forward.py'
       - 'supabase/ci/reference-auth.sql'
       - 'supabase/ci/forward-manifest.json'
@@ -78,12 +80,17 @@ jobs:
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           elif [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
-          elif ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- supabase/functions/google-calendar-refresh/ supabase/migrations/20261202010200_google_calendar_events.sql; then
+          elif ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- supabase/functions/google-calendar-refresh/ supabase/functions/scoutbook-calendar-refresh/ supabase/migrations/20261202010200_google_calendar_events.sql supabase/migrations/20261202010300_scoutbook_calendar_events.sql tests/event-sources.test.cjs; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Test Google Calendar parser
         if: steps.changed.outputs.deploy == 'true'
-        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts
+        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts
+      - name: Check combined calendar JavaScript and source priority
+        if: steps.changed.outputs.deploy == 'true'
+        run: |
+          for file in docs/event-sources-v2.js docs/app-email-auth-v40.js docs/meal-planning-v25.js docs/dashboard-v11.js docs/next-outing-v3.js docs/whats-new-v94.js; do node --check "$file"; done
+          node --test tests/event-sources.test.cjs
       - name: Install pinned Supabase CLI
         if: steps.changed.outputs.deploy == 'true'
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
@@ -99,3 +106,4 @@ jobs:
             exit 1
           fi
           supabase functions deploy google-calendar-refresh --remote=vionsmadqxigjmygqtoe --use-api --no-verify-jwt --yes
+          supabase functions deploy scoutbook-calendar-refresh --remote=vionsmadqxigjmygqtoe --use-api --no-verify-jwt --yes

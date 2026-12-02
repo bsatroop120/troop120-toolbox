@@ -2807,5 +2807,60 @@
       "function:public.save_toolbox_meal_plan(p_unit_id uuid, p_plan_id uuid, p_expected_version integer, p_patrol_id uuid, p_event_key text, p_plan jsonb)"
     ],
     "test": "supabase/tests/102b_google_calendar_events.sql"
+  },
+  {
+    "version": "20261202010300",
+    "path": "supabase/migrations/20261202010300_scoutbook_calendar_events.sql",
+    "git_blob": "f4fbf593ee1a38b7f69b246e67e4b4870da5a885",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.toolbox_band_events",
+      "column:public.toolbox_band_events.",
+      "constraint:public.toolbox_band_events.",
+      "table:public.toolbox_meal_plans",
+      "column:public.toolbox_meal_plans.",
+      "constraint:public.toolbox_meal_plans.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "table:public.patrol_members",
+      "column:public.patrol_members.",
+      "constraint:public.patrol_members.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:toolbox_private.can_edit_meal_patrol(",
+      "function:public.save_toolbox_meal_plan(p_unit_id uuid, p_plan_id uuid, p_expected_version integer, p_patrol_id uuid, p_event_key text, p_plan jsonb)",
+      "table:public.toolbox_google_calendar_events",
+      "column:public.toolbox_google_calendar_events.",
+      "constraint:public.toolbox_google_calendar_events."
+    ],
+    "creates": [
+      "table:toolbox_private.scoutbook_calendar_settings",
+      "column:toolbox_private.scoutbook_calendar_settings.",
+      "constraint:toolbox_private.scoutbook_calendar_settings.",
+      "index:toolbox_private.scoutbook_calendar_settings_",
+      "table:public.toolbox_scoutbook_calendar_events",
+      "column:public.toolbox_scoutbook_calendar_events.",
+      "constraint:public.toolbox_scoutbook_calendar_events.",
+      "index:public.toolbox_scoutbook_calendar_events_",
+      "policy:public.toolbox_scoutbook_calendar_events.",
+      "function:public.get_toolbox_scoutbook_calendar_settings(",
+      "function:public.save_toolbox_scoutbook_calendar_settings(",
+      "function:public.claim_toolbox_scoutbook_calendar_refresh(",
+      "function:public.finish_toolbox_scoutbook_calendar_refresh("
+    ],
+    "alters": [
+      "function:public.save_toolbox_meal_plan(p_unit_id uuid, p_plan_id uuid, p_expected_version integer, p_patrol_id uuid, p_event_key text, p_plan jsonb)"
+    ],
+    "test": "supabase/tests/103b_scoutbook_calendar_events.sql"
   }
 ]
