@@ -69,7 +69,7 @@
 <link rel="stylesheet" href="./quick-access-v3.css">
 <script defer src="./quick-access-v14.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v81.js"></script>
+<script defer src="./whats-new-v82.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -92,7 +92,7 @@
 <link rel="stylesheet" href="./scoutbook-upload-v3.css">
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
 <link rel="stylesheet" href="./mobile-shell-v7.css">
-<link rel="stylesheet" href="./resource-center-v6.css">
+<link rel="stylesheet" href="./resource-center-v7.css">
 <link rel="stylesheet" href="./leadership-reports-v3.css">
 <script defer src="./mobile-shell-v7.js"></script>
 <link rel="stylesheet" href="./mobile-section-cards-v11.css">
@@ -770,16 +770,29 @@
 </section>
 <section id="resource-center-panel" hidden aria-labelledby="resource-center-title">
 <header class="resource-center-heading"><h2 id="resource-center-title">Troop Desk</h2><p>Troop 120 guides, policies, reference materials and Scouting tools, all in one place.</p></header>
+<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-0">
+<h3 id="troop-desk-group-0" class="troop-desk-group-title">Troop Information</h3>
 <div class="resource-center-grid">
-<button type="button" data-resource-target="resources-eagles-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Eagles Nest</span><span class="resource-center-description">Recognizing Troop 120 Eagle Scouts.</span><span class="resource-center-action">Open →</span></button>
-<button type="button" data-resource-target="resources-trip-nav" class="resource-center-card" hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21 12 3 22 21H2ZM8 21l4-8 4 8"/></svg><span class="resource-center-name">Trip Planner</span><span class="resource-center-description">Plan troop outings, transportation and itineraries.</span><span class="resource-center-action">Open →</span></button>
 <button type="button" data-resource-target="resources-calendar-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3zM7 2v6m10-6v6M3 10h18"/></svg><span class="resource-center-name">Troop Calendar</span><span class="resource-center-description">View the annual schedule of meetings, campouts and activities.</span><span class="resource-center-action">View calendar →</span></button>
-<button type="button" data-resource-target="resources-camping-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21 12 3 22 21H2ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg><span class="resource-center-name">Camping Gear</span><span class="resource-center-description">Equipment recommendations and camping essentials.</span><span class="resource-center-action">View resource →</span></button>
-<button type="button" data-resource-target="resources-policy-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM10 18h4"/></svg><span class="resource-center-name">Electronic Use Policy</span><span class="resource-center-description">Guidelines for electronic devices during troop activities.</span><span class="resource-center-action">View resource →</span></button>
-<button type="button" data-resource-target="resources-road-eagle-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Trail to Eagle</span><span class="resource-center-description">Eagle Scout resources, guidance and project workbook.</span><span class="resource-center-action">View resource →</span></button>
+<button type="button" data-resource-target="resources-eagles-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Eagles Nest</span><span class="resource-center-description">Recognizing Troop 120 Eagle Scouts.</span><span class="resource-center-action">Open →</span></button>
 <button type="button" data-resource-target="resources-bylaws-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h5"/></svg><span class="resource-center-name">Troop Bylaws</span><span class="resource-center-description">Troop policies and operating guidelines.</span><span class="resource-center-action">View resource →</span></button>
+<button type="button" data-resource-target="resources-policy-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM10 18h4"/></svg><span class="resource-center-name">Electronic Use Policy</span><span class="resource-center-description">Guidelines for electronic devices during troop activities.</span><span class="resource-center-action">View resource →</span></button>
+</div>
+</div>
+<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-1">
+<h3 id="troop-desk-group-1" class="troop-desk-group-title">Planning &amp; Preparation</h3>
+<div class="resource-center-grid">
+<button type="button" data-resource-target="resources-trip-nav" class="resource-center-card" hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21 12 3 22 21H2ZM8 21l4-8 4 8"/></svg><span class="resource-center-name">Trip Planner</span><span class="resource-center-description">Plan troop outings, transportation and itineraries.</span><span class="resource-center-action">Open →</span></button>
+<button type="button" data-resource-target="resources-camping-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21 12 3 22 21H2ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg><span class="resource-center-name">Camping Gear</span><span class="resource-center-description">Equipment recommendations and camping essentials.</span><span class="resource-center-action">View resource →</span></button>
+<button type="button" data-resource-target="resources-road-eagle-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Trail to Eagle</span><span class="resource-center-description">Eagle Scout resources, guidance and project workbook.</span><span class="resource-center-action">View resource →</span></button>
+</div>
+</div>
+<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-2">
+<h3 id="troop-desk-group-2" class="troop-desk-group-title">Troop Services</h3>
+<div class="resource-center-grid">
 <a href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v14H3zM8 7h8M8 10h4M12 17v5l3-2 3 2v-5"/></svg><span class="resource-center-name">Troop Certificate Builder</span><span class="resource-center-description">Create certificates to recognize Scout achievements.</span><span class="resource-center-action">Open tool ↗</span></a>
 <button type="button" data-resource-target="resources-venmo-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18M7 15h4"/></svg><span class="resource-center-name">Venmo</span><span class="resource-center-description">Troop payment information and QR code.</span><span class="resource-center-action">View resource →</span></button>
+</div>
 </div>
 </section>
 <section id="resource-library-panel" hidden>
