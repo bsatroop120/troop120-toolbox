@@ -1,4 +1,4 @@
-name: Account approval notifications
+name: Account approval and pending request notifications
 on:
   schedule:
     - cron: '3,13,23,33,43,53 * * * *'
@@ -10,14 +10,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   approval-mail:
-    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && (vars.APPROVAL_MAIL_ENABLED == 'true' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && (vars.APPROVAL_MAIL_ENABLED != 'false' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Send queued account approvals
+      - name: Send queued account notifications
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}

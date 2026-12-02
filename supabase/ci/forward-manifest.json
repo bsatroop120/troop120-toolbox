@@ -2640,5 +2640,43 @@
       "function:public.delete_toolbox_trip_plan("
     ],
     "test": "supabase/tests/097b_trip_plan_delete.sql"
+  },
+  {
+    "version": "20261202009800",
+    "path": "supabase/migrations/20261202009800_pending_access_notifications.sql",
+    "git_blob": "deaaa7a0e40f1ff3a82fd3716e24906c7fc66b41",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.access_requests",
+      "column:public.access_requests.",
+      "constraint:public.access_requests."
+    ],
+    "creates": [
+      "table:toolbox_private.pending_access_mail_queue",
+      "column:toolbox_private.pending_access_mail_queue.",
+      "constraint:toolbox_private.pending_access_mail_queue.",
+      "index:toolbox_private.pending_access_mail_queue_",
+      "trigger:public.access_requests.toolbox_pending_access_mail_after_request",
+      "function:toolbox_private.queue_pending_access_mail(",
+      "function:toolbox_private.pending_access_mail_recipient(",
+      "function:toolbox_private.claim_pending_access_mail(",
+      "function:toolbox_private.finish_pending_access_mail("
+    ],
+    "test": "supabase/tests/098b_pending_access_notifications.sql"
   }
 ]

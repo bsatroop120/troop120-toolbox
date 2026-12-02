@@ -21,6 +21,14 @@ BODY = (
     "Troop 120 Basecamp"
 )
 
+PENDING_BODY = (
+    "A new account access request is waiting for administrator review.\n\n"
+    "Sign in to Troop 120 Basecamp and open Administration > Accounts & Members "
+    "to review pending requests.\n\n"
+    "Open Basecamp: " + APP + "\n\n"
+    "Troop 120 Basecamp"
+)
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -35,12 +43,13 @@ def db(sql, env):
         fail("Approval mail database request failed. Confirm migration and connection.")
     return result.stdout.strip()
 
-def send(job, key):
+def send(job, key, kind="approval"):
+    pending = kind == "pending"
     payload = {"sender": {"name": "Troop 120 Basecamp", "email": SENDER},
                "to": [{"email": job["recipient"]}],
-               "subject": "Your Troop 120 Basecamp access is approved",
-               "textContent": BODY,
-               "headers": {"IdempotencyKey": job["request_id"]}}
+               "subject": "Troop 120 Basecamp: new access request" if pending else "Your Troop 120 Basecamp access is approved",
+               "textContent": PENDING_BODY if pending else BODY,
+               "headers": {"IdempotencyKey": job["job_id"] if pending else job["request_id"]}}
     request = urllib.request.Request(ENDPOINT, data=json.dumps(payload).encode(),
                                      headers={"api-key": key, "Content-Type": "application/json",
                                               "Accept": "application/json"}, method="POST")
@@ -61,34 +70,49 @@ def send(job, key):
 def main():
     key = os.environ.get("BREVO_API_KEY", "").strip()
     if not key:
-        print("Approval mail is not configured; no jobs claimed.")
-        return
+        fail("Account notifications require the BREVO_API_KEY repository secret; no jobs claimed.")
     _, env = connection()
     env.pop("BREVO_API_KEY", None)
     env.pop("SUPABASE_DB_URL", None)
     env["PGOPTIONS"] = "-c statement_timeout=15000 -c lock_timeout=5000"
-    counts = {"accepted": 0, "retry": 0, "failed": 0, "uncertain": 0}
-    for _ in range(5):
-        raw = db("select coalesce(toolbox_private.claim_approval_mail()::text,'null');", env)
-        try:
-            job = json.loads(raw)
-            if job is None:
+    counts = {kind: {"accepted": 0, "retry": 0, "failed": 0, "uncertain": 0} for kind in ("approval", "pending")}
+    # Process both queues fairly. Keep the existing conservative retry behavior.
+    exhausted = set()
+    for i in range(5):
+        order = ("approval", "pending") if i % 2 == 0 else ("pending", "approval")
+        job = None
+        for kind in order:
+            if kind in exhausted:
+                continue
+            claim = "claim_approval_mail" if kind == "approval" else "claim_pending_access_mail"
+            raw = db("select coalesce(toolbox_private." + claim + "()::text,'null');", env)
+            try:
+                job = json.loads(raw)
+            except (ValueError, TypeError):
+                fail("Invalid mail job; no recipient data logged.")
+            if job is not None:
                 break
-            rid, lease = str(uuid.UUID(job["request_id"])), str(uuid.UUID(job["lease_id"]))
-            if not isinstance(job["recipient"], str) or len(job["recipient"])>254 or not re.fullmatch(r"[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+", job["recipient"]):
+            exhausted.add(kind)
+        if job is None:
+            break
+        try:
+            rid = str(uuid.UUID(job["request_id"]))
+            jid = str(uuid.UUID(job["job_id"])) if kind == "pending" else rid
+            lease = str(uuid.UUID(job["lease_id"]))
+            if not isinstance(job["recipient"], str) or len(job["recipient"]) > 254 or not re.fullmatch(r"[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+", job["recipient"]):
                 raise ValueError()
         except (ValueError, TypeError, KeyError):
             fail("Invalid mail job; no recipient data logged.")
-        result = send(job, key)
-        # Only canonical UUIDs and the fixed result enum enter SQL.
-        receipt = db("select toolbox_private.finish_approval_mail('" + rid + "'::uuid,'" + lease + "'::uuid,'" + result + "');", env)
+        result = send(job, key, kind)
+        finish = "finish_pending_access_mail" if kind == "pending" else "finish_approval_mail"
+        receipt = db("select toolbox_private." + finish + "('" + jid + "'::uuid,'" + lease + "'::uuid,'" + result + "');", env)
         if receipt != "t":
-            fail("Mail outcome could not be recorded. Inspect approval status before retrying.")
-        counts[result] += 1
+            fail("Mail outcome could not be recorded. Inspect notification status before retrying.")
+        counts[kind][result] += 1
         if result != "accepted":
             break
-    print("Approval mail outcomes: " + json.dumps(counts, sort_keys=True))
-    if counts["failed"] or counts["uncertain"]:
+    print("Account notification outcomes: " + json.dumps(counts, sort_keys=True))
+    if any(c["failed"] or c["uncertain"] for c in counts.values()):
         sys.exit(1)
 
 if __name__ == "__main__":
