@@ -1,0 +1,24 @@
+name: Supervised chat frontend checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/managed-chat-v*.js'
+      - 'docs/posts-chats-v3.js'
+      - 'docs/app-email-auth-v46.js'
+      - 'tests/managed-chat.test.cjs'
+      - '.github/workflows/managed-chat-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          for file in docs/managed-chat-v1.js docs/posts-chats-v3.js docs/app-email-auth-v46.js docs/whats-new-v105.js; do node --check "$file"; done
+          node --test tests/managed-chat.test.cjs
