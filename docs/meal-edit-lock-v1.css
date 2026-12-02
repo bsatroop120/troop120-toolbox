@@ -1,0 +1,10 @@
+/* Lock status remains visible on touch devices, with a desktop hover target. */
+#meal-planning-panel .meal-new-lock-target{display:inline-flex;max-width:100%}
+#meal-planning-panel .meal-new-lock-target[hidden]{display:none}
+#meal-planning-panel .meal-new-lock-target>button{width:auto;min-height:36px;padding:7px 14px;white-space:nowrap}
+#meal-planning-panel .meal-new-lock-target.meal-locked>button:disabled{pointer-events:none;opacity:.5;cursor:not-allowed;filter:grayscale(1)}
+#meal-planning-panel .meal-new-lock-target.meal-locked{cursor:not-allowed}
+#meal-planning-panel .meal-new-lock-target:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:6px}
+#meal-planning-panel .meal-lock-status{margin:6px 0 10px;font-weight:600;overflow-wrap:anywhere}
+#meal-planning-panel .meal-lock-status:empty{display:none}
+#meal-plan-list .meal-remove-icon:disabled{cursor:not-allowed;opacity:.5}
