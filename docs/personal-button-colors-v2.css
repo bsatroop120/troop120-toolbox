@@ -1,0 +1,31 @@
+/* Personal navigation card colors. Functional and destructive controls retain their original semantics. */
+:root[data-basecamp-button-colors="green-gold"]{--button-card-bg:#173b32;--button-card-fg:#e7c66d;--button-card-hover:#245b45;--button-card-border:#c4a96c}
+:root[data-basecamp-button-colors="gold-green"]{--button-card-bg:#e7c66d;--button-card-fg:#173b32;--button-card-hover:#f0d991;--button-card-border:#b49a5d}
+#my-settings-panel .button-color-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+#my-settings-panel .button-color-sample{display:grid;place-items:center;min-height:46px;border:1px solid #c4a96c;border-radius:6px;font-size:13px;font-weight:750;margin-bottom:3px}
+#my-settings-panel .button-color-sample.green-gold{background:#173b32;color:#e7c66d}
+#my-settings-panel .button-color-sample.gold-green{background:#e7c66d;color:#173b32}
+#button-colors-status:empty{display:none}
+@media screen{
+:root[data-basecamp-button-colors] :is(#resource-center-panel,#leadership-center,#patrol-center-panel) .resource-center-card,
+:root[data-basecamp-button-colors] :is(.resource-back-button,.patrol-center-back),
+:root[data-basecamp-button-colors] body.mobile-basecamp #dashboard-panel .dashboard-quick-tile,
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav :is(nav button,nav a,.mobile-card-group):not(.mobile-eagle-required-card),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav>.mobile-card-back,
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-packing-document-nav nav button{
+ background:var(--button-card-bg)!important;color:var(--button-card-fg)!important;border-color:var(--button-card-border)!important
+}
+:root[data-basecamp-button-colors] :is(#resource-center-panel,#leadership-center,#patrol-center-panel) .resource-center-card:hover:not(:disabled),
+:root[data-basecamp-button-colors] :is(.resource-back-button,.patrol-center-back):hover:not(:disabled),
+:root[data-basecamp-button-colors] body.mobile-basecamp #dashboard-panel .dashboard-quick-tile:hover:not(:disabled),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav :is(nav button,nav a,.mobile-card-group):not(.mobile-eagle-required-card):hover:not(:disabled),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav>.mobile-card-back:hover:not(:disabled),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-packing-document-nav nav button:hover:not(:disabled){background:var(--button-card-hover)!important}
+:root[data-basecamp-button-colors] :is(#resource-center-panel,#leadership-center,#patrol-center-panel) .resource-center-card :is(svg,.resource-center-name,.resource-center-description,.resource-center-action),
+:root[data-basecamp-button-colors] body.mobile-basecamp #dashboard-panel .dashboard-quick-tile .nav-icon,
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav :is(nav button,nav a,.mobile-card-group):not(.mobile-eagle-required-card) :is(.mobile-card-icon,.mobile-rank-percent,.advancement-badge-nav-name),
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-card-nav>.mobile-card-back .mobile-card-icon,
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>.mobile-packing-document-nav nav button>.mobile-card-icon{color:var(--button-card-fg)!important}
+/* Eagle-required cards keep their original high-contrast silver-on-green appearance. */
+:root[data-basecamp-button-colors] body.mobile-basecamp #workspace>#advancement-navigation #advancement-imported-badges>button.mobile-eagle-required-card{background:#173b32!important;border-color:#a3a9af!important}
+}
