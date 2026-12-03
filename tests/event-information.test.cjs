@@ -19,7 +19,7 @@ test("The sanitizer reconstructs only permitted nodes and validated attributes",
  assert.equal(out.childNodes[2].childNodes[0].tagName,"STRONG");
 });
 test("Event editor uses server read/write permissions, versions and guarded navigation",()=>{
- const app=fs.readFileSync("docs/app-email-auth-v52.js","utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v4.js","utf8");
+ const app=fs.readFileSync("docs/app-email-auth-v53.js","utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v4.js","utf8");
  assert.ok(app.includes("!eventDetails.canLeave()"));assert.ok(!app.includes("eventDocAdmin"));assert.ok(html.includes('id="event-info-toolbar"'));assert.ok(html.includes('id="event-info-save"'));assert.ok(!html.includes('id="event-doc-admin-panel"'));assert.ok(html.includes('./event-information-v4.js'));assert.ok(!html.includes('./event-documents-v1.js'));
  assert.ok(js.includes('record?.can_edit'));assert.ok(js.includes('p_expected_version:record.version'));assert.ok(js.includes('save_toolbox_event_information'));
  assert.ok(js.includes('body.replaceChildren(...sanitized.childNodes)'));assert.ok(!js.includes('body.innerHTML='));
@@ -49,4 +49,23 @@ test("Location Map prefers the imported link and falls back to the imported phys
  const js=fs.readFileSync("docs/event-information-v4.js","utf8");
  assert.ok(js.includes('rules.resolveLocationMap(mapURL,location)'));
  assert.ok(js.includes('e.source==="scoutbook"?e.location:e.scoutbook_location'));
+});
+
+test("Scoutbook event date formatting abbreviates months without changing Eastern dates",()=>{
+ const app=fs.readFileSync("docs/app-email-auth-v53.js","utf8");
+ const start=app.indexOf("  const bandDate=new Intl.DateTimeFormat");
+ const end=app.indexOf("  function verifiedBandEventLink",start);
+ assert.ok(start>=0&&end>start);
+ const scope={Date,Intl};
+ vm.runInNewContext(app.slice(start,end)+"\nthis.format=bandEventWhen; this.shortDate=d=>scoutbookEventDate(bandDate,d);",scope);
+ const event={source:"scoutbook",starts_at:"2027-01-09T13:00:00Z",ends_at:"2027-01-09T21:00:00Z",all_day:false};
+ assert.equal(scope.format(event,true),"Saturday, Jan. 9, 2027 • 8:00 AM – 4:00 PM ET");
+ assert.equal(scope.format({...event,source:"band"},true),"Saturday, January 9, 2027 • 8:00 AM – 4:00 PM ET");
+ assert.equal(scope.format({...event,source:"google"},true),"Saturday, January 9, 2027 • 8:00 AM – 4:00 PM ET");
+ assert.equal(scope.shortDate(new Date("2027-08-05T12:00:00Z")),"Aug. 5");
+ assert.equal(scope.shortDate(new Date("2027-05-05T12:00:00Z")),"May 5");
+ const multi={...event,starts_at:"2027-08-31T12:00:00Z",ends_at:"2027-09-01T16:00:00Z"};
+ assert.equal(scope.format(multi),"Aug. 31 8:00 AM – Sep. 1 12:00 PM ET");
+ const allDay={...event,all_day:true,starts_at:"2027-08-01T04:00:00Z",ends_at:"2027-08-03T04:00:00Z"};
+ assert.equal(scope.format(allDay,true),"Sunday, Aug. 1, 2027 – Monday, Aug. 2, 2027 • All day");
 });
