@@ -3546,5 +3546,48 @@
       "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)"
     ],
     "test": "supabase/tests/115b_event_packing_list.sql"
+  },
+  {
+    "version": "20261203011600",
+    "path": "supabase/migrations/20261203011600_troop_posts_rollout.sql",
+    "git_blob": "fcfe10708f18543abd20e13a1ac42dc0dd82585b",
+    "requires": [
+      "schema:toolbox_private",
+      "table:toolbox_private.posts_chat_entries",
+      "column:toolbox_private.posts_chat_entries.",
+      "constraint:toolbox_private.posts_chat_entries.",
+      "table:toolbox_private.posts_chat_read_state",
+      "column:toolbox_private.posts_chat_read_state.",
+      "constraint:toolbox_private.posts_chat_read_state.",
+      "table:toolbox_private.post_moderation",
+      "column:toolbox_private.post_moderation.",
+      "constraint:toolbox_private.post_moderation.",
+      "function:toolbox_private.chat_eligible_accounts(",
+      "function:toolbox_private.posts_chat_access(",
+      "function:public.list_toolbox_posts_chat(p_unit_id uuid, p_kind text, p_parent_id bigint, p_before bigint, p_after bigint)",
+      "function:public.send_toolbox_posts_chat(p_unit_id uuid, p_kind text, p_body text, p_request_id uuid, p_parent_id bigint)",
+      "function:public.get_toolbox_posts_chat_unread(p_unit_id uuid, p_kind text, p_through bigint)",
+      "function:public.get_toolbox_removed_posts(p_unit_id uuid, p_ids bigint[])"
+    ],
+    "creates": [
+      "column:toolbox_private.posts_chat_entries.troop_visible",
+      "constraint:toolbox_private.posts_chat_entries.posts_chat_troop_feed_kind",
+      "index:toolbox_private.posts_chat_entries_troop_feed_idx",
+      "column:toolbox_private.posts_chat_read_state.troop_post_through",
+      "constraint:toolbox_private.posts_chat_read_state.posts_chat_troop_cursor_valid",
+      "function:toolbox_private.troop_posts_access(",
+      "function:public.get_toolbox_communication_access(",
+      "function:public.list_toolbox_troop_posts(",
+      "function:public.send_toolbox_troop_posts(",
+      "function:public.get_toolbox_troop_removed_posts(",
+      "function:public.get_toolbox_troop_post_unread("
+    ],
+    "alters": [
+      "function:public.list_toolbox_posts_chat(p_unit_id uuid, p_kind text, p_parent_id bigint, p_before bigint, p_after bigint)",
+      "function:public.send_toolbox_posts_chat(p_unit_id uuid, p_kind text, p_body text, p_request_id uuid, p_parent_id bigint)",
+      "function:public.get_toolbox_posts_chat_unread(p_unit_id uuid, p_kind text, p_through bigint)",
+      "function:public.get_toolbox_removed_posts(p_unit_id uuid, p_ids bigint[])"
+    ],
+    "test": "supabase/tests/116b_troop_posts_rollout.sql"
   }
 ]
