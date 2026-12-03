@@ -55,3 +55,23 @@ Candidate repair commit `0d02d83639f3a25395995ebc9fd09cba1aab0bb9`. [Offline reg
 - Compare against a fixed baseline with identical browser fixture/device/network setup; collect production-realistic latency separately with approved test-only backend and/or authorized read-only real-device measurements.
 - Reduce the initial 117 resource entries and approximately 1.82 MB local transfer by on-demand loading and incremental caching; avoid using static repository disk size as a speed metric.
 - Measure individual page transitions, event details, routine saves, idle polling, slow/failing integration handling, and real authenticated request timing. Expand fixture role/module coverage. Browser simulation cannot establish live permissions, real authentication, backup recoverability or entire-app correctness.
+
+## Successful validation of the repaired candidate
+
+[Run 47211531202](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47211531202) passed. Parent menu navigation, all five My Settings panes, local fixture settings saves, Sign out, Scout and pending-account restrictions and desktop parent navigation checks passed. Both compact and landscape menu geometry checks passed with actual pointer clicks. No unexpected external requests and no unhandled page errors. [Offline run 47211531801](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47211531801): 89/89 tests passed and 58/58 active script syntax checks passed. No skipped checks.
+
+| Viewport | Menu bottom (px) | Bottom nav top (px) | Sign out clickable |
+|---|---:|---:|---|
+| 360 x 640 | 551.5 | 574 | Yes |
+| 844 x 390 | 309 | 324 | Yes |
+
+Repeat local timings, same method (do not infer optimization from ordinary run variation):
+
+| Device | Context | Median usable (ms) | Range (ms) | Resource entries + document | Transfer bytes |
+|---|---|---:|---:|---:|---:|
+| desktop | fresh-context | 369 | 331–923 | 117 | 1824568 |
+| desktop | same-context-reload | 217 | 204–230 | 117 | 1824568 |
+| mobile | fresh-context | 330 | 323–337 | 117 | 1824568 |
+| mobile | same-context-reload | 206 | 203–210 | 117 | 1824568 |
+
+**Release status:** validated candidate on stabilization only. Production unchanged at `b0a79bc40fa8e385bef009604300f1246ba601fe`. Await explicit owner approval. This is fictional local browser validation, not actual live account, RLS or internet performance testing.

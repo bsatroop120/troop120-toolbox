@@ -58,7 +58,8 @@ This checklist is the cross-computer handoff. Read it, the baseline and current 
 - [x] Establish network-disabled offline CI audit; syntax-check 58 active scripts and run all 27 existing JS test files (77/85 passed, 8 failures).
 - [x] Repair stale test references in stabilization branch after owner approval; all active-version checks except one direct mobile Packing Lists access regression passed (86/87). [Retest results](stabilization/TEST-REPAIR-2026-12-03.md).
 - [x] Implement isolated mobile account links for already-authorized Packing Lists, Troop Desk, New Scouts & Parents, and My Scouts; restore Color Scheme and Navigation Order controls on mobile. Owner approved isolated work; 88/88 offline tests passed.
-- [ ] Verify mobile fixes in fictional browser and review with owner before production release.
+- [x] Verify mobile account routes, personal settings and sign-out in the isolated fictional browser; 89/89 offline tests and browser smoke checks passed.
+- [ ] Owner approval before production release of tested mobile corrections; verify signed-in real accounts after approved release.
 - [ ] Establish fictional browser/backend fixtures and complete functional regression baseline.
 - [ ] Capture cold/warm browser performance and request counts using approved isolated fixtures.
 - [ ] Plan weekly encrypted backup/recovery, confirm $0 storage and key custody. No backup changes during initial inventory-only step.
@@ -116,3 +117,6 @@ Stabilization application commit `3dcafc8948cfc1a04edcd01a365dfd24e3eb17cc` (not
 
 ### Browser measurement and sign-out repair checkpoint
 Initial fictional browser run completed all 20 local timing trials, then failed when fixed bottom tabs intercepted the mobile Sign out click. See [browser baseline](stabilization/BROWSER-BASELINE-2026-12-03.md). Candidate `0d02d83639f3a25395995ebc9fd09cba1aab0bb9` corrects menu stacking/scroll height and adds compact/landscape click tests. Offline and browser retries initiated; production unchanged. Do not treat simulated local render speed as live site latency or release before validation and owner approval.
+
+### Validated mobile release candidate — owner review required
+Candidate application commit `0d02d83639f3a25395995ebc9fd09cba1aab0bb9`. [Offline tests](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47211531801): 89/89 passed, all 58 active JS syntax checks passed, none skipped. [Fictional browser checks](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47211531202): passed all tested mobile/desktop routes and settings, parent sign-out at three viewport sizes, Scout/pending/parent account menu gating, 20 local performance measurements, zero unexpected external requests and unhandled page errors. This does not verify real Supabase authorization, real-device Safari/Chrome, full functional coverage or production latency. Production remains `b0a79bc40fa8e385bef009604300f1246ba601fe`. Release approval pending. Weekly backup design, real backend/role fixtures, remaining feature tests, performance optimization and full dependency review are not complete.
