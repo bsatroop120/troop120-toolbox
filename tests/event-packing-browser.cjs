@@ -38,8 +38,11 @@ const listId="00000000-0000-4000-8000-000000000011";
    console.log("EVENT_PACKING_PROFILE "+profile+" "+kind);
    await page.goto(base+"?fixture="+kind+"&mobile="+(mobile?"1":"0"),{waitUntil:"load"});
    await visible(page,"#dashboard-panel");
-   await page.waitForFunction(()=>document.getElementById("next-outing-title").textContent==="Fictional Campout",null,{timeout:15000});
-   await page.locator("#next-outing-title").click();await visible(page,"#event-details-panel");await visible(page,"#event-detail-document");
+   const entry=mobile?page.locator('#dashboard-events a[aria-label="View details for Fictional Campout"]'):page.locator("#next-outing-title");
+   await entry.waitFor({state:"visible",timeout:15000});
+   assert.ok((await entry.textContent()).includes("Fictional Campout"));
+   await entry.click({timeout:15000});await visible(page,"#event-details-panel");await visible(page,"#event-detail-document");
+   console.log("Opened actual "+profile+" event details");
    const link=page.locator("#event-packing-link"),field=page.locator("#event-packing-field");
    assert.equal(await field.isVisible(),false);
    if(kind==="leader"){
@@ -64,7 +67,8 @@ const listId="00000000-0000-4000-8000-000000000011";
    }
    assert.equal(await link.textContent(),"Fictional event gear");
    assert.ok(await link.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1}),"Event link exceeds viewport");
-   await link.click();await visible(page,"#packing-panel");await visible(page,"#packing-documents .packing-document h3");
+   console.log("Opening linked packing list for "+profile+" "+kind);
+   await link.click({timeout:15000});await visible(page,"#packing-panel");await visible(page,"#packing-documents .packing-document h3");
    assert.equal(await page.locator("#packing-documents .packing-document h3").textContent(),"Fictional event gear");
    assert.ok(await page.locator("#packing-documents .packing-document").textContent().then(t=>t.includes("Sleeping bag")));
    assert.ok(await page.getByRole("button",{name:"Print List",exact:true}).isVisible());
