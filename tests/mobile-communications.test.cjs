@@ -45,8 +45,8 @@ test("Mobile Posts & Chats shortcut is permission-gated and mirrors separate unr
  source=null;update();assert.equal(desk.hidden,true);
 });
 test("Shared icon keeps the mobile position and adds the desktop QR-adjacent position",()=>{
- const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/mobile-communications-v3.css","utf8");
- assert.ok(html.includes("./mobile-communications-v2.js")&&html.includes("./mobile-communications-v3.css"));
+ const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/mobile-communications-v4.css","utf8");
+ assert.ok(html.includes("./mobile-communications-v2.js")&&html.includes("./mobile-communications-v4.css"));
  assert.ok(script.includes("cog.before(button)"));assert.ok(script.includes('$("header-mobile-app").before(button)'));assert.ok(css.includes("#desktop-posts-chats .mobile-communication-badge"));
  assert.ok(css.includes("#mobile-posts-chats{display:none!important}"));
  assert.ok(css.includes("width:44px;height:44px"));

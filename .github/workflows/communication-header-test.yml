@@ -20,5 +20,5 @@ jobs:
           persist-credentials: false
       - run: |
           node --check docs/mobile-communications-v2.js
-          node --check docs/whats-new-v106.js
+          node --check docs/whats-new-v107.js
           node --test tests/mobile-communications.test.cjs
