@@ -66,6 +66,17 @@ const listId="00000000-0000-4000-8000-000000000011";
     assert.equal(await page.locator("#event-info-edit").isVisible(),false);
    }
    assert.equal(await link.textContent(),"Fictional event gear");
+   const geometry=await link.evaluate(el=>{
+    const print=document.getElementById("event-info-print"),refresh=document.getElementById("event-detail-refresh"),r=el.getBoundingClientRect(),p=print.getBoundingClientRect(),f=refresh.getBoundingClientRect(),style=getComputedStyle(el);
+    return {height:r.height,width:r.width,font:style.fontSize,margin:parseFloat(style.marginRight),gap:p.left-r.right,printHeight:p.height,refreshHeight:f.height,title:el.title};
+   });
+   assert.equal(geometry.font,"12px");
+   assert.ok(geometry.height<=Math.max(geometry.printHeight,geometry.refreshHeight)+1,"Packing button should match adjacent controls");
+   assert.ok(geometry.width<=281,"Packing button should remain compact");
+   assert.ok(geometry.title.includes("Fictional event gear"),"Full title stays accessible");
+   if(mobile)assert.equal(geometry.margin,0);
+   else {assert.equal(geometry.margin,56);assert.ok(geometry.gap>=55,"Packing link should sit left of Print");}
+   console.log("PACKING_LINK_GEOMETRY "+profile+" "+JSON.stringify(geometry));
    assert.ok(await link.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1}),"Event link exceeds viewport");
    console.log("Opening linked packing list for "+profile+" "+kind);
    await link.click({timeout:15000});await visible(page,"#packing-panel");await visible(page,"#packing-documents .packing-document h3");
