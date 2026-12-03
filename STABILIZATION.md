@@ -137,3 +137,8 @@ Owner explicitly approved the tested mobile corrections. Candidate `1eeba5a778fe
 - [x] Promoted exact tested assets, migration, manifest and regression tests to main at `4c17076d278802bdbc6df5c214c4804cab2c7acd`; prior production checkpoint `1cbbec6e2ad25ca9636eb291941fdd6c1ddc6ca5`. Kept fictional browser runner and fixture outside production.
 - [x] Production verified: [Pages deployment](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47229185118) succeeded; [hosted database migration](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47229188306) applied and recorded version `20261203011500`, verified 69 prerequisites and 5 postconditions. All five production workflows completed successfully. No unrelated calendar deployment.
 - [ ] Real signed-in member spot-check, without altering unrelated event data.
+
+### Event packing button appearance refinement
+- User confirmed the event packing list link appears in production and requested a smaller button shifted slightly left.
+- Compact 32px minimum height, 12px font and 56px desktop right spacing; mobile retains responsive wrapping and no added margin.
+- [x] [Isolated desktop/mobile geometry and interaction tests](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47230106113) passed; promoted versioned CSS and its HTML reference only at `e0d401f21448439960801e81d52f9a8e4a1dae67`. No database changes.
