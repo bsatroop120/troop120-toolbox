@@ -41,8 +41,8 @@
 <script defer src="./event-sources-v6.js"></script>
 <link rel="stylesheet" href="./event-rsvp-v5.css">
 <script defer src="./event-rsvp-v7.js"></script>
-<link rel="stylesheet" href="./event-information-v12.css">
-<script defer src="./event-information-v5.js"></script>
+<link rel="stylesheet" href="./event-information-v13.css">
+<script defer src="./event-information-v6.js"></script>
 <script defer src="./calendar-visibility-v1.js"></script>
 <script defer src="./meal-planning-v26.js"></script>
 <script defer src="./resources-v14.js"></script>
@@ -51,7 +51,7 @@
 <script defer src="./eagle-resources-v4.js"></script>
 <script defer src="./issue-reports-v1.js"></script>
 <script defer src="./mobile-packing-checks-v1.js"></script>
-<script defer src="./packing-lists-v10.js"></script>
+<script defer src="./packing-lists-v11.js"></script>
 <script defer src="./plc-agendas-v4.js"></script>
 <script defer src="./meeting-plan-preview-v1.js"></script>
 <script defer src="./meeting-plans-v5.js"></script>
@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v17.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v124.js"></script>
+<script defer src="./whats-new-v125.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -99,7 +99,7 @@
 <script defer src="./announcement-expiration-v1.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
-<script defer src="./app-email-auth-v59.js"></script>
+<script defer src="./app-email-auth-v60.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -261,7 +261,7 @@
 <section id="event-details-panel" hidden aria-labelledby="event-detail-title">
 <div class="event-detail-topbar"><button id="event-detail-back" type="button" class="secondary">← Back to Upcoming Events</button><button id="event-info-edit" type="button" hidden>Edit</button></div>
 <header class="event-detail-header"><div class="event-detail-main"><p class="eyebrow">Event Details</p><h2 id="event-detail-title"></h2><p class="event-detail-meta" id="event-detail-when"></p></div><section id="event-detail-description" class="event-detail-description" aria-label="Scoutbook event description and location map" hidden><h3 id="event-detail-description-heading">Event Description</h3><div id="event-detail-description-text" tabindex="0" aria-label="Scoutbook event description"></div><a id="event-detail-location-map" target="_blank" rel="noopener noreferrer" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Location Map</a></section><div class="event-detail-actions"><span id="event-detail-rsvp"></span><a id="event-detail-source-link" target="_blank" rel="noopener noreferrer" hidden>Open BAND</a></div><p class="event-detail-meta" id="event-detail-location"></p><p class="small" id="event-detail-source"></p></header>
-<section class="event-document-card" aria-labelledby="event-document-heading"><div class="event-doc-toolbar"><h3 id="event-document-heading">Event Information</h3><div class="event-detail-actions"><button id="event-info-save" type="button" hidden>Save Changes</button><button id="event-info-cancel" class="secondary" type="button" hidden>Cancel</button><button id="event-info-print" class="secondary" type="button" title="Print Event Information" aria-label="Print Event Information" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></button><button id="event-detail-refresh" class="secondary" type="button">Refresh</button></div></div>
+<section class="event-document-card" aria-labelledby="event-document-heading"><div class="event-doc-toolbar"><h3 id="event-document-heading">Event Information</h3><div class="event-detail-actions"><label id="event-packing-field" hidden>Packing List <select id="event-packing-select" aria-label="Packing List"><option value="">None</option></select></label><button id="event-packing-link" class="secondary" type="button" hidden></button><button id="event-info-save" type="button" hidden>Save Changes</button><button id="event-info-cancel" class="secondary" type="button" hidden>Cancel</button><button id="event-info-print" class="secondary" type="button" title="Print Event Information" aria-label="Print Event Information" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></button><button id="event-detail-refresh" class="secondary" type="button">Refresh</button></div></div>
 <div id="event-info-toolbar" class="event-info-toolbar" role="toolbar" aria-label="Text formatting" hidden><button type="button" class="secondary" data-command="bold" title="Bold" aria-label="Bold">B</button><button type="button" class="secondary" data-command="italic" title="Italic" aria-label="Italic">I</button><button type="button" class="secondary" data-command="underline" title="Underline" aria-label="Underline">U</button><button type="button" class="secondary" data-command="strikeThrough" title="Strikethrough" aria-label="Strikethrough">S</button><button type="button" class="secondary" data-command="formatBlock" data-value="p" title="Paragraph" aria-label="Paragraph">Paragraph</button><button type="button" class="secondary" data-command="formatBlock" data-value="h2" title="Heading" aria-label="Heading">Heading</button><button type="button" class="secondary" data-command="formatBlock" data-value="h3" title="Subheading" aria-label="Subheading">Subheading</button><button type="button" class="secondary" data-command="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list">• List</button><button type="button" class="secondary" data-command="insertOrderedList" title="Numbered list" aria-label="Numbered list">1. List</button><button type="button" class="secondary" data-command="formatBlock" data-value="blockquote" title="Block quote" aria-label="Block quote">Quote</button><button type="button" class="secondary" data-command="link" title="Insert or edit hyperlink" aria-label="Insert or edit hyperlink">Link</button><button type="button" class="secondary" data-command="unlink" title="Remove hyperlink" aria-label="Remove hyperlink">Unlink</button><button type="button" class="secondary" data-command="removeFormat" title="Clear formatting" aria-label="Clear formatting">Clear format</button><button type="button" class="secondary" data-command="undo" title="Undo" aria-label="Undo">↶</button><button type="button" class="secondary" data-command="redo" title="Redo" aria-label="Redo">↷</button></div>
 <p id="event-info-hint" class="small" hidden>Visible to all approved troop members. Do not include private medical, contact or adult planning information.</p>
 <p id="event-detail-status" class="status" role="status" aria-live="polite"></p><div id="event-detail-document" aria-label="Event information" contenteditable="false" hidden></div><p id="event-detail-synced" class="small"></p></section></section>

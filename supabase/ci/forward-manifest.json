@@ -3506,5 +3506,45 @@
       "function:public.save_toolbox_personal_announcement_ticker("
     ],
     "test": "supabase/tests/114b_personal_announcement_ticker.sql"
+  },
+  {
+    "version": "20261203011500",
+    "path": "supabase/migrations/20261203011500_event_packing_list.sql",
+    "git_blob": "7085290be0516efa07b097e1c3ae3a003c36636e",
+    "requires": [
+      "schema:toolbox_private",
+      "table:toolbox_private.event_information",
+      "column:toolbox_private.event_information.",
+      "constraint:toolbox_private.event_information.",
+      "table:toolbox_private.event_information_aliases",
+      "column:toolbox_private.event_information_aliases.",
+      "constraint:toolbox_private.event_information_aliases.",
+      "table:public.toolbox_packing_lists",
+      "column:public.toolbox_packing_lists.",
+      "constraint:public.toolbox_packing_lists.",
+      "policy:public.toolbox_packing_lists.",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.rsvp_groups(",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)"
+    ],
+    "creates": [
+      "column:toolbox_private.event_information.packing_list_id",
+      "constraint:toolbox_private.event_information.event_information_packing_list_fk",
+      "index:toolbox_private.event_information_packing_list_idx",
+      "function:public.save_toolbox_event_information_with_packing("
+    ],
+    "alters": [
+      "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)"
+    ],
+    "test": "supabase/tests/115b_event_packing_list.sql"
   }
 ]

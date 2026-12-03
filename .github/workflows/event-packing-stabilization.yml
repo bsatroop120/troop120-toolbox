@@ -1,0 +1,45 @@
+name: Event packing list isolated tests
+on:
+  push:
+    branches: [stabilization-event-packing-list]
+    paths:
+      - 'supabase/migrations/20261203011500_event_packing_list.sql'
+      - 'supabase/tests/115b_event_packing_list.sql'
+      - 'tests/event-packing-list.test.cjs'
+      - 'docs/event-information-v*.js'
+      - 'docs/packing-lists-v*.js'
+      - 'docs/app-email-auth-v*.js'
+      - '.github/workflows/event-packing-stabilization.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/stabilization-event-packing-list'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify active event and packing assets
+        run: |
+          for f in docs/event-information-v6.js docs/packing-lists-v11.js docs/app-email-auth-v60.js docs/whats-new-v125.js; do node --check "$f"; done
+          node --test tests/event-packing-list.test.cjs tests/event-information.test.cjs tests/mobile-packing-navigation.test.cjs tests/event-rsvp.test.cjs tests/event-sources.test.cjs
+      - name: Apply migrations to disposable PostgreSQL and run fictional regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          container=event-packing-fixture
+          trap 'docker rm -f "$container" >/dev/null 2>&1 || true' EXIT
+          docker run -d --rm --name "$container" --network none -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17 >/dev/null
+          for i in $(seq 1 60); do
+            if docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          psql_local() { docker exec -i "$container" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d postgres; }
+          psql_local < supabase/ci/reference-auth.sql >/dev/null
+          python3 -c 'import json; from pathlib import Path; root=Path("supabase/ci"); print("\n".join(row["path"] for filename in ("manual-baseline.json","forward-manifest.json") for row in json.loads((root/filename).read_text())))' > /tmp/event-packing-migrations.txt
+          while IFS= read -r f; do psql_local < "$f" >/dev/null; done < /tmp/event-packing-migrations.txt
+          psql_local < supabase/tests/108b_event_information.sql >/dev/null
+          psql_local < supabase/tests/115b_event_packing_list.sql >/dev/null
+          echo "Fictional event information and packing list SQL tests passed."
