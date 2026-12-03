@@ -53,6 +53,10 @@ const visible=async(page,selector)=>page.locator(selector).waitFor({state:"visib
    await page.locator("#pc-post-text").fill(message);
    await page.locator('#pc-post-form button[type="submit"]').click();
    await page.waitForFunction(msg=>document.getElementById("pc-post-list").textContent.includes(msg),message,{timeout:15000});
+   if(mobile){
+    await page.locator("button.pc-mobile-chat-toggle").click();
+    await visible(page,"#pc-room-list");
+   }
    if(kind!=="parent"){
     await page.locator("#pc-room-list button.pc-room-link").first().click();
     await visible(page,"#cr-managed-conversation");
