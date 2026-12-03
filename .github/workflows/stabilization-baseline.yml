@@ -4,6 +4,7 @@ on:
     branches: [stabilization]
     paths:
       - 'tests/**'
+      - 'docs/**'
       - 'stabilization/audit-static.cjs'
       - '.github/workflows/stabilization-baseline.yml'
 permissions:

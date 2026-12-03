@@ -1,6 +1,6 @@
 "use strict";
 const {activeAsset}=require("./active-assets.cjs");
-const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const read=p=>fs.readFileSync(p,"utf8");
 test("Packing Lists is not a bottom tab and retains an authorized mobile route",()=>{
  const shell=read("docs/"+activeAsset("mobile-shell","js")),css=read("docs/"+activeAsset("mobile-shell","css")),app=read("docs/"+activeAsset("app-email-auth","js")),html=read("docs/index.html");
@@ -22,4 +22,23 @@ test("Mobile users retain a direct Packing Lists account-menu entry without need
  // Preserve the previous direct-access requirement rather than accepting alternate routes.
  assert.match(app,/addNav\("packing-panel","Packing Lists","account-navigation"/,"Direct mobile Packing Lists entry requires verification/restoration");
  assert.ok(html.includes("./"+activeAsset("mobile-shell","js"))&&html.includes("./"+activeAsset("mobile-shell","css"))&&html.includes("./"+activeAsset("app-email-auth","js")));
+});
+
+test("Mobile account tools mirror permitted destinations without expanding access or changing desktop navigation",()=>{
+ const app=read("docs/"+activeAsset("app-email-auth","js"));
+ const start=app.indexOf("  function addMobileAccountTools(){"),end=app.indexOf("  function patrolNavLabel(",start);
+ assert.ok(start>=0&&end>start);
+ const run=(mobile,panels)=>{
+  const calls=[],allowedPanels=new Set(panels),ctx={document:{documentElement:{dataset:{mobilePreview:String(mobile)}}},allowedPanels,addNav:(...args)=>{calls.push(args);allowedPanels.add(args[0]);}};
+  vm.runInNewContext(app.slice(start,end)+"\naddMobileAccountTools();",ctx);
+  assert.deepEqual([...allowedPanels],panels);
+  return calls.map(c=>[c[0],c[1],c[2],c[5]]);
+ };
+ const full=["packing-panel","resource-center-panel","welcome-panel","my-scouts-panel"];
+ assert.deepEqual(run(true,full),[["packing-panel","Packing Lists","account-navigation","troop"],["resource-center-panel","Troop Desk","account-navigation","troop"],["welcome-panel","New Scouts & Parents","account-navigation","troop"],["my-scouts-panel","My Scouts","account-navigation","troop"]]);
+ assert.equal(run(true,full.slice(0,3)).some(c=>c[0]==="my-scouts-panel"),false);
+ assert.deepEqual(run(true,[]),[]);
+ assert.deepEqual(run(false,full),[]);
+ assert.ok(app.includes('addNav("my-scouts-panel","My Scouts","navigation","people");\n    }\n    addMobileAccountTools();'));
+ assert.ok(app.includes('!allowedPanels.has(id)')&&app.includes("!packing.canLeave(id)")&&app.includes("!mySettings.canLeave(id)"));
 });

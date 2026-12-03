@@ -1,0 +1,116 @@
+/* Basecamp's phone interface is an overlay on the shared desktop modules. */
+.mobile-bottom-nav,.mobile-section-toggle,.mobile-settings-gear,.mobile-band-link,.mobile-shortcut-note{display:none!important}
+@media screen{
+ body.mobile-basecamp{height:auto!important;min-width:0;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom);overflow:visible!important;overflow-wrap:anywhere}
+ body.mobile-basecamp:has(#mobile-bottom-nav:not([hidden])){padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+ body.mobile-basecamp .site-header{position:sticky;top:0;z-index:20;border-bottom:2px solid #c4a96c}
+ body.mobile-basecamp .header-inner{min-height:56px;max-width:760px;padding:7px 12px;gap:8px;flex-wrap:nowrap}
+ body.mobile-basecamp .unit-brand{min-width:0;flex:1;gap:8px;width:auto;padding:0;background:transparent;border:0;justify-content:flex-start}
+ body.mobile-basecamp .unit-brand-logo{width:30px;height:38px;object-fit:contain}
+ body.mobile-basecamp .unit-brand strong{font-size:16px;line-height:1.15}
+ body.mobile-basecamp .unit-brand-subtitle,body.mobile-basecamp #next-outing-banner,body.mobile-basecamp #preview-tag,body.mobile-basecamp #header-whats-new,body.mobile-basecamp .header-inner .announcement-display{display:none!important}
+ body.mobile-basecamp #account-control{margin-left:auto;position:relative;flex:none}
+ body.mobile-basecamp #account-toggle{height:44px;width:44px;min-height:44px;min-width:44px;border-radius:12px;padding:8px;justify-content:center;position:relative}
+ body.mobile-basecamp #account-toggle .avatar,body.mobile-basecamp #account-toggle #google-name{display:none!important}
+ body.mobile-basecamp .mobile-settings-gear{display:block!important;width:25px;height:25px;color:#fff}
+ body.mobile-basecamp #account-menu{max-height:calc(100dvh - 88px);overflow:auto;z-index:30}
+ body.mobile-basecamp #account-menu nav button,body.mobile-basecamp #account-menu #sign-out{min-height:44px}
+ body.mobile-basecamp main.workspace,body.mobile-basecamp main.workspace:has(#admin-panel:not([hidden])){display:block;width:100%;max-width:760px;margin:0 auto;flex:1 0 auto}
+ body.mobile-basecamp #workspace.workspace-grid{display:flex;flex-direction:column;gap:8px;padding:10px;min-width:0;min-height:0;overflow:visible}
+ body.mobile-basecamp #workspace[hidden]{display:none!important}
+ body.mobile-basecamp #workspace>.panel{width:100%;max-width:100%;min-width:0;min-height:0;padding:12px;margin:0;box-sizing:border-box;overflow:visible}
+ body.mobile-basecamp #workspace>.panel:has(#dashboard-panel:not([hidden])){padding:0}
+ body.mobile-basecamp #workspace:has(> .leadership-navigation:not([hidden]))>.panel{overflow:visible;overscroll-behavior:auto}
+ body.mobile-basecamp #workspace>.panel>*{min-width:0;max-width:100%}
+ body.mobile-basecamp #troop-sidebar{display:none}
+ body.mobile-basecamp.mobile-admin #troop-sidebar:not([hidden]){display:block;padding:0;margin:0;min-height:0;max-width:100%;border:0;background:transparent;box-shadow:none}
+ body.mobile-basecamp.mobile-admin #troop-sidebar:not(.mobile-expanded) .sidebar-sticky{display:none}
+ body.mobile-basecamp.mobile-admin #troop-sidebar.mobile-expanded .sidebar-sticky{position:static;max-height:45dvh;overflow:auto}
+ body.mobile-basecamp #troop-sidebar #sidebar-heading,body.mobile-basecamp #scoutbook-plus-link{display:none}
+ body.mobile-basecamp #workspace>.leadership-navigation:not([hidden]){display:block;position:static;width:100%;max-width:100%;min-width:0;max-height:none;padding:0;margin:0;border:0;background:transparent;box-shadow:none}
+ body.mobile-basecamp #workspace>.leadership-navigation[hidden]{display:none!important}
+ body.mobile-basecamp .leadership-navigation>.eyebrow,body.mobile-basecamp .leadership-navigation>.advancement-section-heading,body.mobile-basecamp .leadership-navigation>.advancement-nav-divider{display:none}
+ body.mobile-basecamp .leadership-navigation:not(.mobile-expanded)>nav{display:none!important}
+ body.mobile-basecamp .leadership-navigation.mobile-expanded>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0;max-height:35dvh;overflow:auto}
+ body.mobile-basecamp .leadership-navigation.mobile-expanded>nav button,body.mobile-basecamp .leadership-navigation.mobile-expanded>nav a{min-height:44px;width:100%;font-size:13px;white-space:normal;text-align:left}
+ body.mobile-basecamp #advancement-navigation.mobile-expanded>.advancement-section-heading{display:block;margin:8px 0 2px}
+ body.mobile-basecamp #advancement-navigation.mobile-expanded #advancement-badge-navigation{display:block}
+ body.mobile-basecamp #advancement-navigation #advancement-imported-badges{max-height:160px}
+ body.mobile-basecamp .mobile-section-toggle:not([hidden]){display:flex!important;min-height:44px;width:100%;align-items:center;justify-content:space-between;text-align:left;padding:10px 12px;border:1px solid #d5dfd5;border-radius:8px;background:#fff;color:#173b32;font-size:14px}
+ body.mobile-basecamp .mobile-section-toggle:after{content:"▾";margin-left:8px;flex:none}
+ body.mobile-basecamp .mobile-section-toggle[aria-expanded="true"]:after{content:"▴"}
+ body.mobile-basecamp .mobile-bottom-nav:not([hidden]){display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:fixed;bottom:0;left:0;right:0;max-width:760px;margin:auto;z-index:25;background:#fff;border-top:1px solid #d4ded2;padding:4px 3px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -3px 15px #173b3215}
+ body.mobile-basecamp .mobile-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:57px;min-width:0;width:100%;padding:5px 0;border:0;border-radius:8px;background:transparent;color:#52615a;font-size:clamp(8px,2.5vw,10px);font-weight:650;line-height:1.2;white-space:normal;text-align:center}
+ body.mobile-basecamp .mobile-tab svg{width:24px;height:24px}
+ body.mobile-basecamp .mobile-tab[aria-current="page"]{background:#e4eddf;color:#173b32}
+ body.mobile-basecamp .mobile-tab:disabled{opacity:.45}
+ body.mobile-basecamp .mobile-tab:focus-visible{outline:2px solid #b99a54;outline-offset:-2px}
+ body.mobile-basecamp #mobile-patrol-picker{width:min(92vw,420px);max-height:80dvh;overflow:auto;padding:18px;border:1px solid #d5dfd5;border-radius:12px}
+ body.mobile-basecamp .mobile-patrol-options{display:grid;gap:8px;margin:12px 0}
+ body.mobile-basecamp .dashboard-metrics,body.mobile-basecamp #dashboard-count-status,body.mobile-basecamp .dashboard-document-row,body.mobile-basecamp .dashboard-heading p{display:none!important}
+ body.mobile-basecamp .dashboard-main-row{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+ body.mobile-basecamp .dashboard-main-row>article{grid-column:1/-1}
+ body.mobile-basecamp .mobile-alpha-label{display:block!important;margin:3px 0 0;color:#52615a;font-size:12px}
+ body.mobile-basecamp .mobile-desktop-link{display:block;padding:12px;text-align:center;color:var(--theme-deep,#173b32);font-size:13px}
+ body.mobile-basecamp #account-menu{width:min(300px,calc(100vw - 24px));right:0;left:auto}
+ /* Keep all five personal settings accessible on mobile. Pane visibility is
+    controlled by the same submenu/hidden attributes used on desktop. */
+ body.mobile-basecamp #my-settings-panel .theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.mobile-basecamp #my-settings-panel .theme-settings-actions button,body.mobile-basecamp #my-settings-panel .appearance-actions button,body.mobile-basecamp #my-settings-panel .appearance-moves button{min-height:44px}
+ body.mobile-basecamp #my-settings-panel .appearance-moves button{min-width:44px}
+ body.mobile-basecamp #my-settings-panel .appearance-name{min-width:0;overflow-wrap:anywhere}
+ body.mobile-basecamp #my-settings-panel .appearance-grip{display:none}
+ body.mobile-basecamp #my-settings-panel .theme-option{min-width:0;overflow-wrap:anywhere}
+ /* Keep personal button palettes available on mobile independently of the full desktop theme editor. */
+ body.mobile-basecamp #my-settings-panel .button-color-settings{margin:8px 0 16px;padding:12px}
+ body.mobile-basecamp #my-settings-panel .button-color-settings .theme-settings-actions button{min-height:44px}
+ body.mobile-basecamp #packing-panel .packing-page{grid-template-columns:minmax(0,1fr);gap:14px}
+ body.mobile-basecamp #workspace :is(.meal-table-scroll,.directory-scroll,.meal-table-wrap,.qm-table-wrap,.attendance-table-wrap){max-width:100%;overflow:auto}
+ body.mobile-basecamp #packing-panel .packing-checklist>li.mobile-check-item{padding:0!important;margin:0!important}
+ body.mobile-basecamp #packing-panel .packing-checklist>li.mobile-check-item::before{display:none}
+ body.mobile-basecamp .mobile-check-item label{display:flex;align-items:flex-start;gap:10px;padding:10px 4px;min-height:44px;border-bottom:1px solid #e4eae2;cursor:pointer}
+ body.mobile-basecamp .mobile-check-item input{flex:0 0 auto;width:23px;height:23px;margin:0;accent-color:var(--theme-primary,#173b32)}
+ body.mobile-basecamp .mobile-check-item input:checked+span{text-decoration:line-through;color:#52615a}
+ body.mobile-basecamp .mobile-check-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0;border-bottom:1px solid #dbe3da}
+ body.mobile-basecamp .mobile-check-status{flex-basis:100%;font-size:12px;margin:0}
+ body.mobile-basecamp .mobile-check-controls button{min-height:44px}
+ body.mobile-basecamp #packing-panel .packing-document{padding:12px}
+ body.mobile-basecamp #dashboard-panel{gap:8px}
+ body.mobile-basecamp #dashboard-panel .dashboard-heading h2{font-size:19px}
+ body.mobile-basecamp .dashboard-card{padding:12px}
+ body.mobile-basecamp .dashboard-card-heading{margin-bottom:5px}
+ body.mobile-basecamp .dashboard-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.mobile-basecamp .mobile-band-link{display:block!important;padding:10px 12px;margin-bottom:6px;border-radius:8px;background:#e4eddf;color:#173b32;font-weight:700;text-decoration:none;text-align:center}
+ body.mobile-basecamp .mobile-excluded-shortcut{display:none!important}
+ body.mobile-basecamp .mobile-shortcut-note:not([hidden]){display:block!important;font-size:12px;color:#52615a}
+ body.mobile-basecamp .notice{margin:10px 12px;font-size:11px;padding:8px}
+ body.mobile-basecamp footer{display:none}
+ body.mobile-basecamp #workspace :is(input:not([type="checkbox"]):not([type="radio"]),textarea,select){max-width:100%;font-size:16px}
+ body.mobile-basecamp #workspace :is(h2,h3,p,td,th){overflow-wrap:anywhere}
+ body.mobile-basecamp #workspace img,body.mobile-basecamp #workspace iframe{max-width:100%}
+ body.mobile-basecamp #workspace :is(.directory-scroll,.meal-table-wrap,.qm-table-wrap,.attendance-table-wrap){max-width:100%;overflow:auto}
+ body.mobile-basecamp #packing-panel .packing-body{column-count:1;column-width:auto}
+ body.mobile-basecamp dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 32px);box-sizing:border-box}
+
+ /* Photos reuses the authorized desktop gallery with phone-sized controls. */
+ body.mobile-basecamp #photos-panel .photos-heading{flex-wrap:wrap;gap:8px}
+ body.mobile-basecamp #photos-panel .photos-heading h2{margin:0;font-size:22px}
+ body.mobile-basecamp #photos-panel .photos-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;padding:9px}
+ body.mobile-basecamp #photos-panel .photos-filters .photos-search{grid-column:1/-1}
+ body.mobile-basecamp #photos-panel .photos-filters .field:last-child{grid-column:1/-1}
+ body.mobile-basecamp #photos-panel .photos-filters input,body.mobile-basecamp #photos-panel .photos-filters select{width:100%;min-width:0;min-height:44px;box-sizing:border-box}
+ body.mobile-basecamp #photos-panel .photos-toolbar{gap:8px;margin:10px 0}
+ body.mobile-basecamp #photos-panel .photos-view{flex-wrap:wrap}
+ body.mobile-basecamp #photos-panel .photos-view button,body.mobile-basecamp #photos-more{min-height:44px}
+ body.mobile-basecamp #photos-panel .photos-gallery:not(.is-list){grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+ body.mobile-basecamp #photos-panel .photos-gallery.is-list{grid-template-columns:minmax(0,1fr)}
+ body.mobile-basecamp #photos-panel .photos-gallery.is-list .album-card{grid-template-columns:minmax(80px,30%) minmax(0,1fr)!important}
+ body.mobile-basecamp #photos-panel .photos-gallery.is-list .album-content{display:flex;align-items:flex-start}
+ body.mobile-basecamp #photos-panel .album-content{padding:9px;gap:3px}
+ body.mobile-basecamp #photos-panel .album-title{font-size:14px;line-height:1.3}
+ body.mobile-basecamp #photos-panel .album-meta{font-size:12px}
+ body.mobile-basecamp #photos-panel .album-category-tags{max-width:100%;flex-wrap:wrap}
+ body.mobile-basecamp #photos-panel .album-admin-shell .album-content{padding-right:48px}
+ body.mobile-basecamp #photos-panel .album-manage{width:44px;height:44px;min-height:44px}
+}
+@media print{.mobile-bottom-nav,.mobile-section-toggle,.mobile-band-link,.mobile-shortcut-note,.mobile-settings-gear{display:none!important}}
