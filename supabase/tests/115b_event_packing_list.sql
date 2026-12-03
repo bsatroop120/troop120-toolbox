@@ -29,7 +29,7 @@ begin
  insert into public.toolbox_packing_lists(unit_id,source_id,category,title,body_text,source_modified_at)
  values(other_unit,'fictional_packing_doc_456','backpacking','Other unit list','Fictional other gear',now()) returning id into list_id;
  perform set_config('rsvp_test.other_packing',list_id::text,true);
-end;$;
+end;$$;
 set local role authenticated;
 do $$
 declare u uuid:=current_setting('rsvp_test.unit')::uuid; k text:='band:fixture-rsvp-band'; b text:='scoutbook:'||repeat('b',64); g text:='google:'||repeat('a',64); l uuid:=current_setting('rsvp_test.packing')::uuid; other_l uuid:=current_setting('rsvp_test.other_packing')::uuid; r jsonb; denied boolean; actor text;
