@@ -10,7 +10,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./basecamp-bc-favicon-v1.svg">
 <link rel="stylesheet" href="./styles-v149.css">
 <link rel="stylesheet" href="./venmo-v3.css">
-<link rel="stylesheet" href="./troop-brand-v3.css">
+<link rel="stylesheet" href="./troop-brand-v4.css">
 <link rel="stylesheet" href="./google-integrations-v1.css">
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v16.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v120.js"></script>
+<script defer src="./whats-new-v121.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -86,7 +86,7 @@
 <script defer src="./attendance-v4.js"></script>
 <script defer src="./attendance-admin-v3.js"></script>
 <script defer src="./quartermaster-v4.js"></script>
-<script defer src="./troop-branding-v1.js"></script>
+<script defer src="./troop-branding-v2.js"></script>
 <link rel="stylesheet" href="./trip-planner-v7.css">
 <link rel="stylesheet" href="./trip-admin-delete-v1.css">
 <script defer src="./trip-layout-designer-v4.js"></script>
@@ -121,7 +121,7 @@
 </head>
 <body>
 <header class="site-header"><div class="header-inner">
-<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Dashboard" disabled><img class="unit-brand-logo" src="./troop-logo-v1.png" width="48" height="60" alt="" aria-hidden="true"><span class="unit-brand-copy"><strong>Troop 120 Basecamp</strong><span id="brand-member-subtitle" class="unit-brand-subtitle" hidden></span></span></button>
+<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Dashboard" disabled><img class="unit-brand-logo" src="./troop-logo-v1.png" width="48" height="60" alt="" aria-hidden="true"><span class="unit-brand-copy"><strong data-unit-brand-text="{unit} Basecamp">Troop 120 Basecamp</strong><span id="brand-member-subtitle" class="unit-brand-subtitle" hidden></span></span></button>
 <section id="next-outing-banner" class="next-outing-banner" aria-label="Next troop outing" hidden>
 <div class="next-outing-main">
 <span class="next-outing-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 21 12 3 22 21ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg></span>
@@ -226,7 +226,7 @@
 <h3>Access request history</h3><p class="small">Past approvals do not guarantee current access. Your current assigned roles are shown in Your account.</p><ul id="own-requests" class="request-list"></ul>
 </section>
 <section id="dashboard-panel" hidden aria-labelledby="dashboard-title">
-<header class="dashboard-heading"><div><h2 id="dashboard-title">Welcome to Troop 120 Basecamp</h2><p>Stay informed, prepared and connected.</p></div><div id="dashboard-announcement-ticker" class="dashboard-announcement-ticker" hidden><div class="dashboard-ticker-viewport" aria-hidden="true"><div id="dashboard-ticker-message" class="dashboard-ticker-message"></div></div><div class="dashboard-ticker-controls" role="group" aria-label="Announcement controls"><button type="button" id="dashboard-ticker-toggle" aria-label="Pause announcements" title="Pause announcements"><svg class="ticker-pause-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><svg class="ticker-play-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" hidden><path d="M5 2l9 6-9 6z"/></svg></button><button type="button" id="dashboard-ticker-prev" aria-label="Previous announcement" title="Previous announcement"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button><button type="button" id="dashboard-ticker-next" aria-label="Next announcement" title="Next announcement"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div></div><button type="button" id="dashboard-refresh" class="secondary" title="Refresh dashboard">Refresh</button></header>
+<header class="dashboard-heading"><div><h2 id="dashboard-title" data-unit-brand-text="Welcome to {unit} Basecamp">Welcome to Troop 120 Basecamp</h2><p>Stay informed, prepared and connected.</p></div><div id="dashboard-announcement-ticker" class="dashboard-announcement-ticker" hidden><div class="dashboard-ticker-viewport" aria-hidden="true"><div id="dashboard-ticker-message" class="dashboard-ticker-message"></div></div><div class="dashboard-ticker-controls" role="group" aria-label="Announcement controls"><button type="button" id="dashboard-ticker-toggle" aria-label="Pause announcements" title="Pause announcements"><svg class="ticker-pause-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><svg class="ticker-play-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" hidden><path d="M5 2l9 6-9 6z"/></svg></button><button type="button" id="dashboard-ticker-prev" aria-label="Previous announcement" title="Previous announcement"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button><button type="button" id="dashboard-ticker-next" aria-label="Next announcement" title="Next announcement"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div></div><button type="button" id="dashboard-refresh" class="secondary" title="Refresh dashboard">Refresh</button></header>
 <div class="dashboard-metrics" aria-label="Troop overview">
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="tent"></span><div><h3>Patrols</h3><strong id="dashboard-patrol-count" class="dashboard-number">—</strong><small>Active patrols</small></div></div>
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="people"></span><div><h3>Active Scouts</h3><strong id="dashboard-scout-count" class="dashboard-number">—</strong><small>Active troop members</small></div></div>
@@ -573,7 +573,7 @@
 <header class="welcome-hero">
   <div class="welcome-hero-copy">
     <p class="welcome-kicker">New Scouts &amp; Parents · Start Here</p>
-    <h2 id="welcome-title">Welcome to Troop 120!</h2>
+    <h2 id="welcome-title" data-unit-brand-text="Welcome to {unit}!">Welcome to Troop 120!</h2>
     <p class="welcome-lead">Adventure begins here. Leadership grows along the way.</p>
     <p>We're glad your family is joining us. Whether you're crossing over from Cub Scouts or starting Scouting for the first time, there's a place for you in Troop 120. You don't need to know everything, have all the gear, or be an experienced camper. Bring your curiosity, a willingness to learn, and a spirit of adventure.</p>
     <p>Our goal is bigger than earning badges. We help Scouts become dependable, confident young people who make good decisions, take responsibility, serve others, and lead with character.</p>
@@ -599,7 +599,7 @@
 </section>
 <section class="welcome-section" aria-labelledby="welcome-troop-heading">
   <p class="welcome-kicker">02 · Your new troop</p>
-  <h3 id="welcome-troop-heading">Troop 120 · Seneca, South Carolina</h3>
+  <h3 id="welcome-troop-heading" data-unit-brand-text="{unit} · Seneca, South Carolina">Troop 120 · Seneca, South Carolina</h3>
   <p>Our home is the Scout Hut on Golf Drive near Keowee Elementary School, which we share with Cub Scout Pack 162. Troop 120 is a community of Scouts, parents and volunteers working together to build an active outdoor and leadership program.</p>
   <div class="welcome-two">
     <article class="welcome-info"><h4>Scouts lead the troop</h4><p>Every Scout belongs to a patrol: a small team that plans, cooks, camps and learns together. Patrol Leaders and the Senior Patrol Leader guide troop activities, with adult leaders providing mentorship, training and supervision. Scouts are encouraged to take initiative and learn from experience.</p></article>
@@ -613,7 +613,7 @@
   <h3 id="welcome-tools-heading">Two tools. One troop.</h3>
   <p>Basecamp and BAND work together, but they serve different purposes. Make both part of your family's Scouting routine.</p>
   <div class="welcome-tools">
-    <article class="welcome-tool"><div class="welcome-tool-heading"><span class="welcome-tool-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20 12 4l9 16H3Zm6 0 3-6 3 6"/></svg></span><div><h4>Troop 120 Basecamp</h4><p class="welcome-tool-tag">Your troop resource and planning hub</p></div></div>
+    <article class="welcome-tool"><div class="welcome-tool-heading"><span class="welcome-tool-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20 12 4l9 16H3Zm6 0 3-6 3 6"/></svg></span><div><h4 data-unit-brand-text="{unit} Basecamp">Troop 120 Basecamp</h4><p class="welcome-tool-tag">Your troop resource and planning hub</p></div></div>
       <p>Use Basecamp to find troop information, learn Scout skills, prepare for activities and stay organized.</p>
       <ul><li>Read the handbook, troop policies and packing lists.</li><li>See upcoming events and troop announcements on the dashboard.</li><li>Use My Advancement to work on ranks and merit badges as available to your account.</li><li>Access patrol tools, meal planning and leadership resources when authorized.</li><li>Find Eagle Scout resources as you progress through the program.</li></ul>
       <p class="welcome-tool-note">Sign in with your own approved account. Parents with linked Scouts can support their Scouts' progress through authorized family access.</p>
@@ -640,7 +640,7 @@
   </ol>
   <div class="welcome-callout"><strong>Safety and communication</strong><p>We follow Scouting America's safeguarding youth policies. Routine questions should generally start with the Scout's youth leaders, with adult guidance as needed. Do not use private one-on-one adult-to-youth messages. For health, safety or safeguarding concerns, contact an appropriate adult immediately and follow <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">official reporting guidance</a>; do not rely on an app for emergencies.</p></div>
 </section>
-<div class="welcome-closing"><h3>Every Scout's journey starts with a first step.</h3><p>Show up. Try something new. Help your patrol. Ask questions. Make mistakes, learn from them, and keep moving forward. We look forward to the adventures ahead.</p><strong>Welcome to the Troop 120 family!</strong></div>
+<div class="welcome-closing"><h3>Every Scout's journey starts with a first step.</h3><p>Show up. Try something new. Help your patrol. Ask questions. Make mistakes, learn from them, and keep moving forward. We look forward to the adventures ahead.</p><strong data-unit-brand-text="Welcome to the {unit} family!">Welcome to the Troop 120 family!</strong></div>
 </section>
 <section id="first-campout-panel" aria-labelledby="first-campout-title" hidden>
 <header class="welcome-hero">
@@ -1183,11 +1183,16 @@
 </section>
 <section id="appearance-panel" hidden>
 <h2>Troop Settings</h2>
+<section class="appearance-editor branding-editor" aria-labelledby="unit-display-name-title">
+<h3 id="unit-display-name-title">Unit Name</h3>
+<p class="small">Change the public unit name displayed in Basecamp. The saved name is shared by all members and visible before sign-in. The Basecamp suffix is added automatically.</p>
+<form id="unit-display-name-form" novalidate><div class="unit-name-edit-row"><label class="field" for="unit-display-name">Unit Name<input id="unit-display-name" type="text" maxlength="60" autocomplete="off" value="Troop 120" disabled></label><button id="unit-display-name-save" type="submit" disabled>Save Unit Name</button><button id="unit-display-name-reload" type="button" class="secondary" disabled>Reload</button></div><p id="unit-display-name-status" class="status" role="status" aria-live="polite"></p></form>
+</section>
 <section class="appearance-editor branding-editor" aria-labelledby="branding-title">
 <h3 id="branding-title">Troop Logo</h3>
 <p class="small">Change the troop logo displayed in the desktop and mobile headers and welcome pages. The logo is visible before sign-in, so use only an approved public troop emblem.</p>
 <form id="branding-form" novalidate>
-<div class="branding-layout"><div class="branding-preview-wrap"><span class="branding-preview-label">Preview</span><div class="branding-preview-header"><img id="branding-preview" src="./troop-logo-v1.png" width="48" height="60" alt="Troop logo preview"><div><strong>Troop 120 Basecamp</strong><small>Troop 120 &ndash; Seneca, SC</small></div></div><p class="small" id="branding-state">Original troop logo</p></div>
+<div class="branding-layout"><div class="branding-preview-wrap"><span class="branding-preview-label">Preview</span><div class="branding-preview-header"><img id="branding-preview" src="./troop-logo-v1.png" width="48" height="60" alt="Troop logo preview"><div><strong id="branding-name-preview">Troop 120 Basecamp</strong><small>Seneca, SC</small></div></div><p class="small" id="branding-state">Original troop logo</p></div>
 <div class="branding-upload"><label class="field" for="branding-file">Choose logo image<input id="branding-file" type="file" accept="image/png,image/jpeg,image/webp" disabled></label><p class="small">PNG, JPG or WebP, up to 10 MB. Transparent PNG recommended. Images are resized to fit while keeping their proportions.</p><div class="appearance-actions"><button id="branding-save" type="submit" disabled>Save Logo</button><button id="branding-default" type="button" class="secondary" disabled>Restore Original Logo</button><button id="branding-reload" type="button" class="secondary" disabled>Reload</button></div></div></div>
 <p id="branding-status" class="status" role="status" aria-live="polite"></p>
 </form>
@@ -1263,7 +1268,7 @@
 </main>
 <dialog id="whats-new-dialog" aria-labelledby="whats-new-title" aria-describedby="whats-new-description">
   <header class="whats-new-header">
-    <div><p class="whats-new-eyebrow">Troop 120 Basecamp</p><h2 id="whats-new-title">What's New</h2><p id="whats-new-description">Explore Basecamp's journey, from its first day to the latest improvements.</p></div>
+    <div><p class="whats-new-eyebrow" data-unit-brand-text="{unit} Basecamp">Troop 120 Basecamp</p><h2 id="whats-new-title">What's New</h2><p id="whats-new-description">Explore Basecamp's journey, from its first day to the latest improvements.</p></div>
     <button type="button" id="whats-new-close" class="secondary" autofocus aria-label="Close What's New">Close</button>
   </header>
   <div class="whats-new-body" id="whats-new-body" tabindex="0" aria-label="Change history, newest first">
@@ -1355,6 +1360,6 @@
 <dialog id="rsvp-dialog" aria-labelledby="rsvp-title"><header class="rsvp-heading"><div><h3 id="rsvp-title">Event RSVP</h3><p id="rsvp-when"></p></div><button type="button" class="secondary" id="rsvp-close">Close</button></header><p id="rsvp-status" class="status" role="status" aria-live="polite"></p><div id="rsvp-body"></div></dialog>
 <div id="meal-print" aria-hidden="true"></div>
 <div id="packing-print" aria-hidden="true"></div>
-<footer>Troop 120 Basecamp &middot; Beta</footer>
+<footer data-unit-brand-text="{unit} Basecamp · Beta">Troop 120 Basecamp &middot; Beta</footer>
 </body>
 </html>
