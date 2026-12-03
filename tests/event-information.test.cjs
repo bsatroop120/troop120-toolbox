@@ -19,7 +19,7 @@ test("The sanitizer reconstructs only permitted nodes and validated attributes",
  assert.equal(out.childNodes[2].childNodes[0].tagName,"STRONG");
 });
 test("Event editor uses server read/write permissions, versions and guarded navigation",()=>{
- const app=fs.readFileSync("docs/app-email-auth-v54.js","utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v4.js","utf8");
+ const app=fs.readFileSync("docs/app-email-auth-v55.js","utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v4.js","utf8");
  assert.ok(app.includes("!eventDetails.canLeave()"));assert.ok(!app.includes("eventDocAdmin"));assert.ok(html.includes('id="event-info-toolbar"'));assert.ok(html.includes('id="event-info-save"'));assert.ok(!html.includes('id="event-doc-admin-panel"'));assert.ok(html.includes('./event-information-v4.js'));assert.ok(!html.includes('./event-documents-v1.js'));
  assert.ok(js.includes('record?.can_edit'));assert.ok(js.includes('p_expected_version:record.version'));assert.ok(js.includes('save_toolbox_event_information'));
  assert.ok(js.includes('body.replaceChildren(...sanitized.childNodes)'));assert.ok(!js.includes('body.innerHTML='));
@@ -52,7 +52,7 @@ test("Location Map prefers the imported link and falls back to the imported phys
 });
 
 test("Scoutbook event date formatting abbreviates months without changing Eastern dates",()=>{
- const app=fs.readFileSync("docs/app-email-auth-v54.js","utf8");
+ const app=fs.readFileSync("docs/app-email-auth-v55.js","utf8");
  const start=app.indexOf("  const bandDate=new Intl.DateTimeFormat");
  const end=app.indexOf("  function verifiedBandEventLink",start);
  assert.ok(start>=0&&end>start);
