@@ -145,7 +145,9 @@ Owner explicitly approved the tested mobile corrections. Candidate `1eeba5a778fe
 
 ## Posts & Chats rollout — 2026-12-03
 - [x] Owner requested opening Posts & Chats to all approved linked active troop members.
-- [x] Implemented on [stabilization-communications-rollout](https://github.com/bsatroop120/troop120-toolbox/tree/stabilization-communications-rollout), candidate `b0d1905f6522e02c79a54d6e7012d59986bd9f7c`.
-- [x] JavaScript checks and disposable PostgreSQL tests passed, including existing pilot permission and supervised chat tests and new shared feed access, pilot-history separation, moderation and unread boundaries.
-- [ ] Complete [fictional desktop/mobile browser tests](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47231394253).
-- [ ] Promote verified changes and check live migration and Pages deployment. Existing pilot conversations remain private. Chat-room assignments and supervisor attestations remain administrator-managed.
+- [x] Implemented on [stabilization-communications-rollout](https://github.com/bsatroop120/troop120-toolbox/tree/stabilization-communications-rollout), verified candidate `6c7fc9080cdc1f8b34c38d8db82f8f03f4318149`.
+- [x] JavaScript and disposable PostgreSQL tests passed, including legacy pilot privacy, new shared posts access, moderation, unread boundaries and supervised chat permissions.
+- [x] [Eight isolated browser cases passed](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47231689433): desktop/mobile leader, parent and Scout, denied pending and signed-out access.
+- [x] Promoted verified frontend, database migration and regression test changes to main at `7582e0ef4be4c0e913a702589f6e0cf5eb6f80b7` (previous production checkpoint `e0d401f21448439960801e81d52f9a8e4a1dae67`).
+- [ ] Confirm [hosted migration](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47231848299) and [Pages publication](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47231847135).
+- [ ] Signed-in production spot-check. Pilot posts and chat history remain private; chat-room assignments and supervisor attestations remain administrator-managed.
