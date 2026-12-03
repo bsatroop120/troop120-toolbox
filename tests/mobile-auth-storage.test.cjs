@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const read=p=>fs.readFileSync("docs/"+p,"utf8"),src=read("mobile-auth-storage-v1.js"),key="troop120-toolbox-mobile-auth";
+const read=p=>fs.readFileSync("docs/"+p,"utf8"),src=read("mobile-auth-storage-v2.js"),key="troop120-toolbox-mobile-auth";
 function store(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};}
 function setup({local=store(),session=store(),mobile=true}={}){
  const field={checked:false,disabled:false,addEventListener(k,f){this.change=f;}},choice={hidden:true},note={textContent:""};
@@ -34,6 +34,12 @@ test("Mobile default is temporary; opting in restores the session after the app 
 });
 test("Temporary login cannot silently adopt another saved identity; desktop is untouched",()=>{
  const shared=store(),session=store();
+ const firstTab=setup({local:shared,session});
+ firstTab.auth.storage.setItem(key,"first-temporary-session");
+ shared.setItem(key,"second-persistent-session");
+ assert.equal(setup({local:shared,session}).auth.storage.getItem(key),"first-temporary-session");
+ assert.equal(setup({local:shared}).auth.storage.getItem(key),"second-persistent-session");
+ firstTab.auth.storage.removeItem(key);shared.removeItem(key);
  const t=setup({local:shared,session});
  t.choose(true);t.choose(false);
  shared.setItem(key,"other-session");
@@ -53,8 +59,8 @@ test("Temporary login cannot silently adopt another saved identity; desktop is u
 });
 test("Auth choice is shared by Google, email code and password; verification is unchanged",()=>{
  const h=read("index.html"),app=read("app-email-auth-v50.js"),e=read("email-auth-v4.js"),preview=read("mobile-preview-start-v3.js");
- assert.ok(h.includes("./mobile-auth-storage-v1.js")&&h.includes("./mobile-auth-storage-v1.css"));
- assert.ok(h.indexOf("./mobile-auth-storage-v1.js")<h.indexOf("./app-email-auth-v50.js"));
+ assert.ok(h.includes("./mobile-auth-storage-v2.js")&&h.includes("./mobile-auth-storage-v1.css"));
+ assert.ok(h.indexOf("./mobile-auth-storage-v2.js")<h.indexOf("./app-email-auth-v50.js"));
  assert.ok(app.includes("storage:authStorage.storage,storageKey:authStorage.storageKey"));
  assert.ok(app.includes("persistSession:true,autoRefreshToken:true,detectSessionInUrl:true"));
  assert.ok(app.includes("client.auth.getUser()")&&app.includes('client.auth.signOut({scope:"local"})'));
