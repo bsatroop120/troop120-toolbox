@@ -6,6 +6,8 @@ on:
       - 'supabase/migrations/20261203011500_event_packing_list.sql'
       - 'supabase/tests/115b_event_packing_list.sql'
       - 'tests/event-packing-list.test.cjs'
+      - 'tests/event-packing-browser.cjs'
+      - 'tests/fixtures/event-packing-sdk.cjs'
       - 'docs/event-information-v*.js'
       - 'docs/packing-lists-v*.js'
       - 'docs/app-email-auth-v*.js'
@@ -23,7 +25,7 @@ jobs:
           persist-credentials: false
       - name: Verify active event and packing assets
         run: |
-          for f in docs/event-information-v6.js docs/packing-lists-v11.js docs/app-email-auth-v60.js docs/whats-new-v125.js; do node --check "$f"; done
+          for f in docs/event-information-v6.js docs/packing-lists-v11.js docs/app-email-auth-v61.js docs/whats-new-v125.js; do node --check "$f"; done
           node --test tests/event-packing-list.test.cjs tests/event-information.test.cjs tests/mobile-packing-navigation.test.cjs tests/event-rsvp.test.cjs tests/event-sources.test.cjs
       - name: Apply migrations to disposable PostgreSQL and run fictional regression tests
         shell: bash
@@ -43,3 +45,11 @@ jobs:
           psql_local < supabase/tests/108b_event_information.sql >/dev/null
           psql_local < supabase/tests/115b_event_packing_list.sql >/dev/null
           echo "Fictional event information and packing list SQL tests passed."
+      - name: Install pinned browser test driver only
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/basecamp-browser" playwright-core@1.56.1
+      - name: Verify desktop and mobile event packing with loopback-only fictional users
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" BASECAMP_CHROME="$4" BASECAMP_PLAYWRIGHT="$5" node tests/event-packing-browser.cjs' _ "$(id -un)" "$PATH" "$RUNNER_TEMP" "$CHROME" "$RUNNER_TEMP/basecamp-browser/node_modules/playwright-core"
