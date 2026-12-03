@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="./google-integrations-v1.css">
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
-<link rel="stylesheet" href="./my-settings-v1.css">
+<link rel="stylesheet" href="./my-settings-v2.css">
 <link rel="stylesheet" href="./family-access-v1.css">
 <link rel="stylesheet" href="./family-directory-v5.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v3.css">
@@ -63,8 +63,8 @@
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
-<script defer src="./my-settings-v3.js"></script>
-<script defer src="./dashboard-v14.js"></script>
+<script defer src="./my-settings-v4.js"></script>
+<script defer src="./dashboard-v15.js"></script>
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v3.js"></script>
 <script defer src="./scoutmaster-messages-v3.js"></script>
@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v16.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v121.js"></script>
+<script defer src="./whats-new-v122.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -98,7 +98,7 @@
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
-<script defer src="./app-email-auth-v55.js"></script>
+<script defer src="./app-email-auth-v56.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -1129,6 +1129,12 @@
 <h2>My Settings</h2>
 <div class="appearance-editor">
 <h3>Appearance</h3>
+<section class="theme-settings ticker-preference-settings" aria-labelledby="ticker-preference-heading">
+<h4 id="ticker-preference-heading">Scrolling Announcements</h4>
+<div class="ticker-preference-row"><label for="ticker-preference-show"><input id="ticker-preference-show" type="checkbox" role="switch" checked disabled> Show scrolling announcements</label><button id="ticker-preference-retry" type="button" class="secondary" hidden>Retry</button></div>
+<p class="small theme-intro">Show or hide the scrolling announcements in the desktop Dashboard header. Your regular Announcements card is always available. Changes save to your account automatically.</p>
+<p id="ticker-preference-status" class="status small" role="status" aria-live="polite"></p>
+</section>
 <section class="theme-settings" aria-labelledby="theme-settings-heading">
 <h4 id="theme-settings-heading">Color Scheme</h4>
 <p class="small theme-intro">Choose a color scheme to preview. Save Color Scheme to keep it on your account across devices.</p>

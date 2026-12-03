@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const app=fs.readFileSync("docs/app-email-auth-v55.js","utf8"),adult=fs.readFileSync("docs/adult-positions-v3.js","utf8"),html=fs.readFileSync("docs/index.html","utf8");
+const app=fs.readFileSync("docs/app-email-auth-v56.js","utf8"),adult=fs.readFileSync("docs/adult-positions-v3.js","utf8"),html=fs.readFileSync("docs/index.html","utf8");
 test("Scout positions preserve legacy scalars and list every distinct current assignment",()=>{
  const mapStart=app.indexOf("  const responsibilityPositions=new Map("),mapEnd=app.indexOf("  const resources=",mapStart);
  const start=app.indexOf("  function troopPositionCodes(row)"),end=app.indexOf("  async function readResponsibility",start);
@@ -10,7 +10,7 @@ test("Scout positions preserve legacy scalars and list every distinct current as
  assert.equal(ctx.describe({troop_positions:[]}),"None assigned");
 });
 test("Editors submit arrays with existing version and admin guards, and disable editing until the database update",()=>{
- assert.ok(html.includes("./app-email-auth-v55.js")&&html.includes("./adult-positions-v3.js"));
+ assert.ok(html.includes("./app-email-auth-v56.js")&&html.includes("./adult-positions-v3.js"));
  assert.ok(app.includes('client.rpc("save_toolbox_scout_positions"')&&app.includes("p_troop_positions:nextTroop")&&app.includes("Array.isArray(record.troop_positions)")&&app.includes("p_expected_version:record.version"));
  assert.ok(adult.includes('client.rpc("save_toolbox_adult_position_list"')&&adult.includes("p_unit_positions:next")&&adult.includes("Array.isArray(record.unit_positions)")&&adult.includes("p_expected_version:record.version"));
  assert.ok(app.includes('input.type="checkbox"')&&adult.includes('check.type="checkbox"'));
