@@ -52,9 +52,11 @@ This checklist is the cross-computer handoff. Read it, the baseline and current 
 - [x] Inventory application panels, directly referenced modules, integrations, test and workflow files.
 - [x] Record static baseline and known workflow failures in [Baseline](stabilization/BASELINE-2026-12-03.md).
 - [ ] Review inventory; distinguish implemented functions, placeholders and roles.
-- [ ] Trace runtime-loaded dependencies, CSS URLs/imports, direct links, historical tests and other entrypoints before labeling files obsolete.
+- [x] Run first recursive literal dependency scan, identify protected automation references and candidate groups; [offline audit](stabilization/OFFLINE-AUDIT-2026-12-03.md).
+- [ ] Complete semantic/dynamic dependency and external/cached-client review before labeling any files safe to remove.
 - [ ] Verify feasibility of isolated environment with independent backend/configuration, no production credentials/data and no extra costs. A branch alone is not an isolated running environment.
-- [ ] Establish repeatable fictional fixtures and functional regression baseline; run current tests against active files and identify coverage gaps.
+- [x] Establish network-disabled offline CI audit; syntax-check 58 active scripts and run all 27 existing JS test files (77/85 passed, 8 failures).
+- [ ] Repair stale test references and verify current behavior in isolation (requires next scope approval); establish fictional browser/backend fixtures and complete functional regression baseline.
 - [ ] Capture cold/warm browser performance and request counts using approved isolated fixtures.
 - [ ] Plan weekly encrypted backup/recovery, confirm $0 storage and key custody. No backup changes during initial inventory-only step.
 - [ ] Obtain approval for next implementation scope.
@@ -101,4 +103,4 @@ This checklist is the cross-computer handoff. Read it, the baseline and current 
 
 Latest observed Pages deployment for baseline commit succeeded. Relevant frontend workflows and latest migration workflow succeeded; latest approval email workflow failed due to missing secret. Static metrics are exact for the pinned Git tree. Browser speed, network transfer sizes, signed-in functional checks, backup status and isolated deployment feasibility remain unverified.
 
-No application files, main branch, production database, authentication, integrations or user settings changed. This branch is documentation-only until approved otherwise.
+Offline audit [results](stabilization/OFFLINE-AUDIT-2026-12-03.md): 109 active JS/CSS, 46 old files referenced by automation, 599 candidates (47.91 MB), all active JS syntax passed, 77/85 tests passed. Missing/stale test references need review. No application files, main branch, production database, authentication, integrations or user settings changed. Stabilization branch now contains documentation plus isolated read-only offline test tooling; no production deploy or asset removal is authorized.
