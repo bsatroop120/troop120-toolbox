@@ -1,6 +1,7 @@
 "use strict";
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const script=fs.readFileSync("docs/mobile-communications-v2.js","utf8");
+const script=fs.readFileSync("docs/"+activeAsset("mobile-communications","js"),"utf8");
 test("Mobile Posts & Chats shortcut is permission-gated and mirrors separate unread counts",()=>{
  class N{
   constructor(){this.hidden=false;this.textContent="";this.dataset={};this.attributes={};this.children=[];this.events={};}
@@ -45,8 +46,8 @@ test("Mobile Posts & Chats shortcut is permission-gated and mirrors separate unr
  source=null;update();assert.equal(desk.hidden,true);
 });
 test("Shared icon keeps the mobile position and adds the desktop QR-adjacent position",()=>{
- const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/mobile-communications-v4.css","utf8");
- assert.ok(html.includes("./mobile-communications-v2.js")&&html.includes("./mobile-communications-v4.css"));
+ const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/"+activeAsset("mobile-communications","css"),"utf8");
+ assert.ok(html.includes("./"+activeAsset("mobile-communications","js"))&&html.includes("./"+activeAsset("mobile-communications","css")));
  assert.ok(script.includes("cog.before(button)"));assert.ok(script.includes('$("header-mobile-app").before(button)'));assert.ok(css.includes("#desktop-posts-chats .mobile-communication-badge"));
  assert.ok(css.includes("#mobile-posts-chats{display:none!important}"));
  assert.ok(css.includes("width:44px;height:44px"));

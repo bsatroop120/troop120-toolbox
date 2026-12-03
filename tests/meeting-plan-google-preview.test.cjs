@@ -1,8 +1,9 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const vm=require("node:vm");
 const fs=require("node:fs");
-const script=fs.readFileSync("docs/meeting-plans-v5.js","utf8");
+const script=fs.readFileSync("docs/"+activeAsset("meeting-plans","js"),"utf8");
 function harness(mime_type){
  const nodes=new Map(),calls=[],revoked=[];
  class Element{
