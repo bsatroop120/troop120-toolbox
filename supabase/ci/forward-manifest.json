@@ -3439,5 +3439,39 @@
       "function:public.can_manage_toolbox_announcements(p_unit_id uuid)"
     ],
     "test": "supabase/tests/112b_multiple_member_positions.sql"
+  },
+  {
+    "version": "20261203011300",
+    "path": "supabase/migrations/20261203011300_unit_display_name.sql",
+    "git_blob": "a64d9e696724dc25233c2e7780df2e5858540f97",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.has_staff_access(",
+      "function:toolbox_private.lock_family_lifecycle("
+    ],
+    "creates": [
+      "table:toolbox_private.unit_display_names",
+      "column:toolbox_private.unit_display_names.",
+      "constraint:toolbox_private.unit_display_names.",
+      "index:toolbox_private.unit_display_names_",
+      "function:public.get_toolbox_unit_display_name(",
+      "function:public.save_toolbox_unit_display_name("
+    ],
+    "test": "supabase/tests/113b_unit_display_name.sql"
   }
 ]
