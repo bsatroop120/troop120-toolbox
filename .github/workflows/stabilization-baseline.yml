@@ -1,0 +1,24 @@
+name: Stabilization offline baseline
+on:
+  push:
+    branches: [stabilization]
+    paths:
+      - 'stabilization/audit-static.cjs'
+      - '.github/workflows/stabilization-baseline.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Run static inventory and existing tests with network disabled
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Fail closed: never run the tests if network isolation fails.
+          sudo unshare --net -- runuser -u "$(id -un)" -- env -i PATH="$PATH" HOME="$RUNNER_TEMP" node stabilization/audit-static.cjs
