@@ -56,7 +56,9 @@ This checklist is the cross-computer handoff. Read it, the baseline and current 
 - [ ] Complete semantic/dynamic dependency and external/cached-client review before labeling any files safe to remove.
 - [ ] Verify feasibility of isolated environment with independent backend/configuration, no production credentials/data and no extra costs. A branch alone is not an isolated running environment.
 - [x] Establish network-disabled offline CI audit; syntax-check 58 active scripts and run all 27 existing JS test files (77/85 passed, 8 failures).
-- [ ] Repair stale test references and verify current behavior in isolation (requires next scope approval); establish fictional browser/backend fixtures and complete functional regression baseline.
+- [x] Repair stale test references in stabilization branch after owner approval; all active-version checks except one direct mobile Packing Lists access regression passed (86/87). [Retest results](stabilization/TEST-REPAIR-2026-12-03.md).
+- [ ] Verify/restore direct authorized mobile Packing Lists access in isolated environment; review other mobile settings parity; obtain approval for application changes.
+- [ ] Establish fictional browser/backend fixtures and complete functional regression baseline.
 - [ ] Capture cold/warm browser performance and request counts using approved isolated fixtures.
 - [ ] Plan weekly encrypted backup/recovery, confirm $0 storage and key custody. No backup changes during initial inventory-only step.
 - [ ] Obtain approval for next implementation scope.
@@ -104,3 +106,6 @@ This checklist is the cross-computer handoff. Read it, the baseline and current 
 Latest observed Pages deployment for baseline commit succeeded. Relevant frontend workflows and latest migration workflow succeeded; latest approval email workflow failed due to missing secret. Static metrics are exact for the pinned Git tree. Browser speed, network transfer sizes, signed-in functional checks, backup status and isolated deployment feasibility remain unverified.
 
 Offline audit [results](stabilization/OFFLINE-AUDIT-2026-12-03.md): 109 active JS/CSS, 46 old files referenced by automation, 599 candidates (47.91 MB), all active JS syntax passed, 77/85 tests passed. Missing/stale test references need review. No application files, main branch, production database, authentication, integrations or user settings changed. Stabilization branch now contains documentation plus isolated read-only offline test tooling; no production deploy or asset removal is authorized.
+
+### Test repair checkpoint
+Owner approved test repairs. Retest run 47208496515: all 58 active JS syntax checks passed; 27/28 test files and 86/87 tests passed, none skipped. One direct mobile Packing Lists access check remains red. No application files or production branch changed. See [test repair report](stabilization/TEST-REPAIR-2026-12-03.md). Production workflow version-pin cleanup and historical helper retention remain Phase 2 work.
