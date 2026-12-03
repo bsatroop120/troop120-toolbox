@@ -1,0 +1,14 @@
+/* Compact administrative assignment editor, following the current personal color scheme. */
+#manage-dialog .adult-position-control .adult-committee-options{min-width:0;border:1px solid var(--theme-border,#dce4da);border-radius:8px;padding:8px 10px 10px;margin:12px 0 0;background:var(--theme-surface,#f6f8f5)}
+#manage-dialog .adult-committee-options legend{font-size:13px;font-weight:700;color:var(--theme-deep,#234739);padding:0 4px}
+#manage-dialog .adult-committee-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px}
+#manage-dialog .adult-committee-choice{display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.35;min-width:0;cursor:pointer}
+#manage-dialog .adult-committee-choice input{width:16px;height:16px;min-height:16px;margin:1px 0 0;padding:0;flex:none;accent-color:var(--theme-primary,#245b45)}
+#manage-dialog .adult-positions-source{margin:8px 0 0;font-size:11px}
+#manage-dialog .adult-positions-source a{color:var(--theme-primary,#245b45)}
+#profile-adult-positions-card{margin:12px 0}
+#profile-adult-positions-card p{margin:5px 0;overflow-wrap:anywhere}
+@media(max-width:480px){#manage-dialog .adult-committee-grid{grid-template-columns:1fr}}
+
+#manage-dialog .member-position-options{min-width:0;border:1px solid var(--theme-border,#dce4da);border-radius:8px;padding:8px 10px 10px;margin:8px 0;background:var(--theme-surface,#f6f8f5);grid-column:1/-1}
+#manage-dialog .member-position-options legend{font-size:13px;font-weight:700;color:var(--theme-deep,#234739);padding:0 4px}
