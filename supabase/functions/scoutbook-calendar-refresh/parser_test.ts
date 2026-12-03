@@ -18,3 +18,23 @@ Deno.test("Scoutbook feed address is restricted to the official subscription end
   let rejected=false;try{scoutbookURL(url);}catch{rejected=true;}if(!rejected)throw Error("Invalid URL accepted");
  }
 });
+
+Deno.test("Scoutbook descriptions preserve ICS escapes, folding, and blank or private-field exclusions",async()=>{
+ const feed=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Fixture//EN",
+ "BEGIN:VEVENT","UID:described","DTSTART:20270109T130000Z","DTEND:20270109T210000Z","SUMMARY:Training","DESCRIPTION:Bring lunch\\, water\\nTraining starts at 8.","END:VEVENT",
+ "BEGIN:VEVENT","UID:html","DTSTART:20270110T130000Z","DTEND:20270110T210000Z","SUMMARY:HTML note","DESCRIPTION:<p>Meeting <strong>details</strong></p>","END:VEVENT",
+ "BEGIN:VEVENT","UID:secret","DTSTART:20270111T130000Z","DTEND:20270111T210000Z","SUMMARY:Secret link","DESCRIPTION:https://api.scouting.org/advancements/events/calendar/123456789","END:VEVENT",
+ "BEGIN:VEVENT","UID:blank","DTSTART:20270112T130000Z","DTEND:20270112T210000Z","SUMMARY:Blank","END:VEVENT","END:VCALENDAR"].join("\r\n");
+ const events=await parseFeed(feed,"fictional-token",Date.parse("2027-01-01T00:00:00Z"));
+ equal(events.find(e=>e.title==="Training").description,"Bring lunch, water\nTraining starts at 8.");
+ equal(events.find(e=>e.title==="HTML note").description,"<p>Meeting <strong>details</strong></p>");
+ equal(events.find(e=>e.title==="Secret link").description,undefined);equal(events.find(e=>e.title==="Blank").description,undefined);
+});
+Deno.test("Long Scoutbook notes remain within the existing snapshot budget without dropping events",async()=>{
+ const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Fixture//EN"];
+ for(let i=0;i<100;i++)lines.push("BEGIN:VEVENT","UID:long-"+i,"DTSTART:20270109T130000Z","DTEND:20270109T210000Z","SUMMARY:Event "+i,"DESCRIPTION:"+"é".repeat(5000),"END:VEVENT");
+ lines.push("END:VCALENDAR");
+ const events=await parseFeed(lines.join("\r\n"),"fixture-token",Date.parse("2027-01-01T00:00:00Z"));
+ equal(events.length,100);
+ if(events.some(e=>!e.description)||new TextEncoder().encode(JSON.stringify(events)).length>=490000)throw Error("Description budget exceeded or notes lost");
+});

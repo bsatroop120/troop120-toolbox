@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - 'docs/event-information-v*.js'
-      - 'docs/app-email-auth-v45.js'
+      - 'docs/app-email-auth-v52.js'
       - 'docs/dashboard-v13.js'
       - 'docs/next-outing-v5.js'
       - 'docs/event-information-v*.css'
@@ -22,5 +22,5 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for file in docs/event-information-v1.js docs/app-email-auth-v45.js docs/dashboard-v13.js docs/next-outing-v5.js docs/whats-new-v104.js; do node --check "$file"; done
+          for file in docs/event-information-v2.js docs/app-email-auth-v52.js docs/dashboard-v13.js docs/next-outing-v5.js docs/whats-new-v115.js; do node --check "$file"; done
           node --test tests/event-information.test.cjs tests/event-rsvp.test.cjs tests/event-sources.test.cjs

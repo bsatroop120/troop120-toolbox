@@ -1,6 +1,6 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 test("source priority, stable keys and independent labels",()=>{
- const ctx={window:{},Date};vm.runInNewContext(fs.readFileSync("docs/event-sources-v3.js","utf8"),ctx);
+ const ctx={window:{},Date};vm.runInNewContext(fs.readFileSync("docs/event-sources-v4.js","utf8"),ctx);
  const api=ctx.window.BasecampEventSources,base={title:"Fictional Campout",starts_at:"2027-01-01T00:00:00Z",ends_at:"2027-01-03T00:00:00Z"};
  const g=(title,key)=>({...base,title,event_key:"google:"+key.repeat(64)}),s=(title,key)=>({...base,title,event_key:"scoutbook:"+key.repeat(64)});
  const rows=api.merge([base],[g(" fictional  campout ","a"),g("Hike","b")],[s("Hike","c"),s("Another outing","d")]);
@@ -8,10 +8,19 @@ test("source priority, stable keys and independent labels",()=>{
 });
 
 test("Hidden sources are filtered before deduplication; re-show preserves source keys",()=>{
- const ctx={window:{},Date};vm.runInNewContext(fs.readFileSync("docs/event-sources-v3.js","utf8"),ctx);
+ const ctx={window:{},Date};vm.runInNewContext(fs.readFileSync("docs/event-sources-v4.js","utf8"),ctx);
  const api=ctx.window.BasecampEventSources,base={title:"Campout",starts_at:"2027-01-01T00:00:00Z",ends_at:"2027-01-03T00:00:00Z"},g={...base,event_key:"google:"+"a".repeat(64)},s={...base,title:"Hike",event_key:"scoutbook:"+"b".repeat(64)};
  let rows=api.merge([base],[g],[s],{band:false,google:true,scoutbook:false});assert.equal(rows.length,1);assert.equal(rows[0].event_key,g.event_key);
  assert.equal(api.merge([base],[g],[s],{band:false,google:false,scoutbook:false}).length,0);
  assert.equal(api.merge([base],[g],[s],null).length,0);
  rows=api.merge([base],[g],[s],{band:true,google:true,scoutbook:true});assert.equal(rows.length,2);assert.equal(rows[0].source,"band");
+});
+
+test("Matching Scoutbook descriptions follow the visible winning event without changing identity",()=>{
+ const ctx={window:{},Date};vm.runInNewContext(fs.readFileSync("docs/event-sources-v4.js","utf8"),ctx);
+ const api=ctx.window.BasecampEventSources,b={title:"Training",starts_at:"2027-01-09T13:00:00Z",ends_at:"2027-01-09T21:00:00Z"},s={...b,event_key:"scoutbook:"+"a".repeat(64),description:"Bring lunch."};
+ let rows=api.merge([b],[],[s]);assert.equal(rows.length,1);assert.equal(rows[0].source,"band");assert.equal(rows[0].scoutbook_description,"Bring lunch.");
+ rows=api.merge([b],[],[s],{band:true,google:true,scoutbook:false});assert.equal(rows[0].scoutbook_description,undefined);
+ rows=api.merge([b],[],[s,{...s,event_key:"scoutbook:"+"b".repeat(64),description:"Different event"}]);assert.equal(rows[0].scoutbook_description,undefined);
+ rows=api.merge([],[],[s]);assert.equal(rows[0].description,"Bring lunch.");assert.equal(rows[0].event_key,s.event_key);
 });

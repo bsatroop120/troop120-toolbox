@@ -58,6 +58,15 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
     if((token&&s.includes(token))||/calendar\.google\.com\/calendar\/ical\/|\/private-[A-Za-z0-9_-]+\/basic\.ics|api\.scouting\.org\/advancements\/events\/calendar\//i.test(s))return "";
     return s.slice(0,max);
   };
+  // Scoutbook publishes event notes as DESCRIPTION (occasionally HTML or X-ALT-DESC).
+  // Preserve line breaks, exclude subscription addresses, and bound the imported text.
+  const description=(c,master)=>{
+    const value=c.getFirstPropertyValue("description")??c.getFirstPropertyValue("x-alt-desc")??master.getFirstPropertyValue("description")??master.getFirstPropertyValue("x-alt-desc");
+    const s=String(value??"").replace(/\r\n?/g,"\n").replace(/[\u0000-\u0008\u000b-\u000c\u000e-\u001f\u007f]/g," ").trim();
+    let decoded=s;try{decoded=decodeURIComponent(s);}catch{}
+    if([s,decoded].some(v=>(token&&v.includes(token))||/calendar\.google\.com\/calendar\/ical\/|\/private-[A-Za-z0-9_-]+\/basic\.ics|api\.scouting\.org\/advancements\/events\/calendar\//i.test(v)))return "";
+    const chars=Array.from(s);return chars.length>8000?chars.slice(0,7999).join("")+"…":s;
+  };
   const cancelled=c=>String(c.getFirstPropertyValue("status")||"").toUpperCase()==="CANCELLED";
   const add=(c,start,end,master=c,original=null)=>{
     if(cancelled(c)||/^(PRIVATE|CONFIDENTIAL)$/i.test(String(c.getFirstPropertyValue("class")??master.getFirstPropertyValue("class")??"")))return;
@@ -73,7 +82,9 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
     const instance=original?toMs(original,master.getFirstProperty("dtstart")):rid?toMs(rid,c.getFirstProperty("recurrence-id")):"single";
     const key=JSON.stringify([uid,instance]);
     if(seen.has(key))return;seen.add(key);
-    events.push({title,location,starts_at:new Date(s).toISOString(),ends_at:new Date(e).toISOString(),all_day:!!start.isDate,event_url:null,source,event_key:key});
+    const event={title,location,starts_at:new Date(s).toISOString(),ends_at:new Date(e).toISOString(),all_day:!!start.isDate,event_url:null,source,event_key:key};
+    if(source==="scoutbook"){const text=description(c,master);if(text)event.description=text;}
+    events.push(event);
     if(events.length>1000)throw Error("Too many upcoming events");
   };
   const masters=new Map(),exceptions=new Map();
@@ -123,5 +134,24 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
     }
   }
   for(const event of events){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(event.event_key));event.event_key=source+":"+Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");}
-  return events.sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.title.localeCompare(b.title));
+  events.sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.title.localeCompare(b.title));
+  if(source==="scoutbook"){
+    // The database snapshot is limited to 500,000 bytes. Reserve the base event
+    // metadata and enough JSONB punctuation space, then share the remaining
+    // budget across descriptions. Never let long descriptions break the sync.
+    const encoder=new TextEncoder(),bytes=s=>encoder.encode(s).byteLength,notes=[];
+    for(const event of events)if(event.description){notes.push({event,text:event.description});delete event.description;}
+    let remaining=Math.max(0,490000-bytes(JSON.stringify(events))-events.length*24);
+    notes.sort((a,b)=>bytes(a.text)-bytes(b.text));
+    for(let i=0;i<notes.length;i++){
+      const {event,text}=notes[i],allowance=Math.floor(remaining/(notes.length-i));
+      const cost=s=>bytes(JSON.stringify({description:s}))+4;
+      if(allowance<cost("…"))continue;
+      if(cost(text)<=allowance){event.description=text;remaining-=cost(text);continue;}
+      const chars=Array.from(text);let lo=0,hi=chars.length;
+      while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(cost(chars.slice(0,mid).join("")+"…")<=allowance)lo=mid;else hi=mid-1;}
+      if(lo>0){event.description=chars.slice(0,lo).join("")+"…";remaining-=cost(event.description);}
+    }
+  }
+  return events;
 }

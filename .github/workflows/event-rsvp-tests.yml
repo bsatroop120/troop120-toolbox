@@ -6,7 +6,7 @@ on:
       - 'docs/event-rsvp-v*.js'
       - 'docs/app-email-auth-v43.js'
       - 'docs/calendar-visibility-v1.js'
-      - 'docs/event-sources-v3.js'
+      - 'docs/event-sources-v4.js'
       - 'docs/meal-planning-v26.js'
       - 'tests/event-sources.test.cjs'
       - 'tests/rsvp-source-settings.test.cjs'
@@ -26,5 +26,5 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for file in docs/event-sources-v3.js docs/meal-planning-v26.js docs/event-rsvp-v7.js docs/calendar-visibility-v1.js docs/app-email-auth-v43.js docs/dashboard-v12.js docs/next-outing-v4.js docs/whats-new-v111.js; do node --check "$file"; done
+          for file in docs/event-sources-v4.js docs/meal-planning-v26.js docs/event-rsvp-v7.js docs/calendar-visibility-v1.js docs/app-email-auth-v43.js docs/dashboard-v12.js docs/next-outing-v4.js docs/whats-new-v111.js; do node --check "$file"; done
           node --test tests/event-rsvp.test.cjs tests/event-sources.test.cjs tests/rsvp-source-settings.test.cjs
