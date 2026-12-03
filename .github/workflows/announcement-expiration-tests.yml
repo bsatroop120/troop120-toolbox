@@ -1,0 +1,26 @@
+name: Announcement expiration frontend checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/announcement-expiration-v*.js'
+      - 'docs/announcement-expiration-v*.css'
+      - 'docs/app-email-auth-v51.js'
+      - 'tests/announcement-expiration.test.cjs'
+      - '.github/workflows/announcement-expiration-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          node --check docs/app-email-auth-v51.js
+          node --check docs/announcement-expiration-v1.js
+          node --check docs/whats-new-v110.js
+          node --test tests/announcement-expiration.test.cjs

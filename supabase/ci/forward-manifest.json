@@ -3316,5 +3316,53 @@
       "function:public.get_toolbox_rsvp(p_unit_id uuid, p_event_key text)"
     ],
     "test": "supabase/tests/110b_external_rsvp_members.sql"
+  },
+  {
+    "version": "20261202011100",
+    "path": "supabase/migrations/20261202011100_announcement_expiration.sql",
+    "git_blob": "ca37e37d5c18902523f594ecdb1a5cfd7e611820",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.",
+      "constraint:public.toolbox_scout_responsibilities.",
+      "table:public.toolbox_announcements",
+      "column:public.toolbox_announcements.",
+      "constraint:public.toolbox_announcements.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "policy:public.toolbox_announcements.",
+      "function:toolbox_private.has_staff_access(",
+      "function:public.can_manage_toolbox_albums(",
+      "function:public.can_manage_toolbox_announcements(",
+      "function:toolbox_private.can_read_album_archive(",
+      "policy:public.toolbox_announcements.announcements_read_member",
+      "function:public.add_toolbox_leadership_announcement(p_unit_id uuid, p_body text)",
+      "function:public.add_toolbox_announcement(p_unit_id uuid, p_body text)"
+    ],
+    "creates": [
+      "column:public.toolbox_announcements.expires_at",
+      "constraint:public.toolbox_announcements.toolbox_announcements_expires_at_check",
+      "function:public.save_toolbox_announcement("
+    ],
+    "alters": [
+      "policy:public.toolbox_announcements.announcements_read_member",
+      "function:public.add_toolbox_leadership_announcement(p_unit_id uuid, p_body text)",
+      "function:public.add_toolbox_announcement(p_unit_id uuid, p_body text)"
+    ],
+    "test": "supabase/tests/111b_announcement_expiration.sql"
   }
 ]
