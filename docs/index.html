@@ -76,7 +76,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v16.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v113.js"></script>
+<script defer src="./whats-new-v114.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -97,8 +97,8 @@
 <script defer src="./managed-chat-v4.js"></script>
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
-<link rel="stylesheet" href="./announcement-expiration-v1.css">
-<script defer src="./app-email-auth-v51.js"></script>
+<link rel="stylesheet" href="./announcement-expiration-v2.css">
+<script defer src="./app-email-auth-v52.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -439,7 +439,8 @@
 <div class="announcement-form-actions"><button type="submit" id="announcement-add" disabled>Add</button><button type="button" class="secondary" id="announcement-cancel" hidden>Cancel</button><span class="small" id="announcement-length">0 / 240 characters</span></div>
 </form>
 <p id="announcement-admin-status" class="status" role="status" aria-live="polite"></p>
-<section class="announcement-list-box" aria-labelledby="announcement-list-heading"><h3 id="announcement-list-heading">Announcements</h3><div id="announcement-admin-list"></div></section>
+<section class="announcement-list-box" aria-labelledby="announcement-list-heading"><h3 id="announcement-list-heading">Active Announcements</h3><div id="announcement-admin-list"></div></section>
+<section class="announcement-list-box announcement-expired-box" aria-labelledby="announcement-expired-heading"><h3 id="announcement-expired-heading">Expired Announcements</h3><div id="announcement-expired-list"></div></section>
 <p class="small">Active announcements appear on the Dashboard, newest first. Expired announcements are hidden from the Dashboard but remain here for editing or removal. Limit: 30 active, 300 stored announcements. Do not include private Scout or family information.</p>
 </section>
 <section id="quartermaster-admin-panel" hidden><div class="qm-shell" id="qma-shell"><div class="qm-toolbar"><h2>Quartermaster Inventory</h2><div class="qm-actions"><button type="button" class="secondary" id="qma-back">Back to Quartermaster</button><button type="button" id="qma-add" hidden>Add Equipment</button><button type="button" class="secondary" id="qma-print">Print</button><button type="button" class="secondary" id="qma-refresh">Refresh</button></div></div><p class="small">Add one record per actual item or kit. Verify starter entries against the troop's equipment, add additional items as needed, and archive suggestions the troop does not own.</p><p id="qma-status" class="status" role="status" aria-live="polite"></p><div id="qma-workspace" hidden><div id="qma-stats" class="qm-stats"></div><div class="qm-sticky-controls"><div class="qm-filters"><label class="field">Search<input type="search" id="qma-search" placeholder="Name, category or equipment ID"></label><label class="field">Filter<select id="qma-filter"><option value="">All equipment</option><option value="unverified">Needs verification</option><option value="ready">Available</option><option value="checked-out">Checked out</option><option value="attention">Needs attention</option><option value="archived">Archived</option></select></label><div class="qm-group-actions" aria-label="Inventory categories"><button type="button" id="qma-expand-all" class="secondary" disabled>Expand All</button><button type="button" id="qma-collapse-all" class="secondary" disabled>Collapse All</button></div></div></div><form id="qma-form" class="qm-editor" hidden><div class="qm-toolbar"><h3 id="qma-form-title"></h3><button type="button" class="secondary" id="qma-cancel">Cancel</button></div><div id="qma-catalog" class="qm-fields" hidden><label class="field">Equipment name<input id="qma-name" maxlength="120"></label><label class="field">Category<input id="qma-category" list="qma-categories" maxlength="80"><datalist id="qma-categories"></datalist></label><label class="field">Equipment ID (optional)<input id="qma-tag" maxlength="50"></label><label class="field">Storage location (optional)<input id="qma-location" maxlength="120"></label></div><label class="field" id="qma-assignment" hidden>Check out to<select id="qma-patrol"></select></label><label class="field">Condition<select id="qma-condition" required><option value="" disabled>Choose actual condition</option><option value="good">Good</option><option value="fair">Fair</option><option value="repair">Needs repair</option><option value="unusable">Unusable</option><option value="unverified">Not verified</option></select></label><label class="field" id="qma-note-field">Note (optional)<textarea id="qma-note" maxlength="1000" rows="2" placeholder="Damage, repairs or activity details"></textarea></label><button type="submit" id="qma-save">Save</button></form><div id="qma-list" class="qm-list"></div><section id="qma-history" class="qm-editor" hidden><div class="qm-toolbar"><h3 id="qma-history-title">Equipment History</h3><button type="button" class="secondary" id="qma-history-close">Close</button></div><div id="qma-history-list"></div><p class="small">Showing up to 100 most recent changes.</p></section></div></div></section>
