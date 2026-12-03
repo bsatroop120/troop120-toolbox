@@ -1,4 +1,5 @@
 "use strict";
+const {activeAsset}=require("./active-assets.cjs");
 const fs=require("node:fs");
 const path=require("node:path");
 const test=require("node:test");
@@ -61,7 +62,7 @@ async function regression(init,make){
   return count;
 }
 test("Mobile install prompt, fallback, and desktop isolation",async()=>{
-  const source=fs.readFileSync(path.join(__dirname,"../docs/mobile-install-v1.js"),"utf8");
+  const source=fs.readFileSync(path.join(__dirname,"../docs/"+activeAsset("mobile-install","js")),"utf8");
   const init=new Function("window","document",source);
   await regression(init,harness);
 });

@@ -1,5 +1,6 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/event-rsvp-v7.js","utf8"),ctx);
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/"+activeAsset("event-rsvp","js"),"utf8"),ctx);
 const rules=ctx.window.BasecampRSVPRules;
 test("RSVP preserves stable source keys and uses the BAND fallback only when needed",()=>{
  assert.equal(rules.key({source:"band",title:"Trip",starts_at:"2027-01-01",event_url:"fixture"}),"band:fixture");
@@ -32,7 +33,7 @@ test("External members appear separately without being classified as adults or S
  assert.equal(rules.roleGroups([]).length,2);
 });
 test("External RSVP controls use a separate admin capability and preserve optimistic versions",()=>{
- const js=fs.readFileSync("docs/event-rsvp-v7.js","utf8");
+ const js=fs.readFileSync("docs/"+activeAsset("event-rsvp","js"),"utf8");
  assert.ok(js.includes("state.can_manage_external===true"));assert.ok(js.includes("save_toolbox_external_rsvp"));assert.ok(js.includes("remove_toolbox_external_rsvp"));assert.ok(js.includes("p_expected_version:r.version"));assert.ok(js.includes('kind:"External"'));
 });
 

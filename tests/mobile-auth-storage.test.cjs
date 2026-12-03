@@ -1,6 +1,7 @@
 "use strict";
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const read=p=>fs.readFileSync("docs/"+p,"utf8"),src=read("mobile-auth-storage-v2.js"),key="troop120-toolbox-mobile-auth";
+const read=p=>fs.readFileSync("docs/"+p,"utf8"),src=read(activeAsset("mobile-auth-storage","js")),key="troop120-toolbox-mobile-auth";
 function store(){const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};}
 function setup({local=store(),session=store(),mobile=true}={}){
  const field={checked:false,disabled:false,addEventListener(k,f){this.change=f;}},choice={hidden:true},note={textContent:""};
@@ -58,9 +59,9 @@ test("Temporary login cannot silently adopt another saved identity; desktop is u
  blocked.auth.storage.setItem(key,"temporary");assert.equal(blocked.session.getItem(key),"temporary");
 });
 test("Auth choice is shared by Google, email code and password; verification is unchanged",()=>{
- const h=read("index.html"),app=read("app-email-auth-v50.js"),e=read("email-auth-v4.js"),preview=read("mobile-preview-start-v3.js");
- assert.ok(h.includes("./mobile-auth-storage-v2.js")&&h.includes("./mobile-auth-storage-v1.css"));
- assert.ok(h.indexOf("./mobile-auth-storage-v2.js")<h.indexOf("./app-email-auth-v50.js"));
+ const h=read("index.html"),app=read(activeAsset("app-email-auth","js")),e=read(activeAsset("email-auth","js")),preview=read(activeAsset("mobile-preview-start","js"));
+ assert.ok(h.includes("./"+activeAsset("mobile-auth-storage","js"))&&h.includes("./"+activeAsset("mobile-auth-storage","css")));
+ assert.ok(h.indexOf("./"+activeAsset("mobile-auth-storage","js"))<h.indexOf("./"+activeAsset("app-email-auth","js")));
  assert.ok(app.includes("storage:authStorage.storage,storageKey:authStorage.storageKey"));
  assert.ok(app.includes("persistSession:true,autoRefreshToken:true,detectSessionInUrl:true"));
  assert.ok(app.includes("client.auth.getUser()")&&app.includes('client.auth.signOut({scope:"local"})'));

@@ -1,4 +1,5 @@
 "use strict";
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 async function regression(source,assert){
  const ids=new Map();
@@ -82,4 +83,4 @@ async function regression(source,assert){
  assert(rows().length===1&&queries.some(q=>q[0]==="owner_member_id"&&q[1]===uid),"old APL oversight fails closed");
  form.close();assert(!rows().length&&el("leadership-target-title").textContent==="","close clears private state");
 }
-test("Leadership report archive, filters, editor, and access scope",async()=>{const source=fs.readFileSync(path.join(__dirname,"../docs/leadership-reports-v8.js"),"utf8");await regression(source,assert.ok);});
+test("Leadership report archive, filters, editor, and access scope",async()=>{const source=fs.readFileSync(path.join(__dirname,"../docs/"+activeAsset("leadership-reports","js")),"utf8");await regression(source,assert.ok);});

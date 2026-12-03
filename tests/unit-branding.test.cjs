@@ -1,7 +1,8 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/troop-branding-v2.js","utf8");
+const html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/"+activeAsset("troop-branding","js"),"utf8");
 test("Unit display name has a separate administrator form and versioned save",()=>{
- assert.ok(html.includes("./troop-branding-v2.js")&&html.includes('id="unit-display-name-form"')&&html.includes('id="unit-display-name-save"')&&html.includes('maxlength="60"'));
+ assert.ok(html.includes("./"+activeAsset("troop-branding","js"))&&html.includes('id="unit-display-name-form"')&&html.includes('id="unit-display-name-save"')&&html.includes('maxlength="60"'));
  assert.ok(js.includes('client.rpc("get_toolbox_unit_display_name")')&&js.includes('client.rpc("save_toolbox_unit_display_name"'));
  assert.ok(js.includes("p_expected_version:version,p_display_name:value")&&js.includes("nameDirty()")&&js.includes("busy||nameBusy"));
  assert.ok(js.includes("nameEditable=()=>authorized()")&&js.includes('target.textContent=target.dataset.unitBrandText.replace("{unit}",()=>publicName)'));

@@ -1,7 +1,8 @@
 "use strict";
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const read=p=>fs.readFileSync(path.join(__dirname,"../docs",p),"utf8");
-const ctx={window:{}};vm.runInNewContext(read("merit-badge-editions-v1.js"),ctx);
+const ctx={window:{}};vm.runInNewContext(read(activeAsset("merit-badge-editions","js")),ctx);
 const E=ctx.window.BasecampMeritBadgeEditions,key=s=>s;
 const current=[{id:"first-aid",edition:"first-aid-2025",effective_from:"2025-01-01"}];
 const history=[{id:"first-aid",edition:"first-aid-2022",effective_from:"2022-01-01"}];
@@ -24,9 +25,9 @@ test("Fallback uses explicit outstanding codes and stable noncolliding note IDs"
  assert.equal(E.reportOnly(partial(2022,"2",true),"first-aid",w.source_url),null);
 });
 test("Active app loads archival catalog and keeps completed notes read-only",()=>{
- const html=read("index.html"),app=read("advancement-v31.js");
+ const html=read("index.html"),app=read(activeAsset("advancement","js"));
  new vm.Script(app);
- assert.ok(html.includes("./merit-badge-editions-v1.js")&&html.includes("./advancement-v31.js"));
+ assert.ok(html.includes("./"+activeAsset("merit-badge-editions","js"))&&html.includes("./"+activeAsset("advancement","js")));
  assert.ok(html.includes("/docs/merit-badge-history-v1.json"));
  assert.ok(app.includes("editions.select(current,history,badge,badgeId,SB.key)"));
  assert.ok(app.includes("scout.can_edit!==true||!definition"));

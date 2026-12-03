@@ -1,10 +1,11 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const vm=require("node:vm");
 const fs=require("node:fs");
 const {deflateRawSync}=require("node:zlib");
 const env={window:{},Blob,DataView,Uint8Array,TextDecoder,DecompressionStream};
-vm.runInNewContext(fs.readFileSync("docs/meeting-plan-preview-v1.js","utf8"),env);
+vm.runInNewContext(fs.readFileSync("docs/"+activeAsset("meeting-plan-preview","js"),"utf8"),env);
 const read=env.window.basecampReadWordXml;
 function zip(xml,method=8,filename="word/document.xml",declaredSize){
  const name=Buffer.from(filename),raw=Buffer.from(xml),payload=method===8?deflateRawSync(raw):raw;
