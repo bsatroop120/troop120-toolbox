@@ -26,5 +26,5 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for file in docs/event-sources-v3.js docs/meal-planning-v26.js docs/event-rsvp-v5.js docs/calendar-visibility-v1.js docs/app-email-auth-v43.js docs/dashboard-v12.js docs/next-outing-v4.js docs/whats-new-v108.js; do node --check "$file"; done
+          for file in docs/event-sources-v3.js docs/meal-planning-v26.js docs/event-rsvp-v6.js docs/calendar-visibility-v1.js docs/app-email-auth-v43.js docs/dashboard-v12.js docs/next-outing-v4.js docs/whats-new-v109.js; do node --check "$file"; done
           node --test tests/event-rsvp.test.cjs tests/event-sources.test.cjs tests/rsvp-source-settings.test.cjs

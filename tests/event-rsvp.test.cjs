@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/event-rsvp-v5.js","utf8"),ctx);
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/event-rsvp-v6.js","utf8"),ctx);
 const rules=ctx.window.BasecampRSVPRules;
 test("RSVP preserves stable source keys and uses the BAND fallback only when needed",()=>{
  assert.equal(rules.key({source:"band",title:"Trip",starts_at:"2027-01-01",event_url:"fixture"}),"band:fixture");
@@ -12,10 +12,10 @@ test("Roster shows only Going, Not Going and unanswered responses",()=>{
  assert.equal(groups.going.length,1);assert.equal(groups.notGoing.length,1);assert.equal(groups.pending.length,1);
 });
 
-test("RSVP names and roles share a compact single-line label",()=>{
- assert.equal(rules.memberLabel({name:"Fictional Scout",kind:"Scout"}),"Fictional Scout - Scout");
- assert.equal(rules.memberLabel({name:"Fictional Leader",kind:"Adult Leader"}),"Fictional Leader - Adult Leader");
- assert.equal(rules.memberLabel({name:"Fictional Parent",kind:"Parent / Adult"}),"Fictional Parent - Parent / Adult");
+test("RSVP names omit redundant role suffixes",()=>{
+ assert.equal(rules.memberLabel({name:"Fictional Scout",kind:"Scout"}),"Fictional Scout");
+ assert.equal(rules.memberLabel({name:"Fictional Leader",kind:"Adult Leader"}),"Fictional Leader");
+ assert.equal(rules.memberLabel({name:"Fictional Parent",kind:"Parent / Adult"}),"Fictional Parent");
 });
 
 test("Each response roster groups adults (including parents) before Scouts",()=>{
@@ -23,4 +23,15 @@ test("Each response roster groups adults (including parents) before Scouts",()=>
  assert.equal(sections[0].label,"Adults");assert.equal(sections[1].label,"Scouts");
  assert.equal(sections[0].rows.map(r=>r.name).join(","),"Leader A,Parent A");
  assert.equal(sections[1].rows.map(r=>r.name).join(","),"Scout A,Scout B");
+});
+
+test("External members appear separately without being classified as adults or Scouts",()=>{
+ const sections=rules.roleGroups([{name:"Guest",kind:"External"},{name:"Scout A",kind:"Scout"},{name:"Leader",kind:"Adult Leader"}]);
+ assert.equal(sections.map(s=>s.label).join(","),"Adults,Scouts,External Members");
+ assert.equal(sections[0].rows.length,1);assert.equal(sections[1].rows.length,1);assert.equal(sections[2].rows[0].name,"Guest");
+ assert.equal(rules.roleGroups([]).length,2);
+});
+test("External RSVP controls use a separate admin capability and preserve optimistic versions",()=>{
+ const js=fs.readFileSync("docs/event-rsvp-v6.js","utf8");
+ assert.ok(js.includes("state.can_manage_external===true"));assert.ok(js.includes("save_toolbox_external_rsvp"));assert.ok(js.includes("remove_toolbox_external_rsvp"));assert.ok(js.includes("p_expected_version:r.version"));assert.ok(js.includes('kind:"External"'));
 });
