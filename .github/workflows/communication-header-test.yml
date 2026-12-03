@@ -1,0 +1,24 @@
+name: Communication header shortcut tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/mobile-communications-v*.js'
+      - 'docs/mobile-communications-v*.css'
+      - 'tests/mobile-communications.test.cjs'
+      - '.github/workflows/communication-header-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          node --check docs/mobile-communications-v2.js
+          node --check docs/whats-new-v106.js
+          node --test tests/mobile-communications.test.cjs

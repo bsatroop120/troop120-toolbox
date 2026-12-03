@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const script=fs.readFileSync("docs/mobile-communications-v1.js","utf8");
+const script=fs.readFileSync("docs/mobile-communications-v2.js","utf8");
 test("Mobile Posts & Chats shortcut is permission-gated and mirrors separate unread counts",()=>{
  class N{
   constructor(){this.hidden=false;this.textContent="";this.dataset={};this.attributes={};this.children=[];this.events={};}
@@ -37,13 +37,17 @@ test("Mobile Posts & Chats shortcut is permission-gated and mirrors separate unr
  assert.equal(button.hidden,false);assert.equal(button.getAttribute("aria-label"),"Chats");assert.equal(post.hidden,true);assert.equal(chat.hidden,true);
  account.hidden=true;update();assert.equal(button.hidden,true);
  account.hidden=false;workspace.hidden=true;update();assert.equal(button.hidden,true);
- const desktop={documentElement:{dataset:{mobilePreview:"false"}}};
+ const qr=new N();nodes["header-mobile-app"]=qr;workspace.hidden=false;account.hidden=false;source=null;
+ const desktop={...document,documentElement:{dataset:{mobilePreview:"false"}}};
  new Function("document","MutationObserver",script)(desktop,Observer);
+ const desk=qr.previous;assert.equal(desk.id,"desktop-posts-chats");assert.equal(desk.hidden,true);assert.equal(desk.innerHTML,button.innerHTML);
+ source=new N();source.querySelector=()=>null;source.textContent="Chats";source.addEventListener("click",()=>clicked++);update();assert.equal(desk.hidden,false);desk.click();assert.equal(clicked,2);
+ source=null;update();assert.equal(desk.hidden,true);
 });
-test("Header icon is mobile-only, 44 pixels, and positioned directly before the cog",()=>{
- const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/mobile-communications-v2.css","utf8");
- assert.ok(html.includes("./mobile-communications-v1.js")&&html.includes("./mobile-communications-v2.css"));
- assert.ok(script.includes("cog.before(button)"));
+test("Shared icon keeps the mobile position and adds the desktop QR-adjacent position",()=>{
+ const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/mobile-communications-v3.css","utf8");
+ assert.ok(html.includes("./mobile-communications-v2.js")&&html.includes("./mobile-communications-v3.css"));
+ assert.ok(script.includes("cog.before(button)"));assert.ok(script.includes('$("header-mobile-app").before(button)'));assert.ok(css.includes("#desktop-posts-chats .mobile-communication-badge"));
  assert.ok(css.includes("#mobile-posts-chats{display:none!important}"));
  assert.ok(css.includes("width:44px;height:44px"));
  assert.ok(css.includes("margin:0 22px 0 0"));
