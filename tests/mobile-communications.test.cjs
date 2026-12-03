@@ -41,11 +41,12 @@ test("Mobile Posts & Chats shortcut is permission-gated and mirrors separate unr
  new Function("document","MutationObserver",script)(desktop,Observer);
 });
 test("Header icon is mobile-only, 44 pixels, and positioned directly before the cog",()=>{
- const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/mobile-communications-v1.css","utf8");
- assert.ok(html.includes("./mobile-communications-v1.js")&&html.includes("./mobile-communications-v1.css"));
+ const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/mobile-communications-v2.css","utf8");
+ assert.ok(html.includes("./mobile-communications-v1.js")&&html.includes("./mobile-communications-v2.css"));
  assert.ok(script.includes("cog.before(button)"));
  assert.ok(css.includes("#mobile-posts-chats{display:none!important}"));
  assert.ok(css.includes("width:44px;height:44px"));
+ assert.ok(css.includes("margin:0 22px 0 0"));
  assert.ok(css.includes('[data-kind="post"]{left:-5px}')&&css.includes('[data-kind="chat"]{right:-5px}'));
  assert.ok(!script.includes("client.rpc("));
 });
