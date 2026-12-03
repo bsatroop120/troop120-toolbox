@@ -1,5 +1,6 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/attendance-v4.js","utf8"),ctx);
+const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/"+activeAsset("attendance","js"),"utf8"),ctx);
 const state=ctx.window.BasecampAttendanceRules.saveState;
 test("New attendance can be saved, even before changing any roster values",()=>{
  const result=state({busy:false,editing:true,recorded:false,dirty:false});assert.equal(result.label,"Save Attendance");assert.equal(result.disabled,false);assert.equal(result.recorded,false);
@@ -13,6 +14,6 @@ test("Edits to an existing sheet restore the save button; reverting restores con
  assert.equal(state({busy:false,editing:true,recorded:true,dirty:false}).recorded,true);
 });
 test("Attendance confirmation is wired to the existing save and edit lifecycle",()=>{
- const js=fs.readFileSync("docs/attendance-v4.js","utf8"),h=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/attendance-v5.css","utf8");
- assert.ok(js.includes('showEditor(data,data.roster);status("Attendance recorded successfully.")'));assert.ok(js.includes("record?.id&&!dirty()"));assert.ok(js.includes('form.addEventListener("input",syncSaveButton)'));assert.ok(js.includes('form.addEventListener("change",syncSaveButton)'));assert.ok(h.includes("./attendance-v4.js"));assert.ok(css.includes('data-recorded="true"'));
+ const js=fs.readFileSync("docs/"+activeAsset("attendance","js"),"utf8"),h=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/"+activeAsset("attendance","css"),"utf8");
+ assert.ok(js.includes('showEditor(data,data.roster);status("Attendance recorded successfully.")'));assert.ok(js.includes("record?.id&&!dirty()"));assert.ok(js.includes('form.addEventListener("input",syncSaveButton)'));assert.ok(js.includes('form.addEventListener("change",syncSaveButton)'));assert.ok(h.includes("./"+activeAsset("attendance","js")));assert.ok(css.includes('data-recorded="true"'));
 });

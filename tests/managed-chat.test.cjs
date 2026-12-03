@@ -1,14 +1,15 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 test("Managed communication uses separate supervised endpoints, plain text, and verified roster",()=>{
- const js=fs.readFileSync("docs/managed-chat-v4.js","utf8"),app=fs.readFileSync("docs/app-email-auth-v49.js","utf8"),h=fs.readFileSync("docs/index.html","utf8");
+ const js=fs.readFileSync("docs/"+activeAsset("managed-chat","js"),"utf8"),app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),h=fs.readFileSync("docs/index.html","utf8");
  for(const rpc of ["list_toolbox_chat_rooms","read_toolbox_chat_room","send_toolbox_chat_room","get_toolbox_chat_admin","save_toolbox_chat_room","pause_toolbox_chat_room","remove_toolbox_post"])assert.ok(js.includes(rpc));
  assert.ok(!js.includes("innerHTML"));assert.ok(js.includes("p_review:true"));assert.ok(js.includes("p_review:false"));assert.ok(js.includes("verified.length<2"));
- assert.ok(app.includes('addNav("chat-admin-panel","Posts & Chats","admin-navigation"'));assert.ok(app.includes("setManagedChatNavigation"));assert.ok(h.includes('id="ca-attest"'));assert.ok(h.includes('id="pc-room-list"'));assert.ok(h.includes("./managed-chat-v4.js"));
- assert.ok(fs.readFileSync("docs/posts-chats-v5.js","utf8").includes("get_toolbox_removed_posts"));
+ assert.ok(app.includes('addNav("chat-admin-panel","Posts & Chats","admin-navigation"'));assert.ok(app.includes("setManagedChatNavigation"));assert.ok(h.includes('id="ca-attest"'));assert.ok(h.includes('id="pc-room-list"'));assert.ok(h.includes("./"+activeAsset("managed-chat","js")));
+ assert.ok(fs.readFileSync("docs/"+activeAsset("posts-chats","js"),"utf8").includes("get_toolbox_removed_posts"));
 });
 
 test("Posts and assigned chat rooms share one user navigation and submenu",()=>{
- const app=fs.readFileSync("docs/app-email-auth-v49.js","utf8"),h=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/managed-chat-v4.js","utf8");
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),h=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/"+activeAsset("managed-chat","js"),"utf8");
  assert.ok(!app.includes('addNav("chat-rooms-panel"'));
  assert.ok(app.includes('if(id==="posts-chats-panel"&&!postsChatsPreview&&!managedChatAvailable)return;'));
  assert.ok(app.includes('postsChatsPreview?"Posts & Chats":"Chats"'));
@@ -27,7 +28,7 @@ test("Posts and assigned chat rooms share one user navigation and submenu",()=>{
 });
 
 test("Communication refreshes automatically without a header refresh button",()=>{
- const h=fs.readFileSync("docs/index.html","utf8"),app=fs.readFileSync("docs/app-email-auth-v49.js","utf8"),p=fs.readFileSync("docs/posts-chats-v5.js","utf8"),m=fs.readFileSync("docs/managed-chat-v4.js","utf8");
+ const h=fs.readFileSync("docs/index.html","utf8"),app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),p=fs.readFileSync("docs/"+activeAsset("posts-chats","js"),"utf8"),m=fs.readFileSync("docs/"+activeAsset("managed-chat","js"),"utf8");
  assert.ok(!h.includes('id="pc-refresh"')&&!app.includes('el("pc-refresh")'));
  assert.ok(p.includes("setTimeout(()=>void refresh()")&&m.includes("setTimeout(()=>void refresh()"));
 });

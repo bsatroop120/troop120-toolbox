@@ -1,7 +1,8 @@
 "use strict";
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const ctx={window:{}};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../docs/meal-event-schedule-v1.js"),"utf8"),ctx);
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../docs/"+activeAsset("meal-event-schedule","js")),"utf8"),ctx);
 const s=ctx.window.basecampMealEventSchedule;
 const event=(starts_at,ends_at,all_day=false)=>({starts_at,ends_at,all_day});
 const plain=value=>JSON.parse(JSON.stringify(value));
