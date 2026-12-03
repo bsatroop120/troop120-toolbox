@@ -5,15 +5,15 @@ test("Managed communication uses separate supervised endpoints, plain text, and 
  for(const rpc of ["list_toolbox_chat_rooms","read_toolbox_chat_room","send_toolbox_chat_room","get_toolbox_chat_admin","save_toolbox_chat_room","pause_toolbox_chat_room","remove_toolbox_post"])assert.ok(js.includes(rpc));
  assert.ok(!js.includes("innerHTML"));assert.ok(js.includes("p_review:true"));assert.ok(js.includes("p_review:false"));assert.ok(js.includes("verified.length<2"));
  assert.ok(app.includes('addNav("chat-admin-panel","Posts & Chats","admin-navigation"'));assert.ok(app.includes("setManagedChatNavigation"));assert.ok(h.includes('id="ca-attest"'));assert.ok(h.includes('id="pc-room-list"'));assert.ok(h.includes("./"+activeAsset("managed-chat","js")));
- assert.ok(fs.readFileSync("docs/"+activeAsset("posts-chats","js"),"utf8").includes("get_toolbox_removed_posts"));
+ assert.ok(fs.readFileSync("docs/"+activeAsset("posts-chats","js"),"utf8").includes("get_toolbox_troop_removed_posts"));
 });
 
 test("Posts and assigned chat rooms share one user navigation and submenu",()=>{
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),h=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/"+activeAsset("managed-chat","js"),"utf8");
  assert.ok(!app.includes('addNav("chat-rooms-panel"'));
- assert.ok(app.includes('if(id==="posts-chats-panel"&&!postsChatsPreview&&!managedChatAvailable)return;'));
- assert.ok(app.includes('postsChatsPreview?"Posts & Chats":"Chats"'));
- assert.ok(app.includes('if(!postsChatsPreview)kind="chat";'));
+ assert.ok(app.includes('if(id==="posts-chats-panel"&&!postsChatsAvailable&&!managedChatAvailable)return;'));
+ assert.ok(app.includes('postsChatsAvailable?"Posts & Chats":"Chats"'));
+ assert.ok(app.includes('if(!postsChatsAvailable)kind="chat";'));
  assert.ok(h.indexOf('id="posts-chats-panel"')<h.indexOf('id="chat-rooms-panel"'));
  assert.ok(h.indexOf('id="chat-rooms-panel"')<h.indexOf('id="pc-chat"'));
  assert.ok(h.indexOf('id="pc-chat"')<h.indexOf('id="cr-managed-conversation"'));
@@ -22,7 +22,7 @@ test("Posts and assigned chat rooms share one user navigation and submenu",()=>{
  assert.ok(!h.includes('id="cr-room"'));
  assert.ok(h.includes('class="pc-layout"')&&h.includes('class="pc-submenu"')&&h.includes('class="pc-content"'));
  assert.ok(app.includes('managedChat.open(roomId)')&&app.includes('managedChat.selectRoom(roomId)'));
- assert.ok(app.includes('el("pc-tab-post").hidden=!postsChatsPreview;'));
+ assert.ok(app.includes('el("pc-tab-post").hidden=!postsChatsAvailable;'));
  assert.ok(js.includes('if(!(id===PILOT&&hasPilot())&&!rooms.some(r=>r.id===id))return;'));
  assert.ok(js.includes('const pilot=active&&selected===PILOT&&hasPilot();'));
 });
@@ -31,4 +31,17 @@ test("Communication refreshes automatically without a header refresh button",()=
  const h=fs.readFileSync("docs/index.html","utf8"),app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),p=fs.readFileSync("docs/"+activeAsset("posts-chats","js"),"utf8"),m=fs.readFileSync("docs/"+activeAsset("managed-chat","js"),"utf8");
  assert.ok(!h.includes('id="pc-refresh"')&&!app.includes('el("pc-refresh")'));
  assert.ok(p.includes("setTimeout(()=>void refresh()")&&m.includes("setTimeout(()=>void refresh()"));
+});
+
+test("Approved-member posts are independent of the private pilot and supervised rooms",()=>{
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),p=fs.readFileSync("docs/"+activeAsset("posts-chats","js"),"utf8");
+ assert.ok(app.includes('client.rpc("get_toolbox_communication_access"'));
+ assert.ok(app.includes("hasPilot:()=>pilotChatAvailable"));
+ assert.ok(app.includes("const pilot=selected&&pilotChatAvailable;"));
+ assert.ok(app.includes("postsChatsAvailable=!error&&data?.posts===true;"));
+ assert.ok(app.includes("pilotChatAvailable=postsChatsAvailable&&data?.pilot_chat===true;"));
+ assert.ok(!app.includes("canPreviewPostsChats"));
+ assert.ok(p.includes('kind==="chat"?"list_toolbox_posts_chat":"list_toolbox_troop_posts"'));
+ assert.ok(p.includes('kind==="chat"?"send_toolbox_posts_chat":"send_toolbox_troop_posts"'));
+ assert.ok(p.includes("get_toolbox_troop_post_unread"));
 });

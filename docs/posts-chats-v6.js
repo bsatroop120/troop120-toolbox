@@ -1,0 +1,198 @@
+"use strict";
+// Shared text-only troop posts and an isolated legacy adult pilot chat. All permissions are enforced by the backend.
+window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
+ const panel=el("posts-chats-panel"),status=el("pc-status"),feed=el("pc-feed"),chat=el("pc-chat"),postList=el("pc-post-list"),chatList=el("pc-chat-list"),comments=el("pc-comments"),commentList=el("pc-comment-list");
+ const fields={post:el("pc-post-text"),chat:el("pc-chat-text"),comment:el("pc-comment-text")};
+ const forms={post:el("pc-post-form"),chat:el("pc-chat-form"),comment:el("pc-comment-form")};
+ const older={post:el("pc-more-posts"),chat:el("pc-more-chat"),comment:el("pc-more-comments")};
+ const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ let active=false,tab="post",seq=0,timer=null,loading=false,sending=false,ready=false,selected=null;
+ let data={post:[],chat:[],comment:[]},more={post:false,chat:false,comment:false},retry={};
+ // One unread cursor per stream and signed-in account; polling continues outside this panel.
+ let unreadEnabled=false,unreadEpoch=0,unreadTimer=null,unreadBusy=false,unreadCounts={post:0,chat:0},pendingRead={},acknowledged={post:0,chat:0};
+ function unreadBadge(kind,count){
+  const badge=node("span","pc-unread-badge",count>99?"99+":String(count));
+  badge.dataset.pcUnread=kind;badge.hidden=count===0;badge.setAttribute("aria-hidden","true");return badge;
+ }
+ function paintUnread(){
+  for(const root of [el("navigation"),el("account-navigation")]){
+   const b=root.querySelector('button[data-panel="posts-chats-panel"]');if(!b)continue;
+   let label=b.querySelector(".pc-nav-label");
+   if(!label){
+    label=b.querySelector("span");if(!label)continue;label.classList.add("pc-nav-label");label.replaceChildren();
+    for(const kind of ["post","chat"]){
+     if(kind==="chat")label.append(document.createTextNode(" & "));
+     const word=node("span","pc-nav-word",kind==="post"?"Posts":"Chats");
+     word.append(unreadBadge(kind,0));label.append(word);
+    }
+   }
+   for(const kind of ["post","chat"]){
+    const badge=label.querySelector('[data-pc-unread="'+kind+'"]'),n=unreadCounts[kind];
+    badge.textContent=n>99?"99+":String(n);badge.hidden=n===0;
+   }
+   b.setAttribute("aria-label","Posts & Chats"+(unreadCounts.post||unreadCounts.chat?", "+unreadCounts.post+" unread posts, "+unreadCounts.chat+" unread chats":""));
+  }
+  for(const kind of ["post","chat"]){
+   const b=el("pc-tab-"+kind);let badge=b.querySelector(".pc-unread-badge");if(!badge){badge=unreadBadge(kind,0);b.append(badge);}
+   const n=unreadCounts[kind];badge.textContent=n>99?"99+":String(n);badge.hidden=n===0;
+   b.setAttribute("aria-label",(kind==="post"?"Posts":"Chat")+(n?", "+n+" unread":""));
+  }
+ }
+ function scheduleUnread(){
+  clearTimeout(unreadTimer);unreadTimer=null;
+  if(unreadEnabled&&!document.hidden)unreadTimer=setTimeout(()=>void syncUnread(),15000);
+ }
+ async function syncUnread(){
+  if(!unreadEnabled||document.hidden||unreadBusy){scheduleUnread();return;}
+  clearTimeout(unreadTimer);unreadTimer=null;unreadBusy=true;
+  const epoch=unreadEpoch,gen=getGeneration(),unit=getUnit();
+  const current=()=>unreadEnabled&&epoch===unreadEpoch&&gen===getGeneration()&&unit===getUnit();
+  let ok=false;
+  try{
+   const kind=["post","chat"].find(k=>pendingRead[k]>acknowledged[k])||null,through=kind?pendingRead[kind]:null;
+   const {data:counts,error}=await client.rpc("get_toolbox_troop_post_unread",{p_unit_id:unit,p_kind:kind,p_through:through});
+   if(!current())return;
+   if(error||!counts||!Number.isSafeInteger(counts.post)||!Number.isSafeInteger(counts.chat)||counts.post<0||counts.chat<0)throw error||new Error("Invalid unread counts");
+   if(kind){acknowledged[kind]=Math.max(acknowledged[kind],through);if(pendingRead[kind]<=through)delete pendingRead[kind];}
+   unreadCounts={post:counts.post,chat:counts.chat};paintUnread();ok=true;
+  }catch(e){
+   if(current()&&(e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){unreadCounts={post:0,chat:0};paintUnread();unreadEnabled=false;}
+  }finally{
+   if(epoch===unreadEpoch){unreadBusy=false;if(current()&&ok&&["post","chat"].some(k=>pendingRead[k]>acknowledged[k]))void syncUnread();else scheduleUnread();}
+  }
+ }
+ function markViewed(kind,through){
+  if(!unreadEnabled||!active||panel.hidden||document.hidden||tab!==kind||!Number.isSafeInteger(through)||through<=acknowledged[kind])return;
+  pendingRead[kind]=Math.max(pendingRead[kind]||0,through);void syncUnread();
+ }
+ function resetUnread(){
+  unreadEpoch++;unreadEnabled=false;unreadBusy=false;clearTimeout(unreadTimer);unreadTimer=null;
+  pendingRead={};acknowledged={post:0,chat:0};unreadCounts={post:0,chat:0};paintUnread();
+ }
+ function startUnread(){resetUnread();unreadEnabled=true;void syncUnread();}
+
+ const valid=(ticket,gen,unit)=>active&&ticket===seq&&gen===getGeneration()&&unit===getUnit()&&!panel.hidden;
+ function say(text,error=false){status.textContent=text;status.dataset.error=String(error);}
+ function controls(){
+  for(const kind of Object.keys(fields)){
+   fields[kind].disabled=!ready||sending;
+   forms[kind].querySelector("button[type=submit]").disabled=!ready||sending;
+   older[kind].hidden=!more[kind];older[kind].disabled=loading||sending;
+  }
+ }
+ function clear(){
+  clearTimeout(timer);timer=null;active=false;seq++;loading=false;sending=false;ready=false;selected=null;tab="post";retry={};
+  data={post:[],chat:[],comment:[]};more={post:false,chat:false,comment:false};
+  for(const kind of Object.keys(fields))fields[kind].value="";
+  postList.replaceChildren();chatList.replaceChildren();commentList.replaceChildren();comments.hidden=true;el("pc-comments-home").append(comments);
+  say("");controls();
+ }
+ function showTab(kind){tab=kind;}
+ function dateLabel(value){try{return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}catch{return "";}}
+ function messageCard(row,kind){
+  const card=node("article",kind==="post"?"pc-post":"pc-bubble");card.dataset.mine=String(!!row.mine);
+  const head=node("div","pc-entry-head"),name=node("strong","",row.name||"Member"),time=node("time","",dateLabel(row.created_at));time.dateTime=row.created_at||"";
+  head.append(name,time);card.append(head,node("p","pc-body",row.body||""));
+  if(kind==="post"){
+   const b=node("button","secondary pc-comment-toggle",String(row.comments||0)+(row.comments===1?" comment":" comments"));b.type="button";b.setAttribute("aria-expanded",String(selected===row.id));b.addEventListener("click",()=>void chooseComments(row.id));card.append(b);card.dataset.postId=String(row.id);
+  }
+  return card;
+ }
+ function paint(kind,initial=false){
+  const list=kind==="post"?postList:kind==="chat"?chatList:commentList;
+  const rows=kind==="post"?data[kind]:data[kind].slice().reverse();
+  const bottom=list.scrollHeight-list.scrollTop-list.clientHeight<90,previous=list.scrollHeight,oldTop=list.scrollTop;
+  if(kind==="post")el("pc-comments-home").append(comments);
+  list.replaceChildren();
+  if(!rows.length)list.append(node("p","pc-empty",kind==="post"?"No posts yet. Start the conversation.":kind==="chat"?"No messages yet. Send the first message.":"No comments yet."));
+  for(const row of rows){
+   const card=messageCard(row,kind);list.append(card);
+   if(kind==="post"&&row.id===selected){comments.hidden=false;card.append(comments);}
+  }
+  if(kind==="post"&&!rows.some(r=>r.id===selected))comments.hidden=true;
+  if(kind!=="post"){if(initial||bottom)list.scrollTop=list.scrollHeight;else list.scrollTop=Math.max(0,oldTop+list.scrollHeight-previous);}
+ }
+ async function read(kind,{before=null,after=null}={}){
+  const parent=kind==="comment"?selected:null;
+  if(kind==="comment"&&parent===null)return false;
+  const ticket=seq,gen=getGeneration(),unit=getUnit();
+  const {data:rows,error}=await client.rpc(kind==="chat"?"list_toolbox_posts_chat":"list_toolbox_troop_posts",{p_unit_id:unit,p_kind:kind,p_parent_id:parent,p_before:before,p_after:after});
+  if(!valid(ticket,gen,unit)||(kind==="comment"&&parent!==selected))return false;
+  if(error||!Array.isArray(rows))throw error||new Error("Invalid response");
+  const previous=JSON.stringify(data[kind]);
+  const combined=new Map(data[kind].map(r=>[r.id,r]));for(const row of rows)combined.set(row.id,row);
+  // Keep the active session bounded even after extended use.
+  data[kind]=Array.from(combined.values()).sort((a,b)=>b.id-a.id).slice(0,1000);
+  if(kind==="post"&&data.post.length){
+   const {data:removed,error:moderationError}=await client.rpc("get_toolbox_troop_removed_posts",{p_unit_id:unit,p_ids:data.post.map(r=>r.id)});
+   if(!valid(ticket,gen,unit))return false;
+   if(moderationError||!Array.isArray(removed))throw moderationError||Error("Unable to verify post moderation");
+   const hidden=new Set(removed.map(String));data.post=data.post.filter(r=>!hidden.has(String(r.id)));
+   if(selected!==null&&hidden.has(String(selected))){selected=null;data.comment=[];fields.comment.value="";commentList.replaceChildren();comments.hidden=true;el("pc-comments-home").append(comments);}
+  }
+  if(before!==null||!previous||previous==="[]")more[kind]=rows.length===50&&data[kind].length<1000;
+  else if(data[kind].length>=1000)more[kind]=false;
+  if(previous!==JSON.stringify(data[kind])||!listHasContent(kind))paint(kind,previous==="[]");
+  // Advance only through entries successfully loaded for the foreground stream.
+  // A message arriving after that cursor remains unread, even across devices.
+  if(kind!=="comment"&&before===null&&data[kind].length)markViewed(kind,data[kind][0].id);
+  return true;
+ }
+ function listHasContent(kind){return (kind==="post"?postList:kind==="chat"?chatList:commentList).childElementCount>0;}
+ function schedule(){clearTimeout(timer);if(active&&!panel.hidden&&!document.hidden)timer=setTimeout(()=>void refresh(),tab==="chat"||selected!==null?5000:20000);}
+ async function refresh(manual=false){
+  if(!active||panel.hidden||document.hidden||loading||sending){schedule();return;}
+  loading=true;controls();const ticket=seq,gen=getGeneration(),unit=getUnit();
+  try{
+   const kind=tab,after=kind==="chat"&&data.chat.length?data.chat[0].id:null;
+   await read(kind,{after:manual?null:after});
+   if(valid(ticket,gen,unit)&&kind==="post"&&selected!==null)await read("comment",{after:manual?null:data.comment[0]?.id??null});
+   if(valid(ticket,gen,unit)){ready=true;say("");}
+  }catch(e){if(valid(ticket,gen,unit)){
+   ready=false;
+   // Clear private content on loss of authorization; retain drafts only for transient errors.
+   if((e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){data={post:[],chat:[],comment:[]};postList.replaceChildren();chatList.replaceChildren();commentList.replaceChildren();comments.hidden=true;for(const f of Object.values(fields))f.value="";retry={};say("This account no longer has access to this conversation.",true);}
+   else say("Posts & Chats could not connect. Automatically retrying.",true);
+  }}finally{if(valid(ticket,gen,unit)){loading=false;controls();schedule();}}
+ }
+ async function chooseComments(id){
+  if(sending||loading)return;
+  if(selected===id){selected=null;comments.hidden=true;el("pc-comments-home").append(comments);paint("post");schedule();return;}
+  if(fields.comment.value.trim()&&!window.confirm("Discard your unsent comment?"))return;
+  selected=id;data.comment=[];more.comment=false;fields.comment.value="";delete retry.comment;commentList.replaceChildren();
+  paint("post");loading=true;controls();
+  const ticket=seq,gen=getGeneration(),unit=getUnit();
+  try{await read("comment");}catch{if(valid(ticket,gen,unit))say("Unable to load comments. Automatically retrying.",true);}
+  finally{if(valid(ticket,gen,unit)){loading=false;controls();schedule();}}
+ }
+ for(const kind of Object.keys(fields)){
+  fields[kind].addEventListener("input",()=>{if(retry[kind]?.body!==fields[kind].value.trim())delete retry[kind];});
+  forms[kind].addEventListener("submit",async event=>{
+   event.preventDefault();if(!active||!ready||sending||loading)return;
+   const body=fields[kind].value.trim();if(!body||body.length>2000||new TextEncoder().encode(body).length>4000){say("Enter a message of up to 2,000 characters (4,000 bytes).",true);return;}
+   if(kind==="comment"&&selected===null)return;
+   const ticket=seq,gen=getGeneration(),unit=getUnit(),parent=kind==="comment"?selected:null;
+   const request=retry[kind]?.body===body?retry[kind].id:crypto.randomUUID();retry[kind]={body,id:request};
+   sending=true;controls();say("Sending…");
+   try{
+    const {error}=await client.rpc(kind==="chat"?"send_toolbox_posts_chat":"send_toolbox_troop_posts",{p_unit_id:unit,p_kind:kind,p_body:body,p_request_id:request,p_parent_id:parent});
+    if(!valid(ticket,gen,unit))return;
+    if(error)throw error;
+    fields[kind].value="";delete retry[kind];say("");
+    // The write succeeded; a subsequent refresh failure must not invite duplicate sends.
+    try{await read(kind);if(kind==="comment")await read("post");}catch{if(valid(ticket,gen,unit))say("Message saved. It will appear when the connection recovers.",true);}
+    if(valid(ticket,gen,unit)&&kind==="chat")chatList.scrollTop=chatList.scrollHeight;
+   }catch(e){if(valid(ticket,gen,unit))say(["Pilot storage limit reached","Posts storage limit reached"].includes(e?.message)?"Communication storage limit reached. No messages were removed.":(e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")?"This account no longer has access to this conversation.":"Message could not be sent. Retry to send the same message.",true);}
+   finally{if(valid(ticket,gen,unit)){sending=false;controls();schedule();}}
+  });
+  older[kind].addEventListener("click",async()=>{
+   if(!active||loading||sending||!data[kind].length)return;
+   loading=true;controls();const ticket=seq,gen=getGeneration(),unit=getUnit();
+   try{await read(kind,{before:data[kind].at(-1).id});}catch{if(valid(ticket,gen,unit))say("Unable to load older entries.",true);}
+   finally{if(valid(ticket,gen,unit)){loading=false;controls();schedule();}}
+  });
+ }
+ // The unified communication controller owns tabs and refresh.
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(timer);clearTimeout(unreadTimer);}else{if(unreadEnabled)void syncUnread();if(active)void refresh(true);}});
+ return {open(kind="post"){if(active&&tab===kind)return;clear();active=true;showTab(kind);say("Loading "+(kind==="post"?"posts":"chat")+"…");void refresh(true);},close:clear,reset(){clear();resetUnread();},startUnread,refresh:()=>void refresh(true),canSwitch:()=>!sending&&(!active||!Object.values(fields).some(f=>f.value.trim())||window.confirm("Discard your unsent draft?"))};
+};
