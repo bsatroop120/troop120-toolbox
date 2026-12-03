@@ -3473,5 +3473,38 @@
       "function:public.save_toolbox_unit_display_name("
     ],
     "test": "supabase/tests/113b_unit_display_name.sql"
+  },
+  {
+    "version": "20261203011400",
+    "path": "supabase/migrations/20261203011400_personal_announcement_ticker.sql",
+    "git_blob": "41c19c4403df5e959d8eebb0a7aced13af952f0f",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [
+      "table:public.toolbox_personal_announcement_ticker",
+      "column:public.toolbox_personal_announcement_ticker.",
+      "constraint:public.toolbox_personal_announcement_ticker.",
+      "index:public.toolbox_personal_announcement_ticker_",
+      "policy:public.toolbox_personal_announcement_ticker.",
+      "function:public.save_toolbox_personal_announcement_ticker("
+    ],
+    "test": "supabase/tests/114b_personal_announcement_ticker.sql"
   }
 ]
