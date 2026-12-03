@@ -40,7 +40,7 @@ Deno.test("Long Scoutbook notes remain within the existing snapshot budget witho
 });
 
 Deno.test("Scoutbook location links are separate, safe, and optional",async()=>{
- const make=(id,fields)=>["BEGIN:VEVENT","UID:"+id,"DTSTART:20270109T130000Z","DTEND:20270109T210000Z","SUMMARY:"+id,...fields,"END:VEVENT"];
+ const make=(id: string,fields: string[])=>["BEGIN:VEVENT","UID:"+id,"DTSTART:20270109T130000Z","DTEND:20270109T210000Z","SUMMARY:"+id,...fields,"END:VEVENT"];
  const feed=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Fixture//EN",
  ...make("explicit",["LOCATION:Example venue","X-LOCATION-URL:https://maps.app.goo.gl/example"]),
  ...make("standard",["URL:https://www.google.com/maps?q=Example"]),
@@ -51,7 +51,7 @@ Deno.test("Scoutbook location links are separate, safe, and optional",async()=>{
  ...make("private",["X-LOCATION-URL:https://api.scouting.org/advancements/events/calendar/123"]),
  ...make("blank",[]),"END:VCALENDAR"].join("\r\n");
  const events=await parseFeed(feed,"fictional-token",Date.parse("2027-01-01T00:00:00Z"));
- const get=id=>events.find(e=>e.title===id);
+ const get=(id: string)=>events.find(e=>e.title===id);
  equal(get("explicit").location_url,"https://maps.app.goo.gl/example");
  equal(get("explicit").location,"Example venue");equal(get("explicit").event_url,null);
  equal(get("standard").location_url,"https://www.google.com/maps?q=Example");
