@@ -54,6 +54,7 @@ for(const p of tracked.filter(p=>/^tests\/.*\.test\.cjs$/.test(p))){
  const failedNames=[...out.matchAll(/^not ok \d+ - ([^\n]+)$/gm)].map(m=>m[1].slice(0,160));
  const item={file:p,exit:r.status,tests:metric("tests"),pass:metric("pass"),fail:metric("fail"),skip:metric("skipped"),oldRefs,failedNames};
  if(r.error)item.executionError=r.error.code||r.error.name;
+ if(r.status!==0)item.failureLocations=[...out.matchAll(/(?:location:|at )[^\n]*?(tests\/[a-zA-Z0-9._-]+\.cjs:\d+:\d+)/g)].map(m=>m[1]).slice(0,12);
  results.push(item);
  console.log("BASECAMP_TEST "+JSON.stringify(item));
 }

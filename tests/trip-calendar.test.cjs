@@ -1,5 +1,6 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const ctx={window:{},Date};for(const path of ["docs/event-sources-v3.js","docs/trip-planner-v11.js"])vm.runInNewContext(fs.readFileSync(path,"utf8"),ctx);
+const ctx={window:{},Date};for(const path of ["docs/"+activeAsset("event-sources","js"),"docs/"+activeAsset("trip-planner","js")])vm.runInNewContext(fs.readFileSync(path,"utf8"),ctx);
 const api=ctx.window.BasecampTripCalendar,now=Date.parse("2027-01-01T00:00:00Z"),base={title:"Campout",starts_at:"2027-01-10T00:00:00Z",ends_at:"2027-01-12T00:00:00Z"};
 const event=(source,title,key)=>({...base,title,event_key:source+":"+key.repeat(64)});
 function client(rows,visibility={band:true,google:true,scoutbook:true}){return {async rpc(name,args){assert.equal(name,"get_toolbox_calendar_visibility");assert.equal(args.p_unit_id,"fixture-unit");return {data:visibility,error:null}},from(name){return {select(){return this},eq(field,unit){assert.equal(field,"unit_id");assert.equal(unit,"fixture-unit");return this},async maybeSingle(){return rows[name]??{data:null,error:null}}}}}}

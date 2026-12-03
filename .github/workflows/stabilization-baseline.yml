@@ -3,6 +3,7 @@ on:
   push:
     branches: [stabilization]
     paths:
+      - 'tests/**'
       - 'stabilization/audit-static.cjs'
       - '.github/workflows/stabilization-baseline.yml'
 permissions:

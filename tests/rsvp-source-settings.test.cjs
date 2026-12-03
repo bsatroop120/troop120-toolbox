@@ -1,6 +1,7 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 test("per-calendar settings are loaded and saved independently",async()=>{
- const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/calendar-visibility-v1.js","utf8"),ctx);
+ const ctx={window:{}};vm.runInNewContext(fs.readFileSync("docs/"+activeAsset("calendar-visibility","js"),"utf8"),ctx);
  const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{dataset:{},addEventListener(_,fn){this.change=fn}});return nodes.get(id)};
  const stored={band:true,google:false,scoutbook:true},calls=[];let updated=0;
  const client={async rpc(name,args){calls.push({name,args});if(name==="save_toolbox_rsvp_source_setting")stored[args.p_source]=args.p_show_setup;return {data:{...stored},error:null}}};
