@@ -59,10 +59,14 @@ This checklist is the cross-computer handoff. Read it, the baseline and current 
 - [x] Repair stale test references in stabilization branch after owner approval; all active-version checks except one direct mobile Packing Lists access regression passed (86/87). [Retest results](stabilization/TEST-REPAIR-2026-12-03.md).
 - [x] Implement isolated mobile account links for already-authorized Packing Lists, Troop Desk, New Scouts & Parents, and My Scouts; restore Color Scheme and Navigation Order controls on mobile. Owner approved isolated work; 88/88 offline tests passed.
 - [x] Verify mobile account routes, personal settings and sign-out in the isolated fictional browser; 89/89 offline tests and browser smoke checks passed.
-- [ ] Owner approval before production release of tested mobile corrections; verify signed-in real accounts after approved release.
-- [ ] Establish fictional browser/backend fixtures and complete functional regression baseline.
-- [ ] Capture cold/warm browser performance and request counts using approved isolated fixtures.
-- [ ] Plan weekly encrypted backup/recovery, confirm $0 storage and key custody. No backup changes during initial inventory-only step.
+- [x] Owner approved mobile release. Production commit `fded5ef81081c90d48459600148e98185efb34ef`; Pages run 47212241401 completed successfully, including build and deploy.
+- [ ] Confirm live signed-in mobile workflows with authorized real accounts.
+- [x] Establish initial loopback-only fictional browser fixtures, with production network access disabled.
+- [ ] Expand backend/role/module fixtures, test real database access controls in isolation, and complete functional regression coverage.
+- [x] Capture initial fresh-context/reload render measurements and resource counts using fictional fixtures (HTTP caching disabled; not production latency).
+- [ ] Capture production-equivalent and broader workflow performance measurements.
+- [x] Document proposed weekly encrypted backup/recovery design and free-tier constraints; [backup plan](stabilization/BACKUP-PLAN.md).
+- [ ] Obtain owner decision on storage, retention and key custody; verify capacity and restore design before configuring a live backup.
 - [ ] Obtain approval for next implementation scope.
 
 ### Phase 2 — Repository cleanup
@@ -120,3 +124,6 @@ Initial fictional browser run completed all 20 local timing trials, then failed 
 
 ### Validated mobile release candidate — owner review required
 Candidate application commit `0d02d83639f3a25395995ebc9fd09cba1aab0bb9`. [Offline tests](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47211531801): 89/89 passed, all 58 active JS syntax checks passed, none skipped. [Fictional browser checks](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47211531202): passed all tested mobile/desktop routes and settings, parent sign-out at three viewport sizes, Scout/pending/parent account menu gating, 20 local performance measurements, zero unexpected external requests and unhandled page errors. This does not verify real Supabase authorization, real-device Safari/Chrome, full functional coverage or production latency. Production remains `b0a79bc40fa8e385bef009604300f1246ba601fe`. Release approval pending. Weekly backup design, real backend/role fixtures, remaining feature tests, performance optimization and full dependency review are not complete.
+
+### Approved production release verified
+Owner explicitly approved the tested mobile corrections. Candidate `1eeba5a778fe6aca9e3e133d796f0da0b47642f0` added What's New and passed [89/89 offline tests](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47212047710) and [fictional browser tests](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47212047709). Production `fded5ef81081c90d48459600148e98185efb34ef` copies four active frontend files and 28 changed/new test and support files; no deletions. [Pages build and deployment](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47212241401) completed successfully, as did nine triggered frontend test workflows. Excluded `tests/event-sources.test.cjs` deliberately because its path triggers the live Supabase migration workflow; main retains the prior working test against unchanged event-sources-v6.js. One existing [Meeting Plans deployment workflow](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47212244748) automatically redeployed the unchanged archive Edge Function after the meeting-plan test change and succeeded. No schema migrations or intended data edits. No fictional fixtures or audit runner released. Previous production `b0a79bc40fa8e385bef009604300f1246ba601fe` is rollback checkpoint (forward revert, not force push). Real signed-in phone validation remains pending. Reconcile subsequent main changes into stabilization before further testing.
