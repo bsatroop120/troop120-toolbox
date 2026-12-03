@@ -69,3 +69,13 @@ test("Scoutbook event date formatting abbreviates months without changing Easter
  const allDay={...event,all_day:true,starts_at:"2027-08-01T04:00:00Z",ends_at:"2027-08-03T04:00:00Z"};
  assert.equal(scope.format(allDay,true),"Sunday, Aug. 1, 2027 – Monday, Aug. 2, 2027 • All day");
 });
+
+ test("Event information editing scrolls the document independently of the formatting and save controls",()=>{
+ const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/event-information-v11.css","utf8"),js=fs.readFileSync("docs/event-information-v4.js","utf8");
+ assert.ok(html.includes("./event-information-v11.css"));
+ assert.ok(html.indexOf('id="event-info-save"')<html.indexOf('id="event-info-toolbar"'));
+ assert.ok(html.indexOf('id="event-info-toolbar"')<html.indexOf('id="event-detail-document"'));
+ const editRule=css.match(/#event-info-toolbar:not\(\[hidden\]\) ~ #event-detail-document\s*\{([^}]+)\}/);
+ assert.ok(editRule);assert.match(editRule[1],/height:clamp\(/);assert.match(editRule[1],/overflow-y:auto/);assert.match(editRule[1],/overscroll-behavior-y:contain/);
+ assert.ok(js.includes("toolbar.hidden=!editing"));assert.ok(css.includes("height:clamp(160px,42dvh,460px)"));
+ });
