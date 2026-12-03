@@ -1,4 +1,5 @@
 "use strict";
+const {activeAsset}=require("./active-assets.cjs");
 const fs=require("node:fs");
 const path=require("node:path");
 const test=require("node:test");
@@ -47,4 +48,4 @@ function regression(source){
     return "Passed: mobile defaults, all six destinations, account switching, saved choices, restore defaults, invalid storage, permissions, and desktop independence.";
   })();
 }
-test("Mobile Quick Access defaults and desktop independence",async()=>{await regression(fs.readFileSync(path.join(__dirname,"../docs/quick-access-v12.js"),"utf8"));});
+test("Mobile Quick Access defaults and desktop independence",async()=>{await regression(fs.readFileSync(path.join(__dirname,"../docs/"+activeAsset("quick-access","js")),"utf8"));});

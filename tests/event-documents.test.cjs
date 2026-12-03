@@ -1,3 +1,4 @@
+const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const ctx={window:{},URL};vm.runInNewContext(fs.readFileSync("docs/event-documents-v1.js","utf8"),ctx);
 const rules=ctx.window.BasecampEventDocumentRules;
@@ -16,10 +17,15 @@ test("Google Docs text includes paragraphs, table text, and document tabs",()=>{
  assert.match(worker.eventDocumentText(d),/Packing list/);
  assert.match(worker.eventStarter({title:"Sample campout"}),/Sample campout\n\nEvent Information/);
 });
-test("Event screen uses safe text rendering and all active scripts are referenced",()=>{
- const app=fs.readFileSync("docs/app-email-auth-v44.js","utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-documents-v1.js","utf8");
- assert.ok(app.includes('allowedPanels.add("event-details-panel")'));assert.ok(app.includes('allowedPanels.add("event-doc-admin-panel")'));
- assert.ok(html.includes('id="event-details-panel"'));assert.ok(html.includes('id="event-doc-admin-panel"'));
- assert.ok(html.includes('./event-documents-v1.js'));assert.ok(js.includes('document.textContent=data.body_text'));
- assert.ok(!js.includes("innerHTML"));
+test("Current Event Information uses the authorized native editor and sanitized rendering",()=>{
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/"+activeAsset("event-information","js"),"utf8");
+ assert.ok(app.includes('allowedPanels.add("event-details-panel")'));
+ assert.ok(app.includes('!allowedPanels.has("event-details-panel")'));
+ assert.ok(html.includes('id="event-details-panel"')&&html.includes('id="event-info-toolbar"'));
+ assert.ok(!html.includes('id="event-doc-admin-panel"')&&!html.includes('./event-documents-v1.js'));
+ assert.ok(html.includes("./"+activeAsset("event-information","js")));
+ assert.ok(js.includes("inert.innerHTML=String(html||")&&js.includes("parent.append(doc.createTextNode("));
+ assert.ok(js.includes("discard.has(node.tagName)")&&js.includes("allowed.has(tag)"));
+ assert.ok(js.includes('body.replaceChildren(...sanitized.childNodes)')&&!js.includes('body.innerHTML='));
+ assert.ok(js.includes('p_expected_version:record.version')&&js.includes("save_toolbox_event_information"));
 });
