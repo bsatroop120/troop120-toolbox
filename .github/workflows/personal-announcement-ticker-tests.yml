@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'docs/my-settings-v*.js'
+      - 'docs/my-settings-v*.css'
       - 'docs/dashboard-v*.js'
       - 'docs/app-email-auth-v*.js'
       - 'docs/index.html'

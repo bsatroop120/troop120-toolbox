@@ -1,0 +1,27 @@
+#my-settings-list{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none}
+#my-settings-list .appearance-row{min-height:44px;padding:6px 10px}
+#my-settings-mode{margin:6px 0;font-weight:600;color:#245b45}
+#my-settings-panel .appearance-actions button{width:auto}
+#my-settings-save{margin-left:auto}
+@media(max-width:480px){#my-settings-save{margin-left:0}}
+
+#my-settings-panel .ticker-preference-settings{margin-bottom:14px}
+#my-settings-panel .ticker-preference-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:8px 0}
+/* Use a separate track so shared input sizing cannot distort the switch. */
+#my-settings-panel .ticker-preference-row label{position:relative;display:inline-flex;align-items:center;gap:10px;font-size:14px;line-height:1.4;min-height:32px;cursor:pointer}
+#my-settings-panel #ticker-preference-show{position:absolute;width:1px;height:1px;min-width:0;min-height:0;max-width:1px;max-height:1px;padding:0;margin:0;border:0;opacity:0;clip-path:inset(50%);overflow:hidden}
+#my-settings-panel .ticker-switch-track{box-sizing:border-box;display:inline-block;position:relative;flex:0 0 42px;width:42px;height:24px;min-width:42px;min-height:24px;max-height:24px;border:1px solid #86948b;border-radius:999px;background:#c1c9c4;transition:background-color .15s,border-color .15s}
+#my-settings-panel .ticker-switch-track::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+#my-settings-panel #ticker-preference-show:checked + .ticker-switch-track{background:var(--theme-primary,#245b45);border-color:var(--theme-primary,#245b45)}
+#my-settings-panel #ticker-preference-show:checked + .ticker-switch-track::after{transform:translateX(18px)}
+#my-settings-panel #ticker-preference-show:focus-visible + .ticker-switch-track{outline:2px solid #c4a44f;outline-offset:3px}
+#my-settings-panel #ticker-preference-show:disabled + .ticker-switch-track{opacity:.55}
+#my-settings-panel .ticker-preference-row label:has(input:disabled){cursor:not-allowed}
+#my-settings-panel .ticker-switch-state{min-width:22px;font-size:12px;font-weight:600;color:#62736a}
+#my-settings-panel .ticker-switch-on{display:none}
+#my-settings-panel #ticker-preference-show:checked ~ .ticker-switch-state .ticker-switch-on{display:inline;color:var(--theme-primary,#245b45)}
+#my-settings-panel #ticker-preference-show:checked ~ .ticker-switch-state .ticker-switch-off{display:none}
+@media(prefers-reduced-motion:reduce){#my-settings-panel .ticker-switch-track,#my-settings-panel .ticker-switch-track::after{transition:none}}
+@media(max-width:760px){#my-settings-panel .ticker-preference-row label{min-height:44px}}
+#my-settings-panel #ticker-preference-retry{width:auto;min-height:30px;font-size:12px}
+#ticker-preference-status:empty{display:none}

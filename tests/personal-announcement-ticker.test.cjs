@@ -21,3 +21,13 @@ test("Disabling cancels the ticker; enabling restores current rows only on the v
  scope.set(true);assert.equal(scope.tickerAllowed,true);assert.deepEqual(calls,["stop","Example"]);
  scope.set(false);scope.visible=()=>false;scope.set(true);assert.deepEqual(calls,["stop","Example","stop"]);
 });
+
+test("Announcement switch uses a fixed-size visual track separate from the accessible checkbox",()=>{
+ const css=fs.readFileSync("docs/my-settings-v3.css","utf8");
+ assert.ok(html.includes("./my-settings-v3.css"));
+ assert.ok(html.includes('role="switch" checked disabled><span class="ticker-switch-track" aria-hidden="true">'));
+ assert.match(css,/#ticker-preference-show\{[^}]*min-height:0[^}]*padding:0/);
+ assert.match(css,/\.ticker-switch-track\{[^}]*width:42px;height:24px/);
+ assert.ok(css.includes("#ticker-preference-show:checked + .ticker-switch-track::after"));
+ assert.ok(css.includes("#ticker-preference-show:focus-visible + .ticker-switch-track"));
+});
