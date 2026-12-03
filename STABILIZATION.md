@@ -135,5 +135,5 @@ Owner explicitly approved the tested mobile corrections. Candidate `1eeba5a778fe
 - [x] Owner approved production deployment conditional on verification.
 - [x] Successful encrypted production backup with upload and ciphertext checksum verification confirmed before migration; full restore test remains outstanding.
 - [x] Promoted exact tested assets, migration, manifest and regression tests to main at `4c17076d278802bdbc6df5c214c4804cab2c7acd`; prior production checkpoint `1cbbec6e2ad25ca9636eb291941fdd6c1ddc6ca5`. Kept fictional browser runner and fixture outside production.
-- [ ] Confirm [Pages deployment](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47229185118) and [hosted database migration](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47229188306).
+- [x] Production verified: [Pages deployment](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47229185118) succeeded; [hosted database migration](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47229188306) applied and recorded version `20261203011500`, verified 69 prerequisites and 5 postconditions. All five production workflows completed successfully. No unrelated calendar deployment.
 - [ ] Real signed-in member spot-check, without altering unrelated event data.
