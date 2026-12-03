@@ -142,3 +142,10 @@ Owner explicitly approved the tested mobile corrections. Candidate `1eeba5a778fe
 - User confirmed the event packing list link appears in production and requested a smaller button shifted slightly left.
 - Compact 32px minimum height, 12px font and 56px desktop right spacing; mobile retains responsive wrapping and no added margin.
 - [x] [Isolated desktop/mobile geometry and interaction tests](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47230106113) passed; promoted versioned CSS and its HTML reference only at `e0d401f21448439960801e81d52f9a8e4a1dae67`. No database changes.
+
+## Posts & Chats rollout — 2026-12-03
+- [x] Owner requested opening Posts & Chats to all approved linked active troop members.
+- [x] Implemented on [stabilization-communications-rollout](https://github.com/bsatroop120/troop120-toolbox/tree/stabilization-communications-rollout), candidate `b0d1905f6522e02c79a54d6e7012d59986bd9f7c`.
+- [x] JavaScript checks and disposable PostgreSQL tests passed, including existing pilot permission and supervised chat tests and new shared feed access, pilot-history separation, moderation and unread boundaries.
+- [ ] Complete [fictional desktop/mobile browser tests](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47231394253).
+- [ ] Promote verified changes and check live migration and Pages deployment. Existing pilot conversations remain private. Chat-room assignments and supervisor attestations remain administrator-managed.
