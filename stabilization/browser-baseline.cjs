@@ -47,8 +47,8 @@ const measure=async(page,profile,cache,base,modeName)=>{
   assert.ok(executable&&fs.existsSync(executable),"No installed browser");
   browser=await chromium.launch({executablePath:executable,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-background-networking"]});
   const unexpected=[],pageErrors=[];
-  const make=async(profile)=>{
-   const mobile=profile==="mobile",ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
+  const make=async(profile,viewport=null)=>{
+   const mobile=profile==="mobile",ctx=await browser.newContext({viewport:viewport||(mobile?{width:390,height:844}:{width:1440,height:900}),deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
    // Even if a future app adds a network integration, the browser cannot use it.
    await ctx.route("**/*",route=>{const u=new URL(route.request().url());if(u.origin!==new URL(base).origin){unexpected.push(u.origin);return route.abort();}return route.continue();});
    const page=await ctx.newPage();
@@ -95,7 +95,12 @@ const measure=async(page,profile,cache,base,modeName)=>{
   await page.locator('#my-settings-navigation button[data-settings-section="scrolling-announcements"]').click();
   await page.locator(".ticker-preference-row label").click();
   await page.waitForFunction(()=>document.getElementById("ticker-preference-show").checked===false&&!document.getElementById("ticker-preference-show").disabled,null,{timeout:10000});
-  await page.locator("#account-toggle").click();await page.locator("#sign-out").click();await visible(page,"#login-card");
+  console.log("BASECAMP_BROWSER_STEP mobile parent navigation and settings passed");
+  await page.locator("#account-toggle").click();
+  await page.locator("#sign-out").scrollIntoViewIfNeeded();
+  await page.locator("#sign-out").click({timeout:10000});
+  await visible(page,"#login-card");
+  console.log("BASECAMP_BROWSER_STEP mobile parent sign-out passed");
   assert.equal(await page.locator('#account-navigation button[data-panel="packing-panel"]').count(),0);
   await ctx.close();
   for(const [profile,kind] of [["mobile","scout"],["mobile","pending"],["desktop","parent"]]){
@@ -108,10 +113,28 @@ const measure=async(page,profile,cache,base,modeName)=>{
    if(profile==="desktop")assert.equal(await page.locator('#account-navigation button[data-panel="packing-panel"]').count(),0);
    await ctx.close();
   }
+  // Exercise an actual pointer click in both compact portrait and landscape.
+  // A forced click would conceal stacking context regressions.
+  for(const viewport of [{width:360,height:640},{width:844,height:390}]){
+   const {ctx,page}=await make("mobile",viewport);
+   await page.goto(base+"?fixture=parent&mobile=1",{waitUntil:"load"});
+   await visible(page,"#dashboard-panel");
+   await page.locator("#account-toggle").click();
+   await page.locator("#sign-out").scrollIntoViewIfNeeded();
+   const geometry=await page.evaluate(()=>{
+    const menu=document.getElementById("account-menu"),nav=document.getElementById("mobile-bottom-nav");
+    const button=document.getElementById("sign-out"),r=button.getBoundingClientRect();
+    return {menuBottom:menu.getBoundingClientRect().bottom,navTop:nav.getBoundingClientRect().top,signOutClickable:button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),headerZ:getComputedStyle(document.querySelector(".site-header")).zIndex};
+   });
+   console.log("BASECAMP_BROWSER_MENU "+JSON.stringify({viewport,...geometry}));
+   assert.ok(geometry.signOutClickable,"Sign out is obstructed");
+   await page.locator("#sign-out").click({timeout:10000});await visible(page,"#login-card");
+   await ctx.close();
+  }
   // A fixture browser is not a database/RLS or real OAuth test.
   assert.equal(unexpected.length,0,"Unexpected external request was blocked");
   assert.deepEqual(pageErrors,[],"Unhandled browser errors");
   console.log("BASECAMP_BROWSER_SMOKE "+JSON.stringify({status:"pass",profiles:["mobile-parent","mobile-scout","mobile-pending","desktop-parent"],trials:metrics.length,unexpectedExternalRequests:unexpected.length,pageErrors:pageErrors.length}));
- }catch(err){console.error("BASECAMP_BROWSER_FAILURE "+String(err.message).slice(0,1200));process.exitCode=1;}
+ }catch(err){console.error("BASECAMP_BROWSER_FAILURE "+String(err.stack||err.message).slice(0,4500));process.exitCode=1;}
  finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })();

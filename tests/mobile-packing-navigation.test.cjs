@@ -42,3 +42,12 @@ test("Mobile account tools mirror permitted destinations without expanding acces
  assert.ok(app.includes('addNav("my-scouts-panel","My Scouts","navigation","people");\n    }\n    addMobileAccountTools();'));
  assert.ok(app.includes('!allowedPanels.has(id)')&&app.includes("!packing.canLeave(id)")&&app.includes("!mySettings.canLeave(id)"));
 });
+
+test("Mobile account menu stays above the fixed bottom navigation and fits the viewport",()=>{
+ const css=read("docs/"+activeAsset("mobile-shell","css"));
+ const bar=css.match(/\.mobile-bottom-nav:not\(\[hidden\]\)\{[^}]*z-index:(\d+)/);
+ const header=css.match(/\.site-header:has\(#account-menu:not\(\[hidden\]\)\)\{z-index:(\d+)/);
+ assert.ok(bar&&header&&Number(header[1])>Number(bar[1]),"Open header stacking context must be above bottom tabs");
+ assert.ok(css.includes("overscroll-behavior:contain;z-index:30"));
+ assert.ok(css.includes("#mobile-bottom-nav:not([hidden])) #account-menu{max-height:calc(100dvh - 150px - env(safe-area-inset-bottom))"));
+});
