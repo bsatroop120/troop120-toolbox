@@ -1,0 +1,23 @@
+/* Compact mobile Posts & Chats shortcut; independent gold counters. */
+#mobile-posts-chats{display:none!important}
+@media screen{
+ body.mobile-basecamp #account-control:not([hidden]):has(#mobile-posts-chats:not([hidden])){display:flex;align-items:center;gap:10px;max-width:none}
+ body.mobile-basecamp #mobile-posts-chats:not([hidden]){
+  display:inline-flex!important;position:relative;align-items:center;justify-content:center;
+  flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;
+  box-sizing:border-box;margin:0;padding:7px;border-radius:12px;
+  background:#173f30;border:1px solid #c4a96c;color:#fff;overflow:visible;
+ }
+ body.mobile-basecamp #mobile-posts-chats svg{width:29px;height:29px;flex:none}
+ body.mobile-basecamp #mobile-posts-chats[aria-current="page"]{box-shadow:inset 0 0 0 1px #d7b65e}
+ body.mobile-basecamp #mobile-posts-chats:focus-visible{outline:2px solid #f5d04e;outline-offset:2px}
+ body.mobile-basecamp #mobile-posts-chats .mobile-communication-badge{
+  display:grid;place-items:center;position:absolute;top:-5px;min-width:18px;height:18px;
+  padding:0 3px;box-sizing:border-box;border-radius:999px;background:#f5d04e;color:#173b32;
+  border:1px solid #173b32;font-size:10px;font-weight:800;line-height:1;white-space:nowrap;
+  pointer-events:none;z-index:1;
+ }
+ body.mobile-basecamp #mobile-posts-chats .mobile-communication-badge[data-kind="post"]{left:-5px}
+ body.mobile-basecamp #mobile-posts-chats .mobile-communication-badge[data-kind="chat"]{right:-5px}
+ body.mobile-basecamp #mobile-posts-chats .mobile-communication-badge[hidden]{display:none!important}
+}
