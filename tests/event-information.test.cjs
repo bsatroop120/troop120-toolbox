@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const ctx={window:{},URL};vm.runInNewContext(fs.readFileSync("docs/event-information-v2.js","utf8"),ctx);
+const ctx={window:{},URL};vm.runInNewContext(fs.readFileSync("docs/event-information-v3.js","utf8"),ctx);
 const rules=ctx.window.BasecampEventInformationRules;
 test("Only safe HTTP(S) hyperlinks are accepted",()=>{
  assert.equal(rules.safeLink("https://example.invalid/a?q=1"),"https://example.invalid/a?q=1");
@@ -19,14 +19,22 @@ test("The sanitizer reconstructs only permitted nodes and validated attributes",
  assert.equal(out.childNodes[2].childNodes[0].tagName,"STRONG");
 });
 test("Event editor uses server read/write permissions, versions and guarded navigation",()=>{
- const app=fs.readFileSync("docs/app-email-auth-v52.js","utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v2.js","utf8");
- assert.ok(app.includes("!eventDetails.canLeave()"));assert.ok(!app.includes("eventDocAdmin"));assert.ok(html.includes('id="event-info-toolbar"'));assert.ok(html.includes('id="event-info-save"'));assert.ok(!html.includes('id="event-doc-admin-panel"'));assert.ok(html.includes('./event-information-v2.js'));assert.ok(!html.includes('./event-documents-v1.js'));
+ const app=fs.readFileSync("docs/app-email-auth-v52.js","utf8"),html=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v3.js","utf8");
+ assert.ok(app.includes("!eventDetails.canLeave()"));assert.ok(!app.includes("eventDocAdmin"));assert.ok(html.includes('id="event-info-toolbar"'));assert.ok(html.includes('id="event-info-save"'));assert.ok(!html.includes('id="event-doc-admin-panel"'));assert.ok(html.includes('./event-information-v3.js'));assert.ok(!html.includes('./event-documents-v1.js'));
  assert.ok(js.includes('record?.can_edit'));assert.ok(js.includes('p_expected_version:record.version'));assert.ok(js.includes('save_toolbox_event_information'));
  assert.ok(js.includes('body.replaceChildren(...sanitized.childNodes)'));assert.ok(!js.includes('body.innerHTML='));
 });
 
 test("Scoutbook descriptions have a separate, read-only header region",()=>{
- const h=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v2.js","utf8");
+ const h=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v3.js","utf8");
  assert.ok(h.includes('id="event-detail-description"'));assert.ok(h.includes('id="event-detail-description-text"'));assert.ok(h.includes('id="event-detail-document"'));
  assert.ok(js.includes("showDescription(e.source"));assert.ok(js.includes("rules.descriptionContent(value)"));assert.ok(js.includes("showDescription(null)"));assert.ok(js.includes("doc.createTextNode(value)"));
+});
+
+test("Location Map links reject private feed addresses and unsafe URLs",()=>{
+ assert.equal(rules.locationMapURL("https://maps.app.goo.gl/example"),"https://maps.app.goo.gl/example");
+ for(const value of ["javascript:alert(1)","https://api.scouting.org/advancements/events/calendar/123","https://calendar.google.com/calendar/ical/example/private-token/basic.ics","https://example.invalid/?url=api.scouting.org%2Fadvancements%2Fevents%2Fcalendar%2F123",null])assert.equal(rules.locationMapURL(value),null);
+ const h=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/event-information-v3.js","utf8");
+ assert.ok(h.indexOf('id="event-detail-description-text"')<h.indexOf('id="event-detail-location-map"'));
+ assert.ok(h.includes('>Location Map</a>'));assert.ok(js.includes('e.scoutbook_location_url'));assert.ok(js.includes('map.removeAttribute("href")'));
 });

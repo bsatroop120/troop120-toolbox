@@ -67,6 +67,41 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
     if([s,decoded].some(v=>(token&&v.includes(token))||/calendar\.google\.com\/calendar\/ical\/|\/private-[A-Za-z0-9_-]+\/basic\.ics|api\.scouting\.org\/advancements\/events\/calendar\//i.test(v)))return "";
     const chars=Array.from(s);return chars.length>8000?chars.slice(0,7999).join("")+"…":s;
   };
+  // A map is separate from the event URL (which must never contain a subscription address).
+  const safeLocationURL=value=>{
+    if(typeof value!=="string")return "";
+    const raw=value.trim();
+    if(!/^https?:\/\//i.test(raw)||raw.length>2048||/[\u0000-\u001f\u007f]/.test(raw))return "";
+    let decoded=raw;try{decoded=decodeURIComponent(raw);}catch{}
+    if([raw,decoded].some(v=>(token&&v.includes(token))||/calendar\.google\.com\/calendar\/ical\/|\/private-[A-Za-z0-9_-]+\/basic\.ics|api\.scouting\.org\/advancements\/events\/calendar\//i.test(v)))return "";
+    try{const u=new URL(raw);return u.hostname&&!u.username&&!u.password&&u.href.length<=2048?u.href:"";}catch{return "";}
+  };
+  const isMap=href=>{
+    if(!href)return false;
+    const u=new URL(href),h=u.hostname.toLowerCase(),p=u.pathname;
+    return h==="maps.app.goo.gl"||h==="maps.google.com"||h==="maps.apple.com"||h==="goo.gl"&&p.startsWith("/maps/")||["google.com","www.google.com"].includes(h)&&/^\/maps(?:\/|$)/.test(p)||["openstreetmap.org","www.openstreetmap.org","waze.com","www.waze.com","mapquest.com","www.mapquest.com"].includes(h)||["bing.com","www.bing.com"].includes(h)&&/^\/maps(?:\/|$)/.test(p);
+  };
+  const locationURL=(c,master)=>{
+    // Explicit location properties and LOCATION ALTREP take precedence. Generic
+    // VEVENT URL is accepted only for recognized map providers, never an event page.
+    for(const component of c===master?[c]:[c,master]){
+      for(const name of ["x-location-url","x-location-uri","x-locationurl","x-scoutbook-location-url","x-apple-location-url","location-url"]){
+        if(component.hasProperty(name))return safeLocationURL(component.getFirstPropertyValue(name));
+      }
+      const loc=component.getFirstProperty("location");
+      const alt=loc?.getParameter("altrep");
+      if(alt!==undefined&&alt!==null)return safeLocationURL(alt);
+      const href=safeLocationURL(component.getFirstPropertyValue("url"));
+      if(isMap(href))return href;
+      if(loc){
+        const raw=String(loc.getFirstValue()??"");
+        const links=Array.from(new Set((raw.match(/https?:\/\/[^\s<>"']+/gi)||[]).map(v=>safeLocationURL(v.replace(/[),.;]+$/,""))).filter(isMap)));
+        if(links.length===1)return links[0];
+        if(c!==master&&component===c)return "";
+      }
+    }
+    return "";
+  };
   const cancelled=c=>String(c.getFirstPropertyValue("status")||"").toUpperCase()==="CANCELLED";
   const add=(c,start,end,master=c,original=null)=>{
     if(cancelled(c)||/^(PRIVATE|CONFIDENTIAL)$/i.test(String(c.getFirstPropertyValue("class")??master.getFirstPropertyValue("class")??"")))return;
@@ -83,7 +118,7 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
     const key=JSON.stringify([uid,instance]);
     if(seen.has(key))return;seen.add(key);
     const event={title,location,starts_at:new Date(s).toISOString(),ends_at:new Date(e).toISOString(),all_day:!!start.isDate,event_url:null,source,event_key:key};
-    if(source==="scoutbook"){const text=description(c,master);if(text)event.description=text;}
+    if(source==="scoutbook"){const text=description(c,master),map=locationURL(c,master);if(text)event.description=text;if(map)event.location_url=map;}
     events.push(event);
     if(events.length>1000)throw Error("Too many upcoming events");
   };
@@ -139,9 +174,14 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
     // The database snapshot is limited to 500,000 bytes. Reserve the base event
     // metadata and enough JSONB punctuation space, then share the remaining
     // budget across descriptions. Never let long descriptions break the sync.
-    const encoder=new TextEncoder(),bytes=s=>encoder.encode(s).byteLength,notes=[];
-    for(const event of events)if(event.description){notes.push({event,text:event.description});delete event.description;}
+    const encoder=new TextEncoder(),bytes=s=>encoder.encode(s).byteLength,notes=[],maps=[];
+    for(const event of events){
+      if(event.description){notes.push({event,text:event.description});delete event.description;}
+      if(event.location_url){maps.push({event,url:event.location_url});delete event.location_url;}
+    }
     let remaining=Math.max(0,490000-bytes(JSON.stringify(events))-events.length*24);
+    // Keep map links whole or omit them; never truncate a URL.
+    for(const {event,url} of maps){const cost=bytes(JSON.stringify({location_url:url}))+4;if(cost<=remaining){event.location_url=url;remaining-=cost;}}
     notes.sort((a,b)=>bytes(a.text)-bytes(b.text));
     for(let i=0;i<notes.length;i++){
       const {event,text}=notes[i],allowance=Math.floor(remaining/(notes.length-i));

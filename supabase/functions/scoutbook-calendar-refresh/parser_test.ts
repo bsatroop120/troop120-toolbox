@@ -38,3 +38,24 @@ Deno.test("Long Scoutbook notes remain within the existing snapshot budget witho
  equal(events.length,100);
  if(events.some(e=>!e.description)||new TextEncoder().encode(JSON.stringify(events)).length>=490000)throw Error("Description budget exceeded or notes lost");
 });
+
+Deno.test("Scoutbook location links are separate, safe, and optional",async()=>{
+ const make=(id,fields)=>["BEGIN:VEVENT","UID:"+id,"DTSTART:20270109T130000Z","DTEND:20270109T210000Z","SUMMARY:"+id,...fields,"END:VEVENT"];
+ const feed=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Fixture//EN",
+ ...make("explicit",["LOCATION:Example venue","X-LOCATION-URL:https://maps.app.goo.gl/example"]),
+ ...make("standard",["URL:https://www.google.com/maps?q=Example"]),
+ ...make("altrep",['LOCATION;ALTREP="https://maps.apple.com/?q=Example":Example venue']),
+ ...make("embedded",["LOCATION:Example venue https://maps.app.goo.gl/other"]),
+ ...make("eventpage",["URL:https://example.invalid/event"]),
+ ...make("bad",["X-LOCATION-URL:javascript:alert(1)"]),
+ ...make("private",["X-LOCATION-URL:https://api.scouting.org/advancements/events/calendar/123"]),
+ ...make("blank",[]),"END:VCALENDAR"].join("\r\n");
+ const events=await parseFeed(feed,"fictional-token",Date.parse("2027-01-01T00:00:00Z"));
+ const get=id=>events.find(e=>e.title===id);
+ equal(get("explicit").location_url,"https://maps.app.goo.gl/example");
+ equal(get("explicit").location,"Example venue");equal(get("explicit").event_url,null);
+ equal(get("standard").location_url,"https://www.google.com/maps?q=Example");
+ equal(get("altrep").location_url,"https://maps.apple.com/?q=Example");
+ equal(get("embedded").location_url,"https://maps.app.goo.gl/other");
+ for(const id of ["eventpage","bad","private","blank"])equal(get(id).location_url,undefined);
+});

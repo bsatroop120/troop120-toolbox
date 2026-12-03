@@ -89,7 +89,7 @@ jobs:
       - name: Check combined calendar JavaScript and source priority
         if: steps.changed.outputs.deploy == 'true'
         run: |
-          for file in docs/event-sources-v4.js docs/app-email-auth-v40.js docs/meal-planning-v25.js docs/dashboard-v11.js docs/next-outing-v3.js docs/whats-new-v94.js; do node --check "$file"; done
+          for file in docs/event-sources-v5.js docs/app-email-auth-v40.js docs/meal-planning-v25.js docs/dashboard-v11.js docs/next-outing-v3.js docs/whats-new-v94.js; do node --check "$file"; done
           node --test tests/event-sources.test.cjs
       - name: Install pinned Supabase CLI
         if: steps.changed.outputs.deploy == 'true'
