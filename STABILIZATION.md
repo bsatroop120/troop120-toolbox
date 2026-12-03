@@ -57,7 +57,8 @@ This checklist is the cross-computer handoff. Read it, the baseline and current 
 - [ ] Verify feasibility of isolated environment with independent backend/configuration, no production credentials/data and no extra costs. A branch alone is not an isolated running environment.
 - [x] Establish network-disabled offline CI audit; syntax-check 58 active scripts and run all 27 existing JS test files (77/85 passed, 8 failures).
 - [x] Repair stale test references in stabilization branch after owner approval; all active-version checks except one direct mobile Packing Lists access regression passed (86/87). [Retest results](stabilization/TEST-REPAIR-2026-12-03.md).
-- [ ] Verify/restore direct authorized mobile Packing Lists access in isolated environment; review other mobile settings parity; obtain approval for application changes.
+- [x] Implement isolated mobile account links for already-authorized Packing Lists, Troop Desk, New Scouts & Parents, and My Scouts; restore Color Scheme and Navigation Order controls on mobile. Owner approved isolated work; 88/88 offline tests passed.
+- [ ] Verify mobile fixes in fictional browser and review with owner before production release.
 - [ ] Establish fictional browser/backend fixtures and complete functional regression baseline.
 - [ ] Capture cold/warm browser performance and request counts using approved isolated fixtures.
 - [ ] Plan weekly encrypted backup/recovery, confirm $0 storage and key custody. No backup changes during initial inventory-only step.
@@ -109,3 +110,6 @@ Offline audit [results](stabilization/OFFLINE-AUDIT-2026-12-03.md): 109 active J
 
 ### Test repair checkpoint
 Owner approved test repairs. Retest run 47208496515: all 58 active JS syntax checks passed; 27/28 test files and 86/87 tests passed, none skipped. One direct mobile Packing Lists access check remains red. No application files or production branch changed. See [test repair report](stabilization/TEST-REPAIR-2026-12-03.md). Production workflow version-pin cleanup and historical helper retention remain Phase 2 work.
+
+### Mobile parity checkpoint
+Stabilization application commit `3dcafc8948cfc1a04edcd01a365dfd24e3eb17cc` (not on main): direct mobile account-menu routes reuse existing permission-gated navigation; all five settings panes are available. [Offline regression run 47210111451](https://github.com/bsatroop120/troop120-toolbox/actions/runs/47210111451): 88/88 individual tests, 28/28 test files, 58/58 active script syntax checks, zero skipped. Browser fixture workflow added separately; no live backend connection, no paid service or production data. A passing offline suite is not signed-in production verification. Production main remains `b0a79bc40fa8e385bef009604300f1246ba601fe`. Await browser evidence and owner approval before merging application changes.
