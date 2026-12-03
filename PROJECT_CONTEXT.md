@@ -484,3 +484,8 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 - `beta-checkpoint-2026-12-02` preserves the confirmed pre-cleanup tree at `85237fac27f7b2a939c046dfc43fe03b5c2f2062`. Historical asset references above are retained as development history; retrieve removed versions from that checkpoint or earlier Git commits.
 - Housekeeping removes only 138 superseded versioned frontend assets in confirmed feature families and the superseded What's New scripts. The active index and immediate prior versions remain. `meeting-plans-v3.js` stays because the Meeting Plans workflow references it. No database migrations, live data, email notification code, or current frontend assets changed. The pending-account/approval email workflow still needs investigation (failed run 46917584405); do not mark email delivery verified.
 - Inspect current `docs/index.html` for active versions; do not rely on older version numbers in this handoff.
+
+## Administration Backups checkpoint
+- Administration → Backups adds manual dispatch, recent run status, and private GitHub log links for active adult Troop 120 administrators.
+- Pending server setup and live authorization checks. See [Backups setup](supabase/functions/basecamp-backups/README.md). The panel links to GitHub while server setup is pending.
+- Scheduling and retention cleanup remain off pending an isolated restore.
