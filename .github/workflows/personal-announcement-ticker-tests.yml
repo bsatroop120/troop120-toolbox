@@ -22,8 +22,9 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/my-settings-v4.js
+          node --check docs/my-settings-v5.js
+          node --check docs/quick-access-v17.js
           node --check docs/dashboard-v15.js
-          node --check docs/app-email-auth-v56.js
-          node --check docs/whats-new-v122.js
+          node --check docs/app-email-auth-v57.js
+          node --check docs/whats-new-v123.js
           node --test tests/personal-announcement-ticker.test.cjs

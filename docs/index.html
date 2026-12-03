@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="./google-integrations-v1.css">
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
-<link rel="stylesheet" href="./my-settings-v3.css">
+<link rel="stylesheet" href="./my-settings-v4.css">
 <link rel="stylesheet" href="./family-access-v1.css">
 <link rel="stylesheet" href="./family-directory-v5.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v3.css">
@@ -63,7 +63,7 @@
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
-<script defer src="./my-settings-v4.js"></script>
+<script defer src="./my-settings-v5.js"></script>
 <script defer src="./dashboard-v15.js"></script>
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v3.js"></script>
@@ -74,9 +74,9 @@
 <link rel="stylesheet" href="./stationary-navigation-v1.css">
 <link rel="stylesheet" href="./welcome-v2.css">
 <link rel="stylesheet" href="./quick-access-v4.css">
-<script defer src="./quick-access-v16.js"></script>
+<script defer src="./quick-access-v17.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v122.js"></script>
+<script defer src="./whats-new-v123.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -98,7 +98,7 @@
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
-<script defer src="./app-email-auth-v56.js"></script>
+<script defer src="./app-email-auth-v57.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -213,6 +213,7 @@
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
+<aside id="my-settings-navigation" class="leadership-navigation" aria-label="My Settings" hidden><p class="eyebrow">My Settings</p><nav aria-label="My Settings sections"><button type="button" data-settings-section="scrolling-announcements" aria-controls="my-settings-scrolling-announcements" aria-current="page">Scrolling Announcements</button><button type="button" data-settings-section="color-scheme" aria-controls="my-settings-color-scheme">Color Scheme</button><button type="button" data-settings-section="button-colors" aria-controls="my-settings-button-colors">Button Colors</button><button type="button" data-settings-section="quick-access" aria-controls="my-settings-quick-access">Quick Access</button><button type="button" data-settings-section="navigation-order" aria-controls="my-settings-navigation-order">Navigation Order</button></nav></aside>
 <div class="panel">
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
@@ -1127,15 +1128,14 @@
 </section>
 <section id="my-settings-panel" hidden>
 <h2>My Settings</h2>
-<div class="appearance-editor">
-<h3>Appearance</h3>
-<section class="theme-settings ticker-preference-settings" aria-labelledby="ticker-preference-heading">
+<div class="appearance-editor my-settings-sections">
+<section id="my-settings-scrolling-announcements" data-settings-pane="scrolling-announcements" class="theme-settings ticker-preference-settings" aria-labelledby="ticker-preference-heading">
 <h4 id="ticker-preference-heading">Scrolling Announcements</h4>
 <div class="ticker-preference-row"><label for="ticker-preference-show"><input id="ticker-preference-show" type="checkbox" role="switch" checked disabled><span class="ticker-switch-track" aria-hidden="true"></span><span>Show scrolling announcements</span><span class="ticker-switch-state" aria-hidden="true"><span class="ticker-switch-on">On</span><span class="ticker-switch-off">Off</span></span></label><button id="ticker-preference-retry" type="button" class="secondary" hidden>Retry</button></div>
 <p class="small theme-intro">Show or hide the scrolling announcements in the desktop Dashboard header. Your regular Announcements card is always available. Changes save to your account automatically.</p>
 <p id="ticker-preference-status" class="status small" role="status" aria-live="polite"></p>
 </section>
-<section class="theme-settings" aria-labelledby="theme-settings-heading">
+<section id="my-settings-color-scheme" data-settings-pane="color-scheme" class="theme-settings" aria-labelledby="theme-settings-heading" hidden>
 <h4 id="theme-settings-heading">Color Scheme</h4>
 <p class="small theme-intro">Choose a color scheme to preview. Save Color Scheme to keep it on your account across devices.</p>
 <div class="theme-options" role="group" aria-label="Personal color scheme">
@@ -1151,7 +1151,7 @@
 <div class="theme-settings-actions"><button id="theme-reload" class="secondary" type="button" hidden>Retry</button><button id="theme-save" type="button" disabled>Save Color Scheme</button></div>
 <p id="theme-status" class="status small" role="status" aria-live="polite"></p>
 </section>
-<section class="theme-settings button-color-settings" aria-labelledby="button-colors-heading">
+<section id="my-settings-button-colors" data-settings-pane="button-colors" class="theme-settings button-color-settings" aria-labelledby="button-colors-heading" hidden>
 <h4 id="button-colors-heading">Button Colors</h4>
 <p class="small theme-intro">Choose the colors for Basecamp navigation cards and buttons on desktop and mobile. Save to use the same style on your account.</p>
 <div class="theme-options button-color-options" role="group" aria-label="Personal button colors">
@@ -1169,7 +1169,7 @@
 <div class="theme-settings-actions"><button id="button-colors-reload" class="secondary" type="button" hidden>Retry</button><button id="button-colors-save" type="button" disabled>Save Button Colors</button></div>
 <p id="button-colors-status" class="status small" role="status" aria-live="polite"></p>
 </section>
-<section id="quick-access-settings" class="quick-access-settings" aria-labelledby="quick-access-heading">
+<section id="my-settings-quick-access" data-settings-pane="quick-access" aria-labelledby="quick-access-heading" hidden><div id="quick-access-settings" class="quick-access-settings">
 <h4 id="quick-access-heading">Quick Access</h4>
 <p id="quick-access-reorder-hint">Choose up to six shortcuts. Drag the tiles to rearrange your dashboard, or focus a tile and use the arrow keys. Save to keep your order across devices.</p>
 <div class="quick-access-summary"><strong id="quick-access-count" role="status" aria-live="polite">0 of 6 selected</strong><span id="quick-access-mode" class="small"></span></div>
@@ -1178,13 +1178,15 @@
 <div id="quick-access-options" role="group" aria-label="Available dashboard shortcuts"></div>
 <div class="appearance-actions"><button id="quick-access-default" class="secondary" type="button" disabled>Use Default</button><button id="quick-access-reload" class="secondary" type="button" disabled>Reload</button><button id="quick-access-save" type="button" disabled>Save Quick Access</button></div>
 <p id="quick-access-status" class="status" role="status" aria-live="polite"></p>
-</section>
-<h4 class="theme-navigation-heading">Navigation Order</h4>
+</div></section>
+<section id="my-settings-navigation-order" data-settings-pane="navigation-order" aria-labelledby="my-settings-navigation-heading" hidden>
+<h4 id="my-settings-navigation-heading" class="theme-navigation-heading">Navigation Order</h4>
 <p>Arrange your troop navigation. Dashboard stays at the top. Your personal order follows your account across devices.</p>
 <p id="my-settings-mode" class="small" role="status"></p>
 <ol id="my-settings-list" aria-label="Your personal navigation order"></ol>
 <div class="appearance-actions"><button id="my-settings-reset" class="secondary" type="button" disabled>Use Troop Default</button><button id="my-settings-reload" class="secondary" type="button" disabled>Reload</button><button id="my-settings-save" type="button" disabled>Save Changes</button></div>
 <p id="my-settings-status" class="status" role="status" aria-live="polite"></p>
+</section>
 </div>
 </section>
 <section id="appearance-panel" hidden>
