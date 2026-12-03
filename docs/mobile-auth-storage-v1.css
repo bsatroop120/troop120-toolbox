@@ -1,0 +1,5 @@
+#mobile-stay-signed-in-choice{display:none!important}
+html[data-mobile-preview="true"] #mobile-stay-signed-in-choice:not([hidden]){display:grid!important;gap:4px;margin:0 0 12px;padding:9px 10px;border:1px solid var(--theme-border,#dbe3da);border-radius:8px;background:var(--theme-surface,#f4f7f2)}
+#mobile-stay-signed-in-choice label{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;font-weight:650}
+#mobile-stay-signed-in{width:19px;height:19px;flex:none;margin:0;accent-color:var(--theme-deep,#173b32)}
+#mobile-stay-signed-in-note{margin:0;font-size:12px;line-height:1.35}

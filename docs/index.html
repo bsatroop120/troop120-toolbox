@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="./leadership-nav-v1.css">
 <link rel="stylesheet" href="./attendance-v4.css">
 <link rel="stylesheet" href="./quartermaster-v2.css">
-<script src="./mobile-preview-start-v2.js"></script>
+<script src="./mobile-preview-start-v3.js"></script>
 <link rel="stylesheet" href="./mobile-install-v2.css">
 <script src="./mobile-install-v1.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
@@ -81,7 +81,7 @@
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
-<script defer src="./email-auth-v3.js"></script>
+<script defer src="./email-auth-v4.js"></script>
 <script defer src="./attendance-history-filters-v1.js"></script>
 <script defer src="./attendance-v3.js"></script>
 <script defer src="./attendance-admin-v3.js"></script>
@@ -95,7 +95,9 @@
 <script defer src="./posts-chats-v5.js"></script>
 <link rel="stylesheet" href="./managed-chat-v4.css">
 <script defer src="./managed-chat-v4.js"></script>
-<script defer src="./app-email-auth-v49.js"></script>
+<script defer src="./mobile-auth-storage-v1.js"></script>
+<script defer src="./app-email-auth-v50.js"></script>
+<link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
 <link rel="stylesheet" href="./next-outing-header-v11.css">
@@ -154,6 +156,10 @@
 <div class="login-mobile-app-copy"><h2>Basecamp Mobile App</h2><p>Using a phone or tablet? Open the mobile app and add it to your home screen. No app store needed.</p><a id="login-mobile-app-link" href="./?mobile=1">Install Mobile App <span aria-hidden="true">→</span></a></div>
 <div class="login-mobile-qr"><img src="./basecamp-mobile-qr-v1.svg" width="116" height="116" alt="Scan with your phone's camera to open the Basecamp mobile app"><p>Scan with your phone</p></div>
 </section>
+<div id="mobile-stay-signed-in-choice" hidden>
+<label for="mobile-stay-signed-in"><input type="checkbox" id="mobile-stay-signed-in" aria-describedby="mobile-stay-signed-in-note"> Stay signed in on this device</label>
+<p id="mobile-stay-signed-in-note" class="small">Use only on your personal device. Sign out when sharing it.</p>
+</div>
 <button type="button" id="google-sign-in" disabled>Continue with Google <span aria-hidden="true">&rarr;</span></button>
 <div id="email-auth-options" hidden>
 <div id="email-auth-choices">
