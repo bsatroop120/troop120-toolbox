@@ -10,6 +10,8 @@ on:
       - 'supabase/ci/forward-manifest.json'
       - 'supabase/functions/google-calendar-refresh/**'
       - 'supabase/functions/scoutbook-calendar-refresh/**'
+      - 'supabase/functions/supplemental-calendar-refresh/**'
+      - 'docs/calendar-sources-admin*'
       - '.github/workflows/annual-calendar-checks.yml'
   push:
     branches: [feature/annual-troop-calendar]
@@ -30,7 +32,9 @@ jobs:
           node --check docs/calendar-sources-admin-v1.js
           node --check docs/app-email-auth-v68.js
       - name: Check upcoming and annual calendar parser fixtures
-        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts
+        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts
+      - name: Type-check supplemental refresh service
+        run: npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/supplemental-calendar-refresh/index.ts
 
   archive-database:
     runs-on: ubuntu-latest

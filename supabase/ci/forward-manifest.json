@@ -3843,5 +3843,39 @@
     ],
     "alters": [],
     "test": "supabase/tests/123b_annual_calendar_sources.sql"
+  },
+  {
+    "version": "20261204012400",
+    "path": "supabase/migrations/20261204012400_annual_calendar_supplemental_sync.sql",
+    "git_blob": "ede2867d2947cf8ac47459caf1a5a004f0412e69",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:toolbox_private.supplemental_calendar_sources",
+      "column:toolbox_private.supplemental_calendar_sources.",
+      "constraint:toolbox_private.supplemental_calendar_sources.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.supplemental_calendar_visible(",
+      "function:toolbox_private.supplemental_calendar_metadata(",
+      "function:toolbox_private.annual_scouting_year(",
+      "function:toolbox_private.annual_retention_years("
+    ],
+    "creates": [
+      "table:toolbox_private.supplemental_calendar_sync",
+      "column:toolbox_private.supplemental_calendar_sync.",
+      "constraint:toolbox_private.supplemental_calendar_sync.",
+      "index:toolbox_private.supplemental_calendar_sync_",
+      "function:toolbox_private.invalidate_supplemental_calendar_sync(",
+      "trigger:toolbox_private.supplemental_calendar_sources.supplemental_calendar_invalidate_sync",
+      "function:public.claim_toolbox_supplemental_calendar_refresh(",
+      "function:public.finish_toolbox_supplemental_calendar_refresh(",
+      "function:toolbox_private.supplemental_calendar_sync_metadata(",
+      "function:public.get_toolbox_calendar_sources_sync_status(",
+      "function:public.get_toolbox_supplemental_calendar_year("
+    ],
+    "alters": [],
+    "test": "supabase/tests/124b_annual_calendar_supplemental_sync.sql"
   }
 ]
