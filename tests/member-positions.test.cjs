@@ -26,3 +26,15 @@ test("Manage defaults to Member details, including the family directory; applica
  assert.equal(choose([requests],null),requests);
  assert.equal(choose([member,family,requests],"family"),family);
 });
+
+test("Sidebar patrol labels omit only the trailing Patrol word without changing official names or archived status",()=>{
+ const start=app.indexOf("  function patrolNavLabel("),end=app.indexOf("  let patrolCountSeq=",start);
+ assert.ok(start>=0&&end>start);
+ const ctx={};vm.runInNewContext(app.slice(start,end)+"\nthis.sidebar=patrolSidebarLabel;this.full=patrolNavLabel;",ctx);
+ for(const [name,expected] of [["Before Bacon Patrol","Before Bacon"],["Cobra Kai","Cobra Kai"],["Shark Bait PATROL","Shark Bait"],["Patrol Pioneers","Patrol Pioneers"],["Patrol","Patrol"]]){
+  const p={name,active:true};assert.equal(ctx.sidebar(p),expected);assert.equal(p.name,name);
+ }
+ assert.equal(ctx.sidebar({name:"Before Bacon Patrol",active:false}),"Before Bacon (Archived)");
+ assert.equal(ctx.full({name:"Before Bacon Patrol",active:true}),"Before Bacon Patrol");
+ assert.ok(app.includes('caption.textContent=patrolSidebarLabel(p)+" ("+r.data.members.length+")"'));
+});
