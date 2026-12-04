@@ -59,6 +59,7 @@ const server=http.createServer((req,res)=>{
      const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
      return {viewport:{w:innerWidth,h:innerHeight},dialog:rect(dialog),title:rect(title),exit:rect(exit),chooser:rect(chooser),frame:rect(frame),lineHeight:parseFloat(getComputedStyle(title).lineHeight),chooserScroll:chooser.scrollHeight-chooser.clientHeight};
     });
+    console.log("LAYOUT "+profile+" "+(running?"active":"chooser")+" "+JSON.stringify(layout));
     assert.ok(layout.exit.w<layout.dialog.w*.55,"Exit must not fill the header");
     assert.ok(layout.title.w>100,"Title must not collapse");
     assert.ok(layout.title.h<=layout.lineHeight*(mobile?4:2)+2,"Title must wrap naturally, not letter by letter");
@@ -85,6 +86,11 @@ const server=http.createServer((req,res)=>{
    await page.locator('#view-as-role option').nth(1).waitFor({state:"attached"});
    assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Fictional Linked Scout — linked Scout"]);
    await checkPreviewLayout(false);
+   if(!mobile){
+    await page.setViewportSize({width:1590,height:727});
+    await checkPreviewLayout(false);
+    await page.setViewportSize({width:1440,height:900});
+   }
    await page.locator("#view-as-role").selectOption({label:"Fictional Linked Scout — linked Scout"});
    const before=await page.locator("#account-email").textContent();
    await page.locator("#view-as-launch").click();
