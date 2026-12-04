@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
 <link rel="stylesheet" href="./my-settings-v4.css">
+<link rel="stylesheet" href="./notification-preferences-v1.css">
 <link rel="stylesheet" href="./family-access-v1.css">
 <link rel="stylesheet" href="./family-directory-v5.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v3.css">
@@ -63,7 +64,8 @@
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
-<script defer src="./my-settings-v5.js"></script>
+<script defer src="./notification-preferences-v1.js"></script>
+<script defer src="./my-settings-v6.js"></script>
 <script defer src="./dashboard-v15.js"></script>
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v3.js"></script>
@@ -214,7 +216,7 @@
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
-<aside id="my-settings-navigation" class="leadership-navigation" aria-label="My Settings" hidden><p class="eyebrow">My Settings</p><nav aria-label="My Settings sections"><button type="button" data-settings-section="scrolling-announcements" aria-controls="my-settings-scrolling-announcements" aria-current="page">Scrolling Announcements</button><button type="button" data-settings-section="color-scheme" aria-controls="my-settings-color-scheme">Color Scheme</button><button type="button" data-settings-section="button-colors" aria-controls="my-settings-button-colors">Button Colors</button><button type="button" data-settings-section="quick-access" aria-controls="my-settings-quick-access">Quick Access</button><button type="button" data-settings-section="navigation-order" aria-controls="my-settings-navigation-order">Navigation Order</button></nav></aside>
+<aside id="my-settings-navigation" class="leadership-navigation" aria-label="My Settings" hidden><p class="eyebrow">My Settings</p><nav aria-label="My Settings sections"><button type="button" data-settings-section="scrolling-announcements" aria-controls="my-settings-scrolling-announcements" aria-current="page">Scrolling Announcements</button><button type="button" data-settings-section="color-scheme" aria-controls="my-settings-color-scheme">Color Scheme</button><button type="button" data-settings-section="button-colors" aria-controls="my-settings-button-colors">Button Colors</button><button type="button" data-settings-section="quick-access" aria-controls="my-settings-quick-access">Quick Access</button><button type="button" data-settings-section="navigation-order" aria-controls="my-settings-navigation-order">Navigation Order</button><button type="button" data-settings-section="notifications" aria-controls="my-settings-notifications">Notifications</button></nav></aside>
 <div class="panel">
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
@@ -1180,6 +1182,14 @@
 <div class="appearance-actions"><button id="quick-access-default" class="secondary" type="button" disabled>Use Default</button><button id="quick-access-reload" class="secondary" type="button" disabled>Reload</button><button id="quick-access-save" type="button" disabled>Save Quick Access</button></div>
 <p id="quick-access-status" class="status" role="status" aria-live="polite"></p>
 </div></section>
+<section id="my-settings-notifications" data-settings-pane="notifications" class="theme-settings" aria-labelledby="notification-preferences-heading" hidden>
+<h4 id="notification-preferences-heading">Notifications</h4>
+<p class="small">Choose email, phone notifications, both or neither for each activity.</p>
+<p class="small" role="note">Preference setup is available for testing. Notification delivery and device enrollment are not enabled yet.</p>
+<table class="notification-preferences-table"><thead><tr><th scope="col">Activity</th><th scope="col">Email</th><th scope="col">Phone notification</th></tr></thead><tbody id="notification-preferences-list"></tbody></table>
+<button id="notification-preferences-retry" type="button" class="secondary">Reload</button>
+<p id="notification-preferences-status" class="status" role="status" aria-live="polite"></p>
+</section>
 <section id="my-settings-navigation-order" data-settings-pane="navigation-order" aria-labelledby="my-settings-navigation-heading" hidden>
 <h4 id="my-settings-navigation-heading" class="theme-navigation-heading">Navigation Order</h4>
 <p>Arrange your troop navigation using the arrows or drag and drop on desktop. Dashboard stays at the top. Your saved order applies to the desktop navigation across devices; mobile keeps its fixed bottom tabs.</p>
