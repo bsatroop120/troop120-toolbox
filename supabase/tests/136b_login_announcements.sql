@@ -87,7 +87,8 @@ begin
  if public.ack_toolbox_login_announcements(u,first_items)<>1 then raise exception 'FAIL: old revision matched updated message';end if;
  shown:=public.get_toolbox_login_announcements(u);
  if jsonb_array_length(shown)<>2 or not shown @> jsonb_build_array(jsonb_build_object('id',second_id),jsonb_build_object('id',later_id)) then raise exception 'FAIL: updated message should reappear';end if;
- if public.ack_toolbox_login_announcements(u,shown)<>2 or jsonb_array_length(public.get_toolbox_login_announcements(u))<>0 then raise exception 'FAIL: second dismissal';end if;
+ if public.ack_toolbox_login_announcements(u,shown)<>2 then raise exception 'FAIL: second dismissal write';end if;
+ if jsonb_array_length(public.get_toolbox_login_announcements(u))<>0 then raise exception 'FAIL: second dismissal read';end if;
  perform set_config('request.jwt.claim.sub',current_setting('announce_test.admin'),true);
  -- Old editing clients also create a new revision when content changes.
  perform public.save_toolbox_announcement(u,second_id,'Legacy edit',null,'Fixture updated important',null);
