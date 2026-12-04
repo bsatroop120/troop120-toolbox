@@ -1,0 +1,26 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const {activeAsset}=require("./active-assets.cjs");
+const read=ext=>fs.readFileSync("docs/"+activeAsset("mobile-shell",ext),"utf8");
+test("Troop drawer mirrors role-authorized routes and keeps personal settings separate",()=>{
+ const source=read("js"),css=read("css");
+ const start=source.indexOf("  function availableWithin("),end=source.indexOf("  function menuSignature(",start);
+ assert.ok(start>=0&&end>start);
+ const make=(panel,navKey,hidden=false)=>({dataset:{panel,navKey},hidden,isConnected:true,parentElement:null});
+ const root=items=>{const r={hidden:true,contains:b=>items.includes(b),querySelectorAll:()=>items};for(const b of items)b.parentElement=r;return r;};
+ const nav=[make("dashboard-panel"),make("patrol-center-panel","menus"),make("patrol-center-panel","menus"),make("bylaws-panel","resources"),make("packing-panel"),make("posts-chats-panel")];
+ const account=[make("resource-center-panel"),make("packing-panel"),make("posts-chats-panel"),make("profile-panel"),make("my-settings-panel"),make("access-panel"),make("admin-panel"),make("announcements-admin-panel"),make(undefined),make("revoked",null,true)];
+ const scoutbook={hidden:false};let signed=true;
+ const context={troopNav:root(nav),accountNav:root(account),personalPanels:new Set(["profile-panel","my-settings-panel","access-panel"]),signedInForMenu:()=>signed,$:()=>scoutbook};
+ vm.createContext(context);vm.runInContext(source.slice(start,end),context);
+ assert.deepEqual(Array.from(context.getMenuSources()),[...nav,scoutbook,...account.slice(6,9)]);
+ context.accountNav=root(account.slice(0,6));
+ assert.deepEqual(Array.from(context.getMenuSources()),[...nav,scoutbook]);
+ signed=false;assert.equal(context.getMenuSources().length,0);
+ assert.ok(source.indexOf('dataset.mobilePreview!=="true")return')<source.indexOf('const menuButton='));
+ assert.ok(source.includes('if(!getMenuSources().includes(source)||source.disabled)return;'));
+ assert.ok(source.includes('menu.close();source.click();'));
+ assert.ok(!source.includes("allowedPanels.add"));
+ assert.ok(css.includes('#account-navigation>button:not([data-panel="profile-panel"]):not([data-panel="my-settings-panel"]):not([data-panel="access-panel"])'));
+ assert.ok(css.includes('#mobile-troop-menu[open]'));
+});
