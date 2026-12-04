@@ -6,6 +6,9 @@ on:
       - 'docs/mobile-communications-v*.js'
       - 'docs/mobile-communications-v*.css'
       - 'tests/mobile-communications.test.cjs'
+      - 'tests/mobile-troop-menu.test.cjs'
+      - 'docs/issue-messages-v*.js'
+      - 'docs/issue-reports-v*.js'
       - '.github/workflows/communication-header-test.yml'
   workflow_dispatch:
 permissions:
@@ -21,4 +24,4 @@ jobs:
       - run: |
           node --check docs/mobile-communications-v2.js
           node --check docs/whats-new-v107.js
-          node --test tests/mobile-communications.test.cjs
+          node --test tests/mobile-communications.test.cjs tests/mobile-troop-menu.test.cjs

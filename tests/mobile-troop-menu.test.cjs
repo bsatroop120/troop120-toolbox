@@ -25,6 +25,18 @@ test("Troop drawer mirrors role-authorized routes and keeps personal settings se
  assert.ok(!source.includes("menuButton.append(badge)"));
  const sm=fs.readFileSync("docs/"+activeAsset("scoutmaster-messages","js"),"utf8"),issues=fs.readFileSync("docs/"+activeAsset("issue-messages","js"),"utf8");
  assert.ok(sm.includes('menuRead.id="scoutmaster-message-menu-read"'));
- assert.ok(issues.includes('menuRead.id="issue-message-menu-read"'));
+ assert.ok(!issues.includes('menuRead.id="issue-message-menu-read"'));
+ assert.ok(!issues.includes('menuSend.id="issue-report-menu-item"'));
  assert.ok(css.includes('#mobile-troop-menu[open]'));
+});
+
+test("Retired issue shortcuts stay absent on desktop and mobile; administrator history stays available",()=>{
+ const issues=fs.readFileSync("docs/"+activeAsset("issue-messages","js"),"utf8"),legacy=fs.readFileSync("docs/"+activeAsset("issue-reports","js"),"utf8"),html=fs.readFileSync("docs/index.html","utf8");
+ assert.ok(!issues.includes('$("account-navigation").append'));
+ assert.ok(!legacy.includes('el("account-navigation").append'));
+ for(const id of ["issue-profile-message-actions","issue-profile-message-send","issue-profile-message-read"])assert.ok(!html.includes('id="'+id+'"'));
+ assert.ok(issues.includes('el("issue-admin-messages").addEventListener("click",()=>void openInbox())'));
+ assert.ok(html.includes('id="issue-admin-messages"'));
+ assert.ok(issues.includes('badge.dataset.count="0"'));
+ assert.ok(html.includes('id="profile-message-read"'));
 });

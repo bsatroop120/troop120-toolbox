@@ -50,7 +50,7 @@
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v4.js"></script>
-<script defer src="./issue-reports-v1.js"></script>
+<script defer src="./issue-reports-v2.js"></script>
 <script defer src="./mobile-packing-checks-v1.js"></script>
 <script defer src="./packing-lists-v11.js"></script>
 <script defer src="./plc-agendas-v4.js"></script>
@@ -70,7 +70,7 @@
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v3.js"></script>
 <script defer src="./scoutmaster-messages-v4.js"></script>
-<script defer src="./issue-messages-v4.js"></script>
+<script defer src="./issue-messages-v5.js"></script>
 <link rel="stylesheet" href="./orientation-v3.css">
 <script defer src="./orientation-v1.js"></script>
 <link rel="stylesheet" href="./stationary-navigation-v1.css">
@@ -78,7 +78,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v17.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v128.js"></script>
+<script defer src="./whats-new-v129.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -281,7 +281,7 @@
 <div class="profile-grid"><div class="module"><h3>Sign-in account</h3><p id="profile-name"></p><p id="profile-email"></p><p class="small">Account UID: <span id="profile-account-uid"></span></p><p class="small">Member UID: <span id="profile-member-uid"></span></p></div><div class="module"><h3>Troop access</h3><p id="profile-roles"></p></div></div>
 <div id="profile-responsibility-card" class="module" hidden><h3>Position of Responsibility</h3><p id="profile-responsibility"></p></div>
 <div id="profile-message-actions" class="profile-message-actions" hidden><button id="profile-message-send" type="button">Send Scoutmaster a Msg</button><button id="profile-message-read" type="button" class="secondary">Read Messages</button></div>
-<div id="issue-profile-message-actions" class="profile-message-actions" hidden><button id="issue-profile-message-send" type="button">Report Issues to Admins</button><button id="issue-profile-message-read" type="button" class="secondary">Issue Messages</button></div><span id="issue-message-unread-badge" hidden></span>
+<span id="issue-message-unread-badge" hidden></span>
 <div id="profile-adult-positions-card" class="module" hidden><h3>Adult Positions</h3><p id="profile-adult-positions-primary"></p><p id="profile-adult-positions-committee" class="small"></p></div>
 <section class="module" id="email-auth-profile" hidden><h3>Set or change password</h3><p class="small">Use this password with your verified email address. This does not change your account or troop access.</p><form id="email-auth-profile-form" novalidate><label class="field" for="email-auth-new-password">New password<input type="password" id="email-auth-new-password" autocomplete="new-password" minlength="12" maxlength="128"></label><label class="field" for="email-auth-confirm-password">Confirm password<input type="password" id="email-auth-confirm-password" autocomplete="new-password" minlength="12" maxlength="128"></label><button type="submit" id="email-auth-save-password">Save password</button><p id="email-auth-profile-status" class="status" role="status" aria-live="polite"></p></form></section>
 <p class="small">Troop roles are assigned by an administrator. A verified sign-in alone does not grant access to troop records.</p>
@@ -1294,7 +1294,7 @@
 </section>
 </div>
 </section>
-<aside class="notice"><strong>Beta release</strong><p>Basecamp is available to individually approved troop members during Beta. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official advancement record. Features may change during Beta. Report technical issues through Report Issues to Admins.</p></aside>
+<aside class="notice"><strong>Beta release</strong><p>Basecamp is available to individually approved troop members during Beta. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official advancement record. Features may change during Beta.</p></aside>
 </main>
 <dialog id="whats-new-dialog" aria-labelledby="whats-new-title" aria-describedby="whats-new-description">
   <header class="whats-new-header">
