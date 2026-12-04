@@ -36,3 +36,14 @@ test("failed saves are reported; reset sends only the account-bound reset comman
  assert.equal(await p.save(a,"reset",null,null),true);
  assert.deepEqual(calls[1],{p_unit_id:"unit",p_expected_actor:"actor-a",p_group:"reset",p_key:null,p_visible:null});
 });
+
+test("only five event-type filter groups; core troop types cannot be hidden by old preferences",()=>{
+ assert.deepEqual(P.filterGroups.map(g=>[g.label,...g.keys]),[
+  ["Holiday","holiday"],["School Event","school"],["PLC & Committee","leadership"],
+  ["Council & District","council","district"],["Uncategorized","other"]
+ ]);
+ const old=["meeting","noMeeting","outing","fundraising","school","other","district"];
+ assert.deepEqual({...P.typeVisibility(old)},{school:false,other:false});
+ assert.deepEqual({...P.typeVisibility(["council","district","holiday","leadership"])},{holiday:false,leadership:false,council:false,district:false});
+ assert.deepEqual({...P.typeVisibility([])},{});
+});

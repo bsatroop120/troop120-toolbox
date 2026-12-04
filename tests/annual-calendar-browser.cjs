@@ -12,7 +12,7 @@ assert.ok(detailStart>=0&&detailEnd>detailStart,"real event details panel must b
 const detailPanel=html.slice(detailStart,detailEnd);
 const styles=[...html.matchAll(/<link rel="stylesheet" href="\.\/([^"?]+)(?:\?[^"]*)?">/g)].map(m=>m[1]);
 const model=require("../docs/annual-calendar-model-v1.js"),year=model.currentYear();
-function makeEvents(dense){
+function makeEvents(dense,filterFixtures=false){
  const events=[];
  const event=(title,month,day,category,index)=>{
   const date=new Date(Date.UTC(year,7+month,day,15)).toISOString();
@@ -37,26 +37,34 @@ function makeEvents(dense){
  events.push(untagged("First Aid with Example EMS",5,2));
  events.push(untagged("University of Scouting (Adult Training)",5,9));
  events.push(untagged("Fictional unclassified activity",0,7));
+ if(filterFixtures)for(const [title,day,category] of [["Fixture School Day",5,"School"],["Fixture Council Activity",6,"Council"],["Fixture District Activity",8,"District"],["Fixture Fundraiser",12,"Fundraising"],["No Troop Meeting",13,"No Meeting"]])events.push(event(title,0,day,category,events.length+1));
  if(dense)for(let i=0;i<70;i++)events.push(event("Dense "+String(i).padStart(3,"0")+" fictional activity with a longer descriptive title",0,5,"Outing",events.length+1));
  return events;
 }
-async function fixture(page,dense=false){
+async function fixture(page,dense=false,filterFixtures=false){
  // Reproduce the signed-in workspace, not the anonymous 520px login form.
  // Include both desktop sidebars; mobile CSS can hide or reflow them.
  const mobile=page.viewportSize().width<=720;
  await page.setContent('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body'+(mobile?' class="mobile-basecamp"':'')+'><main id="main" class="workspace"><section id="workspace" class="workspace-grid"><aside id="troop-sidebar" class="sidebar"'+(mobile?' hidden':'')+'></aside><aside id="resources-navigation" class="leadership-navigation"'+(mobile?' hidden':'')+'></aside><div class="panel">'+panel+detailPanel+'</div></section></main><div id="annual-calendar-print-root" aria-hidden="true"></div></body></html>');
  for(const file of styles)await page.addStyleTag({path:path.join(docs,file)});
  for(const file of ["annual-calendar-model-v1.js","annual-calendar-preferences-v1.js","annual-calendar-v1.js","event-rsvp-v7.js","event-information-v8.js"])await page.addScriptTag({path:path.join(docs,file)});
- await page.evaluate(({events,year})=>{
+ await page.evaluate(({events,year,filterFixtures})=>{
   const id="11111111-1111-4111-8111-111111111111",source="supplemental:"+id;
   const privateEvent={source,event_key:source+":"+"a".repeat(64),title:"PRIVATE FIXTURE ENTRY",starts_at:new Date(Date.UTC(year,7,8,15)).toISOString(),ends_at:new Date(Date.UTC(year,7,8,16)).toISOString(),all_day:false,default_type:"school"};
   const window_start=(year-1)+"-08-01",window_end=(year+2)+"-08-01",refreshed_at=new Date().toISOString();
   window.__admin=true;window.__detailCalls=[];window.__rsvpCalls=0;window.__typeCalls=[];
+  const hiddenTypes=new Set(filterFixtures?["meeting","noMeeting","outing","fundraising","district"]:[]),hiddenSources=new Set();
+  window.__filterCalls=[];
   const client={rpc:async(name,p)=>{
    if(name==="get_toolbox_event_information"){window.__detailCalls.push(p);return {data:{body_html:"<p>Fictional event information</p>",version:1,can_edit:false,packing_list:null}};}
    if(name==="get_toolbox_annual_calendar_retention")return {data:5};
-   if(name==="get_toolbox_annual_filter_preferences")return {data:{hidden_sources:[],hidden_types:[]}};
-   if(name==="save_toolbox_annual_filter_preference")return {data:true};
+   if(name==="get_toolbox_annual_filter_preferences")return {data:{hidden_sources:[...hiddenSources],hidden_types:[...hiddenTypes]}};
+   if(name==="save_toolbox_annual_filter_preference"){
+    window.__filterCalls.push(p);
+    if(p.p_group==="reset"){hiddenTypes.clear();hiddenSources.clear();}
+    else{const set=p.p_group==="source"?hiddenSources:hiddenTypes;if(p.p_visible)set.delete(p.p_key);else set.add(p.p_key);}
+    return {data:true};
+   }
    if(name==="save_toolbox_annual_calendar_event_type"){
     window.__typeCalls.push(p);
     const e=events.find(e=>e.event_key===p.p_event_key);
@@ -84,7 +92,7 @@ async function fixture(page,dense=false){
    window.__details.open(e,"annual-calendar-panel",{annualYear:y,sourceName,summaryOnly:e.archived===true||window.BasecampAnnualModel.isSupplementalSource(e.source)});
   }});
   return window.__calendar.open(false);
- },{events:makeEvents(dense),year});
+ },{events:makeEvents(dense,filterFixtures),year,filterFixtures});
  await page.locator("#annual-calendar-sheet .annual-month").first().waitFor({state:"visible"});
  assert.equal(await page.locator("#annual-calendar-sheet .annual-month").count(),12);
  assert.ok((await page.locator("#annual-calendar-sheet").innerText()).includes("PRIVATE FIXTURE ENTRY"));
@@ -94,7 +102,7 @@ async function fixture(page,dense=false){
 function assertMobileFilterColumns(groups){
  assert.equal(groups.length,2,"calendar sources and event types must both be present");
  assert.equal(groups[0].items.length,2,"fixture must include both authorized calendar sources");
- assert.equal(groups[1].items.length,Object.keys(model.types).length,"all event type checkboxes must be present");
+ assert.equal(groups[1].items.length,5,"exactly five event type checkboxes must be present");
  const tolerance=2;
  for(const group of groups){
   const {items,bounds,name}=group;
@@ -201,12 +209,13 @@ async function printCopy(page,file){
   assert.ok(positions[0].x<positions[1].x&&Math.abs(positions[0].y-positions[1].y)<2,"paired month alignment");
   await verifyCompactControls(page);
   await verifyEventColors(page,"#annual-calendar-sheet");
-  const outing=page.getByRole("checkbox",{name:"Outing / Camping",exact:true});
-  await outing.uncheck();
-  assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),0,"compact filters still update calendar");
+  const holiday=page.getByRole("checkbox",{name:"Holiday",exact:true});
+  await holiday.uncheck();
+  assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional school holiday"}).count(),0,"compact filters still update calendar");
+  assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),12,"outings remain visible");
   await page.locator("#annual-calendar-reset-filters").click();
   await page.waitForFunction(()=>document.getElementById("annual-calendar-preference-status").textContent==="Filters saved to your account.");
-  assert.ok(await outing.isChecked(),"reset restores event filters");
+  assert.ok(await holiday.isChecked(),"reset restores event filters");
   await verifyEventColors(page,"#annual-calendar-sheet");
   await page.screenshot({path:path.join(out,"desktop-fixture.png"),fullPage:true});
   const normal=await printCopy(page,path.join(out,"annual-calendar-fixture.pdf"));
@@ -279,12 +288,13 @@ async function printCopy(page,file){
   }
   await verifyCompactControls(mobile,"mobile");
   await verifyEventColors(mobile,"#annual-calendar-sheet");
-  const mobileOuting=mobile.getByRole("checkbox",{name:"Outing / Camping",exact:true});
-  await mobileOuting.uncheck();
-  assert.equal(await mobile.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),0,"mobile filters remain functional");
+  const mobileHoliday=mobile.getByRole("checkbox",{name:"Holiday",exact:true});
+  await mobileHoliday.uncheck();
+  assert.equal(await mobile.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional school holiday"}).count(),0,"mobile filters remain functional");
+  assert.equal(await mobile.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),12,"outings remain visible on mobile");
   await mobile.locator("#annual-calendar-reset-filters").click();
   await mobile.waitForFunction(()=>document.getElementById("annual-calendar-preference-status").textContent==="Filters saved to your account.");
-  assert.ok(await mobileOuting.isChecked(),"mobile reset restores filters");
+  assert.ok(await mobileHoliday.isChecked(),"mobile reset restores filters");
   await verifyEventColors(mobile,"#annual-calendar-sheet");
   const order=await mobile.locator("#annual-calendar-sheet .annual-month").evaluateAll(es=>es.map(e=>({month:e.dataset.month,y:e.getBoundingClientRect().y})).sort((a,b)=>a.y-b.y).map(e=>e.month));
   assert.deepEqual(order,[...order].sort(),"mobile months chronological");
@@ -295,6 +305,31 @@ async function printCopy(page,file){
   await verifyCompactControls(narrow,"narrow");
   await verifyEventColors(narrow,"#annual-calendar-sheet");
   await narrow.close();
+  const filterPage=await browser.newPage({viewport:{width:1440,height:1000}});
+  await filterPage.route(/^https?:\/\//,r=>r.abort());await fixture(filterPage,false,true);
+  const eventFilters=filterPage.locator("#annual-calendar-filters fieldset").last();
+  assert.deepEqual(await eventFilters.locator("label").allTextContents(),["Holiday","School Event","PLC & Committee","Council & District","Uncategorized"]);
+  const names=["Holiday","School Event","PLC & Committee","Council & District","Uncategorized"];
+  const filtered=["Fictional school holiday","Fixture School Day","Fictional PLC meeting","Fixture Council Activity","Fixture District Activity","Fictional unclassified activity"];
+  const sheet=filterPage.locator("#annual-calendar-sheet");
+  for(const title of filtered)assert.ok((await sheet.textContent()).includes(title),"initially visible: "+title);
+  for(const name of names)await eventFilters.getByRole("checkbox",{name,exact:true}).uncheck();
+  await filterPage.waitForFunction(()=>document.getElementById("annual-calendar-preference-status").textContent==="Filters saved to your account.");
+  for(const title of filtered)assert.ok(!(await sheet.textContent()).includes(title),"filtered: "+title);
+  for(const title of ["Troop Meeting","No Troop Meeting","Fictional camping outing","Fixture Fundraiser"])assert.ok((await sheet.textContent()).includes(title),"core event always shown: "+title);
+  assert.deepEqual(await filterPage.evaluate(()=>window.__filterCalls.filter(p=>p.p_key==="council"||p.p_key==="district").map(p=>[p.p_key,p.p_visible])),[["council",false],["district",false]]);
+  await filterPage.evaluate(()=>window.__calendar.open(false));
+  for(const name of names)assert.equal(await eventFilters.getByRole("checkbox",{name,exact:true}).isChecked(),false,"saved group restored: "+name);
+  await filterPage.locator("#annual-calendar-print-public").click();
+  await filterPage.waitForFunction(()=>typeof window.__printCapture==="string"&&window.__printCapture.length>0);
+  const filteredPrint=await filterPage.evaluate(()=>window.__printCapture);
+  for(const title of filtered)assert.ok(!filteredPrint.includes(title),"print respects filter: "+title);
+  for(const title of ["Troop Meeting","No Troop Meeting","Fictional camping outing","Fixture Fundraiser"])assert.ok(filteredPrint.includes(title),"core event printed: "+title);
+  await filterPage.locator("#annual-calendar-reset-filters").click();
+  await filterPage.waitForFunction(()=>document.getElementById("annual-calendar-preference-status").textContent==="Filters saved to your account.");
+  for(const name of names)assert.ok(await eventFilters.getByRole("checkbox",{name,exact:true}).isChecked(),"reset restores "+name);
+  for(const title of filtered)assert.ok((await sheet.textContent()).includes(title),"reset restored: "+title);
+  await filterPage.close();
   const dense=await browser.newPage({viewport:{width:1440,height:1000}});
   await dense.route(/^https?:\/\//,r=>r.abort());await fixture(dense,true);
   const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"));

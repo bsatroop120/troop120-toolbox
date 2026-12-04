@@ -1,6 +1,22 @@
 "use strict";
 (function(root){
  const legacy=new Set(["scoutbook","band","google"]),types=new Set(["meeting","noMeeting","holiday","school","leadership","council","district","outing","fundraising","other"]);
+ // Keep event classification and server keys unchanged. Only these five
+ // groups are user-filterable; obsolete saved hide flags cannot hide core events.
+ const filterGroups=Object.freeze([
+   Object.freeze({label:"Holiday",keys:Object.freeze(["holiday"])}),
+   Object.freeze({label:"School Event",keys:Object.freeze(["school"])}),
+   Object.freeze({label:"PLC & Committee",keys:Object.freeze(["leadership"])}),
+   Object.freeze({label:"Council & District",keys:Object.freeze(["council","district"])}),
+   Object.freeze({label:"Uncategorized",keys:Object.freeze(["other"])})
+ ]);
+ function typeVisibility(hiddenTypes){
+   const hidden=new Set(hiddenTypes),result=Object.create(null);
+   // A previous individual selection hides the combined group only if both
+   // were hidden. Do not unexpectedly hide a previously visible event type.
+   for(const group of filterGroups)if(group.keys.every(k=>hidden.has(k)))for(const k of group.keys)result[k]=false;
+   return result;
+ }
  const sourceKey=k=>typeof k==="string"&&(legacy.has(k)||/^supplemental:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(k));
  const validKey=(group,key)=>group==="source"?sourceKey(key):group==="type"&&types.has(key);
  function parse(data){
@@ -34,7 +50,7 @@
    }
    return {read,save};
  }
- const api={create,parse,validKey};
+ const api={create,parse,validKey,filterGroups,typeVisibility};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  if(root)root.BasecampAnnualPreferences=api;
 })(typeof window!=="undefined"?window:null);
