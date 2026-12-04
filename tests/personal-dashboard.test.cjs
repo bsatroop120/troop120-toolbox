@@ -115,3 +115,10 @@ test("Senior rank credit allocates dated badges once, caps required and other sl
  const fixture=SB.model({rank_rows:[["First Class","","","1/1/2026"],["Star","1","Activity","2/1/2026"]],badge_rows:[["First Aid","2/1/2026"],["Cooking","2/1/2026"],["Swimming","2/1/2026"],["Hiking","2/1/2026"],["Art","2/1/2026"],["Chess","2/1/2026"]]});
  const personal=R.rankSummary(fixture,SB);assert.equal(personal.done,7);assert.equal(personal.total,14);assert.equal(personal.undated.length,7);assert.equal(personal.badgeText,"4/4 Eagle-required · 2/2 other merit badges");
 });
+
+test("active asset discovery supports cache-version query strings without changing file selection",()=>{
+ const {linkedAssets}=require("./active-assets.cjs");
+ assert.deepEqual(linkedAssets('<script defer src="./app-email-auth-v68.js?v=calendar-auto-1"></script><link rel="stylesheet" href="./annual-calendar-v1.css?v=5#test"><script src="./personal-dashboard-v8.js"></script><script src="https://example.invalid/remote.js"></script>'),["app-email-auth-v68.js","annual-calendar-v1.css","personal-dashboard-v8.js"]);
+ assert.deepEqual(linkedAssets('<script src="./app-email-auth-v68.js?v=1"></script><script src="./app-email-auth-v68.js?v=2"></script>'),["app-email-auth-v68.js","app-email-auth-v68.js"]);
+ assert.match(activeAsset("app-email-auth"),/^app-email-auth-v\d+\.js$/);
+});
