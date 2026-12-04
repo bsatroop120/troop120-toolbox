@@ -20,7 +20,7 @@ jobs:
           node --check docs/app-email-auth-v66.js
           node --check docs/personal-dashboard-v6.js
           node --check docs/dashboard-v16.js
-          node --check docs/whats-new-v138.js
+          node --check docs/whats-new-v137.js
           node --test tests/*.test.cjs
       - name: Install pinned browser test driver only
         run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/basecamp-browser" playwright-core@1.56.1
