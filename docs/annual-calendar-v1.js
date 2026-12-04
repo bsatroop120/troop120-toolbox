@@ -1,13 +1,13 @@
 "use strict";
 window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGeneration}){
  const model=window.BasecampAnnualModel,labels={scoutbook:"Scoutbook",band:"BAND",google:"Google Calendar"};
- const keys=Object.keys(labels),selected={},types={};let seq=0,events=[],visibility=null,unitContext=null,actorContext=null,loaded=false;
+ const keys=Object.keys(labels),selected={},types={};let seq=0,events=[],visibility=null,coverage={},unitContext=null,actorContext=null,loaded=false;
  const panel=()=>el("annual-calendar-panel"),sheet=()=>el("annual-calendar-sheet"),yearSelect=()=>el("annual-calendar-year");
  const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const message=(s,error=false)=>{const n=el("annual-calendar-status");n.textContent=s;n.dataset.error=String(error);};
  const valid=(ticket,u,a,g)=>ticket===seq&&u===getUnit()&&a===getActor()&&g===getGeneration()&&!panel().hidden;
  function clearPrint(){document.body.classList.remove("annual-print-mode");el("annual-calendar-print-root").replaceChildren();}
- function reset(){seq++;events=[];visibility=null;loaded=false;unitContext=null;actorContext=null;sheet().replaceChildren();el("annual-calendar-filters").replaceChildren();yearSelect().replaceChildren();el("annual-calendar-print").disabled=true;message("");clearPrint();}
+ function reset(){seq++;events=[];visibility=null;coverage={};loaded=false;unitContext=null;actorContext=null;sheet().replaceChildren();el("annual-calendar-filters").replaceChildren();yearSelect().replaceChildren();el("annual-calendar-print").disabled=true;message("");clearPrint();}
  function checkbox(parent,label,key,store){const wrap=make("label","annual-filter");const box=make("input");box.type="checkbox";box.checked=store[key]!==false;box.addEventListener("change",()=>{store[key]=box.checked;render();});wrap.append(box,document.createTextNode(label));parent.append(wrap);}
  function filters(){
    const target=el("annual-calendar-filters");target.replaceChildren();
@@ -30,7 +30,8 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    const shown=Object.fromEntries(keys.map(k=>[k,visibility[k]&&selected[k]!==false]));
    const months=model.buildYear(year,events,shown,types);
    const title=make("h3","annual-sheet-title","Troop 120 • "+year+"–"+(year+1)+" Annual Calendar");
-   const warning=make("p","annual-sheet-warning","PREVIEW — upcoming events only; historical and far-future dates may be incomplete.");
+   const incomplete=keys.filter(k=>shown[k]&&(!coverage[k]||coverage[k].window_start>year+"-08-01"||coverage[k].window_end<(year+1)+"-08-01"));
+   const warning=make("p","annual-sheet-warning","PREVIEW — events supplied by feeds only; older dates may be missing."+(incomplete.length?" Upcoming-only or incomplete source: "+incomplete.map(k=>labels[k]).join(", ")+".":""));
    const grid=make("div","annual-month-grid");
    for(const subset of [months.slice(0,6),months.slice(6)]){
      const column=make("div","annual-month-column");
@@ -63,16 +64,21 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      const v=await window.BasecampEventSources.readVisibility(client,u);
      if(!valid(ticket,u,a,g))return;if(!v)throw Error("visibility");
      const results=await Promise.all(keys.filter(k=>v[k]).map(async k=>{
-       try{const {data,error}=await client.from(k==="band"?"toolbox_band_events":"toolbox_"+k+"_calendar_events").select(k==="band"?"events,refreshed_at":"enabled,events,refreshed_at").eq("unit_id",u).maybeSingle();
+       try{
+       if(k!=="band"){
+         const annual=await client.rpc("get_toolbox_annual_calendar_snapshot",{p_unit_id:u,p_source:k});
+         if(!annual.error&&annual.data&&Array.isArray(annual.data.events)&&typeof annual.data.window_start==="string"&&typeof annual.data.window_end==="string")return {k,data:annual.data,annual:true};
+       }
+       const {data,error}=await client.from(k==="band"?"toolbox_band_events":"toolbox_"+k+"_calendar_events").select(k==="band"?"events,refreshed_at":"enabled,events,refreshed_at").eq("unit_id",u).maybeSingle();
        return {k,data:!error&&data&&Array.isArray(data.events)&&(k==="band"||data.enabled===true)?data:null};}catch{return {k,data:null};}
      }));
      if(!valid(ticket,u,a,g))return;
-     visibility=v;events=results.flatMap(({k,data})=>(data?.events||[]).map(e=>({...e,source:k})));
+     visibility=v;coverage=Object.fromEntries(results.filter(r=>r.annual).map(r=>[r.k,r.data]));events=results.flatMap(({k,data})=>(data?.events||[]).map(e=>({...e,source:k})));
      const current=model.currentYear(),previous=+yearSelect().value;
-     yearSelect().replaceChildren(...[current-1,current,current+1,current+2].map(y=>new Option(y+"–"+(y+1),String(y))));
-     yearSelect().value=String(previous>=current-1&&previous<=current+2?previous:current);
+     yearSelect().replaceChildren(...[current-1,current,current+1].map(y=>new Option(y+"–"+(y+1),String(y))));
+     yearSelect().value=String(previous>=current-1&&previous<=current+1?previous:current);
      loaded=true;filters();render();
-     message(results.length?results.map(({k,data})=>labels[k]+": "+(data&&Number.isFinite(Date.parse(data.refreshed_at))?"last saved "+new Date(data.refreshed_at).toLocaleString():"no saved snapshot available")).join(" • "):"No calendar sources enabled.",results.some(r=>!r.data));
+     message(results.length?results.map(({k,data,annual})=>labels[k]+": "+(data&&Number.isFinite(Date.parse(data.refreshed_at))?(annual?"annual snapshot ":"upcoming-only snapshot ")+new Date(data.refreshed_at).toLocaleString():"no saved snapshot available")).join(" • "):"No calendar sources enabled.",results.some(r=>!r.data));
    }catch{if(valid(ticket,u,a,g))message("Calendar access could not be verified. Reopen or reload to retry.",true);}
  }
  yearSelect().addEventListener("change",render);el("annual-calendar-reload").addEventListener("click",()=>void open());

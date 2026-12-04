@@ -3698,5 +3698,34 @@
       "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
     ],
     "test": "supabase/tests/119b_annual_calendar_quick_access.sql"
+  },
+  {
+    "version": "20261204012000",
+    "path": "supabase/migrations/20261204012000_annual_calendar_snapshots.sql",
+    "git_blob": "506f4d6c37d95632c9251fa1dd4e575938c4b4ec",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.toolbox_scoutbook_calendar_events",
+      "column:public.toolbox_scoutbook_calendar_events.",
+      "table:public.toolbox_google_calendar_events",
+      "column:public.toolbox_google_calendar_events.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:public.finish_toolbox_scoutbook_calendar_refresh(",
+      "function:public.finish_toolbox_google_calendar_refresh("
+    ],
+    "creates": [
+      "table:toolbox_private.annual_calendar_snapshots",
+      "column:toolbox_private.annual_calendar_snapshots.",
+      "constraint:toolbox_private.annual_calendar_snapshots.",
+      "index:toolbox_private.annual_calendar_snapshots_",
+      "function:public.finish_toolbox_annual_calendar_refresh(",
+      "function:public.get_toolbox_annual_calendar_snapshot("
+    ],
+    "alters": [],
+    "test": "supabase/tests/120b_annual_calendar_snapshots.sql"
   }
 ]

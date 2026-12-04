@@ -27,7 +27,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     if(/^(no (?:troop )?meetings?\b|(?:troop )?meetings?\s*[-:–—]?\s*cancel(?:l)?ed\b)/i.test(String(e.title).trim()))return "noMeeting";
     if(Object.hasOwn(types,e.override_type))return e.override_type;
     const categories=[e.event_type,...(Array.isArray(e.categories)?e.categories:[e.categories])].filter(Boolean);
-    for(const c of categories){const type=categoryMap[clean(c)];if(type&&type!=="meeting")return type;}
+    for(const c of categories){const type=categoryMap[clean(c)];if(type)return type;}
     // Only regular troop meetings are compressed; other generic meetings remain distinct.
     return /^troop meetings?$/.test(clean(e.title))?"meeting":"other";
   }
