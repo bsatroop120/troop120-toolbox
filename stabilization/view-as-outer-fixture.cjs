@@ -3,6 +3,7 @@
 // No SDK, keys, production accounts, HTTP requests or real unit data are used.
 (()=>{
  const kind=new URLSearchParams(location.search).get("fixture")||"signed-out";
+ const seniorRanks=new URLSearchParams(location.search).get("senior-ranks")==="1";
  const unit={id:"00000000-0000-4000-8000-000000000001",name:"Fictional Test Unit",slug:"troop-120"};
  const actor="00000000-0000-4000-8000-000000000002",memberId="00000000-0000-4000-8000-000000000003";
  const user={id:actor,email:"fictional-"+kind+"@example.invalid",user_metadata:{full_name:"Fictional "+kind},app_metadata:{provider:"email"}};
@@ -46,7 +47,7 @@
  const values={
   get_toolbox_scout_responsibility:{version:1,troop_positions:["senior-patrol-leader"],patrol_position:null},
   get_toolbox_advancement_access:{scouts:kind==="parent"?[{scout_id:linked,can_edit:true},{scout_id:other,can_edit:true}]:kind==="scout"?[{scout_id:memberId,can_edit:true}]:[]},
-  get_toolbox_scoutbook_advancement:{rank_rows:[["Scout","","","1/1/2026"],["Tenderfoot","1a","Example requirement","2/1/2026"],["Tenderfoot","1b","Example requirement",""]],badge_rows:[["Cooking","50%"],["Camping","20%"],["First Aid","1/1/2026"]]},
+  get_toolbox_scoutbook_advancement:{rank_rows:seniorRanks?[["Scout","","","1/1/2026"],["Tenderfoot","","","1/1/2026"],["Second Class","","","1/1/2026"],["First Class","","","1/1/2026"],["Star","1","Example requirement","2/1/2026"],["Star","2","Example requirement","2/1/2026"],["Life","6","Example requirement","2/1/2026"],["Eagle","3","Example requirement","2/1/2026"]]:[["Scout","","","1/1/2026"],["Tenderfoot","1a","Example requirement","2/1/2026"],["Tenderfoot","1b","Example requirement",""]],badge_rows:[["Cooking","50%"],["Camping","20%"],["First Aid","1/1/2026"]]},
   get_toolbox_communication_access:{posts:true,pilot_chat:false},
   get_toolbox_trip_access:{allowed:false},
   get_toolbox_meal_access:{patrols:[{id:"00000000-0000-4000-8000-000000000009",name:"Fictional Patrol",active:true}]},

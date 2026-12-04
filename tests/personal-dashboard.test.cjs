@@ -70,3 +70,22 @@ test("My Scouting Trail reuses the personal dashboard and never grants family ac
  assert.ok(html.includes('aria-label="My Scouting Trail"'));
  assert.ok(html.includes('id="my-scouts-title"'));
 });
+
+test("Senior rank progress uses the complete requirement list, not the uploaded row count",()=>{
+ const catalog=JSON.parse(read("advancement").split("\n")[2].trim().replace(/^const catalog=/,"").replace(/;$/,""));
+ const totals={Star:9,Life:8,Eagle:7};
+ for(const [rank,total] of Object.entries(totals)){
+  const m=SB.model({rank_rows:[[rank,"1","Active","1/1/2026"],[rank,"2","Spirit",""],[rank,"2","Spirit","2/1/2026"],[rank,"2","Spirit","2/1/2026"],[rank,"99","Unrecognized","3/1/2026"]],badge_rows:[]});
+  const rows=SB.rankRequirementRows(m,rank),p=SB.rankProgress(m,rank);
+  assert.deepEqual(Array.from(rows.map(x=>x.id)),catalog[rank].map(x=>x[0]));
+  assert.equal(p.total,total);assert.equal(p.done,2);assert.equal(rows.length,total);
+  assert.equal(SB.rankProgress(SB.model({rank_rows:[],badge_rows:[]}),rank).total,total);
+  assert.equal(SB.rankProgress(SB.model({rank_rows:[],badge_rows:[]}),rank).done,0);
+  assert.equal(SB.rankProgress(null,rank).total,0);
+  assert.equal(SB.rankProgress(SB.model({rank_rows:[[rank,"","","1/1/2026"]],badge_rows:[]}),rank).done,total);
+ }
+ const first=SB.model({rank_rows:[["First Class","","","1/1/2026"],["Star","6a","Parent safety","2/1/2026"],["Star","6b","Safety videos",""],["Star","6","Parent row","2/1/2026"]],badge_rows:[]});
+ assert.equal(SB.rankProgress(first,"Star").done,1);
+ const r=R.rankSummary(first,SB);assert.equal(r.total,9);assert.equal(r.done,1);assert.equal(r.undated.length,8);
+ assert.equal(Math.round(100*r.done/r.total),11);
+});
