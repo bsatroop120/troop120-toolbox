@@ -4153,5 +4153,30 @@
     ],
     "alters": [],
     "test": "supabase/tests/133b_managed_chat_unread.sql"
+  },
+  {
+    "version": "20261204013400",
+    "path": "supabase/migrations/20261204013400_photo_upload_settings.sql",
+    "git_blob": "37b5ad2fa26f2bc9f3fbeb079b9ab8e0f25a582a",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:toolbox_private.has_staff_access("
+    ],
+    "creates": [
+      "table:toolbox_private.photo_upload_settings",
+      "column:toolbox_private.photo_upload_settings.",
+      "constraint:toolbox_private.photo_upload_settings.",
+      "index:toolbox_private.photo_upload_settings_",
+      "function:public.get_toolbox_photo_upload_url(",
+      "function:public.save_toolbox_photo_upload_url("
+    ],
+    "alters": [],
+    "test": "supabase/tests/134b_photo_upload_settings.sql"
   }
 ]

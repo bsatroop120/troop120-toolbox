@@ -37,6 +37,8 @@
 <script src="./mobile-install-v1.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
+<link rel="stylesheet" href="./photo-upload-v1.css">
+<script defer src="./photo-upload-v1.js"></script>
 <script defer src="./album-covers-v17.js"></script>
 <script defer src="./meal-event-schedule-v1.js"></script>
 <link rel="stylesheet" href="./meal-edit-lock-v1.css">
@@ -81,7 +83,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v19.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v145.js"></script>
+<script defer src="./whats-new-v146.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -113,7 +115,7 @@
 <script defer src="./annual-calendar-preferences-v1.js?v=2"></script>
 <script defer src="./annual-calendar-v1.js?v=13"></script>
 <script defer src="./calendar-sources-admin-v1.js?v=2"></script>
-<script defer src="./app-email-auth-v68.js?v=scout-switcher-1"></script>
+<script defer src="./app-email-auth-v69.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -300,7 +302,7 @@
 <div class="profile-whats-new-actions"><button id="profile-whats-new" class="secondary" type="button" hidden>What's New</button></div>
 </section>
 <section id="photos-panel" hidden>
-<div class="photos-heading"><div><h2>Pictures &amp; Albums</h2></div><div class="photos-heading-actions"><button type="button" id="photos-categories" class="secondary" hidden>Manage Categories</button><button type="button" id="photos-add" hidden>+ Add Album</button></div></div>
+<div class="photos-heading"><div><h2>Pictures &amp; Albums</h2></div><div class="photos-heading-actions"><button type="button" id="photos-categories" class="secondary" hidden>Manage Categories</button><button type="button" id="photos-add" hidden>+ Add Album</button><button type="button" id="photos-upload-settings" class="secondary" hidden>Upload Settings</button><a id="photos-upload" title="Upload Photos" aria-label="Upload Photos (opens Google Photos in a new tab)" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></a></div></div>
 <p id="photos-message" class="status" role="status" aria-live="polite"></p>
 <div class="photos-filters">
 <div class="field photos-search"><label for="photos-search">Search albums</label><input type="search" id="photos-search" placeholder="Event, location or category"></div>
@@ -311,6 +313,7 @@
 <div class="photos-toolbar"><p id="photos-count" role="status" aria-live="polite"></p><div class="photos-view"><button type="button" id="photos-reset" class="secondary">Clear filters</button><div class="photos-switch" role="group" aria-label="Gallery layout"><button id="photos-grid-view" type="button" aria-pressed="true">Grid</button><button id="photos-list-view" type="button" aria-pressed="false">List</button></div></div></div>
 <div id="photos-gallery" class="photos-gallery"></div>
 <button id="photos-more" type="button" class="secondary" hidden>Show more albums</button>
+<dialog id="photo-upload-dialog" aria-labelledby="photo-upload-title"><h2 id="photo-upload-title">Photo Upload Settings</h2><p class="small">Set the Google Photos shared album where approved troop members can contribute pictures. Leave blank to disable uploads.</p><form id="photo-upload-form"><div class="field"><label for="photo-upload-url">Google Photos sharing link</label><input id="photo-upload-url" type="url" maxlength="2048" placeholder="https://photos.app.goo.gl/..." autocomplete="off"></div><p id="photo-upload-status" role="status" aria-live="polite"></p><div class="photo-upload-footer"><button type="button" class="secondary" id="photo-upload-close">Cancel</button><button id="photo-upload-save" type="submit">Save</button></div></form></dialog>
 <dialog id="photos-dialog" aria-labelledby="photos-dialog-title"><div class="photos-dialog-head"><h2 id="photos-dialog-title"></h2><button type="button" id="photos-close" class="secondary">Close</button></div><div id="photos-dialog-body"></div></dialog>
 </section>
 <section id="leadership-reports-panel" hidden>
