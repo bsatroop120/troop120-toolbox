@@ -1,0 +1,35 @@
+name: Personal dashboard checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/personal-dashboard-v*.js'
+      - 'docs/personal-dashboard-v*.css'
+      - 'docs/app-email-auth-v*.js'
+      - 'docs/index.html'
+      - 'docs/event-information-v*.js'
+      - 'tests/personal-dashboard.test.cjs'
+      - '.github/workflows/personal-dashboard-tests.yml'
+  pull_request:
+    paths:
+      - 'docs/personal-dashboard-v*.js'
+      - 'docs/app-email-auth-v*.js'
+      - 'docs/index.html'
+      - 'tests/personal-dashboard.test.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          node --check docs/personal-dashboard-v1.js
+          node --check docs/app-email-auth-v63.js
+          node --check docs/event-information-v7.js
+          node --check docs/whats-new-v131.js
+          node --test tests/personal-dashboard.test.cjs

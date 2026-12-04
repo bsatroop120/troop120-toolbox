@@ -1,0 +1,44 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const {activeAsset}=require("./active-assets.cjs");
+const read=(name,ext="js")=>fs.readFileSync("docs/"+activeAsset(name,ext),"utf8");
+const context=vm.createContext({window:{}});
+vm.runInContext(read("scoutbook-overlay"),context);
+vm.runInContext(read("personal-dashboard"),context);
+const R=context.window.BasecampPersonalDashboardRules,SB=context.window.BasecampScoutbookOverlay;
+test("personal targets exclude unrelated staff-visible Scouts, inactive/uneditable and other relationship types",()=>{
+ const access={staff:true,scouts:[{scout_id:"linked",can_edit:true},{scout_id:"other",can_edit:false}]};
+ assert.equal(R.authorizedTarget(access,"linked"),true);assert.equal(R.authorizedTarget(access,"other"),false);assert.equal(R.authorizedTarget(access,"unknown"),false);
+ const rows=[{id:"linked",display_name:"Fictional A"},{id:"other",display_name:"Fictional B"},{id:"unknown",display_name:"Fictional C"}];
+ assert.deepEqual(Array.from(R.familyTargets(rows,new Map([["linked","guardian"],["other","sibling"]])).map(x=>x.id)),["linked"]);
+});
+test("rank progress is recorded dates only; earned badges are excluded and personal workbooks remain unverified",()=>{
+ const m=SB.model({rank_rows:[["Scout","","","1/1/2026"],["Tenderfoot","1a","Show gear","2/1/2026"],["Tenderfoot","1b","Explain gear",""]],badge_rows:[["Cooking","50%"],["First Aid","1/1/2026"]],mb_progress:[{badge_name:"Cooking",edition_year:2026,remaining:"2a, 3b"}]});
+ const r=R.rankSummary(m,SB);assert.equal(r.highest,"Scout");assert.equal(r.next,"Tenderfoot");assert.equal(r.done,1);assert.equal(r.total,2);assert.equal(r.undated[0].id,"1b");
+ const b=R.badgeSummary(m,[{badge_key:"first-aid",title:"First Aid"},{badge_key:"camping",title:"Camping"}],SB);
+ assert.deepEqual(Array.from(b.map(x=>x.id)),["camping","cooking"]);assert.equal(b[0].personal,true);assert.equal(b[1].reports[0].remaining,"2a, 3b");assert.equal(R.rankSummary(null,SB),null);
+});
+test("report and RSVP summaries consume only the selected Scout's personal rows",()=>{
+ const a={assignments:[{owner_member_id:"linked",position_code:"scribe",can_submit:true},{owner_member_id:"other",position_code:"scribe",can_submit:true},{owner_member_id:"linked",position_code:"bugler",can_submit:false}]};
+ const rows=[{owner_member_id:"other",position_code:"scribe",is_submitted:true}];
+ assert.equal(R.reportStates(a,rows,"linked").length,1);assert.equal(R.reportStates(a,rows,"linked")[0].state,"missing");
+ assert.equal(R.personalRSVP({enabled:true,roster:[{member_id:"linked",personal:false,status:"going"}]},"linked"),null);
+ assert.equal(R.personalRSVP({enabled:true,roster:[{member_id:"other",personal:true,status:"going"},{member_id:"linked",personal:true,status:null}]},"linked").status,null);
+ assert.equal(R.personalRSVP({enabled:false,roster:[{member_id:"linked",personal:true}]},"linked"),null);
+});
+test("events are bounded and deduplicated; missing data remains unknown",()=>{
+ assert.equal(R.eventRows(null,x=>x.key),null);
+ assert.deepEqual(Array.from(R.eventRows([{key:"a"},{key:"a"},{key:"b"},{key:"c"},{key:"d"}],x=>x.key).map(x=>x.key)),["a","b","c"]);
+});
+test("active integration uses existing server checks and clears personal content on navigation",()=>{
+ const app=read("app-email-auth"),personal=read("personal-dashboard"),html=fs.readFileSync("docs/index.html","utf8");
+ assert.ok(app.includes("personalDashboard.reset();"));
+ assert.ok(app.includes("BasecampPersonalDashboardRules.familyTargets"));
+ assert.ok(app.includes('personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit)'));
+ assert.ok(personal.includes('client.rpc("get_toolbox_advancement_access"'));
+ assert.ok(personal.includes('.eq("scout_member_id",id).in("relationship_type",["parent","guardian"])'));
+ assert.ok(personal.includes('.eq("owner_member_id",id).eq("report_month"'));
+ assert.ok(personal.includes("call===seq&&session.unit===getUnit()&&session.actor===getActor()&&session.generation===getGeneration()"));
+ assert.ok(!personal.includes("innerHTML"));assert.ok(!personal.includes("localStorage"));
+ assert.ok(html.includes('id="home-personal-dashboard"'));assert.ok(html.includes('id="family-personal-dashboard"'));
+});
