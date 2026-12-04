@@ -83,7 +83,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v19.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v149.js"></script>
+<script defer src="./whats-new-v150.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -104,8 +104,8 @@
 <script defer src="./managed-chat-v7.js"></script>
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
-<link rel="stylesheet" href="./login-announcements-v2.css">
-<script defer src="./login-announcements-v1.js"></script>
+<link rel="stylesheet" href="./login-announcements-v3.css">
+<script defer src="./login-announcements-v2.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
 <link rel="stylesheet" href="./role-preview-v3.css">
@@ -1324,7 +1324,7 @@
 </section>
 <aside class="notice"><strong>Beta release</strong><p>Basecamp is available to individually approved troop members during Beta. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official advancement record. Features may change during Beta.</p></aside>
 </main>
-<dialog id="login-announcement-dialog" aria-labelledby="login-announcement-title" aria-describedby="login-announcement-intro"><header class="login-announcement-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l10 5V5L8 10H4zM8 14l2 6M21 9v6"/></svg><div><h2 id="login-announcement-title">Important Announcements</h2><p id="login-announcement-intro">Please review these messages before proceeding to Basecamp.</p></div></header><form id="login-announcement-form"><div id="login-announcement-list" aria-label="Important messages"></div><label class="login-announcement-choice" for="login-announcement-dismiss"><input type="checkbox" id="login-announcement-dismiss"><span>Don't show me this again until the next big announcement.</span></label><p id="login-announcement-status" role="status" aria-live="polite"></p><button id="login-announcement-proceed" type="submit">Proceed</button></form></dialog>
+<dialog id="login-announcement-dialog" aria-labelledby="login-announcement-title" aria-describedby="login-announcement-intro"><header class="login-announcement-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l10 5V5L8 10H4zM8 14l2 6M21 9v6"/></svg><div><h2 id="login-announcement-title">Important Announcements</h2><p id="login-announcement-intro">Please review these messages before proceeding to Basecamp.</p></div></header><form id="login-announcement-form"><div id="login-announcement-list" aria-label="Important messages"></div><label class="login-announcement-choice" for="login-announcement-dismiss"><input type="checkbox" id="login-announcement-dismiss"><span>Don't show me this again until the next big announcement.</span></label><div id="login-announcement-reminder-field" hidden><label for="login-announcement-reminder">Show me this again</label><select id="login-announcement-reminder" disabled><option value="">Only for new or updated announcements</option><option value="1">In 1 day</option><option value="2">In 2 days</option><option value="5">In 5 days</option><option value="7">In 1 week</option></select></div><p id="login-announcement-status" role="status" aria-live="polite"></p><button id="login-announcement-proceed" type="submit">Proceed</button></form></dialog>
 <dialog id="whats-new-dialog" aria-labelledby="whats-new-title" aria-describedby="whats-new-description">
   <header class="whats-new-header">
     <div><p class="whats-new-eyebrow" data-unit-brand-text="{unit} Basecamp">Troop 120 Basecamp</p><h2 id="whats-new-title">What's New</h2><p id="whats-new-description">Explore Basecamp's journey, from its first day to the latest improvements.</p></div>
