@@ -1,0 +1,14 @@
+/* The actual app remains under a native modal; the iframe owns its own viewport. */
+#view-as-menu{width:100%;text-align:left;margin:0 0 .5rem}
+#view-as-dialog{width:min(96vw,1600px);max-width:none;height:94vh;height:94dvh;max-height:none;padding:12px;box-sizing:border-box;overflow:hidden}
+#view-as-dialog[open]{display:flex;flex-direction:column;gap:8px}
+#view-as-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}
+#view-as-title{font-size:1.1rem;margin:0;overflow-wrap:anywhere}
+#view-as-exit{flex:0 0 auto}
+#view-as-status{margin:0;padding:8px 12px;background:#fff2ce;color:#503b04;border:1px solid #d6b259;border-radius:6px;font-size:.9rem}
+#view-as-chooser{max-width:640px;margin:12px auto;width:100%;overflow:auto}
+#view-as-chooser label{display:block;margin-bottom:6px;font-weight:600}
+#view-as-role{width:100%;margin-bottom:12px}
+#view-as-frame{width:100%;flex:1 1 auto;min-height:0;border:1px solid #bbb;border-radius:5px;background:white}
+#view-as-dialog [hidden]{display:none!important}
+@media(max-width:900px){#view-as-dialog{width:100vw;height:100dvh;max-width:none;margin:0;border-radius:0;padding:8px}#view-as-title{font-size:1rem}#view-as-status{font-size:.8rem;padding:5px 8px}}

@@ -80,7 +80,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v18.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v132.js"></script>
+<script defer src="./whats-new-v133.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -103,7 +103,9 @@
 <script defer src="./announcement-expiration-v1.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
-<script defer src="./app-email-auth-v64.js"></script>
+<link rel="stylesheet" href="./role-preview-v1.css">
+<script defer src="./role-preview-v1.js"></script>
+<script defer src="./app-email-auth-v65.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -146,6 +148,7 @@
 <p class="google-provider">Signed in with Google</p>
 <div class="account"><strong id="account-email"></strong><p id="role-status"></p></div>
 <nav id="account-navigation" aria-label="Account tools"></nav>
+<button type="button" id="view-as-menu" class="secondary" hidden>View As</button>
 <button type="button" id="sign-out" class="secondary">Sign out</button>
 </div>
 </div>
@@ -1390,6 +1393,12 @@
 </section>
 </dialog>
 <dialog id="rsvp-dialog" aria-labelledby="rsvp-title"><header class="rsvp-heading"><div><h3 id="rsvp-title">Event RSVP</h3><p id="rsvp-when"></p></div><button type="button" class="secondary" id="rsvp-close">Close</button></header><p id="rsvp-status" class="status" role="status" aria-live="polite"></p><div id="rsvp-body"></div></dialog>
+<dialog id="view-as-dialog" aria-labelledby="view-as-title">
+<header id="view-as-heading"><h2 id="view-as-title">View As — Role Preview</h2><button id="view-as-exit" class="secondary" type="button">Exit Preview</button></header>
+<p id="view-as-status" role="status" aria-live="polite"></p>
+<section id="view-as-chooser"><p>Explore the Basecamp interface for an authorized role or linked Scout. This simulation uses fictional records; it does not sign you in as another person, show their private records, or perform live actions.</p><label for="view-as-role">View Basecamp as</label><select id="view-as-role"></select><button id="view-as-launch" type="button" disabled>Start Preview</button></section>
+<iframe id="view-as-frame" title="Read-only Basecamp role simulation" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
+</dialog>
 <div id="meal-print" aria-hidden="true"></div>
 <div id="packing-print" aria-hidden="true"></div>
 <footer data-unit-brand-text="{unit} Basecamp · Beta">Troop 120 Basecamp &middot; Beta</footer>
