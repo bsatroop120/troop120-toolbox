@@ -10,6 +10,8 @@ on:
       - 'supabase/migrations/*annual_calendar*'
       - 'supabase/tests/*annual_calendar*'
       - 'supabase/ci/test_annual_calendar.py'
+      - 'supabase/ci/forward.py'
+      - 'supabase/ci/test_forward_projection.py'
       - 'supabase/ci/forward-manifest.json'
       - 'supabase/functions/google-calendar-refresh/**'
       - 'supabase/functions/scoutbook-calendar-refresh/**'
@@ -53,6 +55,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Verify projection safety without a database
+        run: python3 supabase/ci/test_forward_projection.py
       - name: Replay migrations and run annual calendar database tests (no hosted database)
         run: python3 supabase/ci/test_annual_calendar.py
 
