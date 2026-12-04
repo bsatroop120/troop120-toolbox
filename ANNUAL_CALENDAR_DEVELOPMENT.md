@@ -22,3 +22,7 @@ Status: development branch, not deployed. The original Google Drive calendar and
 - The database read path requires active membership, source visibility, enabled status and a matching latest successful refresh timestamp. Older snapshots cannot surface after a feed URL change or newer sync without an annual snapshot.
 - Source-provided history is not guaranteed. The importer cannot reconstruct dates a provider omits; historical archival policy and original sheet comparison still need validation. BAND remains upcoming-only at this checkpoint. The UI clearly flags those limitations.
 - Parser fixtures and database permission/publication tests are written but not yet executed against Deno/Supabase. Do not deploy until migration, Edge Function and browser tests pass. Deploy the migration before the updated functions.
+
+## Development-only verification
+- Added a read-only GitHub Actions workflow to run the model and calendar parser fixtures on the feature branch and relevant pull requests. No Supabase credentials or deployment are used by this workflow.
+- The production migration workflow also includes the new annual parser fixtures, if the eventual change is approved for merge. Database and visual print tests are still release gates.

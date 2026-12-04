@@ -33,3 +33,11 @@ function testAnnual(model,assert){
   assert(model.classify(row("Other event","2026-08-01",{},{},{override_type:"outing"}))==="outing","explicit override");
 }
 test("annual calendar dates, cancellation, filters and deduplication",()=>testAnnual(model,assert.ok));
+
+test("ICS category defaults and overrides preserve cancellation behavior",()=>{
+ assert.equal(model.classify({title:"Training session",categories:["PLC"]}),"leadership");
+ assert.equal(model.classify({title:"Tuesday assembly",categories:["Troop Meeting"]}),"meeting");
+ assert.equal(model.classify({title:"No Meeting",categories:["Troop Meeting"],override_type:"meeting"}),"noMeeting");
+ assert.equal(model.classify({title:"Service trip",categories:["Outing"],override_type:"fundraising"}),"fundraising");
+ assert.equal(model.classify({title:"Other",categories:["Unknown provider type"]}),"other");
+});

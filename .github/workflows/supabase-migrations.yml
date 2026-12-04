@@ -85,7 +85,7 @@ jobs:
           fi
       - name: Test Google Calendar parser
         if: steps.changed.outputs.deploy == 'true'
-        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts
+        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts
       - name: Check combined calendar JavaScript and source priority
         if: steps.changed.outputs.deploy == 'true'
         run: |

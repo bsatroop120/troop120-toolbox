@@ -1,0 +1,27 @@
+name: Annual calendar development checks
+on:
+  pull_request:
+    paths:
+      - 'docs/annual-calendar*'
+      - 'tests/annual-calendar.test.cjs'
+      - 'supabase/functions/google-calendar-refresh/**'
+      - 'supabase/functions/scoutbook-calendar-refresh/**'
+      - '.github/workflows/annual-calendar-checks.yml'
+  push:
+    branches: [feature/annual-troop-calendar]
+permissions:
+  contents: read
+jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check annual calendar model and browser script syntax
+        run: |
+          node --test tests/annual-calendar.test.cjs
+          node --check docs/annual-calendar-v1.js
+      - name: Check upcoming and annual calendar parser fixtures
+        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts
