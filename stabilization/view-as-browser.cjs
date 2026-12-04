@@ -35,6 +35,22 @@ const server=http.createServer((req,res)=>{
     await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
     await page.locator("#account-toggle").click();
    };
+   const checkSurfaceColors=async()=>{
+    const colors=await page.evaluate(()=>{
+     const get=el=>getComputedStyle(el).backgroundColor;
+     const dialogs=["#view-as-dialog","#whats-new-dialog","#manage-dialog","#rsvp-dialog","#scoutmaster-message-dialog"];
+     return {theme:getComputedStyle(document.documentElement).getPropertyValue("--basecamp-ui-surface").trim(),cards:[...document.querySelectorAll("#dashboard-panel .dashboard-metrics>.dashboard-stat")].filter(el=>!el.hidden).map(get),dialogs:dialogs.map(sel=>[sel,get(document.querySelector(sel))]),menu:get(document.querySelector("#account-menu"))};
+    });
+    assert.equal(colors.theme,"#faf8f3");
+    assert.ok(colors.cards.length>=3);
+    for(const color of colors.cards)assert.equal(color,"rgb(250, 248, 243)","Dashboard surface color");
+    for(const [selector,color] of colors.dialogs)assert.equal(color,"rgb(250, 248, 243)",selector+" surface color");
+    assert.equal(colors.menu,"rgb(250, 248, 243)","Account menu surface color");
+    await page.emulateMedia({media:"print"});
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--basecamp-ui-surface").trim()),"#fff","Printed surfaces remain white");
+    await page.emulateMedia({media:"screen"});
+    console.log("PASS "+profile+" off-white dashboard, dialogs, menus and white print surfaces");
+   };
    const checkPartials=async()=>{
     const card=page.locator("#home-family-dashboard");
     const row=card.locator(".dashboard-personal-badges");
@@ -66,7 +82,7 @@ const server=http.createServer((req,res)=>{
     await page.mouse.move(0,0);
     const card=page.locator("#home-family-dashboard");
     const before=await card.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
-    assert.equal(before.background,"rgb(255, 255, 255)");
+    assert.equal(before.background,"rgb(250, 248, 243)");
     const expected=await page.evaluate(()=>{
      const value=getComputedStyle(document.documentElement).getPropertyValue("--theme-surface").trim()||"#f1f5ef";
      const probe=document.createElement("span");probe.style.color=value;document.body.append(probe);
@@ -99,6 +115,7 @@ const server=http.createServer((req,res)=>{
     console.log("PASS "+profile+" "+(running?"active preview":"role chooser")+" layout");
    };
    await navigate("parent");
+   await checkSurfaceColors();
    await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
    assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Scout");
    assert.match(await page.locator("#dashboard-personal-summary").textContent(),/Fictional Linked Scout/);

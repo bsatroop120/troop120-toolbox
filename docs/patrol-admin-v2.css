@@ -1,0 +1,31 @@
+/* Compact administrator-only patrol layout. */
+#patrol-admin-panel{max-width:1120px}
+#patrol-admin-panel [hidden]{display:none!important}
+#patrol-admin-panel .patrol-admin-header,#patrol-admin-panel .patrol-admin-group-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#patrol-admin-panel .patrol-admin-header h2,#patrol-admin-panel .patrol-admin-group-header h3{margin:0}
+#patrol-admin-panel .patrol-admin-intro{margin:5px 0 12px}
+#patrol-status:empty{display:none}
+#patrol-admin-panel .patrol-admin-grid{display:grid;grid-template-columns:minmax(300px,0.85fr) minmax(0,1.15fr);gap:16px;align-items:start;margin:12px 0 0}
+#patrol-admin-panel .patrol-admin-group{min-width:0;border:1px solid #dce4da;border-radius:8px;padding:12px;background:var(--basecamp-ui-surface,#faf8f3)}
+#patrol-admin-panel .patrol-admin-group-header{min-height:34px;margin-bottom:8px}
+#patrol-admin-panel .patrol-admin-header>button,#patrol-admin-panel .patrol-admin-group-header>button{width:auto;min-height:32px;padding:5px 11px;font-size:13px;white-space:nowrap}
+#patrol-admin-panel .patrol-directory{margin:6px 0 0}
+#patrol-admin-panel .patrol-name-row{gap:8px;padding:6px 9px}
+#patrol-admin-panel .patrol-name-row .patrol-row-name{gap:3px 8px}
+#patrol-admin-panel .patrol-row-actions button{min-height:30px;padding:4px 9px}
+#patrol-admin-panel .patrol-roster-help{margin:0 0 8px}
+#patrol-roster{display:flex;flex-direction:column;gap:0;border:1px solid #dce4da;border-radius:8px;overflow:hidden}
+#patrol-roster .patrol-assignment-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,180px) auto;align-items:center;gap:8px;padding:7px 9px;border:0;border-bottom:1px solid #e2e8e0;border-radius:0;background:var(--basecamp-ui-surface,#faf8f3)}
+#patrol-roster .patrol-assignment-row:last-child{border-bottom:0}
+#patrol-roster .patrol-assignment-row>label{min-width:0;font-size:13px;overflow-wrap:anywhere}
+#patrol-roster .patrol-assignment-row>select{min-height:34px;width:100%;padding:5px 8px;font-size:13px}
+#patrol-roster .patrol-assignment-row>button{min-height:32px;padding:5px 10px;font-size:13px}
+#patrol-roster>p{padding:10px;margin:0}
+#patrol-archived{margin-top:8px}
+#patrol-form{margin:10px 0 0;padding:10px;max-width:none}
+#patrol-form .patrol-form-heading h3{font-size:15px}
+#patrol-form #patrol-name{min-height:36px;padding:6px 9px}
+#patrol-form .patrol-form-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:8px}
+#patrol-form .patrol-form-actions button{width:auto;min-height:34px;padding:5px 10px;font-size:13px}
+@media(max-width:1080px){#patrol-admin-panel .patrol-admin-grid{grid-template-columns:1fr;gap:12px}}
+@media(max-width:480px){#patrol-admin-panel .patrol-admin-group{padding:9px}#patrol-roster .patrol-assignment-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:5px;padding:6px}#patrol-roster .patrol-assignment-row>select{min-width:0}}

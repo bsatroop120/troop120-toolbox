@@ -1,0 +1,69 @@
+/* Compact personal dashboard card; no broad family banner. */
+#dashboard-panel .dashboard-personal-stat{font:inherit;color:inherit;text-align:left;justify-content:flex-start;width:100%;min-width:0;cursor:pointer}
+#dashboard-panel .dashboard-personal-stat:hover{border-color:var(--theme-primary,#245b45)}
+.dashboard-personal-copy{min-width:0;display:block;flex:1}
+.dashboard-personal-title{font-size:13px;font-weight:700;display:block;line-height:1.2;margin-bottom:4px;color:var(--theme-primary,#173b32)}
+.dashboard-personal-summary,.dashboard-personal-entry{display:block;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.dashboard-personal-entry strong,.dashboard-personal-entry>span{display:block}
+.dashboard-personal-entry+.dashboard-personal-entry{margin-top:4px}
+body.mobile-basecamp #dashboard-panel .dashboard-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.mobile-basecamp #dashboard-panel .dashboard-stat{min-height:60px;padding:8px;gap:6px}
+body.mobile-basecamp #dashboard-panel .dashboard-stat-icon{width:30px;height:30px;flex-basis:30px}
+
+/* Desktop personal metric cards use a light hover rather than the primary button fill. */
+body:not(.mobile-basecamp) #dashboard-panel .dashboard-personal-stat{background:var(--basecamp-ui-surface,#faf8f3);border-color:var(--theme-border,#dbe3d7)}
+body:not(.mobile-basecamp) #dashboard-panel .dashboard-personal-stat:hover:not(:disabled){background:var(--theme-surface,#f1f5ef);border-color:var(--theme-selected,#dbe8d5)}
+
+
+/* Personal advancement snapshot: rank above three equal statistics. */
+#dashboard-panel .dashboard-personal-stat{align-items:flex-start}
+#dashboard-panel .dashboard-personal-stat .dashboard-stat-icon{margin-top:1px}
+#dashboard-panel .dashboard-personal-entry{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.dashboard-personal-identity{min-width:0}
+#dashboard-panel .dashboard-personal-identity>span{display:block}
+#dashboard-panel .dashboard-personal-progress-row{display:flex;align-items:center;gap:7px;margin-top:5px}
+#dashboard-panel .dashboard-personal-progress{appearance:none;-webkit-appearance:none;flex:1 1 auto;width:0;min-width:0;height:6px;border:0;border-radius:6px;overflow:hidden;background:var(--theme-border,#e1e8df);color:var(--theme-primary,#245b45)}
+#dashboard-panel .dashboard-personal-progress::-webkit-progress-bar{background:var(--theme-border,#e1e8df);border-radius:6px}
+#dashboard-panel .dashboard-personal-progress::-webkit-progress-value{background:var(--theme-primary,#245b45);border-radius:6px}
+#dashboard-panel .dashboard-personal-progress::-moz-progress-bar{background:var(--theme-primary,#245b45);border-radius:6px}
+.dashboard-personal-progress-ratio{font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#dashboard-panel .dashboard-personal-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding-top:7px;border-top:1px solid var(--theme-border,#dbe3d7)}
+#dashboard-panel .dashboard-personal-metric{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;text-align:center;padding:0 4px}
+#dashboard-panel .dashboard-personal-metric+.dashboard-personal-metric{border-left:1px solid var(--theme-border,#dbe3d7)}
+#dashboard-panel .dashboard-personal-metric-count{font-size:21px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;color:var(--theme-primary,#245b45)}
+#dashboard-panel .dashboard-personal-metric-label{font-size:10px;line-height:1.2;overflow-wrap:normal;margin-top:2px}
+#dashboard-panel .dashboard-personal-entry+.dashboard-personal-entry{padding-top:9px;margin-top:9px;border-top:1px solid var(--theme-border,#dbe3d7)}
+@media(min-width:1001px){body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>.dashboard-personal-stat:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr)}}
+@media(max-width:650px){
+ #dashboard-panel .dashboard-metrics:has(>.dashboard-personal-stat:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.mobile-basecamp #dashboard-panel .dashboard-metrics:has(>.dashboard-personal-stat:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #dashboard-panel .dashboard-metrics:has(>.dashboard-personal-stat:not([hidden]))>.dashboard-stat:not(.dashboard-personal-stat){flex-direction:column;align-items:flex-start;gap:4px}
+ #dashboard-panel .dashboard-personal-stat{grid-column:1/-1;background:var(--basecamp-ui-surface,#faf8f3)}
+ #dashboard-panel .dashboard-personal-metric-count{font-size:20px}
+}
+
+/* Keep the name, rank and percentage in a compact summary line. */
+#dashboard-panel .dashboard-metrics>.dashboard-stat{min-height:66px;padding:9px 10px}
+#dashboard-panel .dashboard-metrics .dashboard-number{font-size:23px}
+#dashboard-panel .dashboard-personal-stat{align-items:center}
+#dashboard-panel .dashboard-personal-stat .dashboard-stat-icon{margin-top:0}
+#dashboard-panel .dashboard-personal-title{margin-bottom:3px}
+#dashboard-panel .dashboard-personal-entry{gap:5px}
+#dashboard-panel .dashboard-personal-identity{display:flex;align-items:center;gap:6px;min-width:0}
+#dashboard-panel .dashboard-personal-name{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#dashboard-panel .dashboard-personal-rank{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+#dashboard-panel .dashboard-personal-progress-row{display:inline-flex;flex:0 0 auto;align-items:center;gap:4px;margin:0;white-space:nowrap}
+#dashboard-panel .dashboard-personal-progress{flex:0 0 24px;width:24px;min-width:24px;height:5px;margin:0}
+#dashboard-panel .dashboard-personal-progress-ratio{font-weight:650;color:var(--theme-primary,#245b45)}
+#dashboard-panel .dashboard-personal-badges{padding-top:5px}
+#dashboard-panel .dashboard-personal-metric-count{font-size:18px;line-height:1.1}
+#dashboard-panel .dashboard-personal-metric-label{margin-top:1px}
+#dashboard-panel .dashboard-personal-entry+.dashboard-personal-entry{padding-top:6px;margin-top:6px}
+@media(min-width:1001px){body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>.dashboard-personal-stat:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.75fr)}}
+@media(max-width:650px){
+ body.mobile-basecamp #dashboard-panel .dashboard-metrics>.dashboard-stat{padding:7px;min-height:60px}
+ #dashboard-panel .dashboard-metrics .dashboard-number{font-size:21px}
+ #dashboard-panel .dashboard-personal-stat .dashboard-stat-icon{width:28px;height:28px;flex-basis:28px}
+ #dashboard-panel .dashboard-personal-identity{gap:5px}
+ #dashboard-panel .dashboard-personal-progress{flex-basis:18px;width:18px;min-width:18px}
+}
