@@ -41,3 +41,15 @@ test("ICS category defaults and overrides preserve cancellation behavior",()=>{
  assert.equal(model.classify({title:"Service trip",categories:["Outing"],override_type:"fundraising"}),"fundraising");
  assert.equal(model.classify({title:"Other",categories:["Unknown provider type"]}),"other");
 });
+
+test("grouped meetings retain occurrence identity for individual editing",()=>{
+ const base={title:"Troop Meeting",source:"scoutbook",starts_at:"2026-08-04T23:00:00Z",ends_at:"2026-08-05T00:00:00Z",categories:["Troop Meeting"]};
+ const a={...base,event_key:"scoutbook:"+"a".repeat(64)},b={...base,event_key:"scoutbook:"+"b".repeat(64)};
+ const month=model.buildYear(2026,[a,b],{scoutbook:true})[0];
+ assert.deepEqual(month.meetings,[4]);assert.deepEqual(month.meetingEvents.map(e=>e.event_key),[a.event_key,b.event_key]);
+ const changed=model.buildYear(2026,[{...a,override_type:"outing"},b],{scoutbook:true})[0];
+ assert.deepEqual(changed.meetings,[4]);assert.equal(changed.agenda[0].event_key,a.event_key);assert.equal(changed.agenda[0].type,"outing");
+ assert.equal(model.classify({...a,override_type:null}),"meeting");
+ assert.equal(model.isCancellationTitle({title:"No Troop Meeting - holiday"}),true);
+ assert.equal(model.isCancellationTitle({title:"Troop Meeting"}),false);
+});

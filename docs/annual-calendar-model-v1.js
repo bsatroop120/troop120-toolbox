@@ -22,9 +22,10 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     "council event":"council","district event":"district","outing":"outing","camping":"outing",
     "fundraising":"fundraising","fundraiser":"fundraising"
   };
+  const isCancellationTitle=e=>/^(no (?:troop )?meetings?\b|(?:troop )?meetings?\s*[-:–—]?\s*cancel(?:l)?ed\b)/i.test(String(e.title).trim());
   function classify(e){
     // Cancellation titles take priority over the generic Scoutbook meeting type.
-    if(/^(no (?:troop )?meetings?\b|(?:troop )?meetings?\s*[-:–—]?\s*cancel(?:l)?ed\b)/i.test(String(e.title).trim()))return "noMeeting";
+    if(isCancellationTitle(e))return "noMeeting";
     if(Object.hasOwn(types,e.override_type))return e.override_type;
     const categories=[e.event_type,...(Array.isArray(e.categories)?e.categories:[e.categories])].filter(Boolean);
     for(const c of categories){const type=categoryMap[clean(c)];if(type)return type;}
@@ -61,20 +62,20 @@ const BasecampAnnualModel=(function annualCalendarModel(){
       const first=dateKey(year,7+i),next=dateKey(year,8+i),last=dateKey(year,8+i,0);
       const offset=new Date(first+"T00:00:00Z").getUTCDay(),length=dayNumber(last);
       const days=Array.from({length:42},(_,n)=>n>=offset&&n<offset+length?{number:n-offset+1,key:dateKey(+first.slice(0,4),+first.slice(5,7)-1,n-offset+1),types:[]}:null);
-      const meetings=new Set(),agenda=[];
+      const meetings=new Set(),meetingEvents=[],agenda=[];
       for(const e of rows){
         if(e.endDay<first||e.startDay>=next)continue;
         const from=e.startDay<first?first:e.startDay,to=e.endDay>last?last:e.endDay;
         for(let d=from;d<=to;d=nextDay(d)){const cell=days[offset+dayNumber(d)-1];if(cell&&!cell.types.includes(e.type))cell.types.push(e.type);}
-        if(e.type==="meeting"&&e.startDay===e.endDay){meetings.add(dayNumber(from));continue;}
+        if(e.type==="meeting"&&e.startDay===e.endDay){meetings.add(dayNumber(from));meetingEvents.push({...e,date:dayNumber(from)});continue;}
         const dates=from===to?String(dayNumber(from)):`${dayNumber(from)}–${dayNumber(to)}`;
         agenda.push({...e,dates,continuesBefore:e.startDay<first,continuesAfter:e.endDay>last});
       }
-      months.push({key:first.slice(0,7),heading:new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",year:"numeric"}).format(new Date(first+"T00:00:00Z")),days,meetings:[...meetings].sort((a,b)=>a-b),agenda});
+      months.push({key:first.slice(0,7),heading:new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",year:"numeric"}).format(new Date(first+"T00:00:00Z")),days,meetings:[...meetings].sort((a,b)=>a-b),meetingEvents,agenda});
     }
     return months;
   }
-  return {types,currentYear,classify,normalize,buildYear};
+  return {types,currentYear,classify,isCancellationTitle,normalize,buildYear};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;

@@ -66,7 +66,9 @@ begin
  perform public.save_toolbox_rsvp_source_setting(u,'scoutbook',true);
  if not public.remove_toolbox_annual_history_event(u,'scoutbook:'||repeat('a',64)) then raise exception 'FAIL: admin remove';end if;
  if (public.get_toolbox_annual_calendar_year(u,'scoutbook',y)->>'archive_count')::integer<>0 then raise exception 'FAIL: removed archive visible';end if;
- if public.save_toolbox_annual_calendar_retention(u,3)<>3 or public.get_toolbox_annual_calendar_retention(u)<>3 then raise exception 'FAIL: configurable retention';end if;
+ if public.save_toolbox_annual_calendar_retention(u,3) is distinct from 3 then raise exception 'FAIL: retention save result';end if;
+ -- A STABLE read in the same SQL expression as a write can see its original snapshot.
+ if public.get_toolbox_annual_calendar_retention(u) is distinct from 3 then raise exception 'FAIL: persisted retention';end if;
  perform public.save_toolbox_scoutbook_calendar_settings(u,'https://api.scouting.org/advancements/events/calendar/9876543210123456788',true);
  if public.get_toolbox_annual_calendar_year(u,'scoutbook',y) is not null then raise exception 'FAIL: prior feed remains visible';end if;
 end;$$;

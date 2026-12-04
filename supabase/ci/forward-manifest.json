@@ -3769,5 +3769,47 @@
     ],
     "alters": [],
     "test": "supabase/tests/121b_annual_calendar_history.sql"
+  },
+  {
+    "version": "20261204012200",
+    "path": "supabase/migrations/20261204012200_annual_calendar_event_types.sql",
+    "git_blob": "c9f0010b70f5e8be167fb1b14a4f0181dbaa46c0",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "table:toolbox_private.annual_calendar_snapshots",
+      "column:toolbox_private.annual_calendar_snapshots.",
+      "table:toolbox_private.annual_calendar_retention",
+      "column:toolbox_private.annual_calendar_retention.",
+      "table:toolbox_private.scoutbook_calendar_settings",
+      "column:toolbox_private.scoutbook_calendar_settings.",
+      "table:toolbox_private.google_calendar_settings",
+      "column:toolbox_private.google_calendar_settings.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.annual_retention_years(",
+      "function:toolbox_private.annual_scouting_year(",
+      "function:public.get_toolbox_annual_calendar_year("
+    ],
+    "creates": [
+      "table:toolbox_private.annual_calendar_event_types",
+      "column:toolbox_private.annual_calendar_event_types.",
+      "constraint:toolbox_private.annual_calendar_event_types.",
+      "index:toolbox_private.annual_calendar_event_types_",
+      "function:public.get_toolbox_annual_calendar_classified_year(",
+      "function:public.save_toolbox_annual_calendar_event_type(",
+      "function:toolbox_private.refresh_annual_calendar_event_types(",
+      "function:toolbox_private.clear_replaced_annual_event_types(",
+      "function:toolbox_private.prune_annual_types_after_retention_change(",
+      "trigger:toolbox_private.annual_calendar_snapshots.annual_calendar_refresh_types",
+      "trigger:toolbox_private.scoutbook_calendar_settings.scoutbook_calendar_clear_replaced_types",
+      "trigger:toolbox_private.google_calendar_settings.google_calendar_clear_replaced_types",
+      "trigger:toolbox_private.annual_calendar_retention.annual_calendar_retention_prune_types"
+    ],
+    "alters": [],
+    "test": "supabase/tests/122b_annual_calendar_event_types.sql"
   }
 ]
