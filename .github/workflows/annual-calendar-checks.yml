@@ -12,6 +12,10 @@ on:
       - 'supabase/functions/scoutbook-calendar-refresh/**'
       - 'supabase/functions/supplemental-calendar-refresh/**'
       - 'docs/calendar-sources-admin*'
+      - 'docs/supplemental-events-v1.js'
+      - 'tests/supplemental-events.test.cjs'
+      - 'docs/dashboard-v16.js'
+      - 'docs/app-email-auth-v68.js'
       - '.github/workflows/annual-calendar-checks.yml'
   push:
     branches: [feature/annual-troop-calendar]
@@ -27,7 +31,9 @@ jobs:
           persist-credentials: false
       - name: Check annual calendar model and browser script syntax
         run: |
-          node --test tests/annual-calendar.test.cjs
+          node --test tests/annual-calendar.test.cjs tests/supplemental-events.test.cjs
+          node --check docs/dashboard-v16.js
+          node --check docs/supplemental-events-v1.js
           node --check docs/annual-calendar-v1.js
           node --check docs/calendar-sources-admin-v1.js
           node --check docs/app-email-auth-v68.js

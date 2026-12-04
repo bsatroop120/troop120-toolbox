@@ -286,6 +286,7 @@ async function start() {
   const rsvpSourceSettings=window.createBasecampRSVPSourceSettings({client,el,getAdminUnit:()=>adminUnit,getGeneration:()=>generation,onSaved:()=>void rsvp.refresh()});
   const eventDetails=window.createBasecampEventDetails({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,goBack:panel=>openPanel(panel),openPacking:(category,listId)=>{if(bandUnit&&bandUnit===mealUnit){openPanel("packing-panel",category,"troop",null,null,listId);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));}}});
   function showEventDetails(e,back){
+    if(window.BasecampSupplementalEvents.isEvent(e))return;
     if(!bandUnit||!allowedPanels.has("event-details-panel"))return;
     openPanel("event-details-panel",null,"troop");
     if(!el("event-details-panel").hidden)eventDetails.open(e,back);
@@ -557,6 +558,10 @@ async function start() {
     if(id==="annual-calendar-panel")void annualCalendar.open();else annualCalendar.reset();
     if(id==="calendar-sources-admin-panel")void calendarSourcesAdmin.open();else calendarSourcesAdmin.reset();
     if(id==="dashboard-panel"){quickAccess.renderDashboard();dashboard.open();personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit);void presence.heartbeat();if(announcementReady)syncAnnouncementExpiry();}
+    if(id!=="dashboard-panel"&&id!=="overview-panel"){
+      if(bandHomeSnapshot)bandHomeSnapshot={...bandHomeSnapshot,events:bandHomeSnapshot.events.filter(e=>!window.BasecampSupplementalEvents.isEvent(e))};
+      for(const view of ["band-home-events","dashboard-events"])for(const row of el(view).querySelectorAll("[data-supplemental-event]"))row.remove();
+    }
     if(id==="dashboard-panel"||id==="overview-panel"||id==="band-admin-panel")void loadBand(generation);
     if(id==="google-calendar-admin-panel")void loadGoogleCalendarAdmin(generation);else clearGoogleCalendarAdmin();
     void rsvpSourceSettings.open(id);
@@ -1614,6 +1619,7 @@ async function start() {
     finally{if(valid()){eagleAdminBusy=false;syncEagleAdminControls();}}
   });
 
+  el("troop-calendar-open-live").addEventListener("click",()=>openPanel("annual-calendar-panel",null,"troop"));
   function resetBand(){
     nextOuting.reset();rsvp.reset();bandLoad++;bandUnit=null;bandCanRefresh=false;bandBusy=false;clearGoogleCalendarAdmin();
     bandMonthOverride="";bandHomeSnapshot=null;
@@ -1712,29 +1718,32 @@ async function start() {
       /^Committee Meetings?$/i.test(title);
   }
   function bandHomeVisibleEvents(events,showLeadership){
-    return events.filter(e=>!isRegularTroopMeeting(e)&&(showLeadership||!isLeadershipMeeting(e)));
+    return events.filter(e=>window.BasecampSupplementalEvents.isEvent(e)||(!isRegularTroopMeeting(e)&&(showLeadership||!isLeadershipMeeting(e))));
   }
   function renderBandEvents(scope,events,refreshed){
-    if(scope==="home")nextOuting.setEvents(events);
+    const supplemental=window.BasecampSupplementalEvents;
+    const troopEvents=events.filter(e=>!supplemental.isEvent(e));
+    if(scope==="home")nextOuting.setEvents(troopEvents);
     const box=el("band-"+scope+"-events");box.replaceChildren();
     if(scope==="home"){
       bandHomeSnapshot={events,refreshed};
       dashboard.events(bandHomeVisibleEvents(events,false));
-      personalDashboard.setEvents(bandHomeVisibleEvents(events,false));
+      personalDashboard.setEvents(bandHomeVisibleEvents(troopEvents,false));
       events=bandHomeVisibleEvents(events,el("band-show-leadership").checked);
       syncBandMonthChoices(events);
     }
     const displayed=scope==="home"&&bandMonthOverride?bandEventsInMonth(events,bandMonthOverride):events;
     for(const e of displayed){
-      const start=new Date(e.starts_at);
+      const start=new Date(e.starts_at),readOnly=supplemental.isEvent(e);
       const card=document.createElement("article");card.className="band-event";
-      const badge=document.createElement(scope==="home"?"a":"div");badge.className="band-event-date";
+      if(readOnly)card.dataset.supplementalEvent="true";
+      const badge=document.createElement(scope==="home"&&!readOnly?"a":"div");badge.className="band-event-date";
       badge.dataset.monthTone=Number(bandLocalDateKey(start).slice(5,7))%2===0?"even":"odd";
       const day=document.createElement("span");day.textContent=bandDay.format(start);
       const date=document.createElement("strong");date.textContent=e.source==="scoutbook"?scoutbookEventDate(bandDate,start):bandDate.format(start);
       badge.append(day,date);
-      const title=document.createElement(scope==="home"?"a":"strong");title.className="band-event-title";title.textContent=e.title;title.title=e.title;
-      if(scope==="home")for(const link of [badge,title]){link.href="#";link.classList.add("event-detail-trigger");link.setAttribute("aria-label","View details for "+e.title);link.addEventListener("click",ev=>{ev.preventDefault();showEventDetails(e,el("dashboard-panel").hidden?"overview-panel":"dashboard-panel");});}
+      const title=document.createElement(scope==="home"&&!readOnly?"a":"strong");title.className="band-event-title";title.textContent=e.title;title.title=e.title;
+      if(scope==="home"&&!readOnly)for(const link of [badge,title]){link.href="#";link.classList.add("event-detail-trigger");link.setAttribute("aria-label","View details for "+e.title);link.addEventListener("click",ev=>{ev.preventDefault();showEventDetails(e,el("dashboard-panel").hidden?"overview-panel":"dashboard-panel");});}
       const when=document.createElement("span");when.className="band-event-time";when.textContent=bandEventWhen(e);when.title=when.textContent;
       const location=document.createElement("span");location.className="band-location";location.textContent=e.location||"";location.title=e.location||"";
       const url=verifiedBandEventLink(e.event_url);
@@ -1745,11 +1754,13 @@ async function start() {
       open.setAttribute("aria-label",url?"Open Event in BAND: "+e.title+" (new tab)":"Open troop BAND to find "+e.title+" (new tab; direct event link unavailable)");
       if(!url){open.title="Direct event link unavailable. Opens the troop BAND.";open.dataset.fallback="true";}
       const actions=document.createElement("span");actions.className="rsvp-event-actions";
-      if(window.BasecampEventSources.label(e)){
+      if(readOnly){
+        const source=document.createElement("span");source.className="band-event-source";source.textContent=supplemental.label(e);source.title="Read-only calendar subscription";actions.append(source);
+      }else if(window.BasecampEventSources.label(e)){
         const source=document.createElement("span");source.className="band-event-source";source.textContent=window.BasecampEventSources.label(e);source.title="Imported from "+source.textContent;
         actions.append(source);
       }else{open.title=open.title||"Imported from BAND";actions.append(open);}
-      if(scope==="home")actions.append(rsvp.button(e));
+      if(scope==="home"&&!readOnly)actions.append(rsvp.button(e));
       card.append(badge,title,when,location,actions);
       box.append(card);
     }
@@ -1763,7 +1774,7 @@ async function start() {
     if(bandHomeSnapshot){
       const status=el("band-home-status").textContent,isError=el("band-home-status").dataset.error==="true";
       renderBandEvents("home",upcomingBandEvents(bandHomeSnapshot.events),bandHomeSnapshot.refreshed);
-      if(status&&/sync in progress|Unable to sync|refresh will retry/.test(status))message("band-home-status",status,isError);
+      if(status&&/sync in progress|Unable to sync|refresh will retry|additional calendar|Additional calendar|Additional events|Troop calendar visibility|Troop event calendars/i.test(status))message("band-home-status",status,isError);
     }
   }
   el("band-show-leadership").addEventListener("change",redrawBandHome);
@@ -1780,6 +1791,10 @@ async function start() {
     if(!unit||!valid())return;
     el("band-refresh").disabled=!bandCanRefresh||bandBusy;
     message("band-"+scope+"-status","Loading upcoming events…");
+    if(scope==="home"){
+      if(bandHomeSnapshot)bandHomeSnapshot={...bandHomeSnapshot,events:bandHomeSnapshot.events.filter(e=>!window.BasecampSupplementalEvents.isEvent(e))};
+      for(const id of ["band-home-events","dashboard-events"])for(const row of el(id).querySelectorAll("[data-supplemental-event]"))row.remove();
+    }
     try{
       const [band,initialGoogle,initialScoutbook,visibility]=await Promise.all([
         client.from("toolbox_band_events").select("events,refreshed_at").eq("unit_id",unit).maybeSingle(),
@@ -1787,28 +1802,43 @@ async function start() {
         scope==="home"?window.BasecampEventSources.readScoutbook(client,unit):Promise.resolve(null),
         scope==="home"?window.BasecampEventSources.readVisibility(client,unit):Promise.resolve(null)
       ]);
-      const {data,error}=band;let google=initialGoogle,scoutbook=initialScoutbook;
+      const {data,error}=band;let google=initialGoogle,scoutbook=initialScoutbook,additional=null;
+      let additionalChecked=scope!=="home";
+      const overlays=window.BasecampSupplementalEvents;
+      const additionalPromise=scope==="home"?overlays.read(client,unit):Promise.resolve(null);
       if(!sameSession()||!valid())return;
       const display=bandData=>{
         if(scope==="home"){
           const sources=window.BasecampEventSources;
-          if(!visibility){
-            renderBandEvents(scope,[],null);personalDashboard.setEvents(null);
-            message("band-home-status","Calendar visibility is unavailable. Reopen Home to try again.",true);
-          }else if(!Object.values(visibility).some(Boolean)){
-            renderBandEvents(scope,[],null);
-            message("band-home-status","All event calendars are hidden.");
-          }else if((visibility.band&&bandData)||(visibility.google&&google)||(visibility.scoutbook&&scoutbook)){
-            renderBandEvents(scope,upcomingBandEvents(sources.merge(bandData?.events,google?.events,scoutbook?.events,visibility)),sources.latest(visibility.band?bandData:null,visibility.google?google:null,visibility.scoutbook?scoutbook:null));
-          }else{
-            nextOuting.setEvents(null);bandHomeSnapshot=null;personalDashboard.setEvents(null);syncBandMonthChoices([]);
-            el("band-home-events").replaceChildren();el("band-home-synced").textContent="";
-            message("band-home-status","Event calendars have not been synced yet.");
+          const legacyReady=!!visibility&&!!((visibility.band&&bandData)||(visibility.google&&google)||(visibility.scoutbook&&scoutbook));
+          const legacy=visibility?sources.merge(bandData?.events,google?.events,scoutbook?.events,visibility):[];
+          const combined=overlays.merge(legacy,additional);
+          const refreshed=sources.latest(visibility?.band?bandData:null,visibility?.google?google:null,visibility?.scoutbook?scoutbook:null,additional);
+          if(legacyReady||additional?.source_count||additionalChecked){
+            renderBandEvents(scope,combined,refreshed);
+            if(!legacyReady&&(!visibility||Object.values(visibility).some(Boolean))){nextOuting.setEvents(null);personalDashboard.setEvents(null);}
+          }else if(!visibility){renderBandEvents(scope,[],null);nextOuting.setEvents(null);personalDashboard.setEvents(null);}
+          const notices=[];
+          if(!visibility)notices.push("Troop calendar visibility is unavailable.");
+          else if(!legacyReady&&Object.values(visibility).some(Boolean))notices.push("Troop event calendars have not been synced yet.");
+          if(!additionalChecked)notices.push("Loading additional calendars…");
+          else if(!additional)notices.push("Additional calendar access is unavailable.");
+          else{
+            if(additional.needs_sync)notices.push("Some additional calendars need synchronization; previous successful events are shown.");
+            if(additional.truncated)notices.push("Additional events are limited to the next 500 entries; use Annual Calendar for the full year.");
           }
+          if(notices.length)message("band-home-status",notices.join(" "),!visibility||(additionalChecked&&!additional));
+          else if(!combined.length&&!Object.values(visibility||{}).some(Boolean)&&!additional?.source_count)message("band-home-status","All event calendars are hidden or disabled.");
         }else if(bandData)renderBandEvents(scope,upcomingBandEvents(bandData.events),bandData.refreshed_at);
         else{el("band-admin-events").replaceChildren();el("band-admin-synced").textContent="";message("band-admin-status","BAND events have not been synced yet.");}
       };
       display(error?null:data);
+      if(scope==="home"){
+        additional=await additionalPromise;
+        if(!valid())return;
+        additionalChecked=true;display(error?null:data);
+        dashboard.eventNotice(el("band-home-status").textContent);
+      }
       if(scope==="home"&&!visibility)return;
       if(scope==="home"&&allowAuto&&google&&(!google.refreshed_at||Date.now()-Date.parse(google.refreshed_at)>=15*60*1000)){
         try{

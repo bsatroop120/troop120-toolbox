@@ -3877,5 +3877,24 @@
     ],
     "alters": [],
     "test": "supabase/tests/124b_annual_calendar_supplemental_sync.sql"
+  },
+  {
+    "version": "20261204012500",
+    "path": "supabase/migrations/20261204012500_annual_calendar_supplemental_upcoming.sql",
+    "git_blob": "2282554dc267f832507e2cc297c334dc9c5673a5",
+    "requires": [
+      "schema:toolbox_private",
+      "table:toolbox_private.supplemental_calendar_sources",
+      "column:toolbox_private.supplemental_calendar_sources.",
+      "table:toolbox_private.supplemental_calendar_sync",
+      "column:toolbox_private.supplemental_calendar_sync.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.supplemental_calendar_visible("
+    ],
+    "creates": [
+      "function:public.get_toolbox_supplemental_calendar_upcoming("
+    ],
+    "alters": [],
+    "test": "supabase/tests/125b_annual_calendar_supplemental_upcoming.sql"
   }
 ]

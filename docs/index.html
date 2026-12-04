@@ -41,6 +41,7 @@
 <script defer src="./meal-event-schedule-v1.js"></script>
 <link rel="stylesheet" href="./meal-edit-lock-v1.css">
 <script defer src="./event-sources-v6.js"></script>
+<script defer src="./supplemental-events-v1.js"></script>
 <link rel="stylesheet" href="./event-rsvp-v5.css">
 <script defer src="./event-rsvp-v7.js"></script>
 <link rel="stylesheet" href="./event-information-v14.css">
@@ -67,7 +68,7 @@
 <script defer src="./personal-button-colors-v2.js"></script>
 <script defer src="./notification-preferences-v1.js"></script>
 <script defer src="./my-settings-v6.js"></script>
-<script defer src="./dashboard-v16.js"></script>
+<script defer src="./dashboard-v16.js?v=calendar-overlay-1"></script>
 <script defer src="./personal-dashboard-v8.js"></script>
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v4.js"></script>
@@ -110,7 +111,7 @@
 <script defer src="./annual-calendar-model-v1.js?v=3"></script>
 <script defer src="./annual-calendar-v1.js?v=3"></script>
 <script defer src="./calendar-sources-admin-v1.js?v=2"></script>
-<script defer src="./app-email-auth-v68.js?v=calendar-sources-1"></script>
+<script defer src="./app-email-auth-v68.js?v=calendar-overlay-1"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -493,7 +494,7 @@
 <div class="directory-header"><div><h2 id="calendar-sources-title">Calendar Sources</h2><p>Manage existing troop calendars and additional subscriptions.</p></div></div>
 <section class="calendar-source-card"><h3>Existing integrations</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
 <section class="calendar-source-card"><h3>Historical calendar retention</h3><p class="small">Keep completed scouting years in addition to the current year. Reducing this permanently removes older archived records.</p><div class="calendar-source-actions"><label for="calendar-sources-retention">Completed scouting years</label><select id="calendar-sources-retention" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select><button type="button" id="calendar-sources-save-retention" disabled>Save retention</button></div></section>
-<div class="directory-header"><div><h3>Additional calendars</h3><p class="small">Development preview: Google-hosted iCal subscriptions can be configured and manually synchronized once the refresh service is deployed. Synchronized additional calendars appear in the annual calendar according to each account’s visibility. Other calendar views are still being integrated.</p></div><button type="button" id="calendar-source-add" disabled>Add Calendar</button></div>
+<div class="directory-header"><div><h3>Additional calendars</h3><p class="small">Development preview: Google-hosted iCal subscriptions can be configured and manually synchronized once the refresh service is deployed. Synchronized additional calendars appear in the annual calendar according to each account’s visibility. Additional calendars also appear as read-only summaries on the Dashboard and Upcoming Events.</p></div><button type="button" id="calendar-source-add" disabled>Add Calendar</button></div>
 <p id="calendar-sources-status" class="status" role="status" aria-live="polite"></p>
 <form id="calendar-sources-form" class="calendar-source-card" hidden>
 <h3 id="calendar-source-title">Add calendar</h3>
@@ -568,7 +569,7 @@
 </section>
 <section id="troop-calendar-panel" hidden>
 <button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
-<div class="troop-calendar-heading"><h2>Troop Calendar</h2><button type="button" id="troop-calendar-refresh" hidden>Sync Calendar from Google Drive</button></div>
+<div class="troop-calendar-heading"><h2>Troop Calendar</h2><button type="button" class="secondary" id="troop-calendar-open-live">Open Live Annual Calendar</button><button type="button" id="troop-calendar-refresh" hidden>Sync Calendar from Google Drive</button></div>
 <div id="troop-calendar-source-settings" class="calendar-source-settings" hidden>
 <div class="field"><label for="troop-calendar-source-url">Google Sheets URL</label><input type="url" id="troop-calendar-source-url" maxlength="2048" placeholder="Paste the new calendar share link" autocomplete="off"></div>
 <div class="calendar-source-buttons"><button type="button" id="troop-calendar-test" class="secondary">Test Connection</button><button type="button" id="troop-calendar-save">Save Source &amp; Update</button></div>
