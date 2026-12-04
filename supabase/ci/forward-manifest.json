@@ -4279,8 +4279,8 @@
       "column:toolbox_private.login_announcement_acknowledgments.",
       "constraint:toolbox_private.login_announcement_acknowledgments.",
       "function:toolbox_private.can_read_album_archive(",
-      "function:public.get_toolbox_login_announcements(",
-      "function:public.ack_toolbox_login_announcements("
+      "function:public.get_toolbox_login_announcements(p_unit_id uuid)",
+      "function:public.ack_toolbox_login_announcements(p_unit_id uuid, p_items jsonb)"
     ],
     "creates": [
       "column:toolbox_private.login_announcement_acknowledgments.remind_at",
