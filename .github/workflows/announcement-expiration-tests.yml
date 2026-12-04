@@ -1,12 +1,27 @@
-name: Announcement expiration frontend checks
+name: Announcement expiration and login checks
 on:
+  pull_request:
+    paths:
+      - 'docs/index.html'
+      - 'docs/announcement-expiration-v*.js'
+      - 'docs/announcement-expiration-v*.css'
+      - 'docs/login-announcements-v*.js'
+      - 'docs/login-announcements-v*.css'
+      - 'docs/app-email-auth-v*.js'
+      - 'tests/announcement-expiration.test.cjs'
+      - 'tests/login-announcements.test.cjs'
+      - '.github/workflows/announcement-expiration-tests.yml'
   push:
     branches: [main]
     paths:
+      - 'docs/index.html'
       - 'docs/announcement-expiration-v*.js'
       - 'docs/announcement-expiration-v*.css'
-      - 'docs/app-email-auth-v57.js'
+      - 'docs/login-announcements-v*.js'
+      - 'docs/login-announcements-v*.css'
+      - 'docs/app-email-auth-v*.js'
       - 'tests/announcement-expiration.test.cjs'
+      - 'tests/login-announcements.test.cjs'
       - '.github/workflows/announcement-expiration-tests.yml'
   workflow_dispatch:
 permissions:
@@ -20,7 +35,8 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/app-email-auth-v57.js
+          node --check docs/app-email-auth-v70.js
+          node --check docs/login-announcements-v1.js
           node --check docs/announcement-expiration-v1.js
-          node --check docs/whats-new-v114.js
-          node --test tests/announcement-expiration.test.cjs
+          node --check docs/whats-new-v148.js
+          node --test tests/announcement-expiration.test.cjs tests/login-announcements.test.cjs tests/personal-announcement-ticker.test.cjs

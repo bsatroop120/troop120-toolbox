@@ -83,7 +83,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v19.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v147.js"></script>
+<script defer src="./whats-new-v148.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -104,6 +104,8 @@
 <script defer src="./managed-chat-v6.js"></script>
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
+<link rel="stylesheet" href="./login-announcements-v1.css">
+<script defer src="./login-announcements-v1.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
 <link rel="stylesheet" href="./role-preview-v3.css">
@@ -115,7 +117,7 @@
 <script defer src="./annual-calendar-preferences-v1.js?v=2"></script>
 <script defer src="./annual-calendar-v1.js?v=13"></script>
 <script defer src="./calendar-sources-admin-v1.js?v=2"></script>
-<script defer src="./app-email-auth-v69.js"></script>
+<script defer src="./app-email-auth-v70.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -455,12 +457,13 @@
 <form id="announcement-form">
 <div class="field"><label id="announcement-text-label" for="announcement-text">New announcement</label><textarea id="announcement-text" rows="3" maxlength="240" required placeholder="Type your announcement here..." disabled></textarea></div>
 <div class="field announcement-expiration-field"><label for="announcement-expiration">Expiration date &amp; time (optional · Eastern Time)</label><input id="announcement-expiration" type="datetime-local" min="2000-01-01T00:00" max="2200-12-31T18:59" step="60" disabled><span class="small">Leave blank to keep the announcement visible until removed.</span></div>
+<label class="announcement-login-choice" for="announcement-login-important"><input type="checkbox" id="announcement-login-important" disabled><span><strong>Important — Show at login</strong><br><span class="small">Display this message in the important announcements window when members enter Basecamp.</span></span></label>
 <div class="announcement-form-actions"><button type="submit" id="announcement-add" disabled>Add</button><button type="button" class="secondary" id="announcement-cancel" hidden>Cancel</button><span class="small" id="announcement-length">0 / 240 characters</span></div>
 </form>
 <p id="announcement-admin-status" class="status" role="status" aria-live="polite"></p>
 <section class="announcement-list-box" aria-labelledby="announcement-list-heading"><h3 id="announcement-list-heading">Active Announcements</h3><div id="announcement-admin-list"></div></section>
 <section class="announcement-list-box announcement-expired-box" aria-labelledby="announcement-expired-heading"><h3 id="announcement-expired-heading">Expired Announcements</h3><div id="announcement-expired-list"></div></section>
-<p class="small">Active announcements appear on the Dashboard, newest first. Expired announcements are hidden from the Dashboard but remain here for editing or removal. Limit: 30 active, 300 stored announcements. Do not include private Scout or family information.</p>
+<p class="small">Active announcements appear on the Dashboard, newest first. Important announcements also appear at login until dismissed for that member or expired. Expired announcements remain here for editing or removal. Limit: 30 active, 300 stored announcements. Do not include private Scout or family information.</p>
 </section>
 <section id="quartermaster-admin-panel" hidden><div class="qm-shell" id="qma-shell"><div class="qm-toolbar"><h2>Quartermaster Inventory</h2><div class="qm-actions"><button type="button" class="secondary" id="qma-back">Back to Quartermaster</button><button type="button" id="qma-add" hidden>Add Equipment</button><button type="button" class="secondary" id="qma-print">Print</button><button type="button" class="secondary" id="qma-refresh">Refresh</button></div></div><p class="small">Add one record per actual item or kit. Verify starter entries against the troop's equipment, add additional items as needed, and archive suggestions the troop does not own.</p><p id="qma-status" class="status" role="status" aria-live="polite"></p><div id="qma-workspace" hidden><div id="qma-stats" class="qm-stats"></div><div class="qm-sticky-controls"><div class="qm-filters"><label class="field">Search<input type="search" id="qma-search" placeholder="Name, category or equipment ID"></label><label class="field">Filter<select id="qma-filter"><option value="">All equipment</option><option value="unverified">Needs verification</option><option value="ready">Available</option><option value="checked-out">Checked out</option><option value="attention">Needs attention</option><option value="archived">Archived</option></select></label><div class="qm-group-actions" aria-label="Inventory categories"><button type="button" id="qma-expand-all" class="secondary" disabled>Expand All</button><button type="button" id="qma-collapse-all" class="secondary" disabled>Collapse All</button></div></div></div><form id="qma-form" class="qm-editor" hidden><div class="qm-toolbar"><h3 id="qma-form-title"></h3><button type="button" class="secondary" id="qma-cancel">Cancel</button></div><div id="qma-catalog" class="qm-fields" hidden><label class="field">Equipment name<input id="qma-name" maxlength="120"></label><label class="field">Category<input id="qma-category" list="qma-categories" maxlength="80"><datalist id="qma-categories"></datalist></label><label class="field">Equipment ID (optional)<input id="qma-tag" maxlength="50"></label><label class="field">Storage location (optional)<input id="qma-location" maxlength="120"></label></div><label class="field" id="qma-assignment" hidden>Check out to<select id="qma-patrol"></select></label><label class="field">Condition<select id="qma-condition" required><option value="" disabled>Choose actual condition</option><option value="good">Good</option><option value="fair">Fair</option><option value="repair">Needs repair</option><option value="unusable">Unusable</option><option value="unverified">Not verified</option></select></label><label class="field" id="qma-note-field">Note (optional)<textarea id="qma-note" maxlength="1000" rows="2" placeholder="Damage, repairs or activity details"></textarea></label><button type="submit" id="qma-save">Save</button></form><div id="qma-list" class="qm-list"></div><section id="qma-history" class="qm-editor" hidden><div class="qm-toolbar"><h3 id="qma-history-title">Equipment History</h3><button type="button" class="secondary" id="qma-history-close">Close</button></div><div id="qma-history-list"></div><p class="small">Showing up to 100 most recent changes.</p></section></div></div></section>
 <section id="attendance-admin-panel" hidden>
@@ -1321,6 +1324,7 @@
 </section>
 <aside class="notice"><strong>Beta release</strong><p>Basecamp is available to individually approved troop members during Beta. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official advancement record. Features may change during Beta.</p></aside>
 </main>
+<dialog id="login-announcement-dialog" aria-labelledby="login-announcement-title" aria-describedby="login-announcement-intro"><header class="login-announcement-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l10 5V5L8 10H4zM8 14l2 6M21 9v6"/></svg><div><h2 id="login-announcement-title">Important Announcements</h2><p id="login-announcement-intro">Please review these messages before proceeding to Basecamp.</p></div></header><form id="login-announcement-form"><div id="login-announcement-list" aria-label="Important messages"></div><label class="login-announcement-choice" for="login-announcement-dismiss"><input type="checkbox" id="login-announcement-dismiss"><span>Don't show me this again until the next big announcement.</span></label><p id="login-announcement-status" role="status" aria-live="polite"></p><button id="login-announcement-proceed" type="submit">Proceed</button></form></dialog>
 <dialog id="whats-new-dialog" aria-labelledby="whats-new-title" aria-describedby="whats-new-description">
   <header class="whats-new-header">
     <div><p class="whats-new-eyebrow" data-unit-brand-text="{unit} Basecamp">Troop 120 Basecamp</p><h2 id="whats-new-title">What's New</h2><p id="whats-new-description">Explore Basecamp's journey, from its first day to the latest improvements.</p></div>
