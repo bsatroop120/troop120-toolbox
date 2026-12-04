@@ -3593,7 +3593,7 @@
   {
     "version": "20261203011700",
     "path": "supabase/migrations/20261203011700_notification_preferences.sql",
-    "git_blob": "22ab0528f05d289af30f9ef644b8cc32966b3252",
+    "git_blob": "d246b75dfb2f1f29f376d26f4a293d0fff4111aa",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",

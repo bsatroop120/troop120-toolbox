@@ -1,9 +1,9 @@
--- 117: Independent, opt-in notification preferences. No delivery or history backfill.
+-- 117: Opt-in phone preferences; email reserved for a future release. No delivery or history backfill.
 create table public.toolbox_notification_preferences(
  unit_id uuid not null references public.units(id) on delete restrict,
  profile_id uuid not null references public.profiles(id) on delete cascade,
  category text not null check(category in ('new_event','event_change','event_reminder','announcement','new_post','post_comment','chat_message','rsvp_reminder','system_update')),
- email_enabled boolean not null default false,
+ email_enabled boolean not null default false check(not email_enabled),
  push_enabled boolean not null default false,
  updated_at timestamptz not null default clock_timestamp(),
  primary key(unit_id,profile_id,category)
@@ -23,11 +23,11 @@ begin
  if p_category is null or p_category not in ('new_event','event_change','event_reminder','announcement','new_post','post_comment','chat_message','rsvp_reminder','system_update')
    or p_channel is null or p_channel not in ('email','push') or p_enabled is null
  then raise exception 'Invalid notification preference';end if;
+ if p_channel='email' then raise exception 'Email notifications are a future feature';end if;
  insert into public.toolbox_notification_preferences(unit_id,profile_id,category,email_enabled,push_enabled)
- values(p_unit_id,actor,p_category,p_channel='email' and p_enabled,p_channel='push' and p_enabled)
+ values(p_unit_id,actor,p_category,false,p_enabled)
  on conflict(unit_id,profile_id,category) do update set
- email_enabled=case when p_channel='email' then p_enabled else toolbox_notification_preferences.email_enabled end,
- push_enabled=case when p_channel='push' then p_enabled else toolbox_notification_preferences.push_enabled end,
+ push_enabled=p_enabled,
  updated_at=clock_timestamp();
 end;
 $$;

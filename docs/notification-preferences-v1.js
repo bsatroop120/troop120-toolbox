@@ -11,8 +11,8 @@ window.createBasecampNotificationPreferences=function({client,el,message,getUnit
  }
  function render(){
    for(const {field,category,channel} of fields){
-     field.checked=saved.get(category)?.[channel]===true;
-     field.disabled=!active()||!ready||loading||busy;
+     field.checked=channel==="push"&&saved.get(category)?.push===true;
+     field.disabled=channel==="email"||!active()||!ready||loading||busy;
    }
    retry.disabled=!active()||loading||busy;
  }
@@ -34,7 +34,7 @@ window.createBasecampNotificationPreferences=function({client,el,message,getUnit
    finally{if(valid()){loading=false;render();}}
  }
  async function save(category,channel,desired){
-   if(!active()||!ready||loading||busy){render();return;}
+   if(channel!=="push"||!active()||!ready||loading||busy){render();return;}
    const previous=saved.get(category)||{email:false,push:false};
    if(previous[channel]===desired){render();return;}
    const {unit,valid}=ticket();busy=true;render();
@@ -53,8 +53,10 @@ window.createBasecampNotificationPreferences=function({client,el,message,getUnit
    name.scope="row";name.textContent=label;row.append(name);
    for(const [channel,title] of [["email","Email"],["push","Phone notification"]]){
      const cell=document.createElement("td"),field=document.createElement("input");
-     field.type="checkbox";field.setAttribute("role","switch");field.setAttribute("aria-label",label+": "+title);
-     field.disabled=true;field.addEventListener("change",()=>void save(category,channel,field.checked));
+     field.type="checkbox";field.setAttribute("aria-label",label+": "+title+(channel==="email"?" (Future Feature)":""));
+     field.disabled=true;
+     if(channel==="push")field.addEventListener("change",()=>void save(category,channel,field.checked));
+     else cell.className="notification-future";
      fields.push({field,category,channel});cell.append(field);row.append(cell);
    }
    list.append(row);

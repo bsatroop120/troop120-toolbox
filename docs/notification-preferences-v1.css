@@ -3,11 +3,10 @@
 .notification-preferences-table th,.notification-preferences-table td{padding:8px 4px;border-bottom:1px solid #84918855;overflow-wrap:anywhere}
 .notification-preferences-table th:first-child{text-align:left;width:52%}
 .notification-preferences-table th:not(:first-child),.notification-preferences-table td{text-align:center}
-#my-settings-notifications input[role=switch]{appearance:none;display:inline-block;box-sizing:border-box;width:42px;min-width:42px;max-width:42px;height:24px;min-height:24px;max-height:24px;padding:0;margin:0;border:1px solid #86948b;border-radius:999px;background:#c1c9c4;position:relative;vertical-align:middle;cursor:pointer}
-#my-settings-notifications input[role=switch]::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003}
-#my-settings-notifications input[role=switch]:checked{background:var(--theme-primary,#245b45)}
-#my-settings-notifications input[role=switch]:checked::after{transform:translateX(18px)}
-#my-settings-notifications input[role=switch]:disabled{opacity:.55;cursor:not-allowed}
-#my-settings-notifications input[role=switch]:focus-visible{outline:2px solid #c4a44f;outline-offset:3px}
+#my-settings-notifications .notification-preferences-table input[type=checkbox]{appearance:auto;display:inline-block;box-sizing:border-box;width:20px;min-width:20px;max-width:20px;height:20px;min-height:20px;max-height:20px;padding:0;margin:0;border-radius:0;accent-color:var(--theme-primary,#245b45);vertical-align:middle;cursor:pointer}
+#my-settings-notifications .notification-preferences-table input[type=checkbox]:disabled{opacity:.55;cursor:not-allowed}
+#my-settings-notifications .notification-preferences-table input[type=checkbox]:focus-visible{outline:2px solid #c4a44f;outline-offset:3px}
+.notification-preferences-table .notification-future{color:#767676}
+.notification-preferences-table .notification-future-label{display:block;font-size:.8em;font-weight:400}
 #notification-preferences-retry{width:auto}
 @media(max-width:480px){.notification-preferences-table{font-size:13px}.notification-preferences-table th,.notification-preferences-table td{height:44px;padding:6px 2px}.notification-preferences-table th:first-child{width:48%}}

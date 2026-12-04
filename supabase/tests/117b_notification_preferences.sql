@@ -1,4 +1,4 @@
--- 114B: Fictional members only, default visibility and account isolation.
+-- 117B: Fictional members only, default visibility and account isolation.
 begin;
 do $$
 declare u uuid; actor uuid; member uuid; mode text;
@@ -28,12 +28,14 @@ begin
  foreach mode in array array['admin','leader','parent','scout'] loop
   perform set_config('request.jwt.claim.sub',current_setting('notification_test.'||mode),true);
   if exists(select 1 from public.toolbox_notification_preferences where unit_id=u) then raise exception 'FAIL: account isolation';end if;
-  perform public.save_toolbox_notification_preference(u,'new_event','email',true);
-  if not exists(select 1 from public.toolbox_notification_preferences where unit_id=u and profile_id=auth.uid() and category='new_event' and email_enabled and not push_enabled) then raise exception 'FAIL: email only';end if;
+  denied:=false;begin perform public.save_toolbox_notification_preference(u,'new_event','email',true);
+  exception when raise_exception then if sqlerrm<>'Email notifications are a future feature' then raise;end if;denied:=true;end;
+  if not denied or exists(select 1 from public.toolbox_notification_preferences where unit_id=u) then raise exception 'FAIL: future email enabled';end if;
   perform public.save_toolbox_notification_preference(u,'new_event','push',true);
-  if not exists(select 1 from public.toolbox_notification_preferences where unit_id=u and category='new_event' and email_enabled and push_enabled) then raise exception 'FAIL: both';end if;
-  perform public.save_toolbox_notification_preference(u,'new_event','email',false);
-  if not exists(select 1 from public.toolbox_notification_preferences where unit_id=u and category='new_event' and not email_enabled and push_enabled) then raise exception 'FAIL: push only';end if;
+  if not exists(select 1 from public.toolbox_notification_preferences where unit_id=u and profile_id=auth.uid() and category='new_event' and not email_enabled and push_enabled) then raise exception 'FAIL: push only';end if;
+  denied:=false;begin perform public.save_toolbox_notification_preference(u,'new_event','email',true);
+  exception when raise_exception then if sqlerrm<>'Email notifications are a future feature' then raise;end if;denied:=true;end;
+  if not denied or not exists(select 1 from public.toolbox_notification_preferences where unit_id=u and category='new_event' and not email_enabled and push_enabled) then raise exception 'FAIL: future email affected phone';end if;
   perform public.save_toolbox_notification_preference(u,'new_event','push',false);
   if not exists(select 1 from public.toolbox_notification_preferences where unit_id=u and category='new_event' and not email_enabled and not push_enabled) then raise exception 'FAIL: neither';end if;
   perform public.save_toolbox_notification_preference(u,'chat_message','push',true);
