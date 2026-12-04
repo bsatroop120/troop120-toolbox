@@ -1,0 +1,35 @@
+"use strict";
+const assert=require("node:assert/strict");
+const test=require("node:test");
+const model=require("../docs/annual-calendar-model-v1.js");
+function testAnnual(model,assert){
+  const all={scoutbook:true,google:true,band:true};
+  const row=(title,s,e=s,source="scoutbook",extra={})=>({title,starts_at:s,ends_at:e,source,...extra});
+  const events=[
+    row("Troop Meeting","2026-08-04T23:00:00Z"),
+    row("Troop Meeting","2026-08-11T23:00:00Z"),
+    row("No Meeting","2026-08-11T04:00:00Z","2026-08-12T04:00:00Z","scoutbook",{all_day:true,event_type:"Troop Meeting"}),
+    row("Trip","2026-08-29T04:00:00Z","2026-09-02T04:00:00Z","scoutbook",{all_day:true,categories:["Outing"]}),
+    row("Trip","2026-08-29T04:00:00Z","2026-09-02T04:00:00Z","band",{all_day:true}),
+    row("Council Day","2026-08-29T12:00:00Z","2026-08-29T15:00:00Z","google",{event_type:"Council Event"}),
+    row("Late event","2026-09-01T02:00:00Z"),
+    row("Early event","2026-08-06T15:00:00Z"),
+    row("Future","2027-08-05T14:00:00Z")
+  ];
+  const m=model.buildYear(2026,events,all);
+  assert(m.length===12&&m[0].key==="2026-08"&&m[11].key==="2027-07","August–July");
+  assert(JSON.stringify(m[0].meetings)==="[4]","cancelled meeting excluded");
+  assert(m[0].agenda.map(e=>e.title).join("|")==="Early event|No Meeting|Trip|Council Day|Late event","chronology and dedup");
+  assert(m[0].agenda.find(e=>e.title==="No Meeting").type==="noMeeting","meeting tag exception");
+  assert(m[0].agenda.find(e=>e.title==="Trip").dates==="29–31"&&m[1].agenda[0].dates==="1","cross-month exclusive end");
+  assert(m[0].days.find(d=>d?.number===29).types.length===2,"overlapping colors");
+  assert(m[0].agenda.at(-1).dates==="31","Eastern time near midnight");
+  assert(model.buildYear(2026,events,{...all,google:false})[0].agenda.every(e=>e.source!=="google"),"source filter");
+  assert(model.buildYear(2026,events,all,{noMeeting:false})[0].meetings.join(",")==="4","cancellation before filters");
+  assert(model.buildYear(2027,events,all)[0].agenda[0].title==="Future","year filter");
+  assert(model.currentYear(Date.parse("2027-08-01T02:00:00Z"))===2026,"Eastern year rollover");
+  assert(model.currentYear(Date.parse("2027-08-01T05:00:00Z"))===2027,"next scouting year");
+  assert(model.normalize([row("Same","2026-08-03T14:00:00Z"),row("Same","2026-08-03T14:00:00Z")],all).length===2,"no same-source collapsing");
+  assert(model.classify(row("Other event","2026-08-01",{},{},{override_type:"outing"}))==="outing","explicit override");
+}
+test("annual calendar dates, cancellation, filters and deduplication",()=>testAnnual(model,assert.ok));
