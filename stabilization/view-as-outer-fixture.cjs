@@ -45,7 +45,7 @@
  const values={
   get_toolbox_scout_responsibility:{version:1,troop_positions:["senior-patrol-leader"],patrol_position:null},
   get_toolbox_advancement_access:{scouts:kind==="parent"?[{scout_id:linked,can_edit:true},{scout_id:other,can_edit:true}]:kind==="scout"?[{scout_id:memberId,can_edit:true}]:[]},
-  get_toolbox_scoutbook_advancement:{rank_rows:[["Scout","","","1/1/2026"],["Tenderfoot","1a","Example requirement","2/1/2026"],["Tenderfoot","1b","Example requirement",""]],badge_rows:[]},
+  get_toolbox_scoutbook_advancement:{rank_rows:[["Scout","","","1/1/2026"],["Tenderfoot","1a","Example requirement","2/1/2026"],["Tenderfoot","1b","Example requirement",""]],badge_rows:[["Cooking","50%"],["Camping","20%"],["First Aid","1/1/2026"]]},
   get_toolbox_communication_access:{posts:true,pilot_chat:false},
   get_toolbox_trip_access:{allowed:false},
   get_toolbox_meal_access:{patrols:[{id:"00000000-0000-4000-8000-000000000009",name:"Fictional Patrol",active:true}]},
