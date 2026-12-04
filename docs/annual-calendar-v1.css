@@ -103,7 +103,7 @@
  #annual-calendar-panel>.annual-toolbar:has(#annual-calendar-edit-mode:not([hidden])){padding-right:0}
  #annual-calendar-panel .annual-toolbar label{max-width:calc(100% - 62px)}
  #annual-calendar-panel .annual-toolbar select{min-height:44px;font-size:16px}
- #annual-calendar-panel .annual-actions{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.35fr);flex:1 0 100%;gap:5px}
+ #annual-calendar-panel .annual-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1 0 100%;gap:5px}
  #annual-calendar-panel .annual-actions button{width:100%;min-width:0;padding:5px 6px;text-align:center;overflow-wrap:anywhere}
  #annual-calendar-panel .annual-toolbar button,#annual-calendar-panel .annual-toolbar #annual-calendar-edit-mode{min-height:44px}
  #annual-calendar-panel>.annual-filter-bar{display:flex;flex-direction:column;align-items:stretch;gap:0}
