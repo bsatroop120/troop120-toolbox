@@ -7,6 +7,9 @@ fs.mkdirSync(out,{recursive:true});
 const html=fs.readFileSync(path.join(docs,"index.html"),"utf8");
 const panel=html.match(/<section id="annual-calendar-panel"[\s\S]*?<\/section>/)?.[0]?.replace('id="annual-calendar-panel" hidden','id="annual-calendar-panel"');
 assert.ok(panel,"real annual panel must be present");
+const detailStart=html.indexOf('<section id="event-details-panel"'),detailEnd=html.indexOf('<section id="my-scouts-panel"',detailStart);
+assert.ok(detailStart>=0&&detailEnd>detailStart,"real event details panel must be present");
+const detailPanel=html.slice(detailStart,detailEnd);
 const styles=[...html.matchAll(/<link rel="stylesheet" href="\.\/([^"?]+)(?:\?[^"]*)?">/g)].map(m=>m[1]);
 const model=require("../docs/annual-calendar-model-v1.js"),year=model.currentYear();
 function makeEvents(dense){
@@ -41,18 +44,21 @@ async function fixture(page,dense=false){
  // Reproduce the signed-in workspace, not the anonymous 520px login form.
  // Include both desktop sidebars; mobile CSS can hide or reflow them.
  const mobile=page.viewportSize().width<=720;
- await page.setContent('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body'+(mobile?' class="mobile-basecamp"':'')+'><main id="main" class="workspace"><section id="workspace" class="workspace-grid"><aside id="troop-sidebar" class="sidebar"'+(mobile?' hidden':'')+'></aside><aside id="resources-navigation" class="leadership-navigation"'+(mobile?' hidden':'')+'></aside><div class="panel">'+panel+'</div></section></main><div id="annual-calendar-print-root" aria-hidden="true"></div></body></html>');
+ await page.setContent('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body'+(mobile?' class="mobile-basecamp"':'')+'><main id="main" class="workspace"><section id="workspace" class="workspace-grid"><aside id="troop-sidebar" class="sidebar"'+(mobile?' hidden':'')+'></aside><aside id="resources-navigation" class="leadership-navigation"'+(mobile?' hidden':'')+'></aside><div class="panel">'+panel+detailPanel+'</div></section></main><div id="annual-calendar-print-root" aria-hidden="true"></div></body></html>');
  for(const file of styles)await page.addStyleTag({path:path.join(docs,file)});
- for(const file of ["annual-calendar-model-v1.js","annual-calendar-preferences-v1.js","annual-calendar-v1.js"])await page.addScriptTag({path:path.join(docs,file)});
+ for(const file of ["annual-calendar-model-v1.js","annual-calendar-preferences-v1.js","annual-calendar-v1.js","event-rsvp-v7.js","event-information-v8.js"])await page.addScriptTag({path:path.join(docs,file)});
  await page.evaluate(({events,year})=>{
   const id="11111111-1111-4111-8111-111111111111",source="supplemental:"+id;
   const privateEvent={source,event_key:source+":"+"a".repeat(64),title:"PRIVATE FIXTURE ENTRY",starts_at:new Date(Date.UTC(year,7,8,15)).toISOString(),ends_at:new Date(Date.UTC(year,7,8,16)).toISOString(),all_day:false,default_type:"school"};
   const window_start=(year-1)+"-08-01",window_end=(year+2)+"-08-01",refreshed_at=new Date().toISOString();
+  window.__admin=true;window.__detailCalls=[];window.__rsvpCalls=0;window.__typeCalls=[];
   const client={rpc:async(name,p)=>{
+   if(name==="get_toolbox_event_information"){window.__detailCalls.push(p);return {data:{body_html:"<p>Fictional event information</p>",version:1,can_edit:false,packing_list:null}};}
    if(name==="get_toolbox_annual_calendar_retention")return {data:5};
    if(name==="get_toolbox_annual_filter_preferences")return {data:{hidden_sources:[],hidden_types:[]}};
    if(name==="save_toolbox_annual_filter_preference")return {data:true};
    if(name==="save_toolbox_annual_calendar_event_type"){
+    window.__typeCalls.push(p);
     const e=events.find(e=>e.event_key===p.p_event_key);
     if(!e)return {error:{message:"unknown fixture"}};
     e.override_type=p.p_event_type;
@@ -63,11 +69,20 @@ async function fixture(page,dense=false){
    if(name==="get_toolbox_supplemental_calendar_classified_year")return {data:p.p_public_only?[]:[{id,name:"Private fixture calendar",visibility:"only_me",enabled:true,default_type:"school",can_manage_types:true,window_start,window_end,refreshed_at,sync_status:"updated",events:[privateEvent],archive_count:0}]};
    return {error:{message:"Unexpected fixture RPC "+name}};
   }};
-  window.BasecampEventSources={readVisibility:async()=>({scoutbook:true,band:false,google:false})};
+  window.BasecampEventSources={readVisibility:async()=>({scoutbook:true,band:false,google:false}),label:e=>e.source==="scoutbook"?"Scoutbook Calendar":e.source==="google"?"Google Calendar":""};
   window.BasecampSupplementalEvents={refreshDue:async()=>"cached"};
   window.print=()=>{window.__printCapture=document.getElementById("annual-calendar-print-root").innerHTML;};
   window.__archivedCalls=[];window.confirm=()=>true;
-  window.__calendar=window.createBasecampAnnualCalendar({client,el:id=>document.getElementById(id),getUnit:()=>"fixture-unit",getActor:()=>"fixture-owner",getGeneration:()=>1});
+  const el=id=>document.getElementById(id),getUnit=()=>"fixture-unit",getGeneration=()=>1;
+  const rsvp={button:()=>document.createElement("span"),refresh:async()=>{window.__rsvpCalls++;}};
+  window.__details=window.createBasecampEventDetails({client,el,getUnit,getGeneration,eventWhen:e=>e.starts_at,eventLink:()=>null,rsvp,goBack:(back,y)=>{
+   if(back!=="annual-calendar-panel")throw Error("wrong back route");
+   window.__details.reset();el("event-details-panel").hidden=true;el("annual-calendar-panel").hidden=false;void window.__calendar.open(false,y);
+  }});
+  window.__calendar=window.createBasecampAnnualCalendar({client,el,getUnit,getActor:()=>"fixture-owner",getGeneration,canAdmin:()=>window.__admin,openEvent:(e,y,sourceName)=>{
+   el("annual-calendar-panel").hidden=true;window.__calendar.reset();el("event-details-panel").hidden=false;
+   window.__details.open(e,"annual-calendar-panel",{annualYear:y,sourceName,summaryOnly:e.archived===true||window.BasecampAnnualModel.isSupplementalSource(e.source)});
+  }});
   return window.__calendar.open(false);
  },{events:makeEvents(dense),year});
  await page.locator("#annual-calendar-sheet .annual-month").first().waitFor({state:"visible"});
@@ -106,11 +121,11 @@ function assertMobileFilterColumns(groups){
 }
 async function verifyCompactControls(page,mode="desktop"){
  const controls=await page.locator("#annual-calendar-panel").evaluate(panel=>{
-  const title=panel.querySelector(".annual-toolbar"),sheet=panel.querySelector(".annual-sheet"),buttons=[...title.querySelectorAll("button")];
+  const title=panel.querySelector(".annual-toolbar"),sheet=panel.querySelector(".annual-sheet"),buttons=[...title.querySelectorAll(".annual-actions button")];
   const bounds=panel.getBoundingClientRect(),header=title.getBoundingClientRect();
   const rect=e=>{const {left,right,top,bottom,width,height}=e.getBoundingClientRect();return {left,right,top,bottom,width,height};};
   const interactive=[...title.querySelectorAll("button,select"),...panel.querySelectorAll(".annual-filter input,#annual-calendar-reset-filters")];
-  return {height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,sections:[...panel.children].filter(e=>!e.hidden).map(e=>({name:e.id||e.className,height:e.getBoundingClientRect().height})),filterRows:[...panel.querySelectorAll(".annual-filters fieldset")].map(e=>({
+  return {edit:rect(panel.querySelector("#annual-calendar-edit-mode")),header:rect(title),height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,sections:[...panel.children].filter(e=>!e.hidden).map(e=>({name:e.id||e.className,height:e.getBoundingClientRect().height})),filterRows:[...panel.querySelectorAll(".annual-filters fieldset")].map(e=>({
    name:e.querySelector("legend").textContent,bounds:rect(e),
    items:[...e.querySelectorAll(".annual-filter")].map(label=>{
     const box=label.querySelector('input[type="checkbox"]'),style=getComputedStyle(box);
@@ -123,6 +138,8 @@ async function verifyCompactControls(page,mode="desktop"){
  assert.ok(controls.height<=(mobile?560:narrow?320:235),"controls occupy too much vertical space: "+controls.height);
  if(!mobile&&!narrow)assert.ok(controls.width>=800,"desktop test must use the signed-in workspace width");
  assert.ok(controls.contained,"toolbar and filters must fit available width");
+ assert.ok(Math.abs(controls.edit.right-controls.header.right)<=2&&Math.abs(controls.edit.top-controls.header.top)<=2,"admin edit button stays at the top right");
+ assert.ok(controls.edit.width>=44&&controls.edit.height>=(mobile?44:32),"edit button remains usable");
  assert.ok(controls.buttonWidths.every(w=>w<controls.width),"buttons should not fill entire desktop or mobile panel");
  if(mobile){
   assert.ok(controls.buttonHeights.every(h=>h>=44),"mobile action targets too small");
@@ -159,6 +176,7 @@ async function printCopy(page,file){
  await page.waitForFunction(()=>typeof window.__printCapture==="string"&&window.__printCapture.length>0);
  const copy=await page.evaluate(()=>window.__printCapture);
  assert.ok(!copy.includes("PRIVATE FIXTURE ENTRY")&&!copy.includes("Private fixture calendar"),"restricted data in Everyone-only copy");
+ assert.ok(!copy.includes("annual-type-link")&&!copy.includes("annual-calendar-edit-mode"),"printed calendar contains no editing or navigation controls");
  await page.evaluate(copy=>{document.getElementById("annual-calendar-print-root").innerHTML=copy;document.body.classList.add("annual-print-mode");},copy);
  await page.emulateMedia({media:"print"});
  await verifyEventColors(page,"#annual-calendar-print-root");
@@ -196,6 +214,30 @@ async function printCopy(page,file){
   for(const month of ["August","September","October","November","December","January","February","March","April","May","June","July"])assert.ok(normal.text.includes(month),"missing month "+month);
   for(const title of ["Fictional camping","Fictional PLC","Fictional school"]){const count=normal.text.split(title).length-1;assert.equal(count,12,"missing event title: "+title);}
   assert.ok(normal.text.includes("WRAPCHECK"),"long event title clipped");
+  const toggle=page.locator("#annual-calendar-edit-mode");
+  assert.equal(await toggle.getAttribute("aria-pressed"),"false","admins default to view mode");
+  const back=page.getByRole("button",{name:"← Back to Annual Calendar",exact:true});
+  await page.getByRole("button",{name:"Open event: Museum Overnight Adventure",exact:true}).click();
+  await page.locator("#event-detail-document").waitFor({state:"visible"});
+  assert.equal(await page.locator("#event-detail-title").textContent(),"Museum Overnight Adventure");
+  assert.equal(await page.evaluate(()=>window.__detailCalls.length),1,"normal click loads real event information");
+  assert.equal(await page.evaluate(()=>window.__typeCalls.length),0,"normal click does not edit");
+  await back.click();await toggle.waitFor({state:"visible"});
+  await page.locator("#annual-calendar-sheet .annual-month").first().waitFor({state:"visible"});
+  assert.equal(await page.locator("#annual-calendar-year").inputValue(),String(year));
+  assert.equal(await toggle.getAttribute("aria-pressed"),"false","return in view mode");
+  await page.getByRole("button",{name:"Open event: PRIVATE FIXTURE ENTRY",exact:true}).click();
+  assert.equal(await page.locator("#event-detail-title").textContent(),"PRIVATE FIXTURE ENTRY");
+  assert.match(await page.locator("#event-detail-status").textContent(),/Calendar summary only/);
+  assert.equal(await page.evaluate(()=>window.__detailCalls.length),1,"supplemental event must not read legacy event information");
+  assert.equal(await page.evaluate(()=>window.__rsvpCalls),1,"supplemental event must not request RSVP");
+  await back.click();await page.locator("#annual-calendar-sheet .annual-month").first().waitFor({state:"visible"});
+  await page.getByRole("button",{name:"Open event: Fictional camping outing",exact:true}).first().click();
+  assert.match(await page.locator("#event-detail-status").textContent(),/Archived calendar event/);
+  assert.equal(await page.evaluate(()=>window.__detailCalls.length),1,"archived event must not request live record");
+  await back.click();await page.locator("#annual-calendar-sheet .annual-month").first().waitFor({state:"visible"});
+  await toggle.click();
+  assert.equal(await toggle.textContent(),"Done");assert.equal(await toggle.getAttribute("aria-pressed"),"true");
   await page.getByRole("button",{name:"Change event type: Fictional unclassified activity",exact:true}).click();
   await page.locator("#annual-calendar-type-editor select").last().selectOption("fundraising");
   await page.getByRole("button",{name:"Save type",exact:true}).click();
@@ -209,6 +251,17 @@ async function printCopy(page,file){
   assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),11);
   await page.getByRole("button",{name:"Change event type: Fictional camping outing",exact:true}).first().click();
   assert.equal(await page.getByRole("button",{name:"Remove archived event",exact:true}).count(),0,"live occurrence must not expose remove");
+  await toggle.click();assert.equal(await toggle.getAttribute("aria-pressed"),"false");
+  assert.equal(await page.locator("#annual-calendar-type-editor").isVisible(),false,"Done closes type editor");
+  assert.ok(await page.getByRole("button",{name:"Open event: Fictional unclassified activity",exact:true}).isVisible());
+  await page.evaluate(()=>{window.__admin=false;return window.__calendar.open(false);});
+  assert.equal(await toggle.isVisible(),false,"non-admin never sees edit toggle");
+  assert.equal(await page.getByRole("button",{name:/^Change event type:/}).count(),0,"non-admin cannot edit categories even if fixture advertises source management");
+  await page.getByRole("button",{name:"Open event: Fictional unclassified activity",exact:true}).click();
+  await page.locator("#event-detail-document").waitFor({state:"visible"});
+  assert.equal(await page.locator("#event-detail-title").textContent(),"Fictional unclassified activity");
+  assert.equal(await page.evaluate(()=>window.__typeCalls.length),1,"only explicit admin edit saved a type");
+  await back.click();await page.locator("#annual-calendar-sheet .annual-month").first().waitFor({state:"visible"});
   const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
   await mobile.route(/^https?:\/\//,r=>r.abort());await fixture(mobile);
   await verifyCompactControls(mobile,"mobile");

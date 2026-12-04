@@ -105,6 +105,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   toolbar.hidden=!editing;
   for(const b of toolbar.querySelectorAll("button"))b.disabled=busy||!editing;
   for(const id of ["event-info-edit","event-info-save","event-info-cancel","event-detail-refresh","event-detail-back"])el(id).disabled=busy;
+  el("event-detail-refresh").hidden=current?.summaryOnly===true;
   body.contentEditable=String(editing&&!busy);
   body.setAttribute("aria-readonly",String(!editing||busy));
   body.setAttribute("role",editing?"textbox":"region");
@@ -165,7 +166,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  }
  const knownErrors=new Set(["Calendar is hidden","Calendar event unavailable","Conflicting event information records","Event information changed; refresh before saving","Adult leadership access required","Event information capacity reached","Invalid event information","Packing list unavailable"]);
  async function load(){
-  if(!current||busy)return;
+  if(!current||busy||current.summaryOnly)return;
   const {key,unit,generation}=current,ticket=++seq;
   busy=true;editing=false;selection=null;record=null;baseline="";catalogSeq++;catalogReady=false;draftPackingId=null;packingOptions();body.replaceChildren();el("event-detail-synced").textContent="";controls();status("Loading event information…");
   try{
@@ -177,16 +178,19 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
    if(unavailable){el("event-detail-rsvp").replaceChildren();showDescription(null);}
   }}finally{if(valid(ticket,unit,generation)){busy=false;controls();}}
  }
- function open(e,back){
-  reset();const key=window.BasecampRSVPRules.key(e),unit=getUnit(),generation=getGeneration();if(!key||!unit)return;
-  current={key,unit,generation,back:["dashboard-panel","my-scouts-panel"].includes(back)?back:"overview-panel"};
-  el("event-detail-back").textContent=current.back==="dashboard-panel"?"← Back to Dashboard":current.back==="my-scouts-panel"?"← Back to "+personalDashboardLabel():"← Back to Upcoming Events";
+ function open(e,back,options={}){
+  reset();
+  const annual=back==="annual-calendar-panel",summaryOnly=annual&&options.summaryOnly===true;
+  const key=summaryOnly?e.event_key:window.BasecampRSVPRules.key(e),unit=getUnit(),generation=getGeneration();if(!key||!unit)return;
+  current={key,unit,generation,back:["dashboard-panel","my-scouts-panel","annual-calendar-panel"].includes(back)?back:"overview-panel",annualYear:annual&&Number.isInteger(options.annualYear)?options.annualYear:null,summaryOnly};
+  el("event-detail-back").textContent=current.back==="annual-calendar-panel"?"← Back to Annual Calendar":current.back==="dashboard-panel"?"← Back to Dashboard":current.back==="my-scouts-panel"?"← Back to "+personalDashboardLabel():"← Back to Upcoming Events";
   el("event-detail-title").textContent=e.title;
   el("event-detail-when").textContent=eventWhen(e,true);
   el("event-detail-location").textContent=e.location||"Location not specified";
   showDescription(e.source==="scoutbook"?e.description:e.scoutbook_description,e.source==="scoutbook"?e.location_url:e.scoutbook_location_url,e.source==="scoutbook"?e.location:e.scoutbook_location);
-  const label=window.BasecampEventSources.label(e)||"BAND";el("event-detail-source").textContent=label;
+  const label=summaryOnly&&typeof options.sourceName==="string"?options.sourceName:window.BasecampEventSources.label(e)||"BAND";el("event-detail-source").textContent=label+(e.archived===true?" (archived)":"");
   const external=eventLink(e.event_url);if(label==="BAND"&&external){const a=el("event-detail-source-link");a.href=external;a.hidden=false;}
+  if(summaryOnly){controls();status(e.archived===true?"Archived calendar event. Live event information and RSVP are unavailable.":"Calendar summary only. Event information and RSVP are not available for this calendar.");return;}
   el("event-detail-rsvp").append(rsvp.button(e));void rsvp.refresh();void load();
  }
  function edit(){
@@ -236,7 +240,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   }
   status("");rememberSelection();
  }
- el("event-detail-back").addEventListener("click",()=>goBack(current?.back||"overview-panel"));
+ el("event-detail-back").addEventListener("click",()=>goBack(current?.back||"overview-panel",current?.annualYear??null));
  el("event-detail-refresh").addEventListener("click",()=>{if(canLeave())void load();});
  packingSelect.addEventListener("change",()=>{if(editing&&!busy&&catalogReady)draftPackingId=packingSelect.value||null;});
  packingLink.addEventListener("click",()=>{const row=savedPacking();if(!editing&&!busy&&row&&current&&valid(seq,current.unit,current.generation))openPacking?.(row.category,row.id);});

@@ -105,3 +105,17 @@
  #annual-calendar-panel .annual-filters fieldset{gap:1px 8px}
  #annual-calendar-panel .annual-preference-tools{gap:3px 8px;margin-bottom:2px}
 }
+
+/* The edit toggle stays at the top right; only adult admins see it.
+   Reserve its width without making the action row taller. */
+@media screen{
+ #annual-calendar-panel .annual-toolbar{position:relative}
+ #annual-calendar-panel .annual-toolbar:has(#annual-calendar-edit-mode:not([hidden])){padding-right:62px}
+ #annual-calendar-panel .annual-toolbar #annual-calendar-edit-mode{position:absolute;right:0;top:0;min-width:54px;min-height:32px;padding:4px 9px}
+ #annual-calendar-panel #annual-calendar-edit-mode[aria-pressed=true]{background:#245b45;color:white}
+}
+@media screen and (max-width:720px){
+ #annual-calendar-panel .annual-toolbar:has(#annual-calendar-edit-mode:not([hidden])){padding-right:0}
+ #annual-calendar-panel .annual-toolbar:has(#annual-calendar-edit-mode:not([hidden])) h2{padding-right:62px;min-height:44px;display:flex;align-items:center}
+ #annual-calendar-panel .annual-toolbar #annual-calendar-edit-mode{min-height:44px}
+}

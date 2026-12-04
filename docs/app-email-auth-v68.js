@@ -294,16 +294,18 @@ async function start() {
   }
   const rsvp=window.createBasecampRSVP({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen});
   const rsvpSourceSettings=window.createBasecampRSVPSourceSettings({client,el,getAdminUnit:()=>adminUnit,getGeneration:()=>generation,onSaved:()=>void rsvp.refresh()});
-  const eventDetails=window.createBasecampEventDetails({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,goBack:panel=>openPanel(panel),openPacking:(category,listId)=>{if(bandUnit&&bandUnit===mealUnit){openPanel("packing-panel",category,"troop",null,null,listId);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));}}});
-  function showEventDetails(e,back){
-    if(window.BasecampSupplementalEvents.isEvent(e))return;
-    if(!bandUnit||!allowedPanels.has("event-details-panel"))return;
+  const eventDetails=window.createBasecampEventDetails({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,goBack:(panel,year)=>openPanel(panel,year),openPacking:(category,listId)=>{if(bandUnit&&bandUnit===mealUnit){openPanel("packing-panel",category,"troop",null,null,listId);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));}}});
+  function showEventDetails(e,back,annualYear=null,sourceName=null){
+    const annual=back==="annual-calendar-panel"&&Number.isInteger(annualYear);
+    if(window.BasecampSupplementalEvents.isEvent(e)&&!annual)return;
+    if(!bandUnit||!allowedPanels.has("event-details-panel")||(annual&&(!annualReleaseAvailable||calendarUnit!==bandUnit||el("annual-calendar-panel").hidden)))return;
+    const summaryOnly=annual&&(e.archived===true||window.BasecampSupplementalEvents.isEvent(e));
     openPanel("event-details-panel",null,"troop");
-    if(!el("event-details-panel").hidden)eventDetails.open(e,back);
+    if(!el("event-details-panel").hidden)eventDetails.open(e,back,{annualYear,sourceName,summaryOnly});
   }
   const dashboard=window.createBasecampDashboard({client,el,icon,getUnit:()=>mealUnit,getGeneration:()=>generation,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool=null)=>openPanel(panel,tool,panel==="scoutbook-admin-panel"?"admin":"troop"),dateKey:bandLocalDateKey,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvpButton:rsvp.button,eventOpen:e=>showEventDetails(e,"dashboard-panel")});
   const personalDashboard=window.createBasecampPersonalDashboard({client,el,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,getOwnScoutId:()=>ownScoutId,getOwnAdultId:()=>ownAdultId,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool,scoutId)=>{openPanel(panel,tool,"troop",null,null,null,scoutId);if(!el(panel).hidden&&document.documentElement.dataset.mobilePreview==="true")document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel,tool}}));},openEvent:showEventDetails,openPacking:(category,id)=>{openPanel("packing-panel",category,"troop",null,null,id);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));},eventWhen:bandEventWhen,dateKey:bandLocalDateKey,readResponsibility,responsibilityText,positionName:code=>responsibilityPositions.get(code)||patrolResponsibilityPositions.get(code)||code});
-  const annualCalendar=window.createBasecampAnnualCalendar({client,el,getUnit:()=>calendarUnit,getActor:()=>currentUser,getGeneration:()=>generation});
+  const annualCalendar=window.createBasecampAnnualCalendar({client,el,getUnit:()=>calendarUnit,getActor:()=>currentUser,getGeneration:()=>generation,canAdmin:()=>!!adminUnit&&adminUnit===calendarUnit,openEvent:(e,year,sourceName)=>showEventDetails(e,"annual-calendar-panel",year,sourceName)});
   const calendarSourcesAdmin=window.createBasecampCalendarSourcesAdmin({client,el,getUnit:()=>adminUnit,getActor:()=>currentUser,getGeneration:()=>generation,navigate:panel=>openPanel(panel,null,"admin")});
   const quickAccess=window.createBasecampQuickAccess({client,el,message,icon,personalDashboardLabel,getUnit:()=>appearanceUnit,getActor:()=>currentUser,getGeneration:()=>generation,canOpen:panel=>allowedPanels.has(panel),canAdmin:()=>!!adminUnit&&adminUnit===appearanceUnit,canAction:id=>{const b=el(id);return !!b&&!b.hidden&&(id!=="profile-message-send"&&id!=="profile-message-read"||!el("profile-message-actions").hidden);},invokeAction:id=>el(id)?.click(),navigate:(panel,tool=null,mode="troop",patrolId=null)=>openPanel(panel,tool,mode,patrolId)});
   const presence=window.createBasecampPresence({client,el,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation});
@@ -567,7 +569,7 @@ async function start() {
     if(id==="trip-planner-panel")void tripPlanner.open();
     if(id==="trip-drive-admin-panel")void tripPlanner.openAdmin();
     if(id==="troop-calendar-panel"){syncCalendarControls();void loadTroopCalendar(generation); }
-    if(id==="annual-calendar-panel")void annualCalendar.open();else annualCalendar.reset();
+    if(id==="annual-calendar-panel")void annualCalendar.open(true,Number.isInteger(tool)?tool:null);else annualCalendar.reset();
     if(id==="calendar-sources-admin-panel")void calendarSourcesAdmin.open();else calendarSourcesAdmin.reset();
     if(id==="dashboard-panel"){quickAccess.renderDashboard();dashboard.open();personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit);void presence.heartbeat();if(announcementReady)syncAnnouncementExpiry();}
     if(id!=="dashboard-panel"&&id!=="overview-panel"){
