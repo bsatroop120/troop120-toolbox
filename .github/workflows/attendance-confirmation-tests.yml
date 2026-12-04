@@ -19,6 +19,6 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/attendance-v4.js
-          node --check docs/whats-new-v112.js
+          node --check docs/attendance-v5.js
+          node --check docs/whats-new-v139.js
           node --test tests/attendance-confirmation.test.cjs

@@ -158,6 +158,18 @@ const server=http.createServer((req,res)=>{
    await checkDesktopPersonalHover();
    await checkPartials();
    await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);
+   // Exercise the actual Attendance editor with fictional calendar/roster data.
+   await page.evaluate(()=>document.querySelector('#navigation button[data-panel="leadership-reports-panel"]').click());
+   await page.locator('#leadership-center [data-leadership-card="attendance"]').evaluate(el=>el.click());
+   await page.locator("#attendance-new").waitFor({state:"visible",timeout:10000});
+   await page.locator("#attendance-new").click();
+   await page.locator("#attendance-form").waitFor({state:"visible",timeout:10000});
+   assert.equal(await page.locator("#attendance-title").inputValue(),"Fictional Upcoming Activity");
+   assert.equal(await page.locator("#attendance-type").inputValue(),"troop-meeting");
+   await page.locator("#attendance-title").fill("Fictional Manual Title");
+   await page.locator("#attendance-type").selectOption("campout");
+   assert.equal(await page.locator("#attendance-title").inputValue(),"Fictional Manual Title");
+   console.log("PASS "+profile+" calendar-aware attendance default and manual title");
    await navigate("admin");await page.locator("#view-as-menu").click();
    await page.locator('#view-as-role option').nth(5).waitFor({state:"attached"});
    assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Adult Leader","Parent / Guardian","Scout","Senior Patrol Leader","Assistant Senior Patrol Leader"]);

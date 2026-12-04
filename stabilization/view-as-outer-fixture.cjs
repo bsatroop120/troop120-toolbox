@@ -11,12 +11,13 @@
  const linked="00000000-0000-4000-8000-000000000005",other="00000000-0000-4000-8000-000000000006",inactive="00000000-0000-4000-8000-000000000007",different="00000000-0000-4000-8000-000000000008";
  const stamp=new Date().toISOString(),day=new Date(Date.now()+7*86400000);
  const event={title:"Fictional Campout",starts_at:day.toISOString(),ends_at:new Date(+day+86400000).toISOString(),location:"Fictional Camp"};
+ const attendanceEvent={title:"Fictional Upcoming Activity",starts_at:new Date(Date.now()+15*60000).toISOString(),ends_at:new Date(Date.now()+90*60000).toISOString(),location:"Fictional Hall"};
  const record={id:"00000000-0000-4000-8000-000000000004",body:"Fictional announcement for browser testing.",created_at:stamp,expires_at:null,unit_id:unit.id};
  const data=new Map([
   ["units",[unit]],["user_roles",approved?[{unit_id:unit.id,profile_id:actor,role_code:role}]:[]],
   ["member_accounts",approved?[{unit_id:unit.id,profile_id:actor,member_id:memberId}]:[]],["members",approved?[member,{id:linked,unit_id:unit.id,display_name:"Fictional Linked Scout",member_type:"youth",active:true},{id:other,unit_id:unit.id,display_name:"Fictional Other Scout",member_type:"youth",active:true},{id:inactive,unit_id:unit.id,display_name:"Fictional Inactive Scout",member_type:"youth",active:false}]:[]],
  ["family_relationships",kind==="parent"?[{unit_id:unit.id,adult_member_id:memberId,scout_member_id:linked,relationship_type:"parent"},{unit_id:unit.id,adult_member_id:memberId,scout_member_id:inactive,relationship_type:"guardian"},{unit_id:unit.id,adult_member_id:different,scout_member_id:other,relationship_type:"parent"}]:[]],
-  ["toolbox_announcements",[record]],["toolbox_band_events",[{unit_id:unit.id,events:[event],refreshed_at:stamp}]],
+  ["toolbox_announcements",[record]],["toolbox_band_events",[{unit_id:unit.id,events:kind==="leader"?[attendanceEvent,event]:[event],refreshed_at:stamp}]],
   ["toolbox_google_calendar_events",[{unit_id:unit.id,enabled:false,events:[],refreshed_at:stamp}]],
   ["toolbox_scoutbook_calendar_events",[{unit_id:unit.id,enabled:false,events:[],refreshed_at:stamp}]]
  ]);
@@ -55,6 +56,9 @@
   get_toolbox_calendar_visibility:{band:true,google:false,scoutbook:false},
   get_toolbox_unit_display_name:{display_name:"Fictional Test Unit",version:1},
   can_manage_toolbox_announcements:false,can_read_toolbox_plc_minutes:false,
+  can_edit_toolbox_plc_minutes:kind==="leader"||kind==="admin",
+  get_toolbox_attendance_types:[{code:"troop-meeting",name:"Troop Meeting",active:true},{code:"campout",name:"Campout",active:true}],
+  get_toolbox_attendance_roster:[{member_id:linked,display_name:"Fictional Linked Scout",patrol_name:"Fictional Patrol",patrol_id:"00000000-0000-4000-8000-000000000009",status:"unmarked"}],
   list_toolbox_chat_rooms:[],
   save_toolbox_personal_theme:null,save_toolbox_personal_button_colors:null,save_toolbox_personal_navigation:null,save_toolbox_personal_announcement_ticker:null
  };
