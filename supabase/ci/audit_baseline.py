@@ -30,9 +30,9 @@ def local_sql(sql, label, timeout=120):
     if result.returncode:
         # Only this disposable Docker instance is queried by local_sql.
         # The migration is repository-owned SQL with no hosted data or credentials.
-        if label == "20261201009200":
+        if label == "20261201009200" or (label.isdigit() and label >= "20261204011900"):
             for line in result.stderr.decode(errors="replace").splitlines():
-                if line.startswith("ERROR:"): print("Disposable trip migration:",line[:400],flush=True)
+                if line.startswith("ERROR:"): print("Disposable reference migration:",line[:400],flush=True)
         fail("Reference replay/query failed at "+label+". No hosted changes made.")
     return result.stdout.decode().strip()
 

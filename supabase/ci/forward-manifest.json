@@ -4039,7 +4039,7 @@
   {
     "version": "20261204013000",
     "path": "supabase/migrations/20261204013000_annual_calendar_google_history.sql",
-    "git_blob": "e7b9daa7c517fec480ad9dadd60492dfb090ae4a",
+    "git_blob": "18eb9a8344360d70e2308347980ba90e6e9102e4",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
