@@ -1,0 +1,32 @@
+name: Mobile rank emblem checks
+on:
+  pull_request:
+    paths:
+      - 'docs/index.html'
+      - 'docs/mobile-section-cards-v*.js'
+      - 'docs/mobile-section-cards-v*.css'
+      - 'docs/rank-emblems/**'
+      - 'tests/mobile-rank-emblems.test.cjs'
+      - '.github/workflows/mobile-rank-emblem-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/index.html'
+      - 'docs/mobile-section-cards-v*.js'
+      - 'docs/mobile-section-cards-v*.css'
+      - 'docs/rank-emblems/**'
+      - 'tests/mobile-rank-emblems.test.cjs'
+      - '.github/workflows/mobile-rank-emblem-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          node --test tests/mobile-rank-emblems.test.cjs tests/mobile-packing-navigation.test.cjs tests/mobile-button-colors.test.cjs
