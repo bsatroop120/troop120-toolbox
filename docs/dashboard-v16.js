@@ -5,7 +5,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const empty=(id,text)=>el(id).replaceChildren(node("p","dashboard-muted",text));
- const routes={events:["overview-panel"],photos:["photos-panel"],venmo:["venmo-panel"],packing:["packing-panel"],meetings:["leadership-reports-panel","meetings"],plc:["leadership-reports-panel","plc"],minutes:["leadership-reports-panel","minutes"],scoutbook:["scoutbook-admin-panel"],reports:["leadership-reports-panel","reports"]};
+ const routes={events:["overview-panel"],"annual-calendar":["annual-calendar-panel"],photos:["photos-panel"],venmo:["venmo-panel"],packing:["packing-panel"],meetings:["leadership-reports-panel","meetings"],plc:["leadership-reports-panel","plc"],minutes:["leadership-reports-panel","minutes"],scoutbook:["scoutbook-admin-panel"],reports:["leadership-reports-panel","reports"]};
  const metrics=["dashboard-scout-count","dashboard-leader-count","dashboard-patrol-count"];
 
  // Desktop header ticker reuses the existing authorized list; mobile is untouched.
@@ -136,7 +136,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
   for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]")){
    const permitted=canOpen(routes[button.dataset.dashboardRoute][0]);
    button.disabled=!permitted;
-   if(button.dataset.dashboardRoute==="scoutbook")button.hidden=!permitted;
+   if(["scoutbook","annual-calendar"].includes(button.dataset.dashboardRoute))button.hidden=!permitted;
   }
   const tasks=[
    (async()=>{
