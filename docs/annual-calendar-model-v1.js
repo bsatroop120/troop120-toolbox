@@ -6,7 +6,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     holiday:{label:"Holiday",color:"#fabf8f"},school:{label:"School Event",color:"#fabf8f"},
     leadership:{label:"PLC / Committee",color:"#d99594"},council:{label:"Council Event",color:"#b2a1c7"},
     district:{label:"District Event",color:"#b2a1c7"},outing:{label:"Outing / Camping",color:"#c2d69b"},
-    fundraising:{label:"Fundraising",color:"#f5e6ad"},other:{label:"Uncategorized",color:"#ffffff"}
+    fundraising:{label:"Fundraising",color:"#f5e6ad"},other:{label:"Uncategorized",color:"#e3e7eb"}
   });
   const zone="America/New_York",fmt=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"});
   const day=ms=>{const p=Object.fromEntries(fmt.formatToParts(new Date(ms)).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;};
@@ -19,8 +19,11 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     "troop meeting":"meeting","troop meetings":"meeting","no meeting":"noMeeting","no troop meeting":"noMeeting",
     "holiday":"holiday","holidays":"holiday","school":"school","school event":"school",
     "plc":"leadership","plc meeting":"leadership","committee meeting":"leadership",
-    "council event":"council","district event":"district","outing":"outing","camping":"outing",
-    "fundraising":"fundraising","fundraiser":"fundraising"
+    "council event":"council","council":"council","district event":"district","district":"district",
+    "outing":"outing","outings":"outing","camping":"outing","campout":"outing","camping trip":"outing",
+    "troop event":"outing","troop activity":"outing","court of honor":"outing","service project":"outing",
+    "outings / events":"outing","outing / camping":"outing","leader training":"leadership","adult training":"leadership",
+    "plc / committee":"leadership","school activity":"school","fundraising":"fundraising","fundraiser":"fundraising"
   };
   const isCancellationTitle=e=>/^(no (?:troop )?meetings?\b|(?:troop )?meetings?\s*[-:–—]?\s*cancel(?:l)?ed\b)/i.test(String(e.title).trim());
   const isSupplementalSource=s=>typeof s==="string"&&/^supplemental:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
@@ -30,15 +33,39 @@ const BasecampAnnualModel=(function annualCalendarModel(){
   function canRemoveArchivedEvent(e,coverage){
     return e?.archived===true&&(e.source==="scoutbook"||e.source==="google"||isSupplementalSource(e.source))&&canManageEventType(e,coverage);
   }
+  // Conservative title rules for feeds that omit or use unknown categories.
+  // These are display suggestions, never written back to the provider.
+  // Avoid treating an ordinary activity as a council/district event unless
+  // the title actually identifies that organization. Keep ceremony and
+  // special-event titles in the agenda rather than grouping them as meetings.
+  function inferTitleType(title){
+    const t=clean(title);
+    if(/^troop meetings?$/.test(t))return "meeting";
+    if(/\b(?:fundrais(?:er|ing)|fund rais(?:er|ing)|popcorn sale|pancake (?:breakfast|sale))\b/.test(t))return "fundraising";
+    if(/\b(?:district (?:event|camporee|roundtable|training|banquet|dinner|meeting)|district-wide)\b/.test(t))return "district";
+    if(/\b(?:council (?:event|camporee|training|banquet|dinner|meeting)|council-wide)\b/.test(t))return "council";
+    if(/\b(?:plc|patrol leaders['’]? council|committee meeting|leader training|adult training|university of scouting|scoutmaster meeting)\b/.test(t))return "leadership";
+    if(/\b(?:court of honor|campout|camp out|camping|camporee|summer camp|winter camp|overnight|backpacking|hike|hiking|outing|service project|first aid (?:with|training|class|course))\b/.test(t)||/^(?:troop )?(?:christmas|holiday|halloween|end-of-year) party\b/.test(t))return "outing";
+    if(/\b(?:school (?:event|break|holiday|closed|closure|starts|ends)|teacher workday|first day of school|last day of school|spring break|fall break|winter break)\b/.test(t))return "school";
+    if(/^(?:new year(?:['’]s)?(?: day| eve)?|martin luther king(?: jr\.?)? day|memorial day|independence day|labor day|veterans day|thanksgiving(?: day)?|christmas(?: day| eve)?|easter(?: sunday)?|juneteenth|holiday)$/.test(t))return "holiday";
+    return "other";
+  }
   function classify(e){
     // Cancellation titles take priority over the generic Scoutbook meeting type.
     if(isCancellationTitle(e))return "noMeeting";
     if(Object.hasOwn(types,e.override_type))return e.override_type;
     const categories=[e.event_type,...(Array.isArray(e.categories)?e.categories:[e.categories])].filter(Boolean);
-    for(const c of categories){const type=categoryMap[clean(c)];if(type)return type;}
-    // Only regular troop meetings are compressed; other generic meetings remain distinct.
+    for(const c of categories){
+      const key=clean(c);
+      if(Object.hasOwn(categoryMap,key))return categoryMap[key];
+      if(typeof c==="string"&&Object.hasOwn(types,c)&&c!=="other"&&c!=="meeting")return c;
+    }
+    // Exact regular meeting titles retain the existing grouping behavior.
     if(/^troop meetings?$/.test(clean(e.title)))return "meeting";
-    return isSupplementalSource(e.source)&&Object.hasOwn(types,e.default_type)?e.default_type:"other";
+    // A deliberately selected supplemental default takes priority over title
+    // guesses (e.g. a school calendar's untagged fundraiser).
+    if(isSupplementalSource(e.source)&&Object.hasOwn(types,e.default_type)&&e.default_type!=="other")return e.default_type;
+    return inferTitleType(e.title);
   }
   function normalize(events,sourceVisibility={},typeVisibility={}){
     const priorities={scoutbook:0,band:1,google:2},rows=[];

@@ -22,6 +22,18 @@ function makeEvents(dense){
   events.push(event("Fictional school holiday",i,27,"Holiday",events.length+1));
  }
  events.push(event("Fictional long title with final marker WRAPCHECK",2,28,"Outing",events.length+1));
+ // Real feeds can omit CATEGORIES altogether; do not test only tagged fixtures.
+ function untagged(title,month,day){
+  const {categories,...e}=event(title,month,day,null,events.length+1);
+  return e;
+ }
+ events.push(untagged("Troop Court of Honor",3,16));
+ events.push(untagged("Troop Holiday Party",4,17));
+ const overnight=untagged("Museum Overnight Adventure",4,18);
+ events.push({...overnight,ends_at:new Date(Date.parse(overnight.starts_at)+48*3600000).toISOString()});
+ events.push(untagged("First Aid with Example EMS",5,2));
+ events.push(untagged("University of Scouting (Adult Training)",5,9));
+ events.push(untagged("Fictional unclassified activity",0,7));
  if(dense)for(let i=0;i<70;i++)events.push(event("Dense "+String(i).padStart(3,"0")+" fictional activity with a longer descriptive title",0,5,"Outing",events.length+1));
  return events;
 }
@@ -37,6 +49,12 @@ async function fixture(page,dense=false){
    if(name==="get_toolbox_annual_calendar_retention")return {data:5};
    if(name==="get_toolbox_annual_filter_preferences")return {data:{hidden_sources:[],hidden_types:[]}};
    if(name==="save_toolbox_annual_filter_preference")return {data:true};
+   if(name==="save_toolbox_annual_calendar_event_type"){
+    const e=events.find(e=>e.event_key===p.p_event_key);
+    if(!e)return {error:{message:"unknown fixture"}};
+    e.override_type=p.p_event_type;
+    return {data:{event_key:e.event_key,override_type:e.override_type}};
+   }
    if(name==="remove_toolbox_annual_archived_event"){window.__archivedCalls.push(p);const i=events.findIndex(e=>e.event_key===p.p_event_key&&e.archived===true);if(i<0)return {error:{message:"not archived"}};events.splice(i,1);return {data:true};}
    if(name==="get_toolbox_annual_calendar_classified_year")return {data:{window_start,window_end,refreshed_at,events,archive_count:0,can_manage_types:true}};
    if(name==="get_toolbox_supplemental_calendar_classified_year")return {data:p.p_public_only?[]:[{id,name:"Private fixture calendar",visibility:"only_me",enabled:true,default_type:"school",can_manage_types:true,window_start,window_end,refreshed_at,sync_status:"updated",events:[privateEvent],archive_count:0}]};
@@ -53,6 +71,26 @@ async function fixture(page,dense=false){
  assert.equal(await page.locator("#annual-calendar-sheet .annual-month").count(),12);
  assert.ok((await page.locator("#annual-calendar-sheet").innerText()).includes("PRIVATE FIXTURE ENTRY"));
 }
+async function verifyEventColors(page,root){
+ const color=(hex)=>"rgb("+[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16)).join(", ")+")";
+ const specs=[
+  [3,16,"Troop Court of Honor","outing"],[4,17,"Troop Holiday Party","outing"],
+  [4,18,"Museum Overnight Adventure","outing"],[4,19,"Museum Overnight Adventure","outing"],[4,20,"Museum Overnight Adventure","outing"],
+  [5,2,"First Aid with Example EMS","outing"],[5,9,"University of Scouting","leadership"],
+  [0,7,"Fictional unclassified activity","other"]
+ ];
+ for(const [month,day,title,type] of specs){
+  const key=new Date(Date.UTC(year,7+month,1)).toISOString().slice(0,7);
+  const card=page.locator(root+' .annual-month[data-month="'+key+'"]').first();
+  const event=card.locator(".annual-event").filter({hasText:title}).first();
+  const cell=card.locator(".annual-days td").filter({hasText:new RegExp("^"+day+"$")}).first();
+  const want=color(model.types[type].color);
+  assert.equal(await event.evaluate(e=>getComputedStyle(e).backgroundColor),want,"event row color: "+title);
+  const actual=await cell.evaluate(e=>({color:getComputedStyle(e).backgroundColor,image:getComputedStyle(e).backgroundImage}));
+  assert.ok(actual.color===want||actual.image.includes(want),"date cell color: "+title+" "+day);
+  if(month===4&&day===17)assert.ok(actual.image.includes(color(model.types.meeting.color))&&actual.image.includes(want),"overlapping meeting and party colors");
+ }
+}
 async function printCopy(page,file){
  await page.evaluate(()=>{window.__printCapture=null;});
  await page.locator("#annual-calendar-print-public").click();
@@ -61,6 +99,7 @@ async function printCopy(page,file){
  assert.ok(!copy.includes("PRIVATE FIXTURE ENTRY")&&!copy.includes("Private fixture calendar"),"restricted data in Everyone-only copy");
  await page.evaluate(copy=>{document.getElementById("annual-calendar-print-root").innerHTML=copy;document.body.classList.add("annual-print-mode");},copy);
  await page.emulateMedia({media:"print"});
+ await verifyEventColors(page,"#annual-calendar-print-root");
  await page.pdf({path:file,preferCSSPageSize:true,printBackground:true,displayHeaderFooter:false});
  await page.emulateMedia({media:"screen"});
  await page.evaluate(()=>{document.body.classList.remove("annual-print-mode");document.getElementById("annual-calendar-print-root").replaceChildren();});
@@ -80,12 +119,20 @@ async function printCopy(page,file){
   const pairs=await page.locator("#annual-calendar-sheet .annual-month-pair").count();assert.equal(pairs,6);
   const positions=await page.locator("#annual-calendar-sheet .annual-month-pair").first().locator(".annual-month").evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y})));
   assert.ok(positions[0].x<positions[1].x&&Math.abs(positions[0].y-positions[1].y)<2,"paired month alignment");
+  await verifyEventColors(page,"#annual-calendar-sheet");
   await page.screenshot({path:path.join(out,"desktop-fixture.png"),fullPage:true});
   const normal=await printCopy(page,path.join(out,"annual-calendar-fixture.pdf"));
   assert.equal(normal.pages,1,"typical year must print on one portrait page");
   for(const month of ["August","September","October","November","December","January","February","March","April","May","June","July"])assert.ok(normal.text.includes(month),"missing month "+month);
   for(const title of ["Fictional camping","Fictional PLC","Fictional school"]){const count=normal.text.split(title).length-1;assert.equal(count,12,"missing event title: "+title);}
   assert.ok(normal.text.includes("WRAPCHECK"),"long event title clipped");
+  await page.getByRole("button",{name:"Change event type: Fictional unclassified activity",exact:true}).click();
+  await page.locator("#annual-calendar-type-editor select").last().selectOption("fundraising");
+  await page.getByRole("button",{name:"Save type",exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById("annual-calendar-status").textContent.includes("Event type saved"));
+  const changed=page.locator("#annual-calendar-sheet .annual-month[data-month=\""+year+"-08\"]");
+  assert.equal(await changed.locator(".annual-event").filter({hasText:"Fictional unclassified activity"}).evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(245, 230, 173)");
+  assert.equal(await changed.locator(".annual-days td").filter({hasText:/^7$/}).evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(245, 230, 173)");
   await page.getByRole("button",{name:"Change event type: Fictional camping outing",exact:true}).first().click();
   await page.getByRole("button",{name:"Remove archived event",exact:true}).click();
   await page.waitForFunction(()=>window.__archivedCalls.length===1&&document.getElementById("annual-calendar-status").textContent.includes("Archived copy removed"));
@@ -94,6 +141,7 @@ async function printCopy(page,file){
   assert.equal(await page.getByRole("button",{name:"Remove archived event",exact:true}).count(),0,"live occurrence must not expose remove");
   const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
   await mobile.route(/^https?:\/\//,r=>r.abort());await fixture(mobile);
+  await verifyEventColors(mobile,"#annual-calendar-sheet");
   const order=await mobile.locator("#annual-calendar-sheet .annual-month").evaluateAll(es=>es.map(e=>({month:e.dataset.month,y:e.getBoundingClientRect().y})).sort((a,b)=>a.y-b.y).map(e=>e.month));
   assert.deepEqual(order,[...order].sort(),"mobile months chronological");
   assert.ok(await mobile.locator("#annual-calendar-sheet").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"mobile calendar should not overflow");
@@ -103,6 +151,6 @@ async function printCopy(page,file){
   const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"));
   assert.ok(crowded.pages>1,"crowded months should paginate");
   for(let i=0;i<70;i++)assert.ok(crowded.text.includes("Dense "+String(i).padStart(3,"0")),"missing dense entry "+i);
-  console.log("PASS: reference layout, one-page letter portrait, all 12 months and normal event titles, crowded calendar pagination, mobile order and restricted print isolation");
+  console.log("PASS: reference layout, one-page letter portrait, all 12 months and normal event titles, crowded calendar pagination, mobile order, untagged event/date colors, manual override and restricted print isolation");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
