@@ -3811,5 +3811,37 @@
     ],
     "alters": [],
     "test": "supabase/tests/122b_annual_calendar_event_types.sql"
+  },
+  {
+    "version": "20261204012300",
+    "path": "supabase/migrations/20261204012300_annual_calendar_sources.sql",
+    "git_blob": "0d1bd6c9429fdc75decf7c7d152498cb9fe6d26d",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.has_staff_access("
+    ],
+    "creates": [
+      "table:toolbox_private.supplemental_calendar_sources",
+      "column:toolbox_private.supplemental_calendar_sources.",
+      "constraint:toolbox_private.supplemental_calendar_sources.",
+      "index:toolbox_private.supplemental_calendar_sources_",
+      "function:toolbox_private.supplemental_calendar_visible(",
+      "function:toolbox_private.supplemental_calendar_metadata(",
+      "function:public.list_toolbox_calendar_sources_admin(",
+      "function:public.list_toolbox_calendar_sources(",
+      "function:public.save_toolbox_calendar_source(",
+      "function:public.remove_toolbox_calendar_source("
+    ],
+    "alters": [],
+    "test": "supabase/tests/123b_annual_calendar_sources.sql"
   }
 ]
