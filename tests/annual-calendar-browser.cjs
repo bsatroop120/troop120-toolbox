@@ -74,12 +74,49 @@ async function fixture(page,dense=false){
  assert.equal(await page.locator("#annual-calendar-sheet .annual-month").count(),12);
  assert.ok((await page.locator("#annual-calendar-sheet").innerText()).includes("PRIVATE FIXTURE ENTRY"));
 }
+// Verify rendered geometry rather than CSSOM serialization: Chromium can
+// return a track expression (repeat/minmax) instead of resolved pixel tracks.
+function assertMobileFilterColumns(groups){
+ assert.equal(groups.length,2,"calendar sources and event types must both be present");
+ assert.equal(groups[0].items.length,2,"fixture must include both authorized calendar sources");
+ assert.equal(groups[1].items.length,Object.keys(model.types).length,"all event type checkboxes must be present");
+ const tolerance=2;
+ for(const group of groups){
+  const {items,bounds,name}=group;
+  assert.ok(items.length>=2,name+": requires two populated columns");
+  const left=items[0],right=items[1];
+  assert.ok(right.box.left-left.box.right>=8,name+": checkbox columns must be distinct and separated");
+  for(let i=0;i<items.length;i++){
+   const item=items[i],column=i%2===0?left:right;
+   const tag=name+" / "+item.label;
+   assert.ok(item.visible&&item.box.width>0&&item.box.height>0,tag+": checkbox must be visible");
+   assert.ok(item.row.height>=32-tolerance,tag+": label touch area must be at least 32px");
+   assert.ok(item.row.left>=bounds.left-tolerance&&item.row.right<=bounds.right+tolerance,tag+": label must stay inside filter group");
+   assert.ok(item.box.left>=item.row.left-tolerance&&item.box.right<=item.row.right+tolerance&&item.box.top>=item.row.top-tolerance&&item.box.bottom<=item.row.bottom+tolerance,tag+": checkbox must stay within its label");
+   assert.ok(Math.abs(item.box.left-column.box.left)<=tolerance,tag+": checkbox must align with its column");
+   if(i%2===1){
+    const previous=items[i-1];
+    assert.ok(previous.row.right<=item.row.left+tolerance,tag+": labels must not overlap across columns");
+    assert.ok(Math.abs(previous.row.top-item.row.top)<=tolerance,tag+": paired labels must share a row");
+    assert.ok(Math.abs((previous.box.top+previous.box.bottom)/2-(item.box.top+item.box.bottom)/2)<=tolerance,tag+": paired checkboxes must share a horizontal centerline");
+   }
+   if(i>=2)assert.ok(item.row.top>=items[i-2].row.bottom-tolerance,tag+": successive rows must not overlap");
+  }
+ }
+}
 async function verifyCompactControls(page,mode="desktop"){
  const controls=await page.locator("#annual-calendar-panel").evaluate(panel=>{
   const title=panel.querySelector(".annual-toolbar"),sheet=panel.querySelector(".annual-sheet"),buttons=[...title.querySelectorAll("button")];
   const bounds=panel.getBoundingClientRect(),header=title.getBoundingClientRect();
+  const rect=e=>{const {left,right,top,bottom,width,height}=e.getBoundingClientRect();return {left,right,top,bottom,width,height};};
   const interactive=[...title.querySelectorAll("button,select"),...panel.querySelectorAll(".annual-filter input,#annual-calendar-reset-filters")];
-  return {height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,sections:[...panel.children].filter(e=>!e.hidden).map(e=>({name:e.id||e.className,height:e.getBoundingClientRect().height})),filterRows:[...panel.querySelectorAll(".annual-filters fieldset")].map(e=>({height:e.getBoundingClientRect().height,columns:getComputedStyle(e).gridTemplateColumns})),contained:interactive.every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1;})};
+  return {height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,sections:[...panel.children].filter(e=>!e.hidden).map(e=>({name:e.id||e.className,height:e.getBoundingClientRect().height})),filterRows:[...panel.querySelectorAll(".annual-filters fieldset")].map(e=>({
+   name:e.querySelector("legend").textContent,bounds:rect(e),
+   items:[...e.querySelectorAll(".annual-filter")].map(label=>{
+    const box=label.querySelector('input[type="checkbox"]'),style=getComputedStyle(box);
+    return {label:label.textContent.trim(),row:rect(label),box:rect(box),visible:style.display!=="none"&&style.visibility==="visible"};
+   })
+  })),contained:interactive.every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1;})};
  });
  const mobile=mode==="mobile",narrow=mode==="narrow";
  console.log("Compact controls "+mode+": "+JSON.stringify(controls));
@@ -90,7 +127,7 @@ async function verifyCompactControls(page,mode="desktop"){
  if(mobile){
   assert.ok(controls.buttonHeights.every(h=>h>=44),"mobile action targets too small");
   assert.ok(Math.max(...controls.buttonTops)-Math.min(...controls.buttonTops)<3,"mobile actions should share one row");
-  assert.ok(controls.filterRows.every(row=>row.columns.split(" ").length===2),"mobile filters should use two columns");
+  assertMobileFilterColumns(controls.filterRows);
  }
  else if(!narrow)assert.ok(Math.max(...controls.buttonTops)-Math.min(...controls.buttonTops)<3,"desktop action buttons should share one row");
 }
@@ -174,6 +211,19 @@ async function printCopy(page,file){
   assert.equal(await page.getByRole("button",{name:"Remove archived event",exact:true}).count(),0,"live occurrence must not expose remove");
   const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
   await mobile.route(/^https?:\/\//,r=>r.abort());await fixture(mobile);
+  await verifyCompactControls(mobile,"mobile");
+  // Negative control: force one column and prove the geometric assertion
+  // rejects it independently of the height test; restore the real CSS.
+  await mobile.evaluate(()=>{document.querySelectorAll(".annual-filters fieldset").forEach(e=>e.style.setProperty("grid-template-columns","minmax(0,1fr)","important"));});
+  try{
+   const groups=await mobile.locator(".annual-filters fieldset").evaluateAll(es=>es.map(e=>{
+    const rect=n=>{const {left,right,top,bottom,width,height}=n.getBoundingClientRect();return {left,right,top,bottom,width,height};};
+    return {name:e.querySelector("legend").textContent,bounds:rect(e),items:[...e.querySelectorAll(".annual-filter")].map(label=>{const box=label.querySelector('input[type="checkbox"]');return {label:label.textContent.trim(),row:rect(label),box:rect(box),visible:true};})};
+   }));
+   assert.throws(()=>assertMobileFilterColumns(groups),/checkbox columns must be distinct/,"one-column regression must be rejected");
+  }finally{
+   await mobile.evaluate(()=>{document.querySelectorAll(".annual-filters fieldset").forEach(e=>e.style.removeProperty("grid-template-columns"));});
+  }
   await verifyCompactControls(mobile,"mobile");
   await verifyEventColors(mobile,"#annual-calendar-sheet");
   const mobileOuting=mobile.getByRole("checkbox",{name:"Outing / Camping",exact:true});
