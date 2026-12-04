@@ -13,6 +13,10 @@ on:
       - 'supabase/ci/forward.py'
       - 'supabase/ci/test_forward_projection.py'
       - 'supabase/ci/forward-manifest.json'
+      - 'supabase/ci/audit_baseline.py'
+      - 'scripts/check-calendar-release.cjs'
+      - 'supabase/ci/calendar_release_smoke.py'
+      - '.github/workflows/supabase-migrations.yml'
       - 'supabase/functions/google-calendar-refresh/**'
       - 'supabase/functions/scoutbook-calendar-refresh/**'
       - 'supabase/functions/supplemental-calendar-refresh/**'
@@ -34,17 +38,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Check annual calendar model and browser script syntax
-        run: |
-          node --test tests/annual-calendar.test.cjs tests/supplemental-events.test.cjs tests/annual-calendar-preferences.test.cjs
-          node --check docs/annual-calendar-preferences-v1.js
-          node --check docs/dashboard-v16.js
-          node --check docs/supplemental-events-v1.js
-          node --check docs/annual-calendar-v1.js
-          node --check docs/calendar-sources-admin-v1.js
-          node --check docs/app-email-auth-v68.js
+      - name: Check active calendar assets and existing calendar/dashboard regression tests
+        run: node scripts/check-calendar-release.cjs
       - name: Check upcoming and annual calendar parser fixtures
-        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts
+        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts supabase/functions/supplemental-calendar-refresh/handler_test.ts
       - name: Type-check supplemental refresh service
         run: npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/supplemental-calendar-refresh/index.ts
 
