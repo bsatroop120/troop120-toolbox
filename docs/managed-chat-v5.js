@@ -1,0 +1,263 @@
+"use strict";
+// Explicitly invited, continuously checked, supervised rooms. No direct-message endpoint.
+window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAvailability,hasPilot=()=>false,onPilotSelection=()=>{},canLeavePilot=()=>true,onRoomSelection=()=>{}}){
+ const panel=el("chat-rooms-panel"),list=el("cr-messages"),picker=el("pc-room-list"),text=el("cr-message"),form=el("cr-form");
+ const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
+ const PILOT="pilot-testing-group";
+ let unit=null,gen=null,epoch=0,seq=0,poll=null,active=false,busy=false,checking=false,rooms=[],selected=null,rows=[],retry=null,roomListKey=null;
+ function showSelected(){
+  const pilot=active&&selected===PILOT&&hasPilot();
+  const room=rooms.find(r=>r.id===selected);
+  el("cr-managed-conversation").hidden=!active||pilot||!room;
+  el("cr-current-title").textContent=room?.name||"";
+  if(active&&!panel.hidden)onPilotSelection(pilot);
+ }
+ function say(value,error=false){const n=el("cr-status");n.textContent=value;n.dataset.error=String(error);}
+ function session(e=epoch){return e===epoch&&unit&&unit===getUnit()&&gen===getGeneration();}
+ function valid(s,e,id){return session(e)&&active&&!panel.hidden&&s===seq&&id===selected;}
+ function controls(){
+  const safe=active&&rooms.some(r=>r.id===selected&&r.available);
+  text.disabled=!safe||busy;el("cr-send").disabled=!safe||busy;for(const b of picker.querySelectorAll("button"))b.disabled=busy;el("cr-older").disabled=busy;el("cr-older").hidden=!safe||rows.length<50;
+ }
+ function clearConversation(){
+  seq++;selected=null;rows=[];retry=null;text.value="";list.replaceChildren();el("cr-members").textContent="";controls();
+ }
+ function paint(reset=false){
+  const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80,top=list.scrollTop,previous=list.scrollHeight;
+  list.replaceChildren();
+  if(!rows.length)list.append(make("p","small","No messages yet."));
+  for(const r of rows.slice().reverse()){
+   const card=make("article","pc-bubble"),head=make("div","pc-entry-head");
+   card.dataset.mine=String(!!r.mine);head.append(make("strong","",r.name||"Member"),make("time","",new Date(r.created_at).toLocaleString()));card.append(head,make("p","pc-body",r.body||""));list.append(card);
+  }
+  list.scrollTop=reset||atBottom?list.scrollHeight:Math.max(0,top+list.scrollHeight-previous);
+ }
+ function paintRooms(){
+  const choices=hasPilot()?[{id:PILOT,name:"Basecamp Testing Group",available:true},...rooms]:rooms;
+  const key=JSON.stringify(choices.map(r=>[r.id,r.name,!!r.available]));
+  if(key!==roomListKey){
+   roomListKey=key;picker.replaceChildren();
+   if(!choices.length)picker.append(make("p","pc-room-empty","No assigned chats"));
+   for(const r of choices){
+    const b=make("button","pc-room-link");b.type="button";b.dataset.roomId=r.id;
+    const label=make("span","pc-room-name",r.name);b.append(label);
+    if(!r.available)b.append(make("small","pc-room-locked","Locked"));
+    b.addEventListener("click",()=>onRoomSelection(r.id));picker.append(b);
+   }
+  }
+  for(const b of picker.querySelectorAll("button")){
+   b.disabled=busy;
+   if(active&&b.dataset.roomId===selected)b.setAttribute("aria-current","page");
+   else b.removeAttribute("aria-current");
+  }
+ }
+ async function readRoom(older=false){
+  if(!selected||!rooms.some(r=>r.id===selected&&r.available))return;
+  const e=epoch,s=seq,id=selected;
+  try{
+   const {data,error}=await client.rpc("read_toolbox_chat_room",{p_unit_id:unit,p_room_id:id,p_before:older?rows.at(-1)?.id??null:null,p_review:false});
+   if(!valid(s,e,id))return;if(error||!Array.isArray(data?.messages)||!Array.isArray(data?.members))throw error||Error();
+   const wasEmpty=!rows.length,previous=JSON.stringify(rows),merged=new Map(rows.map(r=>[r.id,r]));for(const r of data.messages)merged.set(r.id,r);
+   rows=Array.from(merged.values()).sort((a,b)=>b.id-a.id).slice(0,1000);
+   el("cr-members").textContent="Participants: "+data.members.map(m=>m.name+(m.supervisor?" (verified leader)":"")).join(", ");
+   if(previous!==JSON.stringify(rows)||wasEmpty)paint(wasEmpty);
+   // Never acknowledge a background, older-page, closed-room or admin-review request.
+   if(!older&&!document.hidden&&valid(s,e,id)&&data.messages.length){
+    const through=data.messages[0].id;
+    if(Number.isSafeInteger(through)&&through>0)document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:id,through}}));
+   }
+   say("");
+  }catch(error){
+   if(valid(s,e,id)){clearConversation();paintRooms();showSelected();say(error?.message==="Room unavailable or supervision requirement not met"?"Room locked or access removed. Contact an administrator.":"Unable to verify room access. Conversation hidden until the next refresh.",true);}
+  }finally{if(session(e)&&active)controls();}
+ }
+ function schedule(){clearTimeout(poll);poll=null;if(session()&&!document.hidden)poll=setTimeout(()=>void refresh(),active?5000:30000);}
+ async function refresh(){
+  if(!session()||checking||busy||document.hidden){schedule();return;}
+  checking=true;const e=epoch;
+  try{
+   const {data,error}=await client.rpc("list_toolbox_chat_rooms",{p_unit_id:unit});
+   if(!session(e))return;if(error||!Array.isArray(data))throw error||Error();
+   rooms=data;
+   if(active){
+    if(selected&&!(selected===PILOT&&hasPilot())){
+     const room=rooms.find(r=>r.id===selected);
+     if(!room){clearConversation();say("Room access removed.",true);}
+     else if(!room.available&&(rows.length||text.value)){const locked=selected;clearConversation();selected=locked;seq++;}
+    }
+    if(!selected&&hasPilot()){selected=PILOT;seq++;}
+    else if(!selected&&rooms.some(r=>r.available)){selected=rooms.find(r=>r.available).id;seq++;}
+    paintRooms();controls();showSelected();
+    if(selected===PILOT&&hasPilot())say("");
+    else if(rooms.some(r=>r.id===selected&&r.available))await readRoom();
+    else if(selected)say("This room is locked. Contact an administrator.",true);
+    else if(!rooms.length)say("No rooms are assigned to your account.");else if(rooms.every(r=>!r.available))say("Assigned rooms are locked until supervision requirements are restored.",true);
+   }else paintRooms();
+   if(session(e))onAvailability(rooms.length>0);
+  }catch{
+   if(session(e)){rooms=[];if(selected!==PILOT||!hasPilot())clearConversation();if(active){if(hasPilot()&&!selected)selected=PILOT;showSelected();say("Unable to verify assigned room membership. Automatically retrying.",true);}paintRooms();onAvailability(false);}
+  }finally{if(e===epoch){checking=false;controls();schedule();}}
+ }
+ function close(){if(!active)return;active=false;busy=false;clearConversation();paintRooms();showSelected();say("");schedule();}
+ function reset(){epoch++;clearTimeout(poll);poll=null;unit=null;gen=null;active=false;busy=false;checking=false;rooms=[];clearConversation();paintRooms();say("");}
+ function start(){reset();unit=getUnit();gen=getGeneration();if(unit)void refresh();}
+ function open(roomId=null){
+  if(!session()||active)return;
+  active=true;clearConversation();
+  if(roomId===PILOT&&hasPilot()||rooms.some(r=>r.id===roomId))selected=roomId;
+  else if(hasPilot())selected=PILOT;
+  else selected=rooms.find(r=>r.available)?.id||null;
+  seq++;paintRooms();controls();showSelected();say("Checking room access…");void refresh();
+ }
+ function selectRoom(id){
+  if(!session()||!active||busy||id===selected)return;
+  if(!(id===PILOT&&hasPilot())&&!rooms.some(r=>r.id===id))return;
+  if((selected===PILOT&&!canLeavePilot())||(text.value.trim()&&!window.confirm("Discard your unsent message?")))return;
+  clearConversation();selected=id;seq++;paintRooms();controls();showSelected();
+  if(selected===PILOT&&hasPilot())say("");
+  else if(rooms.some(r=>r.id===selected&&r.available)){say("Loading chat…");void readRoom();}
+  else say("This room is locked. Contact an administrator.",true);
+ }
+ el("cr-older").addEventListener("click",()=>{if(!busy&&!checking)void readRoom(true);});
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();if(!session()||!active||busy||checking||!selected||!rooms.some(r=>r.id===selected&&r.available))return;
+  const body=text.value.trim();if(!body||body.length>2000||new TextEncoder().encode(body).length>4000){say("Enter up to 2,000 characters (4,000 bytes).",true);return;}
+  const e=epoch,s=seq,id=selected,request=retry?.body===body?retry.id:crypto.randomUUID();retry={body,id:request};busy=true;controls();say("Sending…");
+  try{
+   const {error}=await client.rpc("send_toolbox_chat_room",{p_unit_id:unit,p_room_id:id,p_body:body,p_request_id:request});
+   if(!valid(s,e,id))return;if(error)throw error;text.value="";retry=null;await readRoom();if(valid(s,e,id))list.scrollTop=list.scrollHeight;
+  }catch(error){if(valid(s,e,id)){if(error?.message==="Room unavailable or supervision requirement not met"){clearConversation();paintRooms();showSelected();say("Room locked or access removed.",true);}else say("Message could not be sent. Retry or contact an administrator.",true);}}
+  finally{if(session(e)){busy=false;controls();schedule();}}
+ });
+ text.addEventListener("input",()=>{if(retry?.body!==text.value.trim())retry=null;});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(poll);poll=null;}else if(session())void refresh();});
+ return {start,open,close,reset,refresh,selectRoom,canSwitch:()=>!busy&&(!active||!text.value.trim()||window.confirm("Discard your unsent message?"))};
+};
+
+window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved}){
+ const panel=el("chat-admin-panel"),form=el("ca-room-form"),roster=el("ca-member-list"),list=el("ca-room-list"),posts=el("ca-post-list"),review=el("ca-review"),reviewList=el("ca-review-list");
+ const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
+ let seq=0,active=false,busy=false,model=null,editing=null,draft=new Map(),reviewId=null,reviewRows=[],postRows=[],morePosts=false;
+ const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+ function say(value,error=false){const n=el("ca-status");n.textContent=value;n.dataset.error=String(error);}
+ function valid(s,u,g){return active&&!panel.hidden&&seq===s&&u===getUnit()&&g===getGeneration();}
+ function button(label,action,cls="secondary"){const b=make("button",cls,label);b.type="button";b.disabled=busy;b.addEventListener("click",action);return b;}
+ function controls(){for(const b of panel.querySelectorAll("button,input,select"))b.disabled=busy;el("ca-new").disabled=busy||!model;el("ca-more-posts").hidden=!morePosts;}
+ function reset(){seq++;active=false;busy=false;model=null;editing=null;draft=new Map();reviewId=null;reviewRows=[];postRows=[];morePosts=false;form.hidden=true;review.hidden=true;roster.replaceChildren();list.replaceChildren();posts.replaceChildren();reviewList.replaceChildren();say("");controls();}
+ function paintRooms(){
+  list.replaceChildren();if(!model.rooms.length)list.append(make("p","small","No managed rooms yet."));
+  for(const room of model.rooms){
+   const row=make("article","ca-room-row"),left=make("div","ca-room-label");
+   left.append(make("strong","",room.name),make("small","",room.members.length+" participants · "+(!room.active?"Paused":room.available?"Supervised / available":"Locked — supervision required")));
+   const actions=make("div","ca-actions");actions.append(button("Edit",()=>edit(room)),button("Review",()=>void reviewRoom(room)));
+   if(room.active)actions.append(button("Pause",()=>void pause(room)));
+   row.append(left,actions);list.append(row);
+  }
+ }
+ function paintPosts(){
+  posts.replaceChildren();if(!postRows.length)posts.append(make("p","small","No posts."));
+  for(const r of postRows){
+   const row=make("article","ca-post-row"),head=make("div","ca-post-head");
+   head.append(make("strong","",r.name),make("small","",new Date(r.created_at).toLocaleString()));
+   row.append(head,make("p","pc-body",r.body));
+   if(r.removed_at)row.append(make("p","small","Removed — "+r.reason));
+   else row.append(button("Delete post",()=>void removePost(r),"secondary ca-delete"));
+   posts.append(row);
+  }
+  el("ca-more-posts").hidden=!morePosts;
+ }
+ async function reloadPosts(older=false){
+  const u=getUnit(),g=getGeneration(),s=seq;
+  const {data,error}=await client.rpc("list_toolbox_post_moderation",{p_unit_id:u,p_before:older?postRows.at(-1)?.id??null:null});
+  if(!valid(s,u,g))return;if(error||!Array.isArray(data))throw error||Error();
+  postRows=older?postRows.concat(data):data;morePosts=data.length===50&&postRows.length<1000;paintPosts();
+ }
+ async function open(){
+  reset();active=true;const u=getUnit(),g=getGeneration(),s=seq;if(!u)return;busy=true;controls();say("Loading communication administration…");
+  try{
+   const {data,error}=await client.rpc("get_toolbox_chat_admin",{p_unit_id:u});
+   if(!valid(s,u,g))return;if(error||!Array.isArray(data?.accounts)||!Array.isArray(data?.rooms))throw error||Error();model=data;paintRooms();await reloadPosts();if(valid(s,u,g))say("");
+  }catch{if(valid(s,u,g))say("Unable to load administration. Confirm database deployment and administrator access.",true);}
+  finally{if(valid(s,u,g)){busy=false;controls();}}
+ }
+ function paintRoster(){
+  roster.replaceChildren();const q=el("ca-search").value.trim().toLowerCase(),accounts=model.accounts.filter(a=>a.name.toLowerCase().includes(q));
+  for(const a of accounts){
+   const row=make("div","ca-member-row"),label=make("label","ca-member-name"),chosen=make("input");chosen.type="checkbox";chosen.checked=draft.has(a.member_id)&&draft.get(a.member_id).profile_id===a.profile_id;label.append(chosen,make("span","",a.name+" - "+(a.staff?"Adult Leader":a.member_type==="youth"?"Scout":"Parent / Adult")));row.append(label);
+   const current=draft.get(a.member_id),extra=make("div","ca-verification");
+   if(a.staff&&chosen.checked){
+    const verify=make("input");verify.type="checkbox";verify.checked=!!current.verified_until;
+    const vlabel=make("label","ca-check");vlabel.append(verify,make("span","","Verified registered leader, 21+, current SYT"));extra.append(vlabel);
+    const expiry=make("input");expiry.type="date";expiry.value=current.verified_until||"";expiry.min=today();expiry.disabled=!verify.checked;expiry.setAttribute("aria-label","Registration or training expiration, whichever comes first");
+    const dlabel=make("label","ca-expiry","Valid through (earliest registration or training expiration)");dlabel.append(expiry);extra.append(dlabel);
+    const female=make("input");female.type="checkbox";female.checked=!!current.female_supervisor;female.disabled=!verify.checked;
+    const flabel=make("label","ca-check");flabel.append(female,make("span","","Verified female adult leader"));extra.append(flabel);
+    verify.addEventListener("change",()=>{const r=draft.get(a.member_id);r.verified_until=verify.checked?today():null;r.female_supervisor=false;paintRoster();});
+    expiry.addEventListener("change",()=>{const r=draft.get(a.member_id);r.verified_until=expiry.value||null;if(!r.verified_until)r.female_supervisor=false;});
+    female.addEventListener("change",()=>{draft.get(a.member_id).female_supervisor=female.checked;});
+   }
+   chosen.addEventListener("change",()=>{if(chosen.checked)draft.set(a.member_id,{member_id:a.member_id,profile_id:a.profile_id,verified_until:null,female_supervisor:false});else if(draft.get(a.member_id)?.profile_id===a.profile_id)draft.delete(a.member_id);paintRoster();});
+   row.append(extra);roster.append(row);
+  }
+  el("ca-selected").textContent=draft.size+" selected";
+ }
+ function edit(room=null){
+  if(busy||!model)return;
+  editing=room;draft=new Map();
+  // Exclude revoked accounts from the replacement roster; historical messages are retained.
+  for(const r of room?.members||[]){if(model.accounts.some(a=>a.member_id===r.member_id&&a.profile_id===r.profile_id))draft.set(r.member_id,{member_id:r.member_id,profile_id:r.profile_id,verified_until:r.verified_until,female_supervisor:!!r.female_supervisor});}
+  el("ca-name").value=room?.name||"";el("ca-active").checked=room?.active??true;el("ca-female-required").checked=room?.female_required??true;
+  el("ca-attest").checked=false;el("ca-search").value="";el("ca-form-heading").textContent=room?"Edit Chat Room":"Create Chat Room";form.hidden=false;review.hidden=true;paintRoster();say("");
+ }
+ async function save(){
+  if(busy||!model||form.hidden)return;
+  const name=el("ca-name").value.trim(),enabled=el("ca-active").checked,requireFemale=el("ca-female-required").checked;
+  if(!name||!el("ca-attest").checked){say("Enter a room name and confirm the safeguarding review.",true);return;}
+  const members=Array.from(draft.values()),verified=members.filter(m=>m.verified_until&&m.verified_until>=today());
+  if(enabled&&(verified.length<2||(requireFemale&&!verified.some(m=>m.female_supervisor)))){say("Select at least two verified registered leaders, 21+, with current training, including a verified female leader when required.",true);return;}
+  const u=getUnit(),g=getGeneration(),s=seq;busy=true;controls();say("Saving room…");
+  try{
+   const {error}=await client.rpc("save_toolbox_chat_room",{p_unit_id:u,p_room_id:editing?.id||null,p_expected_version:editing?.version||0,p_name:name,p_active:enabled,p_female_required:requireFemale,p_members:members});
+   if(!valid(s,u,g))return;if(error)throw error;form.hidden=true;onSaved();await open();
+  }catch(error){if(valid(s,u,g))say(error?.message||"Unable to save room.",true);}
+  finally{if(valid(s,u,g)){busy=false;controls();}}
+ }
+ async function pause(room){
+  if(busy||!window.confirm("Pause "+room.name+"? Members will lose access; the administrator review history is retained."))return;
+  const u=getUnit(),g=getGeneration(),s=seq;busy=true;controls();
+  try{const {error}=await client.rpc("pause_toolbox_chat_room",{p_unit_id:u,p_room_id:room.id,p_expected_version:room.version});if(!valid(s,u,g))return;if(error)throw error;onSaved();await open();}
+  catch(error){if(valid(s,u,g))say(error?.message||"Unable to pause room.",true);}
+  finally{if(valid(s,u,g)){busy=false;controls();}}
+ }
+ async function reviewRoom(room,older=false){
+  if(busy)return;
+  if(!older){reviewId=room.id;reviewRows=[];reviewList.replaceChildren();el("ca-review-title").textContent=room.name+" — Review";review.hidden=false;form.hidden=true;}
+  const u=getUnit(),g=getGeneration(),s=seq;busy=true;controls();
+  try{
+   const {data,error}=await client.rpc("read_toolbox_chat_room",{p_unit_id:u,p_room_id:reviewId,p_before:older?reviewRows.at(-1)?.id??null:null,p_review:true});
+   if(!valid(s,u,g))return;if(error||!Array.isArray(data?.messages))throw error||Error();
+   reviewRows=older?reviewRows.concat(data.messages):data.messages;reviewList.replaceChildren();
+   for(const r of reviewRows){const row=make("article","ca-post-row");row.append(make("strong","",r.name+" · "+new Date(r.created_at).toLocaleString()),make("p","pc-body",r.body));reviewList.append(row);}
+   if(!reviewRows.length)reviewList.append(make("p","small","No messages."));
+   el("ca-review-more").hidden=data.messages.length!==50;say("");
+  }catch{if(valid(s,u,g))say("Unable to review room history.",true);}
+  finally{if(valid(s,u,g)){busy=false;controls();}}
+ }
+ async function removePost(row){
+  if(busy)return;const reason=window.prompt("Reason for removing this post (administrative record retained):");if(reason===null||!reason.trim())return;
+  if(reason.trim().length>500){say("Use a reason of up to 500 characters.",true);return;}
+  if(!window.confirm("Remove the post and its comments from the member feed? The original will be retained for safeguarding review."))return;
+  const u=getUnit(),g=getGeneration(),s=seq;busy=true;controls();
+  try{const {error}=await client.rpc("remove_toolbox_post",{p_unit_id:u,p_post_id:row.id,p_reason:reason.trim()});if(!valid(s,u,g))return;if(error)throw error;await reloadPosts();if(valid(s,u,g))say("Post removed from the member feed.");}
+  catch(error){if(valid(s,u,g))say(error?.message||"Unable to remove post.",true);}
+  finally{if(valid(s,u,g)){busy=false;controls();}}
+ }
+ el("ca-new").addEventListener("click",()=>edit());el("ca-search").addEventListener("input",paintRoster);
+ el("ca-room-form").addEventListener("submit",e=>{e.preventDefault();void save();});
+ el("ca-cancel").addEventListener("click",()=>{form.hidden=true;draft.clear();});
+ el("ca-refresh").addEventListener("click",()=>{if(!busy&&(form.hidden||window.confirm("Discard unsaved room settings?")))void open();});
+ el("ca-review-close").addEventListener("click",()=>{review.hidden=true;reviewId=null;reviewRows=[];reviewList.replaceChildren();});
+ el("ca-review-more").addEventListener("click",()=>{const room=model?.rooms.find(r=>r.id===reviewId);if(room)void reviewRoom(room,true);});
+ el("ca-more-posts").addEventListener("click",async()=>{if(busy)return;const u=getUnit(),g=getGeneration(),s=seq;busy=true;controls();try{await reloadPosts(true);}catch{if(valid(s,u,g))say("Unable to load older posts.",true);}finally{if(valid(s,u,g)){busy=false;controls();}}});
+ return {open,reset,canLeave(){return !busy&&(form.hidden||window.confirm("Discard unsaved room settings?"));}};
+};
