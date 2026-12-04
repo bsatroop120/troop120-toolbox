@@ -3622,5 +3622,52 @@
       "function:public.save_toolbox_notification_preference("
     ],
     "test": "supabase/tests/117b_notification_preferences.sql"
+  },
+  {
+    "version": "20261203011800",
+    "path": "supabase/migrations/20261203011800_single_scoutmaster.sql",
+    "git_blob": "13add8a3d062a9fbb1f63741035c9ab73f413a43",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.toolbox_adult_positions",
+      "column:public.toolbox_adult_positions.",
+      "constraint:public.toolbox_adult_positions.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "function:toolbox_private.message_accounts(",
+      "function:toolbox_private.message_visible(",
+      "function:toolbox_private.message_route_matches(",
+      "function:toolbox_private.message_lock(",
+      "function:toolbox_private.lock_family_lifecycle(",
+      "function:toolbox_private.clear_inactive_adult_positions()",
+      "trigger:public.members.adult_positions_on_deactivation",
+      "function:public.save_toolbox_adult_position_list(",
+      "function:public.save_toolbox_adult_positions(",
+      "function:toolbox_private.message_is_scoutmaster(p_unit_id uuid, p_profile_id uuid, p_member_id uuid)",
+      "function:toolbox_private.message_route(p_unit_id uuid, p_origin_member_id uuid)"
+    ],
+    "creates": [
+      "index:public.toolbox_adult_positions_one_scoutmaster_per_unit",
+      "function:toolbox_private.require_active_scoutmaster()",
+      "trigger:public.toolbox_adult_positions.adult_positions_require_active_scoutmaster"
+    ],
+    "alters": [
+      "function:toolbox_private.message_is_scoutmaster(p_unit_id uuid, p_profile_id uuid, p_member_id uuid)",
+      "function:toolbox_private.message_route(p_unit_id uuid, p_origin_member_id uuid)"
+    ],
+    "test": "supabase/tests/118b_single_scoutmaster.sql"
   }
 ]
