@@ -79,7 +79,7 @@ async function verifyCompactControls(page,mode="desktop"){
   const title=panel.querySelector(".annual-toolbar"),sheet=panel.querySelector(".annual-sheet"),buttons=[...title.querySelectorAll("button")];
   const bounds=panel.getBoundingClientRect(),header=title.getBoundingClientRect();
   const interactive=[...title.querySelectorAll("button,select"),...panel.querySelectorAll(".annual-filter input,#annual-calendar-reset-filters")];
-  return {height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,contained:interactive.every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1;})};
+  return {height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,sections:[...panel.children].filter(e=>!e.hidden).map(e=>({name:e.id||e.className,height:e.getBoundingClientRect().height})),filterRows:[...panel.querySelectorAll(".annual-filters fieldset")].map(e=>({height:e.getBoundingClientRect().height,columns:getComputedStyle(e).gridTemplateColumns})),contained:interactive.every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1;})};
  });
  const mobile=mode==="mobile",narrow=mode==="narrow";
  console.log("Compact controls "+mode+": "+JSON.stringify(controls));
@@ -87,7 +87,11 @@ async function verifyCompactControls(page,mode="desktop"){
  if(!mobile&&!narrow)assert.ok(controls.width>=800,"desktop test must use the signed-in workspace width");
  assert.ok(controls.contained,"toolbar and filters must fit available width");
  assert.ok(controls.buttonWidths.every(w=>w<controls.width),"buttons should not fill entire desktop or mobile panel");
- if(mobile)assert.ok(controls.buttonHeights.every(h=>h>=40),"mobile action targets too small");
+ if(mobile){
+  assert.ok(controls.buttonHeights.every(h=>h>=44),"mobile action targets too small");
+  assert.ok(Math.max(...controls.buttonTops)-Math.min(...controls.buttonTops)<3,"mobile actions should share one row");
+  assert.ok(controls.filterRows.every(row=>row.columns.split(" ").length===2),"mobile filters should use two columns");
+ }
  else if(!narrow)assert.ok(Math.max(...controls.buttonTops)-Math.min(...controls.buttonTops)<3,"desktop action buttons should share one row");
 }
 async function verifyEventColors(page,root){
@@ -171,6 +175,13 @@ async function printCopy(page,file){
   const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
   await mobile.route(/^https?:\/\//,r=>r.abort());await fixture(mobile);
   await verifyCompactControls(mobile,"mobile");
+  await verifyEventColors(mobile,"#annual-calendar-sheet");
+  const mobileOuting=mobile.getByRole("checkbox",{name:"Outing / Camping",exact:true});
+  await mobileOuting.uncheck();
+  assert.equal(await mobile.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),0,"mobile filters remain functional");
+  await mobile.locator("#annual-calendar-reset-filters").click();
+  await mobile.waitForFunction(()=>document.getElementById("annual-calendar-preference-status").textContent==="Filters saved to your account.");
+  assert.ok(await mobileOuting.isChecked(),"mobile reset restores filters");
   await verifyEventColors(mobile,"#annual-calendar-sheet");
   const order=await mobile.locator("#annual-calendar-sheet .annual-month").evaluateAll(es=>es.map(e=>({month:e.dataset.month,y:e.getBoundingClientRect().y})).sort((a,b)=>a.y-b.y).map(e=>e.month));
   assert.deepEqual(order,[...order].sort(),"mobile months chronological");
