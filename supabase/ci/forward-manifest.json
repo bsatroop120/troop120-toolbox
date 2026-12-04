@@ -4178,5 +4178,28 @@
     ],
     "alters": [],
     "test": "supabase/tests/134b_photo_upload_settings.sql"
+  },
+  {
+    "version": "20261204013500",
+    "path": "supabase/migrations/20261204013500_room_unread_breakdown.sql",
+    "git_blob": "f406b5f6438f57426721408ace42a16a4f655dd8",
+    "requires": [
+      "schema:toolbox_private",
+      "table:toolbox_private.chat_room_members",
+      "column:toolbox_private.chat_room_members.",
+      "constraint:toolbox_private.chat_room_members.",
+      "table:toolbox_private.chat_room_messages",
+      "column:toolbox_private.chat_room_messages.",
+      "function:toolbox_private.chat_eligible_accounts(",
+      "function:toolbox_private.chat_room_safe(",
+      "function:toolbox_private.troop_posts_access(",
+      "function:toolbox_private.posts_chat_access(",
+      "function:public.get_toolbox_troop_post_unread("
+    ],
+    "creates": [
+      "function:public.get_toolbox_communication_unread_details("
+    ],
+    "alters": [],
+    "test": "supabase/tests/135b_room_unread_breakdown.sql"
   }
 ]
