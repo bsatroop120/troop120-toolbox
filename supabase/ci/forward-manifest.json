@@ -4201,5 +4201,40 @@
     ],
     "alters": [],
     "test": "supabase/tests/135b_room_unread_breakdown.sql"
+  },
+  {
+    "version": "20261204013600",
+    "path": "supabase/migrations/20261204013600_login_announcements.sql",
+    "git_blob": "c8118a882f57a17a763b523be2135f247d2885f6",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:public.toolbox_announcements",
+      "column:public.toolbox_announcements.",
+      "constraint:public.toolbox_announcements.",
+      "function:public.can_manage_toolbox_announcements(",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:public.save_toolbox_announcement("
+    ],
+    "creates": [
+      "column:public.toolbox_announcements.login_important",
+      "column:public.toolbox_announcements.login_revision",
+      "function:toolbox_private.refresh_announcement_login_revision(",
+      "trigger:public.toolbox_announcements.announcement_login_revision",
+      "table:toolbox_private.login_announcement_acknowledgments",
+      "column:toolbox_private.login_announcement_acknowledgments.",
+      "constraint:toolbox_private.login_announcement_acknowledgments.",
+      "index:toolbox_private.login_announcement_acknowledgments_",
+      "function:public.save_toolbox_announcement_with_login(",
+      "function:public.get_toolbox_login_announcements(",
+      "function:public.ack_toolbox_login_announcements("
+    ],
+    "alters": [],
+    "test": "supabase/tests/136b_login_announcements.sql"
   }
 ]
