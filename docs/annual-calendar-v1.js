@@ -5,7 +5,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
  let labels={...legacyLabels},keys=[...legacyKeys],sourceAccess={},seq=0,events=[],visibility=null,coverage={},unitContext=null,actorContext=null,loaded=false,editSeq=0,printing=false,supplementalAvailable=false,editMode=false,editBusy=false;
  const panel=()=>el("annual-calendar-panel"),sheet=()=>el("annual-calendar-sheet"),yearSelect=()=>el("annual-calendar-year");
  const prefContext=()=>({unit:getUnit(),actor:getActor(),generation:getGeneration()});
- const preferences=window.BasecampAnnualPreferences.create(client,prefContext);
+ const preferenceRules=window.BasecampAnnualPreferences,preferences=preferenceRules.create(client,prefContext);
  let preferencesReady=false,preferenceFailed=false,pendingPreferences=0,preferenceEpoch=0;
  const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const message=(s,error=false)=>{const n=el("annual-calendar-status");n.textContent=s;n.dataset.error=String(error);};
@@ -44,7 +44,17 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      else preferenceMessage(pendingPreferences?"Saving your filters…":"Filters saved to your account.");
    });
  }
- function checkbox(parent,label,key,store,group){const wrap=make("label","annual-filter");const box=make("input");box.type="checkbox";box.checked=store[key]!==false;box.addEventListener("change",()=>{if(!loaded||panel().hidden||getUnit()!==unitContext||getActor()!==actorContext)return;store[key]=box.checked;closeEditor();render();savePreference(group,key,box.checked);});wrap.append(box,document.createTextNode(label));parent.append(wrap);}
+ function checkbox(parent,label,key,store,group,related=[key]){
+   const wrap=make("label","annual-filter"),box=make("input");
+   box.type="checkbox";box.checked=related.some(k=>store[k]!==false);
+   box.addEventListener("change",()=>{
+     if(!loaded||editBusy||panel().hidden||getUnit()!==unitContext||getActor()!==actorContext)return;
+     for(const k of related)store[k]=box.checked;
+     closeEditor();render();
+     for(const k of related)savePreference(group,k,box.checked);
+   });
+   wrap.append(box,document.createTextNode(label));parent.append(wrap);
+ }
  function resetFilters(){
    if(!loaded||panel().hidden||getUnit()!==unitContext||getActor()!==actorContext)return;
    for(const store of [selected,types])for(const k of Object.keys(store))delete store[k];
@@ -56,7 +66,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    for(const k of keys)if(visibility[k])checkbox(sources,labels[k]+(sourceAccess[k]==="only_me"?" (Only Me)":sourceAccess[k]==="adult_leaders"?" (Adult Leaders Only)":""),k,selected,"source");
    if(!keys.some(k=>visibility[k]))sources.append(make("span","","All sources are disabled by troop administration."));
    const categories=make("fieldset");categories.append(make("legend","","Event types"));
-   for(const [k,t] of Object.entries(model.types))checkbox(categories,t.label,k,types,"type");
+   for(const group of preferenceRules.filterGroups)checkbox(categories,group.label,group.keys[0],types,"type",group.keys);
    target.append(sources,categories);
  }
  function colorCell(cell,keys){
@@ -237,7 +247,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      preferencesReady=!!saved;
      if(saved){
        for(const k of saved.hidden_sources)if(Object.hasOwn(labels,k)&&visibility[k])selected[k]=false;
-       for(const k of saved.hidden_types)if(Object.hasOwn(model.types,k))types[k]=false;
+       Object.assign(types,preferenceRules.typeVisibility(saved.hidden_types));
      }
      el("annual-calendar-reset-filters").disabled=false;
      preferenceMessage(saved?"Your filters are saved to your account.":"Saved filters unavailable; changes apply to this visit only.",!saved);
