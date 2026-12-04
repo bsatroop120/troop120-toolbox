@@ -41,7 +41,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Check active calendar assets and existing calendar/dashboard regression tests
-        run: node scripts/check-calendar-release.cjs
+        run: |
+          node scripts/check-calendar-release.cjs
+          node --check docs/quick-access-v19.js
+          node --test tests/resource-center.test.cjs tests/mobile-quick-access.test.cjs
       - name: Check upcoming and annual calendar parser fixtures
         run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts supabase/functions/supplemental-calendar-refresh/handler_test.ts
       - name: Type-check supplemental refresh service
