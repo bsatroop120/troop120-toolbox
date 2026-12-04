@@ -3669,5 +3669,34 @@
       "function:toolbox_private.message_route(p_unit_id uuid, p_origin_member_id uuid)"
     ],
     "test": "supabase/tests/118b_single_scoutmaster.sql"
+  },
+  {
+    "version": "20261204011900",
+    "path": "supabase/migrations/20261204011900_annual_calendar_quick_access.sql",
+    "git_blob": "ea2fffd1e127645fa7f096fb6590d3e48ffb1a0f",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "function:toolbox_private.can_read_album_archive(",
+      "table:public.toolbox_personal_quick_access",
+      "column:public.toolbox_personal_quick_access.",
+      "constraint:public.toolbox_personal_quick_access.",
+      "policy:public.toolbox_personal_quick_access.",
+      "table:public.patrols",
+      "column:public.patrols.",
+      "constraint:public.patrols.",
+      "function:toolbox_private.can_read_meal_patrol(",
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
+    ],
+    "test": "supabase/tests/119b_annual_calendar_quick_access.sql"
   }
 ]

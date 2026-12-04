@@ -1,0 +1,18 @@
+# Annual Calendar — implementation checkpoint
+
+Status: development branch, not deployed. The original Google Drive calendar and live integrations are unchanged.
+
+## Phase 1 preview
+- Troop Desk > Annual Calendar, separate from the existing Troop Calendar.
+- Separate optional Quick Access key (desktop and mobile), with a proposed database allow-list migration; do not apply until verified.
+- August–July, two columns of six months, regular meeting dates grouped above other events, title-based No Meeting exception, cross-month ranges, Eastern time, overlapping date colors, chronological lists, source and type filters, and print/PDF using current view.
+- Reads existing authorized snapshots and global source visibility. No new private feeds or database permissions are introduced.
+- Preview reads saved data rather than launching a new provider refresh; reload reads the latest cached snapshot.
+- Palette and layout are provisional until the original Google Drive calendar is compared with a real print.
+
+## Release blockers / next phases
+1. Existing Google/Scoutbook/BAND importers discard completed events and limit expansion to ~548 days. Design an annual-history snapshot and bounded full-year coverage, with a clear per-source coverage indicator, deletion handling after successful authoritative sync, and no loss of historical events. A source may not publish older data; use the original sheet as explicitly labeled history only if approved. Do not publish an incomplete annual calendar as definitive.
+2. Inspect actual Scoutbook ICS CATEGORIES/provider-specific fields and the administrator's category list. Add category ingestion, validated type mappings, admin overrides keyed by source and stable event identity, plus reset-to-source. Preserve overrides across reschedules; handle recurrent occurrence IDs. No Meeting title exception must remain separate even when source category is Meeting.
+3. Add extensible Admin > Calendar Sources with multiple ICS feeds, names, defaults, enabled state and per-source visibility Everyone / Adult Leaders Only / Only Me. Store feed addresses server-side, validate HTTPS destinations against SSRF (including redirects and private addresses), restrict membership and enforce RLS/RPC visibility across all calendar surfaces and exports. Use centralized bounded refresh with cached snapshots and failure status; confirm free-tier usage.
+4. Implement authorized-source filters and per-account preferences, deduplication without altering RSVP identity, public-only print option, and role-isolation tests. Test dense months and legal-size fallback with no silent truncation. Ensure private calendars are never rendered in a public print.
+5. Test active assets, mobile navigation, desktop quick-access save, historical/year coverage, overlapping source identity, parser changes, database policies, and print/PDF at letter landscape. Obtain layout approval before merging to main or deploying.
