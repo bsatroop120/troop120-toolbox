@@ -1,0 +1,9 @@
+/* A direct PDF link avoids mobile iframe viewers that clip or display only page one. */
+#eagle-resources-preview[data-mobile-workbook="true"]{box-sizing:border-box;border:1px solid var(--theme-border,#dbe3da);border-radius:12px;padding:16px;min-width:0;background:var(--theme-surface,#f4f7f2)}
+#eagle-resources-preview[data-mobile-workbook="true"] .eagle-resource-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+#eagle-resources-preview[data-mobile-workbook="true"] .eagle-resource-toolbar h3{flex:none;font-size:18px}
+#eagle-resources-preview[data-mobile-workbook="true"] .eagle-resource-tools{display:block;width:100%}
+#eagle-resources-preview[data-mobile-workbook="true"] #eagle-resources-frame,#eagle-resources-preview[data-mobile-workbook="true"] #eagle-resources-print{display:none!important}
+#eagle-resources-preview[data-mobile-workbook="true"] #eagle-resources-original{box-sizing:border-box;display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:1px solid #c4a96c;border-radius:10px;background:#173b32;color:#e7c66d;font-size:15px;font-weight:700;text-decoration:none;text-align:center;overflow-wrap:anywhere}
+#eagle-resources-preview[data-mobile-workbook="true"] #eagle-resources-original:focus-visible{outline:3px solid var(--theme-primary,#245b45);outline-offset:3px}
+#eagle-resources-preview[data-mobile-workbook="true"] .small{font-size:13px;line-height:1.5;margin:8px 0}
