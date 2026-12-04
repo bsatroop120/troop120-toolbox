@@ -58,3 +58,8 @@ test("A failed preference save allows retry or Proceed; stale account responses 
  const f=fixture();await f.ctrl.open();f.checkbox.checked=true;f.client.rpc=async()=>({error:{message:"Offline"}});await f.submit();assert.equal(f.dialog.open,true);assert.match(f.status.textContent,/could not be saved/);assert.equal(f.proceed.disabled,false);f.checkbox.checked=false;await f.submit();assert.equal(f.dialog.open,false);
  let complete;f.client.rpc=()=>new Promise(resolve=>{complete=resolve;});const pending=f.ctrl.open();f.switchAccount();complete({data:f.data});await pending;assert.equal(f.dialog.open,false);assert.equal(f.list.children.length,0);
 });
+
+test("Proceed uses a standard width centered button at every screen size",()=>{
+ assert.match(css,/#login-announcement-proceed\{align-self:center;width:auto;[^}]*justify-content:center/);
+ assert.doesNotMatch(css,/#login-announcement-proceed\{[^}]*width:100%/);
+});
