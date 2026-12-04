@@ -4111,5 +4111,22 @@
     ],
     "alters": [],
     "test": "supabase/tests/131b_annual_calendar_release_readiness.sql"
+  },
+  {
+    "version": "20261204013200",
+    "path": "supabase/migrations/20261204013200_retire_legacy_troop_calendar.sql",
+    "git_blob": "230a773c0da97d624a3b9168846077937a18c570",
+    "requires": [
+      "policy:public.toolbox_troop_calendar.calendar_read_member",
+      "function:public.can_refresh_toolbox_troop_calendar(p_unit_id uuid)",
+      "function:public.save_toolbox_troop_calendar_snapshot(p_unit_id uuid, p_actor_id uuid, p_source_url text, p_title text, p_calendar jsonb, p_source_modified_at timestamp with time zone, p_expected_refreshed_at timestamp with time zone)"
+    ],
+    "creates": [],
+    "alters": [
+      "policy:public.toolbox_troop_calendar.calendar_read_member",
+      "function:public.can_refresh_toolbox_troop_calendar(p_unit_id uuid)",
+      "function:public.save_toolbox_troop_calendar_snapshot(p_unit_id uuid, p_actor_id uuid, p_source_url text, p_title text, p_calendar jsonb, p_source_modified_at timestamp with time zone, p_expected_refreshed_at timestamp with time zone)"
+    ],
+    "test": "supabase/tests/132b_retire_legacy_troop_calendar.sql"
   }
 ]

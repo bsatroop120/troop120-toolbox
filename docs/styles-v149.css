@@ -405,18 +405,6 @@ main.workspace,main.workspace:has(#admin-panel:not([hidden])){width:100%;max-wid
  #troop-sidebar .sidebar-sticky>button{flex:none}
 }
 
-/* Annual troop calendar; source date labels retained rather than guessing dates. */
-.troop-calendar-heading,.troop-calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.troop-calendar-heading h2,.troop-calendar-toolbar h3{margin:0}.troop-calendar-heading button{width:auto;min-height:38px;padding:7px 12px}
-#troop-calendar-version{margin:8px 0;color:#59685e}#troop-calendar-version:empty,#troop-calendar-status:empty{display:none}
-.troop-calendar-toolbar{margin:14px 0}.troop-calendar-toolbar .field{margin:0;min-width:185px}.troop-calendar-toolbar select{min-height:36px;padding:5px 9px;font-size:13px}
-#troop-calendar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.troop-month-card{border:1px solid #d8e0d6;border-radius:9px;overflow:hidden;min-width:0}.troop-month-card>h3{margin:0;background:#e8f0e5;color:#173b32;font-size:16px;padding:8px 12px;border-bottom:1px solid #d8e0d6}
-.troop-month-body{display:grid;grid-template-columns:minmax(120px,0.8fr) minmax(0,1.4fr);gap:10px;padding:10px;align-items:start}.troop-month-days{border-collapse:collapse;width:100%;table-layout:fixed;text-align:center;font-size:11px}.troop-month-days th{color:#315d42;background:#f3f6f1;font-weight:650;padding:4px 0}.troop-month-days td{border:1px solid #e2e8df;padding:5px 1px;height:24px}.troop-month-days td:empty{background:#f7f9f6}.troop-month-agenda{min-width:0;font-size:12px}.troop-month-meetings{margin:0 0 6px;font-weight:650;color:#245b45}.troop-month-event{display:grid;grid-template-columns:minmax(37px,auto) minmax(0,1fr);gap:7px;border-top:1px solid #e4e8e1;padding:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.troop-month-date{font-weight:650;color:#315d42;max-width:82px}.troop-month-event span{min-width:0}#troop-calendar-notes{padding:8px 0;color:#59685e}#troop-calendar-notes p{margin:5px 0}
-@media(max-width:1150px){#troop-calendar-grid{grid-template-columns:1fr}}@media(max-width:440px){.troop-month-body{grid-template-columns:1fr}.troop-month-days{max-width:270px}}
-
-/* Administrator-only calendar source editor */
-.calendar-source-settings{margin:12px 0;padding:12px;background:#f4f7f2;border:1px solid #d8e0d6;border-radius:8px}.calendar-source-settings .field{margin:0 0 8px}.calendar-source-settings input{min-height:36px;font-size:13px}.calendar-source-buttons{display:flex;gap:8px;flex-wrap:wrap}.calendar-source-buttons button{width:auto;min-height:34px;padding:6px 12px;font-size:13px;justify-content:center}.calendar-source-settings p{margin:8px 0 0}.calendar-source-settings .status:empty{display:none}
-
 /* Header identity is a keyboard-accessible Home shortcut. Keep existing branding. */
 button.unit-brand{width:auto;min-height:0;padding:0;border:0;background:transparent;color:white;text-align:left;justify-content:flex-start;font-weight:inherit;border-radius:10px}
 button.unit-brand:disabled{opacity:1;cursor:default}

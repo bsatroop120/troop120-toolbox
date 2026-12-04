@@ -8,7 +8,7 @@ test("Resource Center routes all remaining resource entries and retires Uniform 
  const nav=html.match(/<aside id="resources-navigation"[\s\S]*?<\/aside>/)[0];
  assert.match(nav,/<nav><button type="button" id="resources-center-nav"/);
  const panel=html.match(/<section id="resource-center-panel"[\s\S]*?<\/section>/)[0];
- const required=["resources-calendar-nav","resources-eagles-nav","resources-bylaws-nav","resources-policy-nav","resources-trip-nav","resources-camping-nav","resources-road-eagle-nav","resources-venmo-nav"];
+ const required=["resources-annual-calendar-nav","resources-eagles-nav","resources-bylaws-nav","resources-policy-nav","resources-trip-nav","resources-camping-nav","resources-road-eagle-nav","resources-venmo-nav"];
  for(const target of required){assert.ok(nav.includes('id="'+target+'"'));assert.ok(panel.includes('data-resource-target="'+target+'"'));}
  for(const match of panel.matchAll(/data-resource-target="([^"]+)"/g))assert.ok(nav.includes('id="'+match[1]+'"'),"Missing submenu destination "+match[1]);
  assert.ok(app.includes('allowedPanels.has("resource-center-panel")')&&app.includes('el(card.dataset.resourceTarget).click()'));
