@@ -3941,5 +3941,35 @@
     ],
     "alters": [],
     "test": "supabase/tests/126b_annual_calendar_auto_history.sql"
+  },
+  {
+    "version": "20261204012700",
+    "path": "supabase/migrations/20261204012700_annual_calendar_filter_preferences.sql",
+    "git_blob": "5ef20944e2e778579822622797cef5713853831b",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.profiles",
+      "column:public.profiles.",
+      "constraint:public.profiles.",
+      "table:toolbox_private.supplemental_calendar_sources",
+      "column:toolbox_private.supplemental_calendar_sources.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.supplemental_calendar_visible("
+    ],
+    "creates": [
+      "table:toolbox_private.annual_calendar_filter_preferences",
+      "column:toolbox_private.annual_calendar_filter_preferences.",
+      "constraint:toolbox_private.annual_calendar_filter_preferences.",
+      "index:toolbox_private.annual_calendar_filter_preferences_",
+      "function:public.get_toolbox_annual_filter_preferences(",
+      "function:public.save_toolbox_annual_filter_preference(",
+      "function:toolbox_private.delete_supplemental_filter_preferences(",
+      "trigger:toolbox_private.supplemental_calendar_sources.supplemental_calendar_delete_filters"
+    ],
+    "alters": [],
+    "test": "supabase/tests/127b_annual_calendar_filter_preferences.sql"
   }
 ]

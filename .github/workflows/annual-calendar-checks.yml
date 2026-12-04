@@ -4,6 +4,7 @@ on:
     paths:
       - 'docs/annual-calendar*'
       - 'tests/annual-calendar.test.cjs'
+      - 'tests/annual-calendar-preferences.test.cjs'
       - 'supabase/migrations/*annual_calendar*'
       - 'supabase/tests/*annual_calendar*'
       - 'supabase/ci/test_annual_calendar.py'
@@ -31,7 +32,8 @@ jobs:
           persist-credentials: false
       - name: Check annual calendar model and browser script syntax
         run: |
-          node --test tests/annual-calendar.test.cjs tests/supplemental-events.test.cjs
+          node --test tests/annual-calendar.test.cjs tests/supplemental-events.test.cjs tests/annual-calendar-preferences.test.cjs
+          node --check docs/annual-calendar-preferences-v1.js
           node --check docs/dashboard-v16.js
           node --check docs/supplemental-events-v1.js
           node --check docs/annual-calendar-v1.js
