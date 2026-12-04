@@ -52,8 +52,8 @@ body:not(.mobile-basecamp) #dashboard-panel .dashboard-personal-stat:hover:not(:
 #dashboard-panel .dashboard-personal-identity{display:flex;align-items:center;gap:6px;min-width:0}
 #dashboard-panel .dashboard-personal-name{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
 #dashboard-panel .dashboard-personal-rank{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
-#dashboard-panel .dashboard-personal-progress-row{display:inline-flex;flex:0 0 auto;align-items:center;align-self:center;justify-content:center;gap:5px;margin:0;white-space:nowrap;line-height:1.2}
-#dashboard-panel .dashboard-personal-progress-row[hidden]{display:none}
+#dashboard-panel .dashboard-personal-identity>.dashboard-personal-progress-row{display:inline-flex;flex:0 0 auto;align-items:center;align-self:center;justify-content:center;gap:5px;margin:0;white-space:nowrap;line-height:1.2}
+#dashboard-panel .dashboard-personal-identity>.dashboard-personal-progress-row[hidden]{display:none}
 #dashboard-panel .dashboard-personal-progress{display:block;flex:0 0 38px;width:38px;min-width:38px;height:8px;margin:0;align-self:center}
 #dashboard-panel .dashboard-personal-progress-ratio{display:block;align-self:center;font-size:14px;line-height:1.2;font-weight:700;color:var(--theme-primary,#245b45)}
 #dashboard-panel .dashboard-personal-badges{padding-top:5px}
