@@ -124,7 +124,9 @@ const server=http.createServer((req,res)=>{
     await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-earned-count")?.textContent==="2");
     assert.equal(await open.getAttribute("aria-label"),"Open My Scout: Fictional Second Scout");
     // Click the emblem, not the text: the entire card surface still opens.
-    await card.locator(".dashboard-stat-icon").click();
+    const emblem=await card.locator(".dashboard-stat-icon").boundingBox();
+    assert.ok(emblem,"emblem must be visible");
+    await page.mouse.click(emblem.x+emblem.width/2,emblem.y+emblem.height/2);
     await page.locator("#my-scouts-panel").waitFor({state:"visible"});
     await page.locator("#family-personal-dashboard .personal-dashboard-heading h2").filter({hasText:"Fictional Second Scout"}).waitFor({state:"visible"});
     assert.equal(await page.locator("#family-personal-dashboard select").inputValue(),"00000000-0000-4000-8000-000000000010");
