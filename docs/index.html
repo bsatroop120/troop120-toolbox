@@ -44,7 +44,7 @@
 <link rel="stylesheet" href="./event-rsvp-v5.css">
 <script defer src="./event-rsvp-v7.js"></script>
 <link rel="stylesheet" href="./event-information-v14.css">
-<script defer src="./event-information-v7.js"></script>
+<script defer src="./event-information-v8.js"></script>
 <script defer src="./calendar-visibility-v1.js"></script>
 <script defer src="./meal-planning-v26.js"></script>
 <script defer src="./resources-v14.js"></script>
@@ -68,7 +68,7 @@
 <script defer src="./notification-preferences-v1.js"></script>
 <script defer src="./my-settings-v6.js"></script>
 <script defer src="./dashboard-v15.js"></script>
-<script defer src="./personal-dashboard-v1.js"></script>
+<script defer src="./personal-dashboard-v2.js"></script>
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v4.js"></script>
 <script defer src="./scoutmaster-messages-v4.js"></script>
@@ -78,9 +78,9 @@
 <link rel="stylesheet" href="./stationary-navigation-v1.css">
 <link rel="stylesheet" href="./welcome-v2.css">
 <link rel="stylesheet" href="./quick-access-v4.css">
-<script defer src="./quick-access-v17.js"></script>
+<script defer src="./quick-access-v18.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v131.js"></script>
+<script defer src="./whats-new-v132.js"></script>
 <script defer src="./presence-v1.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -103,7 +103,7 @@
 <script defer src="./announcement-expiration-v1.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
-<script defer src="./app-email-auth-v63.js"></script>
+<script defer src="./app-email-auth-v64.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -241,7 +241,7 @@
 <div class="dashboard-stat dashboard-presence-stat"><span class="dashboard-stat-icon" data-dashboard-icon="online"></span><div><h3>Logged In</h3><strong id="dashboard-online-count" class="dashboard-number" aria-live="polite" title="Unique troop accounts with a Basecamp connection in the last two minutes">—</strong><small id="dashboard-online-note">Currently connected</small></div></div>
 </div>
 <p id="dashboard-count-status" class="status small" role="status" aria-live="polite"></p>
-<section id="home-personal-dashboard" aria-label="My Next Steps" hidden></section>
+<section id="home-personal-dashboard" aria-label="My Scouting Trail" hidden></section>
 <article id="home-family-dashboard" class="dashboard-card" hidden><div><h3>My Scouts</h3><p class="personal-dashboard-muted">Review your linked Scouts’ advancement, leadership reports and upcoming activities.</p></div><button id="home-family-open" type="button" class="secondary">Open Parent Dashboard</button></article>
 <div class="dashboard-row dashboard-main-row">
 <article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="calendar"></span>Upcoming Events</h3><button type="button" class="dashboard-link" data-dashboard-route="events">View All <span aria-hidden="true">→</span></button></header><div id="dashboard-events" class="dashboard-event-list"><p class="dashboard-muted">Loading upcoming events…</p></div><p id="dashboard-event-status" class="dashboard-muted small" role="status"></p></article>
@@ -272,11 +272,11 @@
 <p id="event-info-hint" class="small" hidden>Visible to all approved troop members. Do not include private medical, contact or adult planning information.</p>
 <p id="event-detail-status" class="status" role="status" aria-live="polite"></p><div id="event-detail-document" aria-label="Event information" contenteditable="false" hidden></div><p id="event-detail-synced" class="small"></p></section></section>
 <section id="my-scouts-panel" hidden>
-<p class="eyebrow">Family dashboard</p>
-<div class="directory-header"><div><h2>My Scouts</h2><p>Parent Dashboard · Advancement, responsibilities and activity preparation for your linked Scouts.</p></div><button id="my-scouts-refresh" type="button" class="secondary">Refresh</button></div>
+<p id="my-scouts-eyebrow" class="eyebrow">Family dashboard</p>
+<div class="directory-header"><div><h2 id="my-scouts-title">My Scouts</h2><p id="my-scouts-description">Parent Dashboard · Advancement, responsibilities and activity preparation for your linked Scouts.</p></div><button id="my-scouts-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="my-scouts-message" class="status" role="status" aria-live="polite"></p>
 <div id="family-personal-dashboard" aria-label="Parent Dashboard"></div>
-<p class="small">Beta: linked Scout membership information and workbooks are available according to account permissions. Scoutbook remains the official advancement record.</p>
+<p class="small">Personal advancement information and workbooks are available according to account permissions. Scoutbook remains the official advancement record.</p>
 </section>
 <section id="profile-panel" hidden>
 <p class="eyebrow">Your account</p><h2>My Profile</h2>

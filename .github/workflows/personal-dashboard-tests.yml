@@ -28,8 +28,9 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/personal-dashboard-v1.js
-          node --check docs/app-email-auth-v63.js
-          node --check docs/event-information-v7.js
-          node --check docs/whats-new-v131.js
+          node --check docs/personal-dashboard-v2.js
+          node --check docs/app-email-auth-v64.js
+          node --check docs/event-information-v8.js
+          node --check docs/whats-new-v132.js
+          node --check docs/quick-access-v18.js
           node --test tests/personal-dashboard.test.cjs

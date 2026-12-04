@@ -42,3 +42,23 @@ test("active integration uses existing server checks and clears personal content
  assert.ok(!personal.includes("innerHTML"));assert.ok(!personal.includes("localStorage"));
  assert.ok(html.includes('id="home-personal-dashboard"'));assert.ok(html.includes('id="family-personal-dashboard"'));
 });
+
+test("My Scouting Trail reuses the personal dashboard and never grants family access to a Scout",()=>{
+ const app=read("app-email-auth"),personal=read("personal-dashboard"),quick=read("quick-access"),event=read("event-information"),html=fs.readFileSync("docs/index.html","utf8");
+ assert.ok(app.includes('else if(ownRoles.includes("scout")&&member.member_type==="youth")'));
+ assert.ok(app.includes('addNav("my-scouts-panel","My Scouting Trail","navigation","award")'));
+ assert.ok(app.includes('addNav("my-scouts-panel",personalDashboardLabel(),"account-navigation"'));
+ assert.ok(app.includes('personalDashboard.openTrail(headerMemberName)'));
+ assert.ok(personal.includes('begin("trail",[{id,name}])'));
+ assert.ok(personal.includes('const id=getOwnScoutId();'));
+ assert.ok(personal.includes('}else if(id!==getOwnScoutId())return false;'));
+ assert.ok(personal.includes('if(mode==="family"){'));
+ assert.ok(personal.includes('mode==="family"||mode==="trail"'));
+ assert.ok(personal.includes('mode==="scout"?"dashboard-panel":"my-scouts-panel"'));
+ assert.ok(personal.includes('action("Open My Scouting Trail"'));
+ assert.ok(quick.includes('Object.defineProperty(byKey.get("my-scouts"),"title",{get:personalDashboardLabel})'));
+ assert.ok(quick.includes('|My Scouts|My Scouting Trail|'));
+ assert.ok(event.includes('"← Back to "+personalDashboardLabel()'));
+ assert.ok(html.includes('aria-label="My Scouting Trail"'));
+ assert.ok(html.includes('id="my-scouts-title"'));
+});
