@@ -56,7 +56,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    if(!editable.length)return document.createTextNode(label);
    const wrap=make("span","annual-type-link-wrap");
    const button=make("button","annual-type-link",label),printed=make("span","annual-print-label",label);
-   button.type="button";button.title="Change event type";button.setAttribute("aria-label","Change event type: "+editable.map(e=>e.title).join(", "));
+   button.type="button";button.title=editable.some(e=>e.archived===true)?"Change event type or remove archived copy":"Change event type";button.setAttribute("aria-label","Change event type: "+editable.map(e=>e.title).join(", "));
    button.addEventListener("click",()=>editEvents(editable));wrap.append(button,printed);return wrap;
  }
  function editEvents(candidates){
@@ -68,14 +68,14 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    select.add(new Option("Automatic (source category / title)",""));
    for(const [key,type] of Object.entries(model.types))select.add(new Option(type.label,key));
    typeLabel.append(select);
-   const save=make("button","","Save type"),cancel=make("button","secondary","Cancel"),status=make("p","annual-type-details");
-   save.type=cancel.type="button";status.setAttribute("role","status");
+   const save=make("button","","Save type"),remove=make("button","secondary annual-archive-remove","Remove archived event"),cancel=make("button","secondary","Cancel"),status=make("p","annual-type-details");
+   save.type=remove.type=cancel.type="button";status.setAttribute("role","status");
    const active=()=>valid(ticket,u,a,g)&&editTicket===editSeq;
-   function update(){const e=candidates[+choose.value];const automatic=model.classify({...e,override_type:null});const raw=Array.isArray(e.categories)?e.categories.join(", "):e.event_type||"Not provided";details.textContent=e.title+" • "+labels[e.source]+" • Source category: "+(raw||"Not provided")+" • Automatic: "+model.types[automatic].label+(model.isCancellationTitle(e)?" • No Meeting title always takes precedence.":"");select.value=Object.hasOwn(model.types,e.override_type)?e.override_type:"";select.disabled=model.isCancellationTitle(e);save.disabled=select.disabled;status.textContent="";}
+   function update(){const e=candidates[+choose.value];const automatic=model.classify({...e,override_type:null});const raw=Array.isArray(e.categories)?e.categories.join(", "):e.event_type||"Not provided";details.textContent=e.title+" • "+labels[e.source]+" • Source category: "+(raw||"Not provided")+" • Automatic: "+model.types[automatic].label+(model.isCancellationTitle(e)?" • No Meeting title always takes precedence.":"");select.value=Object.hasOwn(model.types,e.override_type)?e.override_type:"";select.disabled=model.isCancellationTitle(e);save.disabled=select.disabled;remove.hidden=!model.canRemoveArchivedEvent(e,coverage);remove.disabled=remove.hidden;if(e.archived===true)details.append(" • Archived copy — no longer in the current feed.");status.textContent="";}
    choose.addEventListener("change",update);cancel.addEventListener("click",closeEditor);
    save.addEventListener("click",async()=>{
      if(!active()||save.disabled||!canEdit(candidates[+choose.value]))return;
-     const e=candidates[+choose.value],next=select.value||null;save.disabled=select.disabled=choose.disabled=cancel.disabled=true;status.textContent="Saving…";
+     const e=candidates[+choose.value],next=select.value||null;save.disabled=select.disabled=choose.disabled=cancel.disabled=remove.disabled=true;status.textContent="Saving…";
      try{
        const r=model.isSupplementalSource(e.source)
          ?await client.rpc("save_toolbox_supplemental_calendar_event_type",{p_unit_id:u,p_expected_actor:a,p_source_id:e.source.slice("supplemental:".length),p_year:year,p_event_key:e.event_key,p_event_type:next})
@@ -84,9 +84,24 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
        if(r.error||r.data?.event_key!==e.event_key||r.data?.override_type!==next)throw Error("save");
        events=events.map(item=>item.source===e.source&&item.event_key===e.event_key?{...item,override_type:next}:item);
        closeEditor();render();message("Event type saved. Calendar colors updated.");
-     }catch{if(active()){save.disabled=select.disabled=choose.disabled=cancel.disabled=false;status.textContent="Could not save the event type. Reload and try again.";}}
+     }catch{if(active()){save.disabled=select.disabled=choose.disabled=cancel.disabled=false;remove.disabled=remove.hidden;status.textContent="Could not save the event type. Reload and try again.";}}
    });
-   editor.replaceChildren(heading,label,details,typeLabel,save,cancel,status);editor.hidden=false;update();editor.scrollIntoView({block:"nearest"});(select.disabled?cancel:select).focus();
+   remove.addEventListener("click",async()=>{
+     const e=candidates[+choose.value];
+     if(!active()||remove.disabled||!model.canRemoveArchivedEvent(e,coverage))return;
+     if(!window.confirm("Permanently remove this archived copy from Basecamp? This will not delete the event in Scoutbook or Google Calendar."))return;
+     if(!active())return;
+     save.disabled=select.disabled=choose.disabled=cancel.disabled=remove.disabled=true;status.textContent="Removing archived copy…";
+     try{
+       const r=await client.rpc("remove_toolbox_annual_archived_event",{p_unit_id:u,p_expected_actor:a,p_source:e.source,p_year:year,p_event_key:e.event_key});
+       if(!active())return;
+       if(r.error||r.data!==true)throw Error("remove");
+       events=events.filter(item=>!(item.source===e.source&&item.event_key===e.event_key&&item.archived===true));
+       const old=coverage[e.source];if(old)coverage[e.source]={...old,archive_count:Math.max(0,Number(old.archive_count||0)-1)};
+       closeEditor();render();message("Archived copy removed from Basecamp. Source calendar unchanged.");
+     }catch{if(active()){choose.disabled=cancel.disabled=false;update();status.textContent="Could not remove this archived event. It may have returned to the source calendar or your access may have changed. Reload and try again.";}}
+   });
+   editor.replaceChildren(heading,label,details,typeLabel,save,remove,cancel,status);editor.hidden=false;update();editor.scrollIntoView({block:"nearest"});(select.disabled?cancel:select).focus();
  }
  function buildSheet(target,year,data,shown,typeFilter,printMode=null){
    const months=model.buildYear(year,data.events,shown,typeFilter);
@@ -115,7 +130,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
        }
        const agenda=make("div","annual-agenda");
        if(month.meetings.length){const meeting=make("p","annual-meetings","Troop Meeting: ");month.meetings.forEach((d,i)=>{if(i)meeting.append(", ");meeting.append(printMode?document.createTextNode(String(d)):editLink(String(d),month.meetingEvents.filter(e=>e.date===d)));});agenda.append(meeting);}
-       for(const e of month.agenda){const row=make("div","annual-event");row.style.backgroundColor=model.types[e.type].color;const name=make("span","annual-event-name");const eventLabel=e.title+(e.continuesBefore?" (cont.)":"")+(e.continuesAfter?" →":"");name.append(printMode?document.createTextNode(eventLabel):editLink(eventLabel,[e]));row.append(make("span","annual-event-date",e.dates),name);agenda.append(row);}
+       for(const e of month.agenda){const row=make("div","annual-event");row.style.backgroundColor=model.types[e.type].color;const name=make("span","annual-event-name");const eventLabel=e.title+(e.continuesBefore?" (cont.)":"")+(e.continuesAfter?" →":"")+(!printMode&&e.archived===true?" (archived)":"");name.append(printMode?document.createTextNode(eventLabel):editLink(eventLabel,[e]));row.append(make("span","annual-event-date",e.dates),name);agenda.append(row);}
        body.append(heading,agendaHeading,table,agenda);card.append(body);rowPair.append(card);
      }
      grid.append(rowPair);

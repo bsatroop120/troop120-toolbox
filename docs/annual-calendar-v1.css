@@ -51,3 +51,5 @@
 @media print{#annual-calendar-print-root .annual-type-link{display:none!important}#annual-calendar-print-root .annual-print-label{display:inline!important}}
 
 .annual-preference-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.annual-preference-tools p{margin:0}.annual-preference-tools p[data-error=true]{color:#a73329}
+
+.annual-type-editor button[hidden]{display:none!important}.annual-type-editor .annual-archive-remove{color:#8d241f;border-color:#b65b56}

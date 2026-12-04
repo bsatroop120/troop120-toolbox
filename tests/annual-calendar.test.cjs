@@ -98,3 +98,12 @@ test("reference colors and paired print layout preserve every dense agenda entry
  assert.ok(print.some(([m])=>m?.continuation));assert.ok(print.flat().filter(Boolean).every(m=>m.agenda.length<=10));
  assert.deepEqual(print.flat().filter(m=>m?.key==="2026-08").flatMap(m=>m.agenda.map(e=>e.title)),months[0].agenda.map(e=>e.title));
 });
+
+test("archive removal control requires archived state and matching source management",()=>{
+ const s="supplemental:11111111-1111-4111-8111-111111111111",e={source:s,event_key:s+":"+"a".repeat(64),archived:true};
+ assert.equal(model.canRemoveArchivedEvent(e,{[s]:{can_manage_types:true}}),true);
+ assert.equal(model.canRemoveArchivedEvent({...e,archived:false},{[s]:{can_manage_types:true}}),false);
+ assert.equal(model.canRemoveArchivedEvent(e,{[s]:{can_manage_types:false}}),false);
+ assert.equal(model.canRemoveArchivedEvent({source:"google",event_key:"google:"+"a".repeat(64),archived:true},{google:{can_manage_types:true}}),false);
+ assert.equal(model.canRemoveArchivedEvent({source:"scoutbook",event_key:"scoutbook:"+"a".repeat(64),archived:true},{scoutbook:{can_manage_types:true}}),true);
+});

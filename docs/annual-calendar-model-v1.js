@@ -27,6 +27,9 @@ const BasecampAnnualModel=(function annualCalendarModel(){
   function canManageEventType(e,coverage){
     return !!e&&coverage?.[e.source]?.can_manage_types===true&&(e.source==="scoutbook"||e.source==="google"||isSupplementalSource(e.source))&&typeof e.event_key==="string"&&e.event_key.startsWith(e.source+":")&&/^[a-f0-9]{64}$/.test(e.event_key.slice(e.source.length+1));
   }
+  function canRemoveArchivedEvent(e,coverage){
+    return e?.archived===true&&(e.source==="scoutbook"||isSupplementalSource(e.source))&&canManageEventType(e,coverage);
+  }
   function classify(e){
     // Cancellation titles take priority over the generic Scoutbook meeting type.
     if(isCancellationTitle(e))return "noMeeting";
@@ -103,7 +106,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     }
     return result;
   }
-  return {types,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,normalize,buildYear,printMonthPairs};
+  return {types,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,normalize,buildYear,printMonthPairs};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;
