@@ -159,11 +159,11 @@ const server=http.createServer((req,res)=>{
    await checkDesktopPersonalHover();
    await checkPartials();
    await navigate("scout",true);
-   await page.waitForFunction(()=>document.querySelector(".dashboard-personal-progress-ratio")?.textContent==="25%",null,{timeout:10000});
-   assert.equal(await page.locator("#home-family-dashboard progress").evaluate(el=>el.max),8);
+   await page.waitForFunction(()=>document.querySelector(".dashboard-personal-progress-ratio")?.textContent==="22%",null,{timeout:10000});
+   assert.equal(await page.locator("#home-family-dashboard progress").evaluate(el=>el.max),9);
    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="advancement-panel"]').click());
    await page.locator(".rank-overview-row").first().waitFor({state:"attached",timeout:10000});
-   for(const [rank,percent,count] of [["Star","25%","2 of 8 requirements completed"],["Life","13%","1 of 8 requirements completed"],["Eagle","14%","1 of 7 requirements completed"]]){
+   for(const [rank,percent,count] of [["Star","22%","2 of 9 requirements completed"],["Life","13%","1 of 8 requirements completed"],["Eagle","14%","1 of 7 requirements completed"]]){
     const row=page.locator(".rank-overview-row").filter({has:page.locator('button[aria-label="Open '+rank+' requirements"]')});
     assert.equal(await row.locator(".rank-overview-percent").textContent({timeout:10000}),percent);
     assert.ok((await row.textContent()).includes(count));
