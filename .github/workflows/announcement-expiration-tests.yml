@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - run: |
           node --check docs/app-email-auth-v70.js
-          node --check docs/login-announcements-v1.js
+          node --check docs/login-announcements-v2.js
           node --check docs/announcement-expiration-v1.js
-          node --check docs/whats-new-v148.js
+          node --check docs/whats-new-v150.js
           node --test tests/announcement-expiration.test.cjs tests/login-announcements.test.cjs tests/personal-announcement-ticker.test.cjs
