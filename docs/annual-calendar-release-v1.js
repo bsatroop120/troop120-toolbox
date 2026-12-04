@@ -1,10 +1,10 @@
 "use strict";
 // Stage 1: off. Do not change until the reviewed production backend deployment
 // and all three function smoke checks have succeeded. Stage 2: admin-pilot.
-// Stage 3: everyone, after signed-in verification and explicit approval.
+// Stage 3: everyone. Owner approved direct troop-wide release; signed-in pilot deferred.
 // This is a rollout guard, not an access-control mechanism.
 (function(root){
- const mode="off";
+ const mode="everyone";
  const panels=new Set(["annual-calendar-panel","calendar-sources-admin-panel"]);
  function eligible(stage,member,roles){
    if(!member||member.active!==true||!Array.isArray(roles)||!roles.length)return false;

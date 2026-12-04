@@ -1,6 +1,6 @@
 # Annual calendar release and rollback
 
-Status: **development only; rollout switch OFF**. PR #4 must remain unmerged until the owner explicitly approves production work.
+Status: **troop-wide activation candidate**. Owner approved production release and deferred the isolated restore and administrator-only pilot. The initial backend merge is 43556b9b5b1e4179322b037c88dc88b060bab027. This activation change must not merge until the production migration and all three Edge Function smoke checks succeed.
 
 ## Gate and scope
 
@@ -40,3 +40,8 @@ If the user interface fails, return release mode to `off` in a reviewed frontend
 - Hosted database preflight, existing backup verification, live deployed Edge Functions, and actual signed-in pilot have not been performed on this development branch.
 - Offline fixtures are not a substitute for the real Scoutbook category list, live provider coverage, and actual account/browser verification.
 - Legacy BAND historical support is deferred, not implemented.
+
+## Approved direct-release exception — December 4, 2026
+
+- Owner directed skipping the isolated restore and moving to troop-wide release. This also bypasses the separate admin-only pilot. Latest encrypted backup and read-back checksum were verified December 3; no fresh backup was dispatched. Recoverability, live signed-in role behavior and actual provider history coverage remain unverified. Do not describe them as passed.
+- PR #4 merged with the switch OFF. Production deployment run: https://github.com/bsatroop120/troop120-toolbox/actions/runs/47383151154 . The activation candidate sets `everyone`, preserves the per-account readiness check and source permissions, bumps asset versions, and updates What's New. Merge only after that backend run and activation CI pass. Verify the published Pages revision and retain the non-destructive OFF rollback.
