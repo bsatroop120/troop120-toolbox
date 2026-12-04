@@ -1838,6 +1838,16 @@ async function start() {
         if(!valid())return;
         additionalChecked=true;display(error?null:data);
         dashboard.eventNotice(el("band-home-status").textContent);
+        if(allowAuto&&additional?.source_count){
+          const refresh=await overlays.refreshDue(client,unit);
+          if(!valid())return;
+          if(refresh==="updated"||refresh==="unavailable"){
+            additional=await overlays.read(client,unit);
+            if(!valid())return;display(error?null:data);
+            if(refresh==="unavailable")message("band-home-status",(el("band-home-status").textContent+" Automatic calendar refresh unavailable; showing authorized saved events.").trim(),true);
+            dashboard.eventNotice(el("band-home-status").textContent);
+          }
+        }
       }
       if(scope==="home"&&!visibility)return;
       if(scope==="home"&&allowAuto&&google&&(!google.refreshed_at||Date.now()-Date.parse(google.refreshed_at)>=15*60*1000)){

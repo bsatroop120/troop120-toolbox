@@ -8,11 +8,12 @@ Deno.serve(async req=>{
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
  const bearer=req.headers.get("Authorization");
  if(!bearer?.startsWith("Bearer "))return reply({error:"Sign-in required"},401);
- let unit:string,source:string;
+ let unit:string,source:string|null=null,automatic=false;
  try{
    const raw=await req.text();if(raw.length>1024)return reply({error:"Request too large"},413);
-   const input=JSON.parse(raw);if(!uuid(input?.unit_id)||!uuid(input?.source_id))throw Error();
-   unit=input.unit_id;source=input.source_id;
+   const input=JSON.parse(raw);if(!uuid(input?.unit_id)||!["auto","force"].includes(input?.mode??"force"))throw Error();
+   automatic=input.mode==="auto";unit=input.unit_id;
+   if(automatic){if(input.source_id!==undefined)throw Error();}else{if(!uuid(input.source_id))throw Error();source=input.source_id;}
  }catch{return reply({error:"Invalid request"},400);}
  const api=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!api||!anon||!service)return reply({error:"Refresh not configured"},503);
@@ -25,12 +26,16 @@ Deno.serve(async req=>{
    const user=await safeFetch(api+"/auth/v1/user",{headers:caller});
    if(!user.ok)return reply({error:"Sign-in required"},401);
    const account=await user.json();if(!uuid(account?.id))return reply({error:"Sign-in required"},401);actor=account.id;
-   const claimed=await rpc("claim_toolbox_supplemental_calendar_refresh",{p_unit_id:unit,p_source_id:source,p_actor_id:actor});
+   const claimed=automatic?await rpc("claim_toolbox_supplemental_calendar_auto",{p_unit_id:unit,p_actor_id:actor}):await rpc("claim_toolbox_supplemental_calendar_refresh",{p_unit_id:unit,p_source_id:source,p_actor_id:actor});
    if(!claimed.ok)return reply({error:"Refresh coordination unavailable"},503);
    const state=await claimed.json();
-   if(state?.status==="denied")return reply({error:"Calendar owner access required"},403);
-   if(["busy","backoff","disabled"].includes(state?.status))return reply({status:state.status});
+   if(state?.status==="denied")return reply({error:automatic?"Troop membership required":"Calendar owner access required"},403);
+   if(["cached","busy","backoff","disabled"].includes(state?.status))return reply({status:automatic?"cached":state.status});
    if(state?.status!=="claimed"||!uuid(state.lease_id))return reply({error:"Refresh coordination unavailable"},503);
+   if(automatic){
+     if(!uuid(state.source_id)||!uuid(state.owner_profile_id))return reply({error:"Refresh coordination unavailable"},503);
+     source=state.source_id;actor=state.owner_profile_id;
+   }
    lease=state.lease_id;
    let annual;
    try{annual=await readSupplementalFeed(state.feed_url);}catch{return reply({error:"Calendar could not be imported. Previous successful data is retained."},502);}
@@ -38,7 +43,7 @@ Deno.serve(async req=>{
    if(!saved.ok)return reply({error:"Calendar could not be saved. Previous successful data is retained."},409);
    const result=await saved.json();lease=null;
    if(result?.status!=="updated")return reply({error:"Calendar settings or permissions changed during synchronization."},409);
-   return reply({status:"updated",refreshed_at:result.refreshed_at,event_count:result.event_count});
+   return reply(automatic?{status:"updated"}:{status:"updated",refreshed_at:result.refreshed_at,event_count:result.event_count});
  }catch{return reply({error:"Calendar synchronization unavailable."},502);}
  finally{if(lease)try{await finish(null);}catch{/* Lease expires; never log feed credentials. */}}
 });

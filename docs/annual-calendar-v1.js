@@ -71,7 +71,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    const incomplete=viewKeys.filter(k=>shown[k]&&(!viewCoverage[k]?.window_start||!viewCoverage[k]?.window_end||viewCoverage[k].window_start>year+"-08-01"||viewCoverage[k].window_end<(year+1)+"-08-01"));
    const archived=viewKeys.filter(k=>shown[k]).reduce((sum,k)=>sum+(viewCoverage[k]?.archive_count||0),0);
    const restricted=viewKeys.some(k=>shown[k]&&data.sourceAccess[k]&&data.sourceAccess[k]!=="everyone");
-   const warning=make("p","annual-sheet-warning","PREVIEW — history starts when feeds are captured; earlier dates may be missing."+(incomplete.length?" Incomplete source coverage: "+incomplete.map(k=>data.labels[k]).join(", ")+".":"")+(archived?" Includes "+archived+" archived Scoutbook event(s) no longer supplied by the feed.":"")+(restricted?" Includes restricted calendars — do not distribute to unauthorized recipients.":"")+(printMode==="public"?" Everyone-only copy.":"")+(!data.supplementalAvailable?" Additional calendar availability could not be verified.":""));
+   const warning=make("p","annual-sheet-warning","PREVIEW — history starts when feeds are captured; earlier dates may be missing."+(incomplete.length?" Incomplete source coverage: "+incomplete.map(k=>data.labels[k]).join(", ")+".":"")+(archived?" Includes "+archived+" archived event(s) no longer supplied within the current import window.":"")+(restricted?" Includes restricted calendars — do not distribute to unauthorized recipients.":"")+(printMode==="public"?" Everyone-only copy.":"")+(!data.supplementalAvailable?" Additional calendar availability could not be verified.":""));
    const grid=make("div","annual-month-grid");
    for(const subset of [months.slice(0,6),months.slice(6)]){
      const column=make("div","annual-month-column");
@@ -114,7 +114,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
        return {k,data:!error&&data&&Array.isArray(data.events)&&(k==="band"||data.enabled===true)?data:null};
      }catch{return {k,data:null};}
    });
-   const additional=client.rpc("get_toolbox_supplemental_calendar_year",{p_unit_id:u,p_year:year,p_public_only:publicOnly});
+   const additional=client.rpc("get_toolbox_supplemental_calendar_retained_year",{p_unit_id:u,p_year:year,p_public_only:publicOnly});
    const [legacy,supp]=await Promise.all([Promise.all(legacyPromises),Promise.resolve(additional).catch(()=>({error:true}))]);
    const allLabels={...legacyLabels},allVisibility={...v},allAccess={},allCoverage=Object.fromEntries(legacy.filter(r=>r.annual).map(r=>[r.k,r.data])),allEvents=legacy.flatMap(({k,data})=>(data?.events||[]).map(e=>({...e,source:k})));
    let available=!supp?.error&&Array.isArray(supp?.data);
@@ -140,7 +140,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    }else status.push("Additional calendar access could not be verified. Printing is disabled until reloaded successfully.");
    return {labels:allLabels,visibility:allVisibility,sourceAccess:allAccess,coverage:allCoverage,events:allEvents,supplementalAvailable:available,status:status.join(" • ")||"No calendar sources enabled.",hasError:!available||legacy.some(r=>!r.data)||supplementalRows.some(({row})=>["failed","interrupted"].includes(row.sync_status))};
  }
- async function open(){
+ async function open(allowAuto=true){
    const u=getUnit(),a=getActor(),g=getGeneration(),ticket=++seq;
    if(!u||!a||panel().hidden)return;
    closeEditor();clearPrint();printing=false;
@@ -160,6 +160,13 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      yearSelect().replaceChildren(...Array.from({length:count+2},(_,i)=>current-count+i).map(y=>new Option(y+"–"+(y+1),String(y))));
      yearSelect().value=String(chosen);
      loaded=true;filters();render();message(data.status,data.hasError);
+     if(allowAuto&&chosen===current&&supplementalAvailable&&keys.some(model.isSupplementalSource)){
+       const savedEdit=editSeq;
+       const refresh=await window.BasecampSupplementalEvents.refreshDue(client,u);
+       if(!valid(ticket,u,a,g)||printing||editSeq!==savedEdit||chosen!==+yearSelect().value)return;
+       if(refresh==="updated")void open(false);
+       else if(refresh==="unavailable")message(data.status+" • Automatic refresh unavailable; showing authorized saved events.",true);
+     }
    }catch{if(valid(ticket,u,a,g))message("Calendar access could not be verified. Reopen or reload to retry.",true);}
  }
  async function printCalendar(publicOnly){

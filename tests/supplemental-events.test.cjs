@@ -19,3 +19,14 @@ test("invalid or missing authorization responses fail closed",async()=>{
  assert.equal(await S.read({rpc:async()=>({data:{...response,events:[{...event,event_key:"bad"}]}})},"unit"),null);
  assert.equal(S.merge([],S.parse(response),Date.parse("2026-12-06")).length,0);
 });
+
+test("automatic refresh sends no source identifier and throttles repeat browser requests",async()=>{
+ let calls=0,body;
+ const client={functions:{invoke:async(name,args)=>{calls++;body=args.body;return {data:{status:"updated"}};}}};
+ assert.equal(await S.refreshDue(client,"unit",1000000),"updated");
+ assert.deepEqual(body,{unit_id:"unit",mode:"auto"});
+ assert.equal(await S.refreshDue(client,"unit",1001000),"cached");
+ assert.equal(calls,1);
+ assert.equal(await S.refreshDue(client,"unit",1400000),"updated");
+ assert.equal(calls,2);
+});

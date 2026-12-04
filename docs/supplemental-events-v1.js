@@ -23,7 +23,18 @@
     .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.title.localeCompare(b.title));
  }
  function label(e){return isEvent(e)?e.source_name+(e.visibility==="only_me"?" (Only Me)":e.visibility==="adult_leaders"?" (Adult Leaders Only)":""):"";}
- const api={isEvent,parse,read,merge,label};
+ // Only one lazy attempt per browser every five minutes. The database is
+ // authoritative across browsers and prevents a source refresh within six hours.
+ let lastAuto=0,autoInFlight=false;
+ async function refreshDue(client,unit,now=Date.now()){
+   if(!unit||autoInFlight||(lastAuto&&now-lastAuto<300000))return "cached";
+   autoInFlight=true;lastAuto=now;
+   try{
+     const r=await client.functions.invoke("supplemental-calendar-refresh",{body:{unit_id:unit,mode:"auto"}});
+     return !r.error&&["updated","cached"].includes(r.data?.status)?r.data.status:"unavailable";
+   }catch{return "unavailable";}finally{autoInFlight=false;}
+ }
+ const api={isEvent,parse,read,merge,label,refreshDue};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  if(root)root.BasecampSupplementalEvents=api;
 })(typeof window!=="undefined"?window:null);
