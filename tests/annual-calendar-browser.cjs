@@ -21,6 +21,7 @@ function makeEvents(dense){
   events.push(event("Fictional PLC meeting",i,25,"PLC",events.length+1));
   events.push(event("Fictional school holiday",i,27,"Holiday",events.length+1));
  }
+ events.push(event("Fictional long title with final marker WRAPCHECK",2,28,"Outing",events.length+1));
  if(dense)for(let i=0;i<70;i++)events.push(event("Dense "+String(i).padStart(3,"0")+" fictional activity with a longer descriptive title",0,5,"Outing",events.length+1));
  return events;
 }
@@ -64,7 +65,7 @@ async function printCopy(page,file){
  await page.emulateMedia({media:"screen"});
  await page.evaluate(()=>{document.body.classList.remove("annual-print-mode");document.getElementById("annual-calendar-print-root").replaceChildren();});
  const info=execFileSync("pdfinfo",[file],{encoding:"utf8"});
- assert.match(info,/Page size:\s+792 x 612 pts/,"landscape US Letter");
+ assert.match(info,/Page size:\s+612 x 792 pts/,"portrait US Letter");
  const text=execFileSync("pdftotext",["-layout",file,"-"],{encoding:"utf8"});
  assert.ok(!text.includes("PRIVATE FIXTURE ENTRY"),"restricted title in PDF");
  assert.match(text,/August/);assert.match(text,/July/);
@@ -81,7 +82,10 @@ async function printCopy(page,file){
   assert.ok(positions[0].x<positions[1].x&&Math.abs(positions[0].y-positions[1].y)<2,"paired month alignment");
   await page.screenshot({path:path.join(out,"desktop-fixture.png"),fullPage:true});
   const normal=await printCopy(page,path.join(out,"annual-calendar-fixture.pdf"));
-  assert.equal(normal.pages,1,"typical year must print on one landscape page");
+  assert.equal(normal.pages,1,"typical year must print on one portrait page");
+  for(const month of ["August","September","October","November","December","January","February","March","April","May","June","July"])assert.ok(normal.text.includes(month),"missing month "+month);
+  for(const title of ["Fictional camping","Fictional PLC","Fictional school"]){const count=normal.text.split(title).length-1;assert.equal(count,12,"missing event title: "+title);}
+  assert.ok(normal.text.includes("WRAPCHECK"),"long event title clipped");
   await page.getByRole("button",{name:"Change event type: Fictional camping outing",exact:true}).first().click();
   await page.getByRole("button",{name:"Remove archived event",exact:true}).click();
   await page.waitForFunction(()=>window.__archivedCalls.length===1&&document.getElementById("annual-calendar-status").textContent.includes("Archived copy removed"));
@@ -99,6 +103,6 @@ async function printCopy(page,file){
   const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"));
   assert.ok(crowded.pages>1,"crowded months should paginate");
   for(let i=0;i<70;i++)assert.ok(crowded.text.includes("Dense "+String(i).padStart(3,"0")),"missing dense entry "+i);
-  console.log("PASS: reference layout, one-page letter landscape, crowded calendar pagination, mobile order and restricted print isolation");
+  console.log("PASS: reference layout, one-page letter portrait, all 12 months and normal event titles, crowded calendar pagination, mobile order and restricted print isolation");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

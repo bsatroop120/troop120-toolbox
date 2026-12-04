@@ -24,7 +24,7 @@
 #annual-calendar-print-root{display:none}
 @media screen and (max-width:1150px){.annual-month-pair{display:contents}.annual-month-grid{display:flex;flex-direction:column}.annual-month-placeholder{display:none}}
 @media screen and (max-width:440px){.annual-sheet{padding:3px}.annual-month-body{grid-template-columns:minmax(104px,0.85fr) minmax(0,1.4fr);column-gap:4px}.annual-toolbar{gap:6px}.annual-toolbar h2{flex-basis:100%}.annual-sheet .annual-days{font-size:11px}.annual-agenda{font-size:12px}.annual-event{grid-template-columns:2.9em minmax(0,1fr);gap:2px}}
-@page annual-letter{size:letter landscape;margin:0.3in}
+@page annual-letter{size:letter portrait;margin:0.3in}
 @media print{
  body.annual-print-mode>*:not(#annual-calendar-print-root){display:none!important}
  html:has(body.annual-print-mode),body.annual-print-mode{display:block!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#16131c!important;margin:0!important;padding:0!important}
@@ -34,15 +34,16 @@
  #annual-calendar-print-root .annual-sheet-warning{font-size:7.5pt;line-height:1.12;margin:0 0 5pt}
  /* A block flow of month pairs provides actual page breaks between pairs. */
  #annual-calendar-print-root .annual-month-grid{display:block}
- #annual-calendar-print-root .annual-month-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8pt;margin:0 0 4pt;break-inside:avoid;page-break-inside:avoid}
+ #annual-calendar-print-root .annual-month-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7pt;margin:0 0 5pt;break-inside:avoid;page-break-inside:avoid}
  #annual-calendar-print-root .annual-month{margin:0!important;padding:0!important;break-inside:avoid}
- #annual-calendar-print-root .annual-month-body{grid-template-columns:minmax(0,0.86fr) minmax(0,1.4fr);column-gap:4pt;align-items:start}
+ #annual-calendar-print-root .annual-month-body{grid-template-columns:minmax(0,0.98fr) minmax(0,1.14fr);column-gap:3pt;align-items:start}
  #annual-calendar-print-root .annual-month-heading,#annual-calendar-print-root .annual-agenda-heading{font-size:9pt;padding:1.5pt 2pt;line-height:1.1}
  #annual-calendar-print-root .annual-days{font-size:8pt;line-height:1.0}
  #annual-calendar-print-root .annual-days td,#annual-calendar-print-root .annual-days th{height:8.8pt;padding:0;border-width:.5pt}
  #annual-calendar-print-root .annual-agenda{font-size:8.5pt;line-height:1.08}
  #annual-calendar-print-root .annual-meetings{padding:.5pt 2pt;margin:0 0 .5pt}
- #annual-calendar-print-root .annual-event{grid-template-columns:3em minmax(0,1fr);padding:.5pt 2pt;gap:2pt;border-width:.35pt;break-inside:avoid}
+ #annual-calendar-print-root .annual-event{grid-template-columns:2.8em minmax(0,1fr);padding:.5pt 1.5pt;gap:1.5pt;border-width:.35pt;break-inside:avoid}
+ #annual-calendar-print-root .annual-event-name{white-space:normal;overflow-wrap:anywhere;word-break:normal}
  #annual-calendar-print-root .annual-legend{font-size:7.5pt;gap:2pt;margin:2pt 0 0;break-inside:avoid}
  #annual-calendar-print-root .annual-legend span{padding:1pt 2pt}
 }

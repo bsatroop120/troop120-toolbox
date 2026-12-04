@@ -93,7 +93,8 @@ const BasecampAnnualModel=(function annualCalendarModel(){
       if(!printing)return [m];
       const chunks=[[]];let weight=0;
       for(const e of m.agenda){
-        const lines=Math.max(1,Math.ceil((e.title.length+20)/32));
+        // Portrait agenda columns are narrower; budget for extra wrapping.
+        const lines=Math.max(1,Math.ceil((e.title.length+20)/24));
         if(chunks.at(-1).length&&(weight+lines>24||chunks.at(-1).length>=10)){chunks.push([]);weight=0;}
         chunks.at(-1).push(e);weight+=lines;
       }
