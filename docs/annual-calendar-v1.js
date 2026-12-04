@@ -50,7 +50,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    if(colors.length>1)cell.style.backgroundImage="linear-gradient(90deg,"+colors.map((c,i)=>c+" "+(i*100/colors.length)+"% "+((i+1)*100/colors.length)+"%").join(",")+")";
    if(keys.length)cell.title=keys.map(k=>model.types[k].label).join(", ");
  }
- function canEdit(e){return coverage[e.source]?.can_manage_types===true&&typeof e.event_key==="string"&&e.event_key.startsWith(e.source+":")&&/^[a-f0-9]{64}$/.test(e.event_key.split(":")[1]||"");}
+ function canEdit(e){return model.canManageEventType(e,coverage); }
  function editLink(label,candidates){
    const editable=candidates.filter(canEdit);
    if(!editable.length)return document.createTextNode(label);
@@ -74,10 +74,12 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    function update(){const e=candidates[+choose.value];const automatic=model.classify({...e,override_type:null});const raw=Array.isArray(e.categories)?e.categories.join(", "):e.event_type||"Not provided";details.textContent=e.title+" • "+labels[e.source]+" • Source category: "+(raw||"Not provided")+" • Automatic: "+model.types[automatic].label+(model.isCancellationTitle(e)?" • No Meeting title always takes precedence.":"");select.value=Object.hasOwn(model.types,e.override_type)?e.override_type:"";select.disabled=model.isCancellationTitle(e);save.disabled=select.disabled;status.textContent="";}
    choose.addEventListener("change",update);cancel.addEventListener("click",closeEditor);
    save.addEventListener("click",async()=>{
-     if(!active()||save.disabled)return;
+     if(!active()||save.disabled||!canEdit(candidates[+choose.value]))return;
      const e=candidates[+choose.value],next=select.value||null;save.disabled=select.disabled=choose.disabled=cancel.disabled=true;status.textContent="Saving…";
      try{
-       const r=await client.rpc("save_toolbox_annual_calendar_event_type",{p_unit_id:u,p_source:e.source,p_year:year,p_event_key:e.event_key,p_event_type:next});
+       const r=model.isSupplementalSource(e.source)
+         ?await client.rpc("save_toolbox_supplemental_calendar_event_type",{p_unit_id:u,p_expected_actor:a,p_source_id:e.source.slice("supplemental:".length),p_year:year,p_event_key:e.event_key,p_event_type:next})
+         :await client.rpc("save_toolbox_annual_calendar_event_type",{p_unit_id:u,p_source:e.source,p_year:year,p_event_key:e.event_key,p_event_type:next});
        if(!active())return;
        if(r.error||r.data?.event_key!==e.event_key||r.data?.override_type!==next)throw Error("save");
        events=events.map(item=>item.source===e.source&&item.event_key===e.event_key?{...item,override_type:next}:item);
@@ -136,7 +138,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
        return {k,data:!error&&data&&Array.isArray(data.events)&&(k==="band"||data.enabled===true)?data:null};
      }catch{return {k,data:null};}
    });
-   const additional=client.rpc("get_toolbox_supplemental_calendar_retained_year",{p_unit_id:u,p_year:year,p_public_only:publicOnly});
+   const additional=client.rpc("get_toolbox_supplemental_calendar_classified_year",{p_unit_id:u,p_year:year,p_public_only:publicOnly});
    const [legacy,supp]=await Promise.all([Promise.all(legacyPromises),Promise.resolve(additional).catch(()=>({error:true}))]);
    const allLabels={...legacyLabels},allVisibility={...v},allAccess={},allCoverage=Object.fromEntries(legacy.filter(r=>r.annual).map(r=>[r.k,r.data])),allEvents=legacy.flatMap(({k,data})=>(data?.events||[]).map(e=>({...e,source:k})));
    let available=!supp?.error&&Array.isArray(supp?.data);
@@ -146,7 +148,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      const seen=new Set();
      for(const row of supp.data){
        const k="supplemental:"+row?.id;
-       if(!model.isSupplementalSource(k)||seen.has(k)||typeof row.name!=="string"||!row.name.trim()||row.enabled!==true||!["everyone","adult_leaders","only_me"].includes(row.visibility)||!Object.hasOwn(model.types,row.default_type)||!Array.isArray(row.events)||(publicOnly&&row.visibility!=="everyone")||row.events.some(e=>e?.source!==k||typeof e.event_key!=="string"||!e.event_key.startsWith(k+":")||!/^[a-f0-9]{64}$/.test(e.event_key.slice(k.length+1)))){
+       if(!model.isSupplementalSource(k)||seen.has(k)||typeof row.name!=="string"||!row.name.trim()||row.enabled!==true||!["everyone","adult_leaders","only_me"].includes(row.visibility)||!Object.hasOwn(model.types,row.default_type)||typeof row.can_manage_types!=="boolean"||!Array.isArray(row.events)||(publicOnly&&row.visibility!=="everyone")||row.events.some(e=>e?.source!==k||typeof e.event_key!=="string"||!e.event_key.startsWith(k+":")||!/^[a-f0-9]{64}$/.test(e.event_key.slice(k.length+1))||(e.override_type!=null&&!Object.hasOwn(model.types,e.override_type)))){
          available=false;break;
        }
        seen.add(k);supplementalRows.push({k,row});

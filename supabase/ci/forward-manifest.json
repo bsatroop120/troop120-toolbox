@@ -3971,5 +3971,43 @@
     ],
     "alters": [],
     "test": "supabase/tests/127b_annual_calendar_filter_preferences.sql"
+  },
+  {
+    "version": "20261204012800",
+    "path": "supabase/migrations/20261204012800_annual_calendar_supplemental_types.sql",
+    "git_blob": "59074507ae9ea4080caa32f8e2dae8acbcb563a7",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "table:toolbox_private.supplemental_calendar_sources",
+      "column:toolbox_private.supplemental_calendar_sources.",
+      "table:toolbox_private.supplemental_calendar_sync",
+      "column:toolbox_private.supplemental_calendar_sync.",
+      "constraint:toolbox_private.supplemental_calendar_sync.",
+      "table:toolbox_private.annual_calendar_retention",
+      "column:toolbox_private.annual_calendar_retention.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.supplemental_calendar_visible(",
+      "function:toolbox_private.annual_scouting_year(",
+      "function:toolbox_private.annual_retention_years(",
+      "function:public.get_toolbox_supplemental_calendar_retained_year("
+    ],
+    "creates": [
+      "table:toolbox_private.supplemental_calendar_event_types",
+      "column:toolbox_private.supplemental_calendar_event_types.",
+      "constraint:toolbox_private.supplemental_calendar_event_types.",
+      "index:toolbox_private.supplemental_calendar_event_types_",
+      "function:public.get_toolbox_supplemental_calendar_classified_year(",
+      "function:public.save_toolbox_supplemental_calendar_event_type(",
+      "function:toolbox_private.refresh_supplemental_event_types(",
+      "trigger:toolbox_private.supplemental_calendar_sync.supplemental_calendar_refresh_event_types",
+      "function:toolbox_private.clear_supplemental_event_types_on_sharing(",
+      "trigger:toolbox_private.supplemental_calendar_sources.supplemental_calendar_clear_shared_types",
+      "function:toolbox_private.prune_supplemental_types_on_retention(",
+      "trigger:toolbox_private.annual_calendar_retention.annual_calendar_retention_prune_supplemental_types"
+    ],
+    "alters": [],
+    "test": "supabase/tests/128b_annual_calendar_supplemental_types.sql"
   }
 ]

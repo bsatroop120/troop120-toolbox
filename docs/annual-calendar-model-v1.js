@@ -24,6 +24,9 @@ const BasecampAnnualModel=(function annualCalendarModel(){
   };
   const isCancellationTitle=e=>/^(no (?:troop )?meetings?\b|(?:troop )?meetings?\s*[-:–—]?\s*cancel(?:l)?ed\b)/i.test(String(e.title).trim());
   const isSupplementalSource=s=>typeof s==="string"&&/^supplemental:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
+  function canManageEventType(e,coverage){
+    return !!e&&coverage?.[e.source]?.can_manage_types===true&&(e.source==="scoutbook"||e.source==="google"||isSupplementalSource(e.source))&&typeof e.event_key==="string"&&e.event_key.startsWith(e.source+":")&&/^[a-f0-9]{64}$/.test(e.event_key.slice(e.source.length+1));
+  }
   function classify(e){
     // Cancellation titles take priority over the generic Scoutbook meeting type.
     if(isCancellationTitle(e))return "noMeeting";
@@ -80,7 +83,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     }
     return months;
   }
-  return {types,currentYear,classify,isCancellationTitle,isSupplementalSource,normalize,buildYear};
+  return {types,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,normalize,buildYear};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;

@@ -70,3 +70,19 @@ test("supplemental calendars are independently filtered and never suppress legac
  assert.equal(model.buildYear(2026,events,{scoutbook:true})[0].agenda.length,0);
  assert.equal(model.normalize([{...school,source:"supplemental:bogus"}],{"supplemental:bogus":true}).length,0);
 });
+
+test("supplemental event overrides use the full source-scoped key and permission",()=>{
+ const source="supplemental:11111111-1111-4111-8111-111111111111",other="supplemental:22222222-2222-4222-8222-222222222222";
+ const event={source,event_key:source+":"+"a".repeat(64),title:"School holiday",default_type:"school",starts_at:"2026-08-05T04:00:00Z",ends_at:"2026-08-06T04:00:00Z",all_day:true,archived:true};
+ assert.equal(model.canManageEventType(event,{[source]:{can_manage_types:true}}),true);
+ assert.equal(model.canManageEventType(event,{[source]:{can_manage_types:false}}),false);
+ assert.equal(model.canManageEventType({...event,event_key:other+":"+"a".repeat(64)},{[source]:{can_manage_types:true}}),false);
+ assert.equal(model.canManageEventType({...event,event_key:source+":bad"},{[source]:{can_manage_types:true}}),false);
+ assert.equal(model.canManageEventType({source:"band",event_key:"band:"+"a".repeat(64)},{band:{can_manage_types:true}}),false);
+ assert.equal(model.classify(event),"school");
+ const override={...event,override_type:"holiday"};
+ assert.equal(model.buildYear(2026,[override],{[source]:true})[0].agenda[0].type,"holiday");
+ assert.equal(model.classify({...override,starts_at:"2027-08-05T04:00:00Z"}),"holiday");
+ assert.equal(model.classify({...override,override_type:null}),"school");
+ assert.equal(model.classify({...override,title:"No Meeting",override_type:"meeting"}),"noMeeting");
+});
