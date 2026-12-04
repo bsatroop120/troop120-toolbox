@@ -4236,5 +4236,33 @@
     ],
     "alters": [],
     "test": "supabase/tests/136b_login_announcements.sql"
+  },
+  {
+    "version": "20261204013700",
+    "path": "supabase/migrations/20261204013700_delete_chat_room.sql",
+    "git_blob": "26fa1de6b74d0e57267a0cb83a66e94d6d3f95a7",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:toolbox_private.chat_rooms",
+      "column:toolbox_private.chat_rooms.",
+      "constraint:toolbox_private.chat_rooms.",
+      "table:toolbox_private.chat_room_messages",
+      "column:toolbox_private.chat_room_messages.",
+      "constraint:toolbox_private.chat_room_messages.",
+      "table:toolbox_private.chat_room_members",
+      "column:toolbox_private.chat_room_members.",
+      "constraint:toolbox_private.chat_room_members.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "function:toolbox_private.chat_admin("
+    ],
+    "creates": [
+      "function:public.delete_toolbox_chat_room("
+    ],
+    "alters": [],
+    "test": "supabase/tests/137b_delete_chat_room.sql"
   }
 ]
