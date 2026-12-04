@@ -95,3 +95,13 @@
  #annual-calendar-panel .annual-filter{display:flex;min-height:32px;min-width:0;margin:0;align-items:center}
  #annual-calendar-panel .annual-preference-tools{gap:3px 8px}
 }
+
+/* Tighten only intermediate desktop workspaces, where the two sidebars
+   leave less room for filters. Keep control sizes and mobile layout intact. */
+@media screen and (min-width:721px) and (max-width:1150px){
+ #annual-calendar-panel .annual-toolbar{gap:4px 8px;margin-bottom:4px}
+ #annual-calendar-panel .annual-preview-notice{margin-bottom:4px}
+ #annual-calendar-panel .annual-filters{gap:3px 12px;margin-bottom:3px}
+ #annual-calendar-panel .annual-filters fieldset{gap:1px 8px}
+ #annual-calendar-panel .annual-preference-tools{gap:3px 8px;margin-bottom:2px}
+}
