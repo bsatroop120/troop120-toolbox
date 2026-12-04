@@ -22,6 +22,10 @@ test("partials count deduplicated official in-progress badges and excludes earne
  const m=SB.model({rank_rows:[],badge_rows:[["Cooking","50%"],["Cooking","75%"],["First Aid","30%"],["First Aid","1/1/2026"]],mb_progress:[{badge_name:"Camping",edition_year:2026,remaining:"2a"},{badge_name:"Cooking",edition_year:2026,remaining:"1"},{badge_name:"First Aid",edition_year:2026,remaining:"4"}]});
  assert.equal(R.partialCount(m),2);assert.equal(R.partialCount(SB.model({rank_rows:[],badge_rows:[]})),0);assert.equal(R.partialCount(null),null);
 });
+test("dashboard merit badge metrics use earned badges and unique Eagle-required categories",()=>{
+ const model=SB.model({rank_rows:[],badge_rows:[["Swimming","1/1/2026"],["Hiking","1/2/2026"],["First Aid","1/3/2026"],["Cooking","50%"]]});
+ const metrics=R.badgeMetrics(model);assert.equal(metrics.earned,3);assert.equal(metrics.partials,1);assert.equal(metrics.required,2);assert.equal(R.badgeMetrics(null),null);
+});
 test("report and RSVP summaries consume only the selected Scout's personal rows",()=>{
  const a={assignments:[{owner_member_id:"linked",position_code:"scribe",can_submit:true},{owner_member_id:"other",position_code:"scribe",can_submit:true},{owner_member_id:"linked",position_code:"bugler",can_submit:false}]};
  const rows=[{owner_member_id:"other",position_code:"scribe",is_submitted:true}];

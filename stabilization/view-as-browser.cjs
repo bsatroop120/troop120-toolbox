@@ -36,17 +36,25 @@ const server=http.createServer((req,res)=>{
     await page.locator("#account-toggle").click();
    };
    const checkPartials=async()=>{
-    const metric=page.locator("#dashboard-personal-summary .dashboard-personal-partials");
-    await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-partial-count")?.textContent==="2",null,{timeout:10000});
-    assert.equal(await metric.locator(".dashboard-personal-partial-label").textContent(),"Merit Badge Partials");
-    const bounds=await metric.evaluate(el=>{
+    const card=page.locator("#home-family-dashboard");
+    const row=card.locator(".dashboard-personal-badges");
+    await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-partials-count")?.textContent==="2",null,{timeout:10000});
+    assert.deepEqual(await row.locator(".dashboard-personal-metric-label").allTextContents(),["Merit Badges Earned","Merit Badge Partials","Eagle Required"]);
+    assert.deepEqual(await row.locator(".dashboard-personal-metric-count").allTextContents(),["1","2","1/13"]);
+    assert.equal(await card.locator(".dashboard-personal-progress-ratio").textContent(),"1/2");
+    assert.equal(await card.locator("progress").evaluate(el=>el.value/el.max),.5);
+    assert.doesNotMatch(await card.textContent(),/Open dashboard/i);
+    assert.equal(await card.getAttribute("type"),"button");
+    const bounds=await row.evaluate(el=>{
      const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
-     return {metric:rect(el),identity:rect(el.previousElementSibling),card:rect(el.closest("button")),count:rect(el.firstElementChild),label:rect(el.lastElementChild)};
+     const card=el.closest("button");
+     return {row:rect(el),identity:rect(el.previousElementSibling),card:rect(card),overflow:card.scrollWidth-card.clientWidth,metrics:[...el.children].map(e=>({box:rect(e),count:rect(e.firstElementChild),label:rect(e.lastElementChild)}))};
     });
-    assert.ok(bounds.metric.right<=bounds.card.right+1,"Partials must fit inside the personal card");
-    assert.ok(bounds.count.bottom<=bounds.label.top+1,"Count must appear above the label");
-    if(!mobile)assert.ok(bounds.metric.left>=bounds.identity.right-1,"Partials must be to the right of Scout details");
-    console.log("PASS "+profile+" personal merit badge partials count and layout");
+    assert.ok(bounds.row.right<=bounds.card.right+1&&bounds.overflow<=2,"Metrics must fit inside the personal card");
+    assert.ok(bounds.row.top>=bounds.identity.bottom-1,"Badge statistics must appear below rank progress");
+    for(const m of bounds.metrics)assert.ok(m.count.bottom<=m.label.top+1,"Count must appear above its label");
+    assert.ok(bounds.metrics[0].box.right<=bounds.metrics[1].box.left+1&&bounds.metrics[1].box.right<=bounds.metrics[2].box.left+1,"Statistics must be side by side");
+    console.log("PASS "+profile+" personal advancement snapshot count, rank progress and layout");
    };
    const checkDesktopPersonalHover=async()=>{
     if(mobile)return;
@@ -119,7 +127,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await frame.locator('#account-navigation button[data-panel="admin-panel"]').count(),0);
    await frame.locator("#home-family-dashboard").waitFor({state:"visible"});
    assert.equal(await frame.locator("#dashboard-personal-title").textContent(),"My Trail");
-   await frame.locator(".dashboard-personal-partial-count").filter({hasText:/^0$/}).waitFor({state:"visible",timeout:10000});
+   await frame.locator(".dashboard-personal-partials-count").filter({hasText:/^0$/}).waitFor({state:"visible",timeout:10000});
    assert.equal(await frame.locator('#navigation button[data-panel="my-scouts-panel"]').textContent(),"My Scouting Trail");
    const child=page.frames().find(f=>f.url().startsWith("blob:"));
    assert.ok(child,"Opaque preview frame must exist");
