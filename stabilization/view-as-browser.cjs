@@ -35,6 +35,15 @@ const server=http.createServer((req,res)=>{
     await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
     await page.locator("#account-toggle").click();
    };
+   const checkProgressLayout=async()=>{
+    const p=await page.locator("#dashboard-personal-summary .dashboard-personal-identity").evaluate(el=>{
+     const rect=n=>{const r=n.getBoundingClientRect();return {width:r.width,height:r.height,midY:(r.top+r.bottom)/2};};
+     const bar=el.querySelector("progress"),ratio=el.querySelector(".dashboard-personal-progress-ratio"),row=el.querySelector(".dashboard-personal-progress-row");
+     return {identity:rect(el),bar:rect(bar),ratio:rect(ratio),row:rect(row),font:parseFloat(getComputedStyle(ratio).fontSize)};
+    });
+    assert.ok(p.bar.width>=(mobile?30:38)&&p.bar.height>=(mobile?7:8)&&p.font>=(mobile?13:14),"rank progress should be more legible");
+    assert.ok(Math.abs(p.bar.midY-p.ratio.midY)<=2&&Math.abs(p.row.midY-p.identity.midY)<=2,"rank progress bar and percentage should be vertically centered");
+   };
    const checkPartials=async()=>{
     const card=page.locator("#home-family-dashboard");
     const row=card.locator(".dashboard-personal-badges");
@@ -44,6 +53,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await card.locator(".dashboard-personal-progress-ratio").textContent(),"50%");
     assert.equal(await card.locator(".dashboard-personal-progress-row").getAttribute("title"),"1 of 2 next-rank requirements with recorded dates");
     assert.equal(await card.locator("progress").evaluate(el=>el.value/el.max),.5);
+    await checkProgressLayout();
     assert.doesNotMatch(await card.textContent(),/Open dashboard/i);
     assert.equal(await card.locator("#dashboard-personal-open").getAttribute("type"),"button");
     assert.equal(await card.locator("#dashboard-personal-arrows").isVisible(),false,"single Scout or My Trail has no arrows");
@@ -117,6 +127,7 @@ const server=http.createServer((req,res)=>{
     await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-earned-count")?.textContent==="2");
     assert.equal(await page.locator("#dashboard-panel").isVisible(),true,"arrow must not navigate");
     assert.match(await summary.textContent(),/Fictional Second Scout/);
+    await checkProgressLayout();
     assert.doesNotMatch(await summary.textContent(),/Fictional Linked Scout|Other Scout|Inactive Scout/);
     await previous.click();
     await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-earned-count")?.textContent==="1");
