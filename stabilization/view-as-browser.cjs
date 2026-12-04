@@ -164,9 +164,13 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="advancement-panel"]').click());
    await page.locator(".rank-overview-row").first().waitFor({state:"attached",timeout:10000});
    for(const [rank,percent,count] of [["Star","22%","2 of 9 requirements completed"],["Life","13%","1 of 8 requirements completed"],["Eagle","14%","1 of 7 requirements completed"]]){
-    const row=page.locator(".rank-overview-row").filter({has:page.getByRole("button",{name:"Open "+rank+" requirements",exact:true})});
-    assert.equal(await row.locator(".rank-overview-percent").textContent(),percent);
+    const row=page.locator(".rank-overview-row").filter({has:page.locator('button[aria-label="Open '+rank+' requirements"]')});
+    assert.equal(await row.locator(".rank-overview-percent").textContent({timeout:10000}),percent);
     assert.ok((await row.textContent()).includes(count));
+    if(mobile){
+     const card=page.locator('#advancement-navigation button[data-rank="'+rank+'"] .mobile-rank-percent');
+     assert.equal(await card.textContent({timeout:10000}),percent+" complete");
+    }
    }
    console.log("PASS "+profile+" Star, Life and Eagle complete-denominator rank progress");
    await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);
