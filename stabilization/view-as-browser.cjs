@@ -53,6 +53,25 @@ const server=http.createServer((req,res)=>{
     await page.locator("#account-toggle").click();
     console.log("PASS desktop personal card light hover");
    };
+   const checkPreviewLayout=async running=>{
+    const layout=await page.evaluate(()=>{
+     const dialog=document.getElementById("view-as-dialog"),title=document.getElementById("view-as-title"),exit=document.getElementById("view-as-exit"),chooser=document.getElementById("view-as-chooser"),frame=document.getElementById("view-as-frame");
+     const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
+     return {viewport:{w:innerWidth,h:innerHeight},dialog:rect(dialog),title:rect(title),exit:rect(exit),chooser:rect(chooser),frame:rect(frame),lineHeight:parseFloat(getComputedStyle(title).lineHeight),chooserScroll:chooser.scrollHeight-chooser.clientHeight};
+    });
+    assert.ok(layout.exit.w<layout.dialog.w*.55,"Exit must not fill the header");
+    assert.ok(layout.title.w>100,"Title must not collapse");
+    assert.ok(layout.title.h<=layout.lineHeight*(mobile?4:2)+2,"Title must wrap naturally, not letter by letter");
+    assert.ok(layout.exit.right<=layout.dialog.right+1&&layout.title.right<=layout.exit.x+1,"Header contents must fit");
+    assert.ok(layout.dialog.x>=-1&&layout.dialog.right<=layout.viewport.w+1,"Dialog must fit horizontally");
+    if(running){
+     assert.ok(layout.frame.h>layout.viewport.h*.65&&layout.frame.w>layout.dialog.w*.85,"Running preview must retain usable viewport");
+    }else{
+     assert.ok(layout.dialog.w<=640+1&&layout.dialog.h<layout.viewport.h*.85,"Chooser should be compact");
+     assert.ok(layout.chooserScroll<=2,"Chooser should not scroll at the standard viewport");
+    }
+    console.log("PASS "+profile+" "+(running?"active preview":"role chooser")+" layout");
+   };
    await navigate("parent");
    await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
    assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Scout");
@@ -65,12 +84,14 @@ const server=http.createServer((req,res)=>{
    await page.locator("#view-as-menu").click();
    await page.locator('#view-as-role option').nth(1).waitFor({state:"attached"});
    assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Fictional Linked Scout — linked Scout"]);
+   await checkPreviewLayout(false);
    await page.locator("#view-as-role").selectOption({label:"Fictional Linked Scout — linked Scout"});
    const before=await page.locator("#account-email").textContent();
    await page.locator("#view-as-launch").click();
    const frame=page.frameLocator("#view-as-frame");
    await frame.locator("#dashboard-panel").waitFor({state:"visible",timeout:25000});
    await page.waitForFunction(()=>document.querySelector("#view-as-status").textContent.includes("Fictional data"),null,{timeout:10000});
+   await checkPreviewLayout(true);
    assert.equal(await page.locator("#view-as-frame").getAttribute("sandbox"),"allow-scripts");
    assert.match(await frame.locator("#profile-name").textContent(),/Example Scout/);
    assert.match(await frame.locator("#profile-roles").textContent(),/Scout/);
