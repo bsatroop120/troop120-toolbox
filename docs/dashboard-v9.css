@@ -94,3 +94,10 @@ html[data-mobile-preview="true"] #dashboard-announcement-ticker,body.mobile-base
 #dashboard-panel .dashboard-ticker-controls button:disabled{opacity:.4;cursor:default}
 #dashboard-panel .dashboard-ticker-controls svg{width:15px;height:15px}
 #dashboard-panel .dashboard-ticker-controls svg[hidden]{display:none!important}
+
+/* Compact shortcut between Upcoming Events and View All. */
+#dashboard-panel button.dashboard-annual-calendar-shortcut{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:32px;min-width:32px;height:30px;padding:4px;border-radius:5px;color:#245b45}
+#dashboard-panel button.dashboard-annual-calendar-shortcut[hidden]{display:none!important}
+#dashboard-panel button.dashboard-annual-calendar-shortcut:hover:not(:disabled){background:#e4eedc}
+#dashboard-panel button.dashboard-annual-calendar-shortcut:focus-visible{outline:2px solid #245b45;outline-offset:2px}
+@media(max-width:720px){#dashboard-panel button.dashboard-annual-calendar-shortcut{width:40px;min-width:40px;height:40px}}

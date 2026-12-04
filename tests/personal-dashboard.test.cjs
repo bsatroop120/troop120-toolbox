@@ -122,3 +122,26 @@ test("active asset discovery supports cache-version query strings without changi
  assert.deepEqual(linkedAssets('<script src="./app-email-auth-v68.js?v=1"></script><script src="./app-email-auth-v68.js?v=2"></script>'),["app-email-auth-v68.js","app-email-auth-v68.js"]);
  assert.match(activeAsset("app-email-auth"),/^app-email-auth-v\d+\.js$/);
 });
+
+test("Upcoming Events annual calendar shortcut uses guarded dashboard routing without changing View All",()=>{
+ const html=fs.readFileSync("docs/index.html","utf8");
+ const header=html.match(/<header class="dashboard-card-heading"><h3><span data-dashboard-icon="calendar"><\/span>Upcoming Events<\/h3>[\s\S]*?<\/header>/)?.[0];
+ assert.ok(header,"Upcoming Events card header");
+ assert.match(header,/data-dashboard-route="annual-calendar" data-annual-release hidden aria-label="Open Troop Annual Calendar"/);
+ assert.ok(header.indexOf("Upcoming Events")<header.indexOf('data-dashboard-route="annual-calendar"')&&header.indexOf('data-dashboard-route="annual-calendar"')<header.indexOf('data-dashboard-route="events"'),"shortcut between heading and View All");
+ const actions=[],notifications=[],buttons=["annual-calendar","events"].map(key=>({dataset:{dashboardRoute:key},addEventListener(_type,fn){this.click=fn;}}));
+ let authorized=true,unit="fictional",mobile=false;
+ const panel={hidden:false,querySelectorAll:()=>buttons},destination={hidden:false};
+ const elements=new Map([["dashboard-panel",panel],["annual-calendar-panel",destination],["overview-panel",destination]]);
+ const el=id=>{if(!elements.has(id))elements.set(id,{addEventListener(){}});return elements.get(id);};
+ const sandbox=vm.createContext({window:{},document:{documentElement:{dataset:{}},dispatchEvent:e=>notifications.push(e.detail)},CustomEvent:class{constructor(type,{detail}){this.type=type;this.detail=detail;}}});
+ vm.runInContext(read("dashboard"),sandbox);
+ sandbox.window.createBasecampDashboard({client:{},el,icon:()=>null,getUnit:()=>unit,getGeneration:()=>1,canOpen:p=>p!=="annual-calendar-panel"||authorized,navigate:(...args)=>actions.push(args)});
+ buttons[0].click();buttons[1].click();assert.deepEqual(actions,[["annual-calendar-panel"],["overview-panel"]]);
+ authorized=false;buttons[0].click();assert.equal(actions.length,2,"release/access denied");
+ authorized=true;unit=null;buttons[0].click();assert.equal(actions.length,2,"signed-out account");
+ unit="fictional";panel.hidden=true;buttons[0].click();assert.equal(actions.length,2,"hidden dashboard");
+ panel.hidden=false;sandbox.document.documentElement.dataset.mobilePreview="true";buttons[0].click();
+ assert.deepEqual(actions.at(-1),["annual-calendar-panel"]);
+ assert.equal(notifications.at(-1).panel,"annual-calendar-panel","mobile navigation uses existing destination event");
+});
