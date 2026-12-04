@@ -1,0 +1,89 @@
+"use strict";
+// Run only with the external network namespace disabled, on fictional records.
+const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
+const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT);
+const docs=path.resolve("docs"),fixture=fs.readFileSync("stabilization/view-as-outer-fixture.cjs","utf8");
+const index=fs.readFileSync(path.join(docs,"index.html"),"utf8");
+const sdk=/<script\b[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/g;
+assert.equal([...index.matchAll(sdk)].length,1);
+const html=index.replace(sdk,'<script defer src="./__fixture-sdk.js"></script>');
+const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".webmanifest":"application/manifest+json"};
+const csp="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data:; manifest-src 'self'; base-uri 'none'; frame-src blob:; object-src 'none'; form-action 'none'";
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,"http://127.0.0.1"),name=url.pathname.slice(1),file=path.resolve(docs,name);
+ res.setHeader("Content-Security-Policy",csp);res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Cache-Control","no-store");
+ if(!name){res.setHeader("Content-Type","text/html");return res.end(html);}
+ if(name==="__fixture-sdk.js"){res.setHeader("Content-Type","text/javascript");return res.end(fixture);}
+ if(!file.startsWith(docs+path.sep)||!Object.hasOwn(types,path.extname(file))||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.statusCode=404;return res.end("Not found");}
+ res.setHeader("Content-Type",types[path.extname(file)]);fs.createReadStream(file).pipe(res);
+});
+(async()=>{
+ let browser;
+ try{
+  await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+  const base="http://127.0.0.1:"+server.address().port+"/",origin=new URL(base).origin;
+  browser=await chromium.launch({executablePath:process.env.BASECAMP_CHROME,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-background-networking"]});
+  const unexpected=[];
+  for(const profile of ["desktop","mobile"]){
+   const mobile=profile==="mobile",ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
+   await ctx.route("**/*",route=>{const u=new URL(route.request().url());if(u.origin!==origin){unexpected.push(u.origin);return route.abort();}return route.continue();});
+   const page=await ctx.newPage();
+   page.on("pageerror",e=>console.log("PAGE ERROR: "+e.message.slice(0,400)));
+   page.on("console",e=>{if(e.type()==="error")console.log("BROWSER: "+e.text().slice(0,350));});
+   const navigate=async role=>{
+    await page.goto(base+"?fixture="+role+"&mobile="+(mobile?"1":"0"),{waitUntil:"load"});
+    await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
+    await page.locator("#account-toggle").click();
+   };
+   await navigate("parent");
+   await page.locator("#view-as-menu").click();
+   await page.locator('#view-as-role option').nth(1).waitFor({state:"attached"});
+   assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Fictional Linked Scout — linked Scout"]);
+   await page.locator("#view-as-role").selectOption({label:"Fictional Linked Scout — linked Scout"});
+   const before=await page.locator("#account-email").textContent();
+   await page.locator("#view-as-launch").click();
+   const frame=page.frameLocator("#view-as-frame");
+   await frame.locator("#dashboard-panel").waitFor({state:"visible",timeout:25000});
+   await page.waitForFunction(()=>document.querySelector("#view-as-status").textContent.includes("Fictional data"),null,{timeout:10000});
+   assert.equal(await page.locator("#view-as-frame").getAttribute("sandbox"),"allow-scripts");
+   assert.match(await frame.locator("#profile-name").textContent(),/Example Scout/);
+   assert.match(await frame.locator("#profile-roles").textContent(),/Scout/);
+   assert.match(await frame.locator("#brand-member-subtitle").textContent(),/Senior Patrol Leader/);
+   assert.equal(await frame.locator('#account-navigation button[data-panel="admin-panel"]').count(),0);
+   assert.equal(await frame.locator('#navigation button[data-panel="my-scouts-panel"]').textContent(),"My Scouting Trail");
+   const child=page.frames().find(f=>f.url().startsWith("blob:"));
+   assert.ok(child,"Opaque preview frame must exist");
+   const restrictions=await child.evaluate(async()=>{
+    let storageBlocked=false,parentBlocked=false,networkBlocked=false;
+    try{void parent.document.body;}catch{parentBlocked=true;}
+    try{void sessionStorage.getItem("troop120-toolbox-auth");}catch{storageBlocked=true;}
+    try{await fetch("http://127.0.0.1:1/forbidden");}catch{networkBlocked=true;}
+    const client=window.supabase.createClient(),write=await client.rpc("save_toolbox_personal_theme",{}),insert=await client.from("members").insert({display_name:"Should fail"});
+    return {parentBlocked,storageBlocked,networkBlocked,rpcDenied:write.error?.code==="PREVIEW_READ_ONLY",insertDenied:insert.error?.code==="PREVIEW_READ_ONLY"};
+   });
+   assert.deepEqual(restrictions,{parentBlocked:true,storageBlocked:true,networkBlocked:true,rpcDenied:true,insertDenied:true});
+   assert.equal(await frame.locator("#sign-out").isDisabled(),true);
+   await page.locator("#view-as-exit").click();await page.locator("#view-as-dialog").waitFor({state:"hidden"});
+   assert.equal(await page.locator("#account-email").textContent(),before);
+   assert.equal(await page.locator("#view-as-frame").getAttribute("src"),null);
+   await navigate("unlinked");await page.locator("#view-as-menu").click();
+   await page.waitForFunction(()=>document.querySelector("#view-as-status").textContent==="No verified preview choices available.");
+   assert.equal(await page.locator("#view-as-launch").isDisabled(),true);
+   await page.locator("#view-as-exit").click();
+   await navigate("scout");assert.equal(await page.locator("#view-as-menu").isVisible(),false);
+   await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);
+   await navigate("admin");await page.locator("#view-as-menu").click();
+   await page.locator('#view-as-role option').nth(5).waitFor({state:"attached"});
+   assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Adult Leader","Parent / Guardian","Scout","Senior Patrol Leader","Assistant Senior Patrol Leader"]);
+   await page.locator("#view-as-role").selectOption("role:aspl");await page.locator("#view-as-launch").click();
+   await frame.locator("#dashboard-panel").waitFor({state:"visible",timeout:25000});
+   await page.waitForFunction(()=>document.querySelector("#view-as-status").textContent.includes("Fictional data"),null,{timeout:10000});
+   assert.match(await frame.locator("#brand-member-subtitle").textContent(),/Assistant Senior Patrol Leader/);
+   await page.locator("#view-as-exit").click();
+   console.log("PASS View As "+profile+" — family filter, role access, isolated frame, write denials, exit");
+   await ctx.close();
+  }
+  assert.deepEqual(unexpected,[],"No requests outside loopback are permitted");
+ }catch(e){console.error(e);process.exitCode=1;}
+ finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
+})();

@@ -1,0 +1,30 @@
+name: View As isolated browser checks
+on:
+  push:
+    branches: [stabilization-view-as]
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/stabilization-view-as'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check JavaScript syntax and targeted tests
+        run: |
+          node --check docs/role-preview-v1.js
+          node --check docs/role-preview-fixture-v1.js
+          node --check docs/app-email-auth-v65.js
+          node --check docs/whats-new-v133.js
+          node --test tests/role-preview.test.cjs
+      - name: Install pinned browser test driver only
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/basecamp-browser" playwright-core@1.56.1
+      - name: Run loopback-only fictional browser tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" BASECAMP_CHROME="$4" BASECAMP_PLAYWRIGHT="$5" node stabilization/view-as-browser.cjs' _ "$(id -un)" "$PATH" "$RUNNER_TEMP" "$CHROME" "$RUNNER_TEMP/basecamp-browser/node_modules/playwright-core"

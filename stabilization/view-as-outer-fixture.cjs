@@ -1,0 +1,76 @@
+"use strict";
+// This script is served ONLY by the loopback-only browser test runner.
+// No SDK, keys, production accounts, HTTP requests or real unit data are used.
+(()=>{
+ const kind=new URLSearchParams(location.search).get("fixture")||"signed-out";
+ const unit={id:"00000000-0000-4000-8000-000000000001",name:"Fictional Test Unit",slug:"troop-120"};
+ const actor="00000000-0000-4000-8000-000000000002",memberId="00000000-0000-4000-8000-000000000003";
+ const user={id:actor,email:"fictional-"+kind+"@example.invalid",user_metadata:{full_name:"Fictional "+kind},app_metadata:{provider:"email"}};
+ const member={id:memberId,unit_id:unit.id,display_name:"Fictional "+kind,member_type:kind==="scout"?"youth":"adult",active:true};
+ const approved=["admin","parent","scout","leader","unlinked"].includes(kind),role=kind==="admin"?"admin":kind==="leader"?"leader":kind==="scout"?"scout":"parent";
+ const linked="00000000-0000-4000-8000-000000000005",other="00000000-0000-4000-8000-000000000006",inactive="00000000-0000-4000-8000-000000000007",different="00000000-0000-4000-8000-000000000008";
+ const stamp=new Date().toISOString(),day=new Date(Date.now()+7*86400000);
+ const event={title:"Fictional Campout",starts_at:day.toISOString(),ends_at:new Date(+day+86400000).toISOString(),location:"Fictional Camp"};
+ const record={id:"00000000-0000-4000-8000-000000000004",body:"Fictional announcement for browser testing.",created_at:stamp,expires_at:null,unit_id:unit.id};
+ const data=new Map([
+  ["units",[unit]],["user_roles",approved?[{unit_id:unit.id,profile_id:actor,role_code:role}]:[]],
+  ["member_accounts",approved?[{unit_id:unit.id,profile_id:actor,member_id:memberId}]:[]],["members",approved?[member,{id:linked,unit_id:unit.id,display_name:"Fictional Linked Scout",member_type:"youth",active:true},{id:other,unit_id:unit.id,display_name:"Fictional Other Scout",member_type:"youth",active:true},{id:inactive,unit_id:unit.id,display_name:"Fictional Inactive Scout",member_type:"youth",active:false}]:[]],
+ ["family_relationships",kind==="parent"?[{unit_id:unit.id,adult_member_id:memberId,scout_member_id:linked,relationship_type:"parent"},{unit_id:unit.id,adult_member_id:memberId,scout_member_id:inactive,relationship_type:"guardian"},{unit_id:unit.id,adult_member_id:different,scout_member_id:other,relationship_type:"parent"}]:[]],
+  ["toolbox_announcements",[record]],["toolbox_band_events",[{unit_id:unit.id,events:[event],refreshed_at:stamp}]],
+  ["toolbox_google_calendar_events",[{unit_id:unit.id,enabled:false,events:[],refreshed_at:stamp}]],
+  ["toolbox_scoutbook_calendar_events",[{unit_id:unit.id,enabled:false,events:[],refreshed_at:stamp}]]
+ ]);
+ let authListener=null;const calls=[];Object.defineProperty(window,"__fixtureCalls",{value:calls});
+ const ok=data=>({data,error:null});
+ function request(name,value){
+  calls.push(name);
+  const result=Promise.resolve(ok(value));
+  result.abortSignal=()=>result;
+  return result;
+ }
+ function query(table){
+  let rows=(data.get(table)||[]).map(x=>({...x})),count=false,head=false;
+  const q={
+   select(_columns,opts){count=opts?.count==="exact";head=!!opts?.head;return q;},
+   eq(key,value){rows=rows.filter(x=>x[key]===value);return q;},
+   in(key,values){rows=rows.filter(x=>values.includes(x[key]));return q;},
+   is(key,value){rows=rows.filter(x=>x[key]===value);return q;},
+   order(){return q;},limit(n){rows=rows.slice(0,n);return q;},range(a,b){rows=rows.slice(a,b+1);return q;},
+   not(){return q;},gte(){return q;},lte(){return q;},gt(){return q;},lt(){return q;},filter(){return q;},abortSignal(){return q;},
+   maybeSingle(){return request("read:"+table,rows[0]||null);},single(){return q.maybeSingle();},
+   then(resolve,reject){calls.push("read:"+table);return Promise.resolve({data:head?null:rows,error:null,count:count?rows.length:null}).then(resolve,reject);}
+  };
+  return q;
+ }
+ const values={
+  get_toolbox_scout_responsibility:{version:1,troop_positions:["senior-patrol-leader"],patrol_position:null},
+  get_toolbox_communication_access:{posts:true,pilot_chat:false},
+  get_toolbox_trip_access:{allowed:false},
+  get_toolbox_meal_access:{patrols:[]},
+  get_toolbox_dashboard_counts:{active_scouts:1,adult_leaders:1,active_patrols:0},
+  get_toolbox_dashboard_sb_report_dates:{advancement_uploaded_at:null,merit_badge_uploaded_at:null},
+  get_toolbox_calendar_visibility:{band:true,google:false,scoutbook:false},
+  get_toolbox_unit_display_name:{display_name:"Fictional Test Unit",version:1},
+  can_manage_toolbox_announcements:false,can_read_toolbox_plc_minutes:false,
+  list_toolbox_chat_rooms:[],
+  save_toolbox_personal_theme:null,save_toolbox_personal_button_colors:null,save_toolbox_personal_navigation:null,save_toolbox_personal_announcement_ticker:null
+ };
+ const client={
+  from:query,
+  rpc(name,args){
+   if(name==="save_toolbox_personal_theme")data.set("toolbox_personal_theme",[{unit_id:unit.id,profile_id:actor,theme:args.p_theme}]);
+   if(name==="save_toolbox_personal_button_colors")data.set("toolbox_personal_button_colors",[{unit_id:unit.id,profile_id:actor,palette:args.p_palette}]);
+   if(name==="save_toolbox_personal_navigation")data.set("toolbox_personal_navigation",args.p_item_order?[{unit_id:unit.id,profile_id:actor,item_order:args.p_item_order}]:[]);
+   if(name==="save_toolbox_personal_announcement_ticker")data.set("toolbox_personal_announcement_ticker",[{unit_id:unit.id,profile_id:actor,show_ticker:args.p_show_ticker}]);
+   return request("rpc:"+name,Object.hasOwn(values,name)?values[name]:null);
+  },
+  functions:{invoke(name){return request("function:"+name,{configured:false,documents:[],years:[]});}},
+  auth:{
+   async getSession(){return ok({session:kind==="signed-out"?null:{user,access_token:"FICTIONAL-NOT-A-TOKEN"}});},
+   async getUser(){return ok({user});},
+   onAuthStateChange(fn){authListener=fn;return {data:{subscription:{unsubscribe(){authListener=null;}}}};},
+   async signOut(){if(authListener)authListener("SIGNED_OUT");return ok(null);}
+  }
+ };
+ window.supabase={createClient(){return client;}};
+})();
