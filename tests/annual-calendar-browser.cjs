@@ -80,7 +80,7 @@ async function fixture(page,dense=false,filterFixtures=false){
   window.BasecampEventSources={readVisibility:async()=>({scoutbook:true,band:false,google:false}),label:e=>e.source==="scoutbook"?"Scoutbook Calendar":e.source==="google"?"Google Calendar":""};
   window.BasecampSupplementalEvents={refreshDue:async()=>"cached"};
   window.print=()=>{window.__printCapture=document.getElementById("annual-calendar-print-root").innerHTML;};
-  window.__archivedCalls=[];window.confirm=()=>true;
+  window.__archivedCalls=[];window.__confirmCalls=[];window.__confirmAnswer=true;window.confirm=message=>{window.__confirmCalls.push(message);return window.__confirmAnswer;};
   const el=id=>document.getElementById(id),getUnit=()=>"fixture-unit",getGeneration=()=>1;
   const rsvp={button:()=>document.createElement("span"),refresh:async()=>{window.__rsvpCalls++;}};
   window.__details=window.createBasecampEventDetails({client,el,getUnit,getGeneration,eventWhen:e=>e.starts_at,eventLink:()=>null,rsvp,goBack:(back,y)=>{
@@ -193,11 +193,13 @@ async function verifyEventColors(page,root){
  }
 }
 async function printCopy(page,file){
+ const restricted=page.getByRole("checkbox",{name:"Private fixture calendar (Only Me)",exact:true});
+ await restricted.uncheck();
  await page.evaluate(()=>{window.__printCapture=null;});
- await page.locator("#annual-calendar-print-public").click();
+ await page.locator("#annual-calendar-print").click();
  await page.waitForFunction(()=>typeof window.__printCapture==="string"&&window.__printCapture.length>0);
  const copy=await page.evaluate(()=>window.__printCapture);
- assert.ok(!copy.includes("PRIVATE FIXTURE ENTRY")&&!copy.includes("Private fixture calendar"),"restricted data in Everyone-only copy");
+ assert.ok(!copy.includes("PRIVATE FIXTURE ENTRY")&&!copy.includes("Private fixture calendar"),"deselected restricted source excluded from print");
  assert.ok(!copy.includes("annual-type-link")&&!copy.includes("annual-calendar-edit-mode"),"printed calendar contains no editing or navigation controls");
  await page.evaluate(copy=>{document.getElementById("annual-calendar-print-root").innerHTML=copy;document.body.classList.add("annual-print-mode");},copy);
  await page.emulateMedia({media:"print"});
@@ -210,6 +212,7 @@ async function printCopy(page,file){
  const text=execFileSync("pdftotext",["-layout",file,"-"],{encoding:"utf8"});
  assert.ok(!text.includes("PRIVATE FIXTURE ENTRY"),"restricted title in PDF");
  assert.match(text,/August/);assert.match(text,/July/);
+ await restricted.check();
  return {pages:Number(info.match(/Pages:\s+(\d+)/)?.[1]),text};
 }
 (async()=>{
@@ -222,6 +225,16 @@ async function printCopy(page,file){
   const positions=await page.locator("#annual-calendar-sheet .annual-month-pair").first().locator(".annual-month").evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y})));
   assert.ok(positions[0].x<positions[1].x&&Math.abs(positions[0].y-positions[1].y)<2,"paired month alignment");
   await verifyCompactControls(page);
+  assert.equal(await page.getByRole("button",{name:"Print view / PDF",exact:true}).count(),1);
+  assert.equal(await page.getByRole("button",{name:"Print for Everyone / PDF",exact:true}).count(),0);
+  await page.evaluate(()=>{window.__printCapture=null;window.__confirmAnswer=false;});
+  await page.locator("#annual-calendar-print").click();
+  assert.match(await page.evaluate(()=>window.__confirmCalls.at(-1)),/restricted calendars/);
+  assert.equal(await page.evaluate(()=>window.__printCapture),null,"canceling restricted print produces no copy");
+  await page.evaluate(()=>{window.__confirmAnswer=true;});
+  await page.locator("#annual-calendar-print").click();
+  await page.waitForFunction(()=>typeof window.__printCapture==="string"&&window.__printCapture.includes("PRIVATE FIXTURE ENTRY"));
+  assert.match(await page.evaluate(()=>window.__printCapture),/do not distribute to unauthorized recipients/);
   await verifyEventColors(page,"#annual-calendar-sheet");
   const holiday=page.getByRole("checkbox",{name:"Holiday",exact:true});
   await holiday.uncheck();
@@ -334,7 +347,7 @@ async function printCopy(page,file){
   assert.deepEqual(await filterPage.evaluate(()=>window.__filterCalls.filter(p=>p.p_key==="council"||p.p_key==="district").map(p=>[p.p_key,p.p_visible])),[["council",false],["district",false]]);
   await filterPage.evaluate(()=>window.__calendar.open(false));
   for(const name of names)assert.equal(await eventFilters.getByRole("checkbox",{name,exact:true}).isChecked(),false,"saved group restored: "+name);
-  await filterPage.locator("#annual-calendar-print-public").click();
+  await filterPage.locator("#annual-calendar-print").click();
   await filterPage.waitForFunction(()=>typeof window.__printCapture==="string"&&window.__printCapture.length>0);
   const filteredPrint=await filterPage.evaluate(()=>window.__printCapture);
   for(const title of filtered)assert.ok(!filteredPrint.includes(title),"print respects filter: "+title);
@@ -349,6 +362,6 @@ async function printCopy(page,file){
   const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"));
   assert.ok(crowded.pages>1,"crowded months should paginate");
   for(let i=0;i<70;i++)assert.ok(crowded.text.includes("Dense "+String(i).padStart(3,"0")),"missing dense entry "+i);
-  console.log("PASS: reference layout, one-page letter portrait, all 12 months and normal event titles, crowded calendar pagination, mobile order, untagged event/date colors, manual override and restricted print isolation");
+  console.log("PASS: reference layout, one-page letter portrait, all 12 months and normal event titles, crowded calendar pagination, mobile order, untagged event/date colors, manual override and restricted print confirmation and source filtering");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

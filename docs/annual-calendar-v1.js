@@ -27,7 +27,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
  }
  function canNavigate(){return loaded&&!panel().hidden&&getUnit()===unitContext&&getActor()===actorContext&&!printing&&!editBusy;}
  function clearPrint(){document.body.classList.remove("annual-print-mode");el("annual-calendar-print-root").replaceChildren();}
- function printControls(disabled){el("annual-calendar-print").disabled=disabled;el("annual-calendar-print-public").disabled=disabled;}
+ function printControls(disabled){el("annual-calendar-print").disabled=disabled;}
  function clearSources(){keys=[...legacyKeys];labels={...legacyLabels};sourceAccess={};supplementalAvailable=false;}
  function preferenceMessage(text,error=false){const n=el("annual-calendar-preference-status");n.dataset.quiet=String(!error);n.textContent=text;n.dataset.error=String(error);}
  function clearPreferences(){preferencesReady=false;preferenceFailed=false;pendingPreferences=0;preferenceEpoch++;preferenceMessage("");el("annual-calendar-reset-filters").disabled=true;}
@@ -153,7 +153,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    const incomplete=viewKeys.filter(k=>shown[k]&&(!viewCoverage[k]?.window_start||!viewCoverage[k]?.window_end||viewCoverage[k].window_start>year+"-08-01"||viewCoverage[k].window_end<(year+1)+"-08-01"));
    const archived=viewKeys.filter(k=>shown[k]).reduce((sum,k)=>sum+(viewCoverage[k]?.archive_count||0),0);
    const restricted=viewKeys.some(k=>shown[k]&&data.sourceAccess[k]&&data.sourceAccess[k]!=="everyone");
-   const warning=make("p","annual-sheet-warning","PREVIEW — history starts when feeds are captured; earlier dates may be missing."+(incomplete.length?" Incomplete source coverage: "+incomplete.map(k=>data.labels[k]).join(", ")+".":"")+(archived?" Includes "+archived+" archived event(s) no longer supplied within the current import window.":"")+(restricted?" Includes restricted calendars — do not distribute to unauthorized recipients.":"")+(printMode==="public"?" Everyone-only copy.":"")+(!data.supplementalAvailable?" Additional calendar availability could not be verified.":""));
+   const warning=make("p","annual-sheet-warning","PREVIEW — history starts when feeds are captured; earlier dates may be missing."+(incomplete.length?" Incomplete source coverage: "+incomplete.map(k=>data.labels[k]).join(", ")+".":"")+(archived?" Includes "+archived+" archived event(s) no longer supplied within the current import window.":"")+(restricted?" Includes restricted calendars — do not distribute to unauthorized recipients.":"")+(!data.supplementalAvailable?" Additional calendar availability could not be verified.":""));
    const grid=make("div","annual-month-grid");
    const pairs=model.printMonthPairs(months,!!printMode);
    if(printMode&&pairs.length>6)warning.textContent+=" Crowded months continue in additional blocks.";
@@ -188,7 +188,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    buildSheet(sheet(),year,{events,labels,coverage,sourceAccess,supplementalAvailable},shown,types);
    printControls(printing||editBusy||!supplementalAvailable);
  }
- async function fetchYear(u,year,publicOnly=false){
+ async function fetchYear(u,year){
    const v=await window.BasecampEventSources.readVisibility(client,u);
    if(!v)throw Error("visibility");
    const legacyPromises=legacyKeys.filter(k=>v[k]).map(async k=>{
@@ -201,7 +201,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
        return {k,data:!error&&data&&Array.isArray(data.events)&&(k==="band"||data.enabled===true)?data:null};
      }catch{return {k,data:null};}
    });
-   const additional=client.rpc("get_toolbox_supplemental_calendar_classified_year",{p_unit_id:u,p_year:year,p_public_only:publicOnly});
+   const additional=client.rpc("get_toolbox_supplemental_calendar_classified_year",{p_unit_id:u,p_year:year,p_public_only:false});
    const [legacy,supp]=await Promise.all([Promise.all(legacyPromises),Promise.resolve(additional).catch(()=>({error:true}))]);
    const allLabels={...legacyLabels},allVisibility={...v},allAccess={},allCoverage=Object.fromEntries(legacy.filter(r=>r.annual).map(r=>[r.k,r.data])),allEvents=legacy.flatMap(({k,data})=>(data?.events||[]).map(e=>({...e,source:k})));
    let available=!supp?.error&&Array.isArray(supp?.data);
@@ -211,7 +211,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      const seen=new Set();
      for(const row of supp.data){
        const k="supplemental:"+row?.id;
-       if(!model.isSupplementalSource(k)||seen.has(k)||typeof row.name!=="string"||!row.name.trim()||row.enabled!==true||!["everyone","adult_leaders","only_me"].includes(row.visibility)||!Object.hasOwn(model.types,row.default_type)||typeof row.can_manage_types!=="boolean"||!Array.isArray(row.events)||(publicOnly&&row.visibility!=="everyone")||row.events.some(e=>e?.source!==k||typeof e.event_key!=="string"||!e.event_key.startsWith(k+":")||!/^[a-f0-9]{64}$/.test(e.event_key.slice(k.length+1))||(e.override_type!=null&&!Object.hasOwn(model.types,e.override_type)))){
+       if(!model.isSupplementalSource(k)||seen.has(k)||typeof row.name!=="string"||!row.name.trim()||row.enabled!==true||!["everyone","adult_leaders","only_me"].includes(row.visibility)||!Object.hasOwn(model.types,row.default_type)||typeof row.can_manage_types!=="boolean"||!Array.isArray(row.events)||row.events.some(e=>e?.source!==k||typeof e.event_key!=="string"||!e.event_key.startsWith(k+":")||!/^[a-f0-9]{64}$/.test(e.event_key.slice(k.length+1))||(e.override_type!=null&&!Object.hasOwn(model.types,e.override_type)))){
          available=false;break;
        }
        seen.add(k);supplementalRows.push({k,row});
@@ -263,24 +263,24 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      }
    }catch{if(valid(ticket,u,a,g))message("Calendar access could not be verified. Reopen or reload to retry.",true);}
  }
- async function printCalendar(publicOnly){
+ async function printCalendar(){
    if(!loaded||printing||editBusy||!supplementalAvailable||panel().hidden||getUnit()!==unitContext||getActor()!==actorContext)return;
    const restricted=keys.some(k=>visibility[k]&&selected[k]!==false&&sourceAccess[k]&&sourceAccess[k]!=="everyone");
-   if(!publicOnly&&restricted&&!window.confirm("The current selection includes restricted calendars. Print only for authorized recipients?"))return;
+   if(restricted&&!window.confirm("The current selection includes restricted calendars. Print only for authorized recipients?"))return;
    const u=getUnit(),a=getActor(),g=getGeneration(),ticket=seq,year=+yearSelect().value;
    const wanted=Object.fromEntries(keys.map(k=>[k,visibility[k]&&selected[k]!==false])),chosenTypes={...types};
    printing=true;syncEditMode();printControls(true);message("Verifying calendar access before printing…");
    try{
-     // Refetch from the server, not the existing DOM: revoked or private
-     // calendars must not influence the Everyone-only copy, even indirectly.
-     const data=await fetchYear(u,year,publicOnly);
+     // Refetch from the server before printing so revoked access cannot
+     // expose an old calendar snapshot from the current view.
+     const data=await fetchYear(u,year);
      if(!valid(ticket,u,a,g)||year!==+yearSelect().value)return;
      if(!data.supplementalAvailable)throw Error("visibility");
      const shown=Object.fromEntries(Object.keys(data.labels).map(k=>[k,wanted[k]===true&&data.visibility[k]===true]));
      const nowRestricted=Object.keys(shown).some(k=>shown[k]&&data.sourceAccess[k]&&data.sourceAccess[k]!=="everyone");
-     if(!publicOnly&&nowRestricted&&!restricted&&!window.confirm("A selected calendar is now restricted. Print only for authorized recipients?")){message("Printing canceled.");return;}
+     if(nowRestricted&&!restricted&&!window.confirm("A selected calendar is now restricted. Print only for authorized recipients?")){message("Printing canceled.");return;}
      const root=el("annual-calendar-print-root"),copy=make("div","annual-sheet");
-     buildSheet(copy,year,data,shown,chosenTypes,publicOnly?"public":"current");
+     buildSheet(copy,year,data,shown,chosenTypes,"current");
      root.replaceChildren(copy);document.body.classList.add("annual-print-mode");
      try{window.print();}finally{clearPrint();}
      if(valid(ticket,u,a,g))message(data.status,data.hasError,true);
@@ -290,8 +290,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
  el("annual-calendar-edit-mode").addEventListener("click",toggleEditMode);
  el("annual-calendar-reset-filters").addEventListener("click",resetFilters);
  yearSelect().addEventListener("change",()=>void open());el("annual-calendar-reload").addEventListener("click",()=>void open());
- el("annual-calendar-print").addEventListener("click",()=>void printCalendar(false));
- el("annual-calendar-print-public").addEventListener("click",()=>void printCalendar(true));
+ el("annual-calendar-print").addEventListener("click",()=>void printCalendar());
  window.addEventListener("afterprint",clearPrint);
  return {open,reset};
 };
