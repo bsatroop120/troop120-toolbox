@@ -73,11 +73,11 @@ test("My Scouting Trail reuses the personal dashboard and never grants family ac
 
 test("Senior rank progress uses the complete requirement list, not the uploaded row count",()=>{
  const catalog=JSON.parse(read("advancement").split("\n")[2].trim().replace(/^const catalog=/,"").replace(/;$/,""));
- const totals={Star:9,Life:8,Eagle:7};
+ const totals={Star:14,Life:18,Eagle:27};
  for(const [rank,total] of Object.entries(totals)){
   const m=SB.model({rank_rows:[[rank,"1","Active","1/1/2026"],[rank,"2","Spirit",""],[rank,"2","Spirit","2/1/2026"],[rank,"2","Spirit","2/1/2026"],[rank,"99","Unrecognized","3/1/2026"]],badge_rows:[]});
   const rows=SB.rankRequirementRows(m,rank),p=SB.rankProgress(m,rank);
-  assert.deepEqual(Array.from(rows.map(x=>x.id)),catalog[rank].map(x=>x[0]));
+  assert.deepEqual(Array.from(rows.filter(x=>!x.id.startsWith("3.")).map(x=>x.id)),catalog[rank].filter(x=>x[0]!=="3").map(x=>x[0]));
   assert.equal(p.total,total);assert.equal(p.done,2);assert.equal(rows.length,total);
   assert.equal(SB.rankProgress(SB.model({rank_rows:[],badge_rows:[]}),rank).total,total);
   assert.equal(SB.rankProgress(SB.model({rank_rows:[],badge_rows:[]}),rank).done,0);
@@ -86,6 +86,32 @@ test("Senior rank progress uses the complete requirement list, not the uploaded 
  }
  const first=SB.model({rank_rows:[["First Class","","","1/1/2026"],["Star","6a","Parent safety","2/1/2026"],["Star","6b","Safety videos",""],["Star","6","Parent row","2/1/2026"]],badge_rows:[]});
  assert.equal(SB.rankProgress(first,"Star").done,1);
- const r=R.rankSummary(first,SB);assert.equal(r.total,9);assert.equal(r.done,1);assert.equal(r.undated.length,8);
- assert.equal(Math.round(100*r.done/r.total),11);
+ const r=R.rankSummary(first,SB);assert.equal(r.total,14);assert.equal(r.done,1);assert.equal(r.undated.length,13);
+ assert.equal(Math.round(100*r.done/r.total),7);
+});
+
+test("Senior rank credit allocates dated badges once, caps required and other slots, and never double counts requirement 3",()=>{
+ const names=["Swimming","Hiking","Cycling","Emergency Preparedness","Lifesaving","Environmental Science","Sustainability","First Aid","Cooking","Camping","Citizenship in the Community","Citizenship in the Nation","Citizenship in the World","Communication","Personal Fitness","Personal Management","Family Life","Basketry","Art","Chess","Music","Reading","Fishing","Archery","Wood Carving"];
+ const make=(names,rank_rows=[])=>SB.model({rank_rows,badge_rows:[...names.map(x=>[x,"2/1/2026"]),...(names.includes("Swimming")?[["Swimming","2/2/2026"]]:[]),["Photography","100%"],["Pioneering","60%"]]});
+ const alt=make(names.slice(0,7),[["Star","3","Merit badges","3/1/2026"],["Life","3","Merit badges","3/1/2026"],["Eagle","3","Merit badges","3/1/2026"]]);
+ for(const [rank,required,other,total] of [["Star",4,2,14],["Life",7,0,18],["Eagle",3,4,27]]){
+  const b=SB.rankBadgeCredit(alt,rank),p=SB.rankProgress(alt,rank);
+  assert.equal(b.required.length,required);assert.equal(b.other.length,other);
+  assert.equal(new Set([...b.required,...b.other].map(x=>x.id)).size,required+other);
+  assert.equal(p.done,required+other);assert.equal(p.total,total);
+ }
+ const all=make(names);
+ for(const [rank,required,other,total] of [["Star",4,2,14],["Life",7,4,18],["Eagle",13,8,27]]){
+  const b=SB.rankBadgeCredit(all,rank),p=SB.rankProgress(all,rank);
+  assert.equal(b.required.length,required);assert.equal(b.other.length,other);
+  assert.equal(p.done,required+other);assert.equal(p.total,total);
+ }
+ const electives=SB.model({rank_rows:[],badge_rows:["Art","Chess","Basketry","Music","Reading","Fishing","Archery","Wood Carving","Photography"].map(x=>[x,"2/1/2026"])});
+ assert.equal(SB.rankProgress(electives,"Star").done,2);assert.equal(SB.rankProgress(electives,"Life").done,4);assert.equal(SB.rankProgress(electives,"Eagle").done,8);
+ const legacy=SB.model({rank_rows:[],badge_rows:[["Citizenship in Society","12/1/2026"]]});
+ assert.equal(SB.rankBadgeCredit(legacy,"Star").required.length,1);assert.equal(SB.rankBadgeCredit(legacy,"Life").required.length,1);assert.equal(SB.rankBadgeCredit(legacy,"Eagle").required.length,0);assert.equal(SB.rankBadgeCredit(legacy,"Eagle").other.length,1);
+ const noDate=SB.model({rank_rows:[["Star","3","Merit badges","3/1/2026"]],badge_rows:[["First Aid","100%"],["Cooking","80%"],["Camping","2/30/2026"]]});
+ assert.equal(SB.rankProgress(noDate,"Star").done,0);
+ const fixture=SB.model({rank_rows:[["First Class","","","1/1/2026"],["Star","1","Activity","2/1/2026"]],badge_rows:[["First Aid","2/1/2026"],["Cooking","2/1/2026"],["Swimming","2/1/2026"],["Hiking","2/1/2026"],["Art","2/1/2026"],["Chess","2/1/2026"]]});
+ const personal=R.rankSummary(fixture,SB);assert.equal(personal.done,7);assert.equal(personal.total,14);assert.equal(personal.undated.length,7);assert.equal(personal.badgeText,"4/4 Eagle-required · 2/2 other merit badges");
 });

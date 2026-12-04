@@ -159,11 +159,11 @@ const server=http.createServer((req,res)=>{
    await checkDesktopPersonalHover();
    await checkPartials();
    await navigate("scout",true);
-   await page.waitForFunction(()=>document.querySelector(".dashboard-personal-progress-ratio")?.textContent==="22%",null,{timeout:10000});
-   assert.equal(await page.locator("#home-family-dashboard progress").evaluate(el=>el.max),9);
+   await page.waitForFunction(()=>document.querySelector(".dashboard-personal-progress-ratio")?.textContent==="57%",null,{timeout:10000});
+   assert.equal(await page.locator("#home-family-dashboard progress").evaluate(el=>el.max),14);
    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="advancement-panel"]').click());
    await page.locator(".rank-overview-row").first().waitFor({state:"attached",timeout:10000});
-   for(const [rank,percent,count] of [["Star","22%","2 of 9 requirements completed"],["Life","13%","1 of 8 requirements completed"],["Eagle","14%","1 of 7 requirements completed"]]){
+   for(const [rank,percent,count] of [["Star","57%","8 of 14 completion items"],["Life","39%","7 of 18 completion items"],["Eagle","22%","6 of 27 completion items"]]){
     const row=page.locator(".rank-overview-row").filter({has:page.locator('button[aria-label="Open '+rank+' requirements"]')});
     assert.equal(await row.locator(".rank-overview-percent").textContent({timeout:10000}),percent);
     assert.ok((await row.textContent()).includes(count));
@@ -172,7 +172,8 @@ const server=http.createServer((req,res)=>{
      assert.equal(await card.textContent({timeout:10000}),percent+" complete");
     }
    }
-   console.log("PASS "+profile+" Star, Life and Eagle complete-denominator rank progress");
+   assert.match(await page.locator(".rank-overview-row").filter({has:page.locator('button[aria-label="Open Star requirements"]')}).textContent(),/4\/4 Eagle-required · 2\/2 other merit badges/);
+   console.log("PASS "+profile+" Star, Life and Eagle merit badge credit and rank progress");
    await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);
    // Exercise the actual Attendance editor with fictional calendar/roster data.
    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="leadership-reports-panel"]').click());
