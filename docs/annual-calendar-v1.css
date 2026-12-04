@@ -81,9 +81,17 @@
  #annual-calendar-panel .annual-preference-tools p[data-error=true]{color:#a73329}
  #annual-calendar-panel .annual-sheet{padding-top:6px}
 }
+/* On narrow screens keep actions together and give the checkboxes two
+   predictable columns. Preserve readable labels and touch targets. */
 @media screen and (max-width:720px){
- #annual-calendar-panel .annual-toolbar h2{flex:1 0 100%}
+ #annual-calendar-panel .annual-toolbar{gap:5px 8px}
+ #annual-calendar-panel .annual-toolbar h2{flex:1 0 100%;font-size:20px}
  #annual-calendar-panel .annual-toolbar select{min-height:40px;font-size:16px}
- #annual-calendar-panel :is(.annual-toolbar,.annual-preference-tools) button{min-height:40px}
- #annual-calendar-panel .annual-filter{min-height:32px}
+ #annual-calendar-panel .annual-actions{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1.35fr);flex:1 0 100%;gap:5px}
+ #annual-calendar-panel .annual-actions button{width:100%;min-width:0;padding:5px 6px;text-align:center;overflow-wrap:anywhere}
+ #annual-calendar-panel :is(.annual-toolbar,.annual-preference-tools) button{min-height:44px}
+ #annual-calendar-panel .annual-filters{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ #annual-calendar-panel .annual-filters fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;width:100%;min-width:0}
+ #annual-calendar-panel .annual-filter{display:flex;min-height:32px;min-width:0;margin:0;align-items:center}
+ #annual-calendar-panel .annual-preference-tools{gap:3px 8px}
 }
