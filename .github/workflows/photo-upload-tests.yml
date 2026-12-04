@@ -1,0 +1,32 @@
+name: Photo upload shortcut checks
+on:
+  pull_request:
+    paths:
+      - 'docs/photo-upload-*'
+      - 'docs/index.html'
+      - 'docs/app-email-auth-v*.js'
+      - 'tests/photo-upload.test.cjs'
+      - '.github/workflows/photo-upload-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/photo-upload-*'
+      - 'docs/index.html'
+      - 'docs/app-email-auth-v*.js'
+      - 'tests/photo-upload.test.cjs'
+      - '.github/workflows/photo-upload-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          node --check docs/photo-upload-v1.js
+          node --check docs/app-email-auth-v69.js
+          node --test tests/photo-upload.test.cjs tests/mobile-photos.test.cjs
