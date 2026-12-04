@@ -3727,5 +3727,47 @@
     ],
     "alters": [],
     "test": "supabase/tests/120b_annual_calendar_snapshots.sql"
+  },
+  {
+    "version": "20261204012100",
+    "path": "supabase/migrations/20261204012100_annual_calendar_history.sql",
+    "git_blob": "fdac87496bf0baa34436cdde3ae8037f369cecbd",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "table:toolbox_private.annual_calendar_snapshots",
+      "column:toolbox_private.annual_calendar_snapshots.",
+      "table:toolbox_private.scoutbook_calendar_settings",
+      "column:toolbox_private.scoutbook_calendar_settings.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:public.get_toolbox_annual_calendar_snapshot("
+    ],
+    "creates": [
+      "table:toolbox_private.annual_calendar_retention",
+      "column:toolbox_private.annual_calendar_retention.",
+      "constraint:toolbox_private.annual_calendar_retention.",
+      "index:toolbox_private.annual_calendar_retention_",
+      "table:toolbox_private.annual_calendar_history",
+      "column:toolbox_private.annual_calendar_history.",
+      "constraint:toolbox_private.annual_calendar_history.",
+      "index:toolbox_private.annual_calendar_history_",
+      "function:toolbox_private.annual_retention_years(",
+      "function:toolbox_private.annual_scouting_year(",
+      "function:toolbox_private.prune_annual_calendar_history(",
+      "function:toolbox_private.capture_annual_calendar_history(",
+      "function:toolbox_private.clear_replaced_annual_history(",
+      "trigger:toolbox_private.annual_calendar_snapshots.annual_calendar_capture_history",
+      "trigger:toolbox_private.scoutbook_calendar_settings.scoutbook_calendar_clear_replaced_history",
+      "function:public.get_toolbox_annual_calendar_retention(",
+      "function:public.save_toolbox_annual_calendar_retention(",
+      "function:public.get_toolbox_annual_calendar_year(",
+      "function:public.remove_toolbox_annual_history_event("
+    ],
+    "alters": [],
+    "test": "supabase/tests/121b_annual_calendar_history.sql"
   }
 ]

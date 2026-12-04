@@ -4,6 +4,10 @@ on:
     paths:
       - 'docs/annual-calendar*'
       - 'tests/annual-calendar.test.cjs'
+      - 'supabase/migrations/*annual_calendar*'
+      - 'supabase/tests/*annual_calendar*'
+      - 'supabase/ci/test_annual_calendar.py'
+      - 'supabase/ci/forward-manifest.json'
       - 'supabase/functions/google-calendar-refresh/**'
       - 'supabase/functions/scoutbook-calendar-refresh/**'
       - '.github/workflows/annual-calendar-checks.yml'
@@ -25,3 +29,13 @@ jobs:
           node --check docs/annual-calendar-v1.js
       - name: Check upcoming and annual calendar parser fixtures
         run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts
+
+  archive-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Replay migrations and run annual calendar database tests (no hosted database)
+        run: python3 supabase/ci/test_annual_calendar.py
