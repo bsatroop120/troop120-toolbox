@@ -30,10 +30,10 @@ test("release controls and direct annual routes are hidden until readiness is ve
  R.setControls(doc,true);assert.ok(controls.every(e=>!e.hidden));
  R.setControls(doc,false);assert.ok(controls.every(e=>e.hidden));
  for(const panel of ["annual-calendar-panel","calendar-sources-admin-panel"]){assert.equal(R.canOpen(panel,false),false);assert.equal(R.canOpen(panel,true),true);}
- assert.equal(R.canOpen("troop-calendar-panel",false),true);
+ assert.equal(R.canOpen("overview-panel",false),true);
  assert.equal(R.canOpen("dashboard-panel",false),true);
 });
-test("active application uses guarded routes, hidden initial controls and legacy calendar fallback",()=>{
+test("active application uses guarded annual routes and preserves existing event feeds",()=>{
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),html=fs.readFileSync("docs/index.html","utf8");
  assert.ok(app.includes('annualReleaseAvailable=available===true'));
  assert.ok(app.includes('if(!annualReleaseAvailable&&["annual-calendar-panel","calendar-sources-admin-panel"].includes(id))return;'));
@@ -45,7 +45,18 @@ test("active application uses guarded routes, hidden initial controls and legacy
  assert.ok(app.includes('if(includeSupplemental){\n        additional=await additionalPromise'));
  assert.ok(app.includes('setAnnualReleaseAvailable(false);'));
  assert.match(html,/<button[^>]*id="resources-annual-calendar-nav"[^>]*data-annual-release[^>]*hidden/);
- assert.match(html,/<button[^>]*id="troop-calendar-open-live"[^>]*data-annual-release[^>]*hidden/);
+ assert.match(html,/<button[^>]*data-dashboard-route="annual-calendar"[^>]*data-annual-release[^>]*hidden/);
  assert.match(html,/<button[^>]*data-resource-target="resources-annual-calendar-nav"[^>]*data-annual-release[^>]*hidden/);
  assert.ok(html.indexOf("annual-calendar-release-v1.js")<html.indexOf(activeAsset("app-email-auth")));
+});
+
+test("obsolete spreadsheet calendar is removed rather than hidden",()=>{
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),html=fs.readFileSync("docs/index.html","utf8"),quick=fs.readFileSync("docs/"+activeAsset("quick-access"),"utf8"),css=fs.readFileSync("docs/"+activeAsset("styles","css"),"utf8");
+ for(const source of [app,html,quick,css])assert.doesNotMatch(source,/troop-calendar-panel|resources-calendar-nav|troop-calendar-refresh|troop-calendar-source-|troop-calendar-grid|toolbox_troop_calendar|troop-month-/);
+ assert.doesNotMatch(app,/resetTroopCalendar|renderTroopCalendar|calendarCanRefresh|runCalendarRefresh/);
+ assert.doesNotMatch(html,/Sync Calendar from Google Drive|>Troop Calendar<\/|Open Live Annual Calendar/);
+ assert.ok(html.includes('id="annual-calendar-panel"')&&html.includes('id="calendar-sources-admin-panel"'));
+ assert.ok(html.includes('id="overview-panel"')&&html.includes('id="event-details-panel"'));
+ assert.ok(app.includes('if(annualReleaseAvailable)allowedPanels.add("annual-calendar-panel")'));
+ assert.ok(quick.includes('"key":"annual-calendar"'));
 });

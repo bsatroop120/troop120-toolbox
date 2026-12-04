@@ -45,6 +45,10 @@ function regression(source){
     h=harness(true,desktop,{},["packing-panel"]);await h.api.load();equal(h.tiles(),defaults.filter(x=>x!=="Chuck Box Packing List"),"Existing permissions still apply");
     h=harness(false,null);await h.api.load();equal(h.tiles(),["Attendance","Troop Website","Welcome","Electronic Use Policy","Venmo","Leadership Reports"],"Desktop six defaults");equal(h.reads(),1,"Desktop reads account preferences");
     h=harness(false,["band","packing"]);await h.api.load();equal(h.tiles(),["BAND","Packing Lists"],"Desktop personal choices unchanged");
+    h=harness(false,["attendance","calendar","annual-calendar","band"]);await h.api.load();equal(h.tiles(),["Attendance","Annual Calendar","BAND"],"Replace saved legacy shortcut and deduplicate");
+    h.el("dashboard-quick-grid").children[1].events.click();equal(h.navigation[0].slice(0,2),["annual-calendar-panel",null],"Legacy shortcut opens Annual Calendar");
+    h=harness(true,desktop,{[key]:JSON.stringify(["calendar","reports","annual-calendar"])});await h.api.load();equal(h.tiles(),["Annual Calendar","Leadership Reports"],"Replace saved mobile shortcut");
+    h=harness(false,["calendar","band"],{},["annual-calendar-panel"]);await h.api.load();equal(h.tiles(),["BAND"],"Replacement preserves calendar permissions");
     return "Passed: mobile defaults, all six destinations, account switching, saved choices, restore defaults, invalid storage, permissions, and desktop independence.";
   })();
 }
