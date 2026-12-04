@@ -23,6 +23,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     "fundraising":"fundraising","fundraiser":"fundraising"
   };
   const isCancellationTitle=e=>/^(no (?:troop )?meetings?\b|(?:troop )?meetings?\s*[-:–—]?\s*cancel(?:l)?ed\b)/i.test(String(e.title).trim());
+  const isSupplementalSource=s=>typeof s==="string"&&/^supplemental:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
   function classify(e){
     // Cancellation titles take priority over the generic Scoutbook meeting type.
     if(isCancellationTitle(e))return "noMeeting";
@@ -30,29 +31,33 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     const categories=[e.event_type,...(Array.isArray(e.categories)?e.categories:[e.categories])].filter(Boolean);
     for(const c of categories){const type=categoryMap[clean(c)];if(type)return type;}
     // Only regular troop meetings are compressed; other generic meetings remain distinct.
-    return /^troop meetings?$/.test(clean(e.title))?"meeting":"other";
+    if(/^troop meetings?$/.test(clean(e.title)))return "meeting";
+    return isSupplementalSource(e.source)&&Object.hasOwn(types,e.default_type)?e.default_type:"other";
   }
   function normalize(events,sourceVisibility={},typeVisibility={}){
     const priorities={scoutbook:0,band:1,google:2},rows=[];
+    const priority=s=>Object.hasOwn(priorities,s)?priorities[s]:3;
+    const scope=s=>isSupplementalSource(s)?s:"legacy";
     for(const e of Array.isArray(events)?events:[]){
-      if(!e||typeof e.title!=="string"||!e.title.trim()||!Object.hasOwn(priorities,e.source)||sourceVisibility[e.source]!==true)continue;
+      if(!e||typeof e.title!=="string"||!e.title.trim()||(!Object.hasOwn(priorities,e.source)&&!isSupplementalSource(e.source))||sourceVisibility[e.source]!==true)continue;
       const s=Date.parse(e.starts_at),end=Date.parse(e.ends_at);
       if(!Number.isFinite(s)||!Number.isFinite(end)||end<s)continue;
       const type=classify(e),startDay=day(s),endDay=day(end>s?end-1:s);
       rows.push({...e,type,startDay,endDay,_s:s,_end:end});
     }
-    rows.sort((a,b)=>priorities[a.source]-priorities[b.source]||a._s-b._s||a.title.localeCompare(b.title));
-    // Never collapse same-source events just because they share a title/date.
+    rows.sort((a,b)=>priority(a.source)-priority(b.source)||a._s-b._s||a.title.localeCompare(b.title));
+    // Deduplicate legacy sources only. A supplemental calendar must never hide
+    // a troop event or a separate private/shared calendar with the same title.
     const firstSource=new Map(),deduped=[];
     for(const e of rows){
-      const sig=JSON.stringify([clean(e.title),e._s,e._end,!!e.all_day]);
+      const sig=JSON.stringify([scope(e.source),clean(e.title),e._s,e._end,!!e.all_day]);
       if(firstSource.has(sig)&&firstSource.get(sig)!==e.source)continue;
       firstSource.set(sig,e.source);deduped.push(e);
     }
     // A visible cancellation suppresses a routine meeting on that date even if
     // the user subsequently filters the cancellation out of the display.
-    const cancelled=new Set(deduped.filter(e=>e.type==="noMeeting").map(e=>e.startDay));
-    return deduped.filter(e=>!(e.type==="meeting"&&cancelled.has(e.startDay))&&typeVisibility[e.type]!==false)
+    const cancelled=new Set(deduped.filter(e=>e.type==="noMeeting").map(e=>scope(e.source)+":"+e.startDay));
+    return deduped.filter(e=>!(e.type==="meeting"&&cancelled.has(scope(e.source)+":"+e.startDay))&&typeVisibility[e.type]!==false)
       .sort((a,b)=>a._s-b._s||a.title.localeCompare(b.title));
   }
   function buildYear(year,events,sourceVisibility,typeVisibility={}){
@@ -67,7 +72,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
         if(e.endDay<first||e.startDay>=next)continue;
         const from=e.startDay<first?first:e.startDay,to=e.endDay>last?last:e.endDay;
         for(let d=from;d<=to;d=nextDay(d)){const cell=days[offset+dayNumber(d)-1];if(cell&&!cell.types.includes(e.type))cell.types.push(e.type);}
-        if(e.type==="meeting"&&e.startDay===e.endDay){meetings.add(dayNumber(from));meetingEvents.push({...e,date:dayNumber(from)});continue;}
+        if(e.type==="meeting"&&!isSupplementalSource(e.source)&&e.startDay===e.endDay){meetings.add(dayNumber(from));meetingEvents.push({...e,date:dayNumber(from)});continue;}
         const dates=from===to?String(dayNumber(from)):`${dayNumber(from)}–${dayNumber(to)}`;
         agenda.push({...e,dates,continuesBefore:e.startDay<first,continuesAfter:e.endDay>last});
       }
@@ -75,7 +80,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     }
     return months;
   }
-  return {types,currentYear,classify,isCancellationTitle,normalize,buildYear};
+  return {types,currentYear,classify,isCancellationTitle,isSupplementalSource,normalize,buildYear};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;

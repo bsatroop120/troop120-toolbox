@@ -24,7 +24,7 @@ export async function readSupplementalFeed(raw:unknown,reader=readCalendarBody,n
  annual.events=annual.events.map(e=>{
    const safe={...e};
    if(sensitive(safe.title))safe.title="Untitled event";
-   if(Array.isArray(safe.categories)){safe.categories=safe.categories.filter(v=>!sensitive(v));if(!safe.categories.length)delete safe.categories;}
+   if(Array.isArray(safe.categories)){safe.categories=safe.categories.filter((v:unknown)=>typeof v==='string'&&!sensitive(v));if(!safe.categories.length)delete safe.categories;}
    return safe;
  });
  return annual;

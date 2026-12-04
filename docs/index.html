@@ -107,8 +107,8 @@
 <script defer src="./role-preview-v1.js"></script>
 <link rel="stylesheet" href="./annual-calendar-v1.css?v=2">
 <link rel="stylesheet" href="./calendar-sources-admin-v1.css">
-<script defer src="./annual-calendar-model-v1.js?v=2"></script>
-<script defer src="./annual-calendar-v1.js?v=2"></script>
+<script defer src="./annual-calendar-model-v1.js?v=3"></script>
+<script defer src="./annual-calendar-v1.js?v=3"></script>
 <script defer src="./calendar-sources-admin-v1.js?v=2"></script>
 <script defer src="./app-email-auth-v68.js?v=calendar-sources-1"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
@@ -493,7 +493,7 @@
 <div class="directory-header"><div><h2 id="calendar-sources-title">Calendar Sources</h2><p>Manage existing troop calendars and additional subscriptions.</p></div></div>
 <section class="calendar-source-card"><h3>Existing integrations</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
 <section class="calendar-source-card"><h3>Historical calendar retention</h3><p class="small">Keep completed scouting years in addition to the current year. Reducing this permanently removes older archived records.</p><div class="calendar-source-actions"><label for="calendar-sources-retention">Completed scouting years</label><select id="calendar-sources-retention" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select><button type="button" id="calendar-sources-save-retention" disabled>Save retention</button></div></section>
-<div class="directory-header"><div><h3>Additional calendars</h3><p class="small">Development preview: Google-hosted iCal subscriptions can be configured and manually synchronized once the refresh service is deployed. Supplemental calendar display is still being integrated.</p></div><button type="button" id="calendar-source-add" disabled>Add Calendar</button></div>
+<div class="directory-header"><div><h3>Additional calendars</h3><p class="small">Development preview: Google-hosted iCal subscriptions can be configured and manually synchronized once the refresh service is deployed. Synchronized additional calendars appear in the annual calendar according to each account’s visibility. Other calendar views are still being integrated.</p></div><button type="button" id="calendar-source-add" disabled>Add Calendar</button></div>
 <p id="calendar-sources-status" class="status" role="status" aria-live="polite"></p>
 <form id="calendar-sources-form" class="calendar-source-card" hidden>
 <h3 id="calendar-source-title">Add calendar</h3>
@@ -560,7 +560,7 @@
 </section>
 <section id="annual-calendar-panel" hidden aria-labelledby="annual-calendar-title">
 <button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
-<div class="annual-toolbar"><h2 id="annual-calendar-title">Annual Calendar</h2><label>Scouting year <select id="annual-calendar-year"></select></label><button type="button" class="secondary" id="annual-calendar-reload">Reload saved events</button><button type="button" id="annual-calendar-print" disabled>Print / Save PDF</button></div>
+<div class="annual-toolbar"><h2 id="annual-calendar-title">Annual Calendar</h2><label>Scouting year <select id="annual-calendar-year"></select></label><button type="button" class="secondary" id="annual-calendar-reload">Reload saved events</button><button type="button" id="annual-calendar-print" disabled>Print current view / PDF</button><button type="button" class="secondary" id="annual-calendar-print-public" disabled>Print for Everyone / PDF</button></div>
 <p class="annual-preview-notice">Development preview: annual snapshots are being validated. Past events not supplied by the feeds and dates beyond their range may be missing. Do not distribute as a complete calendar.</p>
 <div id="annual-calendar-filters" class="annual-filters"></div><p id="annual-calendar-status" class="status" role="status" aria-live="polite"></p>
 <div id="annual-calendar-type-editor" class="annual-type-editor" hidden></div>

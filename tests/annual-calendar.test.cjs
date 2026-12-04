@@ -53,3 +53,20 @@ test("grouped meetings retain occurrence identity for individual editing",()=>{
  assert.equal(model.isCancellationTitle({title:"No Troop Meeting - holiday"}),true);
  assert.equal(model.isCancellationTitle({title:"Troop Meeting"}),false);
 });
+
+test("supplemental calendars are independently filtered and never suppress legacy or other sources",()=>{
+ const a="supplemental:11111111-1111-4111-8111-111111111111",b="supplemental:22222222-2222-4222-8222-222222222222";
+ const sources={scoutbook:true,[a]:true,[b]:true};
+ const base={title:"Troop Meeting",starts_at:"2026-08-04T23:00:00Z",ends_at:"2026-08-05T00:00:00Z",source:"scoutbook"};
+ const duplicate={...base,source:b,default_type:"meeting"};
+ const cancellation={...base,title:"No Meeting",source:a};
+ const school={...base,title:"First day of school",source:a,default_type:"school"};
+ const privateTrip={...base,title:"Planning trip",source:b,default_type:"other",categories:["Outing"]};
+ const events=[base,duplicate,cancellation,school,privateTrip];
+ assert.equal(model.classify(school),"school");assert.equal(model.classify(privateTrip),"outing");
+ assert.deepEqual(model.buildYear(2026,events,sources)[0].meetings,[4]);
+ assert.equal(model.buildYear(2026,events,sources)[0].agenda.length,4);
+ assert.equal(model.buildYear(2026,events,{...sources,[a]:false})[0].agenda.length,2);
+ assert.equal(model.buildYear(2026,events,{scoutbook:true})[0].agenda.length,0);
+ assert.equal(model.normalize([{...school,source:"supplemental:bogus"}],{"supplemental:bogus":true}).length,0);
+});
