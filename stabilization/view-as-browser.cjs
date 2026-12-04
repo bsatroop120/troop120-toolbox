@@ -30,8 +30,8 @@ const server=http.createServer((req,res)=>{
    const page=await ctx.newPage();
    page.on("pageerror",e=>console.log("PAGE ERROR: "+e.message.slice(0,400)));
    page.on("console",e=>{if(e.type()==="error")console.log("BROWSER: "+e.text().slice(0,350));});
-   const navigate=async (role,seniorRanks=false)=>{
-    await page.goto(base+"?fixture="+role+"&mobile="+(mobile?"1":"0")+(seniorRanks?"&senior-ranks=1":""),{waitUntil:"load"});
+   const navigate=async (role,seniorRanks=false,multiScout=false)=>{
+    await page.goto(base+"?fixture="+role+"&mobile="+(mobile?"1":"0")+(seniorRanks?"&senior-ranks=1":"")+(multiScout?"&multi-scout=1":""),{waitUntil:"load"});
     await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
     await page.locator("#account-toggle").click();
    };
@@ -45,10 +45,11 @@ const server=http.createServer((req,res)=>{
     assert.equal(await card.locator(".dashboard-personal-progress-row").getAttribute("title"),"1 of 2 next-rank requirements with recorded dates");
     assert.equal(await card.locator("progress").evaluate(el=>el.value/el.max),.5);
     assert.doesNotMatch(await card.textContent(),/Open dashboard/i);
-    assert.equal(await card.getAttribute("type"),"button");
+    assert.equal(await card.locator("#dashboard-personal-open").getAttribute("type"),"button");
+    assert.equal(await card.locator("#dashboard-personal-arrows").isVisible(),false,"single Scout or My Trail has no arrows");
     const bounds=await row.evaluate(el=>{
      const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
-     const card=el.closest("button");
+     const card=el.closest("#home-family-dashboard");
      const identity=el.previousElementSibling;
      return {row:rect(el),identity:rect(identity),name:rect(identity.querySelector(".dashboard-personal-name")),rank:rect(identity.querySelector(".dashboard-personal-rank")),progress:rect(identity.querySelector(".dashboard-personal-progress-row")),card:rect(card),numberSize:parseFloat(getComputedStyle(el.firstElementChild.firstElementChild).fontSize),overflow:card.scrollWidth-card.clientWidth,metrics:[...el.children].map(e=>({box:rect(e),count:rect(e.firstElementChild),label:rect(e.lastElementChild)}))};
     });
@@ -98,6 +99,48 @@ const server=http.createServer((req,res)=>{
     }
     console.log("PASS "+profile+" "+(running?"active preview":"role chooser")+" layout");
    };
+   const checkScoutSwitcher=async()=>{
+    await navigate("parent",false,true);
+    await page.locator("#account-toggle").click();
+    const card=page.locator("#home-family-dashboard"),summary=card.locator("#dashboard-personal-summary"),arrows=card.locator("#dashboard-personal-arrows"),open=card.locator("#dashboard-personal-open");
+    const previous=arrows.getByRole("button",{name:"Previous Scout",exact:true}),next=arrows.getByRole("button",{name:"Next Scout",exact:true});
+    await arrows.waitFor({state:"visible"});
+    await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-earned-count")?.textContent==="1");
+    assert.match(await summary.textContent(),/Fictional Linked Scout/);
+    assert.equal(await summary.locator(".dashboard-personal-entry").count(),1);
+    const layout=await card.evaluate(el=>{
+     const icon=el.querySelector(".dashboard-stat-icon").getBoundingClientRect(),arrows=el.querySelector("#dashboard-personal-arrows").getBoundingClientRect(),copy=el.querySelector(".dashboard-personal-copy").getBoundingClientRect(),r=el.getBoundingClientRect();
+     return {below:arrows.top>=icon.bottom-1,center:Math.abs((arrows.left+arrows.right)-(icon.left+icon.right))/2,inside:arrows.right<=copy.left+1&&arrows.bottom<=r.bottom+1,overflow:el.scrollWidth-el.clientWidth};
+    });
+    assert.ok(layout.below&&layout.center<=2&&layout.inside&&layout.overflow<=2,"arrows must fit centered beneath the emblem");
+    await next.click();
+    await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-earned-count")?.textContent==="2");
+    assert.equal(await page.locator("#dashboard-panel").isVisible(),true,"arrow must not navigate");
+    assert.match(await summary.textContent(),/Fictional Second Scout/);
+    assert.doesNotMatch(await summary.textContent(),/Fictional Linked Scout|Other Scout|Inactive Scout/);
+    await previous.click();
+    await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-earned-count")?.textContent==="1");
+    await previous.click();
+    await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-earned-count")?.textContent==="2");
+    assert.equal(await open.getAttribute("aria-label"),"Open My Scout: Fictional Second Scout");
+    // Click the emblem, not the text: the entire card surface still opens.
+    const emblem=await card.locator(".dashboard-stat-icon").boundingBox();
+    assert.ok(emblem,"emblem must be visible");
+    await page.mouse.click(emblem.x+emblem.width/2,emblem.y+emblem.height/2);
+    await page.locator("#my-scouts-panel").waitFor({state:"visible"});
+    await page.locator("#family-personal-dashboard .personal-dashboard-heading h2").filter({hasText:"Fictional Second Scout"}).waitFor({state:"visible"});
+    assert.equal(await page.locator("#family-personal-dashboard select").inputValue(),"00000000-0000-4000-8000-000000000010");
+    await page.locator("#family-personal-dashboard .personal-dashboard-card").first().waitFor({state:"visible"});
+    console.log("PASS "+profile+" single visible Scout, independent arrows, wraparound and selected-Scout detail navigation");
+   };
+   if(process.env.BASECAMP_PERSONAL_ONLY==="1"){
+    await checkScoutSwitcher();
+    await navigate("parent");await checkPartials();
+    await navigate("scout");await checkPartials();
+    await navigate("leader");assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);
+    await ctx.close();continue;
+   }
+   await checkScoutSwitcher();
    await navigate("parent");
    await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
    assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Scout");

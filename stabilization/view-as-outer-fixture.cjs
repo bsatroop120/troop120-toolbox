@@ -3,21 +3,21 @@
 // No SDK, keys, production accounts, HTTP requests or real unit data are used.
 (()=>{
  const kind=new URLSearchParams(location.search).get("fixture")||"signed-out";
- const seniorRanks=new URLSearchParams(location.search).get("senior-ranks")==="1";
+ const seniorRanks=new URLSearchParams(location.search).get("senior-ranks")==="1",multiScout=kind==="parent"&&new URLSearchParams(location.search).get("multi-scout")==="1";
  const unit={id:"00000000-0000-4000-8000-000000000001",name:"Fictional Test Unit",slug:"troop-120"};
  const actor="00000000-0000-4000-8000-000000000002",memberId="00000000-0000-4000-8000-000000000003";
  const user={id:actor,email:"fictional-"+kind+"@example.invalid",user_metadata:{full_name:"Fictional "+kind},app_metadata:{provider:"email"}};
  const member={id:memberId,unit_id:unit.id,display_name:"Fictional "+kind,member_type:kind==="scout"?"youth":"adult",active:true};
  const approved=["admin","parent","scout","leader","unlinked"].includes(kind),role=kind==="admin"?"admin":kind==="leader"?"leader":kind==="scout"?"scout":"parent";
- const linked="00000000-0000-4000-8000-000000000005",other="00000000-0000-4000-8000-000000000006",inactive="00000000-0000-4000-8000-000000000007",different="00000000-0000-4000-8000-000000000008";
+ const linked="00000000-0000-4000-8000-000000000005",other="00000000-0000-4000-8000-000000000006",inactive="00000000-0000-4000-8000-000000000007",different="00000000-0000-4000-8000-000000000008",second="00000000-0000-4000-8000-000000000010";
  const stamp=new Date().toISOString(),day=new Date(Date.now()+7*86400000);
  const event={title:"Fictional Campout",starts_at:day.toISOString(),ends_at:new Date(+day+86400000).toISOString(),location:"Fictional Camp"};
  const attendanceEvent={title:"Fictional Upcoming Activity",starts_at:new Date(Date.now()+15*60000).toISOString(),ends_at:new Date(Date.now()+90*60000).toISOString(),location:"Fictional Hall"};
  const record={id:"00000000-0000-4000-8000-000000000004",body:"Fictional announcement for browser testing.",created_at:stamp,expires_at:null,unit_id:unit.id};
  const data=new Map([
   ["units",[unit]],["user_roles",approved?[{unit_id:unit.id,profile_id:actor,role_code:role}]:[]],
-  ["member_accounts",approved?[{unit_id:unit.id,profile_id:actor,member_id:memberId}]:[]],["members",approved?[member,{id:linked,unit_id:unit.id,display_name:"Fictional Linked Scout",member_type:"youth",active:true},{id:other,unit_id:unit.id,display_name:"Fictional Other Scout",member_type:"youth",active:true},{id:inactive,unit_id:unit.id,display_name:"Fictional Inactive Scout",member_type:"youth",active:false}]:[]],
- ["family_relationships",kind==="parent"?[{unit_id:unit.id,adult_member_id:memberId,scout_member_id:linked,relationship_type:"parent"},{unit_id:unit.id,adult_member_id:memberId,scout_member_id:inactive,relationship_type:"guardian"},{unit_id:unit.id,adult_member_id:different,scout_member_id:other,relationship_type:"parent"}]:[]],
+  ["member_accounts",approved?[{unit_id:unit.id,profile_id:actor,member_id:memberId}]:[]],["members",approved?[member,{id:linked,unit_id:unit.id,display_name:"Fictional Linked Scout",member_type:"youth",active:true},{id:other,unit_id:unit.id,display_name:"Fictional Other Scout",member_type:"youth",active:true},{id:inactive,unit_id:unit.id,display_name:"Fictional Inactive Scout",member_type:"youth",active:false},...(multiScout?[{id:second,unit_id:unit.id,display_name:"Fictional Second Scout",member_type:"youth",active:true}]:[])]:[]],
+ ["family_relationships",kind==="parent"?[{unit_id:unit.id,adult_member_id:memberId,scout_member_id:linked,relationship_type:"parent"},{unit_id:unit.id,adult_member_id:memberId,scout_member_id:inactive,relationship_type:"guardian"},{unit_id:unit.id,adult_member_id:different,scout_member_id:other,relationship_type:"parent"},...(multiScout?[{unit_id:unit.id,adult_member_id:memberId,scout_member_id:second,relationship_type:"guardian"}]:[])]:[]],
   ["toolbox_announcements",[record]],["toolbox_band_events",[{unit_id:unit.id,events:kind==="leader"?[attendanceEvent,event]:[event],refreshed_at:stamp}]],
   ["toolbox_google_calendar_events",[{unit_id:unit.id,enabled:false,events:[],refreshed_at:stamp}]],
   ["toolbox_scoutbook_calendar_events",[{unit_id:unit.id,enabled:false,events:[],refreshed_at:stamp}]]
@@ -46,7 +46,7 @@
  }
  const values={
   get_toolbox_scout_responsibility:{version:1,troop_positions:["senior-patrol-leader"],patrol_position:null},
-  get_toolbox_advancement_access:{scouts:kind==="parent"?[{scout_id:linked,can_edit:true},{scout_id:other,can_edit:true}]:kind==="scout"?[{scout_id:memberId,can_edit:true}]:[]},
+  get_toolbox_advancement_access:{scouts:kind==="parent"?[{scout_id:linked,can_edit:true},{scout_id:other,can_edit:true},...(multiScout?[{scout_id:second,can_edit:true}]:[])]:kind==="scout"?[{scout_id:memberId,can_edit:true}]:[]},
   get_toolbox_scoutbook_advancement:{rank_rows:seniorRanks?[["Scout","","","1/1/2026"],["Tenderfoot","","","1/1/2026"],["Second Class","","","1/1/2026"],["First Class","","","1/1/2026"],["Star","1","Example requirement","2/1/2026"],["Star","2","Example requirement","2/1/2026"],["Life","6","Example requirement","2/1/2026"],["Eagle","3","Example requirement","2/1/2026"]]:[["Scout","","","1/1/2026"],["Tenderfoot","1a","Example requirement","2/1/2026"],["Tenderfoot","1b","Example requirement",""]],badge_rows:seniorRanks?[["First Aid","1/1/2026"],["Swimming","1/2/2026"],["Hiking","1/3/2026"],["Cooking","1/4/2026"],["Art","1/5/2026"],["Chess","1/6/2026"],["Photography","100%"]]:[["Cooking","50%"],["Camping","20%"],["First Aid","1/1/2026"]]},
   get_toolbox_communication_access:{posts:true,pilot_chat:false},
   get_toolbox_trip_access:{allowed:false},
@@ -66,6 +66,7 @@
  const client={
   from:query,
   rpc(name,args){
+   if(name==="get_toolbox_scoutbook_advancement"&&multiScout&&args.p_scout_id===second)return request("rpc:"+name,{rank_rows:[["Scout","","","1/1/2026"],["Tenderfoot","","","2/1/2026"],["Second Class","1a","Example requirement",""]],badge_rows:[["First Aid","2/1/2026"],["Cooking","2/2/2026"],["Camping","60%"]]});
    if(name==="save_toolbox_personal_theme")data.set("toolbox_personal_theme",[{unit_id:unit.id,profile_id:actor,theme:args.p_theme}]);
    if(name==="save_toolbox_personal_button_colors")data.set("toolbox_personal_button_colors",[{unit_id:unit.id,profile_id:actor,palette:args.p_palette}]);
    if(name==="save_toolbox_personal_navigation")data.set("toolbox_personal_navigation",args.p_item_order?[{unit_id:unit.id,profile_id:actor,item_order:args.p_item_order}]:[]);

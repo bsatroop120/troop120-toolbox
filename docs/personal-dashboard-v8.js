@@ -42,36 +42,50 @@ window.BasecampPersonalDashboardRules=(()=>{
 })();
 window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getGeneration,getOwnScoutId,getOwnAdultId,canOpen,navigate,openEvent,openPacking,eventWhen,dateKey,readResponsibility,responsibilityText,positionName}){
  const R=window.BasecampPersonalDashboardRules,SB=window.BasecampScoutbookOverlay,key=window.BasecampRSVPRules.key;
- const home=el("home-personal-dashboard"),family=el("family-personal-dashboard"),shortcut=el("home-family-dashboard");
- let mode=null,targets=[],target=null,session=null,seq=0,eventSeq=0,authorized=false,events,signature="",eventSignature=null,slots=null;
+ const home=el("home-personal-dashboard"),family=el("family-personal-dashboard"),shortcut=el("home-family-dashboard"),openShortcut=el("dashboard-personal-open"),arrows=el("dashboard-personal-arrows"),previous=el("dashboard-personal-prev"),next=el("dashboard-personal-next");
+ let mode=null,targets=[],target=null,session=null,seq=0,eventSeq=0,authorized=false,events,signature="",eventSignature=null,slots=null,homeState=null;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  function valid(call=seq){return !!session&&call===seq&&session.unit===getUnit()&&session.actor===getActor()&&session.generation===getGeneration()&&!!target&&!(mode==="scout"?el("dashboard-panel"):el("my-scouts-panel")).hidden;}
  function action(text,fn){const b=node("button","secondary personal-dashboard-action",text);b.type="button";const call=seq;b.addEventListener("click",()=>{if(valid(call)&&authorized)fn();});return b;}
  function route(text,panel,tool=null){return canOpen(panel)?action(text,()=>navigate(panel,tool,target.id)):null;}
  function status(box,text){box.replaceChildren(node("p","personal-dashboard-muted",text));}
  function panel(title){const p=node("article","personal-dashboard-card");p.append(node("h3","",title));const body=node("div","personal-dashboard-card-body");p.append(body);return [p,body];}
+ function resetHomeSelection(){homeState=null;arrows.hidden=true;previous.disabled=next.disabled=true;openShortcut.setAttribute("aria-label","Open My Scouts");}
+ function stepHome(delta){
+  const state=homeState;
+  if(!state||!state.live()||!canOpen("my-scouts-panel")||arrows.hidden||state.rows.length<2)return;
+  state.index=(state.index+delta+state.rows.length)%state.rows.length;
+  return state.show();
+ }
+ previous.addEventListener("click",()=>stepHome(-1));
+ next.addEventListener("click",()=>stepHome(1));
  function reset(){
+  resetHomeSelection();
   seq++;eventSeq++;mode=null;targets=[];target=null;session=null;authorized=false;events=undefined;signature="";eventSignature=null;slots=null;
   home.replaceChildren();home.hidden=true;family.replaceChildren();shortcut.hidden=true;el("dashboard-personal-summary").replaceChildren();
  }
  function clearFamily(){if(mode==="family"||mode==="trail")reset();else family.replaceChildren();}
- function begin(kind,rows){
+ function begin(kind,rows,preferredId=null){
   mode=kind;targets=rows;target=null;session={unit:getUnit(),actor:getActor(),generation:getGeneration()};authorized=false;events=undefined;signature="";eventSignature=null;slots=null;
   const root=kind==="scout"?home:family;root.replaceChildren();root.hidden=false;
   if(!rows.length){status(root,"No active linked Scouts are available.");return;}
+  const initial=rows.find(s=>s.id===preferredId)||rows[0];
   if(kind==="family"&&rows.length>1){
    const label=node("label","personal-dashboard-picker","Choose your Scout"),select=node("select");select.setAttribute("aria-label","Choose your Scout");
    for(const s of rows){const opt=node("option","",s.name);opt.value=s.id;select.append(opt);}
+   select.value=initial.id;
    select.addEventListener("change",()=>{const chosen=targets.find(s=>s.id===select.value);if(chosen)void selectTarget(chosen);});label.append(select);root.append(label);
   }
-  const detail=node("div","personal-dashboard-detail");root.append(detail);void selectTarget(rows[0]);
+  const detail=node("div","personal-dashboard-detail");root.append(detail);void selectTarget(initial);
  }
  async function openHome(id,name,hasFamily){
+  resetHomeSelection();
   const scout=!!id&&id===getOwnScoutId(),adult=getOwnAdultId(),unit=getUnit(),actor=getActor(),generation=getGeneration(),call=++seq;
   const summary=el("dashboard-personal-summary"),title=el("dashboard-personal-title");
   shortcut.hidden=!(canOpen("my-scouts-panel")&&(scout||hasFamily&&adult));summary.replaceChildren();
   if(shortcut.hidden)return;
   title.textContent=scout?"My Trail":"My Scout";
+  openShortcut.setAttribute("aria-label",scout?"Open My Scouting Trail":"Open My Scouts");
   summary.textContent="Loading advancement…";
   const live=()=>call===seq&&unit===getUnit()&&actor===getActor()&&generation===getGeneration()&&!el("dashboard-panel").hidden&&!shortcut.hidden;
   try{
@@ -99,10 +113,14 @@ window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getG
    }
    if(!live())return;
    if(!rows.length){summary.textContent=scout?"Personal advancement unavailable":"No linked Scouts with advancement access";return;}
-   summary.replaceChildren();
-   // Limit top-card detail, with the full dashboard one click away.
-   const shown=rows.slice(0,3);
-   await Promise.all(shown.map(async row=>{
+   // Display one authorized linked Scout at a time. No roster or personal
+   // data is cached outside the active session. Ignore out-of-order reads.
+   const state={rows,index:0,renderSeq:0,live,show:async()=>{
+    if(homeState!==state||!live())return;
+    const row=state.rows[state.index],render=++state.renderSeq;
+    const current=()=>homeState===state&&live()&&render===state.renderSeq;
+    summary.replaceChildren();
+    openShortcut.setAttribute("aria-label",scout?"Open My Scouting Trail":"Open My Scout: "+row.name);
     const entry=node("span","dashboard-personal-entry"),identity=node("span","dashboard-personal-identity"),who=node("strong","dashboard-personal-name",scout?"Rank progress":row.name),line=node("span","dashboard-personal-rank","Loading…");
     const progressRow=node("span","dashboard-personal-progress-row"),meter=node("progress","dashboard-personal-progress"),ratio=node("span","dashboard-personal-progress-ratio");progressRow.hidden=true;meter.setAttribute("aria-label","Next rank requirements with recorded dates");progressRow.append(meter,ratio);
     const metrics=node("span","dashboard-personal-badges");
@@ -116,25 +134,32 @@ window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getG
     identity.append(who,line,progressRow);entry.append(identity,metrics);summary.append(entry);
     try{
      const result=await client.rpc("get_toolbox_scoutbook_advancement",{p_unit_id:unit,p_scout_id:row.id});
-     if(!live())return;
+     if(!current())return;
      if(result.error){line.textContent="Advancement unavailable";return;}
      const model=SB.model(result.data),rank=R.rankSummary(model,SB),badges=R.badgeMetrics(model);
      if(badges){earned.textContent=String(badges.earned);partials.textContent=String(badges.partials);required.textContent=badges.required+"/13";}
      if(!rank){line.textContent="No published advancement";return;}
      line.textContent=(rank.highest||"No rank recorded")+(rank.next?" · Next: "+rank.next:"")+(rank.stale?" · Previous report":"");
      if(rank.next&&rank.total){meter.max=rank.total;meter.value=rank.done;ratio.textContent=Math.round(100*rank.done/rank.total)+"%";progressRow.title=rank.done+" of "+rank.total+(rank.badgeText?" next-rank completion items · "+rank.badgeText:" next-rank requirements with recorded dates");meter.setAttribute("aria-label",rank.next+": "+rank.done+" of "+rank.total+(rank.badgeText?" completion items":" requirements with recorded dates"));progressRow.hidden=false;}
-    }catch{if(live())line.textContent="Advancement unavailable";}
-   }));
-   if(live()&&rows.length>shown.length)summary.append(node("span","", "+"+(rows.length-shown.length)+" more linked Scouts"));
+    }catch{if(current())line.textContent="Advancement unavailable";}
+   }};
+   homeState=state;
+   arrows.hidden=scout||rows.length<2;previous.disabled=next.disabled=arrows.hidden;
+   await state.show();
   }catch{if(live())summary.textContent="Personal advancement unavailable. Select this card to retry.";}
  }
- function openFamily(rows){begin("family",rows);}
+ function openFamily(rows,preferredId=null){begin("family",rows,preferredId);}
  function openTrail(name){
   const id=getOwnScoutId();
   if(!id||!canOpen("my-scouts-panel"))return;
   begin("trail",[{id,name}]);
  }
- shortcut.addEventListener("click",()=>{if(getUnit()&&getActor()&&canOpen("my-scouts-panel"))navigate("my-scouts-panel",null,null);});
+ openShortcut.addEventListener("click",()=>{
+  if(!getUnit()||!getActor()||el("dashboard-panel").hidden||shortcut.hidden||!canOpen("my-scouts-panel"))return;
+  const state=homeState;
+  if(state&&!state.live())return;
+  navigate("my-scouts-panel",null,state?.rows[state.index]?.id??null);
+ });
  async function verify(id){
   const unit=session.unit,actor=session.actor;
   const checks=[client.rpc("get_toolbox_advancement_access",{p_unit_id:unit})];
