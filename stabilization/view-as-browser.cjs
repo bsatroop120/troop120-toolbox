@@ -35,6 +35,24 @@ const server=http.createServer((req,res)=>{
     await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
     await page.locator("#account-toggle").click();
    };
+   const checkDesktopPersonalHover=async()=>{
+    if(mobile)return;
+    await page.locator("#account-toggle").click();
+    await page.mouse.move(0,0);
+    const card=page.locator("#home-family-dashboard");
+    const before=await card.evaluate(el=>({background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color}));
+    assert.equal(before.background,"rgb(255, 255, 255)");
+    const expected=await page.evaluate(()=>{
+     const value=getComputedStyle(document.documentElement).getPropertyValue("--theme-surface").trim()||"#f1f5ef";
+     const probe=document.createElement("span");probe.style.color=value;document.body.append(probe);
+     const result=getComputedStyle(probe).color;probe.remove();return result;
+    });
+    await card.hover();
+    await page.waitForFunction(expected=>getComputedStyle(document.getElementById("home-family-dashboard")).backgroundColor===expected,expected,{timeout:3000});
+    assert.equal(await card.evaluate(el=>getComputedStyle(el).color),before.color);
+    await page.locator("#account-toggle").click();
+    console.log("PASS desktop personal card light hover");
+   };
    await navigate("parent");
    await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
    assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Scout");
@@ -42,6 +60,7 @@ const server=http.createServer((req,res)=>{
    assert.doesNotMatch(await page.locator("#dashboard-personal-summary").textContent(),/Other Scout|Inactive Scout/);
    assert.equal(await page.locator("#dashboard-event-count,#dashboard-online-count").count(),0);
    assert.equal(await page.locator("#dashboard-panel .dashboard-metrics .dashboard-stat").count(),4);
+   await checkDesktopPersonalHover();
    await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.includes("(2)"),null,{timeout:10000});
    await page.locator("#view-as-menu").click();
    await page.locator('#view-as-role option').nth(1).waitFor({state:"attached"});
@@ -82,6 +101,7 @@ const server=http.createServer((req,res)=>{
    await navigate("scout");assert.equal(await page.locator("#view-as-menu").isVisible(),false);
    assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Trail");
    await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
+   await checkDesktopPersonalHover();
    await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);
    await navigate("admin");await page.locator("#view-as-menu").click();
    await page.locator('#view-as-role option').nth(5).waitFor({state:"attached"});
