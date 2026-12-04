@@ -86,3 +86,15 @@ test("supplemental event overrides use the full source-scoped key and permission
  assert.equal(model.classify({...override,override_type:null}),"school");
  assert.equal(model.classify({...override,title:"No Meeting",override_type:"meeting"}),"noMeeting");
 });
+
+test("reference colors and paired print layout preserve every dense agenda entry",()=>{
+ assert.equal(model.types.meeting.color,"#92cddc");assert.equal(model.types.holiday.color,"#fabf8f");
+ assert.equal(model.types.leadership.color,"#d99594");assert.equal(model.types.council.color,"#b2a1c7");assert.equal(model.types.outing.color,"#c2d69b");
+ const data=Array.from({length:70},(_,i)=>({source:"scoutbook",title:"Fictional "+i+" "+"long title ".repeat(14),starts_at:"2026-08-05T14:00:00Z",ends_at:"2026-08-05T15:00:00Z"}));
+ const months=model.buildYear(2026,data,{scoutbook:true});
+ const screen=model.printMonthPairs(months,false),print=model.printMonthPairs(months,true);
+ assert.equal(screen.length,6);assert.equal(screen[0][0].key,"2026-08");assert.equal(screen[0][1].key,"2027-02");
+ assert.ok(print.length>6);assert.equal(print.flat().filter(Boolean).flatMap(m=>m.agenda).length,70);
+ assert.ok(print.some(([m])=>m?.continuation));assert.ok(print.flat().filter(Boolean).every(m=>m.agenda.length<=10));
+ assert.deepEqual(print.flat().filter(m=>m?.key==="2026-08").flatMap(m=>m.agenda.map(e=>e.title)),months[0].agenda.map(e=>e.title));
+});

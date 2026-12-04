@@ -2,10 +2,10 @@
 // Pure annual calendar model; inputs are already authorized source snapshots.
 const BasecampAnnualModel=(function annualCalendarModel(){
   const types=Object.freeze({
-    meeting:{label:"Troop Meeting",color:"#d5e8f5"},noMeeting:{label:"No Meeting",color:"#f6b9b6"},
-    holiday:{label:"Holiday",color:"#f9ddc8"},school:{label:"School Event",color:"#f9ddc8"},
-    leadership:{label:"PLC / Committee",color:"#e9b9bb"},council:{label:"Council Event",color:"#ded2f1"},
-    district:{label:"District Event",color:"#ded2f1"},outing:{label:"Outing / Camping",color:"#d5e9cd"},
+    meeting:{label:"Troop Meeting",color:"#92cddc"},noMeeting:{label:"No Meeting",color:"#f6b9b6"},
+    holiday:{label:"Holiday",color:"#fabf8f"},school:{label:"School Event",color:"#fabf8f"},
+    leadership:{label:"PLC / Committee",color:"#d99594"},council:{label:"Council Event",color:"#b2a1c7"},
+    district:{label:"District Event",color:"#b2a1c7"},outing:{label:"Outing / Camping",color:"#c2d69b"},
     fundraising:{label:"Fundraising",color:"#f5e6ad"},other:{label:"Uncategorized",color:"#ffffff"}
   });
   const zone="America/New_York",fmt=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"});
@@ -83,7 +83,27 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     }
     return months;
   }
-  return {types,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,normalize,buildYear};
+  // Keep each printed pair compact. Extra entries continue in the same
+  // column on subsequent blocks rather than truncating a crowded month.
+  function printMonthPairs(months,printing=false){
+    function blocks(m){
+      if(!printing)return [m];
+      const chunks=[[]];let weight=0;
+      for(const e of m.agenda){
+        const lines=Math.max(1,Math.ceil((e.title.length+20)/32));
+        if(chunks.at(-1).length&&(weight+lines>24||chunks.at(-1).length>=10)){chunks.push([]);weight=0;}
+        chunks.at(-1).push(e);weight+=lines;
+      }
+      return chunks.map((agenda,i)=>({...m,agenda,continuation:i>0,meetings:i?[]:m.meetings,meetingEvents:i?[]:m.meetingEvents}));
+    }
+    const result=[];
+    for(let i=0;i<6;i++){
+      const a=blocks(months[i]),b=blocks(months[i+6]);
+      for(let j=0;j<Math.max(a.length,b.length);j++)result.push([a[j]||null,b[j]||null]);
+    }
+    return result;
+  }
+  return {types,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,normalize,buildYear,printMonthPairs};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;

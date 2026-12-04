@@ -5,6 +5,8 @@ on:
       - 'docs/annual-calendar*'
       - 'tests/annual-calendar.test.cjs'
       - 'tests/annual-calendar-preferences.test.cjs'
+      - 'tests/annual-calendar-browser.cjs'
+      - 'docs/index.html'
       - 'supabase/migrations/*annual_calendar*'
       - 'supabase/tests/*annual_calendar*'
       - 'supabase/ci/test_annual_calendar.py'
@@ -53,3 +55,26 @@ jobs:
           persist-credentials: false
       - name: Replay migrations and run annual calendar database tests (no hosted database)
         run: python3 supabase/ci/test_annual_calendar.py
+
+  print-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Install isolated browser QA dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/annual-calendar-qa" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/annual-calendar-qa/node_modules/.bin/playwright" install --with-deps chromium
+          if ! command -v pdfinfo >/dev/null || ! command -v pdftotext >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+      - name: Verify print and responsive layout using fictional data
+        run: NODE_PATH="$RUNNER_TEMP/annual-calendar-qa/node_modules" ANNUAL_QA_DIR="$RUNNER_TEMP/calendar-previews" node tests/annual-calendar-browser.cjs
+      - name: Upload fictional preview and browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: annual-calendar-fictional-preview
+          path: ${{ runner.temp }}/calendar-previews/
+          if-no-files-found: warn
+          retention-days: 7

@@ -91,16 +91,21 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
  function buildSheet(target,year,data,shown,typeFilter,printMode=null){
    const months=model.buildYear(year,data.events,shown,typeFilter);
    const viewKeys=Object.keys(data.labels),viewCoverage=data.coverage;
-   const title=make("h3","annual-sheet-title","Troop 120 • "+year+"–"+(year+1)+" Annual Calendar");
+   const title=make("h3","annual-sheet-title",year+"–"+(year+1)+" Troop 120 Calendar of Events");
    const incomplete=viewKeys.filter(k=>shown[k]&&(!viewCoverage[k]?.window_start||!viewCoverage[k]?.window_end||viewCoverage[k].window_start>year+"-08-01"||viewCoverage[k].window_end<(year+1)+"-08-01"));
    const archived=viewKeys.filter(k=>shown[k]).reduce((sum,k)=>sum+(viewCoverage[k]?.archive_count||0),0);
    const restricted=viewKeys.some(k=>shown[k]&&data.sourceAccess[k]&&data.sourceAccess[k]!=="everyone");
    const warning=make("p","annual-sheet-warning","PREVIEW — history starts when feeds are captured; earlier dates may be missing."+(incomplete.length?" Incomplete source coverage: "+incomplete.map(k=>data.labels[k]).join(", ")+".":"")+(archived?" Includes "+archived+" archived event(s) no longer supplied within the current import window.":"")+(restricted?" Includes restricted calendars — do not distribute to unauthorized recipients.":"")+(printMode==="public"?" Everyone-only copy.":"")+(!data.supplementalAvailable?" Additional calendar availability could not be verified.":""));
    const grid=make("div","annual-month-grid");
-   for(const subset of [months.slice(0,6),months.slice(6)]){
-     const column=make("div","annual-month-column");
-     for(const month of subset){
-       const card=make("section","annual-month"),heading=make("h4","",month.heading),body=make("div","annual-month-body");
+   const pairs=model.printMonthPairs(months,!!printMode);
+   if(printMode&&pairs.length>6)warning.textContent+=" Crowded months continue in additional blocks.";
+   for(const pair of pairs){
+     const rowPair=make("div","annual-month-pair");
+     for(const month of pair){
+       if(!month){rowPair.append(make("div","annual-month-placeholder"));continue;}
+       const card=make("section","annual-month"),heading=make("h4","annual-month-heading",month.heading+(month.continuation?" (continued)":"")),body=make("div","annual-month-body");
+       card.dataset.month=month.key;card.style.order=String(months.findIndex(m=>m.key===month.key));
+       const agendaHeading=make("h4","annual-agenda-heading",month.heading.replace(/ \d{4}$/,"")+(month.continuation?" (continued)":""));
        const table=make("table","annual-days");table.setAttribute("aria-label",month.heading+" dates");
        const head=table.createTHead().insertRow();
        for(const s of ["Su","M","Tu","W","Th","F","Sa"]){const th=make("th","",s);th.scope="col";head.append(th);}
@@ -109,11 +114,11 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
          const tr=tbody.insertRow();for(const d of month.days.slice(i,i+7)){const td=tr.insertCell();if(d){td.textContent=d.number;colorCell(td,d.types);}}
        }
        const agenda=make("div","annual-agenda");
-       const meeting=make("p","annual-meetings","Troop Meetings: ");if(!month.meetings.length)meeting.append("—");month.meetings.forEach((d,i)=>{if(i)meeting.append(", ");meeting.append(printMode?document.createTextNode(String(d)):editLink(String(d),month.meetingEvents.filter(e=>e.date===d)));});agenda.append(meeting);
+       if(month.meetings.length){const meeting=make("p","annual-meetings","Troop Meeting: ");month.meetings.forEach((d,i)=>{if(i)meeting.append(", ");meeting.append(printMode?document.createTextNode(String(d)):editLink(String(d),month.meetingEvents.filter(e=>e.date===d)));});agenda.append(meeting);}
        for(const e of month.agenda){const row=make("div","annual-event");row.style.backgroundColor=model.types[e.type].color;const name=make("span","annual-event-name");const eventLabel=e.title+(e.continuesBefore?" (cont.)":"")+(e.continuesAfter?" →":"");name.append(printMode?document.createTextNode(eventLabel):editLink(eventLabel,[e]));row.append(make("span","annual-event-date",e.dates),name);agenda.append(row);}
-       body.append(table,agenda);card.append(heading,body);column.append(card);
+       body.append(heading,agendaHeading,table,agenda);card.append(body);rowPair.append(card);
      }
-     grid.append(column);
+     grid.append(rowPair);
    }
    const legend=make("div","annual-legend");for(const [k,t] of Object.entries(model.types)){if(typeFilter[k]===false)continue;const item=make("span","",t.label);item.style.backgroundColor=t.color;legend.append(item);}
    target.append(title,warning,grid,legend);
