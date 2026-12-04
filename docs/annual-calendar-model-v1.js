@@ -28,7 +28,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     return !!e&&coverage?.[e.source]?.can_manage_types===true&&(e.source==="scoutbook"||e.source==="google"||isSupplementalSource(e.source))&&typeof e.event_key==="string"&&e.event_key.startsWith(e.source+":")&&/^[a-f0-9]{64}$/.test(e.event_key.slice(e.source.length+1));
   }
   function canRemoveArchivedEvent(e,coverage){
-    return e?.archived===true&&(e.source==="scoutbook"||isSupplementalSource(e.source))&&canManageEventType(e,coverage);
+    return e?.archived===true&&(e.source==="scoutbook"||e.source==="google"||isSupplementalSource(e.source))&&canManageEventType(e,coverage);
   }
   function classify(e){
     // Cancellation titles take priority over the generic Scoutbook meeting type.

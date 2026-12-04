@@ -104,6 +104,7 @@ test("archive removal control requires archived state and matching source manage
  assert.equal(model.canRemoveArchivedEvent(e,{[s]:{can_manage_types:true}}),true);
  assert.equal(model.canRemoveArchivedEvent({...e,archived:false},{[s]:{can_manage_types:true}}),false);
  assert.equal(model.canRemoveArchivedEvent(e,{[s]:{can_manage_types:false}}),false);
- assert.equal(model.canRemoveArchivedEvent({source:"google",event_key:"google:"+"a".repeat(64),archived:true},{google:{can_manage_types:true}}),false);
+ assert.equal(model.canRemoveArchivedEvent({source:"google",event_key:"google:"+"a".repeat(64),archived:true},{google:{can_manage_types:true}}),true);
+ assert.equal(model.canRemoveArchivedEvent({source:"band",event_key:"band:"+"a".repeat(64),archived:true},{band:{can_manage_types:true}}),false);
  assert.equal(model.canRemoveArchivedEvent({source:"scoutbook",event_key:"scoutbook:"+"a".repeat(64),archived:true},{scoutbook:{can_manage_types:true}}),true);
 });

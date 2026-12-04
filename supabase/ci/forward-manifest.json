@@ -4035,5 +4035,59 @@
     ],
     "alters": [],
     "test": "supabase/tests/129b_annual_calendar_archive_removal.sql"
+  },
+  {
+    "version": "20261204013000",
+    "path": "supabase/migrations/20261204013000_annual_calendar_google_history.sql",
+    "git_blob": "e7b9daa7c517fec480ad9dadd60492dfb090ae4a",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "constraint:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "table:toolbox_private.annual_calendar_snapshots",
+      "column:toolbox_private.annual_calendar_snapshots.",
+      "table:toolbox_private.google_calendar_settings",
+      "column:toolbox_private.google_calendar_settings.",
+      "table:toolbox_private.annual_calendar_history",
+      "column:toolbox_private.annual_calendar_history.",
+      "table:toolbox_private.annual_calendar_retention",
+      "column:toolbox_private.annual_calendar_retention.",
+      "table:toolbox_private.annual_calendar_event_types",
+      "column:toolbox_private.annual_calendar_event_types.",
+      "table:toolbox_private.supplemental_calendar_sync",
+      "column:toolbox_private.supplemental_calendar_sync.",
+      "table:toolbox_private.supplemental_calendar_event_types",
+      "column:toolbox_private.supplemental_calendar_event_types.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.annual_retention_years(",
+      "function:toolbox_private.annual_scouting_year(",
+      "function:public.get_toolbox_annual_calendar_snapshot(",
+      "function:public.get_toolbox_annual_calendar_classified_year(",
+      "function:public.get_toolbox_supplemental_calendar_classified_year(",
+      "function:public.remove_toolbox_annual_history_event(",
+      "function:public.remove_toolbox_supplemental_history_event(",
+      "function:public.get_toolbox_annual_calendar_year(p_unit_id uuid, p_source text, p_year integer)",
+      "function:public.remove_toolbox_annual_archived_event(p_unit_id uuid, p_expected_actor uuid, p_source text, p_year integer, p_event_key text)"
+    ],
+    "creates": [
+      "table:toolbox_private.annual_google_calendar_history",
+      "column:toolbox_private.annual_google_calendar_history.",
+      "constraint:toolbox_private.annual_google_calendar_history.",
+      "index:toolbox_private.annual_google_calendar_history_",
+      "function:toolbox_private.capture_annual_google_calendar_history(",
+      "trigger:toolbox_private.annual_calendar_snapshots.annual_calendar_capture_google_history",
+      "function:toolbox_private.clear_replaced_annual_google_history(",
+      "trigger:toolbox_private.google_calendar_settings.google_calendar_clear_replaced_history",
+      "function:toolbox_private.prune_annual_google_history_on_retention(",
+      "trigger:toolbox_private.annual_calendar_retention.annual_calendar_retention_prune_google_history"
+    ],
+    "alters": [
+      "function:public.get_toolbox_annual_calendar_year(p_unit_id uuid, p_source text, p_year integer)",
+      "function:public.remove_toolbox_annual_archived_event(p_unit_id uuid, p_expected_actor uuid, p_source text, p_year integer, p_event_key text)"
+    ],
+    "test": "supabase/tests/130b_annual_calendar_google_history.sql"
   }
 ]
