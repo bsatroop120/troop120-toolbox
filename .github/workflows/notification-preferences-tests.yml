@@ -1,0 +1,27 @@
+name: Notification preference checks
+on:
+  push:
+    branches: [stabilization-notification-preferences]
+  pull_request:
+    paths:
+      - 'docs/notification-preferences-v*.js'
+      - 'docs/my-settings-v*.js'
+      - 'supabase/migrations/*notification_preferences.sql'
+      - 'tests/notification-preferences.test.cjs'
+permissions:
+  contents: read
+jobs:
+  preferences:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          node --check docs/notification-preferences-v1.js
+          node --check docs/my-settings-v6.js
+          node --test tests/notification-preferences.test.cjs tests/personal-announcement-ticker.test.cjs
+      - name: Test isolated database without production secrets
+        run: |
+          python3 supabase/ci/test-notification-preferences.py

@@ -34,7 +34,7 @@ test("Announcement switch uses a fixed-size visual track separate from the acces
 });
 
 test("My Settings sections are selectable individually and default to Scrolling Announcements",()=>{
- const keys=["scrolling-announcements","color-scheme","button-colors","quick-access","navigation-order"];
+ const keys=["scrolling-announcements","color-scheme","button-colors","quick-access","navigation-order","notifications"];
  const nav=html.slice(html.indexOf('<aside id="my-settings-navigation"'),html.indexOf('<div class="panel">',html.indexOf('<aside id="my-settings-navigation"')));
  assert.deepEqual([...nav.matchAll(/data-settings-section="([^"]+)"/g)].map(m=>m[1]),keys);
  for(const key of keys){assert.ok(html.includes('id="my-settings-'+key+'" data-settings-pane="'+key+'"'));assert.ok(nav.includes('aria-controls="my-settings-'+key+'"'));}
