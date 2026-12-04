@@ -71,6 +71,19 @@ async function fixture(page,dense=false){
  assert.equal(await page.locator("#annual-calendar-sheet .annual-month").count(),12);
  assert.ok((await page.locator("#annual-calendar-sheet").innerText()).includes("PRIVATE FIXTURE ENTRY"));
 }
+async function verifyCompactControls(page,mobile=false){
+ const controls=await page.locator("#annual-calendar-panel").evaluate(panel=>{
+  const title=panel.querySelector(".annual-toolbar"),sheet=panel.querySelector(".annual-sheet"),buttons=[...title.querySelectorAll("button")];
+  const bounds=panel.getBoundingClientRect(),header=title.getBoundingClientRect();
+  const interactive=[...title.querySelectorAll("button,select"),...panel.querySelectorAll(".annual-filter input,#annual-calendar-reset-filters")];
+  return {height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,contained:interactive.every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=bounds.left-1&&r.right<=bounds.right+1;})};
+ });
+ assert.ok(controls.height<=(mobile?560:235),"controls occupy too much vertical space: "+controls.height);
+ assert.ok(controls.contained,"toolbar and filters must fit available width");
+ assert.ok(controls.buttonWidths.every(w=>w<controls.width),"buttons should not fill entire desktop or mobile panel");
+ if(mobile)assert.ok(controls.buttonHeights.every(h=>h>=40),"mobile action targets too small");
+ else assert.ok(Math.max(...controls.buttonTops)-Math.min(...controls.buttonTops)<3,"desktop action buttons should share one row");
+}
 async function verifyEventColors(page,root){
  const color=(hex)=>"rgb("+[1,3,5].map(n=>parseInt(hex.slice(n,n+2),16)).join(", ")+")";
  const specs=[
@@ -121,6 +134,14 @@ async function printCopy(page,file){
   const pairs=await page.locator("#annual-calendar-sheet .annual-month-pair").count();assert.equal(pairs,6);
   const positions=await page.locator("#annual-calendar-sheet .annual-month-pair").first().locator(".annual-month").evaluateAll(es=>es.map(e=>({x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y})));
   assert.ok(positions[0].x<positions[1].x&&Math.abs(positions[0].y-positions[1].y)<2,"paired month alignment");
+  await verifyCompactControls(page);
+  await verifyEventColors(page,"#annual-calendar-sheet");
+  const outing=page.getByRole("checkbox",{name:"Outing / Camping",exact:true});
+  await outing.uncheck();
+  assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),0,"compact filters still update calendar");
+  await page.locator("#annual-calendar-reset-filters").click();
+  await page.waitForFunction(()=>document.getElementById("annual-calendar-preference-status").textContent==="Filters saved to your account.");
+  assert.ok(await outing.isChecked(),"reset restores event filters");
   await verifyEventColors(page,"#annual-calendar-sheet");
   await page.screenshot({path:path.join(out,"desktop-fixture.png"),fullPage:true});
   const normal=await printCopy(page,path.join(out,"annual-calendar-fixture.pdf"));
@@ -143,6 +164,7 @@ async function printCopy(page,file){
   assert.equal(await page.getByRole("button",{name:"Remove archived event",exact:true}).count(),0,"live occurrence must not expose remove");
   const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
   await mobile.route(/^https?:\/\//,r=>r.abort());await fixture(mobile);
+  await verifyCompactControls(mobile,true);
   await verifyEventColors(mobile,"#annual-calendar-sheet");
   const order=await mobile.locator("#annual-calendar-sheet .annual-month").evaluateAll(es=>es.map(e=>({month:e.dataset.month,y:e.getBoundingClientRect().y})).sort((a,b)=>a.y-b.y).map(e=>e.month));
   assert.deepEqual(order,[...order].sort(),"mobile months chronological");
