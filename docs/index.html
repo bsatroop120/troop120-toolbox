@@ -41,6 +41,7 @@
 <script defer src="./meal-event-schedule-v1.js"></script>
 <link rel="stylesheet" href="./meal-edit-lock-v1.css">
 <script defer src="./event-sources-v6.js"></script>
+<script defer src="./supplemental-events-v1.js?v=2"></script>
 <link rel="stylesheet" href="./event-rsvp-v5.css">
 <script defer src="./event-rsvp-v7.js"></script>
 <link rel="stylesheet" href="./event-information-v14.css">
@@ -67,7 +68,7 @@
 <script defer src="./personal-button-colors-v2.js"></script>
 <script defer src="./notification-preferences-v1.js"></script>
 <script defer src="./my-settings-v6.js"></script>
-<script defer src="./dashboard-v16.js"></script>
+<script defer src="./dashboard-v16.js?v=calendar-overlay-1"></script>
 <script defer src="./personal-dashboard-v8.js"></script>
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v4.js"></script>
@@ -78,7 +79,7 @@
 <link rel="stylesheet" href="./stationary-navigation-v1.css">
 <link rel="stylesheet" href="./welcome-v2.css">
 <link rel="stylesheet" href="./quick-access-v4.css">
-<script defer src="./quick-access-v18.js"></script>
+<script defer src="./quick-access-v19.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
 <script defer src="./whats-new-v143.js"></script>
 <script defer src="./presence-v2.js"></script>
@@ -105,7 +106,14 @@
 <script defer src="./backups-v1.js"></script>
 <link rel="stylesheet" href="./role-preview-v3.css">
 <script defer src="./role-preview-v1.js"></script>
-<script defer src="./app-email-auth-v67.js"></script>
+<link rel="stylesheet" href="./annual-calendar-v1.css?v=7">
+<link rel="stylesheet" href="./calendar-sources-admin-v1.css">
+<script defer src="./annual-calendar-release-v1.js"></script>
+<script defer src="./annual-calendar-model-v1.js?v=8"></script>
+<script defer src="./annual-calendar-preferences-v1.js"></script>
+<script defer src="./annual-calendar-v1.js?v=8"></script>
+<script defer src="./calendar-sources-admin-v1.js?v=2"></script>
+<script defer src="./app-email-auth-v68.js?v=calendar-rollout-1"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -218,7 +226,7 @@
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Plans by Year</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button><button id="patrol-chuck-box-nav" type="button">Chuck Box Checklist</button></nav></aside>
 <aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="welcome-nav" type="button" aria-current="page">Welcome</button><button id="parent-handbook-nav" type="button">Parent &amp; Scout Handbook</button><button id="orientation-nav" type="button">Orientation Slideshow</button><button id="first-campout-nav" type="button">First Campout Gear</button></nav></aside>
-<aside id="resources-navigation" class="leadership-navigation" aria-label="Troop Desk" hidden><p class="eyebrow">Troop Desk</p><nav><button type="button" id="resources-center-nav" aria-current="page">Troop Desk</button><button type="button" id="resources-camping-nav" data-resource-category="camping-gear">Camping Gear</button><button type="button" id="resources-eagles-nav">Eagles Nest</button><button type="button" id="resources-trip-nav" hidden>Trip Planner</button><button type="button" id="resources-calendar-nav">Troop Calendar</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
+<aside id="resources-navigation" class="leadership-navigation" aria-label="Troop Desk" hidden><p class="eyebrow">Troop Desk</p><nav><button type="button" id="resources-center-nav" aria-current="page">Troop Desk</button><button type="button" id="resources-camping-nav" data-resource-category="camping-gear">Camping Gear</button><button type="button" id="resources-eagles-nav">Eagles Nest</button><button type="button" id="resources-trip-nav" hidden>Trip Planner</button><button type="button" id="resources-calendar-nav">Troop Calendar</button><button type="button" id="resources-annual-calendar-nav" data-annual-release hidden>Annual Calendar</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
@@ -484,6 +492,24 @@
 <div id="band-admin-events" class="band-events"></div>
 <p class="small">Upcoming Events checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details. Enabled Basecamp RSVPs are managed separately.</p>
 </section>
+<section id="calendar-sources-admin-panel" hidden aria-labelledby="calendar-sources-title">
+<div class="directory-header"><div><h2 id="calendar-sources-title">Calendar Sources</h2><p>Manage existing troop calendars and additional subscriptions.</p></div></div>
+<section class="calendar-source-card"><h3>Existing integrations</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
+<section class="calendar-source-card"><h3>Historical calendar retention</h3><p class="small">Keep completed scouting years in addition to the current year. Reducing this permanently removes older archived records.</p><div class="calendar-source-actions"><label for="calendar-sources-retention">Completed scouting years</label><select id="calendar-sources-retention" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select><button type="button" id="calendar-sources-save-retention" disabled>Save retention</button></div></section>
+<div class="directory-header"><div><h3>Additional calendars</h3><p class="small">Development preview: Google-hosted iCal subscriptions refresh automatically when an authorized member opens Home or the current Annual Calendar (at most once per source every six hours). Owners can also use Sync Now. No provider request runs while nobody uses Basecamp. Synchronized additional calendars appear in the annual calendar according to each account’s visibility. Additional calendars also appear as read-only summaries on the Dashboard and Upcoming Events.</p></div><button type="button" id="calendar-source-add" disabled>Add Calendar</button></div>
+<p id="calendar-sources-status" class="status" role="status" aria-live="polite"></p>
+<form id="calendar-sources-form" class="calendar-source-card" hidden>
+<h3 id="calendar-source-title">Add calendar</h3>
+<div class="field"><label for="calendar-source-name">Calendar name</label><input id="calendar-source-name" required maxlength="80" autocomplete="off" placeholder="School calendar"></div>
+<div class="field"><label for="calendar-source-url">iCal subscription address</label><input id="calendar-source-url" type="password" required maxlength="1500" autocomplete="off" spellcheck="false"><p id="calendar-source-url-help" class="small"></p></div>
+<div class="field"><label for="calendar-source-visibility">Visible to</label><select id="calendar-source-visibility"><option value="only_me" selected>Only Me</option><option value="adult_leaders">Adult Leaders Only</option><option value="everyone">Everyone</option></select><p class="small">Only Me is hidden from other troop administrators. The source owner controls sharing. Selecting a wider audience shares the imported calendar event summaries with that audience. Changing sharing also clears older archived copies.</p></div>
+<div class="field"><label for="calendar-source-type">Default event type / color</label><select id="calendar-source-type"></select></div>
+<label class="band-meeting-toggle"><input type="checkbox" id="calendar-source-enabled"><span>Enable calendar</span></label>
+<div class="calendar-source-actions"><button id="calendar-source-save" type="submit">Save Calendar</button><button id="calendar-source-cancel" type="button" class="secondary">Cancel</button></div>
+</form>
+<div id="calendar-sources-list"></div>
+</section>
+
 <section id="google-calendar-admin-panel" hidden>
 <div class="directory-header"><div><h2>Google Calendar</h2><p>Import events from a dedicated troop calendar alongside BAND. Read-only synchronization.</p></div><button type="button" class="secondary" id="google-calendar-sync" disabled>Sync Now</button></div>
 <p id="google-calendar-summary" class="small"></p><p id="google-calendar-status" class="status" role="status" aria-live="polite"></p>
@@ -535,9 +561,17 @@
 </form>
 <div class="trip-help"><h3>One-time Google setup</h3><p>Sign into the troop’s Google account. Create a private Drive folder, follow the setup instructions, and run the troop-owned Apps Script. No Google password or service-role key is required. The script creates one native Google Doc per trip and updates it on a timed trigger.</p><a href="https://github.com/bsatroop120/troop120-toolbox/tree/main/integrations/trip-planner" target="_blank" rel="noopener noreferrer">Trip Planner connection instructions ↗</a></div>
 </section>
+<section id="annual-calendar-panel" hidden aria-labelledby="annual-calendar-title">
+<button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
+<div class="annual-toolbar"><h2 id="annual-calendar-title">Annual Calendar</h2><label>Scouting year <select id="annual-calendar-year"></select></label><button type="button" class="secondary" id="annual-calendar-reload">Reload saved events</button><button type="button" id="annual-calendar-print" disabled>Print current view / PDF</button><button type="button" class="secondary" id="annual-calendar-print-public" disabled>Print for Everyone / PDF</button></div>
+<p class="annual-preview-notice">Development preview: annual snapshots are being validated. Past events not supplied by the feeds and dates beyond their range may be missing. Do not distribute as a complete calendar.</p>
+<div id="annual-calendar-filters" class="annual-filters"></div><div class="annual-preference-tools"><button type="button" class="secondary" id="annual-calendar-reset-filters" disabled>Reset filters</button><p id="annual-calendar-preference-status" class="small" role="status" aria-live="polite"></p></div><p id="annual-calendar-status" class="status" role="status" aria-live="polite"></p>
+<div id="annual-calendar-type-editor" class="annual-type-editor" hidden></div>
+<div id="annual-calendar-sheet" class="annual-sheet"></div>
+</section>
 <section id="troop-calendar-panel" hidden>
 <button type="button" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Troop Desk</button>
-<div class="troop-calendar-heading"><h2>Troop Calendar</h2><button type="button" id="troop-calendar-refresh" hidden>Sync Calendar from Google Drive</button></div>
+<div class="troop-calendar-heading"><h2>Troop Calendar</h2><button type="button" class="secondary" id="troop-calendar-open-live" data-annual-release hidden>Open Live Annual Calendar</button><button type="button" id="troop-calendar-refresh" hidden>Sync Calendar from Google Drive</button></div>
 <div id="troop-calendar-source-settings" class="calendar-source-settings" hidden>
 <div class="field"><label for="troop-calendar-source-url">Google Sheets URL</label><input type="url" id="troop-calendar-source-url" maxlength="2048" placeholder="Paste the new calendar share link" autocomplete="off"></div>
 <div class="calendar-source-buttons"><button type="button" id="troop-calendar-test" class="secondary">Test Connection</button><button type="button" id="troop-calendar-save">Save Source &amp; Update</button></div>
@@ -824,6 +858,7 @@
 <h3 id="troop-desk-group-0" class="troop-desk-group-title">Troop Information</h3>
 <div class="resource-center-grid">
 <button type="button" data-resource-target="resources-calendar-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3zM7 2v6m10-6v6M3 10h18"/></svg><span class="resource-center-name">Troop Calendar</span><span class="resource-center-description">View the annual schedule of meetings, campouts and activities.</span><span class="resource-center-action">View calendar →</span></button>
+<button type="button" data-resource-target="resources-annual-calendar-nav" class="resource-center-card" data-annual-release hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3zM7 2v6m10-6v6M3 10h18"/></svg><span class="resource-center-name">Annual Calendar</span><span class="resource-center-description">Live August–July calendar with source filters and printing.</span><span class="resource-center-action">Open annual calendar →</span></button>
 <button type="button" data-resource-target="resources-eagles-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Eagles Nest</span><span class="resource-center-description">Recognizing Troop 120 Eagle Scouts.</span><span class="resource-center-action">Open →</span></button>
 <button type="button" data-resource-target="resources-bylaws-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h5"/></svg><span class="resource-center-name">Troop Bylaws</span><span class="resource-center-description">Troop policies and operating guidelines.</span><span class="resource-center-action">View resource →</span></button>
 <button type="button" data-resource-target="resources-policy-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM10 18h4"/></svg><span class="resource-center-name">Electronic Use Policy</span><span class="resource-center-description">Guidelines for electronic devices during troop activities.</span><span class="resource-center-action">View resource →</span></button>
@@ -1400,6 +1435,7 @@
 </dialog>
 <div id="meal-print" aria-hidden="true"></div>
 <div id="packing-print" aria-hidden="true"></div>
+<div id="annual-calendar-print-root" aria-hidden="true"></div>
 <footer data-unit-brand-text="{unit} Basecamp · Beta">Troop 120 Basecamp &middot; Beta</footer>
 </body>
 </html>

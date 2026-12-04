@@ -1,0 +1,110 @@
+"use strict";
+const assert=require("node:assert/strict");
+const test=require("node:test");
+const model=require("../docs/annual-calendar-model-v1.js");
+function testAnnual(model,assert){
+  const all={scoutbook:true,google:true,band:true};
+  const row=(title,s,e=s,source="scoutbook",extra={})=>({title,starts_at:s,ends_at:e,source,...extra});
+  const events=[
+    row("Troop Meeting","2026-08-04T23:00:00Z"),
+    row("Troop Meeting","2026-08-11T23:00:00Z"),
+    row("No Meeting","2026-08-11T04:00:00Z","2026-08-12T04:00:00Z","scoutbook",{all_day:true,event_type:"Troop Meeting"}),
+    row("Trip","2026-08-29T04:00:00Z","2026-09-02T04:00:00Z","scoutbook",{all_day:true,categories:["Outing"]}),
+    row("Trip","2026-08-29T04:00:00Z","2026-09-02T04:00:00Z","band",{all_day:true}),
+    row("Council Day","2026-08-29T12:00:00Z","2026-08-29T15:00:00Z","google",{event_type:"Council Event"}),
+    row("Late event","2026-09-01T02:00:00Z"),
+    row("Early event","2026-08-06T15:00:00Z"),
+    row("Future","2027-08-05T14:00:00Z")
+  ];
+  const m=model.buildYear(2026,events,all);
+  assert(m.length===12&&m[0].key==="2026-08"&&m[11].key==="2027-07","August–July");
+  assert(JSON.stringify(m[0].meetings)==="[4]","cancelled meeting excluded");
+  assert(m[0].agenda.map(e=>e.title).join("|")==="Early event|No Meeting|Trip|Council Day|Late event","chronology and dedup");
+  assert(m[0].agenda.find(e=>e.title==="No Meeting").type==="noMeeting","meeting tag exception");
+  assert(m[0].agenda.find(e=>e.title==="Trip").dates==="29–31"&&m[1].agenda[0].dates==="1","cross-month exclusive end");
+  assert(m[0].days.find(d=>d?.number===29).types.length===2,"overlapping colors");
+  assert(m[0].agenda.at(-1).dates==="31","Eastern time near midnight");
+  assert(model.buildYear(2026,events,{...all,google:false})[0].agenda.every(e=>e.source!=="google"),"source filter");
+  assert(model.buildYear(2026,events,all,{noMeeting:false})[0].meetings.join(",")==="4","cancellation before filters");
+  assert(model.buildYear(2027,events,all)[0].agenda[0].title==="Future","year filter");
+  assert(model.currentYear(Date.parse("2027-08-01T02:00:00Z"))===2026,"Eastern year rollover");
+  assert(model.currentYear(Date.parse("2027-08-01T05:00:00Z"))===2027,"next scouting year");
+  assert(model.normalize([row("Same","2026-08-03T14:00:00Z"),row("Same","2026-08-03T14:00:00Z")],all).length===2,"no same-source collapsing");
+  assert(model.classify(row("Other event","2026-08-01",{},{},{override_type:"outing"}))==="outing","explicit override");
+}
+test("annual calendar dates, cancellation, filters and deduplication",()=>testAnnual(model,assert.ok));
+
+test("ICS category defaults and overrides preserve cancellation behavior",()=>{
+ assert.equal(model.classify({title:"Training session",categories:["PLC"]}),"leadership");
+ assert.equal(model.classify({title:"Tuesday assembly",categories:["Troop Meeting"]}),"meeting");
+ assert.equal(model.classify({title:"No Meeting",categories:["Troop Meeting"],override_type:"meeting"}),"noMeeting");
+ assert.equal(model.classify({title:"Service trip",categories:["Outing"],override_type:"fundraising"}),"fundraising");
+ assert.equal(model.classify({title:"Other",categories:["Unknown provider type"]}),"other");
+});
+
+test("grouped meetings retain occurrence identity for individual editing",()=>{
+ const base={title:"Troop Meeting",source:"scoutbook",starts_at:"2026-08-04T23:00:00Z",ends_at:"2026-08-05T00:00:00Z",categories:["Troop Meeting"]};
+ const a={...base,event_key:"scoutbook:"+"a".repeat(64)},b={...base,event_key:"scoutbook:"+"b".repeat(64)};
+ const month=model.buildYear(2026,[a,b],{scoutbook:true})[0];
+ assert.deepEqual(month.meetings,[4]);assert.deepEqual(month.meetingEvents.map(e=>e.event_key),[a.event_key,b.event_key]);
+ const changed=model.buildYear(2026,[{...a,override_type:"outing"},b],{scoutbook:true})[0];
+ assert.deepEqual(changed.meetings,[4]);assert.equal(changed.agenda[0].event_key,a.event_key);assert.equal(changed.agenda[0].type,"outing");
+ assert.equal(model.classify({...a,override_type:null}),"meeting");
+ assert.equal(model.isCancellationTitle({title:"No Troop Meeting - holiday"}),true);
+ assert.equal(model.isCancellationTitle({title:"Troop Meeting"}),false);
+});
+
+test("supplemental calendars are independently filtered and never suppress legacy or other sources",()=>{
+ const a="supplemental:11111111-1111-4111-8111-111111111111",b="supplemental:22222222-2222-4222-8222-222222222222";
+ const sources={scoutbook:true,[a]:true,[b]:true};
+ const base={title:"Troop Meeting",starts_at:"2026-08-04T23:00:00Z",ends_at:"2026-08-05T00:00:00Z",source:"scoutbook"};
+ const duplicate={...base,source:b,default_type:"meeting"};
+ const cancellation={...base,title:"No Meeting",source:a};
+ const school={...base,title:"First day of school",source:a,default_type:"school"};
+ const privateTrip={...base,title:"Planning trip",source:b,default_type:"other",categories:["Outing"]};
+ const events=[base,duplicate,cancellation,school,privateTrip];
+ assert.equal(model.classify(school),"school");assert.equal(model.classify(privateTrip),"outing");
+ assert.deepEqual(model.buildYear(2026,events,sources)[0].meetings,[4]);
+ assert.equal(model.buildYear(2026,events,sources)[0].agenda.length,4);
+ assert.equal(model.buildYear(2026,events,{...sources,[a]:false})[0].agenda.length,2);
+ assert.equal(model.buildYear(2026,events,{scoutbook:true})[0].agenda.length,0);
+ assert.equal(model.normalize([{...school,source:"supplemental:bogus"}],{"supplemental:bogus":true}).length,0);
+});
+
+test("supplemental event overrides use the full source-scoped key and permission",()=>{
+ const source="supplemental:11111111-1111-4111-8111-111111111111",other="supplemental:22222222-2222-4222-8222-222222222222";
+ const event={source,event_key:source+":"+"a".repeat(64),title:"School holiday",default_type:"school",starts_at:"2026-08-05T04:00:00Z",ends_at:"2026-08-06T04:00:00Z",all_day:true,archived:true};
+ assert.equal(model.canManageEventType(event,{[source]:{can_manage_types:true}}),true);
+ assert.equal(model.canManageEventType(event,{[source]:{can_manage_types:false}}),false);
+ assert.equal(model.canManageEventType({...event,event_key:other+":"+"a".repeat(64)},{[source]:{can_manage_types:true}}),false);
+ assert.equal(model.canManageEventType({...event,event_key:source+":bad"},{[source]:{can_manage_types:true}}),false);
+ assert.equal(model.canManageEventType({source:"band",event_key:"band:"+"a".repeat(64)},{band:{can_manage_types:true}}),false);
+ assert.equal(model.classify(event),"school");
+ const override={...event,override_type:"holiday"};
+ assert.equal(model.buildYear(2026,[override],{[source]:true})[0].agenda[0].type,"holiday");
+ assert.equal(model.classify({...override,starts_at:"2027-08-05T04:00:00Z"}),"holiday");
+ assert.equal(model.classify({...override,override_type:null}),"school");
+ assert.equal(model.classify({...override,title:"No Meeting",override_type:"meeting"}),"noMeeting");
+});
+
+test("reference colors and paired print layout preserve every dense agenda entry",()=>{
+ assert.equal(model.types.meeting.color,"#92cddc");assert.equal(model.types.holiday.color,"#fabf8f");
+ assert.equal(model.types.leadership.color,"#d99594");assert.equal(model.types.council.color,"#b2a1c7");assert.equal(model.types.outing.color,"#c2d69b");
+ const data=Array.from({length:70},(_,i)=>({source:"scoutbook",title:"Fictional "+i+" "+"long title ".repeat(14),starts_at:"2026-08-05T14:00:00Z",ends_at:"2026-08-05T15:00:00Z"}));
+ const months=model.buildYear(2026,data,{scoutbook:true});
+ const screen=model.printMonthPairs(months,false),print=model.printMonthPairs(months,true);
+ assert.equal(screen.length,6);assert.equal(screen[0][0].key,"2026-08");assert.equal(screen[0][1].key,"2027-02");
+ assert.ok(print.length>6);assert.equal(print.flat().filter(Boolean).flatMap(m=>m.agenda).length,70);
+ assert.ok(print.some(([m])=>m?.continuation));assert.ok(print.flat().filter(Boolean).every(m=>m.agenda.length<=10));
+ assert.deepEqual(print.flat().filter(m=>m?.key==="2026-08").flatMap(m=>m.agenda.map(e=>e.title)),months[0].agenda.map(e=>e.title));
+});
+
+test("archive removal control requires archived state and matching source management",()=>{
+ const s="supplemental:11111111-1111-4111-8111-111111111111",e={source:s,event_key:s+":"+"a".repeat(64),archived:true};
+ assert.equal(model.canRemoveArchivedEvent(e,{[s]:{can_manage_types:true}}),true);
+ assert.equal(model.canRemoveArchivedEvent({...e,archived:false},{[s]:{can_manage_types:true}}),false);
+ assert.equal(model.canRemoveArchivedEvent(e,{[s]:{can_manage_types:false}}),false);
+ assert.equal(model.canRemoveArchivedEvent({source:"google",event_key:"google:"+"a".repeat(64),archived:true},{google:{can_manage_types:true}}),true);
+ assert.equal(model.canRemoveArchivedEvent({source:"band",event_key:"band:"+"a".repeat(64),archived:true},{band:{can_manage_types:true}}),false);
+ assert.equal(model.canRemoveArchivedEvent({source:"scoutbook",event_key:"scoutbook:"+"a".repeat(64),archived:true},{scoutbook:{can_manage_types:true}}),true);
+});

@@ -1,0 +1,83 @@
+name: Annual calendar development checks
+on:
+  pull_request:
+    paths:
+      - 'docs/annual-calendar*'
+      - 'tests/annual-calendar.test.cjs'
+      - 'tests/annual-calendar-preferences.test.cjs'
+      - 'tests/annual-calendar-release.test.cjs'
+      - 'tests/active-assets.cjs'
+      - 'tests/annual-calendar-browser.cjs'
+      - 'docs/index.html'
+      - 'supabase/migrations/*annual_calendar*'
+      - 'supabase/tests/*annual_calendar*'
+      - 'supabase/ci/test_annual_calendar.py'
+      - 'supabase/ci/forward.py'
+      - 'supabase/ci/test_forward_projection.py'
+      - 'supabase/ci/forward-manifest.json'
+      - 'supabase/ci/audit_baseline.py'
+      - 'scripts/check-calendar-release.cjs'
+      - 'supabase/ci/calendar_release_smoke.py'
+      - '.github/workflows/supabase-migrations.yml'
+      - 'supabase/functions/google-calendar-refresh/**'
+      - 'supabase/functions/scoutbook-calendar-refresh/**'
+      - 'supabase/functions/supplemental-calendar-refresh/**'
+      - 'docs/calendar-sources-admin*'
+      - 'docs/supplemental-events-v1.js'
+      - 'tests/supplemental-events.test.cjs'
+      - 'docs/dashboard-v16.js'
+      - 'docs/app-email-auth-v68.js'
+      - '.github/workflows/annual-calendar-checks.yml'
+  push:
+    branches: [feature/annual-troop-calendar]
+permissions:
+  contents: read
+jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check active calendar assets and existing calendar/dashboard regression tests
+        run: node scripts/check-calendar-release.cjs
+      - name: Check upcoming and annual calendar parser fixtures
+        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts supabase/functions/supplemental-calendar-refresh/handler_test.ts
+      - name: Type-check supplemental refresh service
+        run: npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/supplemental-calendar-refresh/index.ts
+
+  archive-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Verify projection safety without a database
+        run: python3 supabase/ci/test_forward_projection.py
+      - name: Replay migrations and run annual calendar database tests (no hosted database)
+        run: python3 supabase/ci/test_annual_calendar.py
+
+  print-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Install isolated browser QA dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/annual-calendar-qa" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/annual-calendar-qa/node_modules/.bin/playwright" install --with-deps chromium
+          if ! command -v pdfinfo >/dev/null || ! command -v pdftotext >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
+      - name: Verify print and responsive layout using fictional data
+        run: NODE_PATH="$RUNNER_TEMP/annual-calendar-qa/node_modules" ANNUAL_QA_DIR="$RUNNER_TEMP/calendar-previews" node tests/annual-calendar-browser.cjs
+      - name: Upload fictional preview and browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: annual-calendar-fictional-preview
+          path: ${{ runner.temp }}/calendar-previews/
+          if-no-files-found: warn
+          retention-days: 7

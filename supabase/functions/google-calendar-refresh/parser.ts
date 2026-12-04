@@ -39,7 +39,18 @@ export async function readCalendarBody(u){
  finally{await reader.cancel().catch(()=>{});}
  return body;
 }
-export async function parseFeed(body,token,now=Date.now(),source="google"){
+export function annualWindow(now=Date.now()){
+ const d=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"numeric"}).formatToParts(new Date(now));
+ const y=Number(d.find(p=>p.type==="year").value)-(Number(d.find(p=>p.type==="month").value)<8?1:0);
+ // Previous, current, and next scouting years, in Eastern local dates.
+ return {window_start:(y-1)+"-08-01",window_end:(y+2)+"-08-01"};
+}
+export async function parseAnnualFeed(body,token,now=Date.now(),source="google"){
+ const window=annualWindow(now);
+ const events=await parseFeed(body,token,now,source,window);
+ return {...window,events};
+}
+export async function parseFeed(body,token,now=Date.now(),source="google",annual=null){
   if(!["google","scoutbook"].includes(source))throw Error("Unsupported calendar source");
   if(!body.trimStart().startsWith("BEGIN:VCALENDAR")||!body.trimEnd().endsWith("END:VCALENDAR"))throw Error("Invalid iCalendar response");
   const calendar=new ICAL.Component(ICAL.parse(body));
@@ -52,7 +63,8 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
   }
   const components=calendar.getAllSubcomponents("vevent");
   if(components.length>3000)throw Error("Calendar contains too many events");
-  const events=[],seen=new Set(),horizon=now+548*86400000;
+  const boundary=d=>{const [year,month,day]=d.split("-").map(Number);return wallTimeMs({year,month,day},troopZone);};
+  const events=[],seen=new Set(),lower=annual?boundary(annual.window_start):now,horizon=annual?boundary(annual.window_end):now+548*86400000;
   const clean=(v,max)=>{
     const s=String(v??"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim();
     if((token&&s.includes(token))||/calendar\.google\.com\/calendar\/ical\/|\/private-[A-Za-z0-9_-]+\/basic\.ics|api\.scouting\.org\/advancements\/events\/calendar\//i.test(s))return "";
@@ -109,7 +121,7 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
     const endProp=c.getFirstProperty("dtend")||master.getFirstProperty("dtend")||startProp;
     const s=toMs(start,startProp),e=end?toMs(end,endProp):s;
     if(!Number.isFinite(s)||!Number.isFinite(e)||e<s)throw Error("Invalid event range");
-    if(s>horizon||(e>s?e<=now:s<now))return;
+    if((annual?s>=horizon:s>horizon)||(e>s?e<=lower:s<lower))return;
     const title=clean(c.getFirstPropertyValue("summary")??master.getFirstPropertyValue("summary"),240)||"Untitled event";
     const location=clean(c.getFirstPropertyValue("location")??master.getFirstPropertyValue("location"),300);
     const uid=String(master.getFirstPropertyValue("uid")||c.getFirstPropertyValue("uid")||"");
@@ -117,10 +129,16 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
     const instance=original?toMs(original,master.getFirstProperty("dtstart")):rid?toMs(rid,c.getFirstProperty("recurrence-id")):"single";
     const key=JSON.stringify([uid,instance]);
     if(seen.has(key))return;seen.add(key);
-    const event={title,location,starts_at:new Date(s).toISOString(),ends_at:new Date(e).toISOString(),all_day:!!start.isDate,event_url:null,source,event_key:key};
-    if(source==="scoutbook"){const text=description(c,master),map=locationURL(c,master);if(text)event.description=text;if(map)event.location_url=map;}
+    const event={title,starts_at:new Date(s).toISOString(),ends_at:new Date(e).toISOString(),all_day:!!start.isDate,source,event_key:key};
+    if(annual){
+      const own=c.getAllProperties("categories");
+      const properties=own.length?own:master.getAllProperties("categories");
+      const categories=[...new Set(properties.flatMap(p=>p.getValues()).filter(v=>typeof v==="string").map(v=>clean(v,60)).filter(Boolean))].slice(0,4);
+      if(categories.length)event.categories=categories;
+    }else{event.location=location;event.event_url=null;}
+    if(!annual&&source==="scoutbook"){const text=description(c,master),map=locationURL(c,master);if(text)event.description=text;if(map)event.location_url=map;}
     events.push(event);
-    if(events.length>1000)throw Error("Too many upcoming events");
+    if(events.length>1000)throw Error(annual?"Too many annual events":"Too many upcoming events");
   };
   const masters=new Map(),exceptions=new Map();
   for(const c of components){
@@ -170,7 +188,7 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
   }
   for(const event of events){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(event.event_key));event.event_key=source+":"+Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");}
   events.sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.title.localeCompare(b.title));
-  if(source==="scoutbook"){
+  if(!annual&&source==="scoutbook"){
     // The database snapshot is limited to 500,000 bytes. Reserve the base event
     // metadata and enough JSONB punctuation space, then share the remaining
     // budget across descriptions. Never let long descriptions break the sync.
@@ -193,5 +211,6 @@ export async function parseFeed(body,token,now=Date.now(),source="google"){
       if(lo>0){event.description=chars.slice(0,lo).join("")+"…";remaining-=cost(event.description);}
     }
   }
+  if(annual&&new TextEncoder().encode(JSON.stringify(events)).byteLength+events.length*24>950000)throw Error("Annual calendar snapshot exceeds limit");
   return events;
 }

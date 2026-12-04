@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -66,6 +67,33 @@ def compare(expected,actual,prefixes,label):
     if bad or extra: fail(label+" did not match the reviewed schema. No further migration applied.")
     print(label+": "+str(len(ks))+" matching objects.",flush=True)
 
+def check_pending_prerequisites(before,projected,row):
+    # The projected catalog starts as the real hosted catalog. Only a verified
+    # earlier migration may add or replace a dependency in the projection.
+    compare(before,projected,row["requires"],"Projected hosted prerequisites for "+row["version"])
+    if keys_for(projected,row["creates"]) or keys_for(before,row["creates"]):
+        fail("Unrecorded target objects already exist for "+row["version"])
+
+def advance_projected_catalog(before,after,projected,row):
+    alters=row.get("alters",[])
+    for k in alters:
+        if k not in before or k not in after or equivalent(before[k],after[k]):
+            fail("Expected explicit alteration not found: "+k)
+    created=keys_for(after,row["creates"])
+    affected=created|set(alters)
+    changed={k for k in set(before)|set(after) if before.get(k)!=after.get(k)}
+    # A projection must not silently absorb unreviewed objects or removals.
+    if not affected or changed!=affected or any(k not in after for k in changed):
+        unexpected=sorted(changed-affected)
+        missing=sorted(affected-changed)
+        for k in unexpected: print("Undeclared schema change:",k)
+        for k in missing: print("Declared schema change missing:",k)
+        fail("Unexpected reference schema change in "+row["version"])
+    result=dict(projected)
+    for k in affected:
+        result[k]=after[k]
+    return result
+
 def cli(args,cwd):
     try:
         proc=subprocess.run(["supabase",*args],cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,
@@ -77,7 +105,7 @@ def cli(args,cwd):
         fail("Supabase CLI failed in "+("initialization" if args[0]=="init" else "dry run" if "--dry-run" in args else "deployment")+". Check recorded history before retry.")
     return proc
 
-def main():
+def main(preflight=False):
     url,env=connection()
     local,legacy=local_versions()
     registered=json.loads(FORWARD.read_text())
@@ -100,7 +128,7 @@ def main():
     print("Legacy SQL files preserved, not replayed on hosted database:",len(legacy))
     print("Forward migrations already recorded:",len(remote))
     print("Forward migrations pending:",", ".join(r["version"] for r in pending) or "none",flush=True)
-    if not pending: return
+    if not pending and not preflight: return
     major=query("select current_setting('server_version_num')::int / 10000;",env)
     if major not in ("15","16","17","18"): fail("Unsupported PostgreSQL version.")
     try:
@@ -120,13 +148,16 @@ def main():
             local_sql((ROOT/row["path"]).read_text(),row["version"])
         before=json.loads(local_sql(CATALOG,"reference dependencies"))
         actual=json.loads(query(CATALOG,env))
-        # Verify ALL pending work in the reference DB first. Never ship a
-        # dependency mismatch or a migration whose regression test failed.
+        projected=dict(actual)
+        if preflight:
+            for row in registered:
+                if row["version"] in remote and row["version"] >= "20261204011900":
+                    compare(before,actual,row["creates"]+row.get("alters",[]),"Recorded annual calendar postconditions "+row["version"])
+        # Verify ALL pending work in the reference DB first. Later migrations
+        # can depend on earlier verified changes without treating them as
+        # already deployed. Unchanged objects still come from the real host.
         for row in pending:
-            compare(before,actual,row["requires"],"Hosted prerequisites for "+row["version"])
-            if keys_for(actual,row["creates"]):
-                fail("Unrecorded target objects already exist for "+row["version"])
-            alters=row.get("alters",[])
+            check_pending_prerequisites(before,projected,row)
             old_catalog=before
             local_sql((ROOT/row["path"]).read_text(),row["version"])
             # This is the isolated reference database with fictional fixtures.
@@ -140,15 +171,13 @@ def main():
                 fail("Disposable regression test failed for "+row["version"]+". No hosted changes made.")
             print("PASS: disposable regression test "+row["version"],flush=True)
             before=json.loads(local_sql(CATALOG,"reference postconditions"))
-            for k in alters:
-                if k not in old_catalog or k not in before or equivalent(old_catalog[k],before[k]):
-                    fail("Expected explicit alteration not found: "+k)
-            # Confirm the reference migration made only its declared schema changes.
-            affected=keys_for(before,row["creates"])|set(alters)
-            changed={k for k in set(old_catalog)|set(before) if old_catalog.get(k)!=before.get(k)}
-            if alters and changed!=affected:
-                fail("Unexpected reference schema change in "+row["version"])
+            projected=advance_projected_catalog(old_catalog,before,projected,row)
         expected_after=before
+        if preflight:
+            if history(env)!=remote or json.loads(query(CATALOG,env))!=actual:
+                fail("Hosted history or schema changed during read-only preflight.")
+            print("SUCCESS: read-only hosted preflight; no migration applied and no CLI deployment invoked.",flush=True)
+            return
         # A fresh temporary CLI project contains ONLY reviewed forward files,
         # not the 42 historical scripts, seed files, roles, or vault settings.
         # Supabase itself records successful forward versions in its ledger.
@@ -159,10 +188,12 @@ def main():
             for row in registered:
                 source=ROOT/row["path"]
                 shutil.copyfile(source,dest/source.name)
-            if history(env)!=remote:
-                fail("Migration history changed during preflight.")
+            if history(env)!=remote or json.loads(query(CATALOG,env))!=actual:
+                fail("Hosted migration history or schema changed during preflight. No hosted changes made.")
             args=["db","push","--remote="+url,"--skip-vault","--yes"]
             cli(args+["--dry-run"],work)
+            if history(env)!=remote or json.loads(query(CATALOG,env))!=actual:
+                fail("Hosted migration history or schema changed after dry run. No hosted changes made.")
             print("Forward-only dry run passed. Applying reviewed files.",flush=True)
             cli(args,work)
         if history(env)!=set(versions):
@@ -181,4 +212,6 @@ def main():
         run_local(["docker","rm","-f",CONTAINER],timeout=30)
 
 if __name__=="__main__":
-    main()
+    if sys.argv[1:] not in ([],["--preflight"]):
+        fail("Use no arguments for apply, or --preflight for read-only verification.")
+    main(preflight=sys.argv[1:]==["--preflight"])
