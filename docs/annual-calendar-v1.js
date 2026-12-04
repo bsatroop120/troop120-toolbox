@@ -8,7 +8,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
  const preferenceRules=window.BasecampAnnualPreferences,preferences=preferenceRules.create(client,prefContext);
  let preferencesReady=false,preferenceFailed=false,pendingPreferences=0,preferenceEpoch=0;
  const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- const message=(s,error=false)=>{const n=el("annual-calendar-status");n.textContent=s;n.dataset.error=String(error);};
+ const message=(s,error=false,quiet=false)=>{const n=el("annual-calendar-status");n.dataset.quiet=String(quiet&&!error);n.textContent=s;n.dataset.error=String(error);};
  const valid=(ticket,u,a,g)=>ticket===seq&&u===getUnit()&&a===getActor()&&g===getGeneration()&&!panel().hidden;
  function syncEditMode(){
    for(const id of ["annual-calendar-year","annual-calendar-reload","annual-calendar-reset-filters"]){const node=el(id);node.disabled=editBusy||(id==="annual-calendar-reset-filters"&&!loaded);}
@@ -29,7 +29,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
  function clearPrint(){document.body.classList.remove("annual-print-mode");el("annual-calendar-print-root").replaceChildren();}
  function printControls(disabled){el("annual-calendar-print").disabled=disabled;el("annual-calendar-print-public").disabled=disabled;}
  function clearSources(){keys=[...legacyKeys];labels={...legacyLabels};sourceAccess={};supplementalAvailable=false;}
- function preferenceMessage(text,error=false){const n=el("annual-calendar-preference-status");n.textContent=text;n.dataset.error=String(error);}
+ function preferenceMessage(text,error=false){const n=el("annual-calendar-preference-status");n.dataset.quiet=String(!error);n.textContent=text;n.dataset.error=String(error);}
  function clearPreferences(){preferencesReady=false;preferenceFailed=false;pendingPreferences=0;preferenceEpoch++;preferenceMessage("");el("annual-calendar-reset-filters").disabled=true;}
  function reset(){seq++;editMode=false;loaded=false;clearPreferences();closeEditor();events=[];visibility=null;coverage={};loaded=false;printing=false;clearSources();unitContext=null;actorContext=null;for(const store of [selected,types])for(const k of Object.keys(store))delete store[k];sheet().replaceChildren();el("annual-calendar-filters").replaceChildren();yearSelect().replaceChildren();printControls(true);message("");clearPrint();}
  function savePreference(group,key,visible){
@@ -253,7 +253,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      preferenceMessage(saved?"Your filters are saved to your account.":"Saved filters unavailable; changes apply to this visit only.",!saved);
      yearSelect().replaceChildren(...Array.from({length:count+2},(_,i)=>current-count+i).map(y=>new Option(y+"–"+(y+1),String(y))));
      yearSelect().value=String(chosen);
-     loaded=true;filters();render();message(data.status,data.hasError);
+     loaded=true;filters();render();message(data.status,data.hasError,true);
      if(allowAuto&&chosen===current&&supplementalAvailable&&keys.some(model.isSupplementalSource)){
        const savedEdit=editSeq;
        const refresh=await window.BasecampSupplementalEvents.refreshDue(client,u);
@@ -283,7 +283,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      buildSheet(copy,year,data,shown,chosenTypes,publicOnly?"public":"current");
      root.replaceChildren(copy);document.body.classList.add("annual-print-mode");
      try{window.print();}finally{clearPrint();}
-     if(valid(ticket,u,a,g))message(data.status,data.hasError);
+     if(valid(ticket,u,a,g))message(data.status,data.hasError,true);
    }catch{if(valid(ticket,u,a,g))message("Printing canceled: calendar access could not be verified.",true);}
    finally{if(valid(ticket,u,a,g)){printing=false;syncEditMode();printControls(!supplementalAvailable);}}
  }
