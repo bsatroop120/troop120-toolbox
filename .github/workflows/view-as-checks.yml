@@ -17,8 +17,11 @@ jobs:
         run: |
           node --check docs/role-preview-v1.js
           node --check docs/role-preview-fixture-v1.js
-          node --check docs/app-email-auth-v65.js
-          node --check docs/whats-new-v133.js
+          node --check docs/app-email-auth-v66.js
+          node --check docs/personal-dashboard-v3.js
+          node --check docs/dashboard-v16.js
+          node --check docs/whats-new-v134.js
+          node --test tests/personal-dashboard.test.cjs
           node --test tests/role-preview.test.cjs
       - name: Install pinned browser test driver only
         run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/basecamp-browser" playwright-core@1.56.1

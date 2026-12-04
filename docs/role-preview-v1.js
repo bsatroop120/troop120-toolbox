@@ -112,7 +112,8 @@
     clearTimeout(timer);timer=null;status.textContent="Read-only simulation • Fictional data • Signed-in account unchanged";
    }
   });
-  el("view-as-exit").addEventListener("click",()=>dialog.close());
+  el("view-as-exit").addEventListener("click",()=>{clear();dialog.close();});
+  dialog.addEventListener("cancel",()=>clear());
   dialog.addEventListener("close",()=>{clear();if(context&&!button.hidden&&!el("account-control").hidden)el("account-toggle").focus();});
   return {configure,reset};
  }

@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="./family-access-v1.css">
 <link rel="stylesheet" href="./family-directory-v5.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v3.css">
-<link rel="stylesheet" href="./dashboard-v8.css">
+<link rel="stylesheet" href="./dashboard-v9.css">
 <link rel="stylesheet" href="./personal-dashboard-v1.css">
 <link rel="stylesheet" href="./patrol-checklist-v1.css">
 <link rel="stylesheet" href="./profile-toggle-v1.css">
@@ -67,8 +67,8 @@
 <script defer src="./personal-button-colors-v2.js"></script>
 <script defer src="./notification-preferences-v1.js"></script>
 <script defer src="./my-settings-v6.js"></script>
-<script defer src="./dashboard-v15.js"></script>
-<script defer src="./personal-dashboard-v2.js"></script>
+<script defer src="./dashboard-v16.js"></script>
+<script defer src="./personal-dashboard-v3.js"></script>
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v4.js"></script>
 <script defer src="./scoutmaster-messages-v4.js"></script>
@@ -80,8 +80,8 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v18.js"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v133.js"></script>
-<script defer src="./presence-v1.js"></script>
+<script defer src="./whats-new-v134.js"></script>
+<script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
@@ -105,7 +105,7 @@
 <script defer src="./backups-v1.js"></script>
 <link rel="stylesheet" href="./role-preview-v1.css">
 <script defer src="./role-preview-v1.js"></script>
-<script defer src="./app-email-auth-v65.js"></script>
+<script defer src="./app-email-auth-v66.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -124,6 +124,7 @@
 <link rel="stylesheet" href="./personal-button-colors-v3.css">
 <script defer src="./mobile-section-cards-v5.js"></script>
 <link rel="stylesheet" href="./mobile-chat-feed-v1.css">
+<link rel="stylesheet" href="./dashboard-personal-metrics-v1.css">
 <script defer src="./mobile-chat-feed-v1.js"></script>
 </head>
 <body>
@@ -240,12 +241,10 @@
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="tent"></span><div><h3>Patrols</h3><strong id="dashboard-patrol-count" class="dashboard-number">—</strong><small>Active patrols</small></div></div>
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="people"></span><div><h3>Active Scouts</h3><strong id="dashboard-scout-count" class="dashboard-number">—</strong><small>Active troop members</small></div></div>
 <div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="profile"></span><div><h3>Adult Leaders</h3><strong id="dashboard-leader-count" class="dashboard-number">—</strong><small>Assigned leader role</small></div></div>
-<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="calendar"></span><div><h3>Upcoming Events</h3><strong id="dashboard-event-count" class="dashboard-number">—</strong><small>Activities &amp; outings</small></div></div>
-<div class="dashboard-stat dashboard-presence-stat"><span class="dashboard-stat-icon" data-dashboard-icon="online"></span><div><h3>Logged In</h3><strong id="dashboard-online-count" class="dashboard-number" aria-live="polite" title="Unique troop accounts with a Basecamp connection in the last two minutes">—</strong><small id="dashboard-online-note">Currently connected</small></div></div>
+<button id="home-family-dashboard" class="dashboard-stat dashboard-personal-stat" type="button" hidden><span class="dashboard-stat-icon" data-dashboard-icon="award" aria-hidden="true"></span><span class="dashboard-personal-copy"><span id="dashboard-personal-title" class="dashboard-personal-title">My Scout</span><span id="dashboard-personal-summary" class="dashboard-personal-summary" aria-live="polite"></span><small>Open dashboard →</small></span></button>
 </div>
 <p id="dashboard-count-status" class="status small" role="status" aria-live="polite"></p>
 <section id="home-personal-dashboard" aria-label="My Scouting Trail" hidden></section>
-<article id="home-family-dashboard" class="dashboard-card" hidden><div><h3>My Scouts</h3><p class="personal-dashboard-muted">Review your linked Scouts’ advancement, leadership reports and upcoming activities.</p></div><button id="home-family-open" type="button" class="secondary">Open Parent Dashboard</button></article>
 <div class="dashboard-row dashboard-main-row">
 <article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="calendar"></span>Upcoming Events</h3><button type="button" class="dashboard-link" data-dashboard-route="events">View All <span aria-hidden="true">→</span></button></header><div id="dashboard-events" class="dashboard-event-list"><p class="dashboard-muted">Loading upcoming events…</p></div><p id="dashboard-event-status" class="dashboard-muted small" role="status"></p></article>
 <article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="chat"></span>Announcements</h3></header><div id="dashboard-announcements" class="dashboard-announcement-list"><p class="dashboard-muted">Loading announcements…</p></div></article>

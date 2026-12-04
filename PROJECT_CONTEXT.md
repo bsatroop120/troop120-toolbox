@@ -489,3 +489,7 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 - Administration → Backups adds manual dispatch, recent run status, and private GitHub log links for active adult Troop 120 administrators.
 - Pending server setup and live authorization checks. See [Backups setup](supabase/functions/basecamp-backups/README.md). The panel links to GitHub while server setup is pending.
 - Scheduling and retention cleanup remain off pending an isolated restore.
+
+## Dashboard and View As follow-up (2026-12-03)
+- Owner requested and approved activation of View As plus the compact role-aware dashboard card and patrol counts after checks. First View As run passed syntax/unit and desktop isolation checks, failed immediate iframe source clearing on close; clear synchronously on Exit and Escape. No production release yet.
+- Dashboard: remove top Upcoming Events and Logged In cards (retain events list); move personal dashboard entry to My Scout/My Trail card with only verified linked/own rank progress, next rank and recorded requirement dates. No staff-only family summary. Mobile four-card grid. Full personal dashboard remains available via nav/card. Existing presence behavior retained for compatibility. Authorized patrol roster RPC returns active youth; show count only on success, omit on failure. No schema or permission changes.

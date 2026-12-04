@@ -36,6 +36,13 @@ const server=http.createServer((req,res)=>{
     await page.locator("#account-toggle").click();
    };
    await navigate("parent");
+   await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
+   assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Scout");
+   assert.match(await page.locator("#dashboard-personal-summary").textContent(),/Fictional Linked Scout/);
+   assert.doesNotMatch(await page.locator("#dashboard-personal-summary").textContent(),/Other Scout|Inactive Scout/);
+   assert.equal(await page.locator("#dashboard-event-count,#dashboard-online-count").count(),0);
+   assert.equal(await page.locator("#dashboard-panel .dashboard-metrics .dashboard-stat").count(),4);
+   await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.includes("(2)"),null,{timeout:10000});
    await page.locator("#view-as-menu").click();
    await page.locator('#view-as-role option').nth(1).waitFor({state:"attached"});
    assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Fictional Linked Scout — linked Scout"]);
@@ -50,6 +57,8 @@ const server=http.createServer((req,res)=>{
    assert.match(await frame.locator("#profile-roles").textContent(),/Scout/);
    assert.match(await frame.locator("#brand-member-subtitle").textContent(),/Senior Patrol Leader/);
    assert.equal(await frame.locator('#account-navigation button[data-panel="admin-panel"]').count(),0);
+   await frame.locator("#home-family-dashboard").waitFor({state:"visible"});
+   assert.equal(await frame.locator("#dashboard-personal-title").textContent(),"My Trail");
    assert.equal(await frame.locator('#navigation button[data-panel="my-scouts-panel"]').textContent(),"My Scouting Trail");
    const child=page.frames().find(f=>f.url().startsWith("blob:"));
    assert.ok(child,"Opaque preview frame must exist");
@@ -71,7 +80,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator("#view-as-launch").isDisabled(),true);
    await page.locator("#view-as-exit").click();
    await navigate("scout");assert.equal(await page.locator("#view-as-menu").isVisible(),false);
-   await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);
+   assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Trail");
+   await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
+   await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);
    await navigate("admin");await page.locator("#view-as-menu").click();
    await page.locator('#view-as-role option').nth(5).waitFor({state:"attached"});
    assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Adult Leader","Parent / Guardian","Scout","Senior Patrol Leader","Assistant Senior Patrol Leader"]);

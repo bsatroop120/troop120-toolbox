@@ -44,9 +44,12 @@
  }
  const values={
   get_toolbox_scout_responsibility:{version:1,troop_positions:["senior-patrol-leader"],patrol_position:null},
+  get_toolbox_advancement_access:{scouts:kind==="parent"?[{scout_id:linked,can_edit:true},{scout_id:other,can_edit:true}]:kind==="scout"?[{scout_id:memberId,can_edit:true}]:[]},
+  get_toolbox_scoutbook_advancement:{rank_rows:[["Scout","","","1/1/2026"],["Tenderfoot","1a","Example requirement","2/1/2026"],["Tenderfoot","1b","Example requirement",""]],badge_rows:[]},
   get_toolbox_communication_access:{posts:true,pilot_chat:false},
   get_toolbox_trip_access:{allowed:false},
-  get_toolbox_meal_access:{patrols:[]},
+  get_toolbox_meal_access:{patrols:[{id:"00000000-0000-4000-8000-000000000009",name:"Fictional Patrol",active:true}]},
+  get_toolbox_patrol_roster_positions:{patrol_id:"00000000-0000-4000-8000-000000000009",members:[{display_name:"Fictional Scout"},{display_name:"Fictional Other"}]},
   get_toolbox_dashboard_counts:{active_scouts:1,adult_leaders:1,active_patrols:0},
   get_toolbox_dashboard_sb_report_dates:{advancement_uploaded_at:null,merit_badge_uploaded_at:null},
   get_toolbox_calendar_visibility:{band:true,google:false,scoutbook:false},
