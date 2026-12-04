@@ -81,7 +81,9 @@ async function verifyEventColors(page,root){
  ];
  for(const [month,day,title,type] of specs){
   const key=new Date(Date.UTC(year,7+month,1)).toISOString().slice(0,7);
-  const card=page.locator(root+' .annual-month[data-month="'+key+'"]').first();
+  // A crowded printed month may continue across several cards. The grid
+  // repeats, but the corresponding event can appear in a later block.
+  const card=page.locator(root+' .annual-month[data-month="'+key+'"]');
   const event=card.locator(".annual-event").filter({hasText:title}).first();
   const cell=card.locator(".annual-days td").filter({hasText:new RegExp("^"+day+"$")}).first();
   const want=color(model.types[type].color);
