@@ -4089,5 +4089,27 @@
       "function:public.remove_toolbox_annual_archived_event(p_unit_id uuid, p_expected_actor uuid, p_source text, p_year integer, p_event_key text)"
     ],
     "test": "supabase/tests/130b_annual_calendar_google_history.sql"
+  },
+  {
+    "version": "20261204013100",
+    "path": "supabase/migrations/20261204013100_annual_calendar_release_readiness.sql",
+    "git_blob": "eb74a69bfa3522402c24c0172dc5539db9eb24c9",
+    "requires": [
+      "schema:toolbox_private",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:public.get_toolbox_annual_calendar_classified_year(",
+      "function:public.get_toolbox_supplemental_calendar_classified_year(",
+      "function:public.get_toolbox_annual_filter_preferences(",
+      "function:public.get_toolbox_supplemental_calendar_upcoming(",
+      "function:public.save_toolbox_supplemental_calendar_event_type(",
+      "function:public.remove_toolbox_annual_archived_event(",
+      "function:public.claim_toolbox_supplemental_calendar_auto(",
+      "table:toolbox_private.annual_google_calendar_history"
+    ],
+    "creates": [
+      "function:public.get_toolbox_annual_calendar_release_readiness("
+    ],
+    "alters": [],
+    "test": "supabase/tests/131b_annual_calendar_release_readiness.sql"
   }
 ]

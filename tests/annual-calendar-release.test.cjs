@@ -1,0 +1,51 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),R=require("../docs/annual-calendar-release-v1.js"),{activeAsset}=require("./active-assets.cjs");
+const adult={active:true,member_type:"adult"},scout={active:true,member_type:"youth"};
+const c={unit:"fixture-unit",actor:"fixture-actor",member:adult,roles:["admin"]};
+test("release policy fails closed and pilot is restricted to active adult administrators",()=>{
+ assert.equal(R.eligible("off",adult,["admin"]),false);
+ assert.equal(R.eligible("unexpected",adult,["admin"]),false);
+ assert.equal(R.eligible("admin-pilot",adult,["admin"]),true);
+ assert.equal(R.eligible("admin-pilot",adult,["leader"]),false);
+ assert.equal(R.eligible("admin-pilot",scout,["admin"]),false);
+ assert.equal(R.eligible("everyone",scout,["scout"]),true);
+ assert.equal(R.eligible("everyone",{...scout,active:false},["scout"]),false);
+ assert.equal(R.eligible("everyone",adult,[]),false);
+});
+test("no new RPC when off or ineligible; only exact true readiness enables access",async()=>{
+ const calls=[],client={rpc:async(name,args)=>{calls.push({name,args});return {data:true};}};
+ assert.equal(await R.ready(client,{...c,stage:"off"}),false);
+ assert.equal(await R.ready(client,{...c,stage:"admin-pilot",roles:["parent"]}),false);
+ assert.equal(calls.length,0);
+ assert.equal(await R.ready(client,{...c,stage:"admin-pilot"}),true);
+ assert.deepEqual(calls,[{name:"get_toolbox_annual_calendar_release_readiness",args:{p_unit_id:c.unit,p_expected_actor:c.actor}}]);
+ for(const response of [{data:false},{data:null},{data:"true"},{error:{message:"unavailable"},data:true}]){
+  assert.equal(await R.ready({rpc:async()=>response},{...c,stage:"everyone"}),false);
+ }
+ assert.equal(await R.ready({rpc:async()=>{throw Error("fixture offline");}},{...c,stage:"everyone"}),false);
+});
+test("release controls and direct annual routes are hidden until readiness is verified",()=>{
+ const controls=[{hidden:false},{hidden:false},{hidden:false}],doc={querySelectorAll:q=>{assert.equal(q,"[data-annual-release]");return controls;}};
+ R.setControls(doc,false);assert.ok(controls.every(e=>e.hidden));
+ R.setControls(doc,true);assert.ok(controls.every(e=>!e.hidden));
+ R.setControls(doc,false);assert.ok(controls.every(e=>e.hidden));
+ for(const panel of ["annual-calendar-panel","calendar-sources-admin-panel"]){assert.equal(R.canOpen(panel,false),false);assert.equal(R.canOpen(panel,true),true);}
+ assert.equal(R.canOpen("troop-calendar-panel",false),true);
+ assert.equal(R.canOpen("dashboard-panel",false),true);
+});
+test("active application uses guarded routes, hidden initial controls and legacy calendar fallback",()=>{
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),html=fs.readFileSync("docs/index.html","utf8");
+ assert.ok(app.includes('annualReleaseAvailable=available===true'));
+ assert.ok(app.includes('if(!annualReleaseAvailable&&["annual-calendar-panel","calendar-sources-admin-panel"].includes(id))return;'));
+ assert.ok(app.includes('if(annualReleaseAvailable)allowedPanels.add("annual-calendar-panel")'));
+ assert.ok(app.includes('if(annualReleaseAvailable)addNav("calendar-sources-admin-panel"'));
+ assert.ok(app.includes('const includeSupplemental=scope==="home"&&annualReleaseAvailable;'));
+ assert.ok(app.includes('const additionalPromise=includeSupplemental?overlays.read(client,unit):Promise.resolve(null)'));
+ assert.ok(app.includes('if(!includeSupplemental){'));
+ assert.ok(app.includes('if(includeSupplemental){\n        additional=await additionalPromise'));
+ assert.ok(app.includes('setAnnualReleaseAvailable(false);'));
+ assert.match(html,/<button[^>]*id="resources-annual-calendar-nav"[^>]*data-annual-release[^>]*hidden/);
+ assert.match(html,/<button[^>]*id="troop-calendar-open-live"[^>]*data-annual-release[^>]*hidden/);
+ assert.match(html,/<button[^>]*data-resource-target="resources-annual-calendar-nav"[^>]*data-annual-release[^>]*hidden/);
+ assert.ok(html.indexOf("annual-calendar-release-v1.js")<html.indexOf(activeAsset("app-email-auth")));
+});

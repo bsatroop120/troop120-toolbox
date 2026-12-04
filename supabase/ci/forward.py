@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -104,7 +105,7 @@ def cli(args,cwd):
         fail("Supabase CLI failed in "+("initialization" if args[0]=="init" else "dry run" if "--dry-run" in args else "deployment")+". Check recorded history before retry.")
     return proc
 
-def main():
+def main(preflight=False):
     url,env=connection()
     local,legacy=local_versions()
     registered=json.loads(FORWARD.read_text())
@@ -127,7 +128,7 @@ def main():
     print("Legacy SQL files preserved, not replayed on hosted database:",len(legacy))
     print("Forward migrations already recorded:",len(remote))
     print("Forward migrations pending:",", ".join(r["version"] for r in pending) or "none",flush=True)
-    if not pending: return
+    if not pending and not preflight: return
     major=query("select current_setting('server_version_num')::int / 10000;",env)
     if major not in ("15","16","17","18"): fail("Unsupported PostgreSQL version.")
     try:
@@ -148,6 +149,10 @@ def main():
         before=json.loads(local_sql(CATALOG,"reference dependencies"))
         actual=json.loads(query(CATALOG,env))
         projected=dict(actual)
+        if preflight:
+            for row in registered:
+                if row["version"] in remote and row["version"] >= "20261204011900":
+                    compare(before,actual,row["creates"]+row.get("alters",[]),"Recorded annual calendar postconditions "+row["version"])
         # Verify ALL pending work in the reference DB first. Later migrations
         # can depend on earlier verified changes without treating them as
         # already deployed. Unchanged objects still come from the real host.
@@ -168,6 +173,11 @@ def main():
             before=json.loads(local_sql(CATALOG,"reference postconditions"))
             projected=advance_projected_catalog(old_catalog,before,projected,row)
         expected_after=before
+        if preflight:
+            if history(env)!=remote or json.loads(query(CATALOG,env))!=actual:
+                fail("Hosted history or schema changed during read-only preflight.")
+            print("SUCCESS: read-only hosted preflight; no migration applied and no CLI deployment invoked.",flush=True)
+            return
         # A fresh temporary CLI project contains ONLY reviewed forward files,
         # not the 42 historical scripts, seed files, roles, or vault settings.
         # Supabase itself records successful forward versions in its ledger.
@@ -202,4 +212,6 @@ def main():
         run_local(["docker","rm","-f",CONTAINER],timeout=30)
 
 if __name__=="__main__":
-    main()
+    if sys.argv[1:] not in ([],["--preflight"]):
+        fail("Use no arguments for apply, or --preflight for read-only verification.")
+    main(preflight=sys.argv[1:]==["--preflight"])

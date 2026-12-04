@@ -54,3 +54,6 @@
 .annual-preference-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.annual-preference-tools p{margin:0}.annual-preference-tools p[data-error=true]{color:#a73329}
 
 .annual-type-editor button[hidden]{display:none!important}.annual-type-editor .annual-archive-remove{color:#8d241f;border-color:#b65b56}
+
+/* The rollout-hidden cards must stay hidden even where card CSS sets display. */
+[data-annual-release][hidden]{display:none!important}

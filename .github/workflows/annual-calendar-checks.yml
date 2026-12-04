@@ -5,6 +5,8 @@ on:
       - 'docs/annual-calendar*'
       - 'tests/annual-calendar.test.cjs'
       - 'tests/annual-calendar-preferences.test.cjs'
+      - 'tests/annual-calendar-release.test.cjs'
+      - 'tests/active-assets.cjs'
       - 'tests/annual-calendar-browser.cjs'
       - 'docs/index.html'
       - 'supabase/migrations/*annual_calendar*'

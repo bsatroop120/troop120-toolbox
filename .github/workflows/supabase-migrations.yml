@@ -3,11 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check status, audit legacy schema, or deploy forward-only migrations
+        description: Check status, audit legacy schema, run read-only preflight, or deploy forward-only migrations
         type: choice
         options:
           - check
           - audit
+          - preflight
           - apply
         default: check
       deploy_google_calendar:
@@ -53,6 +54,11 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python3 supabase/ci/audit_baseline.py
+      - name: Verify recorded and pending annual migrations (read-only)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'preflight'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 supabase/ci/forward.py --preflight
       - name: Install pinned Supabase CLI
         if: vars.SUPABASE_MIGRATIONS_PAUSED != 'true' && (github.event_name == 'push' || inputs.mode == 'apply')
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb

@@ -231,6 +231,16 @@ async function start() {
   }
   const panelIds=["access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","troop-calendar-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
   const allowedPanels=new Set();
+  let annualReleaseAvailable=false;
+  function setAnnualReleaseAvailable(available){
+    annualReleaseAvailable=available===true;
+    window.BasecampAnnualCalendarRelease?.setControls(document,annualReleaseAvailable);
+    if(!annualReleaseAvailable){
+      allowedPanels.delete("annual-calendar-panel");
+      allowedPanels.delete("calendar-sources-admin-panel");
+      for(const node of document.querySelectorAll("[data-annual-release]"))node.hidden=true;
+    }
+  }
   const troopTools=[
     ["pictures","Pictures & Albums","Browse event albums in a visual gallery.","image"],
     ["menus","Patrols","Patrol-specific tools, including Menu Planning and Patrol Roster.","people"],
@@ -381,6 +391,7 @@ async function start() {
   el("admin-back").addEventListener("click",()=>openPanel("dashboard-panel"));
   el("brand-home").addEventListener("click",()=>openPanel("dashboard-panel"));
   function clearNavigation(){
+    setAnnualReleaseAvailable(false);
     rolePreview.reset();
     closeCommunication();postsChats.reset();managedChat.reset();chatAdmin.reset();postsChatsAvailable=false;pilotChatAvailable=false;managedChatAvailable=false;rsvpSourceSettings.reset();eventDetails.reset();
     el("resources-navigation").hidden=true;el("new-parents-navigation").hidden=true;el("resource-admin-navigation").hidden=true;el("google-integrations-navigation").hidden=true;el("packing-navigation").hidden=true;resources.reset();electronicPolicy.reset();parentHandbook.reset();orientation.close();venmo.close();eagleResources.reset();issues.reset();scoutbookUpload.reset();scoutbookMBUpload.reset();clearScoutbookCalendarAdmin();packing.reset();
@@ -442,6 +453,7 @@ async function start() {
     if(panel){panel.scrollTop=0;panel.scrollLeft=0;}
   }
   function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null){
+    if(!annualReleaseAvailable&&["annual-calendar-panel","calendar-sources-admin-panel"].includes(id))return;
     if(id==="chat-rooms-panel")id="posts-chats-panel";
     if(id==="posts-chats-panel"&&!postsChatsAvailable&&!managedChatAvailable)return;
     if(id==="chat-admin-panel"&&(!adminUnit||mode!=="admin"))return;
@@ -850,7 +862,7 @@ async function start() {
       allowedPanels.add("patrol-center-panel");allowedPanels.add("meal-planning-panel");allowedPanels.add("patrol-roster-panel");el(destination).append(group);return;
     }
     if(tool[0]==="new-scouts-parents"&&destination==="navigation"){allowedPanels.add("parent-handbook-panel");allowedPanels.add("orientation-panel");allowedPanels.add("first-campout-panel");}
-    if(tool[0]==="resources"&&destination==="navigation"){allowedPanels.add("resource-center-panel");allowedPanels.add("troop-calendar-panel");allowedPanels.add("annual-calendar-panel");allowedPanels.add("eagles-panel");allowedPanels.add("resource-library-panel");allowedPanels.add("electronic-policy-panel");allowedPanels.add("eagle-resources-panel");allowedPanels.add("venmo-panel");}
+    if(tool[0]==="resources"&&destination==="navigation"){allowedPanels.add("resource-center-panel");allowedPanels.add("troop-calendar-panel");if(annualReleaseAvailable)allowedPanels.add("annual-calendar-panel");allowedPanels.add("eagles-panel");allowedPanels.add("resource-library-panel");allowedPanels.add("electronic-policy-panel");allowedPanels.add("eagle-resources-panel");allowedPanels.add("venmo-panel");}
     const panel=tool[0]==="pictures"?"photos-panel":tool[0]==="resources"?"bylaws-panel":tool[0]==="packing"?"packing-panel":tool[0]==="troop-calendar"?"troop-calendar-panel":tool[0]==="trip-planner"?"trip-planner-panel":tool[0]==="eagles"?"eagles-panel":tool[0]==="leadership-reports"?"leadership-reports-panel":(tool[0]==="advancement"||tool[0]==="my-advancement")?"advancement-panel":tool[0]==="menus"?"meal-planning-panel":tool[0]==="new-scouts-parents"?"welcome-panel":"planned-panel";
     addNav(panel,tool[1],destination,tool[3],tool);
     if(destination==="navigation"){
@@ -1803,13 +1815,30 @@ async function start() {
         scope==="home"?window.BasecampEventSources.readVisibility(client,unit):Promise.resolve(null)
       ]);
       const {data,error}=band;let google=initialGoogle,scoutbook=initialScoutbook,additional=null;
-      let additionalChecked=scope!=="home";
+      const includeSupplemental=scope==="home"&&annualReleaseAvailable;
+      let additionalChecked=!includeSupplemental;
       const overlays=window.BasecampSupplementalEvents;
-      const additionalPromise=scope==="home"?overlays.read(client,unit):Promise.resolve(null);
+      const additionalPromise=includeSupplemental?overlays.read(client,unit):Promise.resolve(null);
       if(!sameSession()||!valid())return;
       const display=bandData=>{
         if(scope==="home"){
           const sources=window.BasecampEventSources;
+          if(!includeSupplemental){
+            if(!visibility){
+              renderBandEvents(scope,[],null);personalDashboard.setEvents(null);
+              message("band-home-status","Calendar visibility is unavailable. Reopen Home to try again.",true);
+            }else if(!Object.values(visibility).some(Boolean)){
+              renderBandEvents(scope,[],null);
+              message("band-home-status","All event calendars are hidden.");
+            }else if((visibility.band&&bandData)||(visibility.google&&google)||(visibility.scoutbook&&scoutbook)){
+              renderBandEvents(scope,upcomingBandEvents(sources.merge(bandData?.events,google?.events,scoutbook?.events,visibility)),sources.latest(visibility.band?bandData:null,visibility.google?google:null,visibility.scoutbook?scoutbook:null));
+            }else{
+              nextOuting.setEvents(null);bandHomeSnapshot=null;personalDashboard.setEvents(null);syncBandMonthChoices([]);
+              el("band-home-events").replaceChildren();el("band-home-synced").textContent="";
+              message("band-home-status","Event calendars have not been synced yet.");
+            }
+            return;
+          }
           const legacyReady=!!visibility&&!!((visibility.band&&bandData)||(visibility.google&&google)||(visibility.scoutbook&&scoutbook));
           const legacy=visibility?sources.merge(bandData?.events,google?.events,scoutbook?.events,visibility):[];
           const combined=overlays.merge(legacy,additional);
@@ -1833,7 +1862,7 @@ async function start() {
         else{el("band-admin-events").replaceChildren();el("band-admin-synced").textContent="";message("band-admin-status","BAND events have not been synced yet.");}
       };
       display(error?null:data);
-      if(scope==="home"){
+      if(includeSupplemental){
         additional=await additionalPromise;
         if(!valid())return;
         additionalChecked=true;display(error?null:data);
@@ -3835,6 +3864,10 @@ function parseSource(value) {
     let tripAllowed=false;
     try{const {data,error}=await client.rpc("get_toolbox_trip_access",{p_unit_id:unit.id});if(!error&&data?.allowed===true)tripAllowed=true;}catch{}
     if(ticket!==generation)return;
+    const rollout=window.BasecampAnnualCalendarRelease;
+    const annualReady=rollout?await rollout.ready(client,{unit:unit.id,actor:user.id,member,roles:ownRoles}):false;
+    if(ticket!==generation||currentUser!==user.id)return;
+    setAnnualReleaseAvailable(annualReady);
     for(const tool of troopTools)addPlanned(tool,"navigation");
     if(tripAllowed)allowedPanels.add("trip-planner-panel");
     el("resources-trip-nav").hidden=!tripAllowed;
@@ -3872,7 +3905,7 @@ function parseSource(value) {
       addNav("attendance-admin-panel","Attendance","admin-navigation","calendar",null,"admin");
       if(unit.slug==="troop-120")addNav("backups-panel","Backups","admin-navigation","folder",null,"admin");
       addNav("band-admin-panel","BAND Integration","admin-navigation","calendar",null,"admin");
-      addNav("calendar-sources-admin-panel","Calendar Sources","admin-navigation","calendar",null,"admin");
+      if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Calendar Sources","admin-navigation","calendar",null,"admin");
       addNav("eagle-admin-panel","Eagle Honor Roll","admin-navigation","award",null,"admin");
       addNav("google-integrations-panel","Google Integrations","admin-navigation","folder",null,"admin");
       allowedPanels.add("google-calendar-admin-panel");
