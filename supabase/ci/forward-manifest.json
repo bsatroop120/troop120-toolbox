@@ -4128,5 +4128,30 @@
       "function:public.save_toolbox_troop_calendar_snapshot(p_unit_id uuid, p_actor_id uuid, p_source_url text, p_title text, p_calendar jsonb, p_source_modified_at timestamp with time zone, p_expected_refreshed_at timestamp with time zone)"
     ],
     "test": "supabase/tests/132b_retire_legacy_troop_calendar.sql"
+  },
+  {
+    "version": "20261204013300",
+    "path": "supabase/migrations/20261204013300_managed_chat_unread.sql",
+    "git_blob": "b11e0ba225b89a49b1c6b36ad5a73d527e162103",
+    "requires": [
+      "schema:toolbox_private",
+      "table:toolbox_private.chat_room_members",
+      "column:toolbox_private.chat_room_members.",
+      "constraint:toolbox_private.chat_room_members.",
+      "table:toolbox_private.chat_room_messages",
+      "column:toolbox_private.chat_room_messages.",
+      "function:toolbox_private.chat_eligible_accounts(",
+      "function:toolbox_private.chat_room_safe(",
+      "function:toolbox_private.troop_posts_access(",
+      "function:toolbox_private.posts_chat_access(",
+      "function:public.get_toolbox_troop_post_unread("
+    ],
+    "creates": [
+      "column:toolbox_private.chat_room_members.read_through",
+      "constraint:toolbox_private.chat_room_members.chat_room_read_through_valid",
+      "function:public.get_toolbox_communication_unread("
+    ],
+    "alters": [],
+    "test": "supabase/tests/133b_managed_chat_unread.sql"
   }
 ]

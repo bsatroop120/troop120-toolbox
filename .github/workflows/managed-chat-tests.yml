@@ -1,12 +1,21 @@
 name: Supervised chat frontend checks
 on:
+  pull_request:
+    paths:
+      - 'docs/managed-chat-v*.js'
+      - 'docs/posts-chats-v*.js'
+      - 'docs/index.html'
+      - 'tests/managed-chat*.cjs'
+      - 'tests/mobile-communications.test.cjs'
+      - '.github/workflows/managed-chat-tests.yml'
   push:
     branches: [main]
     paths:
       - 'docs/managed-chat-v*.js'
-      - 'docs/posts-chats-v3.js'
-      - 'docs/app-email-auth-v46.js'
-      - 'tests/managed-chat.test.cjs'
+      - 'docs/posts-chats-v*.js'
+      - 'docs/index.html'
+      - 'tests/managed-chat*.cjs'
+      - 'tests/mobile-communications.test.cjs'
       - '.github/workflows/managed-chat-tests.yml'
   workflow_dispatch:
 permissions:
@@ -20,5 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for file in docs/managed-chat-v1.js docs/posts-chats-v3.js docs/app-email-auth-v46.js docs/whats-new-v105.js; do node --check "$file"; done
-          node --test tests/managed-chat.test.cjs
+          node --check docs/managed-chat-v5.js
+          node --check docs/posts-chats-v7.js
+          node --check docs/whats-new-v145.js
+          node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs
