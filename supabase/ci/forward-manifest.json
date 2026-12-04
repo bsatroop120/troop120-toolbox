@@ -4264,5 +4264,32 @@
     ],
     "alters": [],
     "test": "supabase/tests/137b_delete_chat_room.sql"
+  },
+  {
+    "version": "20261204013800",
+    "path": "supabase/migrations/20261204013800_login_announcement_reminders.sql",
+    "git_blob": "d91b3b61a2610378b757576ee258f8005fb64047",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "table:public.toolbox_announcements",
+      "column:public.toolbox_announcements.",
+      "table:toolbox_private.login_announcement_acknowledgments",
+      "column:toolbox_private.login_announcement_acknowledgments.",
+      "constraint:toolbox_private.login_announcement_acknowledgments.",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:public.get_toolbox_login_announcements(",
+      "function:public.ack_toolbox_login_announcements("
+    ],
+    "creates": [
+      "column:toolbox_private.login_announcement_acknowledgments.remind_at",
+      "function:public.ack_toolbox_login_announcements_with_reminder("
+    ],
+    "alters": [
+      "function:public.get_toolbox_login_announcements(p_unit_id uuid)",
+      "function:public.ack_toolbox_login_announcements(p_unit_id uuid, p_items jsonb)"
+    ],
+    "test": "supabase/tests/138b_login_announcement_reminders.sql"
   }
 ]
