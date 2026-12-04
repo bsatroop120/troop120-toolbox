@@ -132,10 +132,10 @@ async function verifyCompactControls(page,mode="desktop"){
   const title=panel.querySelector(".annual-toolbar"),sheet=panel.querySelector(".annual-sheet"),buttons=[...title.querySelectorAll(".annual-actions button")];
   const bounds=panel.getBoundingClientRect(),header=title.getBoundingClientRect();
   const rect=e=>{const {left,right,top,bottom,width,height}=e.getBoundingClientRect();return {left,right,top,bottom,width,height};};
-  const interactive=[...title.querySelectorAll("button,select"),...panel.querySelectorAll(".annual-filter input,#annual-calendar-reset-filters")];
+  const interactive=[...title.querySelectorAll("button"),...panel.querySelectorAll("#annual-calendar-year,.annual-filter input,#annual-calendar-reset-filters")];
   const back=panel.querySelector(".resource-back-button"),reset=panel.querySelector("#annual-calendar-reset-filters"),resetStyle=getComputedStyle(reset),filterBar=panel.querySelector(".annual-filter-bar");
   const notices=[...panel.querySelectorAll(".annual-preference-tools p")].map(p=>({quiet:p.dataset.quiet,position:getComputedStyle(p).position,height:p.getBoundingClientRect().height}));
-  return {back:rect(back),heading:rect(panel.querySelector("#annual-calendar-title")),reset:rect(reset),resetStyle:{background:resetStyle.backgroundColor,border:resetStyle.borderTopWidth,decoration:resetStyle.textDecorationLine},filterBar:rect(filterBar),notices,edit:rect(panel.querySelector("#annual-calendar-edit-mode")),header:rect(title),height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,sections:[...panel.children].filter(e=>!e.hidden).map(e=>({name:e.id||e.className,height:e.getBoundingClientRect().height})),filterRows:[...panel.querySelectorAll(".annual-filters fieldset")].map(e=>({
+  return {back:rect(back),heading:rect(panel.querySelector("#annual-calendar-title")),year:rect(panel.querySelector(".annual-year-label")),reset:rect(reset),resetStyle:{background:resetStyle.backgroundColor,border:resetStyle.borderTopWidth,decoration:resetStyle.textDecorationLine},filterBar:rect(filterBar),notices,edit:rect(panel.querySelector("#annual-calendar-edit-mode")),header:rect(title),height:sheet.getBoundingClientRect().top-header.top,buttonWidths:buttons.map(e=>e.getBoundingClientRect().width),buttonHeights:buttons.map(e=>e.getBoundingClientRect().height),buttonTops:buttons.map(e=>e.getBoundingClientRect().top),width:bounds.width,sections:[...panel.children].filter(e=>!e.hidden).map(e=>({name:e.id||e.className,height:e.getBoundingClientRect().height})),filterRows:[...panel.querySelectorAll(".annual-filters fieldset")].map(e=>({
    name:e.querySelector("legend").textContent,bounds:rect(e),
    items:[...e.querySelectorAll(".annual-filter")].map(label=>{
     const box=label.querySelector('input[type="checkbox"]'),style=getComputedStyle(box);
@@ -148,6 +148,7 @@ async function verifyCompactControls(page,mode="desktop"){
  assert.ok(controls.height<=(mobile?560:narrow?320:235),"controls occupy too much vertical space: "+controls.height);
  if(!mobile&&!narrow)assert.ok(controls.width>=800,"desktop test must use the signed-in workspace width");
  assert.ok(controls.contained,"toolbar and filters must fit available width");
+ assert.ok(controls.year.top>=controls.heading.bottom-1&&Math.abs(controls.year.left-controls.heading.left)<=2,"scouting year is directly below the left-aligned calendar title");
  assert.equal(controls.resetStyle.background,"rgba(0, 0, 0, 0)","reset looks like a link");
  assert.equal(controls.resetStyle.border,"0px","reset has no button border");
  assert.ok(controls.resetStyle.decoration.includes("underline"),"reset link is recognizable");
