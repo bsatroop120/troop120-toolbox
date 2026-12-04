@@ -586,7 +586,7 @@ async function start() {
     if(id==="appearance-panel"){renderAppearance();if(!appearanceReady&&!appearanceLoading&&!appearanceBusy)void loadAppearance(generation);void branding.open();}else branding.close();
     if(id==="my-settings-panel"){mySettings.open(tool);quickAccess.open();}
     if(id==="profile-panel"){void loadOwnResponsibility(generation);void adultPositions.loadOwn(generation);void loadHeaderPosition(generation);}
-    if(id==="my-scouts-panel")void loadMyScouts(generation);
+    if(id==="my-scouts-panel")void loadMyScouts(generation,scoutTarget);
     else clearMyScouts(false);
     if(id==="planned-panel"&&tool){
       el("planned-title").textContent=tool[1];el("planned-description").textContent=tool[2];
@@ -2167,7 +2167,7 @@ async function start() {
     message("my-scouts-message","");
     el("my-scouts-refresh").disabled=false;
   }
-  async function loadMyScouts(ticket) {
+  async function loadMyScouts(ticket,preferredScoutId=null) {
     clearMyScouts(false);
     const label=personalDashboardLabel();
     el("my-scouts-title").textContent=label;
@@ -2219,10 +2219,10 @@ async function start() {
       if(scouts.error||scouts.count!==(scouts.data||[]).length)throw Error("Scout records incomplete");
       const targets=window.BasecampPersonalDashboardRules.familyTargets(scouts.data||[],relationMap);
       if(targets.length!==(scouts.data||[]).length)throw Error("Unexpected Scout");
-      personalDashboard.openFamily(targets);
+      personalDashboard.openFamily(targets,preferredScoutId);
       if(targets.length)void loadBand(ticket,false);
       const count=(scouts.data||[]).length;
-      message("my-scouts-message",count?count+" active linked Scout"+(count===1?"":"s"):"No active linked Scouts found.");
+      message("my-scouts-message",count?count+" active linked Scout"+(count===1?"":"s")+(preferredScoutId&&!targets.some(s=>s.id===preferredScoutId)?" · Previously selected Scout is no longer linked.":""):"No active linked Scouts found.");
     } catch {
       if(valid()){
         personalDashboard.clearFamily();
