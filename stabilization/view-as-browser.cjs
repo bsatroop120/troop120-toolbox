@@ -41,17 +41,21 @@ const server=http.createServer((req,res)=>{
     await page.waitForFunction(()=>document.querySelector("#dashboard-personal-summary .dashboard-personal-partials-count")?.textContent==="2",null,{timeout:10000});
     assert.deepEqual(await row.locator(".dashboard-personal-metric-label").allTextContents(),["Merit Badges Earned","Merit Badge Partials","Eagle Required"]);
     assert.deepEqual(await row.locator(".dashboard-personal-metric-count").allTextContents(),["1","2","1/13"]);
-    assert.equal(await card.locator(".dashboard-personal-progress-ratio").textContent(),"1/2");
+    assert.equal(await card.locator(".dashboard-personal-progress-ratio").textContent(),"50%");
+    assert.equal(await card.locator(".dashboard-personal-progress-row").getAttribute("title"),"1 of 2 next-rank requirements with recorded dates");
     assert.equal(await card.locator("progress").evaluate(el=>el.value/el.max),.5);
     assert.doesNotMatch(await card.textContent(),/Open dashboard/i);
     assert.equal(await card.getAttribute("type"),"button");
     const bounds=await row.evaluate(el=>{
      const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};};
      const card=el.closest("button");
-     return {row:rect(el),identity:rect(el.previousElementSibling),card:rect(card),overflow:card.scrollWidth-card.clientWidth,metrics:[...el.children].map(e=>({box:rect(e),count:rect(e.firstElementChild),label:rect(e.lastElementChild)}))};
+     const identity=el.previousElementSibling;
+     return {row:rect(el),identity:rect(identity),name:rect(identity.querySelector(".dashboard-personal-name")),rank:rect(identity.querySelector(".dashboard-personal-rank")),progress:rect(identity.querySelector(".dashboard-personal-progress-row")),card:rect(card),numberSize:parseFloat(getComputedStyle(el.firstElementChild.firstElementChild).fontSize),overflow:card.scrollWidth-card.clientWidth,metrics:[...el.children].map(e=>({box:rect(e),count:rect(e.firstElementChild),label:rect(e.lastElementChild)}))};
     });
     assert.ok(bounds.row.right<=bounds.card.right+1&&bounds.overflow<=2,"Metrics must fit inside the personal card");
     assert.ok(bounds.row.top>=bounds.identity.bottom-1,"Badge statistics must appear below rank progress");
+    assert.ok(bounds.rank.left>=bounds.name.right-1&&bounds.progress.left>=bounds.rank.right-1,"Name, rank and percentage must be arranged horizontally");
+    assert.ok(bounds.numberSize<=18&&bounds.card.bottom-bounds.card.top<=125,"Personal card must be compact");
     for(const m of bounds.metrics)assert.ok(m.count.bottom<=m.label.top+1,"Count must appear above its label");
     assert.ok(bounds.metrics[0].box.right<=bounds.metrics[1].box.left+1&&bounds.metrics[1].box.right<=bounds.metrics[2].box.left+1,"Statistics must be side by side");
     console.log("PASS "+profile+" personal advancement snapshot count, rank progress and layout");
