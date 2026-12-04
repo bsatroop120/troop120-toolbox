@@ -108,3 +108,34 @@ test("archive removal control requires archived state and matching source manage
  assert.equal(model.canRemoveArchivedEvent({source:"band",event_key:"band:"+"a".repeat(64),archived:true},{band:{can_manage_types:true}}),false);
  assert.equal(model.canRemoveArchivedEvent({source:"scoutbook",event_key:"scoutbook:"+"a".repeat(64),archived:true},{scoutbook:{can_manage_types:true}}),true);
 });
+
+test("untagged real-world calendar titles receive conservative category suggestions",()=>{
+ const cases=[
+  ["Troop Court of Honor","outing"],["Troop Christmas Party","outing"],["Museum Overnight Adventure","outing"],
+  ["First Aid with Example EMS","outing"],["University of Scouting (Adult Training)","leadership"],
+  ["District Camporee","district"],["Council Training","council"],["Troop Fundraiser","fundraising"],
+  ["School closed","school"],["Christmas Day","holiday"],["Troop Meeting","meeting"],
+  ["No Meeting - school holiday","noMeeting"],["Fictional unclassified activity","other"],["Meeting","other"]
+ ];
+ for(const [title,expected] of cases)assert.equal(model.classify({source:"scoutbook",title}),expected,title);
+ assert.equal(model.classify({title:"Troop Christmas Party",categories:["Council Event"]}),"council");
+ assert.equal(model.classify({title:"Museum Overnight Adventure",categories:["unrecognized"]}),"outing");
+ assert.equal(model.classify({title:"Museum Overnight Adventure",categories:["Outing"],override_type:"fundraising"}),"fundraising");
+ assert.equal(model.classify({title:"Museum Overnight Adventure",override_type:"other"}),"other");
+ assert.equal(model.classify({title:"No Meeting",override_type:"outing"}),"noMeeting");
+ assert.equal(model.classify({title:"Unknown",categories:["constructor"]}),"other");
+ assert.equal(model.classify({title:"Unknown",categories:["__proto__"]}),"other");
+ const s="supplemental:11111111-1111-4111-8111-111111111111";
+ assert.equal(model.classify({source:s,title:"Christmas Day",default_type:"school"}),"school");
+ assert.equal(model.classify({source:s,title:"Museum Overnight Adventure",default_type:"other"}),"outing");
+ assert.equal(model.classify({source:s,title:"Troop Meeting",default_type:"school"}),"meeting");
+});
+test("untagged activities color all dates including multi-day and overlapping events",()=>{
+ const base={source:"scoutbook",starts_at:"2026-12-18T15:00:00Z",ends_at:"2026-12-20T15:00:00Z"};
+ const rows=[{...base,title:"Museum Overnight Adventure"},{...base,title:"Unidentified activity",starts_at:"2026-12-19T15:00:00Z",ends_at:"2026-12-19T16:00:00Z"}];
+ const m=model.buildYear(2026,rows,{scoutbook:true})[4];
+ for(const n of [18,19,20])assert.ok(m.days.find(d=>d?.number===n).types.includes("outing"));
+ assert.deepEqual(m.days.find(d=>d?.number===19).types,["outing","other"]);
+ assert.equal(m.agenda[0].type,"outing");assert.equal(m.agenda[1].type,"other");assert.notEqual(model.types.other.color,"#ffffff");
+ assert.deepEqual(model.buildYear(2026,rows,{scoutbook:true},{outing:false})[4].days.find(d=>d?.number===19).types,["other"]);
+});

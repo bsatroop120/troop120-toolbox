@@ -45,8 +45,8 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    target.append(sources,categories);
  }
  function colorCell(cell,keys){
-   const colors=keys.map(k=>model.types[k]?.color).filter(c=>c&&c!=="#ffffff");
-   if(colors.length===1)cell.style.backgroundColor=colors[0];
+   const colors=[...new Set(keys.map(k=>model.types[k]?.color).filter(Boolean))];
+   if(colors.length)cell.style.backgroundColor=colors[0];
    if(colors.length>1)cell.style.backgroundImage="linear-gradient(90deg,"+colors.map((c,i)=>c+" "+(i*100/colors.length)+"% "+((i+1)*100/colors.length)+"%").join(",")+")";
    if(keys.length)cell.title=keys.map(k=>model.types[k].label).join(", ");
  }
@@ -65,13 +65,13 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    const heading=make("h3","","Change event type"),choose=make("select"),label=make("label","","Event"),details=make("p","annual-type-details"),typeLabel=make("label","","Event type"),select=make("select");
    candidates.forEach((e,i)=>choose.add(new Option(e.title+" — "+labels[e.source]+" — "+new Date(e.starts_at).toLocaleString("en-US",{timeZone:"America/New_York"}),String(i))));
    label.append(choose);label.hidden=candidates.length===1;
-   select.add(new Option("Automatic (source category / title)",""));
+   select.add(new Option("Automatic (source category / calendar default / title)",""));
    for(const [key,type] of Object.entries(model.types))select.add(new Option(type.label,key));
    typeLabel.append(select);
    const save=make("button","","Save type"),remove=make("button","secondary annual-archive-remove","Remove archived event"),cancel=make("button","secondary","Cancel"),status=make("p","annual-type-details");
    save.type=remove.type=cancel.type="button";status.setAttribute("role","status");
    const active=()=>valid(ticket,u,a,g)&&editTicket===editSeq;
-   function update(){const e=candidates[+choose.value];const automatic=model.classify({...e,override_type:null});const raw=Array.isArray(e.categories)?e.categories.join(", "):e.event_type||"Not provided";details.textContent=e.title+" • "+labels[e.source]+" • Source category: "+(raw||"Not provided")+" • Automatic: "+model.types[automatic].label+(model.isCancellationTitle(e)?" • No Meeting title always takes precedence.":"");select.value=Object.hasOwn(model.types,e.override_type)?e.override_type:"";select.disabled=model.isCancellationTitle(e);save.disabled=select.disabled;remove.hidden=!model.canRemoveArchivedEvent(e,coverage);remove.disabled=remove.hidden;if(e.archived===true)details.append(" • Archived copy — no longer in the current feed.");status.textContent="";}
+   function update(){const e=candidates[+choose.value];const automatic=model.classify({...e,override_type:null});const raw=[e.event_type,...(Array.isArray(e.categories)?e.categories:[e.categories])].filter(Boolean).join(", ");details.textContent=e.title+" • "+labels[e.source]+" • Source category: "+(raw||"Not provided")+" • Automatic: "+model.types[automatic].label+(model.isCancellationTitle(e)?" • No Meeting title always takes precedence.":"");select.value=Object.hasOwn(model.types,e.override_type)?e.override_type:"";select.disabled=model.isCancellationTitle(e);save.disabled=select.disabled;remove.hidden=!model.canRemoveArchivedEvent(e,coverage);remove.disabled=remove.hidden;if(e.archived===true)details.append(" • Archived copy — no longer in the current feed.");status.textContent="";}
    choose.addEventListener("change",update);cancel.addEventListener("click",closeEditor);
    save.addEventListener("click",async()=>{
      if(!active()||save.disabled||!canEdit(candidates[+choose.value]))return;
