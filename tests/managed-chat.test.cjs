@@ -54,7 +54,7 @@ test("Permanent Delete confirms exact room and version, preserves Pause, and rem
  assert.ok(start>=0&&end>start);
  const vm=require("node:vm"),calls=[],status=[],target={id:"target",name:"Target room",version:3},other={id:"other",name:"Other room",version:1};
  const scope={busy:false,form:{hidden:true},window:{confirm:()=>false},getUnit:()=>"unit",getGeneration:()=>1,seq:0,controls(){},say:(...args)=>status.push(args),valid:()=>true,client:{rpc:async(...args)=>{calls.push(args);return {data:true}}},model:{rooms:[target,other]},reviewId:"target",reviewRows:[{}],reviewList:{replaceChildren(){}},review:{hidden:false},editing:null,draft:new Map(),paintRooms(){},onSaved(){calls.push("refresh")}};
- vm.createContext(scope);vm.runInContext(js.slice(start,end)+"\\nthis.remove=deleteRoom;",scope);
+ vm.createContext(scope);vm.runInContext(js.slice(start,end)+"\nthis.remove=deleteRoom;",scope);
  await scope.remove(target);assert.equal(calls.length,0);
  scope.window.confirm=()=>true;await scope.remove(target);
  assert.equal(calls[0][0],"delete_toolbox_chat_room");assert.equal(calls[0][1].p_room_id,"target");assert.equal(calls[0][1].p_expected_version,3);assert.equal(scope.model.rooms.length,1);assert.equal(scope.model.rooms[0].id,"other");assert.equal(scope.review.hidden,true);assert.equal(calls[1],"refresh");
