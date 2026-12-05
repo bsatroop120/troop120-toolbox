@@ -17,14 +17,14 @@ test("Posts and assigned chat rooms share one user navigation and submenu",()=>{
  assert.ok(h.indexOf('id="posts-chats-panel"')<h.indexOf('id="chat-rooms-panel"'));
  assert.ok(h.indexOf('id="chat-rooms-panel"')<h.indexOf('id="pc-chat"'));
  assert.ok(h.indexOf('id="pc-chat"')<h.indexOf('id="cr-managed-conversation"'));
- assert.ok(js.includes('const choices=hasPilot()?[{id:PILOT,name:"Basecamp Testing Group",available:true},...rooms]:rooms;'));
+ assert.ok(js.includes("const choices=rooms;"));assert.doesNotMatch(js,/Basecamp Testing Group|pilot-testing-group|hasPilot/);
  assert.ok(js.includes('b.addEventListener("click",()=>onRoomSelection(r.id))'));
  assert.ok(!h.includes('id="cr-room"'));
  assert.ok(h.includes('class="pc-layout"')&&h.includes('class="pc-submenu"')&&h.includes('class="pc-content"'));
  assert.ok(app.includes('managedChat.open(roomId)')&&app.includes('managedChat.selectRoom(roomId)'));
  assert.ok(app.includes('el("pc-tab-post").hidden=!postsChatsAvailable;'));
- assert.ok(js.includes('if(!(id===PILOT&&hasPilot())&&!rooms.some(r=>r.id===id))return;'));
- assert.ok(js.includes('const pilot=active&&selected===PILOT&&hasPilot();'));
+ assert.ok(js.includes("if(!rooms.some(r=>r.id===id))return;"));
+ assert.ok(js.includes('el("cr-managed-conversation").hidden=!active||!room;'));
 });
 
 test("Communication refreshes automatically without a header refresh button",()=>{
@@ -36,10 +36,9 @@ test("Communication refreshes automatically without a header refresh button",()=
 test("Approved-member posts are independent of the private pilot and supervised rooms",()=>{
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),p=fs.readFileSync("docs/"+activeAsset("posts-chats","js"),"utf8");
  assert.ok(app.includes('client.rpc("get_toolbox_communication_access"'));
- assert.ok(app.includes("hasPilot:()=>pilotChatAvailable"));
- assert.ok(app.includes("const pilot=selected&&pilotChatAvailable;"));
+ assert.doesNotMatch(app,/pilotChatAvailable|showPilotChatRoom|hasPilot:/);
  assert.ok(app.includes("postsChatsAvailable=!error&&data?.posts===true;"));
- assert.ok(app.includes("pilotChatAvailable=postsChatsAvailable&&data?.pilot_chat===true;"));
+ assert.doesNotMatch(fs.readFileSync("docs/index.html","utf8"),/Basecamp Testing Group/);
  assert.ok(!app.includes("canPreviewPostsChats"));
  assert.ok(p.includes('kind==="chat"?"list_toolbox_posts_chat":"list_toolbox_troop_posts"'));
  assert.ok(p.includes('kind==="chat"?"send_toolbox_posts_chat":"send_toolbox_troop_posts"'));
