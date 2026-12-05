@@ -5,6 +5,8 @@ on:
       - 'docs/troop-branding-v*.js'
       - 'docs/troop-brand-v*.css'
       - 'docs/index.html'
+      - 'docs/mobile-shell-v*.css'
+      - 'tests/mobile-header-browser.cjs'
       - 'tests/unit-branding.test.cjs'
       - '.github/workflows/unit-branding-tests.yml'
   push:
@@ -13,6 +15,8 @@ on:
       - 'docs/troop-branding-v*.js'
       - 'docs/troop-brand-v*.css'
       - 'docs/index.html'
+      - 'docs/mobile-shell-v*.css'
+      - 'tests/mobile-header-browser.cjs'
       - 'tests/unit-branding.test.cjs'
       - '.github/workflows/unit-branding-tests.yml'
   workflow_dispatch:
@@ -20,8 +24,8 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -30,3 +34,7 @@ jobs:
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("troop-branding","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --test tests/unit-branding.test.cjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/mobile-header-qa" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/mobile-header-qa/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/mobile-header-qa/node_modules" node tests/mobile-header-browser.cjs
