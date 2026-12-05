@@ -4503,5 +4503,32 @@
     ],
     "alters": [],
     "test": "supabase/tests/146b_submission_attribution.sql"
+  },
+  {
+    "version": "20261205014700",
+    "path": "supabase/migrations/20261205014700_retire_testing_chat.sql",
+    "git_blob": "b6e4ae22e5df5ca52bbfc4cf2fb054b7043a8aa0",
+    "requires": [
+      "table:public.units",
+      "column:public.units.slug",
+      "table:toolbox_private.posts_chat_entries",
+      "column:toolbox_private.posts_chat_entries.troop_visible",
+      "table:toolbox_private.posts_chat_read_state",
+      "column:toolbox_private.posts_chat_read_state.chat_through",
+      "function:public.get_toolbox_communication_access(p_unit_id uuid)",
+      "function:public.list_toolbox_posts_chat(p_unit_id uuid, p_kind text, p_parent_id bigint, p_before bigint, p_after bigint)",
+      "function:public.send_toolbox_posts_chat(p_unit_id uuid, p_kind text, p_body text, p_request_id uuid, p_parent_id bigint)",
+      "function:public.get_toolbox_posts_chat_unread(p_unit_id uuid, p_kind text, p_through bigint)"
+    ],
+    "creates": [
+      "constraint:toolbox_private.posts_chat_entries.legacy_testing_chat_retired"
+    ],
+    "alters": [
+      "function:public.get_toolbox_communication_access(p_unit_id uuid)",
+      "function:public.list_toolbox_posts_chat(p_unit_id uuid, p_kind text, p_parent_id bigint, p_before bigint, p_after bigint)",
+      "function:public.send_toolbox_posts_chat(p_unit_id uuid, p_kind text, p_body text, p_request_id uuid, p_parent_id bigint)",
+      "function:public.get_toolbox_posts_chat_unread(p_unit_id uuid, p_kind text, p_through bigint)"
+    ],
+    "test": "supabase/tests/147b_retire_testing_chat.sql"
   }
 ]

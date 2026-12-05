@@ -26,10 +26,11 @@ test("Unread navigation badges share a member-scoped count and acknowledge only 
  const window={};
  for(const source of [posts,rooms])new Function("window","document","CustomEvent","setTimeout","clearTimeout",source)(window,document,CustomEvent,()=>0,()=>{});
  const ctrl=window.createBasecampPostsChats({client,el,getUnit:()=>"unit",getGeneration:()=>1});
- const roomCtrl=window.createBasecampManagedChat({client,el,getUnit:()=>"unit",getGeneration:()=>1,onAvailability:()=>{}});
+ const roomCtrl=window.createBasecampManagedChat({client,el,getUnit:()=>"unit",getGeneration:()=>1,onAvailability:()=>{},hasPilot:()=>true});
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
  const badge=(root,kind)=>el(root).querySelector('[data-pc-unread="'+kind+'"]');
  roomCtrl.start();ctrl.startUnread();await flush();
+ assert.deepEqual(el("pc-room-list").children.filter(n=>n.dataset.roomId).map(n=>n.dataset.roomId),assigned.map(r=>r.id),"Retired testing room cannot reappear even with a legacy capability callback");
  const roomBadge=id=>el("pc-room-list").children.find(n=>n.dataset.roomId===id).querySelector(".pc-room-unread");
  assert.equal(calls[0].name,"get_toolbox_communication_unread_details");
  assert.equal(roomBadge("room-a").textContent,"3");assert.equal(roomBadge("room-b").textContent,"2");assert.equal(roomBadge("room-locked").hidden,true);
