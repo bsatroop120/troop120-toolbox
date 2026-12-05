@@ -1,5 +1,5 @@
 "use strict";
-const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),{activeAsset}=require("./active-assets.cjs"),api=require("../docs/admin-navigation-v1.js");
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),{activeAsset}=require("./active-assets.cjs"),api=require("../docs/"+activeAsset("admin-navigation"));
 const html=fs.readFileSync("docs/index.html","utf8"),app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),css=fs.readFileSync("docs/"+activeAsset("admin-navigation","css"),"utf8");
 test("Six groups retain the approved admin routes and only expose legacy calendar links when readiness is off",()=>{
  const a=app.indexOf('      addNav("admin-panel","Accounts & Members"'),b=app.indexOf("      startPendingAccounts();",a);
@@ -28,6 +28,6 @@ test("Expansion preferences are isolated by unit and administrator and tolerate 
  const values=new Map(),store={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};
  const a=api.preferenceKey("admin-a","unit-a"),b=api.preferenceKey("admin-b","unit-a"),c=api.preferenceKey("admin-a","unit-b");
  assert.equal(new Set([a,b,c]).size,3);assert.deepEqual([...api.read(store,a)],["troop"]);
- api.save(store,a,new Set(["resources","system","unknown"]));assert.deepEqual([...api.read(store,a)],["resources","system"]);assert.deepEqual([...api.read(store,b)],["troop"]);assert.deepEqual([...api.read(store,c)],["troop"]);
+ api.save(store,a,new Set(["resources","system","unknown"]));assert.deepEqual([...api.read(store,a)],["resources"]);values.set(a,JSON.stringify(["system","troop","unknown"]));assert.deepEqual([...api.read(store,a)],["system"],"Legacy multiple expansions are reduced to one");assert.deepEqual([...api.read(store,b)],["troop"]);assert.deepEqual([...api.read(store,c)],["troop"]);
  assert.deepEqual([...api.read(null,a)],["troop"]);assert.doesNotThrow(()=>api.save(null,a,new Set()));
 });

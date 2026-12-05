@@ -54,6 +54,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    ]){
     const d=nav.locator('details[data-admin-group="'+group+'"]');
     if(!(await d.evaluate(e=>e.open)))await d.locator("summary").click();
+    assert.equal(await nav.locator("details[open]").count(),1,"Opening a category closes all others");
+    assert.equal(await d.evaluate(e=>e.open),true);
     const button=d.getByRole("button",{name:target,exact:true});
     await button.waitFor({state:"visible"});
     assert.ok(await button.evaluate(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth+1),label+" fits");
@@ -66,6 +68,15 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator(".admin-group-pending").textContent(),"4");
    const selection=await page.evaluate(()=>{const n=document.querySelector('#admin-navigation button[data-panel="calendar-sources-admin-panel"]');return window.BasecampAdminNavigation.selected(n,"scoutbook-calendar-admin-panel",null,true);});
    assert.equal(selection,true);
+   const last=nav.locator('details[data-admin-group="system"]');
+   await last.locator("summary").click();
+   assert.equal(await nav.locator("details[open]").count(),0,"Clicking the current group collapses it");
+   await nav.locator('details[data-admin-group="troop"] summary').click();
+   assert.equal(await nav.locator("details[open]").count(),1);
+   await page.evaluate(()=>{const n=document.getElementById("admin-navigation");window.BasecampAdminNavigation.reveal(n);});
+   assert.equal(await last.evaluate(e=>e.open),true,"Navigating directly reveals the selected destination");
+   assert.equal(await nav.locator("details[open]").count(),1);
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem(window.BasecampAdminNavigation.preferenceKey("fictional-admin","fictional-unit"))||"[]").join(",")==="system");
    await page.close();
   }
   console.log("PASS: six real administration groups, all 25 authorized routes, narrow phone layout, calendar selection and account request badge.");
