@@ -10,7 +10,7 @@ test("Member pages no longer expose Open BAND shortcuts",()=>{
  assert.doesNotMatch(css,/\.mobile-band-link\{display:block!important/);
  const quick=fs.readFileSync("docs/"+activeAsset("quick-access","js"),"utf8");
  assert.doesNotMatch(quick,/"key":"band"/);
- assert.match(quick,/retiredKeys=new Set\(\["band"/);
+ assert.match(quick,/retiredKeys=new Set\(\[[^\]]*"band"/);
  for(const selector of ["#next-outing-link","#event-detail-source-link","#band-home-events .band-event-open"])assert.ok(css.includes(selector));
  assert.match(css,/#next-outing-link[^{}]+\{display:none!important\}/);
  assert.ok(html.includes('id="next-outing-rsvp"')&&html.includes('id="event-detail-rsvp"')&&html.includes('id="band-home-events"'));

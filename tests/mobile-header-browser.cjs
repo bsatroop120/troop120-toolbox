@@ -58,5 +58,21 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>getComputedStyle(el).display),"none");
   await noBand();
   console.log("Mobile header alignment and retired BAND controls verified at six mobile widths and desktop.");
+  const loadingLogo=page.locator("#access-loading .access-loading-logo");
+  assert.equal(await loadingLogo.getAttribute("src"),await page.locator(".basecamp-banner-logo").getAttribute("src"),"Loading logo matches the current header");
+  assert.equal(await page.locator("#access-loading .unit-brand-logo,#access-loading .access-loading-brand").count(),0,"No old emblem or duplicate title");
+  const logoData="data:image/png;base64,"+fs.readFileSync("docs/base-camp-simple.png").toString("base64");
+  await loadingLogo.evaluate(async (img,src)=>{img.src=src;await img.decode();},logoData);
+  await page.locator("#access-loading").evaluate(el=>{el.hidden=false;el.dataset.stage="60";});
+  for(const [width,height] of [[320,640],[390,850],[740,360],[1440,900]]){
+   await page.setViewportSize({width,height});
+   const layout=await page.locator("#access-loading").evaluate(el=>{
+    const logo=el.querySelector(".access-loading-logo"),r=logo.getBoundingClientRect();
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,loaded:logo.naturalWidth>0,progress:getComputedStyle(el).getPropertyValue("--loaded").trim(),trailer:el.querySelector(".access-loading-picture img").getAttribute("src"),unit:el.querySelector("#access-loading-unit").dataset.unitBrandText,caption:el.querySelector(".access-loading-caption").textContent};
+   });
+   assert.ok(layout.loaded&&layout.left>=0&&layout.right<=width&&layout.top>=0&&layout.bottom<=height,width+"x"+height+" loading logo fits");
+   assert.equal(layout.progress,"60%");assert.equal(layout.trailer,"./access-packed-trailer-v2.webp");assert.equal(layout.unit,"{unit}");assert.match(layout.caption,/Loading BASE C\.A\.M\.P\./);
+  }
+  console.log("Current loading-screen logo, trailer, unit label and progress verified at four viewport sizes.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
