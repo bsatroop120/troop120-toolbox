@@ -84,7 +84,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v19.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v152.js?v=committee-minutes-1"></script>
+<script defer src="./whats-new-v152.js?v=mobile-overview-1"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -137,7 +137,7 @@
 <link rel="stylesheet" href="./personal-button-colors-v3.css">
 <script defer src="./mobile-section-cards-v6.js"></script>
 <link rel="stylesheet" href="./mobile-chat-feed-v1.css">
-<link rel="stylesheet" href="./dashboard-personal-metrics-v5.css?v=rank-progress-1">
+<link rel="stylesheet" href="./dashboard-personal-metrics-v5.css?v=mobile-overview-1">
 <link rel="stylesheet" href="./posts-feed-v1.css?v=feed-polish-1">
 <link rel="stylesheet" href="./mobile-fullscreen-chat-v1.css?v=top-tabs-1">
 <script defer src="./mobile-chat-feed-v1.js?v=top-tabs-1"></script>
@@ -253,9 +253,9 @@
 <section id="dashboard-panel" hidden aria-labelledby="dashboard-title">
 <header class="dashboard-heading"><div><h2 id="dashboard-title" data-unit-brand-text="Welcome to {unit} Basecamp">Welcome to Troop 120 Basecamp</h2><p>Stay informed, prepared and connected.</p></div><div id="dashboard-announcement-ticker" class="dashboard-announcement-ticker" hidden><div class="dashboard-ticker-viewport" aria-hidden="true"><div id="dashboard-ticker-message" class="dashboard-ticker-message"></div></div><div class="dashboard-ticker-controls" role="group" aria-label="Announcement controls"><button type="button" id="dashboard-ticker-toggle" aria-label="Pause announcements" title="Pause announcements"><svg class="ticker-pause-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><svg class="ticker-play-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" hidden><path d="M5 2l9 6-9 6z"/></svg></button><button type="button" id="dashboard-ticker-prev" aria-label="Previous announcement" title="Previous announcement"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button><button type="button" id="dashboard-ticker-next" aria-label="Next announcement" title="Next announcement"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button></div></div><button type="button" id="dashboard-refresh" class="secondary" title="Refresh dashboard">Refresh</button></header>
 <div class="dashboard-metrics" aria-label="Troop overview">
-<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="tent"></span><div><h3>Patrols</h3><strong id="dashboard-patrol-count" class="dashboard-number">—</strong><small>Active patrols</small></div></div>
-<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="people"></span><div><h3>Active Scouts</h3><strong id="dashboard-scout-count" class="dashboard-number">—</strong><small>Active troop members</small></div></div>
-<div class="dashboard-stat"><span class="dashboard-stat-icon" data-dashboard-icon="profile"></span><div><h3>Adult Leaders</h3><strong id="dashboard-leader-count" class="dashboard-number">—</strong><small>Assigned leader role</small></div></div>
+<div class="dashboard-stat dashboard-troop-stat"><span class="dashboard-stat-icon" data-dashboard-icon="tent"></span><div><h3>Patrols</h3><strong id="dashboard-patrol-count" class="dashboard-number">—</strong><small>Active patrols</small></div></div>
+<div class="dashboard-stat dashboard-troop-stat"><span class="dashboard-stat-icon" data-dashboard-icon="people"></span><div><h3>Active Scouts</h3><strong id="dashboard-scout-count" class="dashboard-number">—</strong><small>Active troop members</small></div></div>
+<div class="dashboard-stat dashboard-troop-stat"><span class="dashboard-stat-icon" data-dashboard-icon="profile"></span><div><h3>Adult Leaders</h3><strong id="dashboard-leader-count" class="dashboard-number">—</strong><small>Assigned leader role</small></div></div>
 <div id="home-family-dashboard" class="dashboard-stat dashboard-personal-stat" hidden><div class="dashboard-personal-emblem"><span class="dashboard-stat-icon" data-dashboard-icon="award" aria-hidden="true"></span><div id="dashboard-personal-arrows" class="dashboard-personal-arrows" role="group" aria-label="Switch linked Scout" hidden><button type="button" id="dashboard-personal-prev" aria-label="Previous Scout" title="Previous Scout" disabled><span aria-hidden="true">‹</span></button><button type="button" id="dashboard-personal-next" aria-label="Next Scout" title="Next Scout" disabled><span aria-hidden="true">›</span></button></div></div><button type="button" id="dashboard-personal-open" class="dashboard-personal-open" aria-label="Open My Scouts"><span class="dashboard-personal-copy"><span id="dashboard-personal-title" class="dashboard-personal-title">My Scout</span><span id="dashboard-personal-summary" class="dashboard-personal-summary" aria-live="polite"></span></span></button></div>
 </div>
 <p id="dashboard-count-status" class="status small" role="status" aria-live="polite"></p>
