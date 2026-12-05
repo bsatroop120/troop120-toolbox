@@ -326,7 +326,13 @@ async function verifyTypeManager(browser){
   const toggle=page.locator("#annual-calendar-edit-mode");
   assert.equal(await toggle.getAttribute("aria-pressed"),"false","admins default to view mode");
   const back=page.getByRole("button",{name:"← Back to Annual Calendar",exact:true});
-  await page.getByRole("button",{name:"Open event: Museum Overnight Adventure",exact:true}).click();
+  const eventLink=page.getByRole("button",{name:"Open event: Museum Overnight Adventure",exact:true});
+  assert.equal(await eventLink.evaluate(el=>getComputedStyle(el).textDecorationLine),"none","Event titles should not be underlined");
+  assert.equal(await eventLink.evaluate(el=>getComputedStyle(el).cursor),"pointer","Event remains visibly interactive");
+  const linkedMeetings=page.locator("#annual-calendar-sheet .annual-meetings .annual-type-link");
+  assert.ok(await linkedMeetings.count()>0,"Meeting dates still have links");
+  assert.ok(await linkedMeetings.evaluateAll(els=>els.every(el=>getComputedStyle(el).textDecorationLine==="none")));
+  await eventLink.click();
   await page.locator("#event-detail-document").waitFor({state:"visible"});
   assert.equal(await page.locator("#event-detail-title").textContent(),"Museum Overnight Adventure");
   assert.equal(await page.evaluate(()=>window.__detailCalls.length),1,"normal click loads real event information");
@@ -393,6 +399,9 @@ async function verifyTypeManager(browser){
   }
   await verifyCompactControls(mobile,"mobile");
   await verifyEventColors(mobile,"#annual-calendar-sheet");
+  const mobileEventLinks=mobile.locator("#annual-calendar-sheet .annual-event-name button.annual-type-link");
+  assert.ok(await mobileEventLinks.count()>0);
+  assert.ok(await mobileEventLinks.evaluateAll(els=>els.every(el=>getComputedStyle(el).textDecorationLine==="none"&&!el.disabled)),"Mobile event names retain clickable controls without underlines");
   assert.equal(await mobile.getByRole("checkbox",{name:"Holiday",exact:true}).count(),0);
   const mobileSource=mobile.getByRole("checkbox",{name:"US Holidays",exact:true});
   const mobileLaborDay=mobile.locator("#annual-calendar-sheet .annual-event-name").getByText("Labor Day",{exact:true});
