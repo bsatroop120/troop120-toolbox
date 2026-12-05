@@ -4452,5 +4452,28 @@
       "function:toolbox_private.posts_chat_access(p_unit_id uuid)"
     ],
     "test": "supabase/tests/144b_communication_realtime.sql"
+  },
+  {
+    "version": "20261205014500",
+    "path": "supabase/migrations/20261205014500_annual_federal_holiday_filter.sql",
+    "git_blob": "5ffcca4da3415e235e95966ba6ec39661536bfea",
+    "requires": [
+      "function:public.save_toolbox_annual_filter_preference(p_unit_id uuid, p_expected_actor uuid, p_group text, p_key text, p_visible boolean)",
+      "constraint:toolbox_private.annual_calendar_filter_preferences.annual_calendar_filter_preferences_check",
+      "function:public.get_toolbox_annual_filter_preferences(",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.annual_catalog_has_type(",
+      "function:toolbox_private.supplemental_calendar_visible(",
+      "table:toolbox_private.annual_calendar_filter_preferences",
+      "column:toolbox_private.annual_calendar_filter_preferences."
+    ],
+    "creates": [
+      "function:public.get_toolbox_annual_filter_preferences_with_holidays("
+    ],
+    "alters": [
+      "function:public.save_toolbox_annual_filter_preference(p_unit_id uuid, p_expected_actor uuid, p_group text, p_key text, p_visible boolean)",
+      "constraint:toolbox_private.annual_calendar_filter_preferences.annual_calendar_filter_preferences_check"
+    ],
+    "test": "supabase/tests/145b_annual_federal_holiday_filter.sql"
   }
 ]

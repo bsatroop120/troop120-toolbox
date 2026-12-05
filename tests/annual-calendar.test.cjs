@@ -34,6 +34,27 @@ function testAnnual(model,assert){
 }
 test("annual calendar dates, cancellation, filters and deduplication",()=>testAnnual(model,assert.ok));
 
+test("Federal holidays honor year boundaries, dates of adoption, and the existing source filter",()=>{
+ const source=model.holidaySource,supplemental="supplemental:11111111-1111-4111-8111-111111111111";
+ const agenda=(months)=>months.flatMap(m=>m.agenda);
+ const holidays=agenda(model.buildYear(2021,[],{[source]:true}));
+ assert.equal(holidays.find(e=>e.title==="New Year's Day (observed)").startDay,"2021-12-31");
+ assert.equal(holidays.find(e=>e.title==="New Year's Day").startDay,"2022-01-01");
+ assert.equal(holidays.find(e=>e.title==="Juneteenth National Independence Day (observed)").startDay,"2022-06-20");
+ assert.ok(!model.federalHolidays(2020).some(e=>e.title.includes("Juneteenth")));
+ assert.ok(!model.federalHolidays(1985).some(e=>e.title.includes("Luther King")));
+ assert.equal(model.federalHolidays(2027).find(e=>e.title==="Independence Day (observed)").starts_at.slice(0,10),"2027-07-05");
+ assert.equal(agenda(model.buildYear(2021,[],{[source]:false})).length,0);
+ assert.equal(agenda(model.buildYear(2021,[],{[source]:true},{holiday:false})).length,0);
+ const duplicate={source:supplemental,title:"Presidents' Day",starts_at:"2022-02-21T05:00:00Z",ends_at:"2022-02-22T05:00:00Z",all_day:true};
+ const separate={...duplicate,source:"scoutbook",title:"Scout outing"};
+ const mixed=agenda(model.buildYear(2021,[duplicate,separate],{[supplemental]:true,scoutbook:true},{},model.types,supplemental));
+ assert.equal(mixed.filter(e=>e.startDay==="2022-02-21").length,2);
+ assert.ok(mixed.some(e=>e.source===source&&e.title==="Washington's Birthday"));
+ assert.ok(mixed.some(e=>e.source==="scoutbook"&&e.title==="Scout outing"));
+ assert.equal(agenda(model.buildYear(2021,[duplicate,separate],{[supplemental]:false,scoutbook:true},{},model.types,supplemental)).length,1);
+});
+
 test("ICS category defaults and overrides preserve cancellation behavior",()=>{
  assert.equal(model.classify({title:"Training session",categories:["PLC"]}),"leadership");
  assert.equal(model.classify({title:"Tuesday assembly",categories:["Troop Meeting"]}),"meeting");

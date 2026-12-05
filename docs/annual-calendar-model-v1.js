@@ -37,6 +37,53 @@ const BasecampAnnualModel=(function annualCalendarModel(){
   const nextDay=d=>new Date(Date.parse(d+"T00:00:00Z")+86400000).toISOString().slice(0,10);
   const clean=s=>String(s??"").trim().replace(/\s+/g," ").toLowerCase();
   const currentYear=(now=Date.now())=>{const d=day(now);return +d.slice(0,4)-(+d.slice(5,7)<8?1:0);};
+  const holidaySource="us-holidays";
+  const holidayFeedName=name=>["usholidays","usfederalholidays","unitedstatesholidays","unitedstatesfederalholidays","holidaysinunitedstates"].includes(String(name).toLowerCase().replace(/[^a-z]/g,""));
+  const weekday=(y,m,d)=>new Date(Date.UTC(y,m,d)).getUTCDay();
+  const nthWeekday=(y,m,d,n)=>1+(d-weekday(y,m,1)+7)%7+7*(n-1);
+  const lastMonday=(y,m)=>31-(weekday(y,m,31)+6)%7;
+
+  function federalHolidays(year){
+    const rows=[];
+    function add(id,title,month,date,observed=false){
+      function row(day,title,suffix){
+        const key=dateKey(year,month,day),at=key+"T12:00:00Z";
+        rows.push({title,source:holidaySource,event_key:holidaySource+":"+year+":"+id+suffix,
+          event_type:"holiday",all_day:true,starts_at:at,ends_at:at});
+      }
+      row(date,title,"");
+      if(observed){
+        const weekdayIndex=weekday(year,month,date);
+        if(weekdayIndex===0||weekdayIndex===6)row(date+(weekdayIndex===0?1:-1),title+" (observed)",":observed");
+      }
+    }
+    add("new-year","New Year's Day",0,1,true);
+    if(year>=1986)add("mlk","Birthday of Martin Luther King, Jr.",0,nthWeekday(year,0,1,3));
+    add("washington","Washington's Birthday",1,year>=1971?nthWeekday(year,1,1,3):22,year<1971);
+    add("memorial","Memorial Day",4,year>=1971?lastMonday(year,4):30,year<1971);
+    if(year>=2021)add("juneteenth","Juneteenth National Independence Day",5,19,true);
+    add("independence","Independence Day",6,4,true);
+    add("labor","Labor Day",8,nthWeekday(year,8,1,1));
+    if(year>=1937)add("columbus","Columbus Day",9,year>=1971?nthWeekday(year,9,1,2):12,year<1971);
+    if(year>=1938){
+      const october=year>=1971&&year<=1977;
+      add("veterans",year<1954?"Armistice Day":"Veterans Day",october?9:10,october?nthWeekday(year,9,1,4):11,!october);
+    }
+    const thanksgiving=year>=1942?nthWeekday(year,10,4,4):30-(weekday(year,10,30)+3)%7-(year>=1939?7:0);
+    add("thanksgiving","Thanksgiving Day",10,thanksgiving);
+    add("christmas","Christmas Day",11,25,true);
+    return rows;
+  }
+
+  function holidayLabel(title){
+    const text=String(title).toLowerCase().replace(/\b(?:observed|substitute day)\b/g,"").replace(/[^a-z]/g,"");
+    const aliases={newyearsday:"newyearsday",newyear:"newyearsday",
+      martinlutherkingjrday:"birthdayofmartinlutherkingjr",martinlutherkingday:"birthdayofmartinlutherkingjr",
+      presidentsday:"washingtonsbirthday",presidentday:"washingtonsbirthday",
+      juneteenth:"juneteenthnationalindependenceday",thanksgiving:"thanksgivingday",christmas:"christmasday",
+      fourthofjuly:"independenceday"};
+    return aliases[text]||text;
+  }
   const categoryMap={
     "troop meeting":"meeting","troop meetings":"meeting","no meeting":"noMeeting","no troop meeting":"noMeeting",
     "holiday":"holiday","holidays":"holiday","school":"school","school event":"school",
@@ -91,9 +138,9 @@ const BasecampAnnualModel=(function annualCalendarModel(){
   }
   function classify(e,definitions=types){const key=classifyRaw(e,definitions);return Object.hasOwn(definitions,key)?key:"other";}
   function normalize(events,sourceVisibility={},typeVisibility={},definitions=types){
-    const priorities={scoutbook:0,band:1,google:2},rows=[];
+    const priorities={scoutbook:0,band:1,google:2,[holidaySource]:3},rows=[];
     const priority=s=>Object.hasOwn(priorities,s)?priorities[s]:3;
-    const scope=s=>isSupplementalSource(s)?s:"legacy";
+    const scope=s=>isSupplementalSource(s)||s===holidaySource?s:"legacy";
     for(const e of Array.isArray(events)?events:[]){
       if(!e||typeof e.title!=="string"||!e.title.trim()||(!Object.hasOwn(priorities,e.source)&&!isSupplementalSource(e.source))||sourceVisibility[e.source]!==true)continue;
       const s=Date.parse(e.starts_at),end=Date.parse(e.ends_at);
@@ -116,9 +163,17 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     return deduped.filter(e=>!(e.type==="meeting"&&cancelled.has(scope(e.source)+":"+e.startDay))&&typeVisibility[e.type]!==false)
       .sort((a,b)=>a._s-b._s||a.title.localeCompare(b.title));
   }
-  function buildYear(year,events,sourceVisibility,typeVisibility={},definitions=types){
+  function buildYear(year,events,sourceVisibility,typeVisibility={},definitions=types,holidayFeed=null){
     if(!Number.isInteger(year)||year<1900||year>2199)throw Error("Invalid scouting year");
-    const rows=normalize(events,sourceVisibility,typeVisibility,definitions),months=[];
+    const showHolidays=sourceVisibility[holidayFeed||holidaySource]===true;
+    const holidays=showHolidays?[...federalHolidays(year),...federalHolidays(year+1)]:[];
+    const holidayKeys=new Set(holidays.map(e=>e.starts_at.slice(0,10)+":"+holidayLabel(e.title)));
+    const imported=(Array.isArray(events)?events:[]).filter(e=>{
+      if(!holidayFeed||!showHolidays||e?.source!==holidayFeed||!e.all_day)return true;
+      const start=Date.parse(e.starts_at);
+      return !Number.isFinite(start)||!holidayKeys.has(day(start)+":"+holidayLabel(e.title));
+    });
+    const rows=normalize([...imported,...holidays],{...sourceVisibility,[holidaySource]:showHolidays},typeVisibility,definitions),months=[];
     for(let i=0;i<12;i++){
       const first=dateKey(year,7+i),next=dateKey(year,8+i),last=dateKey(year,8+i,0);
       const offset=new Date(first+"T00:00:00Z").getUTCDay(),length=dayNumber(last);
@@ -157,7 +212,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     }
     return result;
   }
-  return {types,protectedTypes,validTypeKey,defaultCatalog,parseCatalog,catalogMap,readCatalog,textColor,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,normalize,buildYear,printMonthPairs};
+  return {types,protectedTypes,validTypeKey,defaultCatalog,parseCatalog,catalogMap,readCatalog,textColor,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,normalize,buildYear,printMonthPairs,holidaySource,holidayFeedName,federalHolidays};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;
