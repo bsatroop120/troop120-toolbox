@@ -22,7 +22,7 @@ function makeEvents(dense,filterFixtures=false){
   for(const day of [3,10,17])events.push(event("Troop Meeting",i,day,"Troop Meeting",events.length+1));
   events.push({...event("Fictional camping outing",i,21,"Outing",events.length+1),archived:i===0});
   events.push(event("Fictional PLC meeting",i,25,"PLC",events.length+1));
-  events.push(event("Fictional school holiday",i,27,"Holiday",events.length+1));
+  events.push(event("Fictional school holiday",i,27,"School",events.length+1));
  }
  events.push(event("Fictional long title with final marker WRAPCHECK",2,28,"Outing",events.length+1));
  // Real feeds can omit CATEGORIES altogether; do not test only tagged fixtures.
@@ -104,7 +104,7 @@ async function fixture(page,dense=false,filterFixtures=false){
 function assertMobileFilterColumns(groups){
  assert.equal(groups.length,2,"calendar sources and event types must both be present");
  assert.deepEqual(groups[0].items.map(i=>i.label),["Scoutbook","Private fixture calendar (Only Me)","US Holidays"],"fixture must include authorized feeds and the generated holiday source");
- assert.equal(groups[1].items.length,5,"exactly five event type checkboxes must be present");
+ assert.equal(groups[1].items.length,4,"exactly four event type checkboxes must be present");
  const tolerance=2;
  for(const group of groups){
   const {items,bounds,name}=group;
@@ -230,7 +230,7 @@ async function verifyTypeManager(browser){
   for(const file of styles)await page.addStyleTag({path:path.join(docs,file)});
   for(const file of ["annual-calendar-model-v1.js","calendar-sources-admin-v1.js"])await page.addScriptTag({path:path.join(docs,file)});
   await page.evaluate(async()=>{
-   window.__saved=window.BasecampAnnualModel.defaultCatalog();window.__writes=[];
+   window.__saved=window.BasecampAnnualModel.defaultCatalog();window.__saved.types.push({key:"holiday",label:"Holiday",color:"#fabf8f",filter:true});window.__writes=[];
    const client={rpc:async(name,p)=>{
     if(name==="get_toolbox_annual_event_type_catalog")return {data:structuredClone(window.__saved)};
     if(name==="save_toolbox_annual_event_type_catalog"){
@@ -248,12 +248,14 @@ async function verifyTypeManager(browser){
    await window.__manager.open();
   });
   const rows=page.locator(".annual-type-setting-row");
-  await rows.first().waitFor();assert.equal(await rows.count(),10);
+  await rows.first().waitFor();assert.equal(await rows.count(),9);
   assert.equal(await rows.getByRole("button",{name:"Required"}).count(),3);
-  const holiday=rows.filter({has:page.getByRole("textbox",{name:"Name of Holiday",exact:true})});
-  await holiday.locator('input[type="text"]').fill("Holiday / Break");
-  await holiday.locator('input[type="color"]').fill("#123456");
-  await holiday.getByRole("checkbox").uncheck();
+  assert.equal(await page.getByRole("textbox",{name:"Name of Holiday",exact:true}).count(),0);
+  assert.equal(await page.locator('#calendar-source-type option[value="holiday"]').count(),0);
+  const school=rows.filter({has:page.getByRole("textbox",{name:"Name of School Event",exact:true})});
+  await school.locator('input[type="text"]').fill("School / Break");
+  await school.locator('input[type="color"]').fill("#123456");
+  await school.getByRole("checkbox").uncheck();
   await page.getByRole("button",{name:"Add Event Type",exact:true}).click();
   await rows.last().locator('input[type="text"]').fill("Community Service");
   await rows.last().locator('input[type="color"]').fill("#245b45");
@@ -261,7 +263,8 @@ async function verifyTypeManager(browser){
   await page.waitForFunction(()=>document.getElementById("annual-type-catalog-status").textContent.includes("Event types saved"));
   const saved=await page.evaluate(()=>window.__saved);
   assert.equal(saved.version,1);
-  assert.deepEqual(saved.types.find(t=>t.key==="holiday"),{key:"holiday",label:"Holiday / Break",color:"#123456",filter:false});
+  assert.ok(!saved.types.some(t=>t.key==="holiday"));
+  assert.deepEqual(saved.types.find(t=>t.key==="school"),{key:"school",label:"School / Break",color:"#123456",filter:false});
   const service=saved.types.find(t=>t.label==="Community Service");
   assert.match(service.key,/^custom_[0-9a-f]{32}$/);
   assert.ok(service.filter);
@@ -269,7 +272,7 @@ async function verifyTypeManager(browser){
   await rows.last().getByRole("button",{name:"Remove"}).click();
   await page.locator("#annual-type-save").click();
   await page.waitForFunction(()=>window.__saved.version===2);
-  assert.equal(await rows.count(),10);
+  assert.equal(await rows.count(),9);
   assert.equal(await page.locator('#calendar-source-type option[value="'+service.key+'"]').count(),0);
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.locator("#annual-type-management").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"mobile event type manager fits");
@@ -304,8 +307,10 @@ async function verifyTypeManager(browser){
   assert.equal(await laborDay.count(),0);
   await federalHolidays.check();
   assert.equal(await laborDay.count(),1);
-  const holiday=page.getByRole("checkbox",{name:"Holiday",exact:true});
+  assert.equal(await page.getByRole("checkbox",{name:"Holiday",exact:true}).count(),0);
+  const holiday=page.getByRole("checkbox",{name:"School Event",exact:true});
   await holiday.uncheck();
+  assert.equal(await laborDay.count(),1,"US Holidays independent of event-type filters");
   assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional school holiday"}).count(),0,"compact filters still update calendar");
   assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),12,"outings remain visible");
   await page.locator("#annual-calendar-reset-filters").click();
@@ -388,7 +393,12 @@ async function verifyTypeManager(browser){
   }
   await verifyCompactControls(mobile,"mobile");
   await verifyEventColors(mobile,"#annual-calendar-sheet");
-  const mobileHoliday=mobile.getByRole("checkbox",{name:"Holiday",exact:true});
+  assert.equal(await mobile.getByRole("checkbox",{name:"Holiday",exact:true}).count(),0);
+  const mobileSource=mobile.getByRole("checkbox",{name:"US Holidays",exact:true});
+  const mobileLaborDay=mobile.locator("#annual-calendar-sheet .annual-event-name").getByText("Labor Day",{exact:true});
+  await mobileSource.uncheck();assert.equal(await mobileLaborDay.count(),0);
+  await mobileSource.check();assert.equal(await mobileLaborDay.count(),1);
+  const mobileHoliday=mobile.getByRole("checkbox",{name:"School Event",exact:true});
   await mobileHoliday.uncheck();
   assert.equal(await mobile.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional school holiday"}).count(),0,"mobile filters remain functional");
   assert.equal(await mobile.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional camping outing"}).count(),12,"outings remain visible on mobile");
@@ -408,8 +418,8 @@ async function verifyTypeManager(browser){
   const filterPage=await browser.newPage({viewport:{width:1440,height:1000}});
   await filterPage.route(/^https?:\/\//,r=>r.abort());await fixture(filterPage,false,true);
   const eventFilters=filterPage.locator("#annual-calendar-filters fieldset").last();
-  assert.deepEqual(await eventFilters.locator("label").allTextContents(),["Holiday","School Event","PLC & Committee","Council & District","Uncategorized"]);
-  const names=["Holiday","School Event","PLC & Committee","Council & District","Uncategorized"];
+  assert.deepEqual(await eventFilters.locator("label").allTextContents(),["School Event","PLC & Committee","Council & District","Uncategorized"]);
+  const names=["School Event","PLC & Committee","Council & District","Uncategorized"];
   const filtered=["Fictional school holiday","Fixture School Day","Fictional PLC meeting","Fixture Council Activity","Fixture District Activity","Fictional unclassified activity"];
   const sheet=filterPage.locator("#annual-calendar-sheet");
   for(const title of filtered)assert.ok((await sheet.textContent()).includes(title),"initially visible: "+title);
@@ -431,12 +441,12 @@ async function verifyTypeManager(browser){
   for(const title of filtered)assert.ok((await sheet.textContent()).includes(title),"reset restored: "+title);
   await filterPage.evaluate(()=>{
    const key="custom_"+"a".repeat(32);window.__catalog.version=1;
-   window.__catalog.types.find(t=>t.key==="holiday").filter=false;
+   window.__catalog.types.push({key:"holiday",label:"Holiday",color:"#fabf8f",filter:true});
    window.__catalog.types.push({key,label:"Community Service",color:"#123456",filter:true});
    window.__fixtureEvents.find(e=>e.title==="Fictional unclassified activity").override_type=key;
    return window.__calendar.open(false);
   });
-  assert.equal(await eventFilters.getByRole("checkbox",{name:"Holiday",exact:true}).count(),0,"disabled filter absent");
+  assert.equal(await eventFilters.getByRole("checkbox",{name:"Holiday",exact:true}).count(),0,"legacy Holiday filter remains retired");
   assert.equal(await sheet.locator(".annual-event").filter({hasText:"Fictional unclassified activity"}).evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(18, 52, 86)");
   const custom=eventFilters.getByRole("checkbox",{name:"Community Service",exact:true});await custom.uncheck();
   assert.ok(!(await sheet.textContent()).includes("Fictional unclassified activity"),"custom filter hides classified event");
