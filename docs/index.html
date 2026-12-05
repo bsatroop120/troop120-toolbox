@@ -10,7 +10,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./basecamp-bc-favicon-v1.svg">
 <link rel="stylesheet" href="./styles-v149.css?v=retire-calendar-1">
 <link rel="stylesheet" href="./venmo-v3.css">
-<link rel="stylesheet" href="./troop-brand-v5.css">
+<link rel="stylesheet" href="./troop-brand-v6.css">
 <link rel="stylesheet" href="./google-integrations-v1.css">
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
@@ -84,7 +84,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v19.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v153.js"></script>
+<script defer src="./whats-new-v154.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -94,7 +94,7 @@
 <script defer src="./attendance-v5.js"></script>
 <script defer src="./attendance-admin-v3.js"></script>
 <script defer src="./quartermaster-v4.js"></script>
-<script defer src="./troop-branding-v3.js"></script>
+<script defer src="./troop-branding-v4.js"></script>
 <script defer src="./basecamp-logo-tooltip-v1.js"></script>
 <link rel="stylesheet" href="./trip-planner-v7.css">
 <link rel="stylesheet" href="./trip-admin-delete-v1.css">
@@ -1255,8 +1255,8 @@
 <h2>Troop Settings</h2>
 <section class="appearance-editor branding-editor" aria-labelledby="unit-display-name-title">
 <h3 id="unit-display-name-title">Unit Name</h3>
-<p class="small">Change the public unit name displayed in Basecamp. The saved name is shared by all members and visible before sign-in. The Basecamp suffix is added automatically.</p>
-<form id="unit-display-name-form" novalidate><div class="unit-name-edit-row"><label class="field" for="unit-display-name">Unit Name<input id="unit-display-name" type="text" maxlength="60" autocomplete="off" value="Troop 120" disabled></label><button id="unit-display-name-save" type="submit" disabled>Save Unit Name</button><button id="unit-display-name-reload" type="button" class="secondary" disabled>Reload</button></div><p id="unit-display-name-status" class="status" role="status" aria-live="polite"></p></form>
+<p class="small">Choose your Scouting America unit type and enter its unit number. The saved name is shared by all members and visible before sign-in. The Basecamp suffix is added automatically.</p>
+<form id="unit-display-name-form" novalidate><div class="unit-name-edit-row"><label class="field unit-type-field" for="unit-type">Unit Type<select id="unit-type" required disabled><option value="">Select unit type</option><option value="Pack">Pack (Cub Scouting)</option><option value="Troop" selected>Troop (Scouts BSA)</option><option value="Crew">Crew (Venturing)</option><option value="Ship">Ship (Sea Scouts)</option></select></label><label class="field unit-number-field" for="unit-display-name">Unit Number<input id="unit-display-name" type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" autocomplete="off" value="120" required disabled></label><button id="unit-display-name-save" type="submit" disabled>Save Unit Name</button><button id="unit-display-name-reload" type="button" class="secondary" disabled>Reload</button></div><p id="unit-display-name-status" class="status" role="status" aria-live="polite"></p></form>
 </section>
 <span id="branding-name-preview" hidden></span>
 
