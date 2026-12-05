@@ -43,3 +43,12 @@
  body.mobile-basecamp #posts-chats-panel:has(#pc-feed:not([hidden])) #pc-tabs>button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent!important;color:var(--theme-deep,#173b32);box-shadow:none}
  body.mobile-basecamp #posts-chats-panel:has(#pc-feed:not([hidden])) #pc-tabs>#pc-tab-post[aria-current=page]{border-bottom-color:var(--theme-primary,#245b45);font-weight:750}
 }
+
+/* On phones the room picker replaces the feed, rather than competing with it.
+   Do not change the controller's hidden flags or discard an unsent post. */
+@media screen{
+ body.mobile-basecamp #posts-chats-panel[data-pc-choosing-room=true] #pc-feed{display:none!important}
+ body.mobile-basecamp #posts-chats-panel[data-pc-choosing-room=true]:has(#pc-feed:not([hidden])) #pc-status:not([data-error=true]){display:none!important}
+ body.mobile-basecamp #posts-chats-panel[data-pc-choosing-room=true]:has(#pc-feed:not([hidden])) #pc-tabs>#pc-tab-post[aria-current=page]{border-bottom-color:transparent;font-weight:600}
+ body.mobile-basecamp #posts-chats-panel[data-pc-choosing-room=true]:has(#pc-feed:not([hidden])) #pc-tabs>.pc-mobile-chat-toggle{border-bottom-color:var(--theme-primary,#245b45);font-weight:750}
+}
