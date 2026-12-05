@@ -139,3 +139,20 @@ test("untagged activities color all dates including multi-day and overlapping ev
  assert.equal(m.agenda[0].type,"outing");assert.equal(m.agenda[1].type,"other");assert.notEqual(model.types.other.color,"#ffffff");
  assert.deepEqual(model.buildYear(2026,rows,{scoutbook:true},{outing:false})[4].days.find(d=>d?.number===19).types,["other"]);
 });
+
+test("Unit-defined types support stable custom IDs, colors, fallback and cancellation",()=>{
+ const c=model.defaultCatalog(),key="custom_"+"a".repeat(32);c.version=1;c.types.push({key,label:"Community Service",color:"#123456",filter:true});
+ const parsed=model.parseCatalog(c),defs=model.catalogMap(parsed);
+ assert.equal(defs[key].label,"Community Service");assert.equal(model.textColor(defs[key].color),"#ffffff");
+ assert.equal(model.classify({title:"Trip",override_type:key},defs),key);
+ assert.equal(model.classify({title:"No Meeting",override_type:key},defs),"noMeeting");
+ assert.equal(model.classify({title:"Trip",override_type:key},model.types),"other");
+ const source="supplemental:11111111-1111-4111-8111-111111111111";
+ assert.equal(model.classify({title:"Generic event",source,default_type:key},defs),key);
+ const date="2026-08-05T15:00:00Z",e={title:"Test custom event",source:"scoutbook",override_type:key,starts_at:date,ends_at:date,all_day:false};
+ assert.equal(model.buildYear(2026,[e],{scoutbook:true},{},defs)[0].agenda[0].type,key);
+ assert.equal(model.buildYear(2026,[e],{scoutbook:true},{[key]:false},defs)[0].agenda.length,0);
+ assert.throws(()=>model.parseCatalog({...c,types:c.types.map(t=>t.key===key?{...t,color:"red"}:t)}));
+ assert.throws(()=>model.parseCatalog({...c,types:c.types.filter(t=>t.key!=="other")}));
+ assert.throws(()=>model.parseCatalog({...c,types:[...c.types,c.types[0]]}));
+});

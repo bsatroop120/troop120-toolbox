@@ -4304,5 +4304,50 @@
       "function:toolbox_private.trip_layout_validate(p_layout jsonb)"
     ],
     "test": "supabase/tests/139b_trip_layout_optional_fields.sql"
+  },
+  {
+    "version": "20261205014000",
+    "path": "supabase/migrations/20261205014000_annual_event_type_catalog.sql",
+    "git_blob": "334eb32506d241209a5db9dab225afc57d21b3e8",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.supplemental_calendar_visible(",
+      "function:public.get_toolbox_annual_calendar_year(",
+      "function:public.get_toolbox_supplemental_calendar_retained_year(",
+      "constraint:toolbox_private.annual_calendar_event_types.annual_calendar_event_types_event_type_check",
+      "constraint:toolbox_private.supplemental_calendar_event_types.supplemental_calendar_event_types_event_type_check",
+      "constraint:toolbox_private.supplemental_calendar_sources.supplemental_calendar_sources_default_type_check",
+      "constraint:toolbox_private.annual_calendar_filter_preferences.annual_calendar_filter_preferences_check",
+      "function:public.save_toolbox_annual_calendar_event_type(p_unit_id uuid, p_source text, p_year integer, p_event_key text, p_event_type text)",
+      "function:public.save_toolbox_supplemental_calendar_event_type(p_unit_id uuid, p_expected_actor uuid, p_source_id uuid, p_year integer, p_event_key text, p_event_type text)",
+      "function:public.save_toolbox_annual_filter_preference(p_unit_id uuid, p_expected_actor uuid, p_group text, p_key text, p_visible boolean)",
+      "function:public.save_toolbox_calendar_source(p_unit_id uuid, p_id uuid, p_name text, p_feed_url text, p_visibility text, p_default_type text, p_enabled boolean)"
+    ],
+    "creates": [
+      "table:toolbox_private.annual_event_type_catalog",
+      "column:toolbox_private.annual_event_type_catalog.",
+      "constraint:toolbox_private.annual_event_type_catalog.",
+      "index:toolbox_private.annual_event_type_catalog_",
+      "function:toolbox_private.annual_catalog_for_unit(",
+      "function:toolbox_private.annual_catalog_has_type(",
+      "function:public.get_toolbox_annual_event_type_catalog(",
+      "function:public.save_toolbox_annual_event_type_catalog("
+    ],
+    "alters": [
+      "constraint:toolbox_private.annual_calendar_event_types.annual_calendar_event_types_event_type_check",
+      "constraint:toolbox_private.supplemental_calendar_event_types.supplemental_calendar_event_types_event_type_check",
+      "constraint:toolbox_private.supplemental_calendar_sources.supplemental_calendar_sources_default_type_check",
+      "constraint:toolbox_private.annual_calendar_filter_preferences.annual_calendar_filter_preferences_check",
+      "function:public.save_toolbox_annual_calendar_event_type(p_unit_id uuid, p_source text, p_year integer, p_event_key text, p_event_type text)",
+      "function:public.save_toolbox_supplemental_calendar_event_type(p_unit_id uuid, p_expected_actor uuid, p_source_id uuid, p_year integer, p_event_key text, p_event_type text)",
+      "function:public.save_toolbox_annual_filter_preference(p_unit_id uuid, p_expected_actor uuid, p_group text, p_key text, p_visible boolean)",
+      "function:public.save_toolbox_calendar_source(p_unit_id uuid, p_id uuid, p_name text, p_feed_url text, p_visibility text, p_default_type text, p_enabled boolean)"
+    ],
+    "test": "supabase/tests/140b_annual_event_type_catalog.sql"
   }
 ]

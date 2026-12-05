@@ -47,3 +47,10 @@ test("only five event-type filter groups; core troop types cannot be hidden by o
  assert.deepEqual({...P.typeVisibility(["council","district","holiday","leadership"])},{holiday:false,leadership:false,council:false,district:false});
  assert.deepEqual({...P.typeVisibility([])},{});
 });
+
+test("Configured availability controls which stable types can be hidden",()=>{
+ const key="custom_"+"a".repeat(32),catalog={version:1,types:[{key:"holiday",label:"Holiday",filter:false},{key,label:"Service",filter:true},{key:"meeting",label:"Meeting",filter:true}]};
+ assert.deepEqual(P.groupsFor(catalog).map(g=>g.label),["Service","Meeting"]);
+ assert.deepEqual({...P.typeVisibility(["holiday",key,"meeting"],catalog)},{[key]:false,meeting:false});
+ assert.deepEqual(P.parse({hidden_sources:[],hidden_types:[key]}).hidden_types,[key]);
+});

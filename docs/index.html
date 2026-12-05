@@ -43,7 +43,7 @@
 <script defer src="./meal-event-schedule-v1.js"></script>
 <link rel="stylesheet" href="./meal-edit-lock-v1.css">
 <script defer src="./event-sources-v6.js"></script>
-<script defer src="./supplemental-events-v1.js?v=2"></script>
+<script defer src="./supplemental-events-v1.js?v=3"></script>
 <link rel="stylesheet" href="./event-rsvp-v5.css">
 <script defer src="./event-rsvp-v7.js"></script>
 <link rel="stylesheet" href="./event-information-v14.css">
@@ -84,7 +84,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v19.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v155.js"></script>
+<script defer src="./whats-new-v156.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -112,14 +112,14 @@
 <script defer src="./backups-v1.js"></script>
 <link rel="stylesheet" href="./role-preview-v3.css">
 <script defer src="./role-preview-v1.js"></script>
-<link rel="stylesheet" href="./annual-calendar-v1.css?v=15">
-<link rel="stylesheet" href="./calendar-sources-admin-v1.css">
+<link rel="stylesheet" href="./annual-calendar-v1.css?v=16">
+<link rel="stylesheet" href="./calendar-sources-admin-v1.css?v=2">
 <script defer src="./annual-calendar-release-v1.js?v=2"></script>
-<script defer src="./annual-calendar-model-v1.js?v=9"></script>
-<script defer src="./annual-calendar-preferences-v1.js?v=2"></script>
-<script defer src="./annual-calendar-v1.js?v=13"></script>
-<script defer src="./calendar-sources-admin-v1.js?v=2"></script>
-<script defer src="./app-email-auth-v70.js?v=packed-trailer-visibility-2"></script>
+<script defer src="./annual-calendar-model-v1.js?v=11"></script>
+<script defer src="./annual-calendar-preferences-v1.js?v=3"></script>
+<script defer src="./annual-calendar-v1.js?v=15"></script>
+<script defer src="./calendar-sources-admin-v1.js?v=3"></script>
+<script defer src="./app-email-auth-v70.js?v=annual-event-types-1"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -522,8 +522,11 @@
 <p class="small">Upcoming Events checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details. Enabled Basecamp RSVPs are managed separately.</p>
 </section>
 <section id="calendar-sources-admin-panel" hidden aria-labelledby="calendar-sources-title">
-<div class="directory-header"><div><h2 id="calendar-sources-title">Calendar Sources</h2><p>Manage existing troop calendars and additional subscriptions.</p></div></div>
-<section class="calendar-source-card"><h3>Existing integrations</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
+<div class="directory-header"><div><h2 id="calendar-sources-title">Annual Calendar</h2><p>Manage event types, calendar connections and retained history.</p></div></div>
+<section class="calendar-source-card" id="annual-type-management"><div class="directory-header"><div><h3>Manage Event Types</h3><p class="small">Set the name, calendar color and filter availability for each event type. Changes apply to every member. Removing a type leaves its events intact as Uncategorized. The three core types are required.</p></div><button id="annual-type-add" type="button" class="secondary" disabled>Add Event Type</button></div>
+<div id="annual-type-catalog-list" aria-label="Event types"></div>
+<div class="calendar-source-actions annual-type-management-actions"><button id="annual-type-save" type="button" disabled>Save Changes</button><button id="annual-type-reload" type="button" class="secondary" disabled>Reload</button></div><p id="annual-type-catalog-status" class="status" role="status" aria-live="polite"></p></section>
+<section class="calendar-source-card"><h3>Calendar Sources</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
 <section class="calendar-source-card"><h3>Historical calendar retention</h3><p class="small">Keep completed scouting years in addition to the current year. Reducing this permanently removes older archived records.</p><div class="calendar-source-actions"><label for="calendar-sources-retention">Completed scouting years</label><select id="calendar-sources-retention" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select><button type="button" id="calendar-sources-save-retention" disabled>Save retention</button></div></section>
 <div class="directory-header"><div><h3>Additional calendars</h3><p class="small">Development preview: Google-hosted iCal subscriptions refresh automatically when an authorized member opens Home or the current Annual Calendar (at most once per source every six hours). Owners can also use Sync Now. No provider request runs while nobody uses Basecamp. Synchronized additional calendars appear in the annual calendar according to each account’s visibility. Additional calendars also appear as read-only summaries on the Dashboard and Upcoming Events.</p></div><button type="button" id="calendar-source-add" disabled>Add Calendar</button></div>
 <p id="calendar-sources-status" class="status" role="status" aria-live="polite"></p>
