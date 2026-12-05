@@ -37,7 +37,7 @@ jobs:
       - run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("troop-branding","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
-          node --test tests/unit-branding.test.cjs tests/open-band-shortcuts.test.cjs
+          node --test tests/unit-branding.test.cjs tests/open-band-shortcuts.test.cjs tests/mobile-quick-access.test.cjs tests/resource-center.test.cjs
       - run: |
           npm install --prefix "$RUNNER_TEMP/mobile-header-qa" --no-save --package-lock=false playwright@1.56.1
           "$RUNNER_TEMP/mobile-header-qa/node_modules/.bin/playwright" install --with-deps chromium

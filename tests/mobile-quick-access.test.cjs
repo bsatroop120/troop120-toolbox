@@ -25,7 +25,7 @@ function regression(source){
     h.el("dashboard-quick-grid").children.forEach(n=>n.events.click());equal(h.navigation.map(x=>x.slice(0,2)),[["leadership-reports-panel","attendance"],["leadership-reports-panel","reports"],["leadership-reports-panel","minutes"],["packing-panel","chuck-box"],["leadership-reports-panel","plc"],["advancement-panel",null]],"Default destinations");
     h=harness(true,["band","attendance"]);await h.api.load();equal(h.tiles(),defaults,"Short desktop selection does not affect mobile");
     const key="basecamp-mobile-quick-access-v1:unit:first";
-    h=harness(true,desktop,{[key]:JSON.stringify(["reports","band"])});await h.api.load();equal(h.tiles(),["Leadership Reports","BAND"],"Preserve personal mobile choices and order");
+    h=harness(true,desktop,{[key]:JSON.stringify(["reports","band"])});await h.api.load();equal(h.tiles(),["Leadership Reports"],"Retire BAND without losing other saved choices");
     h.el("my-settings-panel").hidden=false;h.api.open();h.el("quick-access-default").events.click();equal(h.el("quick-access-count").textContent,"6 of 6 selected","Restore preview count");await h.el("quick-access-save").events.click();equal(h.tiles(),defaults,"Restore defaults");equal(h.storage.has(key),false,"Remove personal override");equal(h.writes(),0,"No desktop write");
     h=harness(true,desktop,{[key]:JSON.stringify(["attendance","reports","minutes","packing-chuck-box"])});await h.api.load();equal(h.tiles(),defaults.slice(0,4),"Keep existing four shortcuts without silently changing choices");
     h.el("my-settings-panel").hidden=false;h.api.open();
@@ -34,8 +34,9 @@ function regression(source){
       equal(input.disabled,false,"Additional shortcut available");input.checked=true;input.events.change();
     }
     equal(h.el("quick-access-count").textContent,"6 of 6 selected","Six selected");
-    const seventh=h.el("quick-access-options").children.map(n=>n.children[0]).find(n=>n.dataset.shortcut==="band");
+    const seventh=h.el("quick-access-options").children.map(n=>n.children[0]).find(n=>n.dataset.shortcut==="events");
     equal(seventh.disabled,true,"Seventh shortcut disabled");
+    equal(h.el("quick-access-options").children.some(n=>n.children[0]?.dataset.shortcut==="band"),false,"BAND cannot be selected");
     await h.el("quick-access-save").events.click();equal(h.tiles(),defaults,"Save six mobile shortcuts");
     equal(JSON.parse(h.storage.get(key)),["attendance","reports","minutes","packing-chuck-box","plc","advancement"],"Six stored on device");equal(h.writes(),0,"Desktop unchanged");
     h.api.reset();await h.api.load();equal(h.tiles(),defaults,"Reload six personal shortcuts");
@@ -44,11 +45,11 @@ function regression(source){
     h=harness(true,desktop,{},[],true);await h.api.load();equal(h.tiles(),defaults,"Storage unavailable fallback");
     h=harness(true,desktop,{},["packing-panel"]);await h.api.load();equal(h.tiles(),defaults.filter(x=>x!=="Chuck Box Packing List"),"Existing permissions still apply");
     h=harness(false,null);await h.api.load();equal(h.tiles(),["Attendance","Troop Website","Welcome","Electronic Use Policy","Venmo","Leadership Reports"],"Desktop six defaults");equal(h.reads(),1,"Desktop reads account preferences");
-    h=harness(false,["band","packing"]);await h.api.load();equal(h.tiles(),["BAND","Packing Lists"],"Desktop personal choices unchanged");
-    h=harness(false,["attendance","calendar","annual-calendar","band"]);await h.api.load();equal(h.tiles(),["Attendance","Annual Calendar","BAND"],"Replace saved legacy shortcut and deduplicate");
+    h=harness(false,["band","packing"]);await h.api.load();equal(h.tiles(),["Packing Lists"],"Desktop removes only retired BAND shortcut");
+    h=harness(false,["attendance","calendar","annual-calendar","band"]);await h.api.load();equal(h.tiles(),["Attendance","Annual Calendar"],"Replace saved legacy shortcut and deduplicate");
     h.el("dashboard-quick-grid").children[1].events.click();equal(h.navigation[0].slice(0,2),["annual-calendar-panel",null],"Legacy shortcut opens Annual Calendar");
     h=harness(true,desktop,{[key]:JSON.stringify(["calendar","reports","annual-calendar"])});await h.api.load();equal(h.tiles(),["Annual Calendar","Leadership Reports"],"Replace saved mobile shortcut");
-    h=harness(false,["calendar","band"],{},["annual-calendar-panel"]);await h.api.load();equal(h.tiles(),["BAND"],"Replacement preserves calendar permissions");
+    h=harness(false,["calendar","band"],{},["annual-calendar-panel"]);await h.api.load();equal(h.tiles(),[],"Replacement preserves calendar permissions and BAND retirement");
     return "Passed: mobile defaults, all six destinations, account switching, saved choices, restore defaults, invalid storage, permissions, and desktop independence.";
   })();
 }

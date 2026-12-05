@@ -28,7 +28,19 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.addScriptTag({content:shell});
   await page.locator("#mobile-troop-menu-toggle").waitFor({state:"visible"});
   assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>el.parentElement.classList.contains("header-inner")&&el.nextElementSibling.classList.contains("basecamp-logo-wrap")),true,"Real mobile script places menu beside logo wrapper");
+  // Simulate old mobile markup, saved BAND tile, and event links generated at runtime.
+  await page.evaluate(()=>{
+   const add=(parent,id,cls,href)=>{const a=document.createElement("a");a.id=id;a.className=cls;a.href=href;a.textContent="Open BAND";document.getElementById(parent).append(a);return a;};
+   add("dashboard-events","legacy-mobile-band","mobile-band-link","https://band.us/band/example");
+   add("dashboard-quick-grid","legacy-quick-band","dashboard-quick-tile","https://band.us/band/example");
+   add("band-home-events","legacy-home-band","band-event-open","https://band.us/band/example");
+   add("band-admin-events","legacy-admin-band","band-event-open","https://band.us/band/example").dataset.fallback="true";
+   document.getElementById("next-outing-link").hidden=false;
+   document.getElementById("event-detail-source-link").hidden=false;
+  });
+  const noBand=async()=>{for(const id of ["legacy-mobile-band","legacy-quick-band","legacy-home-band","legacy-admin-band","next-outing-link","event-detail-source-link"]){assert.equal(await page.locator("#"+id).evaluate(el=>getComputedStyle(el).display),"none",id+" must be suppressed");}};
   for(const width of [320,360,390,430,600,768]){
+   await noBand();
    await page.setViewportSize({width,height:850});
    const a=await page.evaluate(()=>{
     const box=id=>{const r=document.getElementById(id).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,center:r.top+r.height/2}};
@@ -44,6 +56,23 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.setViewportSize({width:1440,height:850});
   assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
   assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>getComputedStyle(el).display),"none");
-  console.log("Mobile header alignment verified at six widths; desktop wrapper unchanged.");
+  await noBand();
+  console.log("Mobile header alignment and retired BAND controls verified at six mobile widths and desktop.");
+  const loadingLogo=page.locator("#access-loading .access-loading-logo");
+  assert.equal(await loadingLogo.getAttribute("src"),await page.locator(".basecamp-banner-logo").getAttribute("src"),"Loading logo matches the current header");
+  assert.equal(await page.locator("#access-loading .unit-brand-logo,#access-loading .access-loading-brand").count(),0,"No old emblem or duplicate title");
+  const logoData="data:image/png;base64,"+fs.readFileSync("docs/base-camp-simple.png").toString("base64");
+  await loadingLogo.evaluate(async (img,src)=>{img.src=src;await img.decode();},logoData);
+  await page.locator("#access-loading").evaluate(el=>{el.hidden=false;el.dataset.stage="60";});
+  for(const [width,height] of [[320,640],[390,850],[740,360],[1440,900]]){
+   await page.setViewportSize({width,height});
+   const layout=await page.locator("#access-loading").evaluate(el=>{
+    const logo=el.querySelector(".access-loading-logo"),r=logo.getBoundingClientRect();
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,loaded:logo.naturalWidth>0,progress:getComputedStyle(el).getPropertyValue("--loaded").trim(),trailer:el.querySelector(".access-loading-picture img").getAttribute("src"),unit:el.querySelector("#access-loading-unit").dataset.unitBrandText,caption:el.querySelector(".access-loading-caption").textContent};
+   });
+   assert.ok(layout.loaded&&layout.left>=0&&layout.right<=width&&layout.top>=0&&layout.bottom<=height,width+"x"+height+" loading logo fits");
+   assert.equal(layout.progress,"60%");assert.equal(layout.trailer,"./access-packed-trailer-v2.webp");assert.equal(layout.unit,"{unit}");assert.match(layout.caption,/Loading BASE C\.A\.M\.P\./);
+  }
+  console.log("Current loading-screen logo, trailer, unit label and progress verified at four viewport sizes.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
