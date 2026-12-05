@@ -1,5 +1,12 @@
 name: Unit branding checks
 on:
+  pull_request:
+    paths:
+      - 'docs/troop-branding-v*.js'
+      - 'docs/troop-brand-v*.css'
+      - 'docs/index.html'
+      - 'tests/unit-branding.test.cjs'
+      - '.github/workflows/unit-branding-tests.yml'
   push:
     branches: [main]
     paths:
@@ -20,6 +27,6 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/troop-branding-v2.js
-          node --check docs/whats-new-v121.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("troop-branding","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --test tests/unit-branding.test.cjs
