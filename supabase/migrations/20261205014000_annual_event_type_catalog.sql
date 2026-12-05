@@ -51,9 +51,9 @@ begin
  if (select count(distinct value->>'key') from jsonb_array_elements(p_types))<>jsonb_array_length(p_types)
  or (select count(distinct lower(value->>'label')) from jsonb_array_elements(p_types))<>jsonb_array_length(p_types)
  then raise exception 'Event types must have unique names and keys';end if;
- if not exists(select 1 from jsonb_array_elements(p_types) e where e->>'key'='meeting')
- or not exists(select 1 from jsonb_array_elements(p_types) e where e->>'key'='noMeeting')
- or not exists(select 1 from jsonb_array_elements(p_types) e where e->>'key'='other')
+ if not exists(select 1 from jsonb_array_elements(p_types) as x(value) where x.value->>'key'='meeting')
+ or not exists(select 1 from jsonb_array_elements(p_types) as x(value) where x.value->>'key'='noMeeting')
+ or not exists(select 1 from jsonb_array_elements(p_types) as x(value) where x.value->>'key'='other')
  then raise exception 'Meeting, cancellation and Uncategorized types are required';end if;
  insert into toolbox_private.annual_event_type_catalog(unit_id,entries,version)
  values(p_unit_id,p_types,1) on conflict(unit_id) do update set entries=excluded.entries,

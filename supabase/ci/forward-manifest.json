@@ -4308,7 +4308,7 @@
   {
     "version": "20261205014000",
     "path": "supabase/migrations/20261205014000_annual_event_type_catalog.sql",
-    "git_blob": "e334068d02c45b3912f62d2d7c2e47627216c934",
+    "git_blob": "334eb32506d241209a5db9dab225afc57d21b3e8",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
