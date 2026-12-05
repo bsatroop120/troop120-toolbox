@@ -196,12 +196,24 @@ const server=http.createServer((req,res)=>{
     await page.locator("#pc-feed").waitFor({state:"visible"});
     const picker=page.locator("#pc-room-list"),feed=page.locator("#pc-feed");
     await page.waitForFunction(()=>!document.querySelector("#pc-new-post").disabled);
+    const checkTopTabs=async()=>{
+     const layout=await page.evaluate(()=>{
+      const rect=s=>document.querySelector(s).getBoundingClientRect();
+      return {gap:rect("#pc-tabs").top-rect(".site-header").bottom,postTop:rect("#pc-tab-post").top,chatTop:rect("#pc-tab-chat").top,heading:getComputedStyle(document.querySelector("#posts-chats-panel .pc-header")).display};
+     });
+     assert.equal(layout.heading,"none","Redundant mobile heading must be hidden");
+     assert.ok(Math.abs(layout.gap)<=2,"Mobile Posts and Chats tabs must start directly below app bar: "+JSON.stringify(layout));
+     assert.ok(Math.abs(layout.postTop-layout.chatTop)<=2,"Posts and Chats buttons share the top row");
+    };
+    if(mobile)await checkTopTabs();
+    else assert.equal(await page.locator("#posts-chats-panel .pc-header").isVisible(),true,"Desktop heading remains visible");
     if(mobile){
      const toggle=page.locator("#pc-tab-chat"),postsTab=page.locator("#pc-tab-post");
      await page.locator("#pc-new-post").click();
      await page.locator("#pc-post-text").fill("Fictional retained draft");
      await toggle.click();
      assert.equal(await picker.isVisible(),true);assert.equal(await feed.isVisible(),false,"Posts must disappear while choosing a room");
+     await checkTopTabs();
      assert.equal(await feed.getAttribute("hidden"),null,"Keep the underlying Posts controller open");
      assert.equal(await postsTab.isVisible(),true);
      const postReads=await page.evaluate(()=>window.__fixtureCalls.filter(x=>x==="rpc:list_toolbox_troop_posts").length);
@@ -238,6 +250,7 @@ const server=http.createServer((req,res)=>{
       assert.ok(Math.abs(layout.list.bottom-layout.composer.top)<=2&&layout.nav==="none"&&layout.bodyScroll<=Math.ceil(layout.viewport)+2,"Only conversation scrolls; bottom nav hidden");
      };
      await page.waitForFunction(()=>document.body.classList.contains("pc-fullscreen-chat"));await full();
+     await checkTopTabs();
      const safety=page.locator(".pc-mobile-chat-details");
      await safety.locator("summary").click();assert.match(await safety.locator(".cr-safety").textContent(),/No direct messages or private replies/);
      assert.match(await safety.locator("#cr-members").textContent(),/Fictional Supervisor/);
