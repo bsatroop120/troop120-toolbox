@@ -57,3 +57,9 @@ test("Legacy public names are preserved and nonadmins cannot save",async()=>{
  const guest=harness({display_name:"Crew 101",version:1},false);await guest.api.refreshPublic();await guest.api.open();
  assert.equal(guest.doc.title,"Crew 101 Basecamp");assert.equal(guest.el("unit-type").disabled,true);assert.equal(guest.el("unit-display-name").disabled,true);assert.equal(guest.calls.length,1);
 });
+
+test("Beta footer uses the current BASE C.A.M.P. brand and configurable unit name",()=>{
+ const markup=require("node:fs").readFileSync("docs/index.html","utf8");
+ assert.ok(markup.includes('<footer data-unit-brand-text="{unit} BASE C.A.M.P. · Beta">Troop 120 BASE C.A.M.P. &middot; Beta</footer>'));
+ assert.ok(markup.includes('BASE C.A.M.P. is available to individually approved troop members during Beta.'));
+});
