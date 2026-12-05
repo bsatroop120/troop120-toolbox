@@ -1,5 +1,6 @@
 "use strict";
 window.createBasecampMySettings=function({client,el,message,icon,catalog,normalize,move,getUnit,getActor,getGeneration,getDefaultOrder,applyOrder,setTickerVisible}){
+  const appearance=window.createBasecampPersonalAppearance({client,el,message,getActor,getGeneration});
   const theme=window.createBasecampPersonalTheme({client,el,message,getUnit,getActor,getGeneration});
   const buttonColors=window.createBasecampPersonalButtonColors({client,el,message,getUnit,getActor,getGeneration});
   const notifications=window.createBasecampNotificationPreferences({client,el,message,getUnit,getActor,getGeneration});
@@ -52,7 +53,7 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     finally{if(valid()){tickerBusy=false;tickerRender();}}
   });
   const visible=()=>!el("my-settings-panel").hidden;
-  const settingsSections=["scrolling-announcements","color-scheme","button-colors","quick-access","navigation-order","notifications"];
+  const settingsSections=["scrolling-announcements","appearance","color-scheme","button-colors","quick-access","navigation-order","notifications"];
   const submenu=el("my-settings-navigation");
   const sectionButtons=[...submenu.querySelectorAll("[data-settings-section]")];
   const sectionPanes=[...el("my-settings-panel").querySelectorAll("[data-settings-pane]")];
@@ -81,7 +82,7 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
   const dirty=()=>saved===null||draft===null?saved!==draft:!equal(full(saved),full(draft));
   const available=()=>new Set([...el("navigation").children].filter(b=>!b.hidden).map(b=>b.dataset.navKey).filter(k=>catalog.some(x=>x[0]===k)));
   function reset(){
-    notifications.reset();theme.reset();buttonColors.reset();tickerReset();selectSection(settingsSections[0]);
+    appearance.reset();notifications.reset();theme.reset();buttonColors.reset();tickerReset();selectSection(settingsSections[0]);
     seq++;saved=null;draft=null;ready=false;loading=false;busy=false;drag=null;
     el("my-settings-list").replaceChildren();el("my-settings-mode").textContent="";
     for(const id of ["my-settings-reset","my-settings-reload","my-settings-save"])el(id).disabled=true;
@@ -139,6 +140,7 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     return {unit,actor,valid:()=>!!unit&&!!actor&&unit===getUnit()&&actor===getActor()&&generation===getGeneration()&&call===seq};
   }
   async function load(){
+    void appearance.load();
     if(!getUnit()||!getActor()||loading||busy)return;
     const {unit,actor,valid}=ticket();loading=true;ready=false;drag=null;render();message("my-settings-status","Loading personal settings…");
     try{
@@ -149,7 +151,7 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     }catch{if(valid())message("my-settings-status","Personal settings are unavailable. Your current navigation remains available. Select Reload to retry.",true);}
     finally{if(valid()){loading=false;render();}}
   }
-  function open(section){selectSection(section);notifications.open();theme.open();buttonColors.open();tickerRender();if(!tickerReady&&!tickerLoading&&!tickerBusy)void tickerLoad();render();if(!ready&&!loading&&!busy)void load();}
+  function open(section){selectSection(section);void appearance.load();notifications.open();theme.open();buttonColors.open();tickerRender();if(!tickerReady&&!tickerLoading&&!tickerBusy)void tickerLoad();render();if(!ready&&!loading&&!busy)void load();}
   function canLeave(next){
     if(next==="my-settings-panel"||!visible())return true;
     if(!theme.canLeave()||!buttonColors.canLeave())return false;

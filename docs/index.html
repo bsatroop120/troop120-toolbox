@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://vionsmadqxigjmygqtoe.supabase.co https://raw.githubusercontent.com/bsatroop120/troop120-toolbox/main/docs/merit-badge-catalog-v1.json https://raw.githubusercontent.com/bsatroop120/troop120-toolbox/main/docs/merit-badge-history-v1.json; img-src 'self' blob: data: https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-src blob: https://docs.google.com https://drive.google.com https://www.scouting.org/wp-content/uploads/2026/10/Eagle-Scout-Leadership-Service-Project-Workbook-1.pdf; object-src 'none'">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
+<script src="./personal-appearance-v1.js"></script>
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./basecamp-bc-favicon-v1.svg">
 <link rel="stylesheet" href="./styles-v149.css?v=retire-calendar-1">
@@ -70,7 +71,7 @@
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
 <script defer src="./notification-preferences-v1.js"></script>
-<script defer src="./my-settings-v6.js"></script>
+<script defer src="./my-settings-v6.js?v=appearance-1"></script>
 <script defer src="./dashboard-v16.js?v=annual-shortcut-1"></script>
 <script defer src="./personal-dashboard-v8.js?v=scout-switcher-1"></script>
 <script defer src="./next-outing-v6.js"></script>
@@ -143,6 +144,7 @@
 <link rel="stylesheet" href="./mobile-fullscreen-chat-v1.css?v=top-tabs-1">
 <script defer src="./mobile-chat-feed-v1.js?v=top-tabs-1"></script>
 <link rel="stylesheet" href="./access-trailer-loading-v3.css">
+<link rel="stylesheet" href="./personal-appearance-v1.css">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -251,7 +253,7 @@
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
-<aside id="my-settings-navigation" class="leadership-navigation" aria-label="My Settings" hidden><p class="eyebrow">My Settings</p><nav aria-label="My Settings sections"><button type="button" data-settings-section="scrolling-announcements" aria-controls="my-settings-scrolling-announcements" aria-current="page">Scrolling Announcements</button><button type="button" data-settings-section="color-scheme" aria-controls="my-settings-color-scheme">Color Scheme</button><button type="button" data-settings-section="button-colors" aria-controls="my-settings-button-colors">Button Colors</button><button type="button" data-settings-section="quick-access" aria-controls="my-settings-quick-access">Quick Access</button><button type="button" data-settings-section="navigation-order" aria-controls="my-settings-navigation-order">Navigation Order</button><button type="button" data-settings-section="notifications" aria-controls="my-settings-notifications">Notifications</button></nav></aside>
+<aside id="my-settings-navigation" class="leadership-navigation" aria-label="My Settings" hidden><p class="eyebrow">My Settings</p><nav aria-label="My Settings sections"><button type="button" data-settings-section="scrolling-announcements" aria-controls="my-settings-scrolling-announcements" aria-current="page">Scrolling Announcements</button><button type="button" data-settings-section="appearance" aria-controls="my-settings-appearance">Appearance</button><button type="button" data-settings-section="color-scheme" aria-controls="my-settings-color-scheme">Color Scheme</button><button type="button" data-settings-section="button-colors" aria-controls="my-settings-button-colors">Button Colors</button><button type="button" data-settings-section="quick-access" aria-controls="my-settings-quick-access">Quick Access</button><button type="button" data-settings-section="navigation-order" aria-controls="my-settings-navigation-order">Navigation Order</button><button type="button" data-settings-section="notifications" aria-controls="my-settings-notifications">Notifications</button></nav></aside>
 <div class="panel">
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
@@ -1190,6 +1192,14 @@
 <div class="ticker-preference-row"><label for="ticker-preference-show"><input id="ticker-preference-show" type="checkbox" role="switch" checked disabled><span class="ticker-switch-track" aria-hidden="true"></span><span>Show scrolling announcements</span><span class="ticker-switch-state" aria-hidden="true"><span class="ticker-switch-on">On</span><span class="ticker-switch-off">Off</span></span></label><button id="ticker-preference-retry" type="button" class="secondary" hidden>Retry</button></div>
 <p class="small theme-intro">Show or hide the scrolling announcements in the desktop Dashboard header. Your regular Announcements card is always available. Changes save to your account automatically.</p>
 <p id="ticker-preference-status" class="status small" role="status" aria-live="polite"></p>
+</section>
+<section id="my-settings-appearance" data-settings-pane="appearance" class="theme-settings" aria-labelledby="appearance-mode-heading" hidden>
+<h4 id="appearance-mode-heading">Appearance</h4>
+<div class="field"><label for="appearance-mode">Display mode</label><select id="appearance-mode" disabled>
+<option value="light">Light Mode</option><option value="dark">Dark Mode</option><option value="system" selected>System Default</option>
+</select></div>
+<button id="appearance-retry" type="button" class="secondary" hidden>Retry</button>
+<p id="appearance-status" class="status" role="status" aria-live="polite"></p>
 </section>
 <section id="my-settings-color-scheme" data-settings-pane="color-scheme" class="theme-settings" aria-labelledby="theme-settings-heading" hidden>
 <h4 id="theme-settings-heading">Color Scheme</h4>
