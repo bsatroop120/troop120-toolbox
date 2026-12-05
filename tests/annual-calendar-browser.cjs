@@ -55,10 +55,11 @@ async function fixture(page,dense=false,filterFixtures=false){
   window.__admin=true;window.__detailCalls=[];window.__rsvpCalls=0;window.__typeCalls=[];
   const hiddenTypes=new Set(filterFixtures?["meeting","noMeeting","outing","fundraising","district"]:[]),hiddenSources=new Set();
   window.__filterCalls=[];
+  window.__catalog=window.BasecampAnnualModel.defaultCatalog();window.__fixtureEvents=events;
   const client={rpc:async(name,p)=>{
    if(name==="get_toolbox_event_information"){window.__detailCalls.push(p);return {data:{body_html:"<p>Fictional event information</p>",version:1,can_edit:false,packing_list:null}};}
    if(name==="get_toolbox_annual_calendar_retention")return {data:5};
-   if(name==="get_toolbox_annual_event_type_catalog")return {data:window.BasecampAnnualModel.defaultCatalog()};
+   if(name==="get_toolbox_annual_event_type_catalog")return {data:window.__catalog};
    if(name==="get_toolbox_annual_filter_preferences")return {data:{hidden_sources:[...hiddenSources],hidden_types:[...hiddenTypes]}};
    if(name==="save_toolbox_annual_filter_preference"){
     window.__filterCalls.push(p);
@@ -217,6 +218,64 @@ async function printCopy(page,file){
  await restricted.check();
  return {pages:Number(info.match(/Pages:\s+(\d+)/)?.[1]),text};
 }
+
+async function verifyTypeManager(browser){
+ const start=html.indexOf('<section id="calendar-sources-admin-panel"'),end=html.indexOf('<section id="google-calendar-admin-panel"',start);
+ assert.ok(start>=0&&end>start,"admin annual calendar panel");
+ const page=await browser.newPage({viewport:{width:1280,height:900}});
+ try{
+  await page.route("https://fixture.invalid/**",r=>r.fulfill({contentType:"text/html",body:"<!doctype html><title>Annual settings fixture</title>"}));
+  await page.goto("https://fixture.invalid/");
+  await page.setContent('<main class="panel">'+html.slice(start,end).replace('id="calendar-sources-admin-panel" hidden','id="calendar-sources-admin-panel"')+'</main>');
+  for(const file of styles)await page.addStyleTag({path:path.join(docs,file)});
+  for(const file of ["annual-calendar-model-v1.js","calendar-sources-admin-v1.js"])await page.addScriptTag({path:path.join(docs,file)});
+  await page.evaluate(async()=>{
+   window.__saved=window.BasecampAnnualModel.defaultCatalog();window.__writes=[];
+   const client={rpc:async(name,p)=>{
+    if(name==="get_toolbox_annual_event_type_catalog")return {data:structuredClone(window.__saved)};
+    if(name==="save_toolbox_annual_event_type_catalog"){
+     if(p.p_expected_version!==window.__saved.version||p.p_expected_actor!=="admin")return {error:true};
+     window.__writes.push(p);window.__saved={version:window.__saved.version+1,types:structuredClone(p.p_types)};
+     return {data:structuredClone(window.__saved)};
+    }
+    if(name==="get_toolbox_annual_calendar_retention")return {data:5};
+    if(name==="list_toolbox_calendar_sources_admin"||name==="get_toolbox_calendar_sources_sync_status")return {data:[]};
+    return {error:true};
+   }};
+   window.confirm=()=>true;
+   const el=id=>document.getElementById(id);
+   window.__manager=window.createBasecampCalendarSourcesAdmin({client,el,getUnit:()=>"unit",getActor:()=>"admin",getGeneration:()=>1,navigate:()=>{}});
+   await window.__manager.open();
+  });
+  const rows=page.locator(".annual-type-setting-row");
+  await rows.first().waitFor();assert.equal(await rows.count(),10);
+  assert.equal(await rows.getByRole("button",{name:"Required"}).count(),3);
+  const holiday=rows.filter({has:page.getByRole("textbox",{name:"Name of Holiday",exact:true})});
+  await holiday.getByRole("textbox").fill("Holiday / Break");
+  await holiday.locator('input[type="color"]').fill("#123456");
+  await holiday.getByRole("checkbox").uncheck();
+  await page.getByRole("button",{name:"Add Event Type",exact:true}).click();
+  await rows.last().getByRole("textbox").fill("Community Service");
+  await rows.last().locator('input[type="color"]').fill("#245b45");
+  await page.locator("#annual-type-save").click();
+  await page.waitForFunction(()=>document.getElementById("annual-type-catalog-status").textContent.includes("Event types saved"));
+  const saved=await page.evaluate(()=>window.__saved);
+  assert.equal(saved.version,1);
+  assert.deepEqual(saved.types.find(t=>t.key==="holiday"),{key:"holiday",label:"Holiday / Break",color:"#123456",filter:false});
+  const service=saved.types.find(t=>t.label==="Community Service");
+  assert.match(service.key,/^custom_[0-9a-f]{32}$/);
+  assert.ok(service.filter);
+  assert.equal(await page.locator('#calendar-source-type option[value="'+service.key+'"]').textContent(),"Community Service");
+  await rows.last().getByRole("button",{name:"Remove"}).click();
+  await page.locator("#annual-type-save").click();
+  await page.waitForFunction(()=>window.__saved.version===2);
+  assert.equal(await rows.count(),10);
+  assert.equal(await page.locator('#calendar-source-type option[value="'+service.key+'"]').count(),0);
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.locator("#annual-type-management").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"mobile event type manager fits");
+ }finally{await page.close();}
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -277,6 +336,11 @@ async function printCopy(page,file){
   await toggle.click();
   assert.equal(await toggle.textContent(),"Done");assert.equal(await toggle.getAttribute("aria-pressed"),"true");
   await page.getByRole("button",{name:"Change event type: Fictional unclassified activity",exact:true}).click();
+  const editor=page.locator("#annual-calendar-type-editor");
+  for(const name of ["Save type","Cancel"]){
+   const geometry=await editor.getByRole("button",{name,exact:true}).evaluate(e=>({width:e.getBoundingClientRect().width,editor:e.parentElement.getBoundingClientRect().width}));
+   assert.ok(geometry.width<=180&&geometry.width<geometry.editor/2,"compact event editor action: "+name);
+  }
   await page.locator("#annual-calendar-type-editor select").last().selectOption("fundraising");
   await page.getByRole("button",{name:"Save type",exact:true}).click();
   await page.waitForFunction(()=>document.getElementById("annual-calendar-status").textContent.includes("Event type saved"));
@@ -358,7 +422,19 @@ async function printCopy(page,file){
   await filterPage.waitForFunction(()=>document.getElementById("annual-calendar-preference-status").textContent==="Filters saved to your account.");
   for(const name of names)assert.ok(await eventFilters.getByRole("checkbox",{name,exact:true}).isChecked(),"reset restores "+name);
   for(const title of filtered)assert.ok((await sheet.textContent()).includes(title),"reset restored: "+title);
+  await filterPage.evaluate(()=>{
+   const key="custom_"+"a".repeat(32);window.__catalog.version=1;
+   window.__catalog.types.find(t=>t.key==="holiday").filter=false;
+   window.__catalog.types.push({key,label:"Community Service",color:"#123456",filter:true});
+   window.__fixtureEvents.find(e=>e.title==="Fictional unclassified activity").override_type=key;
+   return window.__calendar.open(false);
+  });
+  assert.equal(await eventFilters.getByRole("checkbox",{name:"Holiday",exact:true}).count(),0,"disabled filter absent");
+  assert.equal(await sheet.locator(".annual-event").filter({hasText:"Fictional unclassified activity"}).evaluate(e=>getComputedStyle(e).backgroundColor),"rgb(18, 52, 86)");
+  const custom=eventFilters.getByRole("checkbox",{name:"Community Service",exact:true});await custom.uncheck();
+  assert.ok(!(await sheet.textContent()).includes("Fictional unclassified activity"),"custom filter hides classified event");
   await filterPage.close();
+  await verifyTypeManager(browser);
   const dense=await browser.newPage({viewport:{width:1440,height:1000}});
   await dense.route(/^https?:\/\//,r=>r.abort());await fixture(dense,true);
   const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"));

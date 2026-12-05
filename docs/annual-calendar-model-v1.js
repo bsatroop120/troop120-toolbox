@@ -28,7 +28,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
   }
   function textColor(color){
     const parts=color.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4));
-    return parts[0]*.2126+parts[1]*.7152+parts[2]*.0722>.179?"#211b27":"#ffffff";
+    return parts[0]*.2126+parts[1]*.7152+parts[2]*.0722>.179?"#000000":"#ffffff";
   }
   const zone="America/New_York",fmt=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"});
   const day=ms=>{const p=Object.fromEntries(fmt.formatToParts(new Date(ms)).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;};

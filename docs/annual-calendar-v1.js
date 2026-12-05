@@ -72,7 +72,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
  }
  function colorCell(cell,keys,defs){
    const colors=[...new Set(keys.map(k=>defs[k]?.color).filter(Boolean))];
-   if(colors.length){cell.style.backgroundColor=colors[0];cell.style.color=model.textColor(colors[0]);if(colors.some(c=>model.textColor(c)!==cell.style.color)&&colors.some(c=>model.textColor(c)==="#ffffff")&&colors.some(c=>model.textColor(c)!=="#ffffff"))cell.style.textShadow=cell.style.color==="rgb(255, 255, 255)"?"0 0 2px #000,0 0 3px #000":"0 0 2px #fff,0 0 3px #fff";}
+   if(colors.length){const fg=model.textColor(colors[0]);cell.style.backgroundColor=colors[0];cell.style.color=fg;if(colors.some(c=>model.textColor(c)!==fg))cell.style.textShadow=fg==="#ffffff"?"0 0 2px #000,0 0 3px #000":"0 0 2px #fff,0 0 3px #fff";}
    if(colors.length>1)cell.style.backgroundImage="linear-gradient(90deg,"+colors.map((c,i)=>c+" "+(i*100/colors.length)+"% "+((i+1)*100/colors.length)+"%").join(",")+")";
    if(keys.length)cell.title=keys.map(k=>defs[k].label).join(", ");
  }
