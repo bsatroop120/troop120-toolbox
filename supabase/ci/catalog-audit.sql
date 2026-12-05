@@ -48,6 +48,9 @@ objects as (
  jsonb_build_array(pg_get_triggerdef(t.oid),t.tgenabled)
  from pg_trigger t join relations r on r.oid=t.tgrelid where not t.tgisinternal
  union all
+ select 'trigger:auth.users.'||t.tgname,jsonb_build_array(pg_get_triggerdef(t.oid),t.tgenabled)
+ from pg_trigger t where t.tgrelid='auth.users'::regclass and t.tgname='chat_verification_email_eligibility'
+ union all
  select 'function:'||f.ns||'.'||f.proname||'('||pg_get_function_identity_arguments(f.oid)||')',
  jsonb_build_object('definition',pg_get_functiondef(f.oid),'body',f.prosrc,
    'security_definer',f.prosecdef,'volatility',f.provolatile,'parallel',f.proparallel,

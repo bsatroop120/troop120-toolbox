@@ -4349,5 +4349,30 @@
       "function:public.save_toolbox_calendar_source(p_unit_id uuid, p_id uuid, p_name text, p_feed_url text, p_visibility text, p_default_type text, p_enabled boolean)"
     ],
     "test": "supabase/tests/140b_annual_event_type_catalog.sql"
+  },
+  {
+    "version": "20261205014100",
+    "path": "supabase/migrations/20261205014100_preserve_chat_verification.sql",
+    "git_blob": "743ad61c1028ffb45d0f00cba62332cf432c970b",
+    "requires": [
+      "function:public.save_toolbox_chat_room(p_unit_id uuid, p_room_id uuid, p_expected_version integer, p_name text, p_active boolean, p_female_required boolean, p_members jsonb)",
+      "table:toolbox_private.chat_room_members",
+      "table:toolbox_private.chat_rooms",
+      "function:toolbox_private.chat_eligible_accounts(",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.user_roles"
+    ],
+    "creates": [
+      "function:toolbox_private.recheck_chat_verification(",
+      "trigger:public.members.chat_verification_member_eligibility",
+      "trigger:public.member_accounts.chat_verification_link_eligibility",
+      "trigger:public.user_roles.chat_verification_staff_eligibility",
+      "trigger:auth.users.chat_verification_email_eligibility"
+    ],
+    "alters": [
+      "function:public.save_toolbox_chat_room(p_unit_id uuid, p_room_id uuid, p_expected_version integer, p_name text, p_active boolean, p_female_required boolean, p_members jsonb)"
+    ],
+    "test": "supabase/tests/141b_preserve_chat_verification.sql"
   }
 ]

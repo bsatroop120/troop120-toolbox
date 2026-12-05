@@ -193,6 +193,7 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
    const current=draft.get(a.member_id),extra=make("div","ca-verification");
    if(a.staff&&chosen.checked){
     const verify=make("input");verify.type="checkbox";verify.checked=!!current.verified_until;
+    if(verify.checked)extra.append(make("p","small","Verification current through "+current.verified_until+"."));
     const vlabel=make("label","ca-check");vlabel.append(verify,make("span","","Verified registered leader, 21+, current SYT"));extra.append(vlabel);
     const expiry=make("input");expiry.type="date";expiry.value=current.verified_until||"";expiry.min=today();expiry.disabled=!verify.checked;expiry.setAttribute("aria-label","Registration or training expiration, whichever comes first");
     const dlabel=make("label","ca-expiry","Valid through (earliest registration or training expiration)");dlabel.append(expiry);extra.append(dlabel);
@@ -211,7 +212,12 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
   if(busy||!model)return;
   editing=room;draft=new Map();
   // Exclude revoked accounts from the replacement roster; historical messages are retained.
-  for(const r of room?.members||[]){if(model.accounts.some(a=>a.member_id===r.member_id&&a.profile_id===r.profile_id))draft.set(r.member_id,{member_id:r.member_id,profile_id:r.profile_id,verified_until:r.verified_until,female_supervisor:!!r.female_supervisor});}
+  for(const r of room?.members||[]){
+   const account=model.accounts.find(a=>a.member_id===r.member_id&&a.profile_id===r.profile_id);
+   if(!account)continue;
+   const expiry=account.staff&&r.verified_until>=today()?r.verified_until:null;
+   draft.set(r.member_id,{member_id:r.member_id,profile_id:r.profile_id,verified_until:expiry,female_supervisor:!!expiry&&r.female_supervisor===true});
+  }
   el("ca-name").value=room?.name||"";el("ca-active").checked=room?.active??true;el("ca-female-required").checked=room?.female_required??true;
   el("ca-attest").checked=false;el("ca-search").value="";el("ca-form-heading").textContent=room?"Edit Chat Room":"Create Chat Room";form.hidden=false;review.hidden=true;paintRoster();say("");
  }
