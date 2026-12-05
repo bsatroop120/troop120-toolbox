@@ -80,7 +80,7 @@ async function choose(page,card,action){await card.locator(".pc-entry-options").
 async function confirmDelete(page,card){await choose(page,card,"Delete");await dialog(page).getByRole("button",{name:"Delete",exact:true}).click();await dialog(page).waitFor({state:"hidden"});}
 async function showChat(page){
  await page.evaluate(()=>{window.__posts.close();document.getElementById("pc-feed").hidden=true;document.getElementById("chat-rooms-panel").hidden=false;window.__chat.start();});
- await page.locator("#pc-room-list .pc-room-link").waitFor();
+ await page.locator("#pc-room-list .pc-room-link").waitFor({state:"attached"});
  await page.evaluate(()=>window.__chat.open("fictional-room"));
  await page.locator("#cr-messages article").first().waitFor({state:"visible"});
 }
