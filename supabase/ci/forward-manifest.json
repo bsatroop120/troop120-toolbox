@@ -4291,5 +4291,18 @@
       "function:public.ack_toolbox_login_announcements(p_unit_id uuid, p_items jsonb)"
     ],
     "test": "supabase/tests/138b_login_announcement_reminders.sql"
+  },
+  {
+    "version": "20261205013900",
+    "path": "supabase/migrations/20261205013900_trip_layout_optional_fields.sql",
+    "git_blob": "dce6d7afe9931ca5b8110bff241400af3c29caf5",
+    "requires": [
+      "function:toolbox_private.trip_layout_validate(p_layout jsonb)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.trip_layout_validate(p_layout jsonb)"
+    ],
+    "test": "supabase/tests/139b_trip_layout_optional_fields.sql"
   }
 ]

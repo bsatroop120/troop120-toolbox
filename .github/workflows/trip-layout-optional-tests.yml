@@ -1,0 +1,30 @@
+name: Trip Planner optional layout checks
+on:
+  pull_request:
+    paths:
+      - 'docs/trip-layout-designer-v*.js'
+      - 'docs/trip-planner-v*.js'
+      - 'docs/index.html'
+      - 'tests/trip-layout-optional.test.cjs'
+      - '.github/workflows/trip-layout-optional-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/trip-layout-designer-v*.js'
+      - 'docs/trip-planner-v*.js'
+      - 'tests/trip-layout-optional.test.cjs'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          node --check docs/trip-layout-designer-v5.js
+          node --check docs/trip-planner-v12.js
+          node --check docs/whats-new-v153.js
+          node --test tests/trip-layout-optional.test.cjs tests/trip-calendar.test.cjs tests/event-sources.test.cjs
