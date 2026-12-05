@@ -37,6 +37,21 @@ const server=http.createServer((req,res)=>{
    };
    const checkAccessLoader=async()=>{
     const splash=page.locator("#access-loading"),progress=splash.locator("#access-loading-progress");
+    // Test an ordinary fast verification after a deliberately paused session restore.
+    await page.goto(base+"?fixture=parent&mobile="+(mobile?"1":"0")+"&loading-boot=1",{waitUntil:"load"});
+    await splash.waitFor({state:"visible"});
+    await page.waitForFunction(()=>document.getElementById("access-loading-unit").textContent==="Troop 450");
+    assert.equal(await progress.getAttribute("aria-valuenow"),"8");
+    assert.equal(await page.locator("#main").evaluate(el=>el.inert),true);
+    assert.equal(await page.locator("#dashboard-panel").isVisible(),false);
+    const releasedAt=await page.evaluate(()=>{const t=performance.now();window.__releaseAccessSession();return t;});
+    await page.waitForFunction(()=>document.getElementById("access-loading-progress").getAttribute("aria-valuenow")==="100");
+    assert.equal(await splash.isVisible(),true,"Fast verification must not skip the splash");
+    assert.equal(await page.locator("#dashboard-panel").isVisible(),false);
+    await page.locator("#dashboard-panel").waitFor({state:"visible"});
+    await splash.waitFor({state:"hidden"});
+    assert.ok(await page.evaluate(t=>performance.now()-t,releasedAt)>=1100,"Successful access screen remains visible for the minimum duration");
+    console.log("PASS "+profile+" splash during session restore and fast sign-in minimum visibility");
     const load=role=>page.goto(base+"?fixture="+role+"&mobile="+(mobile?"1":"0")+"&loading-fixture=1",{waitUntil:"load"});
     await load("parent");
     await splash.waitFor({state:"visible"});
