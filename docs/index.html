@@ -49,7 +49,7 @@
 <script defer src="./event-rsvp-v7.js"></script>
 <link rel="stylesheet" href="./event-information-v14.css?v=trip-link-1">
 <script defer src="./event-information-v8.js?v=trip-link-2"></script>
-<script defer src="./calendar-visibility-v1.js"></script>
+<script defer src="./calendar-visibility-v2.js"></script>
 <script defer src="./meal-planning-v26.js"></script>
 <script defer src="./resources-v14.js"></script>
 <script defer src="./electronic-policy-v2.js"></script>
@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v21.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v164.js"></script>
+<script defer src="./whats-new-v165.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -121,8 +121,10 @@
 <script defer src="./annual-calendar-model-v1.js?v=holiday-source-only-2"></script>
 <script defer src="./annual-calendar-preferences-v1.js?v=holiday-source-only-2"></script>
 <script defer src="./annual-calendar-v1.js?v=holiday-source-only-2"></script>
-<script defer src="./calendar-sources-admin-v1.js?v=3"></script>
-<script defer src="./app-email-auth-v70.js?v=communication-realtime-2"></script>
+<script defer src="./calendar-sources-admin-v2.js"></script>
+<link rel="stylesheet" href="./admin-navigation-v1.css">
+<script defer src="./admin-navigation-v1.js"></script>
+<script defer src="./app-email-auth-v71.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -517,6 +519,7 @@
 </section>
 </div></section>
 <section id="band-admin-panel" hidden>
+<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Annual Calendar</button>
 <div class="band-heading"><h2>BAND Integration</h2><button type="button" id="band-refresh">Sync Events from BAND</button></div>
 <p>Upcoming events are imported from the private BAND calendar subscription. The subscription URL is stored securely in Supabase and is not displayed here.</p>
 <p class="small">Upcoming Events displays all imported upcoming events, excluding regular Troop Meetings and respecting the optional PLC and Parent Meeting filter.</p>
@@ -531,7 +534,7 @@
 <section class="calendar-source-card" id="annual-type-management"><div class="directory-header"><div><h3>Manage Event Types</h3><p class="small">Set the name, calendar color and filter availability for each event type. Changes apply to every member. Removing a type leaves its events intact as Uncategorized. The three core types are required.</p></div><button id="annual-type-add" type="button" class="secondary" disabled>Add Event Type</button></div>
 <div id="annual-type-catalog-list" aria-label="Event types"></div>
 <div class="calendar-source-actions annual-type-management-actions"><button id="annual-type-save" type="button" disabled>Save Changes</button><button id="annual-type-reload" type="button" class="secondary" disabled>Reload</button></div><p id="annual-type-catalog-status" class="status" role="status" aria-live="polite"></p></section>
-<section class="calendar-source-card"><h3>Calendar Sources</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
+<section class="calendar-source-card"><h3>Calendar Sources</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-calendar-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
 <section class="calendar-source-card"><h3>Historical calendar retention</h3><p class="small">Keep completed scouting years in addition to the current year. Reducing this permanently removes older archived records.</p><div class="calendar-source-actions"><label for="calendar-sources-retention">Completed scouting years</label><select id="calendar-sources-retention" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select><button type="button" id="calendar-sources-save-retention" disabled>Save retention</button></div></section>
 <div class="directory-header"><div><h3>Additional calendars</h3><p class="small">Development preview: Google-hosted iCal subscriptions refresh automatically when an authorized member opens Home or the current Annual Calendar (at most once per source every six hours). Owners can also use Sync Now. No provider request runs while nobody uses Basecamp. Synchronized additional calendars appear in the annual calendar according to each account’s visibility. Additional calendars also appear as read-only summaries on the Dashboard and Upcoming Events.</p></div><button type="button" id="calendar-source-add" disabled>Add Calendar</button></div>
 <p id="calendar-sources-status" class="status" role="status" aria-live="polite"></p>
@@ -547,7 +550,20 @@
 <div id="calendar-sources-list"></div>
 </section>
 
+<section id="scoutbook-calendar-admin-panel" hidden aria-labelledby="scoutbook-calendar-title">
+<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Annual Calendar</button>
+<section class="scoutbook-upload-card" aria-labelledby="scoutbook-calendar-title">
+<div class="directory-header"><div><h3 id="scoutbook-calendar-title">Scoutbook Calendar</h3><p>Read-only synchronization of troop events from Scoutbook Plus alongside BAND and Google Calendar.</p></div><button type="button" class="secondary" id="scoutbook-calendar-sync" disabled>Sync Now</button></div>
+<p id="scoutbook-calendar-summary" class="small"></p><p id="scoutbook-calendar-status" class="status" role="status" aria-live="polite"></p>
+<div class="field"><label for="scoutbook-calendar-url">Calendar subscription URL</label><input id="scoutbook-calendar-url" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the Scoutbook calendar URL" disabled><p class="small">Paste the official Scoutbook Plus troop calendar subscription URL. The saved address is not displayed or shared with troop members.</p></div>
+<label class="band-meeting-toggle"><input id="scoutbook-calendar-enabled" type="checkbox" disabled> <span>Enable Scoutbook Calendar</span></label>
+<div class="scoutbook-admin-actions"><button type="button" id="scoutbook-calendar-save" disabled>Save Calendar Settings</button></div>
+<div class="rsvp-source-settings"><label class="band-meeting-toggle"><input id="scoutbook-calendar-visible" type="checkbox" disabled> <span>Show Calendar</span></label><p class="small">Show this calendar's events throughout Basecamp. Uncheck to hide its events and RSVP buttons. The calendar connection, sync, saved RSVPs and existing plans are retained.</p><p id="scoutbook-calendar-visibility-status" class="status small" role="status" aria-live="polite"></p></div>
+</section>
+</section>
+
 <section id="google-calendar-admin-panel" hidden>
+<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Annual Calendar</button>
 <div class="directory-header"><div><h2>Google Calendar</h2><p>Import events from a dedicated troop calendar alongside BAND. Read-only synchronization.</p></div><button type="button" class="secondary" id="google-calendar-sync" disabled>Sync Now</button></div>
 <p id="google-calendar-summary" class="small"></p><p id="google-calendar-status" class="status" role="status" aria-live="polite"></p>
 <div class="field"><label for="google-calendar-url">Secret address in iCal format</label><input id="google-calendar-url" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the private iCal address" disabled><p class="small">In Google Calendar on a desktop, open the troop calendar’s Settings and sharing → Integrate calendar → Secret address in iCal format. Keep that address private. Basecamp never displays the saved URL.</p></div>
@@ -914,15 +930,8 @@
 <div id="resource-library-list" class="resource-library-list"></div>
 </section>
 <section id="scoutbook-admin-panel" hidden aria-labelledby="scoutbook-admin-title">
-<header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Integration</h2><p class="small">Upload the latest Scoutbook CSV files. Verified Scout matches publish automatically; review only new or conflicting matches. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
-<section class="scoutbook-upload-card" aria-labelledby="scoutbook-calendar-title">
-<div class="directory-header"><div><h3 id="scoutbook-calendar-title">Scoutbook Calendar</h3><p>Read-only synchronization of troop events from Scoutbook Plus alongside BAND and Google Calendar.</p></div><button type="button" class="secondary" id="scoutbook-calendar-sync" disabled>Sync Now</button></div>
-<p id="scoutbook-calendar-summary" class="small"></p><p id="scoutbook-calendar-status" class="status" role="status" aria-live="polite"></p>
-<div class="field"><label for="scoutbook-calendar-url">Calendar subscription URL</label><input id="scoutbook-calendar-url" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the Scoutbook calendar URL" disabled><p class="small">Paste the official Scoutbook Plus troop calendar subscription URL. The saved address is not displayed or shared with troop members.</p></div>
-<label class="band-meeting-toggle"><input id="scoutbook-calendar-enabled" type="checkbox" disabled> <span>Enable Scoutbook Calendar</span></label>
-<div class="scoutbook-admin-actions"><button type="button" id="scoutbook-calendar-save" disabled>Save Calendar Settings</button></div>
-<div class="rsvp-source-settings"><label class="band-meeting-toggle"><input id="scoutbook-calendar-visible" type="checkbox" disabled> <span>Show Calendar</span></label><p class="small">Show this calendar's events throughout Basecamp. Uncheck to hide its events and RSVP buttons. The calendar connection, sync, saved RSVPs and existing plans are retained.</p><p id="scoutbook-calendar-visibility-status" class="status small" role="status" aria-live="polite"></p></div>
-</section>
+<header class="scoutbook-admin-heading"><div><p class="eyebrow">Administration · Scoutbook</p><h2 id="scoutbook-admin-title">Scoutbook Advancement</h2><p class="small">Upload the latest Scoutbook CSV files. Verified Scout matches publish automatically; review only new or conflicting matches. Scoutbook remains the official advancement record.</p></div><button id="scoutbook-admin-refresh" type="button" class="secondary">Refresh</button></header>
+
 <div class="scoutbook-report-grid">
 <div class="scoutbook-report-column">
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-upload-title">
@@ -1040,7 +1049,7 @@
 </section>
 <section id="resource-admin-panel" hidden>
 <div class="resource-heading"><h2 id="resource-admin-title">Resource Management</h2><button id="resource-admin-refresh" type="button" class="secondary">Refresh</button></div>
-<p id="resource-admin-intro" class="small">Manage Playbook resources. Use the submenu for other categories and Google Integrations for connected documents. Do not add personal records or private Scout information.</p>
+<p id="resource-admin-intro" class="small">Manage Playbook resources. Use Resource Management in Administration to manage connected documents and other categories. Do not add personal records or private Scout information.</p>
 <p id="resource-admin-status" class="status" role="status" aria-live="polite"></p>
 <form id="resource-admin-form" class="resource-editor">
 <h3 id="resource-form-title">Add Resource</h3>
