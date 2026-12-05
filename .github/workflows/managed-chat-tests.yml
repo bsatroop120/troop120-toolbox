@@ -4,6 +4,7 @@ on:
     paths:
       - 'docs/managed-chat-v*.js'
       - 'docs/posts-chats-v*.js'
+      - 'docs/mobile-icon-badge-v*.js'
       - 'docs/index.html'
       - 'tests/managed-chat*.cjs'
       - 'tests/mobile-communications.test.cjs'
@@ -13,6 +14,7 @@ on:
     paths:
       - 'docs/managed-chat-v*.js'
       - 'docs/posts-chats-v*.js'
+      - 'docs/mobile-icon-badge-v*.js'
       - 'docs/index.html'
       - 'tests/managed-chat*.cjs'
       - 'tests/mobile-communications.test.cjs'
@@ -31,5 +33,6 @@ jobs:
       - run: |
           node --check docs/managed-chat-v7.js
           node --check docs/posts-chats-v8.js
+          node --check docs/mobile-icon-badge-v1.js
           node --check docs/whats-new-v149.js
-          node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs
+          node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/managed-chat-icon-badge.test.cjs tests/mobile-communications.test.cjs

@@ -23,13 +23,14 @@ test("Unread navigation badges share a member-scoped count and acknowledge only 
  const calls=[],counts={post:2,chat:5,rooms:{"room-a":3,"room-b":2}};
  const assigned=[{id:"room-a",name:"Room A",available:true},{id:"room-b",name:"Room B",available:true},{id:"room-locked",name:"Locked room",available:false}];
  const client={rpc:async(name,args)=>{if(name==="list_toolbox_chat_rooms")return {data:assigned};calls.push({name,args});if(args.p_kind==="room"){counts.chat=2;counts.rooms={"room-b":2}}return {data:{...counts}}}};
- const window={};
+ const iconCounts=[],window={createBasecampIconBadge:()=>({update:n=>iconCounts.push(n)})};
  for(const source of [posts,rooms])new Function("window","document","CustomEvent","setTimeout","clearTimeout",source)(window,document,CustomEvent,()=>0,()=>{});
  const ctrl=window.createBasecampPostsChats({client,el,getUnit:()=>"unit",getGeneration:()=>1});
  const roomCtrl=window.createBasecampManagedChat({client,el,getUnit:()=>"unit",getGeneration:()=>1,onAvailability:()=>{}});
  const flush=()=>new Promise(resolve=>setImmediate(resolve));
  const badge=(root,kind)=>el(root).querySelector('[data-pc-unread="'+kind+'"]');
  roomCtrl.start();ctrl.startUnread();await flush();
+ assert.equal(iconCounts.at(-1),5,"Home-screen count contains chats only, not posts");
  const roomBadge=id=>el("pc-room-list").children.find(n=>n.dataset.roomId===id).querySelector(".pc-room-unread");
  assert.equal(calls[0].name,"get_toolbox_communication_unread_details");
  assert.equal(roomBadge("room-a").textContent,"3");assert.equal(roomBadge("room-b").textContent,"2");assert.equal(roomBadge("room-locked").hidden,true);
@@ -38,10 +39,11 @@ test("Unread navigation badges share a member-scoped count and acknowledge only 
  assert.deepEqual(calls.at(-1).args,{p_unit_id:"unit",p_kind:"room",p_through:12,p_room_id:"room-a"});
  assert.equal(badge("navigation","chat").textContent,"2");assert.equal(badge("navigation","post").textContent,"2");
  assert.equal(roomBadge("room-a").hidden,true);assert.equal(roomBadge("room-b").textContent,"2");
+ assert.equal(iconCounts.at(-1),2);
  const n=calls.length;
  document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-a",through:12}}));await flush();assert.equal(calls.length,n);
  document.hidden=true;document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-b",through:14}}));await flush();assert.equal(calls.length,n);
- ctrl.reset();assert.equal(badge("navigation","chat").hidden,true);assert.equal(badge("account-navigation","post").hidden,true);assert.equal(roomBadge("room-b").hidden,true);
+ ctrl.reset();assert.equal(iconCounts.at(-1),0);assert.equal(badge("navigation","chat").hidden,true);assert.equal(badge("account-navigation","post").hidden,true);assert.equal(roomBadge("room-b").hidden,true);
 });
 test("Managed chat acknowledges only the newest returned message from its active foreground room",()=>{
  assert.match(rooms,/if\(!older&&!document\.hidden&&valid\(s,e,id\)&&data\.messages\.length\)/);
