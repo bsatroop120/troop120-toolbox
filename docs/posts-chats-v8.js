@@ -5,6 +5,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  const fields={post:el("pc-post-text"),chat:el("pc-chat-text"),comment:el("pc-comment-text")};
  const forms={post:el("pc-post-form"),chat:el("pc-chat-form"),comment:el("pc-comment-form")};
  const older={post:el("pc-more-posts"),chat:el("pc-more-chat"),comment:el("pc-more-comments")};
+ const newPost=el("pc-new-post"),cancelPost=el("pc-cancel-post");
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  let active=false,tab="post",seq=0,timer=null,loading=false,sending=false,ready=false,selected=null;
  let data={post:[],chat:[],comment:[]},more={post:false,chat:false,comment:false},retry={};
@@ -96,14 +97,19 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
 
  const valid=(ticket,gen,unit)=>active&&ticket===seq&&gen===getGeneration()&&unit===getUnit()&&!panel.hidden;
  function say(text,error=false){status.textContent=text;status.dataset.error=String(error);}
+ function setPostComposer(open){forms.post.hidden=!open;newPost.setAttribute("aria-expanded",String(open));}
  function controls(){
+  newPost.disabled=!ready||sending||loading;cancelPost.disabled=sending;
   for(const kind of Object.keys(fields)){
    fields[kind].disabled=!ready||sending;
    forms[kind].querySelector("button[type=submit]").disabled=!ready||sending;
    older[kind].hidden=!more[kind];older[kind].disabled=loading||sending;
   }
  }
+ newPost.addEventListener("click",()=>{if(!active||tab!=="post"||!ready||loading||sending||panel.hidden)return;setPostComposer(true);fields.post.focus();});
+ cancelPost.addEventListener("click",()=>{if(!active||tab!=="post"||sending||panel.hidden)return;if(fields.post.value.trim()&&!window.confirm("Discard your unsent post?"))return;fields.post.value="";delete retry.post;setPostComposer(false);newPost.focus();});
  function clear(){
+  setPostComposer(false);
   clearTimeout(timer);timer=null;active=false;seq++;loading=false;sending=false;ready=false;selected=null;tab="post";retry={};
   data={post:[],chat:[],comment:[]};more={post:false,chat:false,comment:false};
   for(const kind of Object.keys(fields))fields[kind].value="";
@@ -115,10 +121,21 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  function messageCard(row,kind){
   const card=node("article",kind==="post"?"pc-post":"pc-bubble");card.dataset.mine=String(!!row.mine);
   const head=node("div","pc-entry-head"),name=node("strong","",row.name||"Member"),time=node("time","",dateLabel(row.created_at));time.dateTime=row.created_at||"";
-  head.append(name,time);card.append(head,node("p","pc-body",row.body||""));
   if(kind==="post"){
-   const b=node("button","secondary pc-comment-toggle",String(row.comments||0)+(row.comments===1?" comment":" comments"));b.type="button";b.setAttribute("aria-expanded",String(selected===row.id));b.addEventListener("click",()=>void chooseComments(row.id));card.append(b);card.dataset.postId=String(row.id);
-  }
+   const avatar=node("span","pc-post-avatar"),words=name.textContent.trim().split(/\s+/).filter(Boolean);
+   avatar.textContent=(words.length>1?[words[0],words.at(-1)]:words).map(word=>Array.from(word)[0]).join("").toLocaleUpperCase()||"M";
+   avatar.setAttribute("aria-hidden","true");
+   const identity=node("div","pc-post-identity");identity.append(name,time);head.append(avatar,identity);
+   card.append(head,node("p","pc-body",row.body||""));
+   const raw=Number(row.comments),count=Number.isSafeInteger(raw)&&raw>0?raw:0;
+   const footer=node("footer","pc-post-actions"),b=node("button","secondary pc-comment-toggle");
+   b.type="button";b.setAttribute("aria-expanded",String(selected===row.id));b.setAttribute("aria-controls","pc-comments");
+   b.setAttribute("aria-label","Comment on post by "+name.textContent+(count?", "+count+(count===1?" comment":" comments"):""));
+   const commentIcon=node("span","pc-comment-icon");commentIcon.setAttribute("aria-hidden","true");
+   b.append(commentIcon,node("span","pc-comment-label","Comment"));
+   if(count){const total=node("span","pc-comment-count",String(count));total.setAttribute("aria-hidden","true");b.append(total);}
+   b.addEventListener("click",()=>void chooseComments(row.id));footer.append(b);card.append(footer);card.dataset.postId=String(row.id);
+  }else{head.append(name,time);card.append(head,node("p","pc-body",row.body||""));}
   return card;
  }
  function paint(kind,initial=false){
@@ -174,7 +191,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   }catch(e){if(valid(ticket,gen,unit)){
    ready=false;
    // Clear private content on loss of authorization; retain drafts only for transient errors.
-   if((e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){data={post:[],chat:[],comment:[]};postList.replaceChildren();chatList.replaceChildren();commentList.replaceChildren();comments.hidden=true;for(const f of Object.values(fields))f.value="";retry={};say("This account no longer has access to this conversation.",true);}
+   if((e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){data={post:[],chat:[],comment:[]};postList.replaceChildren();chatList.replaceChildren();commentList.replaceChildren();comments.hidden=true;for(const f of Object.values(fields))f.value="";setPostComposer(false);retry={};say("This account no longer has access to this conversation.",true);}
    else say("Posts & Chats could not connect. Automatically retrying.",true);
   }}finally{if(valid(ticket,gen,unit)){loading=false;controls();schedule();}}
  }
@@ -201,7 +218,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
     const {error}=await client.rpc(kind==="chat"?"send_toolbox_posts_chat":"send_toolbox_troop_posts",{p_unit_id:unit,p_kind:kind,p_body:body,p_request_id:request,p_parent_id:parent});
     if(!valid(ticket,gen,unit))return;
     if(error)throw error;
-    fields[kind].value="";delete retry[kind];say("");
+    fields[kind].value="";delete retry[kind];if(kind==="post")setPostComposer(false);say("");
     // The write succeeded; a subsequent refresh failure must not invite duplicate sends.
     try{await read(kind);if(kind==="comment")await read("post");}catch{if(valid(ticket,gen,unit))say("Message saved. It will appear when the connection recovers.",true);}
     if(valid(ticket,gen,unit)&&kind==="chat")chatList.scrollTop=chatList.scrollHeight;

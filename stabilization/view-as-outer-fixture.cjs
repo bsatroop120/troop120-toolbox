@@ -63,9 +63,15 @@
   list_toolbox_chat_rooms:[],
   save_toolbox_personal_theme:null,save_toolbox_personal_button_colors:null,save_toolbox_personal_navigation:null,save_toolbox_personal_announcement_ticker:null
  };
+ const fixturePosts=[{id:2,name:"Fictional Leader",created_at:stamp,body:"Fictional meeting update\nBring your notebook.",comments:1,mine:false},{id:1,name:"Fictional Parent",created_at:stamp,body:"Fictional campout reminder.",comments:0,mine:false}];
+ const fixtureComments=[{id:3,name:"Fictional Parent",created_at:stamp,body:"Fictional comment.",mine:false}];
  const client={
   from:query,
   rpc(name,args){
+   if(name==="list_toolbox_troop_posts")return request("rpc:"+name,args.p_kind==="comment"?(args.p_parent_id===2?fixtureComments:[]):fixturePosts);
+   if(name==="get_toolbox_troop_removed_posts")return request("rpc:"+name,[]);
+   if(name==="send_toolbox_troop_posts"&&args.p_kind==="post"){fixturePosts.unshift({id:4,name:member.display_name,created_at:stamp,body:args.p_body,comments:0,mine:true});return request("rpc:"+name,null);}
+   if(name==="get_toolbox_communication_unread_details"||name==="get_toolbox_troop_post_unread")return request("rpc:"+name,{post:0,chat:0,rooms:{}});
    if(name==="get_toolbox_scoutbook_advancement"&&multiScout&&args.p_scout_id===second)return request("rpc:"+name,{rank_rows:[["Scout","","","1/1/2026"],["Tenderfoot","","","2/1/2026"],["Second Class","1a","Example requirement",""]],badge_rows:[["First Aid","2/1/2026"],["Cooking","2/2/2026"],["Camping","60%"]]});
    if(name==="save_toolbox_personal_theme")data.set("toolbox_personal_theme",[{unit_id:unit.id,profile_id:actor,theme:args.p_theme}]);
    if(name==="save_toolbox_personal_button_colors")data.set("toolbox_personal_button_colors",[{unit_id:unit.id,profile_id:actor,palette:args.p_palette}]);
