@@ -74,5 +74,34 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(layout.progress,"60%");assert.equal(layout.trailer,"./access-packed-trailer-v2.webp");assert.equal(layout.unit,"{unit}");assert.match(layout.caption,/Loading BASE C\.A\.M\.P\./);
   }
   console.log("Current loading-screen logo, trailer, unit label and progress verified at four viewport sizes.");
+  // A separate fixture exercises the real dashboard markup, stylesheet and
+  // route handler without network requests, accounts or production records.
+  const eventsPage=await browser.newPage({viewport:{width:1440,height:850}});
+  await eventsPage.route("**/*",r=>r.abort());
+  await eventsPage.setContent(fixture);
+  for(const content of styles)await eventsPage.addStyleTag({content});
+  await eventsPage.addScriptTag({content:fs.readFileSync("docs/"+activeAsset("dashboard"),"utf8")});
+  await eventsPage.evaluate(()=>{
+   const el=id=>document.getElementById(id);
+   el("workspace").hidden=false;el("troop-sidebar").hidden=false;el("dashboard-panel").hidden=false;
+   el("access-panel").hidden=true;el("access-loading").hidden=true;
+   const b=el("dashboard-panel").querySelector('[data-dashboard-route="annual-calendar"]');b.hidden=false;
+   window.__routes=[];
+   window.createBasecampDashboard({client:{},el,icon:()=>document.createElementNS("http://www.w3.org/2000/svg","svg"),getUnit:()=>"fixture",getGeneration:()=>1,canOpen:()=>true,navigate:id=>window.__routes.push(id)});
+  });
+  const title=eventsPage.locator("#dashboard-panel h3").getByRole("button",{name:"Upcoming Events",exact:true});
+  const annual=eventsPage.getByRole("button",{name:"Open Troop Annual Calendar",exact:true});
+  for(const [width,mobile] of [[1440,false],[390,true],[320,true]]){
+   await eventsPage.setViewportSize({width,height:850});
+   await eventsPage.evaluate(m=>{document.body.classList.toggle("mobile-basecamp",m);document.documentElement.dataset.mobilePreview=String(m);},mobile);
+   await title.waitFor({state:"visible"});
+   assert.equal(await title.evaluate(el=>getComputedStyle(el).fontSize),await title.evaluate(el=>getComputedStyle(el.parentElement).fontSize),"Title retains heading size");
+   assert.ok(await title.evaluate(el=>{const a=el.getBoundingClientRect(),b=el.closest("header").getBoundingClientRect();return a.width>0&&a.left>=b.left-1&&a.right<=b.right+1;}),"Title fits its card");
+   await title.click();assert.equal(await eventsPage.evaluate(()=>window.__routes.at(-1)),"overview-panel");
+   await title.focus();await eventsPage.keyboard.press("Enter");assert.equal(await eventsPage.evaluate(()=>window.__routes.at(-1)),"overview-panel");
+   await annual.click();assert.equal(await eventsPage.evaluate(()=>window.__routes.at(-1)),"annual-calendar-panel");
+  }
+  await eventsPage.close();
+  console.log("Upcoming Events title routes by click and keyboard; annual shortcut remains independent on desktop and phone.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
