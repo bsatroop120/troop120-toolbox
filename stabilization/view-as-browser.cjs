@@ -35,6 +35,24 @@ const server=http.createServer((req,res)=>{
     await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
     await page.locator("#account-toggle").click();
    };
+   const checkDashboardOverview=async(hasPersonal)=>{
+    const panel=page.locator("#dashboard-panel"),metrics=panel.locator(".dashboard-metrics"),personal=metrics.locator("#home-family-dashboard"),stats=metrics.locator(".dashboard-troop-stat");
+    assert.equal(await stats.count(),3);
+    await personal.waitFor({state:hasPersonal?"visible":"hidden"});
+    for(let i=0;i<3;i++)assert.equal(await stats.nth(i).isVisible(),!mobile,"Troop counts remain on desktop only");
+    assert.equal(await metrics.isVisible(),!mobile||hasPersonal,"No empty metrics row on mobile");
+    assert.equal(await panel.locator(".dashboard-main-row").isVisible(),true);
+    if(mobile&&hasPersonal){
+     const row=await metrics.boundingBox(),card=await personal.boundingBox();
+     assert.ok(row&&card&&Math.abs(row.width-card.width)<=2&&Math.abs(row.height-card.height)<=2,"The personal card occupies the entire metrics row");
+    }
+    if(mobile&&!hasPersonal){
+     const heading=await panel.locator(".dashboard-heading").boundingBox(),main=await panel.locator(".dashboard-main-row").boundingBox();
+     const gap=await panel.evaluate(el=>parseFloat(getComputedStyle(el).rowGap));
+     assert.ok(heading&&main&&main.y-(heading.y+heading.height)<=gap+2,"No blank space remains after the heading");
+    }
+    console.log("PASS "+profile+" troop overview layout ("+(hasPersonal?"personal card":"no personal card")+")");
+   };
    const checkProgressLayout=async()=>{
     const p=await page.locator("#dashboard-personal-summary .dashboard-personal-identity").evaluate(el=>{
      const rect=n=>{const r=n.getBoundingClientRect();return {width:r.width,height:r.height,midY:(r.top+r.bottom)/2};};
@@ -69,6 +87,7 @@ const server=http.createServer((req,res)=>{
     assert.ok(bounds.numberSize<=18&&bounds.card.bottom-bounds.card.top<=125,"Personal card must be compact");
     for(const m of bounds.metrics)assert.ok(m.count.bottom<=m.label.top+1,"Count must appear above its label");
     assert.ok(bounds.metrics[0].box.right<=bounds.metrics[1].box.left+1&&bounds.metrics[1].box.right<=bounds.metrics[2].box.left+1,"Statistics must be side by side");
+    await checkDashboardOverview(true);
     console.log("PASS "+profile+" personal advancement snapshot count, rank progress and layout");
    };
    const checkDesktopPersonalHover=async()=>{
@@ -310,7 +329,7 @@ const server=http.createServer((req,res)=>{
     await checkScoutSwitcher();
     await navigate("parent");await checkPartials();
     await navigate("scout");await checkPartials();
-    await navigate("leader");assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);
+    await navigate("leader");assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);await checkDashboardOverview(false);
     await ctx.close();continue;
    }
    await checkScoutSwitcher();
@@ -390,7 +409,7 @@ const server=http.createServer((req,res)=>{
    }
    assert.match(await page.locator(".rank-overview-row").filter({has:page.locator('button[aria-label="Open Star requirements"]')}).textContent(),/4\/4 Eagle-required · 2\/2 other merit badges/);
    console.log("PASS "+profile+" Star, Life and Eagle merit badge credit and rank progress");
-   await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);
+   await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);await checkDashboardOverview(false);
    // Exercise the actual Attendance editor with fictional calendar/roster data.
    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="leadership-reports-panel"]').click());
    await page.locator('#leadership-center [data-leadership-card="attendance"]').evaluate(el=>el.click());

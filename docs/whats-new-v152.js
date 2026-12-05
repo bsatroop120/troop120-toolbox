@@ -953,6 +953,7 @@ const basecampReleaseHistory=[
   ,["2026-12-04",false,"Posts feed visual refresh","A richer theme-aware header, gold New post button, rounded individual post cards, consistent author accent colors, and a clearer comment footer give the feed more Basecamp character on mobile and desktop. Chat layout and communication controls remain unchanged.", ""]
   ,["2026-12-04",false,"Mobile Posts and Chats navigation","The Posts and Chats tabs now sit immediately beneath the Basecamp header. The redundant page heading has been removed from the mobile layout, while the Posts styling and full-screen chat remain intact.", ""]
   ,["2026-12-04",false,"Troop Committee Minutes","A placeholder for Troop Committee Minutes is now available under PLC & Leadership, in Troop Operations. No minutes or editing tools have been added yet.", ""]
+  ,["2026-12-04",false,"Simpler mobile dashboard","The Patrols, Active Scouts and Adult Leaders count cards are hidden in the mobile dashboard. My Scout and My Trail use the full available width when shown, and the remaining content moves up without an empty row. Desktop troop counts are unchanged.", ""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");
