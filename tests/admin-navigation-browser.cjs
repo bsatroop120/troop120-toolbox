@@ -43,7 +43,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(mobile){await page.locator("#mobile-admin-navigation>.mobile-section-toggle").waitFor({state:"visible"});await page.locator("#mobile-admin-navigation>.mobile-section-toggle").click();}
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
-   assert.equal(await nav.locator("button[data-panel]").count(),24);
+   assert.equal(await nav.locator("button[data-panel]").count(),25);
    assert.equal(await nav.locator("details[open]").count(),1);
    for(const [label,group,target,panel,tool] of [
     ["Activities & Outings","activities","Trip Planner","trip-drive-admin-panel",null],
@@ -68,6 +68,6 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(selection,true);
    await page.close();
   }
-  console.log("PASS: six real administration groups, all 24 authorized routes, narrow phone layout, calendar selection and account request badge.");
+  console.log("PASS: six real administration groups, all 25 authorized routes, narrow phone layout, calendar selection and account request badge.");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

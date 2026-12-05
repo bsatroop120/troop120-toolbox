@@ -6,7 +6,7 @@ test("Six groups retain the approved admin routes and only expose legacy calenda
  assert.ok(a>0&&b>a);assert.match(app.slice(a-250,a),/ownRoles\.includes\("admin"\) && member\.member_type === "adult"/);
  const run=(annual,slug)=>{const routes=[],allowedPanels=new Set(),ctx={annualReleaseAvailable:annual,unit:{slug},currentUser:"fictional-admin",adminUnit:"fictional-unit",icon(){},el:()=>({}),window:{localStorage:null,BasecampAdminNavigation:{mount(){}}},allowedPanels,addNav:(id,label,dest,icon,tool,mode)=>{assert.equal(mode,"admin");assert.equal(dest,"admin-navigation");routes.push({id,label,tool});allowedPanels.add(id)}};vm.runInNewContext(app.slice(a,b),ctx);return{routes,allowedPanels}};
  const {routes,allowedPanels}=run(true,"troop-120");
- assert.equal(api.groups.length,6);assert.equal(routes.length,24);
+ assert.equal(api.groups.length,6);assert.equal(routes.length,25);
  for(const [panel,group] of [["admin-panel","troop"],["chat-admin-panel","communication"],["trip-drive-admin-panel","activities"],["scoutbook-admin-panel","advancement"],["packing-admin-panel","resources"],["backups-panel","system"]])assert.equal(api.groupFor(panel),group);
  for(const panel of ["band-admin-panel","google-calendar-admin-panel","scoutbook-calendar-admin-panel"]){assert.ok(allowedPanels.has(panel));assert.ok(!routes.some(r=>r.id===panel));assert.ok(run(false,"troop-120").routes.some(r=>r.id===panel));}
  assert.ok(!run(false,"other-unit").routes.some(r=>r.id==="calendar-sources-admin-panel"||r.id==="backups-panel"));
