@@ -22,3 +22,9 @@ test("Trip Planner excludes hidden sources, even when they are still syncing",as
  const rows=await api.load(client({toolbox_band_events:{data:{events:[base]}},toolbox_google_calendar_events:{data:{enabled:true,events:[event("google","Google hike","a")]}},toolbox_scoutbook_calendar_events:{data:{enabled:true,events:[event("scoutbook","Scoutbook hike","b")]}}},{band:false,google:false,scoutbook:true}),"fixture-unit",now);
  assert.equal(rows.length,1);assert.equal(rows[0].source,"scoutbook");
 });
+
+test("BAND imports with a stable URL keep the same trip association after rescheduling",()=>{
+ const event={...base,source:"band",event_url:"https://band.us/band/123/post/456"};
+ assert.equal(api.reference(event),"band:"+event.event_url);
+ assert.equal(api.reference({...event,starts_at:"2027-02-20T00:00:00Z"}),api.reference(event));
+});

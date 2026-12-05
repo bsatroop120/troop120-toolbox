@@ -4393,5 +4393,26 @@
     ],
     "alters": [],
     "test": "supabase/tests/142b_personal_appearance.sql"
+  },
+  {
+    "version": "20261205014300",
+    "path": "supabase/migrations/20261205014300_event_trip_plan.sql",
+    "git_blob": "8fe6c2c5064fc0680e84beee06b571fc3ec20cff",
+    "requires": [
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.trip_access(",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:toolbox_private.rsvp_groups(",
+      "function:public.get_toolbox_trip_plan(",
+      "table:toolbox_private.trip_plans",
+      "column:toolbox_private.trip_plans.",
+      "table:public.toolbox_band_events",
+      "column:public.toolbox_band_events.events"
+    ],
+    "creates": [
+      "function:public.get_toolbox_event_trip_plan("
+    ],
+    "alters": [],
+    "test": "supabase/tests/143b_event_trip_plan.sql"
   }
 ]

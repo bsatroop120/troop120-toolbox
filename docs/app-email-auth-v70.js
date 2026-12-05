@@ -312,7 +312,14 @@ async function start() {
   }
   const rsvp=window.createBasecampRSVP({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen});
   const rsvpSourceSettings=window.createBasecampRSVPSourceSettings({client,el,getAdminUnit:()=>adminUnit,getGeneration:()=>generation,onSaved:()=>void rsvp.refresh()});
-  const eventDetails=window.createBasecampEventDetails({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,goBack:(panel,year)=>openPanel(panel,year),openPacking:(category,listId)=>{if(bandUnit&&bandUnit===mealUnit){openPanel("packing-panel",category,"troop",null,null,listId);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));}}});
+  const eventDetails=window.createBasecampEventDetails({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,openTripPlan:context=>{
+    if(!bandUnit||bandUnit!==mealUnit||context.unit!==bandUnit||context.generation!==generation)return;
+    openPanel("trip-planner-panel",{eventKey:context.key,back:()=>{
+      if(context.unit!==bandUnit||context.generation!==generation)return;
+      openPanel("event-details-panel",null,"troop");
+      if(!el("event-details-panel").hidden)eventDetails.open(context.event,context.back,context.options);
+    }},"troop");
+  },goBack:(panel,year)=>openPanel(panel,year),openPacking:(category,listId)=>{if(bandUnit&&bandUnit===mealUnit){openPanel("packing-panel",category,"troop",null,null,listId);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));}}});
   function showEventDetails(e,back,annualYear=null,sourceName=null){
     const annual=back==="annual-calendar-panel"&&Number.isInteger(annualYear);
     if(window.BasecampSupplementalEvents.isEvent(e)&&!annual)return;
@@ -584,7 +591,7 @@ async function start() {
     if(id==="scoutbook-admin-panel"){void scoutbookUpload.open();void scoutbookMBUpload.open();void loadScoutbookCalendarAdmin(generation);}else{scoutbookUpload.reset();scoutbookMBUpload.reset();clearScoutbookCalendarAdmin();}
     if(id==="attendance-admin-panel")void attendanceAdmin.open();else attendanceAdmin.reset();
     if(id==="quartermaster-admin-panel")void quartermasterAdmin.open();else quartermasterAdmin.reset();
-    if(id==="trip-planner-panel")void tripPlanner.open();
+    if(id==="trip-planner-panel")void tripPlanner.open(tool?.eventKey?tool:null);
     if(id==="trip-drive-admin-panel")void tripPlanner.openAdmin();
     if(id==="annual-calendar-panel")void annualCalendar.open(true,Number.isInteger(tool)?tool:null);else annualCalendar.reset();
     if(id==="calendar-sources-admin-panel")void calendarSourcesAdmin.open();else calendarSourcesAdmin.reset();
