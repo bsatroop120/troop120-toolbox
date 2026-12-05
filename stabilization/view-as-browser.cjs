@@ -284,7 +284,27 @@ const server=http.createServer((req,res)=>{
     }
     console.log("PASS "+profile+" chat layout, scrolling, safety details, send, locked room, switching and normal navigation restored");
    };
+   const checkCommitteeMinutes=async()=>{
+    await navigate("leader");
+    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="leadership-reports-panel"]').click());
+    const home=page.locator("#leadership-center"),card=home.locator('[data-leadership-card="committee-minutes"]'),minutes=page.locator("#leadership-committee-minutes-content");
+    await card.waitFor({state:"visible"});
+    assert.equal(await card.textContent(),"Troop Committee Minutes");
+    await card.click();
+    await minutes.waitFor({state:"visible"});
+    assert.equal(await minutes.locator("h2").textContent(),"Troop Committee Minutes");
+    assert.equal(await minutes.locator("p").textContent(),"No minutes have been added yet.");
+    assert.equal(await minutes.locator("form,input,textarea,button,a").count(),0);
+    assert.equal(await home.isVisible(),false);
+    for(const id of ["report","attendance","quartermaster","plc","minutes","meetings"])assert.equal(await page.locator("#leadership-"+id+"-content").isVisible(),false);
+    assert.equal(await page.locator('#leadership-navigation [data-section="committee-minutes"]').getAttribute("aria-current"),"page");
+    await page.locator("#leadership-center-back").click();
+    await home.waitFor({state:"visible"});
+    assert.equal(await minutes.isVisible(),false);
+    console.log("PASS "+profile+" empty Troop Committee Minutes page and return navigation");
+   };
    if(process.env.BASECAMP_PERSONAL_ONLY==="1"){
+    await checkCommitteeMinutes();
     await checkFullscreenChat();
     await checkPostFeed();
     await checkScoutSwitcher();

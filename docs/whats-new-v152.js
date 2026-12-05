@@ -952,6 +952,7 @@ const basecampReleaseHistory=[
   ,["2026-12-04",false,"Mobile chat room picker","Opening the Chats menu temporarily hides the Posts feed so you can focus on choosing a room. Close the menu or tap Posts to return to the feed without losing your draft.", ""]
   ,["2026-12-04",false,"Posts feed visual refresh","A richer theme-aware header, gold New post button, rounded individual post cards, consistent author accent colors, and a clearer comment footer give the feed more Basecamp character on mobile and desktop. Chat layout and communication controls remain unchanged.", ""]
   ,["2026-12-04",false,"Mobile Posts and Chats navigation","The Posts and Chats tabs now sit immediately beneath the Basecamp header. The redundant page heading has been removed from the mobile layout, while the Posts styling and full-screen chat remain intact.", ""]
+  ,["2026-12-04",false,"Troop Committee Minutes","A placeholder for Troop Committee Minutes is now available under PLC & Leadership, in Troop Operations. No minutes or editing tools have been added yet.", ""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");

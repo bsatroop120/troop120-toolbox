@@ -550,7 +550,7 @@ async function start() {
     for(const [button,panel] of [["patrol-menu-planning","meal-planning-panel"],["patrol-roster-nav","patrol-roster-panel"]]){if(id===panel)el(button).setAttribute("aria-current","page");else el(button).removeAttribute("aria-current");}
     if(patrolChecklist)el("patrol-chuck-box-nav").setAttribute("aria-current","page");else el("patrol-chuck-box-nav").removeAttribute("aria-current");
     if(activePatrolId)el("patrol-navigation-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
-    if(id==="leadership-reports-panel")showLeadershipSection(["plc","meetings","reports","minutes","quartermaster","attendance"].includes(tool)?tool:"home",true,googleAdminPanel);
+    if(id==="leadership-reports-panel")showLeadershipSection(["plc","meetings","reports","minutes","committee-minutes","quartermaster","attendance"].includes(tool)?tool:"home",true,googleAdminPanel);
     if(id==="photos-panel"){renderPhotos();void loadPhotoRecords(generation);void photoUpload.load(); }
     if(id==="bylaws-panel"){syncBylawsControls();void loadBylaws(generation); }
     if(id==="electronic-policy-panel")void electronicPolicy.open(googleAdminPanel);
@@ -650,6 +650,7 @@ async function start() {
     el("leadership-quartermaster-content").hidden=section!=="quartermaster";
     el("leadership-plc-content").hidden=section!=="plc";
     el("leadership-minutes-content").hidden=section!=="minutes";
+    el("leadership-committee-minutes-content").hidden=section!=="committee-minutes";
     el("leadership-meetings-content").hidden=section!=="meetings";
     if(section!=="reports")leadershipReports.close();
     if(section==="reports")leadershipReports.open();
