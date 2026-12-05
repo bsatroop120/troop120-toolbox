@@ -57,7 +57,11 @@
   };
   return q;
  }
+ const reportFixture=params.get("reports-fixture")==="1";
+ const reportTarget={owner_member_id:linked,owner_name:"Fictional Linked Scout",position_code:"senior-patrol-leader",patrol_id:null,patrol_name:null,can_submit:kind==="parent"};
+ if(reportFixture)data.set("toolbox_leadership_reports",[{...reportTarget,id:"00000000-0000-4000-8000-000000000011",unit_id:unit.id,week_of:"2026-11-02",report_month:"2026-11-01",updated_at:stamp,is_submitted:true,completed:"Fictional completed task",planned:"",assistance:"",version:1,created_at:stamp,last_editor_name:"Fictional Editor",last_edit_by_supervisor:false,last_edit_by_parent:false}]);
  const values={
+  get_toolbox_leadership_report_access:reportFixture?{member_id:memberId,supervisor:true,assignments:[reportTarget]}:null,
   get_toolbox_scout_responsibility:{version:1,troop_positions:["senior-patrol-leader"],patrol_position:null},
   get_toolbox_advancement_access:{scouts:kind==="parent"?[{scout_id:linked,can_edit:true},{scout_id:other,can_edit:true},...(multiScout?[{scout_id:second,can_edit:true}]:[])]:kind==="scout"?[{scout_id:memberId,can_edit:true}]:[]},
   get_toolbox_scoutbook_advancement:{rank_rows:seniorRanks?[["Scout","","","1/1/2026"],["Tenderfoot","","","1/1/2026"],["Second Class","","","1/1/2026"],["First Class","","","1/1/2026"],["Star","1","Example requirement","2/1/2026"],["Star","2","Example requirement","2/1/2026"],["Life","6","Example requirement","2/1/2026"],["Eagle","3","Example requirement","2/1/2026"]]:[["Scout","","","1/1/2026"],["Tenderfoot","1a","Example requirement","2/1/2026"],["Tenderfoot","1b","Example requirement",""]],badge_rows:seniorRanks?[["First Aid","1/1/2026"],["Swimming","1/2/2026"],["Hiking","1/3/2026"],["Cooking","1/4/2026"],["Art","1/5/2026"],["Chess","1/6/2026"],["Photography","100%"]]:[["Cooking","50%"],["Camping","20%"],["First Aid","1/1/2026"]]},
