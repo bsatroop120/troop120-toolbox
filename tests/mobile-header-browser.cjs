@@ -1,0 +1,44 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const {chromium}=require("playwright");
+const {linkedAssets}=require("./active-assets.cjs");
+const html=fs.readFileSync("docs/index.html","utf8");
+const styles=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSync(path.join("docs",p),"utf8"));
+const header=html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
+assert.ok(header,"Expected the real header markup");
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:850}});
+  await page.setContent(header);
+  for(const content of styles)await page.addStyleTag({content});
+  const desktop=await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display);
+  assert.equal(desktop,"block","Desktop wrapper remains unchanged");
+  await page.evaluate(()=>{
+   document.documentElement.dataset.mobilePreview="true";
+   document.body.classList.add("mobile-basecamp");
+   const menu=document.createElement("button");
+   menu.id="mobile-troop-menu-toggle";menu.className="mobile-troop-menu-toggle";menu.textContent="☰";
+   document.getElementById("brand-home").before(menu);
+   const control=document.getElementById("account-control");control.hidden=false;
+   const chat=document.createElement("button");chat.id="mobile-posts-chats";chat.textContent="Chat";control.prepend(chat);
+  });
+  for(const width of [320,360,390,430,600,768]){
+   await page.setViewportSize({width,height:850});
+   const a=await page.evaluate(()=>{
+    const box=id=>{const r=document.getElementById(id).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,center:r.top+r.height/2}};
+    return {menu:box("mobile-troop-menu-toggle"),logo:box("brand-home"),chat:box("mobile-posts-chats"),gear:box("account-toggle"),header:document.querySelector(".header-inner").getBoundingClientRect().right,wrap:getComputedStyle(document.querySelector(".basecamp-logo-wrap")).flexWrap};
+   });
+   assert.equal(a.wrap,"nowrap",width+"px: no wrapping");
+   assert.ok(a.menu.width>=40&&a.logo.width>0,width+"px: visible menu and logo");
+   assert.ok(Math.abs(a.menu.center-a.logo.center)<=1,width+"px: vertically aligned");
+   assert.ok(a.menu.right<=a.logo.left+1&&a.logo.right<=a.chat.left+1&&a.chat.right<=a.gear.left+1,width+"px: no overlapping controls");
+   assert.ok(a.gear.right<=a.header+1,width+"px: header fits");
+  }
+  await page.evaluate(()=>{document.body.classList.remove("mobile-basecamp");delete document.documentElement.dataset.mobilePreview;});
+  await page.setViewportSize({width:1440,height:850});
+  assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
+  assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>getComputedStyle(el).display),"none");
+  console.log("Mobile header alignment verified at six widths; desktop wrapper unchanged.");
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
