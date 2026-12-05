@@ -185,8 +185,32 @@ const server=http.createServer((req,res)=>{
     await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
     await page.evaluate(()=>document.querySelector('#navigation button[data-panel="posts-chats-panel"]').click());
     await page.locator("#pc-feed").waitFor({state:"visible"});
-    const picker=page.locator("#pc-room-list");
-    if(mobile)await page.locator("#pc-tab-chat").click();
+    const picker=page.locator("#pc-room-list"),feed=page.locator("#pc-feed");
+    await page.waitForFunction(()=>!document.querySelector("#pc-new-post").disabled);
+    if(mobile){
+     const toggle=page.locator("#pc-tab-chat"),postsTab=page.locator("#pc-tab-post");
+     await page.locator("#pc-new-post").click();
+     await page.locator("#pc-post-text").fill("Fictional retained draft");
+     await toggle.click();
+     assert.equal(await picker.isVisible(),true);assert.equal(await feed.isVisible(),false,"Posts must disappear while choosing a room");
+     assert.equal(await feed.getAttribute("hidden"),null,"Keep the underlying Posts controller open");
+     assert.equal(await postsTab.isVisible(),true);
+     const postReads=await page.evaluate(()=>window.__fixtureCalls.filter(x=>x==="rpc:list_toolbox_troop_posts").length);
+     await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+     assert.equal(await page.evaluate(()=>window.__fixtureCalls.filter(x=>x==="rpc:list_toolbox_troop_posts").length),postReads,"Covered feed should not make a foreground refresh");
+     await toggle.click();assert.equal(await feed.isVisible(),true);assert.equal(await picker.isVisible(),false);
+     await page.waitForFunction(n=>window.__fixtureCalls.filter(x=>x==="rpc:list_toolbox_troop_posts").length>n,postReads);
+     assert.equal(await page.locator("#pc-post-text").inputValue(),"Fictional retained draft");
+     await toggle.click();assert.equal(await feed.isVisible(),false);
+     await postsTab.click();assert.equal(await feed.isVisible(),true);assert.equal(await picker.isVisible(),false);
+     await toggle.click();await toggle.press("Escape");assert.equal(await feed.isVisible(),true);assert.equal(await picker.isVisible(),false);
+     await page.locator("#pc-post-text").fill("");
+     await page.locator("#pc-cancel-post").click();
+     await toggle.click();assert.equal(await feed.isVisible(),false);
+     console.log("PASS mobile chat picker replaces Posts, restores draft, and suspends hidden feed refresh");
+    }else{
+     assert.equal(await picker.isVisible(),true);assert.equal(await feed.isVisible(),true,"Desktop side-by-side navigation remains unchanged");
+    }
     await picker.getByRole("button",{name:"Fictional Group A",exact:true}).click();
     const history=page.locator("#cr-messages"),composer=page.locator("#cr-form");
     await history.locator(".pc-bubble").first().waitFor({state:"visible",timeout:10000});

@@ -11,7 +11,13 @@
  if(heading.hasAttribute("aria-label"))toggle.setAttribute("aria-label",heading.getAttribute("aria-label"));
  toggle.setAttribute("aria-controls",rooms.id);
  heading.replaceWith(toggle);
- function setOpen(open){rooms.hidden=!open;toggle.setAttribute("aria-expanded",String(open));}
+ function setOpen(open){
+  const wasOpen=panel.dataset.pcChoosingRoom==="true";
+  rooms.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
+  panel.dataset.pcChoosingRoom=String(open);
+  // Preserve the Posts controller and any drafts; only suspend its foreground view.
+  if(wasOpen&&!open)document.dispatchEvent(new Event("basecamp:post-feed-revealed"));
+ }
  setOpen(false);
  toggle.addEventListener("click",()=>setOpen(rooms.hidden));
  nav.addEventListener("click",event=>{

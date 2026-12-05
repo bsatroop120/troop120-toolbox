@@ -79,7 +79,9 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    if(epoch===unreadEpoch){unreadBusy=false;if(current()&&ok&&(["post","chat"].some(k=>pendingRead[k]>acknowledged[k])||pendingRooms.size))void syncUnread();else scheduleUnread();}
   }
  }
+ function postFeedCovered(){return panel.dataset.pcChoosingRoom==="true";}
  function markViewed(kind,through){
+  if(kind==="post"&&postFeedCovered())return;
   if(!unreadEnabled||!active||panel.hidden||document.hidden||tab!==kind||!Number.isSafeInteger(through)||through<=acknowledged[kind])return;
   pendingRead[kind]=Math.max(pendingRead[kind]||0,through);void syncUnread();
  }
@@ -181,6 +183,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  function listHasContent(kind){return (kind==="post"?postList:kind==="chat"?chatList:commentList).childElementCount>0;}
  function schedule(){clearTimeout(timer);if(active&&!panel.hidden&&!document.hidden)timer=setTimeout(()=>void refresh(),tab==="chat"||selected!==null?5000:20000);}
  async function refresh(manual=false){
+  if(tab==="post"&&postFeedCovered())return;
   if(!active||panel.hidden||document.hidden||loading||sending){schedule();return;}
   loading=true;controls();const ticket=seq,gen=getGeneration(),unit=getUnit();
   try{
@@ -233,6 +236,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   });
  }
  // The unified communication controller owns tabs and refresh.
+ document.addEventListener("basecamp:post-feed-revealed",()=>{if(active&&tab==="post"&&!panel.hidden)void refresh(true);});
  document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(timer);clearTimeout(unreadTimer);}else{if(unreadEnabled)void syncUnread();if(active)void refresh(true);}});
  return {open(kind="post"){if(active&&tab===kind)return;clear();active=true;showTab(kind);say("Loading "+(kind==="post"?"posts":"chat")+"…");void refresh(true);},close:clear,reset(){clear();resetUnread();},startUnread,refresh:()=>void refresh(true),canSwitch:()=>!sending&&(!active||!Object.values(fields).some(f=>f.value.trim())||window.confirm("Discard your unsent draft?"))};
 };
