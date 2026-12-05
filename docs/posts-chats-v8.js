@@ -9,6 +9,8 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  let active=false,tab="post",seq=0,timer=null,loading=false,sending=false,ready=false,selected=null;
  let data={post:[],chat:[],comment:[]},more={post:false,chat:false,comment:false},retry={};
+ // Only a supported installed mobile app can display its authorized chat count.
+ const iconBadge=window.createBasecampIconBadge?.();
  // One unread cursor per stream and signed-in account; polling continues outside this panel.
  let unreadEnabled=false,unreadEpoch=0,unreadTimer=null,unreadBusy=false,unreadCounts={post:0,chat:0,rooms:{}},pendingRead={},acknowledged={post:0,chat:0},pendingRooms=new Map(),acknowledgedRooms=new Map();
  function unreadBadge(kind,count){
@@ -73,7 +75,9 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    const breakdown=counts.rooms;
    if(breakdown!==undefined&&(!breakdown||typeof breakdown!=="object"||Array.isArray(breakdown)||Object.values(breakdown).some(n=>!Number.isSafeInteger(n)||n<0)||Object.values(breakdown).reduce((sum,n)=>sum+n,0)!==counts.chat))throw Error("Invalid unread breakdown");
    unreadCounts={post:counts.post,chat:counts.chat,rooms:breakdown||{}};paintUnread();ok=!legacyOnly;
+   iconBadge?.update(legacyOnly?0:counts.chat);
   }catch(e){
+   if(current())iconBadge?.update(0);
    if(current()&&(e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){unreadCounts={post:0,chat:0,rooms:{}};paintUnread();unreadEnabled=false;}
   }finally{
    if(epoch===unreadEpoch){unreadBusy=false;if(current()&&ok&&(["post","chat"].some(k=>pendingRead[k]>acknowledged[k])||pendingRooms.size))void syncUnread();else scheduleUnread();}
@@ -92,6 +96,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   pendingRooms.set(roomId,Math.max(pendingRooms.get(roomId)||0,through));void syncUnread();
  });
  function resetUnread(){
+  iconBadge?.update(0);
   unreadEpoch++;unreadEnabled=false;unreadBusy=false;clearTimeout(unreadTimer);unreadTimer=null;
   pendingRead={};acknowledged={post:0,chat:0};pendingRooms.clear();acknowledgedRooms.clear();unreadCounts={post:0,chat:0,rooms:{}};paintUnread();
  }
