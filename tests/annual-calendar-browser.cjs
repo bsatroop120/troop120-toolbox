@@ -251,11 +251,11 @@ async function verifyTypeManager(browser){
   await rows.first().waitFor();assert.equal(await rows.count(),10);
   assert.equal(await rows.getByRole("button",{name:"Required"}).count(),3);
   const holiday=rows.filter({has:page.getByRole("textbox",{name:"Name of Holiday",exact:true})});
-  await holiday.getByRole("textbox").fill("Holiday / Break");
+  await holiday.locator('input[type="text"]').fill("Holiday / Break");
   await holiday.locator('input[type="color"]').fill("#123456");
   await holiday.getByRole("checkbox").uncheck();
   await page.getByRole("button",{name:"Add Event Type",exact:true}).click();
-  await rows.last().getByRole("textbox").fill("Community Service");
+  await rows.last().locator('input[type="text"]').fill("Community Service");
   await rows.last().locator('input[type="color"]').fill("#245b45");
   await page.locator("#annual-type-save").click();
   await page.waitForFunction(()=>document.getElementById("annual-type-catalog-status").textContent.includes("Event types saved"));
