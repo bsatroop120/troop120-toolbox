@@ -7,6 +7,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  const older={post:el("pc-more-posts"),chat:el("pc-more-chat"),comment:el("pc-more-comments")};
  const newPost=el("pc-new-post"),cancelPost=el("pc-cancel-post");
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ let feedPending=false,unreadPending=false;
  let active=false,tab="post",seq=0,timer=null,loading=false,sending=false,ready=false,selected=null;
  let data={post:[],chat:[],comment:[]},more={post:false,chat:false,comment:false},retry={};
  // One unread cursor per stream and signed-in account; polling continues outside this panel.
@@ -42,11 +43,11 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  }
  function scheduleUnread(){
   clearTimeout(unreadTimer);unreadTimer=null;
-  if(unreadEnabled&&!document.hidden)unreadTimer=setTimeout(()=>void syncUnread(),15000);
+  if(unreadEnabled&&!document.hidden)unreadTimer=setTimeout(()=>void syncUnread(),unreadPending&&!unreadBusy?0:15000);
  }
  async function syncUnread(){
   if(!unreadEnabled||document.hidden||unreadBusy){scheduleUnread();return;}
-  clearTimeout(unreadTimer);unreadTimer=null;unreadBusy=true;
+  clearTimeout(unreadTimer);unreadTimer=null;unreadBusy=true;unreadPending=false;
   const epoch=unreadEpoch,gen=getGeneration(),unit=getUnit();
   const current=()=>unreadEnabled&&epoch===unreadEpoch&&gen===getGeneration()&&unit===getUnit();
   let ok=false;
@@ -76,7 +77,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   }catch(e){
    if(current()&&(e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){unreadCounts={post:0,chat:0,rooms:{}};paintUnread();unreadEnabled=false;}
   }finally{
-   if(epoch===unreadEpoch){unreadBusy=false;if(current()&&ok&&(["post","chat"].some(k=>pendingRead[k]>acknowledged[k])||pendingRooms.size))void syncUnread();else scheduleUnread();}
+   if(epoch===unreadEpoch){unreadBusy=false;if(current()&&ok&&(unreadPending||["post","chat"].some(k=>pendingRead[k]>acknowledged[k])||pendingRooms.size))void syncUnread();else scheduleUnread();}
   }
  }
  function postFeedCovered(){return panel.dataset.pcChoosingRoom==="true";}
@@ -92,7 +93,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   pendingRooms.set(roomId,Math.max(pendingRooms.get(roomId)||0,through));void syncUnread();
  });
  function resetUnread(){
-  unreadEpoch++;unreadEnabled=false;unreadBusy=false;clearTimeout(unreadTimer);unreadTimer=null;
+  unreadEpoch++;unreadPending=false;unreadEnabled=false;unreadBusy=false;clearTimeout(unreadTimer);unreadTimer=null;
   pendingRead={};acknowledged={post:0,chat:0};pendingRooms.clear();acknowledgedRooms.clear();unreadCounts={post:0,chat:0,rooms:{}};paintUnread();
  }
  function startUnread(){resetUnread();unreadEnabled=true;void syncUnread();}
@@ -111,6 +112,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  newPost.addEventListener("click",()=>{if(!active||tab!=="post"||!ready||loading||sending||panel.hidden)return;setPostComposer(true);fields.post.focus();});
  cancelPost.addEventListener("click",()=>{if(!active||tab!=="post"||sending||panel.hidden)return;if(fields.post.value.trim()&&!window.confirm("Discard your unsent post?"))return;fields.post.value="";delete retry.post;setPostComposer(false);newPost.focus();});
  function clear(){
+  feedPending=false;
   setPostComposer(false);
   clearTimeout(timer);timer=null;active=false;seq++;loading=false;sending=false;ready=false;selected=null;tab="post";retry={};
   data={post:[],chat:[],comment:[]};more={post:false,chat:false,comment:false};
@@ -186,11 +188,11 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   return true;
  }
  function listHasContent(kind){return (kind==="post"?postList:kind==="chat"?chatList:commentList).childElementCount>0;}
- function schedule(){clearTimeout(timer);if(active&&!panel.hidden&&!document.hidden)timer=setTimeout(()=>void refresh(),tab==="chat"||selected!==null?5000:20000);}
+ function schedule(){clearTimeout(timer);if(active&&!panel.hidden&&!document.hidden)timer=setTimeout(()=>void refresh(),feedPending&&!loading&&!sending?0:tab==="chat"||selected!==null?5000:20000);}
  async function refresh(manual=false){
   if(tab==="post"&&postFeedCovered())return;
   if(!active||panel.hidden||document.hidden||loading||sending){schedule();return;}
-  loading=true;controls();const ticket=seq,gen=getGeneration(),unit=getUnit();
+  feedPending=false;loading=true;controls();const ticket=seq,gen=getGeneration(),unit=getUnit();
   try{
    const kind=tab,after=kind==="chat"&&data.chat.length?data.chat[0].id:null;
    await read(kind,{after:manual?null:after});
@@ -243,5 +245,9 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  // The unified communication controller owns tabs and refresh.
  document.addEventListener("basecamp:post-feed-revealed",()=>{if(active&&tab==="post"&&!panel.hidden)void refresh(true);});
  document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(timer);clearTimeout(unreadTimer);}else{if(unreadEnabled)void syncUnread();if(active)void refresh(true);}});
- return {open(kind="post"){if(active&&tab===kind)return;clear();active=true;showTab(kind);say("Loading "+(kind==="post"?"posts":"chat")+"…");void refresh(true);},close:clear,reset(){clear();resetUnread();},startUnread,refresh:()=>void refresh(true),canSwitch:()=>!sending&&(!active||!Object.values(fields).some(f=>f.value.trim())||window.confirm("Discard your unsent draft?"))};
+ function reconcile(){
+  if(unreadEnabled){unreadPending=true;if(!unreadBusy)void syncUnread();}
+  if(active&&!panel.hidden){feedPending=true;if(!loading&&!sending)void refresh();}
+ }
+ return {reconcile,open(kind="post"){if(active&&tab===kind)return;clear();active=true;showTab(kind);say("Loading "+(kind==="post"?"posts":"chat")+"…");void refresh(true);},close:clear,reset(){clear();resetUnread();},startUnread,refresh:()=>void refresh(true),canSwitch:()=>!sending&&(!active||!Object.values(fields).some(f=>f.value.trim())||window.confirm("Discard your unsent draft?"))};
 };

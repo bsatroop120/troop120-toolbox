@@ -1,6 +1,6 @@
 "use strict";
 (function(root){
- const legacy=new Set(["scoutbook","band","google"]),types=new Set(["meeting","noMeeting","holiday","school","leadership","council","district","outing","fundraising","other"]);
+ const legacy=new Set(["scoutbook","band","google","us-holidays"]),types=new Set(["meeting","noMeeting","holiday","school","leadership","council","district","outing","fundraising","other"]);
  // Keep event classification and server keys unchanged. Only these five
  // groups are user-filterable; obsolete saved hide flags cannot hide core events.
  const filterGroups=Object.freeze([
@@ -37,7 +37,9 @@
      await tail;
      if(!current(c))return null;
      try{
-       const r=await client.rpc("get_toolbox_annual_filter_preferences",{p_unit_id:c.unit,p_expected_actor:c.actor});
+       const params={p_unit_id:c.unit,p_expected_actor:c.actor};
+       let r=await client.rpc("get_toolbox_annual_filter_preferences_with_holidays",params);
+       if(r.error?.code==="PGRST202"&&current(c))r=await client.rpc("get_toolbox_annual_filter_preferences",params);
        return current(c)&&!r.error?parse(r.data):null;
      }catch{return null;}
    }

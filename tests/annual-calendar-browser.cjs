@@ -60,7 +60,7 @@ async function fixture(page,dense=false,filterFixtures=false){
    if(name==="get_toolbox_event_information"){window.__detailCalls.push(p);return {data:{body_html:"<p>Fictional event information</p>",version:1,can_edit:false,packing_list:null}};}
    if(name==="get_toolbox_annual_calendar_retention")return {data:5};
    if(name==="get_toolbox_annual_event_type_catalog")return {data:window.__catalog};
-   if(name==="get_toolbox_annual_filter_preferences")return {data:{hidden_sources:[...hiddenSources],hidden_types:[...hiddenTypes]}};
+   if(["get_toolbox_annual_filter_preferences","get_toolbox_annual_filter_preferences_with_holidays"].includes(name))return {data:{hidden_sources:[...hiddenSources],hidden_types:[...hiddenTypes]}};
    if(name==="save_toolbox_annual_filter_preference"){
     window.__filterCalls.push(p);
     if(p.p_group==="reset"){hiddenTypes.clear();hiddenSources.clear();}
@@ -103,7 +103,7 @@ async function fixture(page,dense=false,filterFixtures=false){
 // return a track expression (repeat/minmax) instead of resolved pixel tracks.
 function assertMobileFilterColumns(groups){
  assert.equal(groups.length,2,"calendar sources and event types must both be present");
- assert.equal(groups[0].items.length,2,"fixture must include both authorized calendar sources");
+ assert.deepEqual(groups[0].items.map(i=>i.label),["Scoutbook","Private fixture calendar (Only Me)","US Holidays"],"fixture must include authorized feeds and the generated holiday source");
  assert.equal(groups[1].items.length,5,"exactly five event type checkboxes must be present");
  const tolerance=2;
  for(const group of groups){
@@ -297,6 +297,13 @@ async function verifyTypeManager(browser){
   await page.waitForFunction(()=>typeof window.__printCapture==="string"&&window.__printCapture.includes("PRIVATE FIXTURE ENTRY"));
   assert.match(await page.evaluate(()=>window.__printCapture),/do not distribute to unauthorized recipients/);
   await verifyEventColors(page,"#annual-calendar-sheet");
+  const federalHolidays=page.getByRole("checkbox",{name:"US Holidays",exact:true});
+  const laborDay=page.locator("#annual-calendar-sheet .annual-event-name").getByText("Labor Day",{exact:true});
+  assert.equal(await laborDay.count(),1);
+  await federalHolidays.uncheck();
+  assert.equal(await laborDay.count(),0);
+  await federalHolidays.check();
+  assert.equal(await laborDay.count(),1);
   const holiday=page.getByRole("checkbox",{name:"Holiday",exact:true});
   await holiday.uncheck();
   assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional school holiday"}).count(),0,"compact filters still update calendar");

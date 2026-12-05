@@ -1,0 +1,133 @@
+@media screen {
+  :root[data-basecamp-appearance="dark"] {
+    color-scheme: dark;
+    --night-canvas: #11181c;
+    --night-panel: #1b252b;
+    --night-surface: #26343c;
+    --night-border: #627782;
+    --night-text: #edf3f5;
+    --night-muted: #bacbd3;
+    --night-accent: color-mix(in srgb, var(--theme-primary, #245b45) 38%, #cbf2ea);
+    --night-selected: color-mix(in srgb, var(--theme-shell, #173f2d) 67%, #5a7583);
+    background: var(--night-canvas);
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] body {
+    background: var(--night-canvas);
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(.workspace-grid > .panel, dialog, .account-menu, .pc-composer-dialog,
+    .mobile-bottom-nav, .mobile-utility-bar, .mobile-app-bar, .mobile-profile-menu, .mobile-drawer,
+    .annual-sheet, .event-detail-dialog, .login-announcement-card, .email-auth-card) {
+    background: var(--night-panel);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(.dashboard-card, .dashboard-stat, .theme-settings,
+    .appearance-row, .family-section, .directory-filters, .member-tools, .leadership-navigation,
+    .family-navigation, .account-menu .account, .account-menu nav button, .resource-center-card,
+    .dashboard-announcement-item, .dashboard-quick-tile, .band-upcoming, .annual-month,
+    .annual-month th, .annual-month td, .annual-type-editor, .annual-pick-row,
+    .pc-post, .pc-comment, .pc-composer, .pc-submenu, .cr-message, .ca-room-row, .ca-post-row,
+    .ca-member-row, .attendance-day, .attendance-card, .attendance-editor-top, .attendance-editor-footer,
+    .event-information-card, .event-information-section, .trip-card, .trip-help, .trip-section, .trip-preview,
+    .notification-preference-row, .login-announcement-body, .report-card, .report-section) {
+    background: var(--night-surface);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(.panel, dialog, .account-menu) :is(h2, h3, h4, legend, label, th, strong) {
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(.small, .eyebrow, small, .status, .pc-subtitle, .pc-meta,
+    .resource-center-description, .dashboard-document-body, .annual-month-heading, #my-settings-mode) {
+    color: var(--night-muted);
+  }
+
+  [data-basecamp-appearance="dark"] :is(.panel, dialog, .account-menu) :is(a:not(.button-link), button.dashboard-link,
+    .resource-center-action, .annual-reset-link, .band-meeting-toggle) {
+    color: var(--night-accent);
+  }
+
+  [data-basecamp-appearance="dark"] :is(.panel, dialog, .account-menu, .leadership-navigation, .email-auth-card)
+    :is(input:not([type="checkbox"], [type="radio"]), select, textarea, button.secondary:not(.danger), button.theme-option) {
+    background-color: var(--night-canvas);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(.panel, dialog, .account-menu, .leadership-navigation, .mobile-bottom-nav)
+    :is(button[aria-current="page"], button[aria-selected="true"], button[aria-pressed="true"],
+    button.secondary:not(.danger):hover:not(:disabled)) {
+    background-color: var(--night-selected);
+    border-color: var(--night-accent);
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(.leadership-navigation nav button, .dashboard-number, .resource-center-name) {
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(
+    #posts-chats-panel :is(.pc-history, .pc-compose, .pc-post, .pc-bubble, textarea),
+    #event-details-panel :is(.event-detail-header, .event-document-card, .event-info-toolbar, #event-detail-document),
+    #mobile-troop-menu[open],
+    body.mobile-basecamp :is(.mobile-bottom-nav:not([hidden]), .mobile-troop-menu-item, .mobile-section-toggle:not([hidden])),
+    .annual-sheet :is(.annual-agenda-heading, .annual-days th, .annual-days td)
+  ) {
+    background: var(--night-surface);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(
+    #posts-chats-panel :is(.pc-body, .pc-entry-head strong, .pc-tabs button, .pc-room-button),
+    #event-details-panel :is(#event-detail-description, #event-detail-document) :is(p, h2, h3, h4, blockquote),
+    #dashboard-panel :is(.dashboard-event-row, .dashboard-card-heading h3, .dashboard-stat h3),
+    body.mobile-basecamp .mobile-tab, .annual-sheet .annual-sheet-title,
+    #my-settings-panel button.theme-option
+  ) {
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(
+    #posts-chats-panel :is(.pc-entry-head time, .pc-empty),
+    #event-details-panel #event-detail-synced, #my-settings-panel button.theme-option small
+  ) {
+    color: var(--night-muted);
+  }
+
+  [data-basecamp-appearance="dark"] :is(
+    #event-details-panel :is(#event-detail-description-text a, #event-detail-document a, #event-detail-location-map),
+    #annual-calendar-panel #annual-calendar-reset-filters
+  ) {
+    color: var(--night-accent);
+  }
+
+  [data-basecamp-appearance="dark"] :is(
+    #posts-chats-panel :is(.pc-bubble[data-mine="true"], .pc-tabs button[aria-pressed="true"]),
+    body.mobile-basecamp :is(.mobile-tab[aria-current="page"], .mobile-troop-menu-item[aria-current="page"]),
+    #my-settings-panel button.theme-option[aria-pressed="true"]
+  ) {
+    background: var(--night-selected);
+    color: var(--night-text);
+  }
+
+  [data-basecamp-appearance="dark"] :is(input, textarea)::placeholder {
+    color: var(--night-muted);
+  }
+
+  [data-basecamp-appearance="dark"] :focus-visible {
+    outline: 2px solid var(--night-accent);
+    outline-offset: 2px;
+  }
+
+  [data-basecamp-appearance="dark"] :is([data-error="true"], .status.error) {
+    color: #ffb5b0;
+  }
+}

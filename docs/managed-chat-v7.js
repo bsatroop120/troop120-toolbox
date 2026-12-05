@@ -4,6 +4,7 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
  const panel=el("chat-rooms-panel"),list=el("cr-messages"),picker=el("pc-room-list"),text=el("cr-message"),form=el("cr-form");
  const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
  const PILOT="pilot-testing-group";
+ let refreshPending=false;
  let unit=null,gen=null,epoch=0,seq=0,poll=null,active=false,busy=false,checking=false,rooms=[],selected=null,rows=[],retry=null,roomListKey=null,roomUnread={};
  function showSelected(){
   const pilot=active&&selected===PILOT&&hasPilot();
@@ -75,10 +76,10 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
    if(valid(s,e,id)){clearConversation();paintRooms();showSelected();say(error?.message==="Room unavailable or supervision requirement not met"?"Room locked or access removed. Contact an administrator.":"Unable to verify room access. Conversation hidden until the next refresh.",true);}
   }finally{if(session(e)&&active)controls();}
  }
- function schedule(){clearTimeout(poll);poll=null;if(session()&&!document.hidden)poll=setTimeout(()=>void refresh(),active?5000:30000);}
+ function schedule(){clearTimeout(poll);poll=null;if(session()&&!document.hidden)poll=setTimeout(()=>void refresh(),refreshPending&&!checking&&!busy?0:active?5000:30000);}
  async function refresh(){
   if(!session()||checking||busy||document.hidden){schedule();return;}
-  checking=true;const e=epoch;
+  refreshPending=false;checking=true;const e=epoch;
   try{
    const {data,error}=await client.rpc("list_toolbox_chat_rooms",{p_unit_id:unit});
    if(!session(e))return;if(error||!Array.isArray(data))throw error||Error();
@@ -103,7 +104,7 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
   }finally{if(e===epoch){checking=false;controls();schedule();}}
  }
  function close(){if(!active)return;active=false;busy=false;clearConversation();paintRooms();showSelected();say("");schedule();}
- function reset(){roomUnread={};epoch++;clearTimeout(poll);poll=null;unit=null;gen=null;active=false;busy=false;checking=false;rooms=[];clearConversation();paintRooms();say("");}
+ function reset(){refreshPending=false;roomUnread={};epoch++;clearTimeout(poll);poll=null;unit=null;gen=null;active=false;busy=false;checking=false;rooms=[];clearConversation();paintRooms();say("");}
  function start(){reset();unit=getUnit();gen=getGeneration();if(unit)void refresh();}
  function open(roomId=null){
   if(!session()||active)return;
@@ -136,19 +137,23 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
  text.addEventListener("input",()=>{if(retry?.body!==text.value.trim())retry=null;});
  document.addEventListener("basecamp:communication-unread",event=>{roomUnread=event.detail?.rooms||{};paintRooms();});
  document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(poll);poll=null;}else if(session())void refresh();});
- return {start,open,close,reset,refresh,selectRoom,canSwitch:()=>!busy&&(!active||!text.value.trim()||window.confirm("Discard your unsent message?"))};
+ function reconcile(){refreshPending=true;if(!checking&&!busy)void refresh();}
+ return {start,open,close,reset,refresh,reconcile,selectRoom,canSwitch:()=>!busy&&(!active||!text.value.trim()||window.confirm("Discard your unsent message?"))};
 };
 
 window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved}){
  const panel=el("chat-admin-panel"),form=el("ca-room-form"),roster=el("ca-member-list"),list=el("ca-room-list"),posts=el("ca-post-list"),review=el("ca-review"),reviewList=el("ca-review-list");
  const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
  let seq=0,active=false,busy=false,model=null,editing=null,draft=new Map(),reviewId=null,reviewRows=[],postRows=[],morePosts=false;
+ const picker=el("ca-member-picker"),choices=el("ca-member-choices"),search=el("ca-search"),role=el("ca-role");
+ const roleKey=a=>a.staff?"leader":a.member_type==="youth"?"scout":"parent";
+ const roleLabel=a=>({leader:"Adult Leader",scout:"Scout",parent:"Parent / Guardian"})[roleKey(a)];
  const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
  function say(value,error=false){const n=el("ca-status");n.textContent=value;n.dataset.error=String(error);}
  function valid(s,u,g){return active&&!panel.hidden&&seq===s&&u===getUnit()&&g===getGeneration();}
  function button(label,action,cls="secondary"){const b=make("button",cls,label);b.type="button";b.disabled=busy;b.addEventListener("click",action);return b;}
- function controls(){for(const b of panel.querySelectorAll("button,input,select"))b.disabled=busy;el("ca-new").disabled=busy||!model;el("ca-more-posts").hidden=!morePosts;}
- function reset(){seq++;active=false;busy=false;model=null;editing=null;draft=new Map();reviewId=null;reviewRows=[];postRows=[];morePosts=false;form.hidden=true;review.hidden=true;roster.replaceChildren();list.replaceChildren();posts.replaceChildren();reviewList.replaceChildren();say("");controls();}
+ function controls(){for(const b of panel.querySelectorAll("button,input,select"))b.disabled=busy||b.dataset.caDisabled==="true";el("ca-new").disabled=busy||!model;el("ca-more-posts").hidden=!morePosts;}
+ function reset(){seq++;active=false;busy=false;model=null;editing=null;draft=new Map();reviewId=null;reviewRows=[];postRows=[];morePosts=false;form.hidden=true;review.hidden=true;roster.replaceChildren();choices.replaceChildren();picker.open=false;list.replaceChildren();posts.replaceChildren();reviewList.replaceChildren();say("");controls();}
  function paintRooms(){
   list.replaceChildren();if(!model.rooms.length)list.append(make("p","small","No managed rooms yet."));
   for(const room of model.rooms){
@@ -186,23 +191,56 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
   }catch{if(valid(s,u,g))say("Unable to load administration. Confirm database deployment and administrator access.",true);}
   finally{if(valid(s,u,g)){busy=false;controls();}}
  }
+ function accountDraft(account, previous){
+  const expiry=account.staff&&previous?.verified_until>=today()?previous.verified_until:null;
+  return {member_id:account.member_id,profile_id:account.profile_id,verified_until:expiry,female_supervisor:!!expiry&&previous.female_supervisor===true};
+ }
+ function original(account){
+  return editing?.members.find(m=>m.member_id===account.member_id&&m.profile_id===account.profile_id);
+ }
+ function paintChoices(){
+  const query=search.value.trim().toLowerCase(),selectedRole=role.value;
+  const eligible=model.accounts.filter(a=>(!selectedRole||roleKey(a)===selectedRole)&&a.name.toLowerCase().includes(query));
+  choices.replaceChildren();
+  for(const account of eligible){
+   const label=make("label","ca-choice"),checkbox=make("input");
+   const assigned=draft.has(account.member_id);
+   checkbox.type="checkbox";checkbox.checked=assigned;checkbox.disabled=busy||assigned;checkbox.dataset.caDisabled=String(assigned);
+   label.append(checkbox,make("span","",account.name+" · "+roleLabel(account)));
+   if(assigned)label.append(make("small","",original(account)?"Already assigned":"Selected"));
+   checkbox.addEventListener("change",()=>{
+    if(busy||draft.has(account.member_id)||!checkbox.checked)return;
+    draft.set(account.member_id,accountDraft(account,original(account)));
+    const previousIndex=Array.from(choices.children).indexOf(label);
+    paintRoster();paintChoices();
+    const next=Array.from(choices.children).slice(previousIndex+1).map(row=>row.querySelector("input")).find(input=>!input.disabled);
+    (next||search).focus();
+   });
+   choices.append(label);
+  }
+  if(!eligible.length)choices.append(make("p","small","No eligible members match."));
+ }
  function paintRoster(){
-  roster.replaceChildren();const q=el("ca-search").value.trim().toLowerCase(),accounts=model.accounts.filter(a=>a.name.toLowerCase().includes(q));
-  for(const a of accounts){
-   const row=make("div","ca-member-row"),label=make("label","ca-member-name"),chosen=make("input");chosen.type="checkbox";chosen.checked=draft.has(a.member_id)&&draft.get(a.member_id).profile_id===a.profile_id;label.append(chosen,make("span","",a.name+" - "+(a.staff?"Adult Leader":a.member_type==="youth"?"Scout":"Parent / Adult")));row.append(label);
-   const current=draft.get(a.member_id),extra=make("div","ca-verification");
-   if(a.staff&&chosen.checked){
+  roster.replaceChildren();
+  for(const a of model.accounts){
+   const current=draft.get(a.member_id);
+   if(current?.profile_id!==a.profile_id)continue;
+   const row=make("div","ca-member-row"),header=make("div","ca-selected-member"),extra=make("div","ca-verification");
+   const remove=button("Remove",()=>{draft.delete(a.member_id);paintRoster();paintChoices();picker.querySelector("summary").focus();});
+   remove.setAttribute("aria-label","Remove "+a.name);
+   header.append(make("strong","",a.name+" · "+roleLabel(a)),remove);row.append(header);
+   if(a.staff){
     const verify=make("input");verify.type="checkbox";verify.checked=!!current.verified_until;
+    if(verify.checked)extra.append(make("p","small","Verification current through "+current.verified_until+"."));
     const vlabel=make("label","ca-check");vlabel.append(verify,make("span","","Verified registered leader, 21+, current SYT"));extra.append(vlabel);
-    const expiry=make("input");expiry.type="date";expiry.value=current.verified_until||"";expiry.min=today();expiry.disabled=!verify.checked;expiry.setAttribute("aria-label","Registration or training expiration, whichever comes first");
+    const expiry=make("input");expiry.type="date";expiry.value=current.verified_until||"";expiry.min=today();expiry.disabled=!verify.checked;expiry.dataset.caDisabled=String(!verify.checked);expiry.setAttribute("aria-label","Registration or training expiration, whichever comes first");
     const dlabel=make("label","ca-expiry","Valid through (earliest registration or training expiration)");dlabel.append(expiry);extra.append(dlabel);
-    const female=make("input");female.type="checkbox";female.checked=!!current.female_supervisor;female.disabled=!verify.checked;
+    const female=make("input");female.type="checkbox";female.checked=!!current.female_supervisor;female.disabled=!verify.checked;female.dataset.caDisabled=String(!verify.checked);
     const flabel=make("label","ca-check");flabel.append(female,make("span","","Verified female adult leader"));extra.append(flabel);
     verify.addEventListener("change",()=>{const r=draft.get(a.member_id);r.verified_until=verify.checked?today():null;r.female_supervisor=false;paintRoster();});
     expiry.addEventListener("change",()=>{const r=draft.get(a.member_id);r.verified_until=expiry.value||null;if(!r.verified_until)r.female_supervisor=false;});
     female.addEventListener("change",()=>{draft.get(a.member_id).female_supervisor=female.checked;});
    }
-   chosen.addEventListener("change",()=>{if(chosen.checked)draft.set(a.member_id,{member_id:a.member_id,profile_id:a.profile_id,verified_until:null,female_supervisor:false});else if(draft.get(a.member_id)?.profile_id===a.profile_id)draft.delete(a.member_id);paintRoster();});
    row.append(extra);roster.append(row);
   }
   el("ca-selected").textContent=draft.size+" selected";
@@ -211,9 +249,13 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
   if(busy||!model)return;
   editing=room;draft=new Map();
   // Exclude revoked accounts from the replacement roster; historical messages are retained.
-  for(const r of room?.members||[]){if(model.accounts.some(a=>a.member_id===r.member_id&&a.profile_id===r.profile_id))draft.set(r.member_id,{member_id:r.member_id,profile_id:r.profile_id,verified_until:r.verified_until,female_supervisor:!!r.female_supervisor});}
+  for(const r of room?.members||[]){
+   const account=model.accounts.find(a=>a.member_id===r.member_id&&a.profile_id===r.profile_id);
+   if(!account)continue;
+   draft.set(r.member_id,accountDraft(account,r));
+  }
   el("ca-name").value=room?.name||"";el("ca-active").checked=room?.active??true;el("ca-female-required").checked=room?.female_required??true;
-  el("ca-attest").checked=false;el("ca-search").value="";el("ca-form-heading").textContent=room?"Edit Chat Room":"Create Chat Room";form.hidden=false;review.hidden=true;paintRoster();say("");
+  el("ca-attest").checked=false;search.value=role.value="";picker.open=false;el("ca-form-heading").textContent=room?"Edit Chat Room":"Create Chat Room";form.hidden=false;review.hidden=true;paintRoster();paintChoices();say("");
  }
  async function save(){
   if(busy||!model||form.hidden)return;
@@ -271,7 +313,7 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
   catch(error){if(valid(s,u,g))say(error?.message||"Unable to remove post.",true);}
   finally{if(valid(s,u,g)){busy=false;controls();}}
  }
- el("ca-new").addEventListener("click",()=>edit());el("ca-search").addEventListener("input",paintRoster);
+ el("ca-new").addEventListener("click",()=>edit());search.addEventListener("input",paintChoices);role.addEventListener("change",paintChoices);
  el("ca-room-form").addEventListener("submit",e=>{e.preventDefault();void save();});
  el("ca-cancel").addEventListener("click",()=>{form.hidden=true;draft.clear();});
  el("ca-refresh").addEventListener("click",()=>{if(!busy&&(form.hidden||window.confirm("Discard unsaved room settings?")))void open();});

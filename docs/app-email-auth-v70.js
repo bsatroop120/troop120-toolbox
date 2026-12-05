@@ -75,6 +75,8 @@ async function start() {
   let postsChatsAvailable=false,pilotChatAvailable=false,managedChatAvailable=false,communicationTab=null;
   const postsChats=window.createBasecampPostsChats({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation});
   const managedChat=window.createBasecampManagedChat({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation,onAvailability:setManagedChatNavigation,hasPilot:()=>pilotChatAvailable,onPilotSelection:showPilotChatRoom,canLeavePilot:()=>postsChats.canSwitch(),onRoomSelection:selectCommunicationRoom});
+  const communicationRealtime=window.createBasecampCommunicationRealtime({client,getActor:()=>currentUser,getUnit:()=>mealUnit,getGeneration:()=>generation,
+    reconcile:()=>{postsChats.reconcile();managedChat.reconcile();}});
   const chatAdmin=window.createBasecampChatAdmin({client,el,getUnit:()=>adminUnit,getGeneration:()=>generation,onSaved:()=>void managedChat.refresh()});
   function setManagedChatNavigation(available){
     managedChatAvailable=available===true;
@@ -312,7 +314,14 @@ async function start() {
   }
   const rsvp=window.createBasecampRSVP({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen});
   const rsvpSourceSettings=window.createBasecampRSVPSourceSettings({client,el,getAdminUnit:()=>adminUnit,getGeneration:()=>generation,onSaved:()=>void rsvp.refresh()});
-  const eventDetails=window.createBasecampEventDetails({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,goBack:(panel,year)=>openPanel(panel,year),openPacking:(category,listId)=>{if(bandUnit&&bandUnit===mealUnit){openPanel("packing-panel",category,"troop",null,null,listId);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));}}});
+  const eventDetails=window.createBasecampEventDetails({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,openTripPlan:context=>{
+    if(!bandUnit||bandUnit!==mealUnit||context.unit!==bandUnit||context.generation!==generation)return;
+    openPanel("trip-planner-panel",{eventKey:context.key,annualYear:context.annualYear,back:()=>{
+      if(context.unit!==bandUnit||context.generation!==generation)return;
+      openPanel("event-details-panel",null,"troop");
+      if(!el("event-details-panel").hidden)eventDetails.open(context.event,context.back,context.options);
+    }},"troop");
+  },goBack:(panel,year)=>openPanel(panel,year),openPacking:(category,listId)=>{if(bandUnit&&bandUnit===mealUnit){openPanel("packing-panel",category,"troop",null,null,listId);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));}}});
   function showEventDetails(e,back,annualYear=null,sourceName=null){
     const annual=back==="annual-calendar-panel"&&Number.isInteger(annualYear);
     if(window.BasecampSupplementalEvents.isEvent(e)&&!annual)return;
@@ -413,7 +422,7 @@ async function start() {
   function clearNavigation(){
     setAnnualReleaseAvailable(false);
     rolePreview.reset();
-    closeCommunication();postsChats.reset();managedChat.reset();chatAdmin.reset();postsChatsAvailable=false;pilotChatAvailable=false;managedChatAvailable=false;rsvpSourceSettings.reset();eventDetails.reset();
+    communicationRealtime.reset();closeCommunication();postsChats.reset();managedChat.reset();chatAdmin.reset();postsChatsAvailable=false;pilotChatAvailable=false;managedChatAvailable=false;rsvpSourceSettings.reset();eventDetails.reset();
     el("resources-navigation").hidden=true;el("new-parents-navigation").hidden=true;el("resource-admin-navigation").hidden=true;el("google-integrations-navigation").hidden=true;el("packing-navigation").hidden=true;resources.reset();electronicPolicy.reset();parentHandbook.reset();orientation.close();venmo.close();eagleResources.reset();issues.reset();scoutbookUpload.reset();scoutbookMBUpload.reset();clearScoutbookCalendarAdmin();packing.reset();
     el("my-settings-navigation").hidden=true;
     el("advancement-navigation").hidden=true;advancement.reset();
@@ -584,7 +593,7 @@ async function start() {
     if(id==="scoutbook-admin-panel"){void scoutbookUpload.open();void scoutbookMBUpload.open();void loadScoutbookCalendarAdmin(generation);}else{scoutbookUpload.reset();scoutbookMBUpload.reset();clearScoutbookCalendarAdmin();}
     if(id==="attendance-admin-panel")void attendanceAdmin.open();else attendanceAdmin.reset();
     if(id==="quartermaster-admin-panel")void quartermasterAdmin.open();else quartermasterAdmin.reset();
-    if(id==="trip-planner-panel")void tripPlanner.open();
+    if(id==="trip-planner-panel")void tripPlanner.open(tool?.eventKey?tool:null);
     if(id==="trip-drive-admin-panel")void tripPlanner.openAdmin();
     if(id==="annual-calendar-panel")void annualCalendar.open(true,Number.isInteger(tool)?tool:null);else annualCalendar.reset();
     if(id==="calendar-sources-admin-panel")void calendarSourcesAdmin.open();else calendarSourcesAdmin.reset();
@@ -3814,6 +3823,7 @@ async function start() {
     setAccessLoading(false);
     void loginAnnouncements.open();
     managedChat.start();
+    if(postsChatsAvailable)void communicationRealtime.start();
     void loadAppearance(ticket);
     void mySettings.load();
     void quickAccess.load();

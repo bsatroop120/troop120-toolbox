@@ -16,8 +16,10 @@ window.BasecampTripCalendar=(()=>{
   return window.BasecampEventSources.label(e)||"BAND";
  }
  function reference(e){
-  // Preserve the legacy BAND reference format; other sources have opaque stable event keys.
-  return e.source==="band"?(e.starts_at+"|"+e.title).slice(0,500):e.event_key;
+  // A source identifier follows its event through date changes.
+  if(e.source!=="band")return e.event_key;
+  if(e.event_url&&e.event_url.length<=495)return "band:"+e.event_url;
+  return (e.starts_at+"|"+e.title).slice(0,500);
  }
  return {load,label,reference};
 })();
@@ -55,9 +57,10 @@ window.createBasecampTripPlanner=function({client,el,message,getUnit,getAdminUni
   const drivers=valid.length,need=Math.max(0,participants-drivers);
   return {adults,scouts,participants,shared,scoutCost:food+scoutFee+per,adultCost:food+adultFee+per,estimated:food*participants+scoutFee*scouts+adultFee*adults+shared,belts,passengers,drivers,need,shortage:Math.max(0,need-passengers),invalid:named.length-valid.length,unnamed:vehicles.filter(v=>!v.driver?.trim()&&Object.values(v).some(Boolean)).length};
  }
- let seq=0,mode="",staff=false,plans=[],events=[],plan=null,baseline="",loading=false,saving=false,failed=false,timer=null,settings=null,adminBaseline="",calc=null,formFields=[];
+ let seq=0,mode="",staff=false,plans=[],events=[],plan=null,baseline="",loading=false,saving=false,failed=false,timer=null,settings=null,adminBaseline="",calc=null,formFields=[],linked=null,readOnly=false;
  const visible=()=>mode==="planner"?!el("trip-planner-panel").hidden:mode==="admin"?!el("trip-drive-admin-panel").hidden:false;
- const editable=()=>!!plan&&(staff||["draft","planning"].includes(plan.status));
+ const canEditPlan=()=>!!plan&&(staff||["draft","planning"].includes(plan.status));
+ const editable=()=>!readOnly&&canEditPlan();
  const approvedDefault={"version":2,"sections":[{"id":"event-information","fields":[{"id":"general:$title","width":6,"row":1,"column":1},{"id":"general:$start","width":3,"row":1,"column":7},{"id":"general:$end","width":3,"row":1,"column":10},{"id":"general:$status","width":3,"row":2,"column":1},{"id":"general:event_type","width":3,"row":2,"column":4},{"id":"general:packing_list","width":6,"row":2,"column":7}]},{"id":"event-contacts","fields":[{"id":"adult:trip_leader","width":3,"row":1,"column":1},{"id":"adult:trip_leader_phone","width":3,"row":1,"column":4},{"id":"adult:second_adult","width":3,"row":1,"column":7},{"id":"adult:second_adult_phone","width":3,"row":1,"column":10},{"id":"adult:coordinator","width":3,"row":2,"column":1},{"id":"adult:coordinator_phone","width":3,"row":2,"column":4},{"id":"adult:emergency_contact","width":3,"row":2,"column":7},{"id":"adult:emergency_phone","width":3,"row":2,"column":10}]},{"id":"travel-plan","fields":[{"id":"general:departure_location","width":4,"row":1,"column":1},{"id":"general:pickup_location","width":4,"row":1,"column":5},{"id":"general:destination","width":4,"row":1,"column":9},{"id":"general:departure_time","width":4,"row":2,"column":1},{"id":"general:pickup_time","width":4,"row":2,"column":5},{"id":"general:address","width":4,"row":2,"column":9},{"id":"general:distance","width":2,"row":3,"column":1},{"id":"general:$maps","width":3,"row":3,"column":3}]},{"id":"trip-details","fields":[{"id":"general:details","width":12,"rows":2,"row":1,"column":1},{"id":"general:scout_count","width":2,"row":3,"column":1},{"id":"general:scout_fee","width":2,"row":3,"column":3},{"id":"general:food","width":2,"row":3,"column":5},{"id":"general:fuel","width":2,"row":3,"column":7},{"id":"general:rental","width":2,"row":3,"column":9},{"id":"general:other","width":2,"row":3,"column":11},{"id":"general:adult_count","width":2,"row":4,"column":1},{"id":"general:adult_fee","width":2,"row":4,"column":3},{"id":"general:travel_money","width":3,"row":4,"column":9},{"id":"general:permits","width":4,"rows":2,"row":5,"column":1},{"id":"general:hazards","width":6,"rows":2,"row":5,"column":7},{"id":"general:purpose","width":5,"rows":2,"row":7,"column":1},{"id":"general:$cost","width":12,"row":9,"column":1}]},{"id":"transportation","fields":[{"id":"adult:equipment","width":3,"row":1,"column":1},{"id":"adult:$vehicles","width":12,"row":2,"column":1}]},{"id":"administration","fields":[{"id":"adult:$task0","width":4,"row":1,"column":1},{"id":"adult:$task1","width":4,"row":1,"column":9},{"id":"adult:$task2","width":4,"row":2,"column":1},{"id":"adult:$task3","width":4,"row":2,"column":9},{"id":"adult:$task4","width":4,"row":3,"column":1},{"id":"adult:$task5","width":4,"row":3,"column":9},{"id":"adult:$task6","width":4,"row":4,"column":1},{"id":"adult:$task7","width":4,"row":4,"column":9}]},{"id":"safety","fields":[{"id":"adult:safety_coordinator","width":2,"row":1,"column":1},{"id":"adult:safety_phone","width":2,"row":1,"column":3},{"id":"adult:first_aid","width":3,"row":1,"column":5},{"id":"adult:medical_facility","width":3,"row":1,"column":8},{"id":"adult:nearest_town","width":2,"row":1,"column":11},{"id":"adult:police_phone","width":3,"row":2,"column":1},{"id":"adult:wfa","width":2,"row":2,"column":4},{"id":"adult:medical_address","width":3,"row":2,"column":8},{"id":"adult:medical_phone","width":2,"row":2,"column":11}]},{"id":"event-notes","fields":[{"id":"general:notes","width":12,"rows":3,"row":1,"column":1}]},{"id":"planned-itinerary","fields":[{"id":"general:itinerary","width":12,"rows":3,"row":1,"column":1}]},{"id":"weather-forecast","fields":[{"id":"general:forecast","width":12,"rows":3,"row":1,"column":1},{"id":"general:$weather","width":12,"row":3,"column":1}]}]};
  let publishedLayout={version:0,layout:approvedDefault},layoutReady=false;
  const canDesign=()=>mode==="admin"&&visible()&&!!getAdminUnit()&&!!settings&&layoutReady&&!loading;
@@ -81,25 +84,27 @@ window.createBasecampTripPlanner=function({client,el,message,getUnit,getAdminUni
   }finally{if(valid()){saving=false;layoutControls();}}
  }
  const snapshot=()=>plan?JSON.stringify({title:plan.title,start_date:plan.start_date,end_date:plan.end_date,status:plan.status,general:plan.general,adult_details:staff?plan.adult_details:null}):"";
- const dirty=()=>mode==="planner"&&!!plan&&snapshot()!==baseline;
+ const dirty=()=>mode==="planner"&&!readOnly&&!!plan&&snapshot()!==baseline;
  const status=(s,error=false)=>{el("trip-save-status").textContent=s;el("trip-save-status").dataset.error=String(error);};
  const clearTimer=()=>{clearTimeout(timer);timer=null;};
  function validPlan(p){return validSummary(p)&&p.general&&typeof p.general==="object"&&(!staff||p.adult_details&&typeof p.adult_details==="object")&&(p.document_id==null||docId.test(p.document_id));}
  function reset(){
   layoutDesigner.close();publishedLayout={version:0,layout:approvedDefault};layoutReady=false;el("trip-layout-open").disabled=true;el("trip-layout-admin-status").textContent="";
-  seq++;clearTimer();mode="";staff=false;plans=[];events=[];plan=null;baseline="";loading=false;saving=false;failed=false;settings=null;adminBaseline="";calc=null;formFields=[];
+  seq++;clearTimer();mode="";staff=false;linked=null;readOnly=false;plans=[];events=[];plan=null;baseline="";loading=false;saving=false;failed=false;settings=null;adminBaseline="";calc=null;formFields=[];
   for(const id of ["trip-list","trip-form","trip-admin-plans-list"])el(id).replaceChildren();
   el("trip-admin-plans").hidden=true;el("trip-admin-plans-search").value="";message("trip-admin-plans-status","");
-  el("trip-archive").hidden=true;el("trip-editor").hidden=true;el("trip-new").hidden=true;el("trip-back").hidden=true;
+  el("trip-archive").hidden=true;el("trip-editor").hidden=true;el("trip-edit-linked").hidden=true;el("trip-new").hidden=true;el("trip-back").hidden=true;
   el("trip-drive-form").hidden=true;el("trip-key").value="";el("trip-key").type="password";el("trip-key-wrap").hidden=true;el("trip-doc-link").removeAttribute("href");el("trip-doc-link").hidden=true;
   el("trip-year").replaceChildren(new Option("All years",""));el("trip-filter-status").value="";el("trip-filter-name").value="";
   el("trip-template").value="";el("trip-folder").value="";el("trip-drive-enabled").checked=false;
   message("trip-status","");message("trip-drive-admin-status","");status("");
  }
  function controls(){
-  el("trip-new").hidden=mode!=="planner"||!!plan||loading||!visible()||el("trip-archive").hidden;el("trip-back").hidden=mode!=="planner"||!plan;
+  el("trip-new").hidden=mode!=="planner"||!!plan||loading||!visible()||el("trip-archive").hidden;el("trip-back").hidden=mode!=="planner"||(!plan&&!linked);
+  el("trip-back").textContent=linked?"← Back to Event Details":"Back to Trip Plans";
+  el("trip-edit-linked").hidden=!readOnly||!canEditPlan()||loading;
   el("trip-reload").disabled=loading||saving;el("trip-back").disabled=saving;el("trip-retry").hidden=!failed;el("trip-retry").disabled=saving;
-  el("trip-duplicate").hidden=!plan?.id||!staff;el("trip-duplicate").disabled=saving;el("trip-print").hidden=!plan?.id;
+  el("trip-duplicate").hidden=readOnly||!plan?.id||!staff;el("trip-duplicate").disabled=saving;el("trip-print").hidden=!plan?.id;
   el("trip-use-event").disabled=loading||saving||!el("trip-event").value;
   el("trip-source").hidden=!plan||!!plan.id||!editable();
   for(const input of formFields)input.disabled=!editable();
@@ -139,12 +144,13 @@ window.createBasecampTripPlanner=function({client,el,message,getUnit,getAdminUni
   const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;
  }
  function eventTime(iso){return new Intl.DateTimeFormat("en-GB",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(iso));}
- async function open(){
-  reset();mode="planner";loading=true;const {unit,valid}=ticket();controls();message("trip-status","Loading trip plans…");
+ async function open(eventLink=null){
+  reset();mode="planner";linked=eventLink;readOnly=!!linked;loading=true;const {unit,valid}=ticket();controls();message("trip-status","Loading trip plans…");
   try{
    const a=await client.rpc("get_toolbox_trip_access",{p_unit_id:unit});if(!valid())return;
    if(a.error||a.data?.allowed!==true)throw Error("Access");
    staff=a.data.staff===true;
+   if(linked){await openPlan(null);return;}
    const [r,calendarEvents,l]=await Promise.all([client.rpc("list_toolbox_trip_plans",{p_unit_id:unit}),window.BasecampTripCalendar.load(client,unit),Promise.resolve(client.rpc("get_toolbox_trip_layout",{p_unit_id:unit})).catch(()=>null)]);
    if(!valid())return;
    if(r.error||!Array.isArray(r.data)||!r.data.every(validSummary))throw Error("List");
@@ -156,12 +162,13 @@ window.createBasecampTripPlanner=function({client,el,message,getUnit,getAdminUni
   finally{if(valid()){loading=false;controls();}}
  }
  async function openPlan(id){
+  if(linked){plan=null;baseline="";el("trip-editor").hidden=true;el("trip-form").replaceChildren();}
   loading=true;const {unit,valid}=ticket();controls();message("trip-status","Loading trip plan…");
   try{
-   const [r,l]=await Promise.all([client.rpc("get_toolbox_trip_plan",{p_unit_id:unit,p_id:id}),Promise.resolve(client.rpc("get_toolbox_trip_layout",{p_unit_id:unit})).catch(()=>null)]);
+   const [r,l]=await Promise.all([(linked?client.rpc("get_toolbox_event_trip_plan",{p_unit_id:unit,p_event_key:linked.eventKey,p_include_plan:true,p_annual_year:linked.annualYear}):client.rpc("get_toolbox_trip_plan",{p_unit_id:unit,p_id:id})),Promise.resolve(client.rpc("get_toolbox_trip_layout",{p_unit_id:unit})).catch(()=>null)]);
    if(!valid())return;if(r.error||!validPlan(r.data))throw Error("Plan");acceptLayout(l);
    plan=clone(r.data);if(staff){plan.adult_details.vehicles=Array.from({length:5},(_,i)=>({...blankVehicle(),...plan.adult_details.vehicles?.[i]}));plan.adult_details.checklist??={};}
-   failed=false;loading=false;renderEditor();baseline=snapshot();status("All changes saved.");message("trip-status","");
+   failed=false;loading=false;renderEditor();baseline=snapshot();status(readOnly?"Read-only Trip Plan":"All changes saved.");message("trip-status","");
   }catch{if(valid())message("trip-status","Unable to open this trip plan.",true);}
   finally{if(valid()){loading=false;controls();}}
  }
@@ -370,8 +377,9 @@ window.createBasecampTripPlanner=function({client,el,message,getUnit,getAdminUni
  }
  el("trip-layout-open").addEventListener("click",()=>{if(canDesign()&&!saving)layoutDesigner.open();});
  el("trip-new").addEventListener("click",()=>{if(!loading&&!saving&&mode==="planner")newPlan();});
- el("trip-back").addEventListener("click",()=>{if(canLeave())archive();});
- el("trip-reload").addEventListener("click",()=>{if(!canLeave())return;const id=plan?.id;if(id)void openPlan(id);else void open();});
+ el("trip-back").addEventListener("click",()=>{if(linked){linked.back();return;}if(canLeave())archive();});
+ el("trip-edit-linked").addEventListener("click",()=>{if(!loading&&readOnly&&canEditPlan()){readOnly=false;renderEditor();baseline=snapshot();status("All changes saved.");}});
+ el("trip-reload").addEventListener("click",()=>{if(!canLeave())return;const id=plan?.id;if(id||linked)void openPlan(id);else void open();});
  el("trip-retry").addEventListener("click",()=>{failed=false;void save();});
  el("trip-duplicate").addEventListener("click",()=>{if(staff&&plan?.id&&canLeave())newPlan(plan);});
  el("trip-print").addEventListener("click",()=>{if(plan?.id&&!dirty()&&!saving){document.body.classList.add("trip-printing");try{window.print();}finally{document.body.classList.remove("trip-printing");}}else if(plan)void save();});

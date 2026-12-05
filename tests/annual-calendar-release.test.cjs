@@ -42,7 +42,7 @@ test("active application uses guarded annual routes and preserves existing event
  assert.ok(app.includes('const includeSupplemental=scope==="home"&&annualReleaseAvailable;'));
  assert.ok(app.includes('const additionalPromise=includeSupplemental?overlays.read(client,unit):Promise.resolve(null)'));
  assert.ok(app.includes('if(!includeSupplemental){'));
- assert.ok(app.includes('if(includeSupplemental){\n        additional=await additionalPromise'));
+ assert.match(app,/if\(includeSupplemental\)\{\s*additional=await additionalPromise/);
  assert.ok(app.includes('setAnnualReleaseAvailable(false);'));
  assert.match(html,/<button[^>]*id="resources-annual-calendar-nav"[^>]*data-annual-release[^>]*hidden/);
  assert.match(html,/<button[^>]*data-dashboard-route="annual-calendar"[^>]*data-annual-release[^>]*hidden/);

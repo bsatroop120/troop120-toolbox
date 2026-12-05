@@ -72,6 +72,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
  function clearEditor(){
   record=null;rows=[];baseline=null;form.reset();roster.replaceChildren();form.hidden=true;
   el("attendance-totals").textContent="";
+  window.BasecampSubmissionAttribution.paint(el("attendance-submission-attribution"),null);
  }
  function reset(){
   seq++;active=false;ready=false;busy=false;offset=0;hasMore=false;types=[];filters.reset();el("attendance-type").replaceChildren();clearEditor();list.replaceChildren();
@@ -126,11 +127,13 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   el("attendance-type").value=selected;
   el("attendance-title").value=saved?.title||window.BasecampAttendanceRules.defaultTitle(events,Date.now(),typeName(selected));
   el("attendance-editor-heading").textContent=saved?"Edit Attendance":"New Attendance";
+  window.BasecampSubmissionAttribution.paint(el("attendance-submission-attribution"),saved);
   baseline=snapshot();renderRoster();status("");
  }
  function archiveRow(r){
   const row=node("div","attendance-archive-row"),info=node("div","attendance-archive-info");
-  info.append(node("strong","",r.title),node("small","",r.event_date+" · "+typeName(r.event_type)));
+  const attribution=node("small");window.BasecampSubmissionAttribution.paint(attribution,r);
+  info.append(node("strong","",r.title),node("small","",r.event_date+" · "+typeName(r.event_type)),attribution);
   const b=node("button","secondary attendance-small-button","Open");b.type="button";b.disabled=busy;
   b.addEventListener("click",()=>void openRecord(r.id));row.append(info,b);return row;
  }
@@ -140,7 +143,9 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   try{
    const start=append?offset:0;
    if(!append){list.replaceChildren();offset=0;hasMore=false;filters.clearCount();controls();}
-   const {data,error,count}=await filters.query(client.from(table).select("id,title,event_date,event_type",{count:"exact"}).eq("unit_id",unit)).range(start,start+pageSize);
+   const {data,error,count}=await window.BasecampSubmissionAttribution.select(columns=>
+    filters.query(client.from(table).select(columns,{count:"exact"}).eq("unit_id",unit)).range(start,start+pageSize),
+    "id,title,event_date,event_type");
    if(!valid(call,unit,ticket))return;if(error)throw error;
    const result=data||[],shown=result.slice(0,pageSize);
    if(!append)list.replaceChildren();
@@ -180,7 +185,9 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   if(!active||!ready||busy)return;
   const unit=getUnit(),ticket=getGeneration(),call=++seq;busy=true;controls();status("Opening attendance...");
   try{
-   const {data,error}=await client.from(table).select("id,title,event_date,event_type,roster,version").eq("unit_id",unit).eq("id",id).single();
+   const {data,error}=await window.BasecampSubmissionAttribution.select(columns=>
+    client.from(table).select(columns).eq("unit_id",unit).eq("id",id).single(),
+    "id,title,event_date,event_type,roster,version");
    if(!valid(call,unit,ticket))return;if(error||!data)throw error||Error("Missing record");showEditor(data,data.roster);
   }catch{if(valid(call,unit,ticket))status("Unable to open the saved attendance.",true);}
   finally{if(valid(call,unit,ticket)){busy=false;controls();}}

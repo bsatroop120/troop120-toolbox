@@ -6,6 +6,8 @@
 .event-detail-header h2{margin:0 0 7px;color:#173b32}
 .event-detail-meta{margin:4px 0;font-size:13px;overflow-wrap:anywhere}
 .event-detail-actions{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+#event-details-panel #event-detail-trip-plan:not([hidden]){display:inline-grid;place-items:center;width:40px;min-height:40px;padding:0}
+#event-detail-trip-plan[hidden]{display:none!important}
 .event-detail-actions a,.event-doc-toolbar a{font-size:12px;color:#245b45}
 #event-detail-back,#event-detail-refresh{width:auto;min-height:32px;font-size:12px;padding:5px 10px}
 .event-document-card{border:1px solid #dce4da;border-radius:9px;padding:14px;background:#fff}

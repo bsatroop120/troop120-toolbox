@@ -4349,5 +4349,159 @@
       "function:public.save_toolbox_calendar_source(p_unit_id uuid, p_id uuid, p_name text, p_feed_url text, p_visibility text, p_default_type text, p_enabled boolean)"
     ],
     "test": "supabase/tests/140b_annual_event_type_catalog.sql"
+  },
+  {
+    "version": "20261205014100",
+    "path": "supabase/migrations/20261205014100_preserve_chat_verification.sql",
+    "git_blob": "743ad61c1028ffb45d0f00cba62332cf432c970b",
+    "requires": [
+      "function:public.save_toolbox_chat_room(p_unit_id uuid, p_room_id uuid, p_expected_version integer, p_name text, p_active boolean, p_female_required boolean, p_members jsonb)",
+      "table:toolbox_private.chat_room_members",
+      "table:toolbox_private.chat_rooms",
+      "function:toolbox_private.chat_eligible_accounts(",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.user_roles"
+    ],
+    "creates": [
+      "function:toolbox_private.recheck_chat_verification(",
+      "trigger:public.members.chat_verification_member_eligibility",
+      "trigger:public.member_accounts.chat_verification_link_eligibility",
+      "trigger:public.user_roles.chat_verification_staff_eligibility",
+      "trigger:auth.users.chat_verification_email_eligibility"
+    ],
+    "alters": [
+      "function:public.save_toolbox_chat_room(p_unit_id uuid, p_room_id uuid, p_expected_version integer, p_name text, p_active boolean, p_female_required boolean, p_members jsonb)"
+    ],
+    "test": "supabase/tests/141b_preserve_chat_verification.sql"
+  },
+  {
+    "version": "20261205014200",
+    "path": "supabase/migrations/20261205014200_personal_appearance.sql",
+    "git_blob": "c469363a573585d3b9cb2e59072f70cc624ad32e",
+    "requires": [
+      "table:public.profiles",
+      "column:public.profiles.id"
+    ],
+    "creates": [
+      "table:public.toolbox_personal_appearance",
+      "column:public.toolbox_personal_appearance.",
+      "constraint:public.toolbox_personal_appearance.",
+      "index:public.toolbox_personal_appearance_",
+      "policy:public.toolbox_personal_appearance.personal_appearance_read_own",
+      "function:public.save_toolbox_personal_appearance("
+    ],
+    "alters": [],
+    "test": "supabase/tests/142b_personal_appearance.sql"
+  },
+  {
+    "version": "20261205014300",
+    "path": "supabase/migrations/20261205014300_event_trip_plan.sql",
+    "git_blob": "e7daa106c63ae0cf2b3477c2bd803061180cdcea",
+    "requires": [
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.trip_access(",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:toolbox_private.rsvp_groups(",
+      "function:public.get_toolbox_trip_plan(",
+      "table:toolbox_private.trip_plans",
+      "column:toolbox_private.trip_plans.",
+      "table:public.toolbox_band_events",
+      "column:public.toolbox_band_events.events",
+      "function:public.get_toolbox_annual_calendar_year(",
+      "column:public.toolbox_band_events.unit_id"
+    ],
+    "creates": [
+      "function:public.get_toolbox_event_trip_plan(",
+      "table:toolbox_private.trip_legacy_event_links",
+      "column:toolbox_private.trip_legacy_event_links.",
+      "constraint:toolbox_private.trip_legacy_event_links.",
+      "index:toolbox_private.trip_legacy_event_links_"
+    ],
+    "alters": [],
+    "test": "supabase/tests/143b_event_trip_plan.sql"
+  },
+  {
+    "version": "20261205014400",
+    "path": "supabase/migrations/20261205014400_communication_realtime.sql",
+    "git_blob": "5cf5230530ffb31ba658a825b23380ac36991801",
+    "requires": [
+      "function:toolbox_private.posts_chat_access(p_unit_id uuid)",
+      "table:public.profiles",
+      "table:public.units",
+      "table:toolbox_private.chat_room_members",
+      "table:toolbox_private.chat_room_messages",
+      "table:toolbox_private.posts_chat_entries",
+      "table:toolbox_private.posts_chat_read_state",
+      "table:toolbox_private.post_moderation",
+      "function:toolbox_private.troop_posts_access(",
+      "function:toolbox_private.chat_eligible_accounts(",
+      "function:toolbox_private.chat_room_safe("
+    ],
+    "creates": [
+      "table:public.toolbox_communication_signal",
+      "column:public.toolbox_communication_signal.",
+      "constraint:public.toolbox_communication_signal.",
+      "index:public.toolbox_communication_signal_",
+      "policy:public.toolbox_communication_signal.communication_signal_own",
+      "function:toolbox_private.posts_chat_actor_allowed(",
+      "function:toolbox_private.signal_communication_change(",
+      "function:toolbox_private.can_read_communication_signal(",
+      "publication:public.toolbox_communication_signal",
+      "trigger:toolbox_private.chat_room_messages.communication_room_message_signal",
+      "trigger:toolbox_private.chat_room_members.communication_room_read_signal",
+      "trigger:toolbox_private.posts_chat_entries.communication_post_signal",
+      "trigger:toolbox_private.posts_chat_read_state.communication_post_read_signal",
+      "trigger:toolbox_private.post_moderation.communication_moderation_signal"
+    ],
+    "alters": [
+      "function:toolbox_private.posts_chat_access(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/144b_communication_realtime.sql"
+  },
+  {
+    "version": "20261205014500",
+    "path": "supabase/migrations/20261205014500_annual_federal_holiday_filter.sql",
+    "git_blob": "5ffcca4da3415e235e95966ba6ec39661536bfea",
+    "requires": [
+      "function:public.save_toolbox_annual_filter_preference(p_unit_id uuid, p_expected_actor uuid, p_group text, p_key text, p_visible boolean)",
+      "constraint:toolbox_private.annual_calendar_filter_preferences.annual_calendar_filter_preferences_check",
+      "function:public.get_toolbox_annual_filter_preferences(",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.annual_catalog_has_type(",
+      "function:toolbox_private.supplemental_calendar_visible(",
+      "table:toolbox_private.annual_calendar_filter_preferences",
+      "column:toolbox_private.annual_calendar_filter_preferences."
+    ],
+    "creates": [
+      "function:public.get_toolbox_annual_filter_preferences_with_holidays("
+    ],
+    "alters": [
+      "function:public.save_toolbox_annual_filter_preference(p_unit_id uuid, p_expected_actor uuid, p_group text, p_key text, p_visible boolean)",
+      "constraint:toolbox_private.annual_calendar_filter_preferences.annual_calendar_filter_preferences_check"
+    ],
+    "test": "supabase/tests/145b_annual_federal_holiday_filter.sql"
+  },
+  {
+    "version": "20261205014600",
+    "path": "supabase/migrations/20261205014600_submission_attribution.sql",
+    "git_blob": "cac4d38e4f5050ad82afb897664479e0dc42c995",
+    "requires": [
+      "table:public.toolbox_leadership_reports",
+      "column:public.toolbox_leadership_reports.is_submitted",
+      "table:public.toolbox_attendance",
+      "function:toolbox_private.leadership_report_actor("
+    ],
+    "creates": [
+      "column:public.toolbox_leadership_reports.submitted_",
+      "column:public.toolbox_attendance.submitted_",
+      "constraint:public.toolbox_leadership_reports.leadership_report_submission_attribution_complete",
+      "constraint:public.toolbox_attendance.attendance_submission_attribution_complete",
+      "function:toolbox_private.set_submission_attribution(",
+      "trigger:public.toolbox_leadership_reports.leadership_report_submission_attribution",
+      "trigger:public.toolbox_attendance.attendance_submission_attribution"
+    ],
+    "alters": [],
+    "test": "supabase/tests/146b_submission_attribution.sql"
   }
 ]
