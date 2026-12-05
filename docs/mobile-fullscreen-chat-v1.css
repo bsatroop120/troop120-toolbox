@@ -33,3 +33,16 @@
  body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel :is(#pc-chat-form,#cr-form){flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;width:100%;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--theme-border,#dce4da);border-radius:0;background:#fff}
  body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel :is(#pc-chat-form,#cr-form) textarea{min-height:44px;height:44px;max-height:88px;width:100%;resize:none}
 }
+
+/* The mobile communications tabs are the first row beneath the app bar.
+   Keep the labeled section and desktop heading intact; only hide its redundant
+   visual heading on phones. The full-screen chat rules above remain in force. */
+@media screen{
+ body.mobile-basecamp #posts-chats-panel .pc-menu-column .pc-header{display:none}
+ body.mobile-basecamp:not(.pc-fullscreen-chat) #workspace.workspace-grid:has(#posts-chats-panel:not([hidden])){padding:0;gap:0}
+ body.mobile-basecamp:not(.pc-fullscreen-chat) #workspace>.panel:has(#posts-chats-panel:not([hidden])){padding:0;border:0;border-radius:0;box-shadow:none;margin:0}
+ body.mobile-basecamp:not(.pc-fullscreen-chat) #posts-chats-panel .pc-layout{gap:0}
+ body.mobile-basecamp:not(.pc-fullscreen-chat) #posts-chats-panel #pc-tabs{margin:0;padding:0 10px;gap:0;background:#fff}
+ body.mobile-basecamp:not(.pc-fullscreen-chat) #posts-chats-panel #pc-room-list:not([hidden]){margin:6px 0 8px}
+ body.mobile-basecamp:not(.pc-fullscreen-chat) #posts-chats-panel .pc-content{padding:10px}
+}

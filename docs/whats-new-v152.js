@@ -951,6 +951,7 @@ const basecampReleaseHistory=[
   ,["2026-12-04",false,"Full-screen mobile chats","Open group chats now fill the space beneath the Basecamp header. Messages scroll independently, the composer stays at the bottom, and the normal bottom navigation returns when you leave Chats. Group safety instructions and participants are accessible in the conversation header.", ""]
   ,["2026-12-04",false,"Mobile chat room picker","Opening the Chats menu temporarily hides the Posts feed so you can focus on choosing a room. Close the menu or tap Posts to return to the feed without losing your draft.", ""]
   ,["2026-12-04",false,"Posts feed visual refresh","A richer theme-aware header, gold New post button, rounded individual post cards, consistent author accent colors, and a clearer comment footer give the feed more Basecamp character on mobile and desktop. Chat layout and communication controls remain unchanged.", ""]
+  ,["2026-12-04",false,"Mobile Posts and Chats navigation","The Posts and Chats tabs now sit immediately beneath the Basecamp header. The redundant page heading has been removed from the mobile layout, while the Posts styling and full-screen chat remain intact.", ""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");

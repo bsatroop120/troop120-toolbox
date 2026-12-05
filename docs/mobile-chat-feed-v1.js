@@ -54,9 +54,17 @@
   if(open){window.scrollTo(0,0);sizeViewport(true);}
   else{document.body.style.removeProperty("--pc-chat-viewport-height");details.open=false;setOpen(false);}
  }
- const visibility=new MutationObserver(()=>{if(panel.hidden)setOpen(false);syncFullscreen();});
+ let communicationVisible=false;
+ function syncCommunicationView(){
+  const visible=!workspace.hidden&&!panel.hidden;
+  if(!visible)setOpen(false);
+  if(visible&&!communicationVisible)window.scrollTo(0,0);
+  communicationVisible=visible;
+  syncFullscreen();
+ }
+ const visibility=new MutationObserver(syncCommunicationView);
  for(const target of [workspace,panel,chatPanel])visibility.observe(target,{attributes:true,attributeFilter:["hidden"]});
  window.addEventListener("resize",()=>sizeViewport());
  viewport?.addEventListener("resize",()=>sizeViewport());
- syncFullscreen();
+ syncCommunicationView();
 })();
