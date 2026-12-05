@@ -6,6 +6,8 @@ on:
       - 'docs/troop-brand-v*.css'
       - 'docs/index.html'
       - 'docs/mobile-shell-v*.css'
+      - 'docs/mobile-shell-v*.js'
+      - 'tests/open-band-shortcuts.test.cjs'
       - 'tests/mobile-header-browser.cjs'
       - 'tests/unit-branding.test.cjs'
       - '.github/workflows/unit-branding-tests.yml'
@@ -16,6 +18,8 @@ on:
       - 'docs/troop-brand-v*.css'
       - 'docs/index.html'
       - 'docs/mobile-shell-v*.css'
+      - 'docs/mobile-shell-v*.js'
+      - 'tests/open-band-shortcuts.test.cjs'
       - 'tests/mobile-header-browser.cjs'
       - 'tests/unit-branding.test.cjs'
       - '.github/workflows/unit-branding-tests.yml'
@@ -33,7 +37,7 @@ jobs:
       - run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("troop-branding","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
-          node --test tests/unit-branding.test.cjs
+          node --test tests/unit-branding.test.cjs tests/open-band-shortcuts.test.cjs
       - run: |
           npm install --prefix "$RUNNER_TEMP/mobile-header-qa" --no-save --package-lock=false playwright@1.56.1
           "$RUNNER_TEMP/mobile-header-qa/node_modules/.bin/playwright" install --with-deps chromium
