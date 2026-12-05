@@ -154,6 +154,13 @@ const server=http.createServer((req,res)=>{
     assert.equal(await posts.count(),2);assert.equal(await composer.isVisible(),false);
     assert.equal(await posts.first().locator(".pc-post-avatar").textContent(),"FL");
     assert.equal(await posts.first().locator(".pc-post-identity strong").textContent(),"Fictional Leader");
+    assert.match(await posts.first().locator(".pc-post-avatar").getAttribute("data-tone"),/^[0-4]$/);
+    assert.equal(await feed.locator(".pc-feed-heading p").textContent(),"News, updates & conversations");
+    const polish=await feed.evaluate(root=>{
+     const cs=e=>getComputedStyle(e),header=root.querySelector(".pc-feed-header"),card=root.querySelector(".pc-post"),button=root.querySelector("#pc-new-post"),actions=card.querySelector(".pc-post-actions");
+     return {header:cs(header).backgroundImage,radius:parseFloat(cs(card).borderTopLeftRadius),border:parseFloat(cs(card).borderTopWidth),gold:cs(button).backgroundColor,footer:cs(actions).backgroundColor};
+    });
+    assert.ok(polish.header.includes("linear-gradient")&&polish.radius>=12&&polish.border>=1&&polish.gold==="rgb(231, 198, 109)"&&polish.footer!=="rgba(0, 0, 0, 0)","Polished cards and theme header must be visible");
     assert.equal(await posts.first().locator(".pc-post-identity time").getAttribute("datetime")!==null,true);
     assert.match(await posts.first().locator(".pc-body").textContent(),/Fictional meeting update/);
     const layout=await posts.first().evaluate(card=>{
@@ -178,6 +185,8 @@ const server=http.createServer((req,res)=>{
     assert.equal(await composer.isVisible(),false);
     assert.equal(await posts.count(),3);
     assert.equal(await posts.first().locator(".pc-post-avatar").count(),1);
+    assert.equal(await posts.first().locator(".pc-post-mine").textContent(),"You");
+    assert.equal(await posts.nth(1).locator(".pc-post-mine").count(),0);
     console.log("PASS "+profile+" clean post feed, comment thread, draft cancellation, and publish flow");
    };
    const checkFullscreenChat=async()=>{
