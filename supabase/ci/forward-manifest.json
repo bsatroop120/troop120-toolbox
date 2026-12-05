@@ -4475,5 +4475,27 @@
       "constraint:toolbox_private.annual_calendar_filter_preferences.annual_calendar_filter_preferences_check"
     ],
     "test": "supabase/tests/145b_annual_federal_holiday_filter.sql"
+  },
+  {
+    "version": "20261205014600",
+    "path": "supabase/migrations/20261205014600_submission_attribution.sql",
+    "git_blob": "cac4d38e4f5050ad82afb897664479e0dc42c995",
+    "requires": [
+      "table:public.toolbox_leadership_reports",
+      "column:public.toolbox_leadership_reports.is_submitted",
+      "table:public.toolbox_attendance",
+      "function:toolbox_private.leadership_report_actor("
+    ],
+    "creates": [
+      "column:public.toolbox_leadership_reports.submitted_",
+      "column:public.toolbox_attendance.submitted_",
+      "constraint:public.toolbox_leadership_reports.leadership_report_submission_attribution_complete",
+      "constraint:public.toolbox_attendance.attendance_submission_attribution_complete",
+      "function:toolbox_private.set_submission_attribution(",
+      "trigger:public.toolbox_leadership_reports.leadership_report_submission_attribution",
+      "trigger:public.toolbox_attendance.attendance_submission_attribution"
+    ],
+    "alters": [],
+    "test": "supabase/tests/146b_submission_attribution.sql"
   }
 ]

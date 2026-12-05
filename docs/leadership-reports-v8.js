@@ -173,6 +173,7 @@ window.createBasecampLeadershipReports=function({client,el,message,getUnit,getGe
     clearTimeout(autosaveTimer);autosaveTimer=null;autosaveError=false;submitting=false;
     el("leadership-autosave-status").textContent="";delete el("leadership-autosave-status").dataset.state;
     el("leadership-form").reset();el("leadership-form").hidden=true;
+    window.BasecampSubmissionAttribution.paint(el("leadership-submission-attribution"),null);
     for(const id of ["leadership-target-title","leadership-target-position","leadership-target-patrol","leadership-legacy-week","leadership-completed-hint","leadership-planned-hint"])el(id).textContent="";
     el("leadership-target-patrol-wrap").hidden=true;el("leadership-legacy-week").hidden=true;
     el("leadership-report-state").textContent="";
@@ -223,6 +224,7 @@ window.createBasecampLeadershipReports=function({client,el,message,getUnit,getGe
     selected=key;el("leadership-position").value=key;
     clearEditor();
     const row=target.report,own=target.owner_member_id===ownId,linked=target.can_submit&&!own;
+    window.BasecampSubmissionAttribution.paint(el("leadership-submission-attribution"),row?.is_submitted?row:null);
     el("leadership-target-title").textContent=target.owner_name;
     el("leadership-target-position").textContent=positions.get(target.position_code);
     el("leadership-target-patrol").textContent=target.patrol_name||"";
@@ -337,15 +339,15 @@ window.createBasecampLeadershipReports=function({client,el,message,getUnit,getGe
       if(!valid())return false;
       if(access.error||!validAccess(access.data))throw Error("Invalid report scope");
       const a=scopedAccess(access.data);
-      let query=client.from("toolbox_leadership_reports").select(fullColumns).eq("unit_id",unit).eq("report_month",month+"-01");
-      if(a.legacyApl)query=query.eq("owner_member_id",a.member_id);
-      if(reportId)query=query.eq("id",reportId);
-      else if(a.supervisor){
-        const owners=[...new Set(a.assignments.filter(t=>t.can_submit).map(t=>t.owner_member_id))];
-        if(!owners.length){message("leadership-status","No assigned position is available for you to submit a report.");return true;}
-        query=query.in("owner_member_id",owners);
-      }
-      const records=await query.order("position_code").order("id").limit(501);
+      const owners=!reportId&&a.supervisor?[...new Set(a.assignments.filter(t=>t.can_submit).map(t=>t.owner_member_id))]:null;
+      if(owners&&!owners.length){message("leadership-status","No assigned position is available for you to submit a report.");return true;}
+      const records=await window.BasecampSubmissionAttribution.select(columns=>{
+        let query=client.from("toolbox_leadership_reports").select(columns).eq("unit_id",unit).eq("report_month",month+"-01");
+        if(a.legacyApl)query=query.eq("owner_member_id",a.member_id);
+        if(reportId)query=query.eq("id",reportId);
+        else if(owners)query=query.in("owner_member_id",owners);
+        return query.order("position_code").order("id").limit(501);
+      },fullColumns);
       if(!valid())return false;
       if(records.error||!Array.isArray(records.data)||records.data.length>500||!records.data.every(r=>validReport(r)&&r.report_month===month+"-01"))throw Error("Invalid report scope");
       if(a.member_id===null){
@@ -428,6 +430,7 @@ window.createBasecampLeadershipReports=function({client,el,message,getUnit,getGe
       }
       if(!validReport(data)||reportKey(data)!==reportKey(target)||data.report_month!==month+"-01"||(target.report&&data.id!==target.report.id)||data.is_submitted!==(submitted||publish))throw Error("Unconfirmed save");
       target.report=data;baseline=snapshot;
+      window.BasecampSubmissionAttribution.paint(el("leadership-submission-attribution"),data.is_submitted?data:null);
       const state=el("leadership-report-state");
       state.textContent=data.is_submitted?"Submitted":"Draft";state.dataset.state=data.is_submitted?"submitted":"pending";
       setSaveStatus(data.is_submitted?"All changes saved.":"Draft saved. Not submitted.");

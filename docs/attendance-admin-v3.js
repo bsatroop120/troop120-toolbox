@@ -42,7 +42,8 @@ window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGene
    const info=document.createElement("div");info.className="attendance-archive-info";
    const title=document.createElement("strong");title.textContent=r.title;
    const detail=document.createElement("small");detail.textContent=r.event_date+" · "+(rows.find(t=>t.code===r.event_type)?.name||"Activity");
-   info.append(title,detail);
+   const attribution=document.createElement("small");window.BasecampSubmissionAttribution.paint(attribution,r);
+   info.append(title,detail,attribution);
    const remove=document.createElement("button");remove.type="button";remove.className="danger attendance-delete";remove.textContent="Delete";
    remove.setAttribute("aria-label","Delete attendance for "+r.title+" on "+r.event_date);
    remove.addEventListener("click",()=>void deleteRecord(r));
@@ -54,7 +55,9 @@ window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGene
  async function fetchRecords(call,unit,ticket,append=false){
   const start=append?offset:0;
   if(!append){records=[];offset=0;hasMore=false;total=null;history.replaceChildren();filters.clearCount();controls();}
-  const {data,error,count}=await filters.query(client.from("toolbox_attendance").select("id,title,event_date,event_type,version",{count:"exact"}).eq("unit_id",unit)).range(start,start+pageSize);
+  const {data,error,count}=await window.BasecampSubmissionAttribution.select(columns=>
+   filters.query(client.from("toolbox_attendance").select(columns,{count:"exact"}).eq("unit_id",unit)).range(start,start+pageSize),
+   "id,title,event_date,event_type,version");
   if(!valid(call,unit,ticket))return false;
   if(error||!Array.isArray(data))throw error||Error("Invalid attendance records");
   const page=data.slice(0,pageSize);

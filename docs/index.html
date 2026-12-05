@@ -62,7 +62,8 @@
 <script defer src="./plc-agendas-v4.js"></script>
 <script defer src="./meeting-plan-preview-v1.js"></script>
 <script defer src="./meeting-plans-v5.js"></script>
-<script defer src="./leadership-reports-v8.js"></script>
+<script defer src="./submission-attribution-v1.js"></script>
+<script defer src="./leadership-reports-v8.js?v=attribution-1"></script>
 <script defer src="./plc-minutes-v3.js"></script>
 <script defer src="./scoutbook-overlay-v9.js"></script>
 <script defer src="./merit-badge-editions-v1.js"></script>
@@ -92,8 +93,8 @@
 <script defer src="./email-auth-config-v3.js"></script>
 <script defer src="./email-auth-v4.js"></script>
 <script defer src="./attendance-history-filters-v1.js"></script>
-<script defer src="./attendance-v5.js"></script>
-<script defer src="./attendance-admin-v3.js"></script>
+<script defer src="./attendance-v5.js?v=attribution-1"></script>
+<script defer src="./attendance-admin-v3.js?v=attribution-1"></script>
 <script defer src="./quartermaster-v4.js"></script>
 <script defer src="./troop-branding-v4.js"></script>
 <script defer src="./basecamp-logo-tooltip-v1.js"></script>
@@ -387,6 +388,7 @@
 <div class="field"><label for="leadership-assistance">3. What help do you need? <span class="leadership-field-optional">(Optional)</span></label><p id="leadership-assistance-hint" class="leadership-field-hint">List anything you need from the ASPL or PLC, such as supplies, assistance, or a decision. Leave blank if you do not need help.</p><textarea id="leadership-assistance" rows="3" maxlength="1000" aria-describedby="leadership-assistance-hint" placeholder="What support would help you succeed?"></textarea></div>
 <div class="leadership-submit-row"><span id="leadership-autosave-status" class="leadership-autosave-status" role="status" aria-live="polite"></span><button id="leadership-retry-save" type="button" class="secondary" hidden>Retry Save</button></div>
 <div class="leadership-submit-row" id="leadership-submit-actions"><button id="leadership-send" type="submit" disabled>Submit Report</button><span class="leadership-submit-note">Your draft saves automatically. Submit Report makes it available to the ASPL for the PLC meeting.</span></div>
+<p id="leadership-submission-attribution" class="small" hidden></p>
 </form>
 </div>
 </div>
@@ -411,7 +413,8 @@
 </div>
 <p id="attendance-totals" aria-live="polite"></p><div id="attendance-roster"></div>
 <p class="small">Unmarked Scouts are not counted as absent. Attendance is a Basecamp activity record, not an official Scoutbook advancement update.</p>
-<div class="attendance-editor-footer"><button type="submit" id="attendance-save">Save Attendance</button></div></form>
+<div class="attendance-editor-footer"><button type="submit" id="attendance-save">Save Attendance</button></div>
+<p id="attendance-submission-attribution" class="small" hidden></p></form>
 </section>
 <section id="leadership-quartermaster-content" hidden><div class="qm-shell" id="qm-shell"><div class="qm-toolbar"><h2>Quartermaster</h2><div class="qm-actions"><button type="button" class="secondary" id="qm-manage" hidden>Manage Inventory</button><button type="button" class="secondary" id="qm-print">Print</button><button type="button" class="secondary" id="qm-refresh">Refresh</button></div></div><p class="small">Find gear, check it out, check it back in and report damage. Verify suggested equipment before using it.</p><p id="qm-status" class="status" role="status" aria-live="polite"></p><div id="qm-workspace" hidden><div id="qm-stats" class="qm-stats"></div><div class="qm-sticky-controls"><div class="qm-filters"><label class="field">Search<input type="search" id="qm-search" placeholder="Name, category or equipment ID"></label><label class="field">Filter<select id="qm-filter"><option value="">All equipment</option><option value="unverified">Needs verification</option><option value="ready">Available</option><option value="checked-out">Checked out</option><option value="attention">Needs attention</option></select></label><div class="qm-group-actions" aria-label="Inventory categories"><button type="button" id="qm-expand-all" class="secondary" disabled>Expand All</button><button type="button" id="qm-collapse-all" class="secondary" disabled>Collapse All</button></div></div></div><form id="qm-form" class="qm-editor" hidden><div class="qm-toolbar"><h3 id="qm-form-title"></h3><button type="button" class="secondary" id="qm-cancel">Cancel</button></div><div id="qm-catalog" class="qm-fields" hidden><label class="field">Equipment name<input id="qm-name" maxlength="120"></label><label class="field">Category<input id="qm-category" list="qm-categories" maxlength="80"><datalist id="qm-categories"></datalist></label><label class="field">Equipment ID (optional)<input id="qm-tag" maxlength="50"></label><label class="field">Storage location (optional)<input id="qm-location" maxlength="120"></label></div><label class="field" id="qm-assignment" hidden>Check out to<select id="qm-patrol"></select></label><label class="field">Condition<select id="qm-condition" required><option value="" disabled>Choose actual condition</option><option value="good">Good</option><option value="fair">Fair</option><option value="repair">Needs repair</option><option value="unusable">Unusable</option><option value="unverified">Not verified</option></select></label><label class="field" id="qm-note-field">Note (optional)<textarea id="qm-note" maxlength="1000" rows="2" placeholder="Damage, repairs or activity details"></textarea></label><button type="submit" id="qm-save">Save</button></form><div id="qm-list" class="qm-list"></div><section id="qm-history" class="qm-editor" hidden><div class="qm-toolbar"><h3 id="qm-history-title">Equipment History</h3><button type="button" class="secondary" id="qm-history-close">Close</button></div><div id="qm-history-list"></div><p class="small">Showing up to 100 most recent changes.</p></section></div></div></section>
 <section id="leadership-plc-content" hidden>

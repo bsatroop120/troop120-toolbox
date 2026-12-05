@@ -8,7 +8,7 @@ async function regression(source,assert){
  const uid="11111111-1111-4111-8111-111111111111",pid="22222222-2222-4222-8222-222222222222",other="33333333-3333-4333-8333-333333333333",rid="44444444-4444-4444-8444-444444444444",rid2="55555555-5555-4555-8555-555555555555";
  const scout={owner_member_id:uid,owner_name:"Fictional Scout",position_code:"patrol-leader",patrol_id:pid,patrol_name:"Pine Patrol",can_submit:true};
  const quartermaster={owner_member_id:other,owner_name:"Fictional Quartermaster",position_code:"quartermaster",patrol_id:null,patrol_name:null,can_submit:false};
- const row=(a,id,month)=>({...a,id,is_submitted:true,version:1,week_of:month+"-07",report_month:month+"-01",completed:"Saved accomplishment",planned:"Saved plan",assistance:"",last_editor_name:"Fictional editor",updated_at:month+"-12T12:00:00Z"});
+ const row=(a,id,month)=>({...a,id,is_submitted:true,version:1,week_of:month+"-07",report_month:month+"-01",completed:"Saved accomplishment",planned:"Saved plan",assistance:"",last_editor_name:"Fictional editor",submitted_by_name:id===rid?"Fictional first submitter":null,updated_at:month+"-12T12:00:00Z"});
  let access={member_id:uid,supervisor:false,assignments:[scout]},records=[row(scout,rid,"2026-11"),row(quartermaster,rid2,"2026-10")],messages={},queries=[];
  let writes=[],failWrite=false,pendingWrite=null,holdWrite=false;
  const client={rpc(name,p){if(name==="get_toolbox_leadership_report_access")return Promise.resolve({data:access,error:null});if(name!=="save_toolbox_monthly_leadership_report_state")throw Error("Unexpected write");
@@ -24,6 +24,7 @@ async function regression(source,assert){
  }};
  let timerId=0;const timers=new Map();const setTimeout=(fn,delay)=>{assert(delay===800,"rank-style debounce");const id=++timerId;timers.set(id,fn);return id;},clearTimeout=id=>timers.delete(id);
  const window={confirm:()=>true},Option=function(text,value){this.text=text;this.value=value;},document={createElement:node};
+ new Function("window",fs.readFileSync(path.join(__dirname,"../docs/"+activeAsset("submission-attribution","js")),"utf8"))(window);
  new Function("window","Option","document","setTimeout","clearTimeout",source)(window,Option,document,setTimeout,clearTimeout);
  const form=window.createBasecampLeadershipReports({client,el,message:(id,text)=>{messages[id]=text},getUnit:()=>pid,getGeneration:()=>1,todayKey:()=>"2026-12-01"});
  const settle=async()=>{for(let i=0;i<40;i++)await Promise.resolve();};
@@ -46,6 +47,7 @@ async function regression(source,assert){
  await flush();
  assert(writes.length===1&&!writes[0].p_submit&&writes[0].p_completed==="","optional field saves before required field");
  assert(el("leadership-report-state").textContent==="Draft"&&el("leadership-autosave-status").textContent.includes("Draft saved"),"draft status");
+ assert(el("leadership-submission-attribution").hidden,"drafts have no submitter line");
  holdWrite=true;type("leadership-completed","Accomplishment");await flush();
  assert(!el("leadership-completed").disabled,"typing allowed during autosave");
  type("leadership-assistance","More help");holdWrite=false;pendingWrite();await settle();await flush();
@@ -64,6 +66,7 @@ async function regression(source,assert){
  assert(rows().length===1,"back to archive");
  await openRow(0);
  assert(!el("leadership-form").hidden&&el("leadership-completed").value==="Saved accomplishment","existing saved report opens");
+ assert(el("leadership-submission-attribution").textContent==="Submitted by: Fictional first submitter","submission name is distinct from the editor");
  assert(el("leadership-submit-actions").hidden,"submitted edits need no submit button");
  assert(el("leadership-month").disabled&&el("leadership-position-choice").hidden,"existing report identity locked");
  await click("leadership-back");
@@ -76,6 +79,7 @@ async function regression(source,assert){
  assert(rows().length===1&&rows()[0].children[2].textContent==="Fictional Quartermaster","month filter");
  await openRow(0);
  assert(el("leadership-target-position").textContent==="Quartermaster"&&el("leadership-completed").value==="Saved accomplishment","supervisor opens saved report");
+ assert(el("leadership-submission-attribution").hidden,"historical reports without attribution omit the line");
  await click("leadership-back");assert(rows().length===1&&el("leadership-filter-month").value==="2026-10","filter persists");
  await click("leadership-filter-clear");assert(rows().length===2,"clear filter");
  el("leadership-filter-position").value="quartermaster";el("leadership-filter-name").value="Quartermaster";el("leadership-archive-filters").listeners.submit({preventDefault(){}});await settle();assert(rows().length===1,"position and name filters");
