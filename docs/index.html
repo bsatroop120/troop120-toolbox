@@ -103,8 +103,8 @@
 <script defer src="./trip-planner-v12.js?v=event-link-1"></script>
 <link rel="stylesheet" href="./posts-chats-v3.css">
 <script defer src="./posts-chats-v8.js?v=realtime-1"></script>
-<link rel="stylesheet" href="./managed-chat-v4.css">
-<script defer src="./managed-chat-v7.js?v=realtime-1"></script>
+<link rel="stylesheet" href="./managed-chat-v4.css?v=member-picker-1">
+<script defer src="./managed-chat-v7.js?v=member-picker-1"></script>
 <script defer src="./communication-realtime-v1.js"></script>
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
@@ -1157,8 +1157,14 @@
 <p id="ca-status" class="status" role="status" aria-live="polite"></p>
 <section aria-label="Manage chat rooms"><div class="ca-heading"><h3>Chat Rooms</h3><button id="ca-new" type="button">+ New Chat Room</button></div><p class="small">Pause retains the room and its history. Delete permanently removes the room, all messages and memberships. Preserve and report any safeguarding concerns before deleting.</p><div id="ca-room-list"></div>
 <form id="ca-room-form" hidden><h3 id="ca-form-heading">Create Chat Room</h3><label>Room name<input id="ca-name" maxlength="100" required></label><label class="ca-check"><input id="ca-active" type="checkbox" checked> Active</label><label class="ca-check"><input id="ca-female-required" type="checkbox" checked> Female registered adult supervisor required (uncheck only if not applicable)</label>
-<label for="ca-search">Select approved members</label><input id="ca-search" type="search" placeholder="Search names"><p id="ca-selected" class="small"></p><div id="ca-member-list"></div>
-<label class="ca-check"><input id="ca-attest" type="checkbox" required> I verified the selected supervising leaders' registration, age, current training and expiration; the room's female leadership requirement, parent awareness and monitoring arrangements are appropriate.</label>
+<details id="ca-member-picker" class="ca-member-picker">
+<summary>Add members</summary>
+<div class="ca-picker-controls">
+<label for="ca-search">Search by name<input id="ca-search" type="search" autocomplete="off"></label>
+<label for="ca-role">Filter by role<select id="ca-role"><option value="">All roles</option><option value="scout">Scout</option><option value="leader">Adult Leader</option><option value="parent">Parent / Guardian</option></select></label>
+</div><div id="ca-member-choices" role="group" aria-label="Eligible members"></div>
+</details><p id="ca-selected" class="small" role="status" aria-live="polite"></p><div id="ca-member-list" aria-label="Selected members"></div>
+<label class="ca-check"><input id="ca-attest" type="checkbox" required> I reviewed the selected supervising leaders’ verification, including any new attestations. The room’s female leadership requirement, parent awareness and monitoring arrangements are appropriate.</label>
 <div class="ca-actions"><button type="button" id="ca-cancel" class="secondary">Cancel</button><button type="submit" id="ca-save">Save Room</button></div></form>
 <section id="ca-review" hidden><div class="ca-heading"><h3 id="ca-review-title">Room Review</h3><button id="ca-review-close" type="button" class="secondary">Close</button></div><p class="small">Administrator review only · history retained · no sending from this view</p><div id="ca-review-list"></div><button id="ca-review-more" type="button" class="secondary" hidden>Load older messages</button></section></section>
 <section aria-label="Moderate posts"><div class="ca-heading"><h3>Manage Posts</h3></div><p class="small">Delete removes a post and its comments from the member feed. The original and moderation reason are retained for safeguarding review.</p><div id="ca-post-list"></div><button id="ca-more-posts" type="button" class="secondary" hidden>Load older posts</button></section>
