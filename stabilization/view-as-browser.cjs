@@ -93,6 +93,44 @@ const server=http.createServer((req,res)=>{
     console.log("PASS "+profile+" dynamic Troop 450 trailer splash, artwork, real progress, approved/pending/error/signed-out outcomes");
    };
    await checkAccessLoader();
+   const checkReportToolbar=async()=>{
+    await page.goto(base+"?fixture=parent&mobile="+(mobile?"1":"0")+"&reports-fixture=1",{waitUntil:"load"});
+    await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
+    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="leadership-reports-panel"]').click());
+    await page.locator('#leadership-center [data-leadership-card="reports"]').click();
+    const root=page.locator("#leadership-report-content"),toolbar=root.locator(".leadership-report-toolbar"),title=toolbar.locator("h2"),submit=page.locator("#leadership-new"),refresh=page.locator("#leadership-refresh"),summary=page.locator("#leadership-summary");
+    await submit.waitFor({state:"visible"});
+    await page.waitForFunction(()=>document.getElementById("leadership-summary").textContent==="1–1 reports");
+    assert.equal(await submit.isEnabled(),true);
+    assert.equal(await refresh.isEnabled(),true);
+    const checkMobile=async()=>{
+     const [t,h,s,r]=await Promise.all([toolbar.boundingBox(),title.boundingBox(),submit.boundingBox(),refresh.boundingBox()]);
+     assert.ok(t&&h&&s&&r);
+     assert.ok(Math.abs(t.x+t.width-(r.x+r.width))<=2,"Refresh at far right");
+     assert.ok(Math.abs(t.x+t.width-(s.x+s.width))<=2,"Submit New Report at far right");
+     assert.ok(Math.abs(r.y-t.y)<=2&&s.y>=r.y+r.height&&s.y>=h.y+h.height,"Refresh on top row, Submit New Report below");
+     assert.ok(h.x+h.width<=r.x&&h.width>=150,"Readable report title");
+     assert.equal(await title.evaluate(el=>getComputedStyle(el).overflowWrap),"normal");
+     assert.equal(await summary.evaluate(el=>getComputedStyle(el).clipPath),"inset(50%)");
+     assert.ok(await toolbar.evaluate(el=>el.scrollWidth<=el.clientWidth+1),"No toolbar overflow");
+    };
+    if(mobile){
+     await checkMobile();
+     await page.setViewportSize({width:320,height:740});await checkMobile();
+     await page.setViewportSize({width:390,height:844});
+    }else{
+     assert.equal(await toolbar.evaluate(el=>getComputedStyle(el).display),"flex");
+     assert.equal(await summary.evaluate(el=>getComputedStyle(el).clipPath),"none");
+     assert.ok((await summary.boundingBox()).width>20,"Desktop report count remains visible");
+    }
+    const before=await page.evaluate(()=>window.__fixtureCalls.filter(x=>x==="rpc:get_toolbox_leadership_report_access").length);
+    await refresh.click();
+    await page.waitForFunction(n=>window.__fixtureCalls.filter(x=>x==="rpc:get_toolbox_leadership_report_access").length>n,before);
+    await page.waitForFunction(()=>document.getElementById("leadership-summary").textContent==="1–1 reports");
+    assert.equal(await submit.isEnabled(),true);
+    console.log("PASS "+profile+" Leadership Reports toolbar, report count, refresh, and submission action");
+   };
+   await checkReportToolbar();
    const checkDashboardOverview=async(hasPersonal)=>{
     const panel=page.locator("#dashboard-panel"),metrics=panel.locator(".dashboard-metrics"),personal=metrics.locator("#home-family-dashboard"),stats=metrics.locator(".dashboard-troop-stat");
     assert.equal(await stats.count(),3);
