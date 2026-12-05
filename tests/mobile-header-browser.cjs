@@ -1,33 +1,38 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
-const {linkedAssets}=require("./active-assets.cjs");
+const {linkedAssets,activeAsset}=require("./active-assets.cjs");
 const html=fs.readFileSync("docs/index.html","utf8");
 const styles=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSync(path.join("docs",p),"utf8"));
 const header=html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
 assert.ok(header,"Expected the real header markup");
+const shell=fs.readFileSync(path.join("docs",activeAsset("mobile-shell","js")),"utf8");
+const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:850}});
-  await page.setContent(header);
+  await page.setContent(fixture);
   for(const content of styles)await page.addStyleTag({content});
   const desktop=await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display);
   assert.equal(desktop,"block","Desktop wrapper remains unchanged");
   await page.evaluate(()=>{
    document.documentElement.dataset.mobilePreview="true";
-   document.body.classList.add("mobile-basecamp");
-   const menu=document.createElement("button");
-   menu.id="mobile-troop-menu-toggle";menu.className="mobile-troop-menu-toggle";menu.textContent="☰";
-   document.getElementById("brand-home").before(menu);
+   document.getElementById("workspace").hidden=false;
+   document.getElementById("troop-sidebar").hidden=false;
+   document.getElementById("dashboard-panel").hidden=false;
+   const route=document.createElement("button");route.dataset.panel="dashboard-panel";route.textContent="Dashboard";document.getElementById("navigation").append(route);
    const control=document.getElementById("account-control");control.hidden=false;
    const chat=document.createElement("button");chat.id="mobile-posts-chats";chat.textContent="Chat";control.prepend(chat);
   });
+  await page.addScriptTag({content:shell});
+  await page.locator("#mobile-troop-menu-toggle").waitFor({state:"visible"});
+  assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>el.parentElement.classList.contains("header-inner")&&el.nextElementSibling.classList.contains("basecamp-logo-wrap")),true,"Real mobile script places menu beside logo wrapper");
   for(const width of [320,360,390,430,600,768]){
    await page.setViewportSize({width,height:850});
    const a=await page.evaluate(()=>{
     const box=id=>{const r=document.getElementById(id).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,center:r.top+r.height/2}};
-    return {menu:box("mobile-troop-menu-toggle"),logo:box("brand-home"),chat:box("mobile-posts-chats"),gear:box("account-toggle"),header:document.querySelector(".header-inner").getBoundingClientRect().right,wrap:getComputedStyle(document.querySelector(".basecamp-logo-wrap")).flexWrap};
+    return {menu:box("mobile-troop-menu-toggle"),logo:box("brand-home"),chat:box("mobile-posts-chats"),gear:box("account-toggle"),header:document.querySelector(".header-inner").getBoundingClientRect().right,wrap:getComputedStyle(document.querySelector(".header-inner")).flexWrap};
    });
    assert.equal(a.wrap,"nowrap",width+"px: no wrapping");
    assert.ok(a.menu.width>=40&&a.logo.width>0,width+"px: visible menu and logo");
