@@ -14,6 +14,9 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
   function applyName(row){
     if(!validNameRow(row)||row.version<namePublishedVersion)return;
     publicName=row.display_name;namePublishedVersion=row.version;
+    const parts=publicName.match(/^(.*?)[\s]+(\d+)$/);
+    el("banner-unit-type").textContent=parts?parts[1]:publicName;
+    el("banner-unit-number").textContent=parts?parts[2]:"";
     for(const target of document.querySelectorAll("[data-unit-brand-text]")){
       target.textContent=target.dataset.unitBrandText.replace("{unit}",()=>publicName);
     }
@@ -73,3 +76,4 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
   nameControls();
   return {refreshPublic:refreshNamePublic,open:openName,close:closeName,canLeave:next=>next==="appearance-panel"||(!nameBusy&&(!nameDirty()||window.confirm("Discard unsaved troop appearance changes?")))};
 };
+
