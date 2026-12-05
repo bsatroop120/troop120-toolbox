@@ -969,6 +969,13 @@ const basecampReleaseHistory=[
   ,["2026-12-05",false,"Removed Open BAND shortcuts","Desktop and mobile no longer display Open BAND shortcuts on the dashboard, upcoming events, outing header, event details or welcome pages. Calendar synchronization, event details and Basecamp RSVP remain available.",""]
   ,["2026-12-05",false,"Completed BAND shortcut removal","Retired the saved BAND Quick Access tile and corrected mobile stylesheet precedence so old Open BAND buttons remain hidden. Other saved shortcuts, calendar synchronization and RSVP are preserved.",""]
   ,["2026-12-05",false,"Loading screen branding","The trailer loading screen now uses the current BASE C.A.M.P. logo, while retaining the existing trailer artwork, progress animation and configured unit name.",""]
+  ,["2026-12-05",false,"Keep current chat verification","Editing a room keeps existing adult verification when it is still current. Administrators review expired or invalidated verification before relying on that adult for supervision.",""]
+  ,["2026-12-05",false,"Light and dark appearance","Choose Light Mode, Dark Mode or System Default in My Settings. Your preference is saved to your account and follows you across devices.",""]
+  ,["2026-12-05",false,"Trip Plans from Event Details","Use the View Trip Plan icon when an event has a linked plan you can access. The plan opens in a read-only view with an Edit Trip Plan option for authorized editors.",""]
+  ,["2026-12-05",false,"Live Posts & Chats","Open conversations, the Posts feed and unread badges refresh while Basecamp is open. Reading on one device updates unread totals on your other open sessions.",""]
+  ,["2026-12-05",false,"Search and select chat members","Administrators can search eligible members, filter by role and add several people in one edit. The picker identifies people who are already assigned.",""]
+  ,["2026-12-05",false,"US federal holidays","The Annual Calendar calculates federal holidays and their observed dates for the selected year. Use the US Holidays source filter to show or hide them.",""]
+  ,["2026-12-05",false,"Submitted by","Newly submitted leadership reports and attendance sheets show who submitted them. The original name stays on the record when an authorized member edits it.",""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");

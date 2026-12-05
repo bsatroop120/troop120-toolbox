@@ -103,7 +103,7 @@ async function fixture(page,dense=false,filterFixtures=false){
 // return a track expression (repeat/minmax) instead of resolved pixel tracks.
 function assertMobileFilterColumns(groups){
  assert.equal(groups.length,2,"calendar sources and event types must both be present");
- assert.equal(groups[0].items.length,2,"fixture must include both authorized calendar sources");
+ assert.deepEqual(groups[0].items.map(i=>i.label),["Scoutbook","Private fixture calendar (Only Me)","US Holidays"],"fixture must include authorized feeds and the generated holiday source");
  assert.equal(groups[1].items.length,5,"exactly five event type checkboxes must be present");
  const tolerance=2;
  for(const group of groups){
@@ -297,6 +297,13 @@ async function verifyTypeManager(browser){
   await page.waitForFunction(()=>typeof window.__printCapture==="string"&&window.__printCapture.includes("PRIVATE FIXTURE ENTRY"));
   assert.match(await page.evaluate(()=>window.__printCapture),/do not distribute to unauthorized recipients/);
   await verifyEventColors(page,"#annual-calendar-sheet");
+  const federalHolidays=page.getByRole("checkbox",{name:"US Holidays",exact:true});
+  const laborDay=page.locator("#annual-calendar-sheet .annual-event-name").getByText("Labor Day",{exact:true});
+  assert.equal(await laborDay.count(),1);
+  await federalHolidays.uncheck();
+  assert.equal(await laborDay.count(),0);
+  await federalHolidays.check();
+  assert.equal(await laborDay.count(),1);
   const holiday=page.getByRole("checkbox",{name:"Holiday",exact:true});
   await holiday.uncheck();
   assert.equal(await page.locator("#annual-calendar-sheet .annual-event-name").filter({hasText:"Fictional school holiday"}).count(),0,"compact filters still update calendar");
