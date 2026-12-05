@@ -22,8 +22,15 @@ test("Unread navigation badges share a member-scoped count and acknowledge only 
  class CustomEvent{constructor(type,{detail}){this.type=type;this.detail=detail}}
  const calls=[],counts={post:2,chat:5,rooms:{"room-a":3,"room-b":2}};
  const assigned=[{id:"room-a",name:"Room A",available:true},{id:"room-b",name:"Room B",available:true},{id:"room-locked",name:"Locked room",available:false}];
- const client={rpc:async(name,args)=>{if(name==="list_toolbox_chat_rooms")return {data:assigned};calls.push({name,args});if(args.p_kind==="room"){counts.chat=2;counts.rooms={"room-b":2}}return {data:{...counts}}}};
- const window={};
+ const client={rpc:async(name,args)=>{
+  if(name==="list_toolbox_chat_rooms")return {data:assigned};calls.push({name,args});
+  if(args.p_kind==="room"&&args.p_room_id==="room-a"){counts.chat=2;counts.rooms={"room-b":2};}
+  // Message 14 disappeared before acknowledgment; the server leaves that cursor unchanged.
+  if(args.p_kind==="room"&&args.p_room_id==="room-b"&&args.p_through===13){counts.chat=0;counts.rooms={};}
+  return {data:{...counts}};
+ }};
+ // Entry editing has its own browser coverage; this fixture exercises unread state only.
+ const window={createBasecampCommunicationActions:()=>({attach(){},reset(){},isActive:()=>false,canSwitch:()=>true})};
  for(const source of [posts,rooms])new Function("window","document","CustomEvent","setTimeout","clearTimeout",source)(window,document,CustomEvent,()=>0,()=>{});
  const ctrl=window.createBasecampPostsChats({client,el,getUnit:()=>"unit",getGeneration:()=>1});
  const roomCtrl=window.createBasecampManagedChat({client,el,getUnit:()=>"unit",getGeneration:()=>1,onAvailability:()=>{},hasPilot:()=>true});
@@ -42,11 +49,17 @@ test("Unread navigation badges share a member-scoped count and acknowledge only 
  const n=calls.length;
  document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-a",through:12}}));await flush();assert.equal(calls.length,n);
  document.hidden=true;document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-b",through:14}}));await flush();assert.equal(calls.length,n);
+ document.hidden=false;
+ document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-b",through:14}}));await flush();
+ assert.equal(badge("navigation","chat").textContent,"2","A deleted cursor does not falsely clear remaining unread messages");
+ document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-b",through:13}}));await flush();
+ assert.equal(calls.at(-1).args.p_through,13,"A lower reconciled cursor can retry after a deletion race");
+ assert.equal(badge("navigation","chat").hidden,true,"The next visible cursor clears the remaining room count");
  ctrl.reset();assert.equal(badge("navigation","chat").hidden,true);assert.equal(badge("account-navigation","post").hidden,true);assert.equal(roomBadge("room-b").hidden,true);
 });
 test("Managed chat acknowledges only the newest returned message from its active foreground room",()=>{
- assert.match(rooms,/if\(!older&&!document\.hidden&&valid\(s,e,id\)&&data\.messages\.length\)/);
- assert.match(rooms,/const through=data\.messages\[0\]\.id/);
+ assert.match(rooms,/if\(!older&&!document\.hidden&&valid\(s,e,id\)&&rows\.length\)/);
+ assert.match(rooms,/const through=rows\[0\]\.id/);
  assert.match(rooms,/detail:\{roomId:id,through\}/);
  assert.equal((rooms.match(/basecamp:managed-chat-viewed/g)||[]).length,1);
 });

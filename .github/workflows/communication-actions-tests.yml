@@ -1,0 +1,47 @@
+name: Post and chat edit-delete checks
+on:
+  pull_request:
+    paths:
+      - 'docs/communication-actions-v*'
+      - 'docs/posts-chats-v*.js'
+      - 'docs/managed-chat-v*.js'
+      - 'docs/posts-feed-v*.css'
+      - 'docs/mobile-chat-feed-v*'
+      - 'docs/mobile-fullscreen-chat-v*.css'
+      - 'docs/index.html'
+      - 'tests/communication-actions*.cjs'
+      - '.github/workflows/communication-actions-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/communication-actions-v*'
+      - 'docs/posts-chats-v*.js'
+      - 'docs/managed-chat-v*.js'
+      - 'docs/posts-feed-v*.css'
+      - 'docs/mobile-chat-feed-v*'
+      - 'docs/mobile-fullscreen-chat-v*.css'
+      - 'docs/index.html'
+      - 'tests/communication-actions*.cjs'
+      - '.github/workflows/communication-actions-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check active communication assets
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("communication-actions","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("posts-chats","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("managed-chat","js")')"
+          node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs tests/communication-realtime.test.cjs
+      - name: Verify author and administrator actions on desktop and phones
+        run: |
+          npm install --prefix "$RUNNER_TEMP/communication-actions-qa" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/communication-actions-qa/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/communication-actions-qa/node_modules" node tests/communication-actions-browser.cjs
