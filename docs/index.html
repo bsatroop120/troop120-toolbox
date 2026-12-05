@@ -84,7 +84,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v19.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v152.js?v=mobile-report-toolbar-1"></script>
+<script defer src="./whats-new-v153.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -97,8 +97,8 @@
 <script defer src="./troop-branding-v2.js"></script>
 <link rel="stylesheet" href="./trip-planner-v7.css">
 <link rel="stylesheet" href="./trip-admin-delete-v1.css">
-<script defer src="./trip-layout-designer-v4.js"></script>
-<script defer src="./trip-planner-v11.js"></script>
+<script defer src="./trip-layout-designer-v5.js"></script>
+<script defer src="./trip-planner-v12.js"></script>
 <link rel="stylesheet" href="./posts-chats-v3.css">
 <script defer src="./posts-chats-v8.js?v=feed-polish-1"></script>
 <link rel="stylesheet" href="./managed-chat-v4.css">
@@ -564,7 +564,7 @@
 <dialog id="trip-layout-dialog" aria-labelledby="trip-layout-heading">
 <div class="layout-shell">
 <header class="layout-header"><div><h2 id="trip-layout-heading">Trip Planner Layout Editor</h2><p>Administrator draft · publish to apply to all trip plans</p></div><div class="layout-buttons"><button type="button" id="trip-layout-preview" class="secondary">Preview Layout</button><button type="button" id="trip-layout-publish">Publish Layout</button><button type="button" id="trip-layout-export" class="secondary">Copy Layout</button><button type="button" id="trip-layout-import" class="secondary">Import Draft</button><button type="button" id="trip-layout-reset" class="secondary">Reset</button><button type="button" id="trip-layout-close" class="secondary">Close</button></div></header>
-<div class="layout-toolbar" id="trip-layout-tools"><strong id="trip-layout-selected">Select a field</strong><label>Row<input id="trip-layout-row" type="number" min="1" max="120" step="1"></label><label>Column<select id="trip-layout-column"></select></label><label>Width<select id="trip-layout-width"></select></label><label>Text area height<select id="trip-layout-rows"></select></label><label>Section<select id="trip-layout-section"></select></label><button type="button" id="trip-layout-up" class="secondary">Move Up ↑</button><button type="button" id="trip-layout-down" class="secondary">Move Down ↓</button><button type="button" id="trip-layout-insert-row" class="secondary">Insert Row Above</button></div>
+<div class="layout-toolbar" id="trip-layout-tools"><strong id="trip-layout-selected">Select a field</strong><label>Row<input id="trip-layout-row" type="number" min="1" max="120" step="1"></label><label>Column<select id="trip-layout-column"></select></label><label>Width<select id="trip-layout-width"></select></label><label>Text area height<select id="trip-layout-rows"></select></label><label>Section<select id="trip-layout-section"></select></label><button type="button" id="trip-layout-up" class="secondary">Move Up ↑</button><button type="button" id="trip-layout-down" class="secondary">Move Down ↓</button><button type="button" id="trip-layout-insert-row" class="secondary">Insert Row Above</button><button type="button" id="trip-layout-remove" class="secondary">Remove Field</button><label>Removed fields<select id="trip-layout-restore"></select></label><button type="button" id="trip-layout-add" class="secondary">Restore Field</button></div>
 <p id="trip-layout-notice" role="status" aria-live="polite"></p>
 <div id="trip-layout-transfer" hidden><label for="trip-layout-json">Layout code (field positions and sizes only)</label><textarea id="trip-layout-json" spellcheck="false"></textarea><div class="layout-buttons"><button type="button" id="trip-layout-load">Load Draft</button><button type="button" id="trip-layout-transfer-close" class="secondary">Close Code</button></div></div>
 <div class="layout-scroll"><div id="trip-layout-canvas"></div></div>
@@ -578,7 +578,7 @@
 <p id="trip-admin-plans-status" class="status" role="status" aria-live="polite"></p>
 <div id="trip-admin-plans-list"></div></section>
 
-<div class="trip-help trip-layout-admin"><div class="trip-toolbar"><div><h3>Layout Editor</h3><p>Customize field positions and sizes. Preview changes, then publish the layout for everyone.</p></div><button type="button" id="trip-layout-open" class="secondary" disabled>Edit Layout</button></div><p id="trip-layout-admin-status" class="small" role="status"></p></div>
+<div class="trip-help trip-layout-admin"><div class="trip-toolbar"><div><h3>Layout Editor</h3><p>Customize field positions, sizes and visibility. Removed fields retain their saved values and still contribute to calculations. Preview changes, then publish the layout for everyone.</p></div><button type="button" id="trip-layout-open" class="secondary" disabled>Edit Layout</button></div><p id="trip-layout-admin-status" class="small" role="status"></p></div>
 <form id="trip-drive-form" hidden><h3>Google Drive synchronization</h3>
 <label>Template Google Doc ID or link<input type="text" id="trip-template" maxlength="500" required></label>
 <label>Private destination Google Drive folder ID or link<input type="text" id="trip-folder" maxlength="500"></label>
