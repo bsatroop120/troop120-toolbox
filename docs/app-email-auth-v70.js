@@ -62,6 +62,9 @@ async function start() {
     message("status", "Authentication library could not load. Refresh and try again.", true);
     return;
   }
+  // Cover initial session restoration, not just the subsequent access queries.
+  accessLoadingStage(8);
+  setAccessLoading(true);
   const authStorage=window.createBasecampMobileAuthStorage(window,document);
   const client = window.supabase.createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
     auth: {flowType:"pkce",storage:authStorage.storage,storageKey:authStorage.storageKey,
@@ -3655,6 +3658,7 @@ async function start() {
     message("workspace-status","");
     accessLoadingStage(8);
     setAccessLoading(true);
+    const accessScreenStartedAt=performance.now();
     try {
     const {data:userData,error:userError} = await client.auth.getUser();
     if (ticket !== generation) return;
@@ -3800,8 +3804,13 @@ async function start() {
     addMobileAccountTools();
     setManagedChatNavigation(false);
     if(postsChatsAvailable)postsChats.startUnread();
-    openPanel("dashboard-panel");
+    // A fast successful verification can otherwise finish before the browser
+    // paints the artwork. Never slow the authorization requests themselves.
     accessLoadingStage(100);
+    const remaining=1200-(performance.now()-accessScreenStartedAt);
+    if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+    if(ticket!==generation||currentUser!==user.id)return;
+    openPanel("dashboard-panel");
     setAccessLoading(false);
     void loginAnnouncements.open();
     managedChat.start();
@@ -3930,6 +3939,7 @@ async function start() {
   }
 }
 start().catch(() => {
+  setAccessLoading(false);
   const id = el("workspace").hidden ? "status" : "workspace-status";
   message(id,"Unable to initialize Basecamp. Refresh and try again.",true);
 });

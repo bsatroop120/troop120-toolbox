@@ -5,6 +5,10 @@
  const params=new URLSearchParams(location.search);
  const kind=params.get("fixture")||"signed-out";
  const loadingFixture=params.get("loading-fixture")==="1";
+ const bootFixture=params.get("loading-boot")==="1";
+ let releaseSession;
+ const sessionGate=bootFixture?new Promise(resolve=>{releaseSession=resolve;}):Promise.resolve();
+ if(bootFixture)window.__releaseAccessSession=releaseSession;
  let releaseUser,releaseCommunication;
  const userGate=loadingFixture?new Promise(resolve=>{releaseUser=resolve;}):Promise.resolve();
  const communicationGate=loadingFixture?new Promise(resolve=>{releaseCommunication=resolve;}):Promise.resolve();
@@ -64,7 +68,7 @@
   get_toolbox_dashboard_counts:{active_scouts:1,adult_leaders:1,active_patrols:0},
   get_toolbox_dashboard_sb_report_dates:{advancement_uploaded_at:null,merit_badge_uploaded_at:null},
   get_toolbox_calendar_visibility:{band:true,google:false,scoutbook:false},
-  get_toolbox_unit_display_name:{display_name:loadingFixture?"Troop 450":"Fictional Test Unit",version:1},
+  get_toolbox_unit_display_name:{display_name:(loadingFixture||bootFixture)?"Troop 450":"Fictional Test Unit",version:1},
   can_manage_toolbox_announcements:false,can_read_toolbox_plc_minutes:false,
   can_edit_toolbox_plc_minutes:kind==="leader"||kind==="admin",
   get_toolbox_attendance_types:[{code:"troop-meeting",name:"Troop Meeting",active:true},{code:"campout",name:"Campout",active:true}],
@@ -93,7 +97,7 @@
   },
   functions:{invoke(name){return request("function:"+name,{configured:false,documents:[],years:[]});}},
   auth:{
-   async getSession(){return ok({session:kind==="signed-out"?null:{user,access_token:"FICTIONAL-NOT-A-TOKEN"}});},
+   async getSession(){await sessionGate;return ok({session:kind==="signed-out"?null:{user,access_token:"FICTIONAL-NOT-A-TOKEN"}});},
    async getUser(){await userGate;return kind==="access-error"?{data:null,error:{message:"Fictional verification failure"}}:ok({user});},
    onAuthStateChange(fn){authListener=fn;return {data:{subscription:{unsubscribe(){authListener=null;}}}};},
    async signOut(){if(authListener)authListener("SIGNED_OUT");return ok(null);}
