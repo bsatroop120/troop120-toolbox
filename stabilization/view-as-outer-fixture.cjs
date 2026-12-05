@@ -11,6 +11,9 @@
  const approved=["admin","parent","scout","leader","unlinked"].includes(kind),role=kind==="admin"?"admin":kind==="leader"?"leader":kind==="scout"?"scout":"parent";
  const linked="00000000-0000-4000-8000-000000000005",other="00000000-0000-4000-8000-000000000006",inactive="00000000-0000-4000-8000-000000000007",different="00000000-0000-4000-8000-000000000008",second="00000000-0000-4000-8000-000000000010";
  const stamp=new Date().toISOString(),day=new Date(Date.now()+7*86400000);
+ const chatFixture=kind==="parent"&&new URLSearchParams(location.search).get("chat-fixture")==="1";
+ const chatRooms=[{id:"fictional-room-a",name:"Fictional Group A",available:true},{id:"fictional-room-b",name:"Fictional Group B",available:true},{id:"fictional-locked",name:"Fictional Locked",available:false}];
+ const roomMessages=new Map(chatRooms.slice(0,2).map(r=>[r.id,Array.from({length:28},(_,i)=>({id:100-i,name:"Fictional Leader",created_at:stamp,body:r.name+" example message "+(28-i),mine:false}))]));
  const event={title:"Fictional Campout",starts_at:day.toISOString(),ends_at:new Date(+day+86400000).toISOString(),location:"Fictional Camp"};
  const attendanceEvent={title:"Fictional Upcoming Activity",starts_at:new Date(Date.now()+15*60000).toISOString(),ends_at:new Date(Date.now()+90*60000).toISOString(),location:"Fictional Hall"};
  const record={id:"00000000-0000-4000-8000-000000000004",body:"Fictional announcement for browser testing.",created_at:stamp,expires_at:null,unit_id:unit.id};
@@ -60,7 +63,7 @@
   can_edit_toolbox_plc_minutes:kind==="leader"||kind==="admin",
   get_toolbox_attendance_types:[{code:"troop-meeting",name:"Troop Meeting",active:true},{code:"campout",name:"Campout",active:true}],
   get_toolbox_attendance_roster:[{member_id:linked,display_name:"Fictional Linked Scout",patrol_name:"Fictional Patrol",patrol_id:"00000000-0000-4000-8000-000000000009",status:"unmarked"}],
-  list_toolbox_chat_rooms:[],
+  list_toolbox_chat_rooms:chatFixture?chatRooms:[],
   save_toolbox_personal_theme:null,save_toolbox_personal_button_colors:null,save_toolbox_personal_navigation:null,save_toolbox_personal_announcement_ticker:null
  };
  const fixturePosts=[{id:2,name:"Fictional Leader",created_at:stamp,body:"Fictional meeting update\nBring your notebook.",comments:1,mine:false},{id:1,name:"Fictional Parent",created_at:stamp,body:"Fictional campout reminder.",comments:0,mine:false}];
@@ -68,6 +71,8 @@
  const client={
   from:query,
   rpc(name,args){
+   if(chatFixture&&name==="read_toolbox_chat_room")return request("rpc:"+name,{messages:roomMessages.get(args.p_room_id)||[],members:[{name:"Fictional Supervisor",supervisor:true},{name:"Fictional Parent",supervisor:false}]});
+   if(chatFixture&&name==="send_toolbox_chat_room"&&roomMessages.has(args.p_room_id)){roomMessages.get(args.p_room_id).unshift({id:101,name:member.display_name,created_at:stamp,body:args.p_body,mine:true});return request("rpc:"+name,null);}
    if(name==="list_toolbox_troop_posts")return request("rpc:"+name,args.p_kind==="comment"?(args.p_parent_id===2?fixtureComments:[]):fixturePosts);
    if(name==="get_toolbox_troop_removed_posts")return request("rpc:"+name,[]);
    if(name==="send_toolbox_troop_posts"&&args.p_kind==="post"){fixturePosts.unshift({id:4,name:member.display_name,created_at:stamp,body:args.p_body,comments:0,mine:true});return request("rpc:"+name,null);}

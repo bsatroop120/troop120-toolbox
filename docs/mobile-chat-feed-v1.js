@@ -23,5 +23,34 @@
  nav.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&!rooms.hidden){event.preventDefault();setOpen(false);toggle.focus();}
  });
- new MutationObserver(()=>{if(panel.hidden)setOpen(false);}).observe(panel,{attributes:true,attributeFilter:["hidden"]});
+ // Keep the existing group safety notice and roster available on phones,
+ // without using most of the conversation viewport for repeated instructions.
+ const workspace=$("workspace"),chatPanel=$("chat-rooms-panel"),managed=$("cr-managed-conversation"),pilot=$("pc-chat");
+ const safety=managed.querySelector(".cr-safety"),members=$("cr-members"),details=document.createElement("details");
+ details.className="pc-mobile-chat-details";
+ const summary=document.createElement("summary");
+ summary.textContent="Supervised group chat only · Safety & participants";
+ safety.before(details);details.append(summary,safety,members);
+ let full=false;
+ const viewport=window.visualViewport;
+ function activeList(){return !managed.hidden?$("cr-messages"):!pilot.hidden?$("pc-chat-list"):null;}
+ function sizeViewport(initial=false){
+  if(!full)return;
+  const list=activeList(),pinned=initial||!!list&&list.scrollHeight-list.scrollTop-list.clientHeight<90;
+  const height=viewport?.height||window.innerHeight;
+  document.body.style.setProperty("--pc-chat-viewport-height",Math.max(1,Math.floor(height))+"px");
+  if(list&&pinned)requestAnimationFrame(()=>{if(full&&list===activeList())list.scrollTop=list.scrollHeight;});
+ }
+ function syncFullscreen(){
+  const open=!workspace.hidden&&!panel.hidden&&!chatPanel.hidden;
+  if(open===full)return;
+  full=open;document.body.classList.toggle("pc-fullscreen-chat",open);
+  if(open){window.scrollTo(0,0);sizeViewport(true);}
+  else{document.body.style.removeProperty("--pc-chat-viewport-height");details.open=false;setOpen(false);}
+ }
+ const visibility=new MutationObserver(()=>{if(panel.hidden)setOpen(false);syncFullscreen();});
+ for(const target of [workspace,panel,chatPanel])visibility.observe(target,{attributes:true,attributeFilter:["hidden"]});
+ window.addEventListener("resize",()=>sizeViewport());
+ viewport?.addEventListener("resize",()=>sizeViewport());
+ syncFullscreen();
 })();

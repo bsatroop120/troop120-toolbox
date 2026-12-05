@@ -1,0 +1,35 @@
+/* Mobile chats occupy the viewport below the existing Basecamp top bar.
+   All chat room controls and authorization remain in the existing controller. */
+@media screen{
+ html:has(body.mobile-basecamp.pc-fullscreen-chat){overflow:hidden;overscroll-behavior:none}
+ body.mobile-basecamp.pc-fullscreen-chat{height:var(--pc-chat-viewport-height,100dvh)!important;min-height:0!important;padding-bottom:0!important;overflow:hidden!important;overscroll-behavior:none}
+ body.mobile-basecamp.pc-fullscreen-chat .site-header{flex:0 0 auto}
+ body.mobile-basecamp.pc-fullscreen-chat #mobile-bottom-nav{display:none!important}
+ body.mobile-basecamp.pc-fullscreen-chat #main{display:flex!important;flex:1 1 0;flex-direction:column;width:100%;max-width:none;margin:0;min-height:0;overflow:hidden}
+ body.mobile-basecamp.pc-fullscreen-chat #main>.notice{display:none}
+ body.mobile-basecamp.pc-fullscreen-chat #workspace.workspace-grid{display:flex;flex:1 1 0;flex-direction:column;align-items:stretch;gap:0;width:100%;max-width:none;min-height:0;padding:0;margin:0;overflow:hidden}
+ body.mobile-basecamp.pc-fullscreen-chat #workspace>.panel:has(#posts-chats-panel:not([hidden])){display:flex;flex:1 1 0;flex-direction:column;min-height:0;min-width:0;width:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel:not([hidden]),
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-layout,
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-content,
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel #chat-rooms-panel:not([hidden]),
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel :is(#pc-chat,#cr-managed-conversation):not([hidden]){display:flex;flex:1 1 0;flex-direction:column;align-items:stretch;gap:0;min-height:0;min-width:0;width:100%;overflow:hidden}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-menu-column{flex:0 0 auto;position:static;width:100%;padding:0;margin:0;border:0}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-menu-column .pc-header{display:none}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel #pc-tabs{gap:4px;margin:0;padding:4px 8px;border-bottom:1px solid var(--theme-border,#dce4da);max-height:none;background:#fff}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel #pc-tabs>button{min-height:36px;padding:5px 10px;border-radius:6px;font-size:13px}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel #pc-room-list{max-height:min(180px,calc(var(--pc-chat-viewport-height,100dvh)*.24));overflow-y:auto;overscroll-behavior:contain}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-chat-heading{flex:0 0 auto;padding:8px 12px;border-radius:0;min-height:0}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-chat-heading h3{font-size:16px;line-height:1.3}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-chat-heading p{font-size:11px;line-height:1.2}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel :is(#pc-status,#cr-status):not(:empty){flex:0 0 auto;max-height:54px;overflow-y:auto;margin:0;padding:5px 10px;font-size:12px}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-mobile-chat-details{flex:0 0 auto;max-height:min(168px,calc(var(--pc-chat-viewport-height,100dvh)*.24));overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid var(--theme-border,#dce4da);background:#f9f8f2}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-mobile-chat-details summary{padding:7px 10px;font-size:11px;font-weight:650;color:var(--theme-deep,#173b32);cursor:pointer}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel .pc-mobile-chat-details .cr-safety{margin:0 8px 5px;padding:6px 8px}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel #cr-members{margin:0;padding:5px 10px 8px}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel :is(#cr-older,#pc-more-chat):not([hidden]){flex:0 0 auto;min-height:36px;margin:3px auto;padding:4px 10px}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel #pc-chat-list,
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel #cr-managed-conversation #cr-messages{flex:1 1 0;height:auto;min-height:0;max-height:none;width:100%;padding:12px 10px;border:0;border-radius:0;margin:0;overflow-y:auto;overscroll-behavior:contain}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel :is(#pc-chat-form,#cr-form){flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;width:100%;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--theme-border,#dce4da);border-radius:0;background:#fff}
+ body.mobile-basecamp.pc-fullscreen-chat #posts-chats-panel :is(#pc-chat-form,#cr-form) textarea{min-height:44px;height:44px;max-height:88px;width:100%;resize:none}
+}
