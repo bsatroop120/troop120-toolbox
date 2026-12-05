@@ -9,7 +9,7 @@ test("Login announcement UI preserves regular announcements, admin editing and E
  assert.ok(html.includes('id="login-announcement-dismiss"'));
  assert.ok(html.includes("Don't show me this again until the next big announcement."));
  assert.ok(html.includes('id="login-announcement-proceed" type="submit">Proceed'));
- assert.match(app,/openPanel\("dashboard-panel"\);\s+void loginAnnouncements\.open\(\);/);
+ assert.match(app,/openPanel\("dashboard-panel"\);\s+accessLoadingStage\(100\);\s+setAccessLoading\(false\);\s+void loginAnnouncements\.open\(\);/);
  assert.match(app,/loginAnnouncements\.reset\(\)/);
  assert.match(app,/save_toolbox_announcement_with_login/);
  assert.match(app,/p_expected_revision/);

@@ -12,6 +12,20 @@ function message(id, text, error = false) {
     el("manage-message").dataset.error = String(error);
   }
 }
+function setAccessLoading(active) {
+  const loader=el("access-loading");
+  if(!loader)return;
+  loader.hidden=!active;
+  el("main").inert=active;
+  const header=document.querySelector("body > .site-header");
+  if(header)header.inert=active;
+}
+function accessLoadingStage(value) {
+  const loader=el("access-loading"),progress=el("access-loading-progress");
+  if(!loader||!progress)return;
+  loader.dataset.stage=String(value);
+  progress.setAttribute("aria-valuenow",String(value));
+}
 function showRequests(id, rows, empty) {
   const list = el(id);
   list.replaceChildren();
@@ -197,6 +211,7 @@ async function start() {
   const filterIds = ["directory-search","directory-role","directory-type","directory-status","directory-link","directory-request","directory-family"];
 
   function clearWorkspace() {
+    setAccessLoading(false);
     emailAuth.clearProfile();
     currentUser = null;
     postsChatsAvailable=false;pilotChatAvailable=false;
@@ -3637,13 +3652,17 @@ async function start() {
     el("preview-tag").hidden=true;
     el("sign-out").disabled = false;
     el("account-email").textContent = "Verifying account...";
-    message("workspace-status","Loading Basecamp… Checking your troop access.");
+    message("workspace-status","");
+    accessLoadingStage(8);
+    setAccessLoading(true);
+    try {
     const {data:userData,error:userError} = await client.auth.getUser();
     if (ticket !== generation) return;
     if (userError || !userData?.user) {
       message("workspace-status","Unable to verify the account. Sign out and try again.",true);
       return;
     }
+    accessLoadingStage(22);
     const user = userData.user;
     currentUser = user.id;
     el("account-email").textContent = user.email || "Verified account";
@@ -3674,6 +3693,7 @@ async function start() {
       message("workspace-status","Sign-in verified, but role check failed.",true);
       return;
     }
+    accessLoadingStage(36);
     // Do not open the access request screen until access has been determined.
     const {data:unit,error:unitError} = await client.from("units")
       .select("id,name,slug").eq("slug","troop-120").maybeSingle();
@@ -3692,6 +3712,7 @@ async function start() {
       return;
     }
 
+    accessLoadingStage(48);
     // RLS still controls every data request. Require an active visible account link
     // before showing the dashboard (a role alone is not sufficient).
     const {data:link,error:linkError} = await client.from("member_accounts")
@@ -3705,6 +3726,7 @@ async function start() {
       requestAccess("No active member link available. Contact an administrator.");
       return;
     }
+    accessLoadingStage(60);
     const {data:member,error:memberError} = await client.from("members")
       .select("id,display_name,member_type,active").eq("unit_id",unit.id).eq("id",link.member_id).eq("active",true).maybeSingle();
     if (ticket !== generation) return;
@@ -3717,6 +3739,7 @@ async function start() {
       return;
     }
 
+    accessLoadingStage(74);
     // The server independently verifies the active linked member and eligible role.
     // Fail closed if the capability check cannot complete.
     try{
@@ -3725,6 +3748,7 @@ async function start() {
       postsChatsAvailable=!error&&data?.posts===true;
       pilotChatAvailable=postsChatsAvailable&&data?.pilot_chat===true;
     }catch{if(ticket!==generation)return;postsChatsAvailable=false;pilotChatAvailable=false;}
+    accessLoadingStage(86);
     showAccountTools();
     rolePreview.configure(unit.id,member,ownRoles);
     message("workspace-status","");
@@ -3754,6 +3778,7 @@ async function start() {
     const rollout=window.BasecampAnnualCalendarRelease;
     const annualReady=rollout?await rollout.ready(client,{unit:unit.id,actor:user.id,member,roles:ownRoles}):false;
     if(ticket!==generation||currentUser!==user.id)return;
+    accessLoadingStage(94);
     setAnnualReleaseAvailable(annualReady);
     for(const tool of troopTools)addPlanned(tool,"navigation");
     if(tripAllowed)allowedPanels.add("trip-planner-panel");
@@ -3776,6 +3801,8 @@ async function start() {
     setManagedChatNavigation(false);
     if(postsChatsAvailable)postsChats.startUnread();
     openPanel("dashboard-panel");
+    accessLoadingStage(100);
+    setAccessLoading(false);
     void loginAnnouncements.open();
     managedChat.start();
     void loadAppearance(ticket);
@@ -3810,6 +3837,11 @@ async function start() {
       try { await loadAdmin(ticket); }
       catch { if(ticket === generation) message("admin-message","Unable to load administrative records.",true); }
       finally { if(ticket === generation) setAdminBusy(false); }
+    }
+    } catch {
+      if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again.",true);
+    } finally {
+      if(ticket===generation)setAccessLoading(false);
     }
   }
 

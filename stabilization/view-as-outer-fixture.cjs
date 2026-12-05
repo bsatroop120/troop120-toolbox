@@ -2,7 +2,13 @@
 // This script is served ONLY by the loopback-only browser test runner.
 // No SDK, keys, production accounts, HTTP requests or real unit data are used.
 (()=>{
- const kind=new URLSearchParams(location.search).get("fixture")||"signed-out";
+ const params=new URLSearchParams(location.search);
+ const kind=params.get("fixture")||"signed-out";
+ const loadingFixture=params.get("loading-fixture")==="1";
+ let releaseUser,releaseCommunication;
+ const userGate=loadingFixture?new Promise(resolve=>{releaseUser=resolve;}):Promise.resolve();
+ const communicationGate=loadingFixture?new Promise(resolve=>{releaseCommunication=resolve;}):Promise.resolve();
+ if(loadingFixture){window.__releaseAccessUser=releaseUser;window.__releaseAccessCommunication=releaseCommunication;}
  const seniorRanks=new URLSearchParams(location.search).get("senior-ranks")==="1",multiScout=kind==="parent"&&new URLSearchParams(location.search).get("multi-scout")==="1";
  const unit={id:"00000000-0000-4000-8000-000000000001",name:"Fictional Test Unit",slug:"troop-120"};
  const actor="00000000-0000-4000-8000-000000000002",memberId="00000000-0000-4000-8000-000000000003";
@@ -58,7 +64,7 @@
   get_toolbox_dashboard_counts:{active_scouts:1,adult_leaders:1,active_patrols:0},
   get_toolbox_dashboard_sb_report_dates:{advancement_uploaded_at:null,merit_badge_uploaded_at:null},
   get_toolbox_calendar_visibility:{band:true,google:false,scoutbook:false},
-  get_toolbox_unit_display_name:{display_name:"Fictional Test Unit",version:1},
+  get_toolbox_unit_display_name:{display_name:loadingFixture?"Troop 450":"Fictional Test Unit",version:1},
   can_manage_toolbox_announcements:false,can_read_toolbox_plc_minutes:false,
   can_edit_toolbox_plc_minutes:kind==="leader"||kind==="admin",
   get_toolbox_attendance_types:[{code:"troop-meeting",name:"Troop Meeting",active:true},{code:"campout",name:"Campout",active:true}],
@@ -82,12 +88,13 @@
    if(name==="save_toolbox_personal_button_colors")data.set("toolbox_personal_button_colors",[{unit_id:unit.id,profile_id:actor,palette:args.p_palette}]);
    if(name==="save_toolbox_personal_navigation")data.set("toolbox_personal_navigation",args.p_item_order?[{unit_id:unit.id,profile_id:actor,item_order:args.p_item_order}]:[]);
    if(name==="save_toolbox_personal_announcement_ticker")data.set("toolbox_personal_announcement_ticker",[{unit_id:unit.id,profile_id:actor,show_ticker:args.p_show_ticker}]);
+   if(loadingFixture&&name==="get_toolbox_communication_access")return communicationGate.then(()=>request("rpc:"+name,values[name]));
    return request("rpc:"+name,Object.hasOwn(values,name)?values[name]:null);
   },
   functions:{invoke(name){return request("function:"+name,{configured:false,documents:[],years:[]});}},
   auth:{
    async getSession(){return ok({session:kind==="signed-out"?null:{user,access_token:"FICTIONAL-NOT-A-TOKEN"}});},
-   async getUser(){return ok({user});},
+   async getUser(){await userGate;return kind==="access-error"?{data:null,error:{message:"Fictional verification failure"}}:ok({user});},
    onAuthStateChange(fn){authListener=fn;return {data:{subscription:{unsubscribe(){authListener=null;}}}};},
    async signOut(){if(authListener)authListener("SIGNED_OUT");return ok(null);}
   }
