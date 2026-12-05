@@ -947,6 +947,7 @@ const basecampReleaseHistory=[
   ,["2026-12-04",false,"Important announcement reminders","When dismissing important login announcements, members may optionally show the same active notices again after 1, 2 or 5 days, or 1 week. The choice is saved to their account; new or updated important notices are never suppressed by it.", ""]
   ,["2026-12-04",false,"Mobile rank emblems","The mobile Rank Advancement buttons now show their matching Scout, Tenderfoot, Second Class, First Class, Star, Life and Eagle rank patches, with existing progress percentages retained.", ""]
   ,["2026-12-04",false,"Mobile Eagle Scout Workbook","The official Eagle Scout Workbook now opens directly in your mobile browser or PDF viewer rather than using the embedded preview. Desktop previews and other Trail to Eagle documents are unchanged.", ""]
+  ,["2026-12-04",false,"Cleaner Posts feed","Posts now use a shared mobile and desktop feed with author initials, readable timestamps, clearer separators, a dedicated Comment action and a compact New post composer. Existing text-only communication and safeguarding controls remain in place.", ""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");

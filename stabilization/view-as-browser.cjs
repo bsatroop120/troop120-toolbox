@@ -144,7 +144,44 @@ const server=http.createServer((req,res)=>{
     await page.locator("#family-personal-dashboard .personal-dashboard-card").first().waitFor({state:"visible"});
     console.log("PASS "+profile+" single visible Scout, independent arrows, wraparound and selected-Scout detail navigation");
    };
+   const checkPostFeed=async()=>{
+    await navigate("parent");
+    await page.locator("#account-toggle").click();
+    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="posts-chats-panel"]').click());
+    const feed=page.locator("#pc-feed"),posts=feed.locator("#pc-post-list>.pc-post"),composer=feed.locator("#pc-post-form"),newPost=feed.locator("#pc-new-post");
+    await posts.first().waitFor({state:"visible",timeout:10000});
+    await page.waitForFunction(()=>!document.querySelector("#pc-new-post").disabled);
+    assert.equal(await posts.count(),2);assert.equal(await composer.isVisible(),false);
+    assert.equal(await posts.first().locator(".pc-post-avatar").textContent(),"FL");
+    assert.equal(await posts.first().locator(".pc-post-identity strong").textContent(),"Fictional Leader");
+    assert.equal(await posts.first().locator(".pc-post-identity time").getAttribute("datetime")!==null,true);
+    assert.match(await posts.first().locator(".pc-body").textContent(),/Fictional meeting update/);
+    const layout=await posts.first().evaluate(card=>{
+     const rect=e=>e.getBoundingClientRect(),head=rect(card.querySelector(".pc-entry-head")),avatar=rect(card.querySelector(".pc-post-avatar")),name=rect(card.querySelector("strong")),time=rect(card.querySelector("time")),body=rect(card.querySelector(".pc-body")),action=rect(card.querySelector(".pc-comment-toggle")),bounds=rect(card);
+     return {stacked:time.top>=name.bottom-1&&name.left>=avatar.right-1,bodyBelow:body.top>=head.bottom,actionBelow:action.top>=body.bottom,actionHeight:action.height,overflow:card.scrollWidth-card.clientWidth,inside:action.left>=bounds.left-1&&action.right<=bounds.right+1};
+    });
+    assert.ok(layout.stacked&&layout.bodyBelow&&layout.actionBelow&&layout.inside&&layout.actionHeight>=44&&layout.overflow<=2,"Feed card layout must fit and read naturally");
+    await posts.first().getByRole("button",{name:/Comment on post by Fictional Leader/}).click();
+    await posts.first().locator("#pc-comments .pc-bubble").first().waitFor({state:"visible",timeout:10000});
+    assert.match(await posts.first().locator("#pc-comments").textContent(),/Fictional comment/);
+    await page.waitForFunction(()=>!document.querySelector("#pc-new-post").disabled);
+    await posts.first().locator(".pc-comment-toggle").click();
+    assert.equal(await feed.locator("#pc-comments").isVisible(),false);
+    await newPost.click();assert.equal(await composer.isVisible(),true);
+    await composer.locator("#pc-post-text").fill("Draft to cancel");
+    page.once("dialog",d=>d.accept());
+    await composer.locator("#pc-cancel-post").click();
+    assert.equal(await composer.isVisible(),false);assert.equal(await composer.locator("#pc-post-text").inputValue(),"");
+    await newPost.click();await composer.locator("#pc-post-text").fill("Fictional new post");
+    await composer.locator("button[type=submit]").click();
+    await posts.first().locator(".pc-body").filter({hasText:"Fictional new post"}).waitFor({state:"visible",timeout:10000});
+    assert.equal(await composer.isVisible(),false);
+    assert.equal(await posts.count(),3);
+    assert.equal(await posts.first().locator(".pc-post-avatar").count(),1);
+    console.log("PASS "+profile+" clean post feed, comment thread, draft cancellation, and publish flow");
+   };
    if(process.env.BASECAMP_PERSONAL_ONLY==="1"){
+    await checkPostFeed();
     await checkScoutSwitcher();
     await navigate("parent");await checkPartials();
     await navigate("scout");await checkPartials();

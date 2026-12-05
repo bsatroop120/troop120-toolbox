@@ -3,8 +3,8 @@
 (function(){
  if(document.documentElement.dataset.mobilePreview!=="true")return;
  const $=id=>document.getElementById(id);
- const panel=$("posts-chats-panel"),nav=$("pc-tabs"),posts=$("pc-tab-post"),heading=$("pc-tab-chat"),rooms=$("pc-room-list"),feed=$("pc-post-list");
- if(!panel||!nav||!posts||!heading||!rooms||!feed)return;
+ const panel=$("posts-chats-panel"),nav=$("pc-tabs"),posts=$("pc-tab-post"),heading=$("pc-tab-chat"),rooms=$("pc-room-list");
+ if(!panel||!nav||!posts||!heading||!rooms)return;
  const toggle=document.createElement("button");
  toggle.type="button";toggle.id=heading.id;toggle.className="pc-chat-label pc-mobile-chat-toggle";
  toggle.append(...heading.childNodes);
@@ -24,18 +24,4 @@
   if(event.key==="Escape"&&!rooms.hidden){event.preventDefault();setOpen(false);toggle.focus();}
  });
  new MutationObserver(()=>{if(panel.hidden)setOpen(false);}).observe(panel,{attributes:true,attributeFilter:["hidden"]});
- // Initials are derived only from names already displayed in authorized post cards.
- function decoratePosts(){
-  for(const card of feed.children){
-   if(!card.classList.contains("pc-post"))continue;
-   const head=card.querySelector(".pc-entry-head"),name=head?.querySelector("strong");
-   if(!name||head.querySelector(".pc-mobile-initials"))continue;
-   const avatar=document.createElement("span");avatar.className="pc-mobile-initials";avatar.setAttribute("aria-hidden","true");
-   const words=name.textContent.trim().split(/\s+/).filter(Boolean);
-   avatar.textContent=(words.length>1?[words[0],words.at(-1)]:words).map(word=>Array.from(word)[0]).join("").toLocaleUpperCase()||"M";
-   head.prepend(avatar);
-  }
- }
- new MutationObserver(decoratePosts).observe(feed,{childList:true});
- decoratePosts();
 })();
