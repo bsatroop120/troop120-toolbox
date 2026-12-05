@@ -39,6 +39,6 @@
 
 
 /* Compact structured unit identity; fields and buttons wrap on narrow screens. */
-#appearance-panel .unit-name-edit-row .unit-type-field{flex:0 1 225px;max-width:225px}
+#appearance-panel .unit-name-edit-row .unit-type-field{flex:0 0 120px;max-width:120px}
 #appearance-panel .unit-name-edit-row .unit-number-field{flex:0 0 100px;max-width:100px}
 #appearance-panel .unit-name-edit-row .field select,#appearance-panel .unit-name-edit-row .field input{width:100%;min-width:0;box-sizing:border-box}
