@@ -180,7 +180,66 @@ const server=http.createServer((req,res)=>{
     assert.equal(await posts.first().locator(".pc-post-avatar").count(),1);
     console.log("PASS "+profile+" clean post feed, comment thread, draft cancellation, and publish flow");
    };
+   const checkFullscreenChat=async()=>{
+    await page.goto(base+"?fixture=parent&mobile="+(mobile?"1":"0")+"&chat-fixture=1",{waitUntil:"load"});
+    await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
+    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="posts-chats-panel"]').click());
+    await page.locator("#pc-feed").waitFor({state:"visible"});
+    const picker=page.locator("#pc-room-list");
+    if(mobile)await page.locator("#pc-tab-chat").click();
+    await picker.getByRole("button",{name:"Fictional Group A",exact:true}).click();
+    const history=page.locator("#cr-messages"),composer=page.locator("#cr-form");
+    await history.locator(".pc-bubble").first().waitFor({state:"visible",timeout:10000});
+    await page.waitForFunction(()=>!document.querySelector("#cr-send").disabled);
+    assert.equal(await page.locator("#cr-current-title").textContent(),"Fictional Group A");
+    if(mobile){
+     const full=async()=>{
+      const layout=await page.evaluate(()=>{
+       const rect=id=>{const r=document.querySelector(id).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};};
+       const history=document.querySelector("#cr-messages");
+       return {header:rect(".site-header"),main:rect("#main"),list:rect("#cr-messages"),composer:rect("#cr-form"),viewport:visualViewport?.height||innerHeight,width:innerWidth,scrollable:history.scrollHeight>history.clientHeight,bodyScroll:document.documentElement.scrollHeight,nav:getComputedStyle(document.querySelector("#mobile-bottom-nav")).display};
+      });
+      assert.ok(Math.abs(layout.main.top-layout.header.bottom)<=2,"Chat must begin below the app header");
+      assert.ok(Math.abs(layout.composer.bottom-layout.viewport)<=2,"Composer must end at the viewport bottom: "+JSON.stringify(layout));
+      assert.ok(layout.list.left<=1&&layout.list.right>=layout.width-1&&layout.list.height>40&&layout.scrollable,"Messages must use the available full width and scroll");
+      assert.ok(Math.abs(layout.list.bottom-layout.composer.top)<=2&&layout.nav==="none"&&layout.bodyScroll<=Math.ceil(layout.viewport)+2,"Only conversation scrolls; bottom nav hidden");
+     };
+     await page.waitForFunction(()=>document.body.classList.contains("pc-fullscreen-chat"));await full();
+     const safety=page.locator(".pc-mobile-chat-details");
+     await safety.locator("summary").click();assert.match(await safety.locator(".cr-safety").textContent(),/No direct messages or private replies/);
+     assert.match(await safety.locator("#cr-members").textContent(),/Fictional Supervisor/);
+     await safety.locator("summary").click();
+     // A smaller visible viewport exercises keyboard-height adaptation.
+     await page.setViewportSize({width:390,height:500});
+     await page.waitForFunction(()=>parseFloat(document.body.style.getPropertyValue("--pc-chat-viewport-height"))<=500);
+     await full();
+     await page.setViewportSize({width:390,height:844});
+     await page.waitForFunction(()=>parseFloat(document.body.style.getPropertyValue("--pc-chat-viewport-height"))>500);
+     await full();
+    }else{
+     assert.equal(await page.locator("body").evaluate(el=>el.classList.contains("pc-fullscreen-chat")),false);
+     assert.equal(await page.locator(".cr-safety").isVisible(),true,"Desktop safety notice remains visible");
+    }
+    await composer.locator("#cr-message").fill("Fictional chat reply");
+    await composer.locator("#cr-send").click();
+    await history.locator(".pc-body").filter({hasText:"Fictional chat reply"}).waitFor({state:"visible"});
+    if(mobile)await page.locator("#pc-tab-chat").click();
+    await picker.getByRole("button",{name:"Fictional Locked, locked",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#cr-current-title").textContent==="Fictional Locked");
+    assert.equal(await composer.locator("#cr-send").isDisabled(),true);
+    if(mobile)await page.locator("#pc-tab-chat").click();
+    await picker.getByRole("button",{name:"Fictional Group B",exact:true}).click();
+    await history.locator(".pc-body").filter({hasText:"Fictional Group B example message 28"}).waitFor({state:"visible"});
+    await page.locator("#pc-tab-post").click();
+    await page.locator("#pc-feed").waitFor({state:"visible"});
+    if(mobile){
+     await page.waitForFunction(()=>!document.body.classList.contains("pc-fullscreen-chat"));
+     assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),true);
+    }
+    console.log("PASS "+profile+" chat layout, scrolling, safety details, send, locked room, switching and normal navigation restored");
+   };
    if(process.env.BASECAMP_PERSONAL_ONLY==="1"){
+    await checkFullscreenChat();
     await checkPostFeed();
     await checkScoutSwitcher();
     await navigate("parent");await checkPartials();

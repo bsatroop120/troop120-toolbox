@@ -948,6 +948,7 @@ const basecampReleaseHistory=[
   ,["2026-12-04",false,"Mobile rank emblems","The mobile Rank Advancement buttons now show their matching Scout, Tenderfoot, Second Class, First Class, Star, Life and Eagle rank patches, with existing progress percentages retained.", ""]
   ,["2026-12-04",false,"Mobile Eagle Scout Workbook","The official Eagle Scout Workbook now opens directly in your mobile browser or PDF viewer rather than using the embedded preview. Desktop previews and other Trail to Eagle documents are unchanged.", ""]
   ,["2026-12-04",false,"Cleaner Posts feed","Posts now use a shared mobile and desktop feed with author initials, readable timestamps, clearer separators, a dedicated Comment action and a compact New post composer. Existing text-only communication and safeguarding controls remain in place.", ""]
+  ,["2026-12-04",false,"Full-screen mobile chats","Open group chats now fill the space beneath the Basecamp header. Messages scroll independently, the composer stays at the bottom, and the normal bottom navigation returns when you leave Chats. Group safety instructions and participants are accessible in the conversation header.", ""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");
