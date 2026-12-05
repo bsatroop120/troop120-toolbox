@@ -52,3 +52,37 @@
  body.mobile-basecamp #posts-chats-panel[data-pc-choosing-room=true]:has(#pc-feed:not([hidden])) #pc-tabs>#pc-tab-post[aria-current=page]{border-bottom-color:transparent;font-weight:600}
  body.mobile-basecamp #posts-chats-panel[data-pc-choosing-room=true]:has(#pc-feed:not([hidden])) #pc-tabs>.pc-mobile-chat-toggle{border-bottom-color:var(--theme-primary,#245b45);font-weight:750}
 }
+
+/* A little more Basecamp character, without changing the conversation layout. */
+#posts-chats-panel #pc-feed>.pc-feed-header{padding:12px 16px;margin:0 0 12px;border:1px solid var(--theme-deep,#173b32);border-left:4px solid #c4a96c;border-radius:12px;background:linear-gradient(115deg,var(--theme-deep,#173b32),var(--theme-primary,#245b45));color:#fff}
+#posts-chats-panel #pc-feed .pc-feed-heading{flex:1;min-width:0}
+#posts-chats-panel #pc-feed .pc-feed-heading .pc-view-title{color:#fff;font-size:23px;line-height:1.2;margin:0;font-weight:750}
+#posts-chats-panel #pc-feed .pc-feed-heading p{color:#edf3ed;font-size:12px;line-height:1.35;margin:3px 0 0}
+#posts-chats-panel #pc-feed #pc-new-post{background:#e7c66d;color:#173b32;border:1px solid #d6b65c;box-shadow:0 2px 6px #0002;font-weight:750;flex:none}
+#posts-chats-panel #pc-feed #pc-new-post:hover:not(:disabled){background:#f0d991}
+#posts-chats-panel #pc-post-list{gap:12px;padding:3px;background:transparent;border:0;border-radius:0;overflow:visible}
+#posts-chats-panel #pc-post-list>.pc-post{border:1px solid var(--theme-border,#dce4da);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px #173b320a;background:#fff}
+#posts-chats-panel #pc-post-list>.pc-post[data-mine=true]{border-color:var(--theme-primary,#779581)}
+#posts-chats-panel #pc-post-list .pc-post-avatar{background:var(--theme-primary,#245b45);font-size:15px;box-shadow:0 0 0 3px var(--theme-surface,#f1f5ef)}
+#posts-chats-panel #pc-post-list .pc-post-avatar[data-tone="1"]{background:#3a5873}
+#posts-chats-panel #pc-post-list .pc-post-avatar[data-tone="2"]{background:#79513b}
+#posts-chats-panel #pc-post-list .pc-post-avatar[data-tone="3"]{background:#675476}
+#posts-chats-panel #pc-post-list .pc-post-avatar[data-tone="4"]{background:#35666a}
+#posts-chats-panel #pc-post-list .pc-post-name{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0;max-width:100%}
+#posts-chats-panel #pc-post-list .pc-post-identity strong{font-size:15.5px;font-weight:750;color:var(--theme-deep,#173b32);min-width:0}
+#posts-chats-panel #pc-post-list .pc-post-mine{font-size:10px;font-weight:650;color:var(--theme-deep,#173b32);background:var(--theme-selected,#dbe8d5);padding:2px 6px;border-radius:999px}
+#posts-chats-panel #pc-post-list .pc-post-identity time{font-size:12px;color:#64716a}
+#posts-chats-panel #pc-post-list>.pc-post>.pc-body{line-height:1.6;color:#26332c}
+#posts-chats-panel #pc-post-list .pc-post-actions{background:var(--theme-surface,#f1f5ef);border-top-color:var(--theme-border,#dce4da)}
+#posts-chats-panel #pc-post-list .pc-comment-toggle{font-weight:700;gap:9px}
+#posts-chats-panel #pc-post-list .pc-comment-count{background:var(--theme-selected,#dbe8d5);font-weight:750}
+#posts-chats-panel #pc-post-list .pc-comment-toggle:hover:not(:disabled),#posts-chats-panel #pc-post-list .pc-comment-toggle[aria-expanded=true]{background:var(--theme-selected,#dbe8d5)!important}
+#posts-chats-panel #pc-post-list .pc-empty{border:1px dashed var(--theme-border,#dce4da);border-radius:12px;background:var(--theme-surface,#f1f5ef)}
+@media(max-width:700px){
+ #posts-chats-panel #pc-feed>.pc-feed-header{padding:10px 12px;gap:8px;margin-bottom:8px}
+ #posts-chats-panel #pc-feed .pc-feed-heading .pc-view-title{font-size:20px}
+ #posts-chats-panel #pc-feed .pc-feed-heading p{font-size:11px}
+ #posts-chats-panel #pc-post-list{gap:10px;padding:2px}
+ #posts-chats-panel #pc-post-list>.pc-post{border-radius:12px}
+ #posts-chats-panel #pc-post-list .pc-post-avatar{font-size:13px}
+}

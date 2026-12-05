@@ -127,7 +127,12 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    const avatar=node("span","pc-post-avatar"),words=name.textContent.trim().split(/\s+/).filter(Boolean);
    avatar.textContent=(words.length>1?[words[0],words.at(-1)]:words).map(word=>Array.from(word)[0]).join("").toLocaleUpperCase()||"M";
    avatar.setAttribute("aria-hidden","true");
-   const identity=node("div","pc-post-identity");identity.append(name,time);head.append(avatar,identity);
+   // Stable presentation only; the backend-supplied display name remains the identity.
+   let tone=0;for(const ch of name.textContent.trim().toLocaleLowerCase())tone=(tone*31+ch.codePointAt(0))%5;
+   avatar.dataset.tone=String(tone);
+   const identity=node("div","pc-post-identity"),nameLine=node("div","pc-post-name");
+   nameLine.append(name);if(row.mine)nameLine.append(node("span","pc-post-mine","You"));
+   identity.append(nameLine,time);head.append(avatar,identity);
    card.append(head,node("p","pc-body",row.body||""));
    const raw=Number(row.comments),count=Number.isSafeInteger(raw)&&raw>0?raw:0;
    const footer=node("footer","pc-post-actions"),b=node("button","secondary pc-comment-toggle");
