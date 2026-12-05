@@ -86,3 +86,24 @@
  #posts-chats-panel #pc-post-list>.pc-post{border-radius:12px}
  #posts-chats-panel #pc-post-list .pc-post-avatar{font-size:13px}
 }
+
+/* Mobile Posts: replace the duplicate feed heading with a floating composer
+   action. Keep the original button, controller, permissions and desktop UI. */
+@media screen{
+ body.mobile-basecamp #posts-chats-panel #pc-feed>.pc-feed-header{display:contents}
+ body.mobile-basecamp #posts-chats-panel #pc-feed .pc-feed-heading{display:none}
+ body.mobile-basecamp #posts-chats-panel #pc-feed #pc-new-post{
+  position:fixed;right:calc(16px + env(safe-area-inset-right,0px));
+  bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:19;
+  display:grid;place-items:center;box-sizing:border-box;
+  width:56px;height:56px;min-width:56px;min-height:56px;
+  padding:0;margin:0;border-radius:50%;box-shadow:0 4px 14px #173b3240;
+ }
+ body.mobile-basecamp #posts-chats-panel #pc-feed #pc-new-post>span{display:none}
+ body.mobile-basecamp #posts-chats-panel #pc-feed #pc-new-post svg{width:25px;height:25px}
+ body.mobile-basecamp #posts-chats-panel #pc-feed #pc-new-post:focus-visible{outline:3px solid var(--theme-primary,#245b45);outline-offset:3px}
+ body.mobile-basecamp #posts-chats-panel #pc-feed #pc-new-post[aria-expanded=true]{display:none!important}
+ /* Leave room to scroll the last post or comment beyond the overlay. */
+ body.mobile-basecamp #posts-chats-panel #pc-feed:not([hidden]){padding-bottom:72px}
+ body.mobile-basecamp #posts-chats-panel #pc-feed #pc-post-text{scroll-margin-top:90px}
+}

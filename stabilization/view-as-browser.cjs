@@ -179,7 +179,37 @@ const server=http.createServer((req,res)=>{
      const cs=e=>getComputedStyle(e),header=root.querySelector(".pc-feed-header"),card=root.querySelector(".pc-post"),button=root.querySelector("#pc-new-post"),actions=card.querySelector(".pc-post-actions");
      return {header:cs(header).backgroundImage,radius:parseFloat(cs(card).borderTopLeftRadius),border:parseFloat(cs(card).borderTopWidth),gold:cs(button).backgroundColor,footer:cs(actions).backgroundColor};
     });
-    assert.ok(polish.header.includes("linear-gradient")&&polish.radius>=12&&polish.border>=1&&polish.gold==="rgb(231, 198, 109)"&&polish.footer!=="rgba(0, 0, 0, 0)","Polished cards and theme header must be visible");
+    assert.ok(polish.radius>=12&&polish.border>=1&&polish.gold==="rgb(231, 198, 109)"&&polish.footer!=="rgba(0, 0, 0, 0)","Polished post cards and gold composer action must remain");
+    assert.equal(await newPost.getAttribute("aria-label"),"New post");
+    if(mobile){
+     const fabLayout=async()=>newPost.evaluate(el=>{
+      const r=el.getBoundingClientRect(),nav=document.getElementById("mobile-bottom-nav").getBoundingClientRect(),h=el.closest(".pc-feed-header"),icon=el.querySelector("svg").getBoundingClientRect(),cs=getComputedStyle(el);
+      return {x:r.x,y:r.y,w:r.width,h:r.height,position:cs.position,radius:cs.borderRadius,gap:nav.top-r.bottom,rightGap:innerWidth-r.right,heading:getComputedStyle(h.querySelector(".pc-feed-heading")).display,headerHeight:h.getBoundingClientRect().height,label:getComputedStyle(el.querySelector("span")).display,icon:icon.width};
+     });
+     const first=await fabLayout();
+     assert.equal(first.heading,"none");assert.equal(first.headerHeight,0);assert.equal(first.label,"none");
+     assert.ok(first.position==="fixed"&&first.w===56&&first.h===56&&first.radius==="50%"&&first.icon>=24,"Mobile compose action must be a round pencil button");
+     assert.ok(first.gap>=6&&first.gap<=32&&first.rightGap>=12&&first.rightGap<=32,"Button must sit just above the bottom toolbar at the right edge: "+JSON.stringify(first));
+     const body=posts.last().locator(".pc-body"),original=await body.textContent();
+     await body.evaluate(el=>{el.textContent+="\n"+("Fictional scroll test line.\n").repeat(60);});
+     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+     await page.waitForFunction(()=>scrollY>100);
+     const scrolled=await fabLayout();
+     assert.ok(Math.abs(scrolled.x-first.x)<=1&&Math.abs(scrolled.y-first.y)<=1,"The pencil stays fixed as Posts scroll");
+     await newPost.click();
+     assert.equal(await composer.isVisible(),true);assert.equal(await newPost.isVisible(),false);
+     assert.equal(await composer.locator("#pc-post-text").evaluate(el=>document.activeElement===el),true);
+     await composer.locator("#pc-cancel-post").click();
+     assert.equal(await newPost.isVisible(),true);
+     await body.evaluate((el,value)=>{el.textContent=value;},original);
+     await page.evaluate(()=>window.scrollTo(0,0));
+     console.log("PASS mobile floating pencil, no redundant feed heading, fixed placement, and compose from scrolled feed");
+    }else{
+     assert.ok(polish.header.includes("linear-gradient"),"Desktop Posts header retains its gradient");
+     assert.equal(await feed.locator(".pc-feed-heading").isVisible(),true);
+     assert.equal(await newPost.locator("span").isVisible(),true);
+     assert.notEqual(await newPost.evaluate(el=>getComputedStyle(el).position),"fixed");
+    }
     assert.equal(await posts.first().locator(".pc-post-identity time").getAttribute("datetime")!==null,true);
     assert.match(await posts.first().locator(".pc-body").textContent(),/Fictional meeting update/);
     const layout=await posts.first().evaluate(card=>{
@@ -193,7 +223,7 @@ const server=http.createServer((req,res)=>{
     await page.waitForFunction(()=>!document.querySelector("#pc-new-post").disabled);
     await posts.first().locator(".pc-comment-toggle").click();
     assert.equal(await feed.locator("#pc-comments").isVisible(),false);
-    await newPost.click();assert.equal(await composer.isVisible(),true);
+    await newPost.click();assert.equal(await composer.isVisible(),true);if(mobile)assert.equal(await newPost.isVisible(),false);
     await composer.locator("#pc-post-text").fill("Draft to cancel");
     page.once("dialog",d=>d.accept());
     await composer.locator("#pc-cancel-post").click();
@@ -206,6 +236,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await posts.first().locator(".pc-post-avatar").count(),1);
     assert.equal(await posts.first().locator(".pc-post-mine").textContent(),"You");
     assert.equal(await posts.nth(1).locator(".pc-post-mine").count(),0);
+    assert.equal(await newPost.isVisible(),true);
     console.log("PASS "+profile+" clean post feed, comment thread, draft cancellation, and publish flow");
    };
    const checkFullscreenChat=async()=>{
@@ -232,6 +263,7 @@ const server=http.createServer((req,res)=>{
      await page.locator("#pc-post-text").fill("Fictional retained draft");
      await toggle.click();
      assert.equal(await picker.isVisible(),true);assert.equal(await feed.isVisible(),false,"Posts must disappear while choosing a room");
+     assert.equal(await page.locator("#pc-new-post").isVisible(),false);
      await checkTopTabs();
      assert.equal(await feed.getAttribute("hidden"),null,"Keep the underlying Posts controller open");
      assert.equal(await postsTab.isVisible(),true);
@@ -269,6 +301,7 @@ const server=http.createServer((req,res)=>{
       assert.ok(Math.abs(layout.list.bottom-layout.composer.top)<=2&&layout.nav==="none"&&layout.bodyScroll<=Math.ceil(layout.viewport)+2,"Only conversation scrolls; bottom nav hidden");
      };
      await page.waitForFunction(()=>document.body.classList.contains("pc-fullscreen-chat"));await full();
+     assert.equal(await page.locator("#pc-new-post").isVisible(),false,"No floating post button in Chats");
      await checkTopTabs();
      const safety=page.locator(".pc-mobile-chat-details");
      await safety.locator("summary").click();assert.match(await safety.locator(".cr-safety").textContent(),/No direct messages or private replies/);
@@ -300,6 +333,7 @@ const server=http.createServer((req,res)=>{
     if(mobile){
      await page.waitForFunction(()=>!document.body.classList.contains("pc-fullscreen-chat"));
      assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),true);
+     assert.equal(await page.locator("#pc-new-post").isVisible(),true);
     }
     console.log("PASS "+profile+" chat layout, scrolling, safety details, send, locked room, switching and normal navigation restored");
    };
