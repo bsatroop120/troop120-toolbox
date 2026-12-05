@@ -8,6 +8,28 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     district:{label:"District Event",color:"#b2a1c7"},outing:{label:"Outing / Camping",color:"#c2d69b"},
     fundraising:{label:"Fundraising",color:"#f5e6ad"},other:{label:"Uncategorized",color:"#e3e7eb"}
   });
+  const protectedTypes=Object.freeze(["meeting","noMeeting","other"]);
+  const filterDefaults=new Set(["holiday","school","leadership","council","district","other"]);
+  const validTypeKey=k=>typeof k==="string"&&(Object.hasOwn(types,k)||/^custom_[0-9a-f]{32}$/.test(k));
+  function defaultCatalog(){return {version:0,types:Object.entries(types).map(([key,t])=>({key,label:t.label,color:t.color,filter:filterDefaults.has(key)}))};}
+  function parseCatalog(data){
+    if(!data||!Number.isInteger(data.version)||data.version<0||!Array.isArray(data.types)||data.types.length<3||data.types.length>30)throw Error("Invalid event type catalog");
+    const keys=new Set(),names=new Set(),rows=[];
+    for(const t of data.types){
+      if(!t||!validTypeKey(t.key)||keys.has(t.key)||typeof t.label!=="string"||t.label!==t.label.trim()||!t.label||Array.from(t.label).length>60||/[\u0000-\u001f\u007f-\u009f]/.test(t.label)||names.has(t.label.toLowerCase())||typeof t.color!=="string"||!/^#[0-9a-f]{6}$/i.test(t.color)||typeof t.filter!=="boolean")throw Error("Invalid event type");
+      keys.add(t.key);names.add(t.label.toLowerCase());rows.push({key:t.key,label:t.label,color:t.color.toLowerCase(),filter:t.filter});
+    }
+    if(!protectedTypes.every(k=>keys.has(k)))throw Error("Missing required event type");
+    return {version:data.version,types:rows};
+  }
+  const catalogMap=catalog=>Object.fromEntries(catalog.types.map(t=>[t.key,t]));
+  async function readCatalog(client,unit,actor){
+    try{const r=await client.rpc("get_toolbox_annual_event_type_catalog",{p_unit_id:unit,p_expected_actor:actor});return r.error?null:parseCatalog(r.data);}catch{return null;}
+  }
+  function textColor(color){
+    const parts=color.slice(1).match(/../g).map(s=>parseInt(s,16)/255).map(c=>c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4));
+    return parts[0]*.2126+parts[1]*.7152+parts[2]*.0722>.179?"#211b27":"#ffffff";
+  }
   const zone="America/New_York",fmt=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"});
   const day=ms=>{const p=Object.fromEntries(fmt.formatToParts(new Date(ms)).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`;};
   const dayNumber=s=>Number(s.slice(8,10));
@@ -50,24 +72,25 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     if(/^(?:new year(?:['’]s)?(?: day| eve)?|martin luther king(?: jr\.?)? day|memorial day|independence day|labor day|veterans day|thanksgiving(?: day)?|christmas(?: day| eve)?|easter(?: sunday)?|juneteenth|holiday)$/.test(t))return "holiday";
     return "other";
   }
-  function classify(e){
+  function classifyRaw(e,definitions){
     // Cancellation titles take priority over the generic Scoutbook meeting type.
     if(isCancellationTitle(e))return "noMeeting";
-    if(Object.hasOwn(types,e.override_type))return e.override_type;
+    if(validTypeKey(e.override_type))return e.override_type;
     const categories=[e.event_type,...(Array.isArray(e.categories)?e.categories:[e.categories])].filter(Boolean);
     for(const c of categories){
       const key=clean(c);
       if(Object.hasOwn(categoryMap,key))return categoryMap[key];
-      if(typeof c==="string"&&Object.hasOwn(types,c)&&c!=="other"&&c!=="meeting")return c;
+      if(typeof c==="string"&&(Object.hasOwn(types,c)||Object.hasOwn(definitions,c))&&c!=="other"&&c!=="meeting")return c;
     }
     // Exact regular meeting titles retain the existing grouping behavior.
     if(/^troop meetings?$/.test(clean(e.title)))return "meeting";
     // A deliberately selected supplemental default takes priority over title
     // guesses (e.g. a school calendar's untagged fundraiser).
-    if(isSupplementalSource(e.source)&&Object.hasOwn(types,e.default_type)&&e.default_type!=="other")return e.default_type;
+    if(isSupplementalSource(e.source)&&validTypeKey(e.default_type)&&e.default_type!=="other")return e.default_type;
     return inferTitleType(e.title);
   }
-  function normalize(events,sourceVisibility={},typeVisibility={}){
+  function classify(e,definitions=types){const key=classifyRaw(e,definitions);return Object.hasOwn(definitions,key)?key:"other";}
+  function normalize(events,sourceVisibility={},typeVisibility={},definitions=types){
     const priorities={scoutbook:0,band:1,google:2},rows=[];
     const priority=s=>Object.hasOwn(priorities,s)?priorities[s]:3;
     const scope=s=>isSupplementalSource(s)?s:"legacy";
@@ -75,7 +98,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
       if(!e||typeof e.title!=="string"||!e.title.trim()||(!Object.hasOwn(priorities,e.source)&&!isSupplementalSource(e.source))||sourceVisibility[e.source]!==true)continue;
       const s=Date.parse(e.starts_at),end=Date.parse(e.ends_at);
       if(!Number.isFinite(s)||!Number.isFinite(end)||end<s)continue;
-      const type=classify(e),startDay=day(s),endDay=day(end>s?end-1:s);
+      const type=classify(e,definitions),startDay=day(s),endDay=day(end>s?end-1:s);
       rows.push({...e,type,startDay,endDay,_s:s,_end:end});
     }
     rows.sort((a,b)=>priority(a.source)-priority(b.source)||a._s-b._s||a.title.localeCompare(b.title));
@@ -93,9 +116,9 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     return deduped.filter(e=>!(e.type==="meeting"&&cancelled.has(scope(e.source)+":"+e.startDay))&&typeVisibility[e.type]!==false)
       .sort((a,b)=>a._s-b._s||a.title.localeCompare(b.title));
   }
-  function buildYear(year,events,sourceVisibility,typeVisibility={}){
+  function buildYear(year,events,sourceVisibility,typeVisibility={},definitions=types){
     if(!Number.isInteger(year)||year<1900||year>2199)throw Error("Invalid scouting year");
-    const rows=normalize(events,sourceVisibility,typeVisibility),months=[];
+    const rows=normalize(events,sourceVisibility,typeVisibility,definitions),months=[];
     for(let i=0;i<12;i++){
       const first=dateKey(year,7+i),next=dateKey(year,8+i),last=dateKey(year,8+i,0);
       const offset=new Date(first+"T00:00:00Z").getUTCDay(),length=dayNumber(last);
@@ -134,7 +157,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     }
     return result;
   }
-  return {types,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,normalize,buildYear,printMonthPairs};
+  return {types,protectedTypes,validTypeKey,defaultCatalog,parseCatalog,catalogMap,readCatalog,textColor,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,normalize,buildYear,printMonthPairs};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;

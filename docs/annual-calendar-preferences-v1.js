@@ -10,18 +10,23 @@
    Object.freeze({label:"Council & District",keys:Object.freeze(["council","district"])}),
    Object.freeze({label:"Uncategorized",keys:Object.freeze(["other"])})
  ]);
- function typeVisibility(hiddenTypes){
+ function groupsFor(catalog){
+   if(!catalog||catalog.version===0)return filterGroups;
+   return catalog.types.filter(t=>t.filter===true).map(t=>({label:t.label,keys:[t.key]}));
+ }
+ const typeKey=k=>typeof k==="string"&&(types.has(k)||/^custom_[0-9a-f]{32}$/.test(k));
+ function typeVisibility(hiddenTypes,catalog=null){
    const hidden=new Set(hiddenTypes),result=Object.create(null);
    // A previous individual selection hides the combined group only if both
    // were hidden. Do not unexpectedly hide a previously visible event type.
-   for(const group of filterGroups)if(group.keys.every(k=>hidden.has(k)))for(const k of group.keys)result[k]=false;
+   for(const group of groupsFor(catalog))if(group.keys.every(k=>hidden.has(k)))for(const k of group.keys)result[k]=false;
    return result;
  }
  const sourceKey=k=>typeof k==="string"&&(legacy.has(k)||/^supplemental:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(k));
- const validKey=(group,key)=>group==="source"?sourceKey(key):group==="type"&&types.has(key);
+ const validKey=(group,key)=>group==="source"?sourceKey(key):group==="type"&&typeKey(key);
  function parse(data){
    const check=(items,valid)=>Array.isArray(items)&&items.every(valid)&&new Set(items).size===items.length;
-   if(!data||!check(data.hidden_sources,sourceKey)||!check(data.hidden_types,k=>types.has(k)))throw Error("Invalid filter preferences");
+   if(!data||!check(data.hidden_sources,sourceKey)||!check(data.hidden_types,typeKey))throw Error("Invalid filter preferences");
    return {hidden_sources:data.hidden_sources.slice(),hidden_types:data.hidden_types.slice()};
  }
  function create(client,getContext){
@@ -50,7 +55,7 @@
    }
    return {read,save};
  }
- const api={create,parse,validKey,filterGroups,typeVisibility};
+ const api={create,parse,validKey,filterGroups,groupsFor,typeVisibility};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  if(root)root.BasecampAnnualPreferences=api;
 })(typeof window!=="undefined"?window:null);

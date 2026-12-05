@@ -3829,7 +3829,7 @@ async function start() {
       addNav("attendance-admin-panel","Attendance","admin-navigation","calendar",null,"admin");
       if(unit.slug==="troop-120")addNav("backups-panel","Backups","admin-navigation","folder",null,"admin");
       addNav("band-admin-panel","BAND Integration","admin-navigation","calendar",null,"admin");
-      if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Calendar Sources","admin-navigation","calendar",null,"admin");
+      if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Annual Calendar","admin-navigation","calendar",null,"admin");
       addNav("eagle-admin-panel","Eagle Honor Roll","admin-navigation","award",null,"admin");
       addNav("google-integrations-panel","Google Integrations","admin-navigation","folder",null,"admin");
       allowedPanels.add("google-calendar-admin-panel");

@@ -30,3 +30,8 @@ test("automatic refresh sends no source identifier and throttles repeat browser 
  assert.equal(await S.refreshDue(client,"unit",1400000),"updated");
  assert.equal(calls,2);
 });
+
+test("Additional events accept stable custom type identifiers",()=>{
+ const key="custom_"+"a".repeat(32);
+ assert.equal(S.parse({...response,events:[{...event,default_type:key}]}).events[0].default_type,key);
+});

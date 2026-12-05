@@ -58,6 +58,7 @@ async function fixture(page,dense=false,filterFixtures=false){
   const client={rpc:async(name,p)=>{
    if(name==="get_toolbox_event_information"){window.__detailCalls.push(p);return {data:{body_html:"<p>Fictional event information</p>",version:1,can_edit:false,packing_list:null}};}
    if(name==="get_toolbox_annual_calendar_retention")return {data:5};
+   if(name==="get_toolbox_annual_event_type_catalog")return {data:window.BasecampAnnualModel.defaultCatalog()};
    if(name==="get_toolbox_annual_filter_preferences")return {data:{hidden_sources:[...hiddenSources],hidden_types:[...hiddenTypes]}};
    if(name==="save_toolbox_annual_filter_preference"){
     window.__filterCalls.push(p);
