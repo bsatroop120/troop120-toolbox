@@ -28,7 +28,19 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.addScriptTag({content:shell});
   await page.locator("#mobile-troop-menu-toggle").waitFor({state:"visible"});
   assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>el.parentElement.classList.contains("header-inner")&&el.nextElementSibling.classList.contains("basecamp-logo-wrap")),true,"Real mobile script places menu beside logo wrapper");
+  // Simulate old mobile markup, saved BAND tile, and event links generated at runtime.
+  await page.evaluate(()=>{
+   const add=(parent,id,cls,href)=>{const a=document.createElement("a");a.id=id;a.className=cls;a.href=href;a.textContent="Open BAND";document.getElementById(parent).append(a);return a;};
+   add("dashboard-events","legacy-mobile-band","mobile-band-link","https://band.us/band/example");
+   add("dashboard-quick-grid","legacy-quick-band","dashboard-quick-tile","https://band.us/band/example");
+   add("band-home-events","legacy-home-band","band-event-open","https://band.us/band/example");
+   add("band-admin-events","legacy-admin-band","band-event-open","https://band.us/band/example").dataset.fallback="true";
+   document.getElementById("next-outing-link").hidden=false;
+   document.getElementById("event-detail-source-link").hidden=false;
+  });
+  const noBand=async()=>{for(const id of ["legacy-mobile-band","legacy-quick-band","legacy-home-band","legacy-admin-band","next-outing-link","event-detail-source-link"]){assert.equal(await page.locator("#"+id).evaluate(el=>getComputedStyle(el).display),"none",id+" must be suppressed");}};
   for(const width of [320,360,390,430,600,768]){
+   await noBand();
    await page.setViewportSize({width,height:850});
    const a=await page.evaluate(()=>{
     const box=id=>{const r=document.getElementById(id).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,center:r.top+r.height/2}};
@@ -44,6 +56,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.setViewportSize({width:1440,height:850});
   assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
   assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>getComputedStyle(el).display),"none");
-  console.log("Mobile header alignment verified at six widths; desktop wrapper unchanged.");
+  await noBand();
+  console.log("Mobile header alignment and retired BAND controls verified at six mobile widths and desktop.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
