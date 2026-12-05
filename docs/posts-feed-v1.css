@@ -107,3 +107,18 @@
  body.mobile-basecamp #posts-chats-panel #pc-feed:not([hidden]){padding-bottom:72px}
  body.mobile-basecamp #posts-chats-panel #pc-feed #pc-post-text{scroll-margin-top:90px}
 }
+
+/* Compact mobile post action: keep the comment label and count without a
+   full-width button or a tall colored footer. Desktop remains unchanged. */
+@media screen{
+ body.mobile-basecamp #posts-chats-panel #pc-post-list .pc-post-actions{
+  justify-content:center;padding:2px 10px;background:#fff;
+ }
+ body.mobile-basecamp #posts-chats-panel #pc-post-list .pc-comment-toggle{
+  display:inline-flex;flex:0 0 auto;box-sizing:border-box;
+  width:auto;min-width:44px;min-height:34px;margin:0;padding:4px 10px;
+  gap:5px;border-radius:17px;font-size:12px;line-height:1.25;
+ }
+ body.mobile-basecamp #posts-chats-panel #pc-post-list .pc-comment-icon{width:16px;height:16px}
+ body.mobile-basecamp #posts-chats-panel #pc-post-list .pc-comment-count{font-size:11px;min-width:17px;padding:1px 4px}
+}

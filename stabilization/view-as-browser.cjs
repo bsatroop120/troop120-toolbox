@@ -214,9 +214,16 @@ const server=http.createServer((req,res)=>{
     assert.match(await posts.first().locator(".pc-body").textContent(),/Fictional meeting update/);
     const layout=await posts.first().evaluate(card=>{
      const rect=e=>e.getBoundingClientRect(),head=rect(card.querySelector(".pc-entry-head")),avatar=rect(card.querySelector(".pc-post-avatar")),name=rect(card.querySelector("strong")),time=rect(card.querySelector("time")),body=rect(card.querySelector(".pc-body")),action=rect(card.querySelector(".pc-comment-toggle")),bounds=rect(card);
-     return {stacked:time.top>=name.bottom-1&&name.left>=avatar.right-1,bodyBelow:body.top>=head.bottom,actionBelow:action.top>=body.bottom,actionHeight:action.height,overflow:card.scrollWidth-card.clientWidth,inside:action.left>=bounds.left-1&&action.right<=bounds.right+1};
+     const footer=card.querySelector(".pc-post-actions"),footerStyle=getComputedStyle(footer);
+     return {stacked:time.top>=name.bottom-1&&name.left>=avatar.right-1,bodyBelow:body.top>=head.bottom,actionBelow:action.top>=body.bottom,actionHeight:action.height,actionWidth:action.width,cardWidth:bounds.width,footerHeight:rect(footer).height,footerContentWidth:footer.clientWidth-parseFloat(footerStyle.paddingLeft)-parseFloat(footerStyle.paddingRight),footerPaddingTop:parseFloat(footerStyle.paddingTop),iconWidth:rect(card.querySelector(".pc-comment-icon")).width,overflow:card.scrollWidth-card.clientWidth,inside:action.left>=bounds.left-1&&action.right<=bounds.right+1};
     });
-    assert.ok(layout.stacked&&layout.bodyBelow&&layout.actionBelow&&layout.inside&&layout.actionHeight>=44&&layout.overflow<=2,"Feed card layout must fit and read naturally");
+    assert.ok(layout.stacked&&layout.bodyBelow&&layout.actionBelow&&layout.inside&&layout.overflow<=2,"Feed card layout must fit and read naturally");
+    if(mobile){
+     assert.ok(layout.actionHeight>=32&&layout.actionHeight<=36&&layout.actionWidth<=150&&layout.actionWidth<layout.cardWidth/2&&layout.footerHeight<=42&&layout.iconWidth===16,"Mobile Comment button and footer must be compact: "+JSON.stringify(layout));
+     console.log("PASS mobile compact Comment button and footer");
+    }else assert.ok(layout.actionHeight>=44&&Math.abs(layout.actionWidth-layout.footerContentWidth)<=2&&layout.footerPaddingTop===20&&layout.iconWidth===20,"Desktop Comment button retains full available footer width and original padding: "+JSON.stringify(layout));
+    assert.equal(await posts.first().locator(".pc-comment-label").textContent(),"Comment");
+    assert.equal(await posts.first().locator(".pc-comment-count").textContent(),"1");
     await posts.first().getByRole("button",{name:/Comment on post by Fictional Leader/}).click();
     await posts.first().locator("#pc-comments .pc-bubble").first().waitFor({state:"visible",timeout:10000});
     assert.match(await posts.first().locator("#pc-comments").textContent(),/Fictional comment/);
