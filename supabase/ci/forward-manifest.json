@@ -4414,5 +4414,43 @@
     ],
     "alters": [],
     "test": "supabase/tests/143b_event_trip_plan.sql"
+  },
+  {
+    "version": "20261205014400",
+    "path": "supabase/migrations/20261205014400_communication_realtime.sql",
+    "git_blob": "5cf5230530ffb31ba658a825b23380ac36991801",
+    "requires": [
+      "function:toolbox_private.posts_chat_access(p_unit_id uuid)",
+      "table:public.profiles",
+      "table:public.units",
+      "table:toolbox_private.chat_room_members",
+      "table:toolbox_private.chat_room_messages",
+      "table:toolbox_private.posts_chat_entries",
+      "table:toolbox_private.posts_chat_read_state",
+      "table:toolbox_private.post_moderation",
+      "function:toolbox_private.troop_posts_access(",
+      "function:toolbox_private.chat_eligible_accounts(",
+      "function:toolbox_private.chat_room_safe("
+    ],
+    "creates": [
+      "table:public.toolbox_communication_signal",
+      "column:public.toolbox_communication_signal.",
+      "constraint:public.toolbox_communication_signal.",
+      "index:public.toolbox_communication_signal_",
+      "policy:public.toolbox_communication_signal.communication_signal_own",
+      "function:toolbox_private.posts_chat_actor_allowed(",
+      "function:toolbox_private.signal_communication_change(",
+      "function:toolbox_private.can_read_communication_signal(",
+      "publication:public.toolbox_communication_signal",
+      "trigger:toolbox_private.chat_room_messages.communication_room_message_signal",
+      "trigger:toolbox_private.chat_room_members.communication_room_read_signal",
+      "trigger:toolbox_private.posts_chat_entries.communication_post_signal",
+      "trigger:toolbox_private.posts_chat_read_state.communication_post_read_signal",
+      "trigger:toolbox_private.post_moderation.communication_moderation_signal"
+    ],
+    "alters": [
+      "function:toolbox_private.posts_chat_access(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/144b_communication_realtime.sql"
   }
 ]

@@ -75,6 +75,8 @@ async function start() {
   let postsChatsAvailable=false,pilotChatAvailable=false,managedChatAvailable=false,communicationTab=null;
   const postsChats=window.createBasecampPostsChats({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation});
   const managedChat=window.createBasecampManagedChat({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation,onAvailability:setManagedChatNavigation,hasPilot:()=>pilotChatAvailable,onPilotSelection:showPilotChatRoom,canLeavePilot:()=>postsChats.canSwitch(),onRoomSelection:selectCommunicationRoom});
+  const communicationRealtime=window.createBasecampCommunicationRealtime({client,getActor:()=>currentUser,getUnit:()=>mealUnit,getGeneration:()=>generation,
+    reconcile:()=>{postsChats.reconcile();managedChat.reconcile();}});
   const chatAdmin=window.createBasecampChatAdmin({client,el,getUnit:()=>adminUnit,getGeneration:()=>generation,onSaved:()=>void managedChat.refresh()});
   function setManagedChatNavigation(available){
     managedChatAvailable=available===true;
@@ -420,7 +422,7 @@ async function start() {
   function clearNavigation(){
     setAnnualReleaseAvailable(false);
     rolePreview.reset();
-    closeCommunication();postsChats.reset();managedChat.reset();chatAdmin.reset();postsChatsAvailable=false;pilotChatAvailable=false;managedChatAvailable=false;rsvpSourceSettings.reset();eventDetails.reset();
+    communicationRealtime.reset();closeCommunication();postsChats.reset();managedChat.reset();chatAdmin.reset();postsChatsAvailable=false;pilotChatAvailable=false;managedChatAvailable=false;rsvpSourceSettings.reset();eventDetails.reset();
     el("resources-navigation").hidden=true;el("new-parents-navigation").hidden=true;el("resource-admin-navigation").hidden=true;el("google-integrations-navigation").hidden=true;el("packing-navigation").hidden=true;resources.reset();electronicPolicy.reset();parentHandbook.reset();orientation.close();venmo.close();eagleResources.reset();issues.reset();scoutbookUpload.reset();scoutbookMBUpload.reset();clearScoutbookCalendarAdmin();packing.reset();
     el("my-settings-navigation").hidden=true;
     el("advancement-navigation").hidden=true;advancement.reset();
@@ -3821,6 +3823,7 @@ async function start() {
     setAccessLoading(false);
     void loginAnnouncements.open();
     managedChat.start();
+    if(postsChatsAvailable)void communicationRealtime.start();
     void loadAppearance(ticket);
     void mySettings.load();
     void quickAccess.load();

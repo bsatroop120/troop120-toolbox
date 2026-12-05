@@ -51,6 +51,11 @@ objects as (
  select 'trigger:auth.users.'||t.tgname,jsonb_build_array(pg_get_triggerdef(t.oid),t.tgenabled)
  from pg_trigger t where t.tgrelid='auth.users'::regclass and t.tgname='chat_verification_email_eligibility'
  union all
+ select 'publication:public.toolbox_communication_signal',
+   jsonb_build_object('insert',p.pubinsert,'update',p.pubupdate)
+ from pg_publication p join pg_publication_tables t on t.pubname=p.pubname
+ where p.pubname='supabase_realtime' and t.schemaname='public' and t.tablename='toolbox_communication_signal'
+ union all
  select 'function:'||f.ns||'.'||f.proname||'('||pg_get_function_identity_arguments(f.oid)||')',
  jsonb_build_object('definition',pg_get_functiondef(f.oid),'body',f.prosrc,
    'security_definer',f.prosecdef,'volatility',f.provolatile,'parallel',f.proparallel,

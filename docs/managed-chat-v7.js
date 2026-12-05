@@ -4,6 +4,7 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
  const panel=el("chat-rooms-panel"),list=el("cr-messages"),picker=el("pc-room-list"),text=el("cr-message"),form=el("cr-form");
  const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
  const PILOT="pilot-testing-group";
+ let refreshPending=false;
  let unit=null,gen=null,epoch=0,seq=0,poll=null,active=false,busy=false,checking=false,rooms=[],selected=null,rows=[],retry=null,roomListKey=null,roomUnread={};
  function showSelected(){
   const pilot=active&&selected===PILOT&&hasPilot();
@@ -75,10 +76,10 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
    if(valid(s,e,id)){clearConversation();paintRooms();showSelected();say(error?.message==="Room unavailable or supervision requirement not met"?"Room locked or access removed. Contact an administrator.":"Unable to verify room access. Conversation hidden until the next refresh.",true);}
   }finally{if(session(e)&&active)controls();}
  }
- function schedule(){clearTimeout(poll);poll=null;if(session()&&!document.hidden)poll=setTimeout(()=>void refresh(),active?5000:30000);}
+ function schedule(){clearTimeout(poll);poll=null;if(session()&&!document.hidden)poll=setTimeout(()=>void refresh(),refreshPending&&!checking&&!busy?0:active?5000:30000);}
  async function refresh(){
   if(!session()||checking||busy||document.hidden){schedule();return;}
-  checking=true;const e=epoch;
+  refreshPending=false;checking=true;const e=epoch;
   try{
    const {data,error}=await client.rpc("list_toolbox_chat_rooms",{p_unit_id:unit});
    if(!session(e))return;if(error||!Array.isArray(data))throw error||Error();
@@ -103,7 +104,7 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
   }finally{if(e===epoch){checking=false;controls();schedule();}}
  }
  function close(){if(!active)return;active=false;busy=false;clearConversation();paintRooms();showSelected();say("");schedule();}
- function reset(){roomUnread={};epoch++;clearTimeout(poll);poll=null;unit=null;gen=null;active=false;busy=false;checking=false;rooms=[];clearConversation();paintRooms();say("");}
+ function reset(){refreshPending=false;roomUnread={};epoch++;clearTimeout(poll);poll=null;unit=null;gen=null;active=false;busy=false;checking=false;rooms=[];clearConversation();paintRooms();say("");}
  function start(){reset();unit=getUnit();gen=getGeneration();if(unit)void refresh();}
  function open(roomId=null){
   if(!session()||active)return;
@@ -136,7 +137,8 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
  text.addEventListener("input",()=>{if(retry?.body!==text.value.trim())retry=null;});
  document.addEventListener("basecamp:communication-unread",event=>{roomUnread=event.detail?.rooms||{};paintRooms();});
  document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(poll);poll=null;}else if(session())void refresh();});
- return {start,open,close,reset,refresh,selectRoom,canSwitch:()=>!busy&&(!active||!text.value.trim()||window.confirm("Discard your unsent message?"))};
+ function reconcile(){refreshPending=true;if(!checking&&!busy)void refresh();}
+ return {start,open,close,reset,refresh,reconcile,selectRoom,canSwitch:()=>!busy&&(!active||!text.value.trim()||window.confirm("Discard your unsent message?"))};
 };
 
 window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved}){
