@@ -10,7 +10,7 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="./basecamp-bc-favicon-v1.svg">
 <link rel="stylesheet" href="./styles-v149.css?v=retire-calendar-1">
 <link rel="stylesheet" href="./venmo-v3.css">
-<link rel="stylesheet" href="./troop-brand-v4.css">
+<link rel="stylesheet" href="./troop-brand-v5.css">
 <link rel="stylesheet" href="./google-integrations-v1.css">
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
@@ -94,7 +94,7 @@
 <script defer src="./attendance-v5.js"></script>
 <script defer src="./attendance-admin-v3.js"></script>
 <script defer src="./quartermaster-v4.js"></script>
-<script defer src="./troop-branding-v2.js"></script>
+<script defer src="./troop-branding-v3.js"></script>
 <link rel="stylesheet" href="./trip-planner-v7.css">
 <link rel="stylesheet" href="./trip-admin-delete-v1.css">
 <script defer src="./trip-layout-designer-v5.js"></script>
@@ -158,7 +158,7 @@
   </div>
 </section>
 <header class="site-header"><div class="header-inner">
-<button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Dashboard" disabled><img class="unit-brand-logo" src="./troop-logo-v1.png" width="48" height="60" alt="" aria-hidden="true"><span class="unit-brand-copy"><strong data-unit-brand-text="{unit} Basecamp">Troop 120 Basecamp</strong><span id="brand-member-subtitle" class="unit-brand-subtitle" hidden></span></span></button>
+<div class="basecamp-logo-wrap" tabindex="0" aria-label="Connect. Advancement. Management. Plan"><button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Dashboard" disabled><span class="unit-brand-copy" hidden><strong class="banner-unit-name"><span id="banner-unit-type">Troop</span><span id="banner-unit-number">120</span></strong><span id="brand-member-subtitle" class="unit-brand-subtitle" hidden></span></span><img class="basecamp-banner-logo" src="./base-camp-simple.png" alt="BASE C.A.M.P."></button><span class="basecamp-logo-tooltip" aria-hidden="true">Connect. Advancement. Management. Plan</span></div>
 <section id="next-outing-banner" class="next-outing-banner" aria-label="Next troop outing" hidden>
 <div class="next-outing-main">
 <span class="next-outing-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 21 12 3 22 21ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg></span>
@@ -1257,15 +1257,8 @@
 <p class="small">Change the public unit name displayed in Basecamp. The saved name is shared by all members and visible before sign-in. The Basecamp suffix is added automatically.</p>
 <form id="unit-display-name-form" novalidate><div class="unit-name-edit-row"><label class="field" for="unit-display-name">Unit Name<input id="unit-display-name" type="text" maxlength="60" autocomplete="off" value="Troop 120" disabled></label><button id="unit-display-name-save" type="submit" disabled>Save Unit Name</button><button id="unit-display-name-reload" type="button" class="secondary" disabled>Reload</button></div><p id="unit-display-name-status" class="status" role="status" aria-live="polite"></p></form>
 </section>
-<section class="appearance-editor branding-editor" aria-labelledby="branding-title">
-<h3 id="branding-title">Troop Logo</h3>
-<p class="small">Change the troop logo displayed in the desktop and mobile headers and welcome pages. The logo is visible before sign-in, so use only an approved public troop emblem.</p>
-<form id="branding-form" novalidate>
-<div class="branding-layout"><div class="branding-preview-wrap"><span class="branding-preview-label">Preview</span><div class="branding-preview-header"><img id="branding-preview" src="./troop-logo-v1.png" width="48" height="60" alt="Troop logo preview"><div><strong id="branding-name-preview">Troop 120 Basecamp</strong><small>Seneca, SC</small></div></div><p class="small" id="branding-state">Original troop logo</p></div>
-<div class="branding-upload"><label class="field" for="branding-file">Choose logo image<input id="branding-file" type="file" accept="image/png,image/jpeg,image/webp" disabled></label><p class="small">PNG, JPG or WebP, up to 10 MB. Transparent PNG recommended. Images are resized to fit while keeping their proportions.</p><div class="appearance-actions"><button id="branding-save" type="submit" disabled>Save Logo</button><button id="branding-default" type="button" class="secondary" disabled>Restore Original Logo</button><button id="branding-reload" type="button" class="secondary" disabled>Reload</button></div></div></div>
-<p id="branding-status" class="status" role="status" aria-live="polite"></p>
-</form>
-</section>
+<span id="branding-name-preview" hidden></span>
+
 <div class="appearance-editor">
 <h3>Troop Default Navigation Order</h3>
 <p>Drag the items up or down, or use the arrow buttons. Save Changes to set the default order for members who have not saved a personal order in My Settings.</p>
@@ -1451,3 +1444,4 @@
 <footer data-unit-brand-text="{unit} Basecamp · Beta">Troop 120 Basecamp &middot; Beta</footer>
 </body>
 </html>
+
