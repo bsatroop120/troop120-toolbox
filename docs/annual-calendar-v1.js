@@ -148,8 +148,9 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    editor.replaceChildren(heading,label,details,typeLabel,save,remove,cancel,status);editor.hidden=false;update();editor.scrollIntoView({block:"nearest"});(select.disabled?cancel:select).focus();
  }
  function buildSheet(target,year,data,shown,typeFilter,printMode=null){
-   const defs=model.catalogMap(data.catalog||catalog);
-   const months=model.buildYear(year,data.events,shown,typeFilter,defs,data.holidayFeed);
+   const eventDefs=model.catalogMap(data.catalog||catalog);
+   const months=model.buildYear(year,data.events,shown,typeFilter,eventDefs,data.holidayFeed);
+   const defs={...eventDefs,holiday:model.holidayStyle};
    const viewKeys=Object.keys(data.labels).filter(k=>k!==model.holidaySource),viewCoverage=data.coverage;
    const title=make("h3","annual-sheet-title",year+"–"+(year+1)+" Troop 120 Calendar of Events");
    const incomplete=viewKeys.filter(k=>shown[k]&&(!viewCoverage[k]?.window_start||!viewCoverage[k]?.window_end||viewCoverage[k].window_start>year+"-08-01"||viewCoverage[k].window_end<(year+1)+"-08-01"));
@@ -180,7 +181,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      }
      grid.append(rowPair);
    }
-   const legend=make("div","annual-legend");for(const [k,t] of Object.entries(defs)){if(typeFilter[k]===false)continue;const item=make("span","",t.label);item.style.backgroundColor=t.color;item.style.color=model.textColor(t.color);legend.append(item);}
+   const legend=make("div","annual-legend");for(const [k,t] of Object.entries(defs)){if(k==="holiday"?!shown[data.holidayFeed||model.holidaySource]:typeFilter[k]===false)continue;const item=make("span","",t.label);item.style.backgroundColor=t.color;item.style.color=model.textColor(t.color);legend.append(item);}
    target.append(title,warning,grid,legend);
  }
  function render(){

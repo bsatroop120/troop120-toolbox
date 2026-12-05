@@ -9,9 +9,11 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     fundraising:{label:"Fundraising",color:"#f5e6ad"},other:{label:"Uncategorized",color:"#e3e7eb"}
   });
   const protectedTypes=Object.freeze(["meeting","noMeeting","other"]);
-  const filterDefaults=new Set(["holiday","school","leadership","council","district","other"]);
+  // Holiday is a source-controlled display color, not an editable event type.
+  const holidayStyle=Object.freeze({label:"US Holidays",color:types.holiday.color});
+  const filterDefaults=new Set(["school","leadership","council","district","other"]);
   const validTypeKey=k=>typeof k==="string"&&(Object.hasOwn(types,k)||/^custom_[0-9a-f]{32}$/.test(k));
-  function defaultCatalog(){return {version:0,types:Object.entries(types).map(([key,t])=>({key,label:t.label,color:t.color,filter:filterDefaults.has(key)}))};}
+  function defaultCatalog(){return {version:0,types:Object.entries(types).filter(([key])=>key!=="holiday").map(([key,t])=>({key,label:t.label,color:t.color,filter:filterDefaults.has(key)}))};}
   function parseCatalog(data){
     if(!data||!Number.isInteger(data.version)||data.version<0||!Array.isArray(data.types)||data.types.length<3||data.types.length>30)throw Error("Invalid event type catalog");
     const keys=new Set(),names=new Set(),rows=[];
@@ -20,9 +22,10 @@ const BasecampAnnualModel=(function annualCalendarModel(){
       keys.add(t.key);names.add(t.label.toLowerCase());rows.push({key:t.key,label:t.label,color:t.color.toLowerCase(),filter:t.filter});
     }
     if(!protectedTypes.every(k=>keys.has(k)))throw Error("Missing required event type");
-    return {version:data.version,types:rows};
+    // Accept existing stored catalogs without requiring a destructive database migration.
+    return {version:data.version,types:rows.filter(t=>t.key!=="holiday")};
   }
-  const catalogMap=catalog=>Object.fromEntries(catalog.types.map(t=>[t.key,t]));
+  const catalogMap=catalog=>Object.fromEntries(catalog.types.filter(t=>t.key!=="holiday").map(t=>[t.key,t]));
   async function readCatalog(client,unit,actor){
     try{const r=await client.rpc("get_toolbox_annual_event_type_catalog",{p_unit_id:unit,p_expected_actor:actor});return r.error?null:parseCatalog(r.data);}catch{return null;}
   }
@@ -38,7 +41,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
   const clean=s=>String(s??"").trim().replace(/\s+/g," ").toLowerCase();
   const currentYear=(now=Date.now())=>{const d=day(now);return +d.slice(0,4)-(+d.slice(5,7)<8?1:0);};
   const holidaySource="us-holidays";
-  const holidayFeedName=name=>["usholidays","usfederalholidays","unitedstatesholidays","unitedstatesfederalholidays","holidaysinunitedstates"].includes(String(name).toLowerCase().replace(/[^a-z]/g,""));
+  const holidayFeedName=name=>["usholiday","usholidays","usfederalholidays","unitedstatesholidays","unitedstatesfederalholidays","holidaysinunitedstates"].includes(String(name).toLowerCase().replace(/[^a-z]/g,""));
   const weekday=(y,m,d)=>new Date(Date.UTC(y,m,d)).getUTCDay();
   const nthWeekday=(y,m,d,n)=>1+(d-weekday(y,m,1)+7)%7+7*(n-1);
   const lastMonday=(y,m)=>31-(weekday(y,m,31)+6)%7;
@@ -136,8 +139,8 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     if(isSupplementalSource(e.source)&&validTypeKey(e.default_type)&&e.default_type!=="other")return e.default_type;
     return inferTitleType(e.title);
   }
-  function classify(e,definitions=types){const key=classifyRaw(e,definitions);return Object.hasOwn(definitions,key)?key:"other";}
-  function normalize(events,sourceVisibility={},typeVisibility={},definitions=types){
+  function classify(e,definitions=types){if(e.source===holidaySource)return "holiday";const key=classifyRaw(e,definitions);return key!=="holiday"&&Object.hasOwn(definitions,key)?key:"other";}
+  function normalize(events,sourceVisibility={},typeVisibility={},definitions=types,holidayFeed=null){
     const priorities={scoutbook:0,band:1,google:2,[holidaySource]:3},rows=[];
     const priority=s=>Object.hasOwn(priorities,s)?priorities[s]:3;
     const scope=s=>isSupplementalSource(s)||s===holidaySource?s:"legacy";
@@ -145,7 +148,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
       if(!e||typeof e.title!=="string"||!e.title.trim()||(!Object.hasOwn(priorities,e.source)&&!isSupplementalSource(e.source))||sourceVisibility[e.source]!==true)continue;
       const s=Date.parse(e.starts_at),end=Date.parse(e.ends_at);
       if(!Number.isFinite(s)||!Number.isFinite(end)||end<s)continue;
-      const type=classify(e,definitions),startDay=day(s),endDay=day(end>s?end-1:s);
+      const type=e.source===holidayFeed?"holiday":classify(e,definitions),startDay=day(s),endDay=day(end>s?end-1:s);
       rows.push({...e,type,startDay,endDay,_s:s,_end:end});
     }
     rows.sort((a,b)=>priority(a.source)-priority(b.source)||a._s-b._s||a.title.localeCompare(b.title));
@@ -160,7 +163,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     // A visible cancellation suppresses a routine meeting on that date even if
     // the user subsequently filters the cancellation out of the display.
     const cancelled=new Set(deduped.filter(e=>e.type==="noMeeting").map(e=>scope(e.source)+":"+e.startDay));
-    return deduped.filter(e=>!(e.type==="meeting"&&cancelled.has(scope(e.source)+":"+e.startDay))&&typeVisibility[e.type]!==false)
+    return deduped.filter(e=>!(e.type==="meeting"&&cancelled.has(scope(e.source)+":"+e.startDay))&&(e.type==="holiday"||typeVisibility[e.type]!==false))
       .sort((a,b)=>a._s-b._s||a.title.localeCompare(b.title));
   }
   function buildYear(year,events,sourceVisibility,typeVisibility={},definitions=types,holidayFeed=null){
@@ -173,7 +176,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
       const start=Date.parse(e.starts_at);
       return !Number.isFinite(start)||!holidayKeys.has(day(start)+":"+holidayLabel(e.title));
     });
-    const rows=normalize([...imported,...holidays],{...sourceVisibility,[holidaySource]:showHolidays},typeVisibility,definitions),months=[];
+    const rows=normalize([...imported,...holidays],{...sourceVisibility,[holidaySource]:showHolidays},typeVisibility,definitions,holidayFeed),months=[];
     for(let i=0;i<12;i++){
       const first=dateKey(year,7+i),next=dateKey(year,8+i),last=dateKey(year,8+i,0);
       const offset=new Date(first+"T00:00:00Z").getUTCDay(),length=dayNumber(last);
@@ -212,7 +215,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     }
     return result;
   }
-  return {types,protectedTypes,validTypeKey,defaultCatalog,parseCatalog,catalogMap,readCatalog,textColor,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,normalize,buildYear,printMonthPairs,holidaySource,holidayFeedName,federalHolidays};
+  return {types,holidayStyle,protectedTypes,validTypeKey,defaultCatalog,parseCatalog,catalogMap,readCatalog,textColor,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,normalize,buildYear,printMonthPairs,holidaySource,holidayFeedName,federalHolidays};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;
