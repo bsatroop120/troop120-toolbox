@@ -165,7 +165,7 @@ window.createBasecampTripPlanner=function({client,el,message,getUnit,getAdminUni
   if(linked){plan=null;baseline="";el("trip-editor").hidden=true;el("trip-form").replaceChildren();}
   loading=true;const {unit,valid}=ticket();controls();message("trip-status","Loading trip plan…");
   try{
-   const [r,l]=await Promise.all([(linked?client.rpc("get_toolbox_event_trip_plan",{p_unit_id:unit,p_event_key:linked.eventKey,p_include_plan:true}):client.rpc("get_toolbox_trip_plan",{p_unit_id:unit,p_id:id})),Promise.resolve(client.rpc("get_toolbox_trip_layout",{p_unit_id:unit})).catch(()=>null)]);
+   const [r,l]=await Promise.all([(linked?client.rpc("get_toolbox_event_trip_plan",{p_unit_id:unit,p_event_key:linked.eventKey,p_include_plan:true,p_annual_year:linked.annualYear}):client.rpc("get_toolbox_trip_plan",{p_unit_id:unit,p_id:id})),Promise.resolve(client.rpc("get_toolbox_trip_layout",{p_unit_id:unit})).catch(()=>null)]);
    if(!valid())return;if(r.error||!validPlan(r.data))throw Error("Plan");acceptLayout(l);
    plan=clone(r.data);if(staff){plan.adult_details.vehicles=Array.from({length:5},(_,i)=>({...blankVehicle(),...plan.adult_details.vehicles?.[i]}));plan.adult_details.checklist??={};}
    failed=false;loading=false;renderEditor();baseline=snapshot();status(readOnly?"Read-only Trip Plan":"All changes saved.");message("trip-status","");

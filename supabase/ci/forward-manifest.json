@@ -4397,7 +4397,7 @@
   {
     "version": "20261205014300",
     "path": "supabase/migrations/20261205014300_event_trip_plan.sql",
-    "git_blob": "8fe6c2c5064fc0680e84beee06b571fc3ec20cff",
+    "git_blob": "e7daa106c63ae0cf2b3477c2bd803061180cdcea",
     "requires": [
       "function:toolbox_private.band_actor_allowed(",
       "function:toolbox_private.trip_access(",
@@ -4407,10 +4407,16 @@
       "table:toolbox_private.trip_plans",
       "column:toolbox_private.trip_plans.",
       "table:public.toolbox_band_events",
-      "column:public.toolbox_band_events.events"
+      "column:public.toolbox_band_events.events",
+      "function:public.get_toolbox_annual_calendar_year(",
+      "column:public.toolbox_band_events.unit_id"
     ],
     "creates": [
-      "function:public.get_toolbox_event_trip_plan("
+      "function:public.get_toolbox_event_trip_plan(",
+      "table:toolbox_private.trip_legacy_event_links",
+      "column:toolbox_private.trip_legacy_event_links.",
+      "constraint:toolbox_private.trip_legacy_event_links.",
+      "index:toolbox_private.trip_legacy_event_links_"
     ],
     "alters": [],
     "test": "supabase/tests/143b_event_trip_plan.sql"

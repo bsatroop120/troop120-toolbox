@@ -316,7 +316,7 @@ async function start() {
   const rsvpSourceSettings=window.createBasecampRSVPSourceSettings({client,el,getAdminUnit:()=>adminUnit,getGeneration:()=>generation,onSaved:()=>void rsvp.refresh()});
   const eventDetails=window.createBasecampEventDetails({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,openTripPlan:context=>{
     if(!bandUnit||bandUnit!==mealUnit||context.unit!==bandUnit||context.generation!==generation)return;
-    openPanel("trip-planner-panel",{eventKey:context.key,back:()=>{
+    openPanel("trip-planner-panel",{eventKey:context.key,annualYear:context.annualYear,back:()=>{
       if(context.unit!==bandUnit||context.generation!==generation)return;
       openPanel("event-details-panel",null,"troop");
       if(!el("event-details-panel").hidden)eventDetails.open(context.event,context.back,context.options);

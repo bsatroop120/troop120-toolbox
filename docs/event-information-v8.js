@@ -168,6 +168,13 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   controls();
  }
  const knownErrors=new Set(["Calendar is hidden","Calendar event unavailable","Conflicting event information records","Event information changed; refresh before saving","Adult leadership access required","Event information capacity reached","Invalid event information","Packing list unavailable"]);
+ async function loadTripLink(ticket,unit,generation){
+  const {key,annualYear}=current;
+  try{
+   const {data,error}=await client.rpc("get_toolbox_event_trip_plan",{p_unit_id:unit,p_event_key:key,p_annual_year:annualYear});
+   if(valid(ticket,unit,generation))tripLink.hidden=!!error||data?.linked!==true;
+  }catch{/* Event information remains usable while Trip Planner is unavailable. */}
+ }
  async function load(){
   if(!current||busy||current.summaryOnly)return;
   const {key,unit,generation}=current,ticket=++seq;
@@ -176,12 +183,12 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   try{
    const {data,error}=await client.rpc("get_toolbox_event_information",{p_unit_id:unit,p_event_key:key});
    if(!valid(ticket,unit,generation))return;if(error)throw error;show(data);status("");
-   const linked=await Promise.resolve(client.rpc("get_toolbox_event_trip_plan",{p_unit_id:unit,p_event_key:key})).catch(()=>null);
-   if(valid(ticket,unit,generation))tripLink.hidden=linked?.error||linked?.data?.linked!==true;
+   void loadTripLink(ticket,unit,generation);
   }catch(error){if(valid(ticket,unit,generation)){
    const unavailable=error?.message==="Calendar is hidden"||error?.message==="Calendar event unavailable";
    status(unavailable?"This event is no longer available in the visible calendars.":knownErrors.has(error?.message)?error.message:"Unable to load event information. Try Refresh.",true);
    if(unavailable){el("event-detail-rsvp").replaceChildren();showDescription(null);}
+   if(unavailable&&current.annualYear!==null)void loadTripLink(ticket,unit,generation);
   }}finally{if(valid(ticket,unit,generation)){busy=false;controls();}}
  }
  function open(e,back,options={}){
@@ -196,7 +203,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   showDescription(e.source==="scoutbook"?e.description:e.scoutbook_description,e.source==="scoutbook"?e.location_url:e.scoutbook_location_url,e.source==="scoutbook"?e.location:e.scoutbook_location);
   const label=summaryOnly&&typeof options.sourceName==="string"?options.sourceName:window.BasecampEventSources.label(e)||"BAND";el("event-detail-source").textContent=label+(e.archived===true?" (archived)":"");
   const external=eventLink(e.event_url);if(label==="BAND"&&external){const a=el("event-detail-source-link");a.href=external;a.hidden=false;}
-  if(summaryOnly){controls();status(e.archived===true?"Archived calendar event. Live event information and RSVP are unavailable.":"Calendar summary only. Event information and RSVP are not available for this calendar.");return;}
+  if(summaryOnly){controls();if(e.archived===true&&["google","scoutbook"].includes(e.source))void loadTripLink(seq,unit,generation);status(e.archived===true?"Archived calendar event. Live event information and RSVP are unavailable.":"Calendar summary only. Event information and RSVP are not available for this calendar.");return;}
   el("event-detail-rsvp").append(rsvp.button(e));void rsvp.refresh();void load();
  }
  function edit(){

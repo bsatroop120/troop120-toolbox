@@ -18,13 +18,22 @@ end;
 $$;
 do $$
 declare u uuid:=current_setting('trip.test.unit')::uuid; k text:='google:'||repeat('a',64);
+  old_key text:='google:'||repeat('c',64); y integer:=toolbox_private.annual_scouting_year(now())-1;
+  old_day date:=make_date(y,9,2); latest timestamptz:=now();
 begin
   insert into public.toolbox_google_calendar_events(unit_id,enabled,events,refreshed_at)
   values(u,true,jsonb_build_array(jsonb_build_object('event_key',k,'title','Moved event',
-    'starts_at',now()+interval '5 days','ends_at',now()+interval '6 days')),now());
+    'starts_at',now()+interval '5 days','ends_at',now()+interval '6 days')),latest);
+  insert into toolbox_private.annual_calendar_snapshots(unit_id,source,window_start,window_end,events,refreshed_at)
+  values(u,'google',make_date(y,8,1),make_date(y+3,8,1),jsonb_build_array(jsonb_build_object(
+    'source','google','event_key',old_key,'title','Earlier event','all_day',true,
+    'starts_at',old_day::timestamp at time zone 'America/New_York',
+    'ends_at',(old_day+1)::timestamp at time zone 'America/New_York')),latest);
+  perform set_config('trip.test.annual_year',y::text,true);
   insert into toolbox_private.trip_plans(unit_id,title,start_date,end_date,status,general,adult_details)
   values(u,'Trip outside its original dates',current_date+1,current_date+2,'planning',
-    jsonb_build_object('band_event',k),'{"trip_leader_phone":"private"}');
+    jsonb_build_object('band_event',k),'{"trip_leader_phone":"private"}'),
+    (u,'Earlier trip',old_day,old_day+1,'completed',jsonb_build_object('band_event',old_key),'{}');
 end;
 $$;
 set local role authenticated;
@@ -47,6 +56,9 @@ begin
     or public.get_toolbox_event_trip_plan(u,'google:'||repeat('b',64),true) is not null then
     raise exception 'FAIL: stable matching or unlinked event';
   end if;
+  if public.get_toolbox_event_trip_plan(u,'google:'||repeat('c',64),true,current_setting('trip.test.annual_year')::integer)->>'title'
+    is distinct from 'Earlier trip' or public.get_toolbox_event_trip_plan(u,'google:'||repeat('c',64),true) is not null
+  then raise exception 'FAIL: retained annual event authorization'; end if;
 end;
 $$;
 reset role;
