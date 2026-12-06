@@ -28,6 +28,7 @@ for row in rows[:-1]:
     run(row["path"])
 # Fictional legacy rows include a known tag, unverified suggestion, archived asset, and open checkout.
 u,admin,member,patrol,legacy,archived,suggestion,out=map(lambda _:uid(),range(8))
+other_admin,other_member=uid(),uid()
 sql(f"""
 insert into public.units(id,name,slug) values('{u}','Fictional legacy troop','fictional-qm-migration');
 insert into auth.users(id,email) values('{admin}','{admin}@example.invalid');
@@ -35,6 +36,11 @@ insert into public.profiles(id,display_name) values('{admin}','Fictional admin')
 insert into public.members(id,unit_id,display_name,member_type) values('{member}','{u}','Fictional administrator','adult');
 insert into public.member_accounts(profile_id,unit_id,member_id) values('{admin}','{u}','{member}');
 insert into public.user_roles(profile_id,unit_id,role_code) values('{admin}','{u}','admin');
+insert into auth.users(id,email) values('{other_admin}','{other_admin}@example.invalid');
+insert into public.profiles(id,display_name) values('{other_admin}','Fictional second admin');
+insert into public.members(id,unit_id,display_name,member_type) values('{other_member}','{u}','Fictional second administrator','adult');
+insert into public.member_accounts(profile_id,unit_id,member_id) values('{other_admin}','{u}','{other_member}');
+insert into public.user_roles(profile_id,unit_id,role_code) values('{other_admin}','{u}','admin');
 insert into public.patrols(id,unit_id,name) values('{patrol}','{u}','Fictional patrol');
 insert into toolbox_private.quartermaster_items(id,unit_id,name,category,asset_tag,condition,active)
  values('{legacy}','{u}','Fictional tent','Tents','TENT-001','good',true),
@@ -77,7 +83,7 @@ for line in first.stdout:
     if line.strip()=="locked": break
 else: raise RuntimeError("First transaction did not lock")
 with ThreadPoolExecutor(max_workers=1) as pool:
-    future=pool.submit(psql,auth(admin,cmd),False)
+    future=pool.submit(psql,auth(other_admin,cmd),False)
     time.sleep(.5)
     assert not future.done(), "Second transaction failed to wait for lock"
     first.stdin.write("commit;\n");first.stdin.close()

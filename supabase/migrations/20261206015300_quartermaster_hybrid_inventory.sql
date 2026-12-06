@@ -196,7 +196,7 @@ begin
  insert into toolbox_private.qm_history(unit_id,asset_uuid,action,actor_id,actor_name,before_state,after_state,details)
  values(p_unit_id,p_asset,p_action,auth.uid(),coalesce(actor,'Account'),p_before,p_after,p_details||coalesce(group_snapshot,'{}'::jsonb));
  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
- values(p_unit_id,auth.uid(),'quartermaster.'||p_action,'quartermaster_item',p_asset);
+ values(p_unit_id,auth.uid(),'quartermaster.'||replace(p_action,'-','_'),'quartermaster_item',p_asset);
 end;$$;
 
 create function public.get_toolbox_quartermaster_v2(p_unit_id uuid)
