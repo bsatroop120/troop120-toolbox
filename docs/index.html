@@ -6,7 +6,6 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://vionsmadqxigjmygqtoe.supabase.co wss://vionsmadqxigjmygqtoe.supabase.co https://raw.githubusercontent.com/bsatroop120/troop120-toolbox/main/docs/merit-badge-catalog-v1.json https://raw.githubusercontent.com/bsatroop120/troop120-toolbox/main/docs/merit-badge-history-v1.json; img-src 'self' blob: data: https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-src blob: https://docs.google.com https://drive.google.com https://www.scouting.org/wp-content/uploads/2026/10/Eagle-Scout-Leadership-Service-Project-Workbook-1.pdf; object-src 'none'">
 <meta name="color-scheme" content="light dark">
-<script src="./personal-appearance-v1.js"></script>
 <title>Troop 120 Basecamp</title>
 <link rel="icon" type="image/svg+xml" sizes="any" href="./basecamp-bc-favicon-v1.svg">
 <link rel="stylesheet" href="./styles-v149.css?v=retire-calendar-1">
@@ -34,6 +33,7 @@
 <link rel="stylesheet" href="./attendance-v5.css">
 <link rel="stylesheet" href="./quartermaster-v2.css">
 <script src="./mobile-preview-start-v3.js"></script>
+<script src="./personal-appearance-v2.js"></script>
 <link rel="stylesheet" href="./mobile-install-v2.css">
 <script src="./mobile-install-v1.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v21.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v179.js"></script>
+<script defer src="./whats-new-v181.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -1242,11 +1242,15 @@
 </section>
 <section id="my-settings-appearance" data-settings-pane="appearance" class="theme-settings" aria-labelledby="appearance-mode-heading" hidden>
 <h4 id="appearance-mode-heading">Appearance</h4>
-<div class="field"><label for="appearance-mode">Display mode</label><select id="appearance-mode" disabled>
+<div class="field"><label for="appearance-mode">Desktop display mode</label><select id="appearance-mode" disabled>
 <option value="light">Light Mode</option><option value="dark">Dark Mode</option><option value="system" selected>System Default</option>
 </select></div>
+<div class="field"><label for="appearance-mobile-mode">Mobile display mode</label><select id="appearance-mobile-mode" disabled>
+<option value="light">Light Mode</option><option value="dark">Dark Mode</option><option value="system" selected>System Default</option>
+</select></div>
+<p class="small theme-intro">Choose a separate mode for each version of Basecamp. Changes save automatically to your account. System Default follows the device's appearance setting.</p>
 <button id="appearance-retry" type="button" class="secondary" hidden>Retry</button>
-<p id="appearance-status" class="status" role="status" aria-live="polite"></p>
+<p id="personal-appearance-status" class="status" role="status" aria-live="polite"></p>
 </section>
 <section id="my-settings-color-scheme" data-settings-pane="color-scheme" class="theme-settings" aria-labelledby="theme-settings-heading" hidden>
 <h4 id="theme-settings-heading">Color Scheme</h4>
