@@ -47,7 +47,7 @@ async function mount(browser,mobile){
   el("directory-body").innerHTML='<tr><td id="qa-directory-cell">Fictional member</td></tr>';
   el("account-email").textContent="member@example.invalid";el("role-status").textContent="Troop member";
   el("account-navigation").innerHTML='<button id="qa-account-navigation" type="button">My Settings</button>';
-  const card=document.querySelector("#resource-center-panel .resource-center-card");card.id="qa-navigation-card";
+  const card=document.querySelector("#resource-center-panel .resource-center-card");card.id="qa-navigation-card";show(card);
   document.body.insertAdjacentHTML("beforeend",'<dialog id="qa-entry-dialog" class="pc-entry-dialog" open><form><h2>Edit message</h2><p>Review the message before saving.</p><textarea>Fictional message text</textarea><p class="pc-entry-action-status" data-error="true">The message changed. Refresh and try again.</p></form></dialog>');
   // The dialog is non-modal; place it after the fixture content to avoid obstructing hover targets.
   el("qa-entry-dialog").style.position="relative";
@@ -121,7 +121,10 @@ async function theme(page,scheme,dark){await page.evaluate(({scheme,dark})=>{con
    sameColors(withoutRatio(await colors(page,printSamples,{visible:false})),print,label+" prints event/trip content with light colors");
    await page.close();console.log(label+": checked dark text, 8 schemes, hover/selection, light restoration, navigation palettes and print.");
   }
-  for(const failure of failures)console.error(failure);
   assert.equal(failures.length,0,"Appearance regression failures (all samples reported above)");
- }finally{await browser.close();}
+ }finally{
+  // Preserve earlier contrast diagnostics even if a later fixture/interaction fails.
+  for(const failure of failures)console.error(failure);
+  await browser.close();
+ }
 })().catch(error=>{console.error(error);process.exitCode=1;});

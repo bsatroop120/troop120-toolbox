@@ -24,6 +24,10 @@
     color: var(--night-text);
   }
 
+  :root[data-basecamp-appearance="dark"] body > footer {
+    color: var(--night-muted);
+  }
+
   /* Neutral theme tokens are local to content. Sidebar selection, brand
      colors and the actual color-scheme samples keep their own palettes. */
   :root[data-basecamp-appearance="dark"] :is(.panel, dialog, .account-menu, .leadership-navigation, .pc-entry-menu) {
@@ -152,12 +156,12 @@
     color: var(--night-text);
   }
 
-  :root[data-basecamp-appearance="dark"] #rsvp-dialog button.rsvp-choice[aria-pressed="true"][data-choice="going"] {
+  :root[data-basecamp-appearance="dark"] #rsvp-dialog button.secondary.rsvp-choice[aria-pressed="true"][data-choice="going"] {
     background: #284733;
     border-color: var(--night-success);
     color: var(--night-success);
   }
-  :root[data-basecamp-appearance="dark"] #rsvp-dialog button.rsvp-choice[aria-pressed="true"][data-choice="not-going"] {
+  :root[data-basecamp-appearance="dark"] #rsvp-dialog button.secondary.rsvp-choice[aria-pressed="true"][data-choice="not-going"] {
     background: #4b2c2c;
     border-color: var(--night-error);
     color: var(--night-error);
@@ -232,7 +236,7 @@
     #pc-post-list > .pc-post, #pc-post-list .pc-comments, #pc-post-list .pc-post-actions,
     #pc-post-list .pc-empty, .pc-bubble, .pc-compose, .pc-submenu,
     #pc-tabs, #pc-room-list, #pc-chat-list, #cr-messages, #pc-chat-form, #cr-form,
-    .pc-mobile-chat-details, .cr-safety
+    .pc-mobile-chat-details
   ) {
     background: var(--night-surface);
     border-color: var(--night-border);
@@ -331,6 +335,19 @@
   :root[data-basecamp-appearance="dark"] #trip-layout-dialog #trip-layout-notice {
     background: var(--night-panel);
     border-color: var(--night-border);
+  }
+
+  :root[data-basecamp-appearance="dark"] #main #admin-panel .family-directory-state[data-state="inactive"] {
+    color: var(--night-warning);
+  }
+
+  :root[data-basecamp-appearance="dark"] #trip-layout-dialog #trip-layout-canvas :is(
+    .layout-field.layout-selected, .layout-field.layout-drop-target,
+    .layout-drop-end.layout-drop-target, .layout-slot:hover
+  ) {
+    background: var(--night-selected);
+    border-color: var(--night-accent);
+    color: var(--night-text);
   }
 
   :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
