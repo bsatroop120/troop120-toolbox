@@ -39,7 +39,7 @@
     color: var(--night-text);
   }
 
-  :root[data-basecamp-appearance="dark"] :is(#workspace > .panel, #login-card, dialog[id],
+  :root[data-basecamp-appearance="dark"] :is(#workspace > .panel, #login-card, dialog,
     .pc-entry-dialog, #account-menu, .pc-entry-menu, #mobile-troop-menu[open],
     .mobile-bottom-nav, .mobile-utility-bar, .mobile-app-bar, .mobile-profile-menu, .mobile-drawer) {
     background: var(--night-panel);
@@ -69,7 +69,9 @@
     #patrol-directory, #patrol-archive-list, #meal-plan-list, .meal-plan-row,
     .meal-list-head, .meal-card, .meal-menu-row, .shopping-grid, .shopping-grid-header,
     .resource-library-item, .resource-editor, .issue-mailer-settings, .issue-admin-item,
+    .plc-agenda-icon, .meeting-plan-icon, .eagle-resource-icon,
     #issue-token-box, .minutes-toolbar, .minutes-body, .notification-preference-row,
+    .meeting-plan-word-preview, .meeting-word-paper,
     .message-recipient-summary, .message-bubble, .scoutbook-match-row,
     .scoutbook-report-details > div, .attendance-patrol, .attendance-day, .attendance-card,
     .attendance-editor-top, .attendance-editor-footer, .qm-sticky-controls, .qm-menu-panel,
@@ -103,7 +105,7 @@
     .family-directory-meta, .family-directory-empty, .sb-muted, .sb-progress-label,
     .leadership-report-identity dt, .leadership-field-required, .leadership-field-optional,
     .leadership-filter-note, .leadership-submit-note, .leadership-archive-patrol, .ticker-switch-state,
-    .family-access-status,
+    .family-access-status, .notification-future,
     .whats-new-summary span, .whats-new-footnote,
     .leadership-purpose, .leadership-guidance, .qm-group-count, .ca-expiry,
     .advancement-field-status, .advancement-edit-mode, .layout-drop-end,
@@ -204,6 +206,23 @@
 
   :root[data-basecamp-appearance="dark"] #annual-calendar-panel .annual-month-heading {
     color: #fff;
+  }
+
+  :root[data-basecamp-appearance="dark"] #advancement-navigation #advancement-imported-badges .mb-eagle-name {
+    color: var(--night-warning);
+  }
+
+  :root[data-basecamp-appearance="dark"] #my-settings-panel #ticker-preference-show:checked ~ .ticker-switch-state .ticker-switch-on {
+    color: var(--night-success);
+  }
+
+  :root[data-basecamp-appearance="dark"] #eagle-resources-preview:not([data-mobile-workbook="true"]) #eagle-resources-original {
+    color: var(--night-accent);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(#plc-agenda-print:hover, #meeting-plan-print:hover, .eagle-resource-icon:hover) {
+    background: var(--night-selected);
+    color: var(--night-text);
   }
 
   /* Secondary navigation and account menus can have a personal theme's
@@ -309,7 +328,7 @@
     .qm-ready, .dashboard-report-status[data-state="published"],
     .family-directory-state, .family-access-status[data-ready="true"],
     .rank-overview-complete, .leadership-autosave-status,
-    #trip-save-status, #trip-layout-notice
+    #trip-save-status, #trip-layout-notice, #venmo-copy-status
   ) {
     color: var(--night-success);
   }
@@ -318,7 +337,7 @@
     .qm-warning, .dashboard-report-status[data-state="pending"], .annual-sheet-warning,
     .family-directory-state[data-state="inactive"], .sb-caution:not(.sb-completion),
     .mb-eagle-name, .mb-eagle-total, .mb-eagle-inline-label,
-    .welcome-kicker, .welcome-num, .whats-new-milestone-label
+    .welcome-kicker, .welcome-num, .whats-new-milestone-label, .announcement-login-marker
   ) {
     color: var(--night-warning);
   }
@@ -327,7 +346,8 @@
     .status[data-error="true"], .status.error, p[data-error="true"],
     .leadership-autosave-status[data-state="error"],
     .advancement-field-status[data-error="true"],
-    #trip-save-status[data-error="true"], #trip-layout-notice[data-error="true"]
+    #trip-save-status[data-error="true"], #trip-layout-notice[data-error="true"],
+    #venmo-copy-status[data-error="true"]
   ) {
     color: var(--night-error);
   }
