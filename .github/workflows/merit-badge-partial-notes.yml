@@ -1,0 +1,32 @@
+name: Merit badge partial notes
+on:
+  pull_request:
+    paths:
+      - 'docs/advancement-v*.js'
+      - 'docs/scoutbook-overlay-v*.js'
+      - 'docs/merit-badge-editions-v*.js'
+      - 'docs/index.html'
+      - 'tests/merit-badge-*.test.cjs'
+      - 'tests/scoutbook-merit-progress.test.cjs'
+      - '.github/workflows/merit-badge-partial-notes.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/advancement-v*.js'
+      - 'docs/scoutbook-overlay-v*.js'
+      - 'docs/merit-badge-editions-v*.js'
+      - 'docs/index.html'
+      - 'tests/merit-badge-*.test.cjs'
+      - 'tests/scoutbook-merit-progress.test.cjs'
+      - '.github/workflows/merit-badge-partial-notes.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: node --test tests/merit-badge-partial-notes.test.cjs tests/merit-badge-editions.test.cjs tests/scoutbook-merit-progress.test.cjs tests/mobile-rank-emblems.test.cjs tests/active-assets.test.cjs
