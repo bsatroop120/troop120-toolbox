@@ -1,0 +1,50 @@
+/* Screen-only document expansion. No changes to document permissions or printing. */
+@media screen {
+  :is(#leadership-meetings-content,#leadership-plc-content) .document-fullscreen-button {
+    box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    width:auto;min-width:0;min-height:32px;padding:5px 8px;border:1px solid var(--theme-border,#d3dfd5);
+    border-radius:6px;background:#fff;color:var(--theme-deep,#234739);font-size:12px;font-weight:650;
+    line-height:1.2;white-space:nowrap;flex:none;
+  }
+  .document-fullscreen-button svg{width:16px;height:16px;flex:none}
+  .document-fullscreen-button[aria-pressed="false"] .document-fullscreen-collapse,
+  .document-fullscreen-button[aria-pressed="true"] .document-fullscreen-expand{display:none}
+  .document-fullscreen-button:focus-visible{outline:2px solid #bd952f;outline-offset:2px}
+  :root:has(.document-fullscreen),body:has(.document-fullscreen){overflow:hidden}
+  :is(#leadership-meetings-content,#leadership-plc-content).document-fullscreen:not([hidden]){
+    position:fixed;inset:0;z-index:10000;display:flex!important;flex-direction:column;box-sizing:border-box;
+    width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;min-width:0;min-height:0;
+    margin:0;border:0;border-radius:0;
+    padding:calc(8px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px))
+      calc(8px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));
+    background:#fff;color:#173b32;overflow:hidden;
+  }
+  :is(#leadership-meetings-content,#leadership-plc-content).document-fullscreen :is(.meeting-plan-toolbar,.plc-agenda-toolbar){
+    flex:none;gap:6px;min-width:0;
+  }
+  :is(#leadership-meetings-content,#leadership-plc-content).document-fullscreen :is(.meeting-plan-tools,.plc-agenda-tools){
+    flex-wrap:wrap;max-width:100%;min-width:0;
+  }
+  :is(#leadership-meetings-content,#leadership-plc-content).document-fullscreen :is(#meeting-plan-config,#plc-agenda-config){display:none}
+  .document-fullscreen :is(#meeting-plan-preview,#plc-agenda-preview):not([hidden]){
+    display:flex;flex:1 1 0;flex-direction:column;min-height:0;min-width:0;margin-top:6px;overflow:hidden;
+  }
+  .document-fullscreen :is(#meeting-plan-frame,#plc-agenda-frame,#meeting-plan-word-preview):not([hidden]){
+    box-sizing:border-box;flex:1 1 0;width:100%;height:auto!important;min-height:0!important;max-height:none!important;
+    max-width:none;margin:0;overflow:auto;
+  }
+  .document-fullscreen :is(.meeting-plan-footer,.plc-agenda-preview-note){flex:none}
+  :root[data-basecamp-appearance="dark"] :is(#leadership-meetings-content,#leadership-plc-content).document-fullscreen{
+    background:var(--night-panel,#1b252b);color:var(--night-text,#edf3f5);
+  }
+  :root[data-basecamp-appearance="dark"] :is(#leadership-meetings-content,#leadership-plc-content) .document-fullscreen-button{
+    background:var(--night-surface,#26343c);color:var(--night-text,#edf3f5);border-color:var(--night-border,#627782);
+  }
+  :root[data-basecamp-appearance="dark"] .document-fullscreen :is(#meeting-plan-document-title,#plc-agenda-document-title){
+    color:var(--night-text,#edf3f5);
+  }
+  @media(max-width:600px){
+    :is(#leadership-meetings-content,#leadership-plc-content) .document-fullscreen-button{min-height:44px}
+    :is(#leadership-meetings-content,#leadership-plc-content).document-fullscreen{padding-left:calc(6px + env(safe-area-inset-left,0px));padding-right:calc(6px + env(safe-area-inset-right,0px))}
+  }
+}
