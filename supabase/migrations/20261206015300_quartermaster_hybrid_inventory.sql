@@ -173,7 +173,7 @@ begin
   s:=case when not l.active then 'retired' when l.status='missing' then 'missing' when l.status='checked-out' then 'checked-out' when l.condition in ('repair','unusable') then 'needs-repair' else 'available' end;
   c:=case when l.condition='unusable' and s<>'checked-out' then 'broken' when l.condition in ('repair','unusable') then 'poor' else l.condition end;
   insert into toolbox_private.qm_assets(unit_id,id,group_id,asset_id,status,condition,legacy_id,last_checkout_at)
-   values(l.unit_id,l.id,gid,code,s,c,l.id,l.checked_out_at);
+   values(l.unit_id,l.id,gid,code,s,c,l.id,coalesce(l.checked_out_at,(select max(h.occurred_at) from toolbox_private.quartermaster_history h where h.unit_id=l.unit_id and h.item_id=l.id and h.action='checkout')));
   if s='checked-out' then
    insert into toolbox_private.qm_checkouts(unit_id,asset_uuid,recipient_type,recipient_name,checkout_at,checkout_condition)
    values(l.unit_id,l.id,'legacy',l.assigned_to,l.checked_out_at,c);
@@ -235,7 +235,7 @@ end;$$;
 
 create function public.save_toolbox_qm_group(p_unit_id uuid,p_group uuid,p_version integer,p_fields jsonb)
 returns uuid language plpgsql security definer set search_path='' as $$
-declare g uuid; cat uuid:=(p_fields->>'category_id')::uuid;
+declare g uuid; cat uuid:=(p_fields->>'category_id')::uuid; old toolbox_private.qm_groups%rowtype; updated toolbox_private.qm_groups%rowtype; a toolbox_private.qm_assets%rowtype;
 begin
  perform toolbox_private.qm_lock(p_unit_id);
  if not exists(select 1 from toolbox_private.qm_categories where unit_id=p_unit_id and id=cat and (not archived or exists(select 1 from toolbox_private.qm_groups where unit_id=p_unit_id and id=p_group and category_id=cat))) then raise exception 'Select an active category';end if;
@@ -243,9 +243,15 @@ begin
   insert into toolbox_private.qm_groups(unit_id,category_id,name,brand,model,description,notes)
   values(p_unit_id,cat,btrim(p_fields->>'name'),coalesce(p_fields->>'brand',''),coalesce(p_fields->>'model',''),coalesce(p_fields->>'description',''),coalesce(p_fields->>'notes','')) returning id into g;
  else
+  select * into old from toolbox_private.qm_groups where unit_id=p_unit_id and id=p_group and version=p_version;
+  if not found then raise exception 'Equipment group changed; refresh';end if;
   update toolbox_private.qm_groups set category_id=cat,name=btrim(p_fields->>'name'),brand=coalesce(p_fields->>'brand',''),model=coalesce(p_fields->>'model',''),description=coalesce(p_fields->>'description',''),notes=coalesce(p_fields->>'notes',''),version=version+1
   where unit_id=p_unit_id and id=p_group and version=p_version returning id into g;
   if not found then raise exception 'Equipment group changed; refresh';end if;
+  select * into updated from toolbox_private.qm_groups where unit_id=p_unit_id and id=g;
+  for a in select * from toolbox_private.qm_assets where unit_id=p_unit_id and group_id=g loop
+   perform toolbox_private.qm_log(p_unit_id,a.id,'group-edit',to_jsonb(a),to_jsonb(a),jsonb_build_object('before_group',to_jsonb(old),'after_group',to_jsonb(updated)));
+  end loop;
  end if;
  return g;
 end;$$;
@@ -269,7 +275,7 @@ begin
  if pat is not null then select name into patname from public.patrols where unit_id=p_unit_id and id=pat and active;if not found then raise exception 'Select an active patrol';end if;end if;
  for n in 1..p_quantity loop
   insert into toolbox_private.qm_assets(unit_id,group_id,asset_id,status,condition,patrol_id,patrol_name,purchase_date,replacement_value,notes,missing_parts,last_inspection_at,legacy_id)
-  values(p_unit_id,g,toolbox_private.qm_next_asset_id(p_unit_id,prefix),case when c='broken' then 'needs-repair' else 'available' end,c,pat,patname,
+  values(p_unit_id,g,case when n=1 and p_suggestion is not null then coalesce((select nullif(btrim(asset_tag),'') from toolbox_private.quartermaster_items where unit_id=p_unit_id and id=p_suggestion),toolbox_private.qm_next_asset_id(p_unit_id,prefix)) else toolbox_private.qm_next_asset_id(p_unit_id,prefix) end,case when c='broken' then 'needs-repair' else 'available' end,c,pat,patname,
    nullif(p_fields->>'purchase_date','')::date,nullif(p_fields->>'replacement_value','')::numeric,coalesce(p_fields->>'notes',''),coalesce(p_fields->>'missing_parts',''),case when p_suggestion is not null then clock_timestamp() end,case when n=1 then p_suggestion end)
   returning * into a;
   if c='broken' then insert into toolbox_private.qm_repairs(unit_id,asset_uuid,issue,reported_by) values(p_unit_id,a.id,'Broken condition recorded when added',auth.uid());end if;
@@ -291,11 +297,11 @@ end;$$;
 create function public.transact_toolbox_qm_assets(p_unit_id uuid,p_action text,p_items jsonb,p_fields jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare item jsonb; a toolbox_private.qm_assets%rowtype; old toolbox_private.qm_assets%rowtype; x toolbox_private.qm_checkouts%rowtype;
- rep toolbox_private.qm_repairs%rowtype; details jsonb; c text; s text; note text; parts text; issue text; kind text; recipient text; recipient_name text;
+ rep toolbox_private.qm_repairs%rowtype; details jsonb; c text; s text; note text; parts text; issue text; kind text; recipient text; act text; recipient_name text;
  ev text; evtitle text; checkout_time timestamptz; return_time timestamptz; due date; pat uuid; patname text; assignee uuid; assignee_name text; result jsonb:='[]'::jsonb;
 begin
  perform toolbox_private.qm_lock(p_unit_id,p_action='retire');
- if p_action is null or p_action not in ('checkout','return','missing','found','repair','complete-repair','inspect','edit','retire')
+ if jsonb_typeof(p_fields) is distinct from 'object' or p_action is null or p_action not in ('checkout','return','missing','found','repair','complete-repair','inspect','edit','retire')
   or jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) not between 1 and 200 then raise exception 'Invalid transaction';end if;
  if (select count(distinct value->>'id') from jsonb_array_elements(p_items))<>jsonb_array_length(p_items) then raise exception 'Duplicate or missing asset';end if;
  if p_action='checkout' then
@@ -321,13 +327,20 @@ begin
   note:=coalesce(item->>'note',p_fields->>'note','');parts:=coalesce(item->>'missing_parts',p_fields->>'missing_parts',old.missing_parts);
   issue:=coalesce(nullif(item->>'issue',''),nullif(p_fields->>'issue',''),nullif(note,''),'Condition requires attention');
   if c not in ('excellent','good','fair','poor','broken') or length(note)>4000 or length(parts)>4000 or length(issue)>4000 then raise exception 'Invalid transaction fields';end if;
-  s:=old.status;details:=jsonb_build_object('note',note);
-  if p_action='checkout' then
+  act:=p_action;
+  if p_action='inspect' then
+   if item->>'decision'='missing' then act:='missing';
+   elsif item->>'decision'='found' then act:='found';
+   elsif item->>'decision'='repair' then act:='repair';
+   elsif item->>'decision' is distinct from 'accounted' then raise exception 'Select an explicit inspection result';end if;
+  end if;
+  s:=old.status;details:=jsonb_build_object('note',note,'inspection',p_action='inspect');
+  if act='checkout' then
    if s<>'available' or old.condition='broken' or c='broken' or x.id is not null or rep.id is not null then raise exception 'Equipment is not available for checkout';end if;
    insert into toolbox_private.qm_checkouts(unit_id,asset_uuid,recipient_type,recipient_id,recipient_name,event_key,event_title,checkout_at,expected_return,checkout_condition,checkout_note,checkout_by)
    values(p_unit_id,old.id,kind,recipient,recipient_name,ev,evtitle,checkout_time,due,c,note,auth.uid()) returning * into x;
    s:='checked-out'; details:=details||jsonb_build_object('checkout',to_jsonb(x));
-  elsif p_action='return' then
+  elsif act='return' then
    if s<>'checked-out' or x.id is null then raise exception 'Equipment is not checked out';end if;
    if not (item?'condition' or p_fields?'condition') then raise exception 'Reassess returned equipment condition';end if;
    return_time:=coalesce(nullif(p_fields->>'return_at','')::timestamptz,clock_timestamp());
@@ -336,48 +349,48 @@ begin
     where unit_id=p_unit_id and id=x.id returning * into x;
    s:=case when c='broken' or coalesce((item->>'needs_repair')::boolean,(p_fields->>'needs_repair')::boolean,false) then 'needs-repair' else 'available' end;
    details:=details||jsonb_build_object('checkout',to_jsonb(x));
-  elsif p_action='missing' then
+  elsif act='missing' then
    if s='missing' then raise exception 'Equipment already missing';end if;
    if x.id is not null then update toolbox_private.qm_checkouts set closed_at=clock_timestamp(),outcome='missing',return_note=note,return_by=auth.uid() where unit_id=p_unit_id and id=x.id returning * into x;details:=details||jsonb_build_object('checkout',to_jsonb(x));end if;
    if rep.id is not null then update toolbox_private.qm_repairs set completed_at=clock_timestamp(),outcome='missing',completed_by=auth.uid() where unit_id=p_unit_id and id=rep.id returning * into rep;details:=details||jsonb_build_object('repair',to_jsonb(rep));end if;
    s:='missing';c:=old.condition;
-  elsif p_action='found' then
+  elsif act='found' then
    if s<>'missing' or not (item?'condition' or p_fields?'condition') then raise exception 'Reassess missing equipment condition';end if;
    s:=case when c='broken' or coalesce((item->>'needs_repair')::boolean,(p_fields->>'needs_repair')::boolean,false) then 'needs-repair' else 'available' end;
-  elsif p_action='repair' then
+  elsif act='repair' then
    if s not in ('available','needs-repair') then raise exception 'Return or find equipment before repair';end if;
    s:='needs-repair';
    assignee:=nullif(p_fields->>'assigned_to','')::uuid;assignee_name:=null;
    if assignee is not null then select display_name into assignee_name from public.members where unit_id=p_unit_id and id=assignee and active;if not found then raise exception 'Select active repair assignee';end if;end if;
-   if rep.id is not null then
+   if rep.id is not null and p_action<>'inspect' then
     update toolbox_private.qm_repairs set assigned_to=assignee,assigned_name=assignee_name,repair_notes=note,cost=coalesce(nullif(p_fields->>'cost','')::numeric,cost)
      where unit_id=p_unit_id and id=rep.id returning * into rep;
     details:=details||jsonb_build_object('repair',to_jsonb(rep));
    end if;
-  elsif p_action='complete-repair' then
+  elsif act='complete-repair' then
    if s<>'needs-repair' or rep.id is null or c='broken' or not (item?'condition' or p_fields?'condition') then raise exception 'Complete repair with functional condition';end if;
    update toolbox_private.qm_repairs set completed_at=clock_timestamp(),completed_by=auth.uid(),outcome='repaired',condition_after=c,repair_notes=note,cost=coalesce(nullif(p_fields->>'cost','')::numeric,cost)
     where unit_id=p_unit_id and id=rep.id returning * into rep;
    s:='available'; details:=details||jsonb_build_object('repair',to_jsonb(rep));
-  elsif p_action='inspect' then
+  elsif act='inspect' then
    if s='missing' then raise exception 'Use Mark Found to reassess missing equipment';end if;
    if s='checked-out' and (c='broken' or coalesce((item->>'needs_repair')::boolean,false)) then raise exception 'Return checked-out equipment before repair';end if;
    if s='available' and (c='broken' or coalesce((item->>'needs_repair')::boolean,false)) then s:='needs-repair';end if;
-  elsif p_action='edit' then
+  elsif act='edit' then
    c:=old.condition;
    pat:=old.patrol_id;patname:=old.patrol_name;
    if p_fields?'patrol_id' then
     pat:=nullif(p_fields->>'patrol_id','')::uuid;patname:='Troop';
     if pat is not null then select name into patname from public.patrols where unit_id=p_unit_id and id=pat and active;if not found then raise exception 'Select active patrol';end if;end if;
    end if;
-  elsif p_action='retire' then
+  elsif act='retire' then
    if s='checked-out' then raise exception 'Return equipment before retirement';end if;
    if rep.id is not null then update toolbox_private.qm_repairs set completed_at=clock_timestamp(),outcome='retired',completed_by=auth.uid() where unit_id=p_unit_id and id=rep.id returning * into rep;details:=details||jsonb_build_object('repair',to_jsonb(rep));end if;
    s:='retired';c:=old.condition;
   end if;
   if s='needs-repair' and rep.id is null then
    insert into toolbox_private.qm_repairs(unit_id,asset_uuid,issue,reported_by,assigned_to,assigned_name,repair_notes,cost)
-   values(p_unit_id,old.id,issue,auth.uid(),case when p_action='repair' then assignee end,case when p_action='repair' then assignee_name end,note,case when p_action='repair' then nullif(p_fields->>'cost','')::numeric end) returning * into rep;
+   values(p_unit_id,old.id,issue,auth.uid(),case when act='repair' then assignee end,case when act='repair' then assignee_name end,note,case when act='repair' then nullif(p_fields->>'cost','')::numeric end) returning * into rep;
    details:=details||jsonb_build_object('repair',to_jsonb(rep));
   end if;
   update toolbox_private.qm_assets set status=s,condition=c,missing_parts=parts,
@@ -391,7 +404,7 @@ begin
    last_maintenance_at=case when p_action='complete-repair' then clock_timestamp() else old.last_maintenance_at end,version=version+1
    where unit_id=p_unit_id and id=old.id returning * into a;
   if x.id is not null then details:=details||jsonb_build_object('checkout',to_jsonb(x));end if;
-  perform toolbox_private.qm_log(p_unit_id,a.id,p_action,to_jsonb(old),to_jsonb(a),details);
+  perform toolbox_private.qm_log(p_unit_id,a.id,case when p_action='inspect' and act<>'inspect' then 'inspect-'||act else p_action end,to_jsonb(old),to_jsonb(a),details);
   result:=result||jsonb_build_array(to_jsonb(a));
  end loop;
  return result;
