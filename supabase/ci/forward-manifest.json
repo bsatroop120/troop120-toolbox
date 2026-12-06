@@ -4754,5 +4754,20 @@
       "function:public.get_toolbox_quartermaster_history(p_unit_id uuid, p_id uuid)"
     ],
     "test": "supabase/tests/15050b_quartermaster_hybrid_inventory.sql"
+  },
+  {
+    "version": "20261206015100",
+    "path": "supabase/migrations/20261206015100_patrol_quick_access.sql",
+    "git_blob": "e9513288e7c50521467a536f655565288f1db3fe",
+    "requires": [
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])",
+      "function:toolbox_private.has_staff_access(p_unit_id uuid, p_admin_only boolean)",
+      "function:toolbox_private.can_read_meal_patrol(p_unit_id uuid, p_patrol_id uuid)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"
+    ],
+    "test": "supabase/tests/151b_patrol_quick_access.sql"
   }
 ]

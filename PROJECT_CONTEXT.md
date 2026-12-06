@@ -510,3 +510,7 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 
 ## Task-first mobile Quartermaster (2026-12-06)
 - Prior PR #88 merged as d174f188 and Pages deployment succeeded. Mobile-only workflow replaces crowded tabs/actions with overview counts, View Inventory, Check Out, Return, Report a Problem, More, and needs-attention links. Grouped searchable selection retains selections across searches and uses existing transactional forms/RPCs; optional details collapsed. Read-only access remains read-only and admin category/retirement tools remain restricted. Desktop tabs and existing inventory data/permissions unchanged; no migration. New quartermaster-v7.js, quartermaster-v5.css and whats-new-v184.js. Draft pending full desktop/mobile checks and production approval.
+
+## Scalable patrol navigation integration checkpoint (2026-12-06)
+- PR #85 integrates authorized patrol navigation, overview and Quick Access with the current Quartermaster frontend and forward migration manifest. The prior View As fixture omitted the post/chat synchronization RPCs; add fictional responses without changing production communication permissions or skipping assertions.
+- Migration `20261206015100_patrol_quick_access.sql` follows the Quartermaster migration. Re-run the full regression suite on the integrated commit; hosted migration and production publication remain unverified until successful deployment. No new service cost.
