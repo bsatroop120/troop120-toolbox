@@ -90,7 +90,7 @@ begin
   perform set_config('request.jwt.claim.sub',current_setting('qm153.'||mode),true);
   if mode in ('leader','equipment') then
    data:=public.get_toolbox_quartermaster_v2(u);
-   if data->>'access'<>case mode when 'equipment' then 'manager' else 'reader' end then raise exception 'FAIL: role %',mode;end if;
+   if data->>'access'<>(case mode when 'equipment' then 'manager' else 'reader' end) then raise exception 'FAIL: role %',mode;end if;
    if mode='leader' and jsonb_array_length(data->'members')<>0 then raise exception 'FAIL: reader roster';end if;
   else
    denied:=false;begin perform public.get_toolbox_quartermaster_v2(u);exception when others then denied:=true;end;

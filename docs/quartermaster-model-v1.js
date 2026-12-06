@@ -7,7 +7,7 @@
  const conditions={excellent:"Excellent",good:"Good",fair:"Fair",poor:"Poor",broken:"Broken"};
  const active=a=>a.status!=="retired";
  const eligible=a=>a.status==="available"&&a.condition!=="broken";
- const easternDate=(date=new Date())=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+ const easternDate=(date=new Date())=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;};
  const overdue=(a,today=easternDate())=>a.status==="checked-out"&&!!a.checkout?.expected_return&&a.checkout.expected_return<today;
  const totals=assets=>{const out={total:0,available:0,"checked-out":0,"needs-repair":0,missing:0,retired:0};for(const a of assets){if(active(a))out.total++;if(Object.hasOwn(out,a.status))out[a.status]++;}return out;};
  const clean=x=>String(x??"").trim().toLowerCase();

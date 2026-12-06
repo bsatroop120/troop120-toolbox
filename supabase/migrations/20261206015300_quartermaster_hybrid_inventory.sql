@@ -208,12 +208,13 @@ begin
  return jsonb_build_object('access',access,'unit', (select name from public.units where id=p_unit_id),
   'categories',coalesce((select jsonb_agg(to_jsonb(c)-'unit_id' order by sort_order,name) from toolbox_private.qm_categories c where c.unit_id=p_unit_id),'[]'::jsonb),
   'groups',coalesce((select jsonb_agg(to_jsonb(g)-'unit_id' order by name,id) from toolbox_private.qm_groups g where g.unit_id=p_unit_id),'[]'::jsonb),
-  'assets',coalesce((select jsonb_agg((to_jsonb(a)-'unit_id')||jsonb_build_object('checkout',case when x.id is null then null else case when manager then to_jsonb(x)-'unit_id' else jsonb_build_object('recipient_name',x.recipient_name,'recipient_type',x.recipient_type,'recipient_id',x.recipient_id,'event_key',x.event_key,'event_title',x.event_title,'checkout_at',x.checkout_at,'expected_return',x.expected_return) end end,'repair',case when rp.id is null then null else case when manager then to_jsonb(rp)-'unit_id' else jsonb_build_object('issue',rp.issue,'reported_at',rp.reported_at) end end) order by a.asset_id)
+  'assets',coalesce((select jsonb_agg((to_jsonb(a)-'unit_id')||jsonb_build_object('checkout',case when x.id is null then null else case when manager then to_jsonb(x)-'unit_id' else jsonb_build_object('recipient_name',x.recipient_name,'recipient_type',x.recipient_type,'recipient_id',x.recipient_id,'event_key',x.event_key,'event_title',x.event_title,'checkout_at',x.checkout_at,'expected_return',x.expected_return) end end,'repair',case when rp.id is null then null else case when manager then (to_jsonb(rp)-'unit_id')||jsonb_build_object('reported_by_name',(select display_name from public.profiles where id=rp.reported_by)) else jsonb_build_object('issue',rp.issue,'reported_at',rp.reported_at) end end) order by a.asset_id)
     from toolbox_private.qm_assets a left join toolbox_private.qm_checkouts x on x.unit_id=a.unit_id and x.asset_uuid=a.id and x.closed_at is null
     left join toolbox_private.qm_repairs rp on rp.unit_id=a.unit_id and rp.asset_uuid=a.id and rp.completed_at is null where a.unit_id=p_unit_id),'[]'::jsonb),
   'patrols',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name) order by p.name) from public.patrols p where p.unit_id=p_unit_id and p.active),'[]'::jsonb),
-  'members',coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',m.display_name,'type',m.member_type) order by m.display_name) from public.members m where manager and m.unit_id=p_unit_id and m.active),'[]'::jsonb),
+  'members',coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',m.display_name,'type',m.member_type) order by m.display_name) from public.members m where manager and m.unit_id=p_unit_id and m.active and (m.member_type='youth' or exists(select 1 from public.member_accounts ma join public.user_roles ur on ur.unit_id=ma.unit_id and ur.profile_id=ma.profile_id and ur.role_code in ('leader','admin') where ma.unit_id=m.unit_id and ma.member_id=m.id))),'[]'::jsonb),
   'events',coalesce((select jsonb_agg(jsonb_build_object('key',e.event_key,'title',e.title,'starts_at',e.starts_at) order by e.starts_at) from toolbox_private.rsvp_groups(p_unit_id) e where manager),'[]'::jsonb),
+  'history_events',coalesce((select jsonb_agg(to_jsonb(ev) order by ev.title) from (select distinct event_key as key,event_title as title from toolbox_private.qm_checkouts where unit_id=p_unit_id and event_key is not null and manager) ev),'[]'::jsonb),
   'suggestions',coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'name',l.name,'category',l.category) order by l.name)
     from toolbox_private.quartermaster_items l where manager and l.unit_id=p_unit_id and l.active and l.condition='unverified'
      and not exists(select 1 from toolbox_private.qm_suggestion_resolutions q where q.unit_id=l.unit_id and q.legacy_id=l.id)),'[]'::jsonb));
@@ -307,7 +308,8 @@ begin
  if p_action='checkout' then
   kind:=p_fields->>'recipient_type';recipient:=p_fields->>'recipient_id';ev:=nullif(p_fields->>'event_key','');
   if kind='patrol' then select name into recipient_name from public.patrols where unit_id=p_unit_id and id=recipient::uuid and active;
-  elsif kind in ('scout','leader') then select display_name into recipient_name from public.members where unit_id=p_unit_id and id=recipient::uuid and active and member_type=case kind when 'scout' then 'youth' else 'adult' end;
+  elsif kind in ('scout','leader') then select display_name into recipient_name from public.members where unit_id=p_unit_id and id=recipient::uuid and active and member_type=case kind when 'scout' then 'youth' else 'adult' end
+   and (kind='scout' or exists(select 1 from public.member_accounts ma join public.user_roles ur on ur.unit_id=ma.unit_id and ur.profile_id=ma.profile_id and ur.role_code in ('leader','admin') where ma.unit_id=p_unit_id and ma.member_id=recipient::uuid));
   elsif kind='event' then ev:=nullif(recipient,'');
   else raise exception 'Select a valid checkout recipient';end if;
   if ev is not null then select title into evtitle from toolbox_private.rsvp_groups(p_unit_id) where event_key=ev;if not found then raise exception 'Select a valid event';end if;end if;
@@ -411,8 +413,8 @@ begin
 end;$$;
 
 -- Legacy history is kept in place and sanitized at the read boundary.
-create function public.get_toolbox_qm_history(p_unit_id uuid,p_asset uuid default null,p_offset integer default 0)
-returns jsonb language plpgsql stable security definer set search_path='' as $$
+create function public.get_toolbox_qm_history(p_unit_id uuid,p_asset uuid default null,p_offset integer default 0,p_filters jsonb default '{}'::jsonb)
+returns jsonb language plpgsql stable security definer set search_path='' as $
 begin
  if toolbox_private.qm_access(p_unit_id) not in ('manager','admin') then raise exception 'Quartermaster management access required';end if;
  if p_offset is null or p_offset<0 then raise exception 'Invalid history page';end if;
@@ -424,7 +426,16 @@ begin
    select h.id,a.id,h.action,null::uuid,h.actor_name,h.occurred_at,h.before_state-'storage_location',h.after_state-'storage_location',jsonb_build_object('note',h.note,'legacy',true)
    from toolbox_private.quartermaster_history h join toolbox_private.qm_assets a on a.unit_id=h.unit_id and a.legacy_id=h.item_id
    where h.unit_id=p_unit_id and (p_asset is null or a.id=p_asset)
-  ) all_history order by occurred_at desc,id offset p_offset limit 200
+  ) all_history
+  where (coalesce(p_filters->>'action','')='' or action=p_filters->>'action')
+   and (coalesce(p_filters->>'from','')='' or (occurred_at at time zone 'America/New_York')::date >= (p_filters->>'from')::date)
+   and (coalesce(p_filters->>'to','')='' or (occurred_at at time zone 'America/New_York')::date <= (p_filters->>'to')::date)
+   and (coalesce(p_filters->>'category','')='' or coalesce(details->>'category_id',(
+    select g.category_id::text from toolbox_private.qm_assets a join toolbox_private.qm_groups g on g.unit_id=a.unit_id and g.id=a.group_id where a.unit_id=p_unit_id and a.id=all_history.asset_uuid))=p_filters->>'category')
+   and (coalesce(p_filters->>'patrol','')='' or before_state->>'patrol_id'=p_filters->>'patrol' or after_state->>'patrol_id'=p_filters->>'patrol'
+    or (p_filters->>'patrol'='troop' and ((before_state is not null and before_state->>'patrol_id' is null) or after_state->>'patrol_id' is null)))
+   and (coalesce(p_filters->>'event','')='' or details->'checkout'->>'event_key'=p_filters->>'event')
+   order by occurred_at desc,id offset p_offset limit 200
  ) h),'[]'::jsonb);
 end;$$;
 
@@ -432,5 +443,5 @@ end;$$;
 -- Keep legacy tables and all records intact. Legacy read RPCs are also disabled on the new release.
 revoke execute on function public.get_toolbox_quartermaster(uuid,boolean),public.save_toolbox_quartermaster_item(uuid,uuid,text,text,text,text,text,boolean,integer),public.update_toolbox_quartermaster_item(uuid,uuid,text,uuid,text,text,integer),public.get_toolbox_quartermaster_history(uuid,uuid) from authenticated;
 revoke all on function toolbox_private.qm_access(uuid),toolbox_private.qm_lock(uuid,boolean),toolbox_private.qm_seed_categories(uuid),toolbox_private.qm_seed_unit(),toolbox_private.qm_next_asset_id(uuid,text),toolbox_private.qm_log(uuid,uuid,text,jsonb,jsonb,jsonb) from public,anon,authenticated,service_role;
-revoke all on function public.get_toolbox_quartermaster_v2(uuid),public.save_toolbox_qm_category(uuid,uuid,text,integer,boolean),public.save_toolbox_qm_group(uuid,uuid,integer,jsonb),public.add_toolbox_qm_assets(uuid,uuid,jsonb,integer,jsonb,uuid),public.dismiss_toolbox_qm_suggestion(uuid,uuid),public.transact_toolbox_qm_assets(uuid,text,jsonb,jsonb),public.get_toolbox_qm_history(uuid,uuid,integer) from public,anon,authenticated,service_role;
-grant execute on function public.get_toolbox_quartermaster_v2(uuid),public.save_toolbox_qm_category(uuid,uuid,text,integer,boolean),public.save_toolbox_qm_group(uuid,uuid,integer,jsonb),public.add_toolbox_qm_assets(uuid,uuid,jsonb,integer,jsonb,uuid),public.dismiss_toolbox_qm_suggestion(uuid,uuid),public.transact_toolbox_qm_assets(uuid,text,jsonb,jsonb),public.get_toolbox_qm_history(uuid,uuid,integer) to authenticated;
+revoke all on function public.get_toolbox_quartermaster_v2(uuid),public.save_toolbox_qm_category(uuid,uuid,text,integer,boolean),public.save_toolbox_qm_group(uuid,uuid,integer,jsonb),public.add_toolbox_qm_assets(uuid,uuid,jsonb,integer,jsonb,uuid),public.dismiss_toolbox_qm_suggestion(uuid,uuid),public.transact_toolbox_qm_assets(uuid,text,jsonb,jsonb),public.get_toolbox_qm_history(uuid,uuid,integer,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.get_toolbox_quartermaster_v2(uuid),public.save_toolbox_qm_category(uuid,uuid,text,integer,boolean),public.save_toolbox_qm_group(uuid,uuid,integer,jsonb),public.add_toolbox_qm_assets(uuid,uuid,jsonb,integer,jsonb,uuid),public.dismiss_toolbox_qm_suggestion(uuid,uuid),public.transact_toolbox_qm_assets(uuid,text,jsonb,jsonb),public.get_toolbox_qm_history(uuid,uuid,integer,jsonb) to authenticated;

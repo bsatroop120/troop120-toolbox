@@ -101,7 +101,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
  function categoryOptions(all=true){return [...(all?[["","All categories"]]:[]),...data.categories.map(c=>[c.id,c.name+(c.archived?" (Archived)":"")])];}
  function patrolOptions(all=true){const map=new Map(data.patrols.map(x=>[x.id,x.name]));for(const a of data.assets)if(a.patrol_id&&!map.has(a.patrol_id))map.set(a.patrol_id,a.patrol_name+" (Historical)");return [...(all?[["","All patrol assignments"]]:[]),["troop","Troop"],...map];}
  function recipientOptions(){const map=new Map();for(const a of data.assets)if(a.checkout)map.set([a.checkout.recipient_type,a.checkout.recipient_id??a.checkout.recipient_name].join(":"),a.checkout.recipient_name);return [["","All recipients"],...map];}
- function eventOptions(extra=[]){const map=new Map((data.events||[]).map(e=>[e.key,e.title+(e.starts_at?" · "+M.easternDate(new Date(e.starts_at)):"")]));for(const a of data.assets)if(a.checkout?.event_key&&!map.has(a.checkout.event_key))map.set(a.checkout.event_key,a.checkout.event_title||"Historical event");for(const h of extra){const x=h.details?.checkout;if(x?.event_key&&!map.has(x.event_key))map.set(x.event_key,x.event_title||"Historical event");}return [["","All events"],...map];}
+ function eventOptions(extra=[]){const map=new Map([...(data.history_events||[]).map(e=>[e.key,e.title||"Historical event"]),...(data.events||[]).map(e=>[e.key,e.title+(e.starts_at?" · "+M.easternDate(new Date(e.starts_at)):"")])]);for(const a of data.assets)if(a.checkout?.event_key&&!map.has(a.checkout.event_key))map.set(a.checkout.event_key,a.checkout.event_title||"Historical event");for(const h of extra){const x=h.details?.checkout;if(x?.event_key&&!map.has(x.event_key))map.set(x.event_key,x.event_title||"Historical event");}return [["","All events"],...map];}
  function filterBar(onUpdate){
   const bar=node("div","qm2-filters"),q=input("search",filters.q||"");q.placeholder="Equipment, brand, model, asset ID";
   const f=(key,label,options)=>{const n=select(options,filters[key]||"");n.addEventListener("change",()=>{filters[key]=n.value;onUpdate();});return field(label,n);};
@@ -123,7 +123,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
    if(!rows.length){list.append(node("p","small","No equipment matches these filters."));return;}
    const head=node("div","qm2-group-summary qm2-summary-head");for(const t of ["Equipment","Total","Available","Out","Repair","Missing"])head.append(node("span","",t));list.append(head);
    for(const {group:g,assets,counts:c} of M.groupRows(data,rows,sort)){
-    const d=node("details","qm2-group"),s=node("summary","qm2-group-summary");d.open=expanded.has(g.id)||!!filters.q||!!filters.status||!!filters.overdue;
+    const d=node("details","qm2-group"),s=node("summary","qm2-group-summary");d.open=expanded.has(g.id)||Object.values(filters).some(Boolean);
     const name=node("span","qm2-group-name");name.append(node("strong","",g.name),node("small","",data.categories.find(c=>c.id===g.category_id)?.name||""));s.append(name);
     for(const [k,label] of [["total","Total"],["available","Available"],["checked-out","Out"],["needs-repair","Repair"],["missing","Missing"]]){const cell=node("span","qm2-count");cell.append(node("strong","",k==="total"?assets.length:c[k]),node("small","",label));s.append(cell);}
     d.append(s);d.addEventListener("toggle",()=>{if(d.open)expanded.add(g.id);else expanded.delete(g.id);});
@@ -175,7 +175,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
   const dl=node("dl","qm2-detail");const g=group(a);
   const pairs=[["Category",cat(a).name],["Brand",g.brand],["Model",g.model],["Description",g.description],["Group notes",g.notes],["Condition",conditionText(a.condition)],["Permanent assignment",patrolName(a)],["Purchase date",a.purchase_date],["Replacement value",a.replacement_value!=null?"$"+Number(a.replacement_value).toFixed(2):""],["Missing parts",a.missing_parts],["Notes",a.notes],["Last checkout",stamp(a.last_checkout_at)],["Last inspection",stamp(a.last_inspection_at)],["Last maintenance",stamp(a.last_maintenance_at)]];
   if(a.checkout)pairs.push(["Checked out to",a.checkout.recipient_name],["Associated event",a.checkout.event_title],["Checkout date",stamp(a.checkout.checkout_at)],["Expected return",a.checkout.expected_return||"Not recorded (legacy)"]);
-  if(a.repair)pairs.push(["Reported issue",a.repair.issue],["Reported",stamp(a.repair.reported_at)],["Assigned to repair",a.repair.assigned_name],["Repair notes",a.repair.repair_notes],["Repair cost",a.repair.cost]);
+  if(a.repair)pairs.push(["Reported issue",a.repair.issue],["Reported",stamp(a.repair.reported_at)],["Reported by",a.repair.reported_by_name||a.repair.reported_by],["Assigned to repair",a.repair.assigned_name],["Repair notes",a.repair.repair_notes],["Repair cost",a.repair.cost]);
   for(const [k,v] of pairs)dl.append(node("dt","",k),node("dd","",v||"—"));editor.append(dl);
   if(manager()){actions.append(btn("History",()=>{historyAsset=a.id;historyFilters={asset:a.id};historyLoaded=false;history=[];historyOffset=0;switchTab("Inventory History");}));if(a.status!=="retired"){
    actions.append(btn("Edit equipment",()=>editAsset(a)));
@@ -217,7 +217,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
   if(action==="checkout"){
    const kind=select([["patrol","Patrol"],["scout","Scout"],["leader","Adult leader"],["event","Troop activity or event"]],"patrol"),recipient=select([]);
    function fill(){const k=kind.value;const opts=k==="patrol"?data.patrols.map(x=>[x.id,x.name]):k==="event"?(data.events||[]).map(x=>[x.key,x.title]):data.members.filter(x=>x.type===(k==="scout"?"youth":"adult")).map(x=>[x.id,x.name]);recipient.replaceChildren(opt("","Select recipient"),...opts.map(([v,l])=>opt(v,l)));recipient.required=true;event.disabled=k==="event";}
-   kind.addEventListener("change",fill);fill();due.min=M.easternDate();const checkoutAt=input("datetime-local");fields.push(field("Checked out to type",kind),field("Recipient",recipient),field("Associated event (optional)",event),field("Checkout date/time (local; blank = now)",checkoutAt),field("Expected return date",due));
+   kind.addEventListener("change",fill);fill();const checkoutAt=input("datetime-local");fields.push(field("Checked out to type",kind),field("Recipient",recipient),field("Associated event (optional)",event),field("Checkout date/time (local; blank = now)",checkoutAt),field("Expected return date",due));
    Object.assign(f,{kind,recipient,event,due,checkoutAt});
   }
   if(["return","found","complete-repair","checkout"].includes(action)){
@@ -247,7 +247,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
    const decision=select([["","Not inspected"],...(a.status==="missing"?[["found","Found"]]:[["accounted","Accounted for"],["missing","Missing"],...(a.status==="checked-out"?[]:[["repair","Needs repair"]])])]),c=select(Object.entries(M.conditions),a.condition),note=area();
    scope.append(append(node("div","qm2-inspection-row"),node("strong","",assetLabel(a)),badge(a.status),field("Result",decision),field("Condition",c),field("Inspection notes",note)));choices.set(a.id,{a,decision,c,note});
   }}
-  category.addEventListener("change",()=>{if(choices.size&&[...choices.values()].some(x=>x.decision.value)&&!window.confirm("Change category and discard unsaved inspection selections?"))return;draw();});draw();
+  let priorCategory=category.value;category.addEventListener("change",()=>{if(choices.size&&[...choices.values()].some(x=>x.decision.value)&&!window.confirm("Change category and discard unsaved inspection selections?")){category.value=priorCategory;return;}priorCategory=category.value;draw();});draw();
   form("Inventory Verification",[node("p","qm2-wide small","Only explicitly reviewed items are submitted. Uninspected items stay unchanged."),...(fixed?[]:[field("Inventory category",category)]),scope],()=>{
    const items=[...choices.values()].filter(x=>x.decision.value).map(x=>({id:x.a.id,version:x.a.version,decision:x.decision.value,condition:x.c.value,note:x.note.value}));
    if(!items.length||items.length>200){setStatus("Review 1–200 items per submission.",true);return;}
@@ -267,21 +267,21 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
  }
  function categoryForm(c=null){const name=input("text",c?.name||"",true),order=input("number",String(c?.sort_order??((data.categories.at(-1)?.sort_order||0)+10)),true);name.maxLength=80;order.step="1";form(c?"Edit Category":"Add Category",[field("Name",name),field("Sort order (lower appears first)",order)],()=>void save("save_toolbox_qm_category",{p_id:c?.id||null,p_name:name.value,p_sort:Number(order.value),p_archived:c?.archived||false},"Category saved."));}
  async function loadHistory(more=false){
-  if(!manager()||busy)return;const t=token();busy=true;setStatus("Loading history…");
-  try{const rows=await rpc("get_toolbox_qm_history",t.u,{p_asset:historyAsset||null,p_offset:more?historyOffset:0});if(!t.valid())return;if(!Array.isArray(rows))throw Error("Invalid history response");history=more?history.concat(rows):rows;historyOffset=history.length;historyMore=rows.length===200;historyLoaded=true;setStatus("");}
+  if(!manager()||busy)return;const t=token();busy=true;setStatus("Loading history…");const controls=[...shell.querySelectorAll("button,input,select,textarea")].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);
+  try{const rows=await rpc("get_toolbox_qm_history",t.u,{p_asset:historyAsset||null,p_offset:more?historyOffset:0,p_filters:historyFilters});if(!t.valid())return;if(!Array.isArray(rows))throw Error("Invalid history response");history=more?history.concat(rows):rows;historyOffset=history.length;historyMore=rows.length===200;historyLoaded=true;setStatus("");}
   catch(err){if(t.valid())setStatus("History unavailable.",true);}
-  finally{if(t.valid()){busy=false;render();}}
+  finally{if(t.valid()){busy=false;controls.forEach(x=>x.disabled=false);render();}}
  }
  function historyView(){
   if(!manager())return;
-  const bar=node("div","qm2-filters"),list=node("div","qm2-list");function draw(){list.replaceChildren();const rows=M.historyFilter(data,history,historyFilters);list.append(node("p","small",rows.length+" matching records loaded"+(historyMore?" · Load more for earlier transactions.":"")));for(const h of rows){
+  const bar=node("div","qm2-filters"),list=node("div","qm2-list");function draw(){list.replaceChildren();const rows=history;list.append(node("p","small",rows.length+" matching records loaded"+(historyMore?" · Load more for earlier transactions.":"")));for(const h of rows){
    const a=data.assets.find(a=>a.id===h.asset_uuid),d=h.details||{},before=h.before_state||{},after=h.after_state||{},x=d.checkout,r=d.repair;
    const detail=[before.status&&before.status!==after.status?statusText(before.status)+" → "+statusText(after.status):null,before.condition&&before.condition!==after.condition?conditionText(before.condition)+" → "+conditionText(after.condition):null,before.patrol_name!==after.patrol_name?after.patrol_name:null,x?.recipient_name,x?.event_title,r?.issue,d.note].filter(Boolean).join(" · ");
    list.append(append(node("article","qm2-history-row"),node("strong","",pretty(h.action)+" · "+(a?assetLabel(a):"Equipment")),node("small","",stamp(h.occurred_at)+" · "+h.actor_name),node("p","",detail)));
   }}
-  const f=(k,label,options)=>{const s=select(options,historyFilters[k]||"");s.addEventListener("change",()=>{historyFilters[k]=s.value;if(k==="asset"){historyAsset=s.value;historyLoaded=false;void loadHistory();}else draw();});return field(label,s);};
-  const from=input("date",historyFilters.from),to=input("date",historyFilters.to);for(const [k,v] of [["from",from],["to",to]])v.addEventListener("change",()=>{historyFilters[k]=v.value;draw();});
-  bar.append(field("From",from),field("Through",to),f("category","Category",categoryOptions()),f("asset","Equipment",[["","All equipment"],...data.assets.map(a=>[a.id,assetLabel(a)])]),f("action","Transaction",[["","All transactions"],...[...new Set(history.map(h=>h.action))].sort().map(v=>[v,pretty(v)])]),f("patrol","Patrol",patrolOptions()),f("event","Event",eventOptions(history)),btn("Clear Filters",()=>{historyFilters={};historyAsset="";historyLoaded=false;void loadHistory();}));
+  const f=(k,label,options)=>{const s=select(options,historyFilters[k]||"");s.addEventListener("change",()=>{historyFilters[k]=s.value;if(k==="asset")historyAsset=s.value;historyLoaded=false;void loadHistory();});return field(label,s);};
+  const from=input("date",historyFilters.from),to=input("date",historyFilters.to);for(const [k,v] of [["from",from],["to",to]])v.addEventListener("change",()=>{historyFilters[k]=v.value;historyLoaded=false;void loadHistory();});
+  bar.append(field("From",from),field("Through",to),f("category","Category",categoryOptions()),f("asset","Equipment",[["","All equipment"],...data.assets.map(a=>[a.id,assetLabel(a)])]),f("action","Transaction",[["","All transactions"],...["added","checkout","return","checkin","condition","edit","edited","group-edit","inspect","inspect-missing","inspect-found","inspect-repair","missing","found","repair","complete-repair","retire","archived","restored"].map(v=>[v,pretty(v)])]),f("patrol","Patrol",patrolOptions()),f("event","Event",eventOptions(history)),btn("Clear Filters",()=>{historyFilters={};historyAsset="";historyLoaded=false;void loadHistory();}));
   content.append(bar,list);draw();if(historyMore)content.append(btn("Load Earlier History",()=>void loadHistory(true)));
  }
  function printCurrent(){
@@ -291,8 +291,8 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
   const hist=tab==="Inventory History";const cols=hist?["Date/time","Asset","Transaction","Account","Details"]:["Equipment","Asset ID","Category","Status","Condition","Permanent assignment","Checked out to","Event","Due date"];
   for(const c of cols){const th=node("th","",c);th.scope="col";tr.append(th);}head.append(tr);table.append(head,body);
   let rows=tab==="Inventory"?M.filter(data,filters):tab==="Maintenance & Repairs"?data.assets.filter(a=>["needs-repair","missing"].includes(a.status)):tab==="Check In / Out"?data.assets.filter(a=>a.status==="checked-out"):data.assets.filter(M.active);
-  if(hist){if(historyMore&&!window.confirm("Print the matching history loaded so far? Load earlier history first to include older transactions."))return;rows=M.historyFilter(data,history,historyFilters);}
-  for(const a of rows){const row=node("tr");const vals=hist?[stamp(a.occurred_at),data.assets.find(x=>x.id===a.asset_uuid)?.asset_id||"",pretty(a.action),a.actor_name,a.details?.note||""]:[group(a).name,a.asset_id,cat(a).name,statusText(a.status),conditionText(a.condition),patrolName(a),a.checkout?.recipient_name,a.checkout?.event_title,a.checkout?.expected_return];for(const v of vals)row.append(node("td","",v||"—"));body.append(row);}
+  if(hist){if(historyMore&&!window.confirm("Print the matching history loaded so far? Load earlier history first to include older transactions."))return;rows=history;}
+  for(const a of rows){const row=node("tr");const vals=hist?[stamp(a.occurred_at),data.assets.find(x=>x.id===a.asset_uuid)?.asset_id||"",pretty(a.action),a.actor_name,[a.before_state?.status&&a.before_state.status!==a.after_state?.status?statusText(a.before_state.status)+" → "+statusText(a.after_state.status):"",a.before_state?.condition&&a.before_state.condition!==a.after_state?.condition?conditionText(a.before_state.condition)+" → "+conditionText(a.after_state.condition):"",a.details?.checkout?.recipient_name,a.details?.checkout?.event_title,a.details?.repair?.issue,a.details?.note].filter(Boolean).join(" · ")]:[group(a).name,a.asset_id,cat(a).name,statusText(a.status),conditionText(a.condition),patrolName(a),a.checkout?.recipient_name,a.checkout?.event_title,a.checkout?.expected_return];for(const v of vals)row.append(node("td","",v||"—"));body.append(row);}
   report.append(table);document.body.append(report);document.body.classList.add("qm2-printing");try{window.print();}finally{document.body.classList.remove("qm2-printing");report.remove();}
  }
  return {open,reset,canLeave:()=>!busy,canManageCatalog:()=>manager()&&!busy&&active()};
