@@ -11,6 +11,13 @@ test("role-based grouping keeps unique authorized patrols without a size limit",
   assert.equal(nav.model(rows,["scout"],"youth").patrols.length,count);
  }
 });
+test("a scout's own patrol stays separate when additional patrols are authorized",()=>{
+ const rows=[{id:"other",name:"Other"},{id:"own",name:"Own"},{id:"other2",name:"Other 2"}];
+ const scout=nav.model(rows,["scout"],"youth","own");
+ assert.equal(scout.own.id,"own");assert.equal(scout.title,"Other Patrols");assert.equal(scout.count,2);assert.equal(scout.patrols.length,3);
+ assert.equal(nav.model(rows,["scout"],"youth","unauthorized").own,null);
+ assert.equal(nav.model([rows[1]],["scout"],"youth","own").grouped,false);
+});
 test("preferences are account and unit scoped and survive a new read",()=>{
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
  const key=nav.preferenceKey("unit","actor");assert.equal(nav.readPreference(storage,key,false),false);

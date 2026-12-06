@@ -996,7 +996,7 @@ const basecampReleaseHistory=[
   ,["2026-12-06",false,"More compact desktop sign-in","The sign-in screen now fits more comfortably within typical desktop browser windows, keeping account creation and mobile app instructions visible without unnecessary scrolling. Mobile retains natural scrolling.","610036b8"]
   ,["2026-12-06",false,"Refreshed My Scout and My Scouting Trail","Rank progress stands out with larger headings and a wider progress bar. Merit badges, leadership reports and upcoming activities have distinct accents, clearer spacing and separate entries. Desktop uses a two-column layout and mobile stacks the sections. Existing advancement data, percentages and account permissions are unchanged.","31e64f67"]
   ,["2026-12-06",false,"Refined desktop sign-in layout","The sign-in screen has more breathing room, rounded corners, and shorter, centered sign-in buttons. Account creation, mobile app instructions, QR access, and help remain available. Existing sign-in and approval rules are unchanged.",""]
-  ,["2026-12-06",true,"Easier patrol navigation","Patrols can be expanded or collapsed, with a patrol overview for adult leaders and new Quick Access options. Existing patrol permissions continue to apply.",""]
+  ,["2026-12-06",false,"Rich text announcements","Announcement managers can format messages with bold, italic, underline, headings, lists and links. Formatting appears on the Dashboard and important login announcements; the scrolling ticker stays plain text. Existing announcements and access rules are preserved.",""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");

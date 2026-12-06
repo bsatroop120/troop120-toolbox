@@ -159,7 +159,7 @@ async function start() {
   const parentHandbook=window.createBasecampParentHandbook({client,el,message,getUnit:()=>mealUnit,getAdminUnit:()=>adminUnit,getGeneration:()=>generation});
   const venmo=window.createBasecampVenmo({client,el,message,getUnit:()=>mealUnit,getAdminUnit:()=>adminUnit,getGeneration:()=>generation});
   const eagleResources=window.createBasecampEagleResources({client,el,message,getUnit:()=>mealUnit,getAdminUnit:()=>adminUnit,getGeneration:()=>generation});
-  let mealUnit = null, patrolNavRows=[],activePatrolId=null,patrolNavLoad=0,patrolNavRoles=[],patrolNavMemberType=null;
+  let mealUnit = null, patrolNavRows=[],activePatrolId=null,patrolNavLoad=0;
   const packing=window.createBasecampPacking({client,el,message,getUnit:()=>mealUnit,getAdminUnit:()=>adminUnit,getGeneration:()=>generation});
   const scoutbookUpload=window.createBasecampScoutbookUpload({client,el,message,getAdminUnit:()=>adminUnit,getActor:()=>currentUser,getGeneration:()=>generation});
   const scoutbookMBUpload=window.createBasecampScoutbookMBUpload({client,el,message,getAdminUnit:()=>adminUnit,getActor:()=>currentUser,getGeneration:()=>generation});
@@ -186,7 +186,8 @@ async function start() {
   const advancement=window.createBasecampAdvancement({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,getActor:()=>currentUser,getOwnScoutId:()=>ownScoutId});
   let eagleUnit=null,eagleLoad=0,eagleRows=[];
   let eagleCanManage=false,eagleAdminLoad=0,eagleAdminRows=[],eagleAdminReady=false,eagleAdminBusy=false,eagleEditing=null;
-  let announcementUnit=null,announcementCanManage=false,announcementReady=false,announcementBusy=false,announcementLoad=0,announcementRows=[],announcementEdit=null,announcementExpiryTimer=null,announcementLoginReady=false;
+  let announcementUnit=null,announcementCanManage=false,announcementReady=false,announcementBusy=false,announcementLoad=0,announcementRows=[],announcementEdit=null,announcementExpiryTimer=null,announcementLoginReady=false,announcementRichReady=false;
+  const announcementEditor=window.BasecampAnnouncementRich.createEditor(el);
   const announcementRules=window.BasecampAnnouncementRules;
   const loginAnnouncements=window.createBasecampLoginAnnouncements({client,el,getUnit:()=>announcementUnit,getGeneration:()=>generation});
   let bandUnit=null,bandCanRefresh=false,bandBusy=false,bandLoad=0,bandMonthOverride="",bandHomeSnapshot=null;
@@ -243,7 +244,6 @@ async function start() {
     message("status", text, error);
   }
   const panelIds=["access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
-  panelIds.push("all-patrols-panel");
   const allowedPanels=new Set();
   let annualReleaseAvailable=false;
   function setAnnualReleaseAvailable(available){
@@ -422,7 +422,7 @@ async function start() {
     el("my-settings-navigation").hidden=true;
     el("advancement-navigation").hidden=true;advancement.reset();
     el("leadership-navigation").hidden=true;plcAgendas.reset();meetingPlans.reset();
-    el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];patrolNavRoles=[];patrolNavMemberType=null;activePatrolId=null;patrolNavLoad++;resetRosterView();
+    el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];activePatrolId=null;patrolNavLoad++;resetRosterView();
     setSidebarMode("troop");
     resetPhotos();
     resetBylaws();
@@ -477,7 +477,6 @@ async function start() {
     if(panel){panel.scrollTop=0;panel.scrollLeft=0;}
   }
   function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null){
-    if(id==="all-patrols-panel"&&!(patrolNavMemberType==="adult"&&patrolNavRoles.some(r=>r==="admin"||r==="leader")))return;
     if(!annualReleaseAvailable&&["annual-calendar-panel","calendar-sources-admin-panel"].includes(id))return;
     if(id==="chat-rooms-panel")id="posts-chats-panel";
     if(id==="posts-chats-panel"&&!postsChatsAvailable&&!managedChatAvailable)return;
@@ -607,7 +606,6 @@ async function start() {
     if(id==="eagle-admin-panel"&&!eagleAdminBusy){clearEagleEdit();void loadEagleAdmin(generation); }
     if((id==="dashboard-panel"||id==="overview-panel"||id==="announcements-admin-panel")&&!announcementBusy)void loadAnnouncements(generation);
     if(id==="patrol-admin-panel")void mealPlanning.openPatrol();
-    if(id==="all-patrols-panel")void renderAllPatrols();
     if(id==="meal-planning-panel")void mealPlanning.open(patrolId);
     if(id==="patrol-roster-panel"&&(!rosterViewRecord||rosterViewRecord.patrol_id!==patrolId))void loadRosterView(patrolId);
     if(id==="appearance-panel"){renderAppearance();if(!appearanceReady&&!appearanceLoading&&!appearanceBusy)void loadAppearance(generation);void branding.open();}else branding.close();
@@ -729,101 +727,42 @@ async function start() {
   function setPatrolNavigation(rows,failed=false){
     const countCall=++patrolCountSeq,unit=mealUnit,ticket=generation;
     // The RPC is the authority; never derive access from visible roster rows.
-    const model=window.BasecampPatrolNavigation.model(rows,patrolNavRoles,patrolNavMemberType);
-    patrolNavRows=model.patrols;
+    patrolNavRows=Array.isArray(rows)?rows.filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"):[];
     const group=el("navigation").querySelector('[data-nav-key="menus"]');
     if(!group)return;
-    group.replaceChildren();group.hidden=!patrolNavRows.length&&!failed&&!model.staff;
-    let list=group;
-    if(!failed&&model.grouped){
-      const key=window.BasecampPatrolNavigation.preferenceKey(unit,currentUser);
-      let expanded=window.BasecampPatrolNavigation.readPreference(window.localStorage,key,model.defaultOpen);
-      const toggle=document.createElement("button");toggle.type="button";toggle.className="patrol-nav-toggle";toggle.dataset.patrolToggle="true";
-      const caption=document.createElement("span");caption.textContent=model.title+" ("+patrolNavRows.length+")";
-      const arrow=document.createElement("span");arrow.className="patrol-nav-chevron";arrow.setAttribute("aria-hidden","true");arrow.textContent="▾";
-      list=document.createElement("div");list.className="patrol-nav-items";list.id="patrol-nav-items";
-      toggle.append(icon("people"),caption,arrow);toggle.setAttribute("aria-controls",list.id);
-      const sync=()=>{list.hidden=!expanded;toggle.setAttribute("aria-expanded",String(expanded));};sync();
-      toggle.addEventListener("click",()=>{expanded=!expanded;sync();window.BasecampPatrolNavigation.savePreference(window.localStorage,key,expanded);});
-      group.append(toggle,list);
-      if(model.staff){
-        const overview=document.createElement("button");overview.type="button";overview.dataset.panel="all-patrols-panel";
-        overview.append(icon("people"),document.createTextNode("View All Patrols"));
-        overview.addEventListener("click",()=>openPanel("all-patrols-panel",null,"troop"));list.append(overview);
-      }
-    }
+    group.replaceChildren();group.hidden=!patrolNavRows.length&&!failed;
     if(failed){
       const retry=document.createElement("button");retry.type="button";retry.append(icon("people"),document.createTextNode("Reload patrols"));retry.addEventListener("click",()=>void loadPatrolNavigation(generation));group.append(retry);
     }else for(const p of patrolNavRows){
       const b=document.createElement("button");b.type="button";b.dataset.panel="patrol-center-panel";b.dataset.patrolId=p.id;
-      const itemLabel=()=>patrolNavMemberType==="youth"&&patrolNavRows.length===1?"My Patrol: "+patrolNavLabel(p):model.staff?patrolSidebarLabel(p):patrolNavLabel(p);
-      const caption=document.createElement("span");caption.textContent=itemLabel();b.append(icon("people"),caption);
+      const caption=document.createElement("span");caption.textContent=patrolSidebarLabel(p);b.append(icon("people"),caption);
       // The authorized roster RPC counts active youth, even for read-only leaders.
       void (async()=>{try{
         let r=await client.rpc("get_toolbox_patrol_roster_positions",{p_unit_id:unit,p_patrol_id:p.id});
         if(r.error?.code==="PGRST202")r=await client.rpc("get_toolbox_patrol_roster",{p_unit_id:unit,p_patrol_id:p.id});
         if(countCall!==patrolCountSeq||ticket!==generation||unit!==mealUnit||!b.isConnected)return;
-        if(!r.error&&r.data?.patrol_id===p.id&&Array.isArray(r.data.members))caption.textContent=itemLabel()+" ("+r.data.members.length+")";
+        if(!r.error&&r.data?.patrol_id===p.id&&Array.isArray(r.data.members))caption.textContent=patrolSidebarLabel(p)+" ("+r.data.members.length+")";
       }catch{/* Do not display a misleading zero when a count is unavailable. */}})();
       if(activePatrolId===p.id)b.setAttribute("aria-current","page");
-      b.addEventListener("click",()=>openPanel("patrol-center-panel",null,"troop",p.id));list.append(b);
+      b.addEventListener("click",()=>openPanel("patrol-center-panel",null,"troop",p.id));group.append(b);
     }
     if(activePatrolId&&!patrolNavRows.some(p=>p.id===activePatrolId)){
       if(!el("packing-panel").hidden)openPanel("packing-panel","chuck-box","troop");
-      else if(["patrol-center-panel","meal-planning-panel","patrol-roster-panel"].some(id=>!el(id).hidden))openPanel("dashboard-panel",null,"troop");
+      else if(!el("patrol-center-panel").hidden)openPanel("dashboard-panel",null,"troop");
     }
     if(activePatrolId)el("patrol-navigation-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
     applyAppearanceOrder();
     quickAccess.setPatrols(patrolNavRows.map(p=>({id:p.id,label:patrolNavLabel(p)})));
-    if(!el("all-patrols-panel").hidden&&model.staff)void renderAllPatrols();
   }
   async function loadPatrolNavigation(ticket){
     const unit=mealUnit,seq=++patrolNavLoad;
     if(!unit||ticket!==generation)return;
     try{
-      const [{data,error},rolesResult]=await Promise.all([
-        client.rpc("get_toolbox_meal_access",{p_unit_id:unit}),
-        client.from("user_roles").select("role_code").eq("profile_id",currentUser).eq("unit_id",unit)
-      ]);
+      const {data,error}=await client.rpc("get_toolbox_meal_access",{p_unit_id:unit});
       if(seq!==patrolNavLoad||ticket!==generation||unit!==mealUnit)return;
-      if(error||rolesResult.error||!Array.isArray(data?.patrols))throw Error("Patrol access unavailable");
-      patrolNavRoles=(rolesResult.data||[]).map(r=>r.role_code);
-      if(patrolNavMemberType==="adult"&&patrolNavRoles.some(r=>r==="admin"||r==="leader"))allowedPanels.add("all-patrols-panel");
-      else {allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");}
+      if(error||!Array.isArray(data?.patrols))throw Error("Patrol access unavailable");
       setPatrolNavigation(data.patrols);
-    }catch{if(seq===patrolNavLoad&&ticket===generation&&unit===mealUnit){patrolNavRoles=[];allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");setPatrolNavigation([],true);}}
-  }
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);});
-  window.setInterval(()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);},60000);
-  let allPatrolsRenderSeq=0;
-  async function renderAllPatrols(){
-    const unit=mealUnit,ticket=generation,countCall=patrolCountSeq,renderCall=++allPatrolsRenderSeq,rows=patrolNavRows.filter(p=>p.active),grid=el("all-patrols-grid");
-    const valid=()=>unit===mealUnit&&ticket===generation&&countCall===patrolCountSeq&&renderCall===allPatrolsRenderSeq&&!el("all-patrols-panel").hidden;
-    grid.replaceChildren();el("all-patrols-summary").textContent=rows.length+" active patrols · Loading scout counts…";
-    let total=0,complete=true;
-    await Promise.all(rows.map(async p=>{
-      let result;
-      try{
-        result=await client.rpc("get_toolbox_patrol_roster_positions",{p_unit_id:unit,p_patrol_id:p.id});
-        if(result.error?.code==="PGRST202")result=await client.rpc("get_toolbox_patrol_roster",{p_unit_id:unit,p_patrol_id:p.id});
-      }catch{result={error:true};}
-      return {p,result};
-    })).then(results=>{
-      if(!valid())return;
-      for(const {p,result} of results){
-        const members=!result.error&&result.data?.patrol_id===p.id&&Array.isArray(result.data.members)?result.data.members:null;
-        if(members)total+=members.length;else complete=false;
-        const card=document.createElement("button");card.type="button";card.className="resource-center-card all-patrol-card";
-        const emblem=document.createElement("span");emblem.className="all-patrol-emblem";emblem.setAttribute("aria-hidden","true");emblem.textContent="⚑";card.append(emblem);
-        const title=document.createElement("strong");title.textContent=patrolNavLabel(p);card.append(title);
-        const add=value=>{const line=document.createElement("span");line.textContent=value;card.append(line);};
-        add(members?members.length+" active scouts":"Scout count unavailable");
-        for(const [code,label] of [["patrol-leader","Patrol Leader"],["assistant-patrol-leader","Assistant Patrol Leader"]])add(label+": "+(members?(members.find(m=>m.position===code)?.display_name||"Not assigned"):"Unavailable"));
-        add("Adult leaders: Unavailable");
-        card.addEventListener("click",()=>openPanel("patrol-center-panel",null,"troop",p.id));grid.append(card);
-      }
-      el("all-patrols-summary").textContent=rows.length+" active patrols · "+(complete?total+" active scouts":"Scout total unavailable");
-    });
+    }catch{if(seq===patrolNavLoad&&ticket===generation&&unit===mealUnit)setPatrolNavigation([],true);}
   }
   for(const card of el("patrol-center-panel").querySelectorAll("[data-patrol-target]"))card.addEventListener("click",()=>{if(!el("patrol-center-panel").hidden&&activePatrolId)el(card.dataset.patrolTarget).click();});
   for(const back of document.querySelectorAll(".patrol-center-back"))back.addEventListener("click",()=>{if(activePatrolId)openPanel("patrol-center-panel",null,"troop",activePatrolId);});
@@ -946,7 +885,7 @@ async function start() {
   function addPlanned(tool,destination){
     if(tool[0]==="menus"&&destination==="navigation"){
       const group=document.createElement("div");group.className="patrol-nav-group";group.dataset.navKey="menus";group.hidden=true;
-      allowedPanels.add("patrol-center-panel");allowedPanels.add("meal-planning-panel");allowedPanels.add("patrol-roster-panel");if(patrolNavMemberType==="adult"&&patrolNavRoles.some(r=>r==="admin"||r==="leader"))allowedPanels.add("all-patrols-panel");el(destination).append(group);return;
+      allowedPanels.add("patrol-center-panel");allowedPanels.add("meal-planning-panel");allowedPanels.add("patrol-roster-panel");el(destination).append(group);return;
     }
     if(tool[0]==="new-scouts-parents"&&destination==="navigation"){allowedPanels.add("parent-handbook-panel");allowedPanels.add("orientation-panel");allowedPanels.add("first-campout-panel");}
     if(tool[0]==="resources"&&destination==="navigation"){allowedPanels.add("resource-center-panel");if(annualReleaseAvailable)allowedPanels.add("annual-calendar-panel");allowedPanels.add("eagles-panel");allowedPanels.add("resource-library-panel");allowedPanels.add("electronic-policy-panel");allowedPanels.add("eagle-resources-panel");allowedPanels.add("venmo-panel");}
@@ -1450,19 +1389,18 @@ async function start() {
     if(!document.hidden&&announcementReady&&announcementUnit){syncAnnouncementExpiry();renderAnnouncementList();}
   });
   function clearAnnouncementDraft(){
-    announcementEdit=null;el("announcement-form").reset();el("announcement-length").textContent="0 / 240 characters";
+    announcementEdit=null;el("announcement-form").reset();announcementEditor.set(null);
     el("announcement-text-label").textContent="New announcement";el("announcement-add").textContent="Add";el("announcement-cancel").hidden=true;
   }
   function editAnnouncement(row){
     if(!announcementCanManage||!announcementReady||announcementBusy)return;
     announcementEdit={...row};
-    el("announcement-text").value=row.body;el("announcement-expiration").value=announcementRules.localValue(row.expires_at);el("announcement-login-important").checked=row.login_important===true;
-    el("announcement-length").textContent=row.body.length+" / 240 characters";
+    announcementEditor.set(row);el("announcement-expiration").value=announcementRules.localValue(row.expires_at);el("announcement-login-important").checked=row.login_important===true;
     el("announcement-text-label").textContent="Edit announcement";el("announcement-add").textContent="Save";el("announcement-cancel").hidden=false;
-    message("announcement-admin-status","");syncAnnouncementForm();el("announcement-text").focus();
+    message("announcement-admin-status","");syncAnnouncementForm();announcementEditor.focus();
   }
   function resetAnnouncements(){
-    loginAnnouncements.reset();announcementLoginReady=false;
+    loginAnnouncements.reset();announcementLoginReady=false;announcementRichReady=false;
     clearAnnouncementExpiryTimer();
     announcementLoad++;announcementUnit=null;announcementCanManage=false;announcementReady=false;announcementBusy=false;
     announcementRows=[];el("announcement-admin-list").replaceChildren();el("announcement-expired-list").replaceChildren();el("announcement-list-heading").textContent="Active Announcements";el("announcement-expired-heading").textContent="Expired Announcements";clearAnnouncementDraft();
@@ -1484,16 +1422,13 @@ async function start() {
   }
   function syncAnnouncementForm(){
     const enabled=announcementCanManage&&announcementReady&&!announcementBusy;
-    el("announcement-text").disabled=!enabled;
+    announcementEditor.sync(enabled,announcementRichReady);
     el("announcement-expiration").disabled=!enabled;
     el("announcement-login-important").disabled=!enabled||!announcementLoginReady;
     el("announcement-cancel").disabled=!enabled;
     el("announcement-add").disabled=!enabled||(!announcementEdit&&announcementRows.length>=300);
     for(const id of ["announcement-admin-list","announcement-expired-list"])for(const button of el(id).querySelectorAll("button"))button.disabled=!enabled;
   }
-  el("announcement-text").addEventListener("input",()=>{
-    el("announcement-length").textContent=el("announcement-text").value.length+" / 240 characters";
-  });
   el("announcement-cancel").addEventListener("click",()=>{if(announcementBusy)return;clearAnnouncementDraft();message("announcement-admin-status","");syncAnnouncementForm();});
   function renderAnnouncementList(){
     const activeList=el("announcement-admin-list"),expiredList=el("announcement-expired-list");
@@ -1513,7 +1448,7 @@ async function start() {
       for(const row of rows){
       const item=document.createElement("div");item.className="announcement-list-item";item.dataset.expired=String(heading==="Expired");
       const content=document.createElement("div");
-      const body=document.createElement("p");body.textContent=row.body;
+      const body=document.createElement("div");body.className="announcement-rich-content";window.BasecampAnnouncementRich.render(body,row);
       const date=document.createElement("small");date.textContent="Added "+new Date(row.created_at).toLocaleString("en-US",{timeZone:"America/New_York"})+" ET";
       const expiry=document.createElement("small");expiry.className="announcement-expiry-note";expiry.textContent=row.expires_at==null?"No expiration":(heading==="Expired"?"Expired: ":"Expires: ")+announcementRules.display(row.expires_at);
       content.append(body,date,expiry);
@@ -1535,10 +1470,15 @@ async function start() {
     try{
       const read=columns=>client.from("toolbox_announcements").select(columns).eq("unit_id",unit).order("created_at",{ascending:false}).order("id",{ascending:true}).limit(300);
       let [{data,error},access]=await Promise.all([
-        read("id,body,created_at,expires_at,login_important,login_revision"),
+        read("id,body,created_at,expires_at,login_important,login_revision,rich_body"),
         client.rpc("can_manage_toolbox_announcements",{p_unit_id:unit})
       ]);
       if(!valid())return false;
+      announcementRichReady=!error;
+      if(error&&["42703","PGRST204"].includes(error.code)){
+        ({data,error}=await read("id,body,created_at,expires_at,login_important,login_revision"));
+        if(!valid())return false;
+      }
       announcementLoginReady=!error;
       if(error&&["42703","PGRST204"].includes(error.code)){
         ({data,error}=await read("id,body,created_at,expires_at"));
@@ -1556,7 +1496,7 @@ async function start() {
       return true;
     }catch{
       if(valid()){
-        announcementReady=false;announcementLoginReady=false;announcementRows=[];clearAnnouncementExpiryTimer();dashboard.announcements(null);renderAnnouncementList();
+        announcementReady=false;announcementLoginReady=false;announcementRichReady=false;announcementRows=[];clearAnnouncementExpiryTimer();dashboard.announcements(null);renderAnnouncementList();
         if(announcementCanManage)message("announcement-admin-status","Announcements could not be loaded. Install the database update or refresh and retry.",true);
       }
       return false;
@@ -1573,7 +1513,8 @@ async function start() {
       const request=operation==="save"?{p_unit_id:unit,p_announcement_id:editing?.id??null,p_body:value.body,p_expires_local:value.expiry,p_expected_body:editing?.body??null,p_expected_expires_at:editing?.expires_at??null}:{p_unit_id:unit,p_announcement_id:value};
       const adultAdmin=adminUnit===unit;
       if(operation==="save"&&announcementLoginReady){request.p_login_important=value.important;request.p_expected_revision=editing?.login_revision??null;}
-      const rpc=operation==="save"?(announcementLoginReady?"save_toolbox_announcement_with_login":"save_toolbox_announcement"):adultAdmin?"remove_toolbox_announcement":"remove_toolbox_leadership_announcement";
+      if(operation==="save"&&announcementRichReady)request.p_rich_body=value.rich_body;
+      const rpc=operation==="save"?(announcementRichReady?"save_toolbox_announcement_rich":announcementLoginReady?"save_toolbox_announcement_with_login":"save_toolbox_announcement"):adultAdmin?"remove_toolbox_announcement":"remove_toolbox_leadership_announcement";
       const {data,error}=await client.rpc(rpc,request);
       if(!valid())return;
       if(error||!data)throw error||Error("Write failed");
@@ -1588,11 +1529,12 @@ async function start() {
   }
   el("announcement-form").addEventListener("submit",event=>{
     event.preventDefault();
-    const body=el("announcement-text").value.trim().replace(/\s+/g," ");
-    if(!body||body.length>240){message("announcement-admin-status","Enter an announcement of 1 to 240 characters.",true);return;}
+    let draft;try{draft=announcementEditor.get();}catch{message("announcement-admin-status","Formatting is too complex. Simplify the announcement.",true);return;}
+    const {body,rich_body}=draft;
+    if(!body||Array.from(body).length>240){message("announcement-admin-status","Enter an announcement of 1 to 240 characters.",true);return;}
     const expiry=el("announcement-expiration").value||null;
     const important=announcementLoginReady&&el("announcement-login-important").checked;
-    void changeAnnouncement("save",{body,expiry,important});
+    void changeAnnouncement("save",{body,rich_body,expiry,important});
   });
 
   function resetEagles(){
@@ -3821,7 +3763,6 @@ async function start() {
     }catch{if(ticket!==generation)return;postsChatsAvailable=false;}
     accessLoadingStage(86);
     showAccountTools();
-    patrolNavRoles=ownRoles.slice();patrolNavMemberType=member.member_type;
     rolePreview.configure(unit.id,member,ownRoles);
     message("workspace-status","");
     el("troop-sidebar").hidden=false;

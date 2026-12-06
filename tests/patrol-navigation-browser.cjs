@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
-const app=fs.readFileSync("docs/app-email-auth-v73.js","utf8");
+const app=fs.readFileSync("docs/app-email-auth-v74.js","utf8");
 const start=app.indexOf("  function patrolNavLabel("),end=app.indexOf("  async function loadPatrolNavigation(",start);
 const overviewStart=app.indexOf("  let allPatrolsRenderSeq="),overviewEnd=app.indexOf("  for(const card of el(\"patrol-center-panel\")",overviewStart);
 assert.ok(start>=0&&end>start&&overviewStart>=0&&overviewEnd>overviewStart);
@@ -17,11 +17,11 @@ const css=["styles-v149.css","patrol-navigation-v1.css"].map(f=>fs.readFileSync(
    await page.setContent('<main style="display:grid;width:100%;max-width:none;grid-template-columns:'+(mobile?'1fr':'260px minmax(0,1fr)')+';gap:20px"><aside class="sidebar"><nav id="navigation"><div class="patrol-nav-group" data-nav-key="menus"></div></nav></aside><section style="min-width:0"><div id="all-patrols-panel"><h2>All Patrols</h2><p id="all-patrols-summary"></p><div id="all-patrols-grid" class="all-patrols-grid"></div></div><div id="packing-panel" hidden></div><div id="patrol-center-panel" hidden></div><div id="patrol-navigation-title"></div></section></main>');
    await page.addStyleTag({content:css});
    await page.addScriptTag({content:fs.readFileSync("docs/patrol-navigation-v1.js","utf8")});
-   await page.addScriptTag({content:`let mealUnit="fixture-unit",generation=1,currentUser="fixture-user",activePatrolId=null,patrolNavRows=[],patrolNavLoad=0,patrolNavRoles=["admin"],patrolNavMemberType="adult";
+   await page.addScriptTag({content:`let mealUnit="fixture-unit",generation=1,currentUser="fixture-user",activePatrolId=null,patrolNavRows=[],patrolNavLoad=0,patrolNavRoles=["admin"],patrolNavMemberType="adult",ownPatrolId=null;
      const el=id=>document.getElementById(id),icon=()=>document.createElement("i"),applyAppearanceOrder=()=>{},quickAccess={setPatrols(){}},openPanel=()=>{};
      const client={rpc:async (_name,{p_patrol_id})=>({data:{patrol_id:p_patrol_id,members:[{display_name:"Alex",position:"patrol-leader"},{display_name:"Sam",position:"assistant-patrol-leader"}]}})};
      ${component}
-     window.fixture={setPatrolNavigation,renderAllPatrols,setRole:(roles,type)=>{patrolNavRoles=roles;patrolNavMemberType=type}};`});
+     window.fixture={setPatrolNavigation,renderAllPatrols,setRole:(roles,type,own=null)=>{patrolNavRoles=roles;patrolNavMemberType=type;ownPatrolId=own}};`});
    const rows=Array.from({length:20},(_,i)=>({id:String(i),name:"Trail "+(i+1),active:true}));
    for(const count of [0,1,2,6,12,20]){
     await page.evaluate(rows=>{document.getElementById("all-patrols-panel").hidden=true;fixture.setRole(["admin"],"adult");fixture.setPatrolNavigation(rows);},rows.slice(0,count));
@@ -39,6 +39,9 @@ const css=["styles-v149.css","patrol-navigation-v1.css"].map(f=>fs.readFileSync(
    if(process.env.PATROL_SCREENSHOTS){fs.mkdirSync(process.env.PATROL_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.PATROL_SCREENSHOTS,mobile?"patrol-mobile.png":"patrol-desktop.png"),fullPage:true});}
    await page.evaluate(rows=>{fixture.setRole(["parent"],"adult");fixture.setPatrolNavigation([rows[0],rows[0]]);},rows);
    assert.equal(await page.locator("[data-patrol-id]").count(),1);assert.equal(await page.locator(".patrol-nav-toggle").count(),0);
+   await page.evaluate(rows=>{fixture.setRole(["scout"],"youth",rows[1].id);fixture.setPatrolNavigation(rows.slice(0,3));},rows);
+   assert.match(await page.locator('[data-patrol-id="1"]').innerText(),/^My Patrol:/);
+   assert.equal(await page.locator(".patrol-nav-toggle span").first().innerText(),"Other Patrols (2)");
    await page.close();
   }
  }finally{await browser.close();}

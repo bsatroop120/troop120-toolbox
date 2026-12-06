@@ -4624,7 +4624,30 @@
   },
   {
     "version": "20261206015000",
-    "path": "supabase/migrations/20261206015000_patrol_quick_access.sql",
+    "path": "supabase/migrations/20261206015000_announcement_rich_text.sql",
+    "git_blob": "d12f06c60517ea393065e9e2f3ce4f83ea168de7",
+    "requires": [
+      "table:public.toolbox_announcements",
+      "column:public.toolbox_announcements.body",
+      "column:public.toolbox_announcements.login_revision",
+      "function:public.save_toolbox_announcement_with_login(",
+      "function:public.get_toolbox_login_announcements(p_unit_id uuid)",
+      "function:toolbox_private.refresh_announcement_login_revision()"
+    ],
+    "creates": [
+      "column:public.toolbox_announcements.rich_body",
+      "constraint:public.toolbox_announcements.announcement_rich_body_valid",
+      "function:public.save_toolbox_announcement_rich("
+    ],
+    "alters": [
+      "function:public.get_toolbox_login_announcements(p_unit_id uuid)",
+      "function:toolbox_private.refresh_announcement_login_revision()"
+    ],
+    "test": "supabase/tests/150b_announcement_rich_text.sql"
+  }
+  ,{
+    "version": "20261206015100",
+    "path": "supabase/migrations/20261206015100_patrol_quick_access.sql",
     "git_blob": "e9513288e7c50521467a536f655565288f1db3fe",
     "requires": [
       "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])",
@@ -4633,6 +4656,6 @@
     ],
     "creates": [],
     "alters": ["function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"],
-    "test": "supabase/tests/150b_patrol_quick_access.sql"
+    "test": "supabase/tests/151b_patrol_quick_access.sql"
   }
 ]

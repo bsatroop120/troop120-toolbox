@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'docs/index.html'
+      - 'docs/announcement-rich-text-v*.js'
+      - 'docs/announcement-rich-text-v*.css'
+      - 'tests/announcement-rich-text.test.cjs'
       - 'docs/announcement-expiration-v*.js'
       - 'docs/announcement-expiration-v*.css'
       - 'docs/login-announcements-v*.js'
@@ -15,6 +18,9 @@ on:
     branches: [main]
     paths:
       - 'docs/index.html'
+      - 'docs/announcement-rich-text-v*.js'
+      - 'docs/announcement-rich-text-v*.css'
+      - 'tests/announcement-rich-text.test.cjs'
       - 'docs/announcement-expiration-v*.js'
       - 'docs/announcement-expiration-v*.css'
       - 'docs/login-announcements-v*.js'
@@ -35,8 +41,10 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/app-email-auth-v70.js
-          node --check docs/login-announcements-v2.js
+          node --check docs/app-email-auth-v73.js
+          node --check docs/dashboard-v17.js
+          node --check docs/announcement-rich-text-v1.js
+          node --check docs/login-announcements-v3.js
           node --check docs/announcement-expiration-v1.js
-          node --check docs/whats-new-v150.js
-          node --test tests/announcement-expiration.test.cjs tests/login-announcements.test.cjs tests/personal-announcement-ticker.test.cjs
+          node --check docs/whats-new-v179.js
+          node --test tests/announcement-expiration.test.cjs tests/login-announcements.test.cjs tests/personal-announcement-ticker.test.cjs tests/announcement-rich-text.test.cjs
