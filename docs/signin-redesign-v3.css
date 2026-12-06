@@ -85,7 +85,7 @@ html[data-mobile-preview="true"] #login-card #mobile-install-button{width:auto;m
 /* Fit the complete sign-in choice screen into typical desktop browser heights.
    Use natural height, not overflow clipping: expanded help, OTP, registration,
    browser zoom and short viewports may still scroll when needed. */
-@media (min-width:801px) and (max-height:1000px){
+@media (min-width:801px) and (max-height:1200px){
  #login-card .login-panel{padding-block:clamp(18px,4vh,42px) clamp(14px,2.5vh,28px)}
  #login-card .login-content{padding-bottom:10px}
  #login-card #title{font-size:clamp(32px,min(4.65vw,6.65vh),64px);margin-bottom:8px}
@@ -140,7 +140,7 @@ html[data-mobile-preview="true"] #login-card #mobile-install-button{width:auto;m
  #login-card #email-auth-new-account{font-size:clamp(15px,1.25vw,19px)}
  #login-card #status{text-align:center}
 }
-@media(min-width:801px) and (max-height:1000px){
+@media(min-width:801px) and (max-height:1200px){
  #main:has(> #login-card:not([hidden])):has(> #workspace[hidden]){--login-margin-y:clamp(18px,2.75vh,27px)}
  #login-card:not([hidden]){padding:clamp(12px,1.9vh,19px)}
  #login-card .login-panel{padding-block:clamp(10px,2.15vh,22px) clamp(8px,1.5vh,15px)}
@@ -157,6 +157,10 @@ html[data-mobile-preview="true"] #login-card #mobile-install-button{width:auto;m
  #login-card .login-brand-emblem svg{width:clamp(40px,min(4.8vw,7.8vh),70px)}
  #login-card .login-brand-wordmark{font-size:clamp(40px,min(5.8vw,10.5vh),88px)}
  #login-card .login-brand-rule{margin:14px auto 10px}
+}
+@media(min-width:801px) and (min-height:1001px) and (max-height:1200px){
+ #main:has(> #login-card:not([hidden])):has(> #workspace[hidden]){--login-margin-y:clamp(22px,4.8vh,55px)}
+ #login-card:not([hidden]){padding:clamp(14px,1.7vw,32px)}
 }
 @media(min-width:801px) and (max-width:1150px){
  #login-card:not([hidden]){grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
