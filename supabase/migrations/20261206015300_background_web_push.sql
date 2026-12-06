@@ -99,7 +99,7 @@ create function toolbox_private.web_push_job_allowed(p_job uuid)
 returns boolean language sql stable security definer set search_path='' as $$
  select exists(
   select 1 from toolbox_private.web_push_jobs j join toolbox_private.web_push_devices d on d.id=j.device_id
-  where j.id=p_job and j.created_at>=d.enrolled_at and j.created_at>now()-interval '10 minutes'
+  where j.id=p_job and j.created_at>=d.enrolled_at and j.created_at>statement_timestamp()-interval '10 minutes'
   and toolbox_private.web_push_allowed(d.unit_id,d.profile_id,d.member_id)
   and (j.category='test' or exists(select 1 from public.toolbox_notification_preferences p
    where p.unit_id=d.unit_id and p.profile_id=d.profile_id and p.category=j.category and p.push_enabled and p.updated_at<=j.created_at))
@@ -168,21 +168,22 @@ returns jsonb language sql stable security definer set search_path='' as $$
 $$;
 create function public.claim_toolbox_web_push_jobs(p_limit integer default 10)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare today date:=(now() at time zone 'UTC')::date; budget int; daily int; monthly int; claimed jsonb;
+declare checked_at timestamptz; today date; budget int; daily int; monthly int; claimed jsonb;
 begin
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('basecamp-web-push-worker',0));
+ checked_at:=clock_timestamp(); today:=(checked_at at time zone 'UTC')::date;
  if not exists(select 1 from toolbox_private.web_push_config where enabled) then return '[]'::jsonb;end if;
  update toolbox_private.web_push_jobs set state='discarded',lease_token=null,lease_until=null
- where (state='claimed' and lease_until<=now()) or (state='pending' and (created_at<=now()-interval '10 minutes' or not toolbox_private.web_push_job_allowed(id)));
- delete from toolbox_private.web_push_jobs where state in ('sent','discarded') and created_at<now()-interval '1 day';
+ where (state='claimed' and lease_until<=checked_at) or (state='pending' and (created_at<=checked_at-interval '10 minutes' or not toolbox_private.web_push_job_allowed(id)));
+ delete from toolbox_private.web_push_jobs where state in ('sent','discarded') and created_at<checked_at-interval '1 day';
  delete from toolbox_private.web_push_usage where day<today-32;
  select coalesce(sum(attempts),0)::int into daily from toolbox_private.web_push_usage where day=today;
  select coalesce(sum(attempts),0)::int into monthly from toolbox_private.web_push_usage where day>=date_trunc('month',today::timestamp)::date;
  budget:=greatest(0,least(coalesce(p_limit,10),10,500-daily,8000-monthly));
  if budget=0 then return '[]'::jsonb;end if;
- with candidates as (select id from toolbox_private.web_push_jobs where state='pending' and available_at<=now() and attempts<3
+ with candidates as (select id from toolbox_private.web_push_jobs where state='pending' and available_at<=checked_at and attempts<3
   and toolbox_private.web_push_job_allowed(id) order by available_at,created_at,id limit budget for update skip locked),
- claimed_rows as (update toolbox_private.web_push_jobs j set state='claimed',attempts=j.attempts+1,lease_token=gen_random_uuid(),lease_until=now()+interval '2 minutes'
+ claimed_rows as (update toolbox_private.web_push_jobs j set state='claimed',attempts=j.attempts+1,lease_token=gen_random_uuid(),lease_until=checked_at+interval '2 minutes'
   from candidates c where j.id=c.id returning j.id,j.lease_token)
  select coalesce(jsonb_agg(jsonb_build_object('id',id,'lease',lease_token)),'[]'::jsonb) into claimed from claimed_rows;
  insert into toolbox_private.web_push_usage as u(day,attempts) values(today,jsonb_array_length(claimed))
@@ -193,7 +194,7 @@ create function public.read_toolbox_web_push_job(p_job uuid,p_lease uuid)
 returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('category',j.category,'endpoint',d.endpoint,'p256dh',d.p256dh,'auth',d.auth_key)
  from toolbox_private.web_push_jobs j join toolbox_private.web_push_devices d on d.id=j.device_id
- where j.id=p_job and j.lease_token=p_lease and j.state='claimed' and j.lease_until>now() and toolbox_private.web_push_job_allowed(j.id);
+ where j.id=p_job and j.lease_token=p_lease and j.state='claimed' and j.lease_until>clock_timestamp() and toolbox_private.web_push_job_allowed(j.id);
 $$;
 create function public.finish_toolbox_web_push_job(p_job uuid,p_lease uuid,p_result text)
 returns boolean language plpgsql security definer set search_path='' as $$
@@ -204,9 +205,9 @@ begin
  if not found then return false;end if;
  if p_result='gone' then delete from toolbox_private.web_push_devices where id=j.device_id;return true;end if;
  update toolbox_private.web_push_jobs set
- state=case when p_result='retry' and j.attempts<3 and j.created_at>now()-interval '7 minutes' then 'pending'
+ state=case when p_result='retry' and j.attempts<3 and j.created_at>clock_timestamp()-interval '7 minutes' then 'pending'
  when p_result='sent' then 'sent' else 'discarded' end,
- available_at=now()+make_interval(secs=>60*j.attempts),lease_token=null,lease_until=null where id=p_job;
+ available_at=clock_timestamp()+make_interval(secs=>60*j.attempts),lease_token=null,lease_until=null where id=p_job;
  return true;
 end;$$;
 revoke all on function toolbox_private.web_push_allowed(uuid,uuid,uuid),toolbox_private.web_push_job_allowed(uuid),toolbox_private.queue_web_push_entry() from public,anon,authenticated,service_role;

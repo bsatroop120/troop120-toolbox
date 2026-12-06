@@ -62,8 +62,10 @@ begin
  if (select count(*) from toolbox_private.web_push_jobs where category='new_post')<>3 then raise exception 'FAIL: post fanout';end if;
  if (select count(*) from toolbox_private.web_push_jobs where category='chat_message')<>2 then raise exception 'FAIL: chat fanout';end if;
  if exists(select 1 from toolbox_private.web_push_jobs j join toolbox_private.web_push_devices d on d.id=j.device_id where d.profile_id=current_setting('push_test.admin')::uuid or d.profile_id=current_setting('push_test.late')::uuid) then raise exception 'FAIL: own or historical notification';end if;
+ select count(*) into n from toolbox_private.web_push_jobs where toolbox_private.web_push_job_allowed(id);
+ if n<>3 then raise exception 'FAIL: delivery eligibility count % (expected 3)',n;end if;
  jobs:=public.claim_toolbox_web_push_jobs(10);
- if jsonb_array_length(jobs)<>3 then raise exception 'FAIL: live authorization/read check';end if;
+ if jsonb_array_length(jobs)<>3 then raise exception 'FAIL: live authorization/read check: claimed % (expected 3)',jsonb_array_length(jobs);end if;
  for j in select value from jsonb_array_elements(jobs) loop
   d:=public.read_toolbox_web_push_job((j->>'id')::uuid,(j->>'lease')::uuid);
   if d is null or d->>'endpoint' like '%/parent' or d ? 'body' then raise exception 'FAIL: delivery metadata';end if;

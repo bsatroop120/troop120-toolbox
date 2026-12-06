@@ -4758,7 +4758,7 @@
   {
     "version": "20261206015300",
     "path": "supabase/migrations/20261206015300_background_web_push.sql",
-    "git_blob": "e42d219da1fcfb7a04f0e814cf9ae67a81b916d1",
+    "git_blob": "8bfacdd6f1526265ecb263a1762077e5b41776f4",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
