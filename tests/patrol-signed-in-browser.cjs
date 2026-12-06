@@ -2,7 +2,7 @@
 // Serve fictional data only; reject all non-loopback browser requests.
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
 const {chromium}=require("playwright");
-const docs=path.resolve("docs"),fixture=fs.readFileSync("stabilization/view-as-outer-fixture.cjs","utf8");
+const docs=path.resolve("docs"),fixture=fs.readFileSync("stabilization/account-browser-fixture.cjs","utf8");
 const html=fs.readFileSync(path.join(docs,"index.html"),"utf8").replace(/<script\b[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/g,'<script defer src="./__fixture-sdk.js"></script>');
 const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".webmanifest":"application/manifest+json"};
 const server=http.createServer((req,res)=>{const name=new URL(req.url,"http://127.0.0.1").pathname.slice(1),file=path.resolve(docs,name);

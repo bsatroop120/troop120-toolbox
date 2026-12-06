@@ -2,7 +2,7 @@
 // Full application with fictional auth/data; external browser requests are blocked.
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
 const {chromium}=require("playwright"),docs=path.resolve("docs");
-let fixture=fs.readFileSync("stabilization/view-as-outer-fixture.cjs","utf8");
+let fixture=fs.readFileSync("stabilization/account-browser-fixture.cjs","utf8");
 const hook=`window.__patrolTestState={set(roles,patrols){data.set("user_roles",roles.map(role_code=>({unit_id:unit.id,profile_id:actor,role_code})));values.get_toolbox_meal_access={patrols};},refresh(){Object.defineProperty(document,"hidden",{value:false,configurable:true});document.dispatchEvent(new Event("visibilitychange"));}};\n const fixturePosts=`;
 assert.ok(fixture.includes("const fixturePosts="));fixture=fixture.replace("const fixturePosts=",hook);
 const html=fs.readFileSync(path.join(docs,"index.html"),"utf8").replace(/<script\b[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/g,'<script defer src="./__fixture-sdk.js"></script>');

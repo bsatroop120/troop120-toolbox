@@ -490,8 +490,7 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 - Pending server setup and live authorization checks. See [Backups setup](supabase/functions/basecamp-backups/README.md). The panel links to GitHub while server setup is pending.
 - Scheduling and retention cleanup remain off pending an isolated restore.
 
-## Dashboard and View As follow-up (2026-12-03)
-- Owner requested and approved activation of View As plus the compact role-aware dashboard card and patrol counts after checks. First View As run passed syntax/unit and desktop isolation checks, failed immediate iframe source clearing on close; clear synchronously on Exit and Escape. No production release yet.
+## Dashboard follow-up (2026-12-03)
 - Dashboard: remove top Upcoming Events and Logged In cards (retain events list); move personal dashboard entry to My Scout/My Trail card with only verified linked/own rank progress, next rank and recorded requirement dates. No staff-only family summary. Mobile four-card grid. Full personal dashboard remains available via nav/card. Existing presence behavior retained for compatibility. Authorized patrol roster RPC returns active youth; show count only on success, omit on failure. No schema or permission changes.
 
 
@@ -512,5 +511,9 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 - Prior PR #88 merged as d174f188 and Pages deployment succeeded. Mobile-only workflow replaces crowded tabs/actions with overview counts, View Inventory, Check Out, Return, Report a Problem, More, and needs-attention links. Grouped searchable selection retains selections across searches and uses existing transactional forms/RPCs; optional details collapsed. Read-only access remains read-only and admin category/retirement tools remain restricted. Desktop tabs and existing inventory data/permissions unchanged; no migration. New quartermaster-v7.js, quartermaster-v5.css and whats-new-v184.js. Draft pending full desktop/mobile checks and production approval.
 
 ## Scalable patrol navigation integration checkpoint (2026-12-06)
-- PR #85 integrates authorized patrol navigation, overview and Quick Access with the current Quartermaster frontend and forward migration manifest. The prior View As fixture omitted the post/chat synchronization RPCs; add fictional responses without changing production communication permissions or skipping assertions.
+- PR #85 integrates authorized patrol navigation, overview and Quick Access with the current Quartermaster frontend and forward migration manifest. The isolated browser fixture includes post/chat synchronization RPCs without changing production communication permissions or skipping assertions.
 - Migration `20261206015100_patrol_quick_access.sql` follows the Quartermaster migration. Re-run the full regression suite on the integrated commit; hosted migration and production publication remain unverified until successful deployment. No new service cost.
+
+## Role preview retirement (2026-12-06)
+- Owner requested complete removal. Remove the account menu entry, sandbox dialog, initialization/reset/configure hooks, and dedicated simulator assets/styles/unit tests. Existing verified account and family permissions, document/mobile preview functionality, and shared database RPCs remain unchanged. No database migration was needed because the retired tool only simulated roles in the browser.
+- Replace the feature-named workflow with general isolated account/browser regressions; keep shared fictional fixtures outside the deployed docs directory and retain unrelated tests, including patrol and communications tests. Verify absence for each signed-in role. Historical shared versioned assets and Git history are retained; pending branches must integrate this removal and must not resurrect retired assets. Production release remains gated on tests and approval.

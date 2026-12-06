@@ -2,7 +2,7 @@
 // Run only with the external network namespace disabled, on fictional records.
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
 const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT);
-const docs=path.resolve("docs"),fixture=fs.readFileSync("stabilization/view-as-outer-fixture.cjs","utf8");
+const docs=path.resolve("docs"),fixture=fs.readFileSync("stabilization/account-browser-fixture.cjs","utf8");
 const index=fs.readFileSync(path.join(docs,"index.html"),"utf8");
 const sdk=/<script\b[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/g;
 assert.equal([...index.matchAll(sdk)].length,1);
@@ -34,6 +34,8 @@ const server=http.createServer((req,res)=>{
     await page.goto(base+"?fixture="+role+"&mobile="+(mobile?"1":"0")+(seniorRanks?"&senior-ranks=1":"")+(multiScout?"&multi-scout=1":""),{waitUntil:"load"});
     await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
     await page.locator("#account-toggle").click();
+    assert.equal(await page.locator("#view-as-menu,#view-as-dialog,#view-as-frame,script[src*=role-preview],link[href*=role-preview]").count(),0,"No retired role simulation UI or assets");
+    assert.equal(await page.evaluate(()=>typeof window.createBasecampRolePreview),"undefined","No retired role simulation controller");
    };
    const checkAccessLoader=async()=>{
     const splash=page.locator("#access-loading"),progress=splash.locator("#access-loading-progress");
@@ -203,26 +205,6 @@ const server=http.createServer((req,res)=>{
     assert.equal(await card.evaluate(el=>getComputedStyle(el).color),before.color);
     await page.locator("#account-toggle").click();
     console.log("PASS desktop personal card light hover");
-   };
-   const checkPreviewLayout=async running=>{
-    const layout=await page.evaluate(()=>{
-     const dialog=document.getElementById("view-as-dialog"),title=document.getElementById("view-as-title"),exit=document.getElementById("view-as-exit"),chooser=document.getElementById("view-as-chooser"),frame=document.getElementById("view-as-frame");
-     const rect=el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
-     return {viewport:{w:innerWidth,h:innerHeight},dialog:rect(dialog),title:rect(title),exit:rect(exit),chooser:rect(chooser),frame:rect(frame),lineHeight:parseFloat(getComputedStyle(title).lineHeight),chooserScroll:chooser.scrollHeight-chooser.clientHeight};
-    });
-    console.log("LAYOUT "+profile+" "+(running?"active":"chooser")+" "+JSON.stringify(layout));
-    assert.ok(layout.exit.w<layout.dialog.w*.55,"Exit must not fill the header");
-    assert.ok(layout.title.w>100,"Title must not collapse");
-    assert.ok(layout.title.h<=layout.lineHeight*(mobile?4:2)+2,"Title must wrap naturally, not letter by letter");
-    assert.ok(layout.exit.right<=layout.dialog.right+1&&layout.title.right<=layout.exit.x+1,"Header contents must fit");
-    assert.ok(layout.dialog.x>=-1&&layout.dialog.right<=layout.viewport.w+1,"Dialog must fit horizontally");
-    if(running){
-     assert.ok(layout.frame.h>layout.viewport.h*.65&&layout.frame.w>layout.dialog.w*.85,"Running preview must retain usable viewport");
-    }else{
-     assert.ok(layout.dialog.w<=640+1&&layout.dialog.h<layout.viewport.h*.85,"Chooser should be compact");
-     assert.ok(layout.chooserScroll<=2,"Chooser should not scroll at the standard viewport");
-    }
-    console.log("PASS "+profile+" "+(running?"active preview":"role chooser")+" layout");
    };
    const checkScoutSwitcher=async()=>{
     await navigate("parent",false,true);
@@ -468,16 +450,9 @@ const server=http.createServer((req,res)=>{
     assert.equal(await minutes.isVisible(),false);
     console.log("PASS "+profile+" empty Troop Committee Minutes page and return navigation");
    };
-   if(process.env.BASECAMP_PERSONAL_ONLY==="1"){
-    await checkCommitteeMinutes();
-    await checkFullscreenChat();
-    await checkPostFeed();
-    await checkScoutSwitcher();
-    await navigate("parent");await checkPartials();
-    await navigate("scout");await checkPartials();
-    await navigate("leader");assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);await checkDashboardOverview(false);
-    await ctx.close();continue;
-   }
+   await checkCommitteeMinutes();
+   await checkFullscreenChat();
+   await checkPostFeed();
    await checkScoutSwitcher();
    await navigate("parent");
    await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
@@ -490,51 +465,9 @@ const server=http.createServer((req,res)=>{
    await checkDesktopPersonalHover();
    await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.trim()==="Fictional Patrol (2)",null,{timeout:10000});
    console.log("PASS "+profile+" parent patrol navigation label and Scout count");
-   await page.locator("#view-as-menu").click();
-   await page.locator('#view-as-role option').nth(1).waitFor({state:"attached"});
-   assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Fictional Linked Scout — linked Scout"]);
-   await checkPreviewLayout(false);
-   if(!mobile){
-    await page.setViewportSize({width:1590,height:727});
-    await checkPreviewLayout(false);
-    await page.setViewportSize({width:1440,height:900});
-   }
-   await page.locator("#view-as-role").selectOption({label:"Fictional Linked Scout — linked Scout"});
-   const before=await page.locator("#account-email").textContent();
-   await page.locator("#view-as-launch").click();
-   const frame=page.frameLocator("#view-as-frame");
-   await frame.locator("#dashboard-panel").waitFor({state:"visible",timeout:25000});
-   await page.waitForFunction(()=>document.querySelector("#view-as-status").textContent.includes("Fictional data"),null,{timeout:10000});
-   await checkPreviewLayout(true);
-   assert.equal(await page.locator("#view-as-frame").getAttribute("sandbox"),"allow-scripts");
-   assert.match(await frame.locator("#profile-name").textContent(),/Example Scout/);
-   assert.match(await frame.locator("#profile-roles").textContent(),/Scout/);
-   assert.match(await frame.locator("#brand-member-subtitle").textContent(),/Senior Patrol Leader/);
-   assert.equal(await frame.locator('#account-navigation button[data-panel="admin-panel"]').count(),0);
-   await frame.locator("#home-family-dashboard").waitFor({state:"visible"});
-   assert.equal(await frame.locator("#dashboard-personal-title").textContent(),"My Trail");
-   await frame.locator(".dashboard-personal-partials-count").filter({hasText:/^0$/}).waitFor({state:"visible",timeout:10000});
-   assert.equal(await frame.locator('#navigation button[data-panel="my-scouts-panel"]').textContent(),"My Scouting Trail");
-   const child=page.frames().find(f=>f.url().startsWith("blob:"));
-   assert.ok(child,"Opaque preview frame must exist");
-   const restrictions=await child.evaluate(async()=>{
-    let storageBlocked=false,parentBlocked=false,networkBlocked=false;
-    try{void parent.document.body;}catch{parentBlocked=true;}
-    try{void sessionStorage.getItem("troop120-toolbox-auth");}catch{storageBlocked=true;}
-    try{await fetch("http://127.0.0.1:1/forbidden");}catch{networkBlocked=true;}
-    const client=window.supabase.createClient(),write=await client.rpc("save_toolbox_personal_theme",{}),insert=await client.from("members").insert({display_name:"Should fail"});
-    return {parentBlocked,storageBlocked,networkBlocked,rpcDenied:write.error?.code==="PREVIEW_READ_ONLY",insertDenied:insert.error?.code==="PREVIEW_READ_ONLY"};
-   });
-   assert.deepEqual(restrictions,{parentBlocked:true,storageBlocked:true,networkBlocked:true,rpcDenied:true,insertDenied:true});
-   assert.equal(await frame.locator("#sign-out").isDisabled(),true);
-   await page.locator("#view-as-exit").click();await page.locator("#view-as-dialog").waitFor({state:"hidden"});
-   assert.equal(await page.locator("#account-email").textContent(),before);
-   assert.equal(await page.locator("#view-as-frame").getAttribute("src"),null);
-   await navigate("unlinked");await page.locator("#view-as-menu").click();
-   await page.waitForFunction(()=>document.querySelector("#view-as-status").textContent==="No verified preview choices available.");
-   assert.equal(await page.locator("#view-as-launch").isDisabled(),true);
-   await page.locator("#view-as-exit").click();
-   await navigate("scout");assert.equal(await page.locator("#view-as-menu").isVisible(),false);
+   await navigate("unlinked");
+   assert.equal(await page.locator("#home-family-dashboard").isVisible(),false,"Unlinked parent cannot see another Scout dashboard");
+   await navigate("scout");
    assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Trail");
    await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
    await checkDesktopPersonalHover();
@@ -555,7 +488,7 @@ const server=http.createServer((req,res)=>{
    }
    assert.match(await page.locator(".rank-overview-row").filter({has:page.locator('button[aria-label="Open Star requirements"]')}).textContent(),/4\/4 Eagle-required · 2\/2 other merit badges/);
    console.log("PASS "+profile+" Star, Life and Eagle merit badge credit and rank progress");
-   await navigate("leader");assert.equal(await page.locator("#view-as-menu").isVisible(),false);assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);await checkDashboardOverview(false);
+   await navigate("leader");assert.equal(await page.locator("#home-family-dashboard").isVisible(),false);await checkDashboardOverview(false);
    // Exercise the actual Attendance editor with fictional calendar/roster data.
    await page.evaluate(()=>document.querySelector('#navigation button[data-panel="leadership-reports-panel"]').click());
    await page.locator('#leadership-center [data-leadership-card="attendance"]').evaluate(el=>el.click());
@@ -568,15 +501,9 @@ const server=http.createServer((req,res)=>{
    await page.locator("#attendance-type").selectOption("campout");
    assert.equal(await page.locator("#attendance-title").inputValue(),"Fictional Manual Title");
    console.log("PASS "+profile+" calendar-aware attendance default and manual title");
-   await navigate("admin");await page.locator("#view-as-menu").click();
-   await page.locator('#view-as-role option').nth(5).waitFor({state:"attached"});
-   assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Adult Leader","Parent / Guardian","Scout","Senior Patrol Leader","Assistant Senior Patrol Leader"]);
-   await page.locator("#view-as-role").selectOption("role:aspl");await page.locator("#view-as-launch").click();
-   await frame.locator("#dashboard-panel").waitFor({state:"visible",timeout:25000});
-   await page.waitForFunction(()=>document.querySelector("#view-as-status").textContent.includes("Fictional data"),null,{timeout:10000});
-   assert.match(await frame.locator("#brand-member-subtitle").textContent(),/Assistant Senior Patrol Leader/);
-   await page.locator("#view-as-exit").click();
-   console.log("PASS View As "+profile+" — family filter, role access, isolated frame, write denials, exit");
+   await navigate("admin");
+   assert.equal(await page.locator('#account-navigation button[data-panel="admin-panel"]').count(),1,"Administrator access remains intact");
+   console.log("PASS "+profile+" retired role simulation absent for parent, unlinked parent, Scout, leader and administrator");
    await ctx.close();
   }
   assert.deepEqual(unexpected,[],"No requests outside loopback are permitted");

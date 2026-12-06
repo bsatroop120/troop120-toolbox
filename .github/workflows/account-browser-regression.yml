@@ -1,0 +1,37 @@
+name: Isolated account browser regressions
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'stabilization/account-browser*.cjs'
+      - '.github/workflows/account-browser-regression.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'stabilization/account-browser*.cjs'
+      - '.github/workflows/account-browser-regression.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check active assets and unit tests
+        run: |
+          node --check docs/app-email-auth-v75.js
+          node --check docs/whats-new-v186.js
+          node --test tests/*.test.cjs
+      - name: Install pinned browser test driver only
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/basecamp-browser" playwright-core@1.56.1
+      - name: Run loopback-only fictional browser tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" BASECAMP_CHROME="$4" BASECAMP_PLAYWRIGHT="$5" node stabilization/account-browser-regression.cjs' _ "$(id -un)" "$PATH" "$RUNNER_TEMP" "$CHROME" "$RUNNER_TEMP/basecamp-browser/node_modules/playwright-core"
