@@ -85,12 +85,12 @@ async function showChat(page){
  await page.locator("#cr-messages article").first().waitFor({state:"visible"});
 }
 async function checkPlacement(card,label){
- const box=await card.boundingBox(),button=await card.locator(".pc-entry-options").boundingBox();
- assert.ok(box&&button,label+": card and menu button are visible");
+ const box=await card.boundingBox(),button=await card.locator(".pc-entry-options").boundingBox(),dots=await card.locator(".pc-entry-dots").boundingBox();
+ assert.ok(box&&button&&dots,label+": card and menu button are visible");
  const commentBar=card.locator(":scope > .pc-post-actions"),footer=await commentBar.count()?await commentBar.boundingBox():null;
  const contentBottom=footer?footer.y:box.y+box.height;
  assert.ok(button.x+button.width/2>box.x+box.width/2,label+": lower-right horizontal placement");
- assert.ok(button.y+button.height/2>(box.y+contentBottom)/2,label+": lower-right content placement");
+ assert.ok(dots.y+dots.height/2>(box.y+contentBottom)/2,label+": lower-right content placement");
  assert.ok(button.x>=box.x-1&&button.x+button.width<=box.x+box.width+1,label+": button stays inside the card");
  assert.ok(button.width<=48&&button.height<=48,label+": compact control");
  if(footer){
