@@ -510,3 +510,7 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 
 ## Task-first mobile Quartermaster (2026-12-06)
 - Prior PR #88 merged as d174f188 and Pages deployment succeeded. Mobile-only workflow replaces crowded tabs/actions with overview counts, View Inventory, Check Out, Return, Report a Problem, More, and needs-attention links. Grouped searchable selection retains selections across searches and uses existing transactional forms/RPCs; optional details collapsed. Read-only access remains read-only and admin category/retirement tools remain restricted. Desktop tabs and existing inventory data/permissions unchanged; no migration. New quartermaster-v7.js, quartermaster-v5.css and whats-new-v184.js. Draft pending full desktop/mobile checks and production approval.
+
+
+## Background Web Push draft (2026-12-06)
+- Scope: initial new troop posts and supervised-room chat messages; generic notifications only. New migration 153 is disabled and pilot-only by default; per-device enrollment, current eligibility/room and unread recheck, bounded jobs and worker-only RPCs. Draft Edge Function, notification-only service worker, settings integration and rollback-only synthetic tests. No production cron, VAPID keys, phone permission prompts or deployment. Follow the release gates in supabase/functions/basecamp-web-push/README.md; verify migration order against pending work and actual physical Android/iPhone delivery before publication. No paid service or historical/private pilot notification.

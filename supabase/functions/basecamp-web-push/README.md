@@ -1,0 +1,14 @@
+# Background Web Push — draft, not authorized for production
+
+First delivery scope: new troop-wide posts and authorized managed-room chats (no pilot history, post bodies, chat names, sender names, youth data, email, SMS, or native app). Existing per-account notification preferences remain opt-in. Seven remaining preference categories are not delivered in this first phase.
+
+This branch adds the notification-only service worker, device registration/revocation, generic notification click routes, a test notification queue, server-side recipient and unread checks, bounded delivery attempts, and a scheduler-only Edge function. A global database switch defaults to disabled and pilot-only. The service worker is registered only in the phone interface after the server permits enrollment. No fetch caching.
+
+Release gates:
+1. Run isolated frontend, SQL, dependency and browser checks, and review the migration manifest against current main and pending migrations 151/152. Resolve all failures before merge.
+2. Deploy the Edge function to an isolated Supabase project using an authorized Supabase CLI session and configure a random worker authentication secret in Edge Function Secrets. Generate one P-256 VAPID keypair, store it only in the private config row, never in Pages or logs. Verify anonymous requests are denied. No production secrets in PR workflows.
+3. Configure a once-per-minute scheduler (Supabase Cron and pg_net, secret header from Vault), only when pending eligible jobs exist. Keep the switch disabled until the scheduler and function are verified. Use a hard cap of 10 claims/minute, 500/day and 8000/month; verify shared free-tier budget and stop dispatch rather than upgrade. A scheduler needs separate operational setup; it is not provisioned by this draft.
+4. In an isolated environment, enable pilot accounts only. Test two physical phones (Android and iPhone home-screen app), closed-app delivery, permission denial, clicking posts/chats, opt-out, sign-out, deactivation, membership removal, paused/deleted rooms, retries, provider expiry and rate limits. Test no old/private pilot history and no cross-account receipt. Verify separate devices and browsers. Do not represent mocked tests as real delivery. Apple requires installed Home Screen web app and a user gesture.
+5. After successful checks and separate production approval, reconcile migration sequencing and perform guarded release and end-to-end verification. Do not publish until validated.
+
+Worker secret environment variable: BASECAMP_WEB_PUSH_WORKER_TOKEN. Worker expects POST with x-basecamp-worker header. The scheduler invokes the function with no recipient parameters. The worker uses the hosted server-only service role key; client access to worker RPCs is revoked. VAPID keys remain stable across deployments. Avoid logging push endpoints or response payloads. A push already accepted by the OS provider cannot be recalled.

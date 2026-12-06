@@ -71,8 +71,9 @@
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
-<script defer src="./notification-preferences-v1.js"></script>
-<script defer src="./my-settings-v6.js?v=appearance-1"></script>
+<script defer src="./web-push-device-v1.js"></script>
+<script defer src="./notification-preferences-v2.js"></script>
+<script defer src="./my-settings-v7.js"></script>
 <script defer src="./dashboard-v17.js?v=annual-shortcut-1"></script>
 <script defer src="./personal-dashboard-v8.js?v=scout-switcher-1"></script>
 <script defer src="./next-outing-v6.js"></script>
@@ -128,7 +129,7 @@
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
 <script defer src="./admin-navigation-v2.js"></script>
-<script defer src="./app-email-auth-v73.js"></script>
+<script defer src="./app-email-auth-v74.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -1296,7 +1297,8 @@
 <section id="my-settings-notifications" data-settings-pane="notifications" class="theme-settings" aria-labelledby="notification-preferences-heading" hidden>
 <h4 id="notification-preferences-heading">Notifications</h4>
 <p class="small">Check the activities you want to receive phone notifications for. Email notifications are a possible future feature and cannot be enabled.</p>
-<p class="small" role="note">Preference setup is available for testing. Notification delivery and device enrollment are not enabled yet.</p>
+<p class="small" role="note">New troop posts and supervised chat messages are the initial phone notification categories. Other phone categories and email delivery are not active.</p>
+<div class="module"><h5>This device</h5><p class="small">On iPhone, install Base C.A.M.P. on your Home Screen first. On a shared phone, disable notifications before switching accounts.</p><p id="web-push-device-status" class="status" role="status" aria-live="polite"></p><div class="form-actions"><button type="button" id="web-push-enable" disabled>Enable phone notifications</button><button type="button" id="web-push-disable" class="secondary" disabled>Disable this device</button><button type="button" id="web-push-test" class="secondary" disabled>Send test notification</button><button type="button" id="web-push-refresh" class="secondary">Refresh</button></div></div>
 <table class="notification-preferences-table"><thead><tr><th scope="col">Activity</th><th scope="col" class="notification-future">Email <span class="notification-future-label">Future Feature</span></th><th scope="col">Phone notification</th></tr></thead><tbody id="notification-preferences-list"></tbody></table>
 <button id="notification-preferences-retry" type="button" class="secondary">Reload</button>
 <p id="notification-preferences-status" class="status" role="status" aria-live="polite"></p>
