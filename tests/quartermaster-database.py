@@ -23,8 +23,8 @@ run("supabase/ci/reference-auth.sql")
 for row in read_manifest("manual-baseline.json"):
     run(row["path"])
 rows=read_manifest("forward-manifest.json")
-assert rows[-1]["version"]=="20261206015300"
-for row in rows[:-1]:
+qm_index=next(i for i,row in enumerate(rows) if row["version"]=="20261206015050")
+for row in rows[:qm_index]:
     run(row["path"])
 # Fictional legacy rows include a known tag, unverified suggestion, archived asset, and open checkout.
 u,admin,member,patrol,legacy,archived,suggestion,out=map(lambda _:uid(),range(8))
@@ -53,12 +53,14 @@ insert into toolbox_private.quartermaster_history(unit_id,item_id,action,actor_n
 """)
 catalog=(CI/"catalog-audit.sql").read_text()
 before=json.loads(sql(catalog))
-migration=rows[-1]
+migration=rows[qm_index]
 assert forward.blob_hash(ROOT/migration["path"])==migration["git_blob"], "manifest hash mismatch"
 run(migration["path"])
 after=json.loads(sql(catalog))
 forward.advance_projected_catalog(before,after,before,migration)
 run(migration["test"])
+for row in rows[qm_index+1:]:
+    run(row["path"])
 d=query_json(admin,f"select public.get_toolbox_quartermaster_v2('{u}')")
 assert len(d["assets"])==3 and len(d["suggestions"])==1
 items={a["id"]:a for a in d["assets"]}

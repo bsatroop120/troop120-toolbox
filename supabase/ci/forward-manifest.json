@@ -4646,8 +4646,8 @@
     "test": "supabase/tests/150b_announcement_rich_text.sql"
   },
   {
-    "version": "20261206015300",
-    "path": "supabase/migrations/20261206015300_quartermaster_hybrid_inventory.sql",
+    "version": "20261206015050",
+    "path": "supabase/migrations/20261206015050_quartermaster_hybrid_inventory.sql",
     "git_blob": "2f71e84351ae1e4b9db258af41a6fa95129a5abe",
     "requires": [
       "schema:toolbox_private",
@@ -4753,6 +4753,6 @@
       "function:public.update_toolbox_quartermaster_item(p_unit_id uuid, p_id uuid, p_action text, p_patrol_id uuid, p_condition text, p_note text, p_expected_version integer)",
       "function:public.get_toolbox_quartermaster_history(p_unit_id uuid, p_id uuid)"
     ],
-    "test": "supabase/tests/153b_quartermaster_hybrid_inventory.sql"
+    "test": "supabase/tests/15050b_quartermaster_hybrid_inventory.sql"
   }
 ]
