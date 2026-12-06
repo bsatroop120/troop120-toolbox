@@ -73,7 +73,7 @@
 <script defer src="./personal-button-colors-v2.js"></script>
 <script defer src="./notification-preferences-v1.js"></script>
 <script defer src="./my-settings-v6.js?v=appearance-1"></script>
-<script defer src="./dashboard-v16.js?v=annual-shortcut-1"></script>
+<script defer src="./dashboard-v17.js?v=annual-shortcut-1"></script>
 <script defer src="./personal-dashboard-v8.js?v=scout-switcher-1"></script>
 <script defer src="./next-outing-v6.js"></script>
 <script defer src="./adult-positions-v4.js"></script>
@@ -86,7 +86,7 @@
 <link rel="stylesheet" href="./quick-access-v4.css">
 <script defer src="./quick-access-v21.js?v=retire-calendar-1"></script>
 <link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v178.js?v=20261206-2"></script>
+<script defer src="./whats-new-v179.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -110,8 +110,10 @@
 <script defer src="./communication-realtime-v1.js"></script>
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
+<script defer src="./announcement-rich-text-v1.js"></script>
+<link rel="stylesheet" href="./announcement-rich-text-v1.css">
 <link rel="stylesheet" href="./login-announcements-v3.css">
-<script defer src="./login-announcements-v2.js"></script>
+<script defer src="./login-announcements-v3.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
 <link rel="stylesheet" href="./role-preview-v3.css">
@@ -125,7 +127,7 @@
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
 <script defer src="./admin-navigation-v2.js"></script>
-<script defer src="./app-email-auth-v72.js"></script>
+<script defer src="./app-email-auth-v73.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -511,7 +513,7 @@
 <h2>Announcements</h2>
 <p>Publish short troop-wide messages on the Dashboard. Adult administrators and currently assigned Senior Patrol Leaders and Assistant Senior Patrol Leaders can add, edit and remove announcements. Only authorized troop members can see them.</p>
 <form id="announcement-form">
-<div class="field"><label id="announcement-text-label" for="announcement-text">New announcement</label><textarea id="announcement-text" rows="3" maxlength="240" required placeholder="Type your announcement here..." disabled></textarea></div>
+<div class="field"><label id="announcement-text-label" for="announcement-text">New announcement</label><textarea id="announcement-text" rows="3" maxlength="240" required placeholder="Type your announcement here..." disabled></textarea><div id="announcement-rich-wrap" hidden><div id="announcement-rich-toolbar" role="group" aria-label="Announcement formatting"><button type="button" class="secondary" data-command="bold" aria-label="Bold" title="Bold" disabled><strong>B</strong></button><button type="button" class="secondary" data-command="italic" aria-label="Italic" title="Italic" disabled><em>I</em></button><button type="button" class="secondary" data-command="underline" aria-label="Underline" title="Underline" disabled><u>U</u></button><button type="button" class="secondary" data-command="formatBlock" data-value="h3" aria-label="Heading" title="Heading" disabled>Heading</button><button type="button" class="secondary" data-command="formatBlock" data-value="p" aria-label="Paragraph" title="Paragraph" disabled>Paragraph</button><button type="button" class="secondary" data-command="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list" disabled>• List</button><button type="button" class="secondary" data-command="insertOrderedList" aria-label="Numbered list" title="Numbered list" disabled>1. List</button><button type="button" class="secondary" data-command="createLink" aria-label="Insert link" title="Insert link" disabled>Link</button><button type="button" class="secondary" data-command="unlink" aria-label="Remove link" title="Remove link" disabled>Unlink</button><button type="button" class="secondary" data-command="removeFormat" aria-label="Clear style" title="Clear style" disabled>Clear style</button><button type="button" class="secondary" data-command="undo" aria-label="Undo" title="Undo" disabled>Undo</button><button type="button" class="secondary" data-command="redo" aria-label="Redo" title="Redo" disabled>Redo</button></div><div id="announcement-rich-editor" role="textbox" aria-multiline="true" aria-labelledby="announcement-text-label" aria-describedby="announcement-length" aria-disabled="true" contenteditable="false"></div></div></div>
 <div class="field announcement-expiration-field"><label for="announcement-expiration">Expiration date &amp; time (optional · Eastern Time)</label><input id="announcement-expiration" type="datetime-local" min="2000-01-01T00:00" max="2200-12-31T18:59" step="60" disabled><span class="small">Leave blank to keep the announcement visible until removed.</span></div>
 <label class="announcement-login-choice" for="announcement-login-important"><input type="checkbox" id="announcement-login-important" disabled><span><strong>Important — Show at login</strong><br><span class="small">Display this message in the important announcements window when members enter Basecamp.</span></span></label>
 <div class="announcement-form-actions"><button type="submit" id="announcement-add" disabled>Add</button><button type="button" class="secondary" id="announcement-cancel" hidden>Cancel</button><span class="small" id="announcement-length">0 / 240 characters</span></div>
