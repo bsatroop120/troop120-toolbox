@@ -326,6 +326,9 @@ async function verifyTypeManager(browser){
   const toggle=page.locator("#annual-calendar-edit-mode");
   assert.equal(await toggle.getAttribute("aria-pressed"),"false","admins default to view mode");
   const back=page.getByRole("button",{name:"← Back to Annual Calendar",exact:true});
+  const plainEventLink=page.getByRole("button",{name:"Open event: Museum Overnight Adventure",exact:true});
+  assert.equal(await plainEventLink.evaluate(b=>getComputedStyle(b).textDecorationLine),"none","event links have no underline");
+  assert.equal(await plainEventLink.evaluate(b=>getComputedStyle(b).cursor),"pointer","event links remain clickable");
   await page.getByRole("button",{name:"Open event: Museum Overnight Adventure",exact:true}).click();
   await page.locator("#event-detail-document").waitFor({state:"visible"});
   assert.equal(await page.locator("#event-detail-title").textContent(),"Museum Overnight Adventure");
@@ -369,6 +372,7 @@ async function verifyTypeManager(browser){
   assert.ok(await later.evaluate(b=>document.activeElement===b),"Cancel restores focus");
   await later.click();await page.evaluate(()=>document.body.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})));
   assert.equal(await localEditor.isVisible(),false,"outside click dismisses popup");
+  assert.equal(await page.getByRole("button",{name:"Change event type: Fictional unclassified activity",exact:true}).evaluate(b=>getComputedStyle(b).textDecorationLine),"none","edit links have no underline");
   await page.getByRole("button",{name:"Change event type: Fictional unclassified activity",exact:true}).click();
   const editor=page.locator("#annual-calendar-type-editor");
   for(const name of ["Save type","Cancel"]){
@@ -415,6 +419,7 @@ async function verifyTypeManager(browser){
   }
   await verifyCompactControls(mobile,"mobile");
   await verifyEventColors(mobile,"#annual-calendar-sheet");
+  assert.equal(await mobile.locator(".annual-type-link").first().evaluate(b=>getComputedStyle(b).textDecorationLine),"none","mobile event links have no underline");
   assert.equal(await mobile.getByRole("checkbox",{name:"Holiday",exact:true}).count(),0);
   const mobileSource=mobile.getByRole("checkbox",{name:"US Holidays",exact:true});
   const mobileLaborDay=mobile.locator("#annual-calendar-sheet .annual-event-name").getByText("Labor Day",{exact:true});
