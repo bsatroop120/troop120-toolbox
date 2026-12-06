@@ -1,0 +1,44 @@
+name: Unit Admin authorization foundation (draft)
+on:
+  pull_request:
+    paths:
+      - 'stabilization/unit-admin/**'
+      - '.github/workflows/unit-admin-foundation-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Start disposable PostgreSQL
+        run: |
+          docker run -d --rm --name role-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          for i in $(seq 1 60); do
+            if docker exec role-ci pg_isready -U postgres; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Replay reference schema and check draft role foundation
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          def run(path):
+              print(path, flush=True)
+              subprocess.run(['docker','exec','-i','role-ci','psql','-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],
+                             input=pathlib.Path(path).read_bytes(), stdout=subprocess.DEVNULL, check=True)
+          run('supabase/ci/reference-auth.sql')
+          for name in ('manual-baseline.json','forward-manifest.json'):
+              for row in json.loads(pathlib.Path('supabase/ci',name).read_text()):
+                  run(row['path'])
+          run('stabilization/unit-admin/role-foundation.sql')
+          run('stabilization/unit-admin/role-foundation-test.sql')
+          print('PASS: isolated draft role authorization foundation')
+          PY
+      - name: Dispose of test database
+        if: always()
+        run: docker rm -f role-ci || true
