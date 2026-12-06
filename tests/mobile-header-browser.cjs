@@ -14,6 +14,62 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   const page=await browser.newPage({viewport:{width:1440,height:850}});
   await page.setContent(fixture);
   for(const content of styles)await page.addStyleTag({content});
+  // Signed-out redesign: verify real layout, keyboard-friendly account options and email
+  // behavior against a fake client; never send production email during CI.
+  const loginAuth=fs.readFileSync(path.join("docs",activeAsset("email-auth","js")),"utf8");
+  await page.addScriptTag({content:loginAuth});
+  await page.evaluate(()=>{
+   document.getElementById("signed-out").hidden=false;
+   window.BASECAMP_EMAIL_AUTH_ENABLED=true;
+   window.loginCalls=[];
+   const session={user:{id:"fake"}};
+   const client={auth:{
+    async signInWithOtp(args){window.loginCalls.push({method:"otp",...args});return {error:null};},
+    async verifyOtp(args){window.loginCalls.push({method:"verify",...args});return {data:{session},error:null};},
+    async signInWithPassword(args){window.loginCalls.push({method:"password",...args});return {data:{session},error:null};}
+   }};
+   const el=id=>document.getElementById(id);
+   window.loginTest=window.createBasecampEmailAuth({client,el,message:(id,msg)=>el(id).textContent=msg,getGeneration:()=>1,getCurrentUser:()=>null,onSignedIn:async()=>{window.loginCalls.push({method:"signed-in"});}});
+   window.loginTest.resetLogin();
+  });
+  for(const [width,height] of [[1440,900],[1024,768],[390,844],[320,640]]){
+   await page.setViewportSize({width,height});
+   const layout=await page.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
+    return {hero:hero.toJSON(),panel:panel.toJSON(),email:rect("login-email-address").top,google:rect("google-sign-in").top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,header:getComputedStyle(document.querySelector(".site-header")).display};
+   });
+   assert.ok(layout.email<layout.google&&layout.google<layout.create&&layout.create<layout.mobile,"Sign-in controls and mobile entry are in order");
+   assert.ok(layout.scrollWidth<=width+1,"No horizontal scrolling at "+width);
+   assert.equal(layout.header,"none");
+   if(width>800)assert.ok(Math.abs(layout.hero.right-layout.panel.left)<=1,"Desktop split panels");else assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
+  }
+  await page.locator("#login-email-address").fill("member@example.com");
+  await page.locator("#email-auth-send-code").click();
+  await page.locator("#email-auth-code").waitFor({state:"visible"});
+  assert.equal(await page.evaluate(()=>window.loginCalls[0].options.shouldCreateUser),false,"Existing sign-in cannot create an account");
+  await page.locator("#email-auth-code").fill("123456");
+  await page.locator("#email-auth-submit").click();
+  assert.ok(await page.evaluate(()=>window.loginCalls.some(x=>x.method==="signed-in")));
+  await page.evaluate(()=>window.loginTest.resetLogin());
+  await page.locator("#email-auth-create-choice").click();
+  await page.locator("#email-auth-name").fill("Test Member");
+  await page.locator("#email-auth-address").fill("new@example.com");
+  await page.locator("#email-auth-submit").click();
+  await page.locator("#email-auth-code").waitFor({state:"visible"});
+  assert.equal(await page.evaluate(()=>window.loginCalls.filter(x=>x.method==="otp").at(-1).options.shouldCreateUser),true,"Registration remains explicit");
+  await page.locator("#email-auth-cancel-code").click();
+  await page.locator("#email-auth-password-choice").click();
+  await page.locator("#email-auth-password").waitFor({state:"visible"});
+  await page.locator("#email-auth-address").fill("member@example.com");
+  await page.locator("#email-auth-password").fill("test-only-password");
+  await page.locator("#email-auth-submit").click();
+  assert.ok(await page.evaluate(()=>window.loginCalls.some(x=>x.method==="password")));
+  await page.evaluate(()=>{window.loginTest.resetLogin();document.documentElement.dataset.basecampAppearance="dark";});
+  assert.ok(await page.locator("#title").evaluate(el=>getComputedStyle(el).color!=="rgb(9, 43, 27)"),"Dark sign-in text changes with appearance");
+  await page.evaluate(()=>{delete document.documentElement.dataset.basecampAppearance;document.getElementById("login-card").hidden=true;document.getElementById("signed-out").hidden=true;});
+  await page.setViewportSize({width:1440,height:850});
+  console.log("Sign-in layout, mock email-code and password sign-in, account creation, and dark appearance verified.");
   const desktop=await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display);
   assert.equal(desktop,"block","Desktop wrapper remains unchanged");
   await page.evaluate(()=>{
