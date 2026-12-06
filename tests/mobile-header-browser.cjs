@@ -4,6 +4,9 @@ const {chromium}=require("playwright");
 const {linkedAssets,activeAsset}=require("./active-assets.cjs");
 const html=fs.readFileSync("docs/index.html","utf8");
 const styles=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSync(path.join("docs",p),"utf8"));
+const screenshotDir=process.env.SIGNIN_SCREENSHOT_DIR;
+const landscape="data:image/jpeg;base64,"+fs.readFileSync("docs/signin-landscape-v1.jpg").toString("base64");
+if(screenshotDir)fs.mkdirSync(screenshotDir,{recursive:true});
 const header=html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
 assert.ok(header,"Expected the real header markup");
 const shell=fs.readFileSync(path.join("docs",activeAsset("mobile-shell","js")),"utf8");
@@ -13,7 +16,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
  try{
   const page=await browser.newPage({viewport:{width:1440,height:850}});
   await page.setContent(fixture);
-  for(const content of styles)await page.addStyleTag({content});
+  for(const content of styles)await page.addStyleTag({content:content.replaceAll("./signin-landscape-v1.jpg",landscape)});
   // Signed-out redesign: verify real layout, keyboard-friendly account options and email
   // behavior against a fake client; never send production email during CI.
   const loginAuth=fs.readFileSync(path.join("docs",activeAsset("email-auth","js")),"utf8");
@@ -33,12 +36,13 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    window.loginTest.resetLogin();
    el("status").textContent="Ready to sign in.";
   });
-  for(const [width,height] of [[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[320,640]]){
+  for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[320,640]]){
    await page.setViewportSize({width,height});
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
-    return {hero:hero.toJSON(),panel:panel.toJSON(),email:rect("login-email-address").top,google:rect("google-sign-in").top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
+    const card=rect("login-card"),field=rect("login-email-address"),emailButton=rect("email-auth-send-code"),googleButton=rect("google-sign-in"),brand=document.querySelector(".login-brand").getBoundingClientRect();
+    return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),brand:brand.toJSON(),email:field.top,google:googleButton.top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
    });
    assert.ok(layout.email<layout.google&&layout.google<layout.create&&layout.create<layout.mobile,"Sign-in controls and mobile entry are in order");
    assert.ok(layout.scrollWidth<=width+1,"No horizontal scrolling at "+width);
@@ -47,9 +51,22 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     assert.ok(Math.abs(layout.hero.right-layout.panel.left)<=1,"Desktop split panels");
     assert.ok(layout.footer<=height+1,width+"x"+height+" footer fits: "+JSON.stringify(layout));
     assert.ok(layout.scrollHeight<=height+1,width+"x"+height+" no vertical scrolling: "+layout.scrollHeight);
+    assert.ok(layout.card.width/width>=.88&&layout.card.width/width<=.90,"Desktop card is inset to 88–90% width");
+    assert.ok(layout.card.top>=16&&layout.card.bottom<=height-16&&layout.card.left>=16&&layout.card.right<=width-16,"Visible cream margins on all four sides");
+    assert.ok(Math.abs(layout.card.left-(width-layout.card.right))<=1,"Balanced horizontal margins");
+    assert.ok(layout.field.width<=420.5&&layout.emailButton.width<=350.5&&layout.googleButton.width<=350.5,"Shorter email and buttons");
+    assert.ok(Math.abs(layout.emailButton.width-layout.googleButton.width)<=1&&Math.abs(layout.emailButton.left-layout.googleButton.left)<=1,"Equal, aligned buttons");
+    const center=r=>r.left+r.width/2;
+    assert.ok(Math.abs(center(layout.emailButton)-center(layout.field))<=1,"Buttons centered beneath email");
+    assert.ok(layout.emailButton.height>=48&&layout.googleButton.height>=48,"Existing accessible button height retained");
+    assert.ok(Math.abs((layout.hero.top+layout.hero.bottom)-(layout.brand.top+layout.brand.bottom))<=3,"Hero branding vertically centered");
    }else assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
+   if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,"signin-"+width+"x"+height+".png"),fullPage:true,animations:"disabled"});
   }
   await page.setViewportSize({width:1590,height:740});
+  await page.locator(".login-mobile-qr summary").click();
+  await page.locator(".login-mobile-qr img").waitFor({state:"visible"});
+  await page.locator(".login-mobile-qr summary").click();
   await page.locator(".login-help summary").click();
   await page.locator(".login-beta-notice").waitFor({state:"visible"});
   await page.locator(".login-help summary").click();
