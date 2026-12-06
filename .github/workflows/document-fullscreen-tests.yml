@@ -2,14 +2,14 @@ name: Leadership document full screen
 on:
   pull_request:
     paths:
-      - 'docs/document-fullscreen-v1.*'
+      - 'docs/document-fullscreen-v*.*'
       - 'docs/index.html'
       - 'tests/document-fullscreen-browser.cjs'
       - '.github/workflows/document-fullscreen-tests.yml'
   push:
     branches: [main]
     paths:
-      - 'docs/document-fullscreen-v1.*'
+      - 'docs/document-fullscreen-v*.*'
       - 'docs/index.html'
       - 'tests/document-fullscreen-browser.cjs'
       - '.github/workflows/document-fullscreen-tests.yml'
@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/document-fullscreen-v1.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("document-fullscreen","js")')"
           node --test tests/meeting-plan-google-preview.test.cjs tests/meeting-plan-preview.test.cjs
           npm install --prefix "$RUNNER_TEMP/document-fullscreen-qa" --no-save --package-lock=false playwright@1.56.1
           "$RUNNER_TEMP/document-fullscreen-qa/node_modules/.bin/playwright" install --with-deps chromium
