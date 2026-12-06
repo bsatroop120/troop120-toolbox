@@ -91,6 +91,12 @@ async function checkPlacement(card,label){
  assert.ok(button.y+button.height/2>box.y+box.height/2,label+": lower-right vertical placement");
  assert.ok(button.x>=box.x-1&&button.x+button.width<=box.x+box.width+1,label+": button stays inside the card");
  assert.ok(button.width<=48&&button.height<=48,label+": compact control");
+ const commentBar=card.locator(":scope > .pc-post-actions");
+ if(await commentBar.count()){
+  assert.equal(await card.locator(":scope > .pc-entry-options").count(),1,label+": post menu is outside the Comment bar");
+  const footer=await commentBar.boundingBox();
+  assert.ok(button.y+button.height<=footer.y+1,label+": post menu stays above the Comment bar");
+ }
 }
 
 (async()=>{
