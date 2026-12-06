@@ -120,3 +120,22 @@
 
 /* Custom dark type colors use inline contrast-aware text, including print. */
 .annual-sheet .annual-event-name,.annual-sheet .annual-event-date{color:inherit}
+
+/* Edit an event next to its own month without adding a row or moving the
+   scrolling calendar. Native popover and fixed fallback share this layout. */
+#annual-calendar-panel .annual-type-editor.annual-type-popup:not([hidden]){
+ position:fixed;inset:auto;z-index:90;box-sizing:border-box;width:min(480px,calc(100vw - 20px));
+ max-width:none;margin:0;padding:12px;gap:8px;align-content:flex-start;
+ background:var(--night-surface,#fff);color:var(--night-text,#172b3c);
+ border:1px solid var(--night-border,#aab8c6);border-radius:10px;
+ box-shadow:0 8px 26px #152b3c30;overflow:auto;overscroll-behavior:contain;
+}
+#annual-calendar-panel .annual-type-popup>h3{font-size:16px}
+#annual-calendar-panel .annual-type-popup>.annual-type-details{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+#annual-calendar-panel .annual-type-popup>.annual-type-details:empty{display:none}
+#annual-calendar-panel .annual-type-popup>label:not([hidden]){flex:1 0 100%;min-width:0;font-size:13px}
+#annual-calendar-panel .annual-type-popup select{flex:1 1 200px;min-width:0;width:100%;max-width:100%;font-size:14px}
+#annual-calendar-panel .annual-type-popup>*{flex-shrink:0}
+#annual-calendar-panel .annual-type-popup .annual-archive-remove{max-width:100%;white-space:normal}
+@media screen and (max-width:720px){#annual-calendar-panel .annual-type-popup select{min-height:44px;font-size:16px}}
+@media print{#annual-calendar-type-editor{display:none!important}}

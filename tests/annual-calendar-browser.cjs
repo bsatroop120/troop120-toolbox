@@ -347,6 +347,28 @@ async function verifyTypeManager(browser){
   await back.click();await page.locator("#annual-calendar-sheet .annual-month").first().waitFor({state:"visible"});
   await toggle.click();
   assert.equal(await toggle.textContent(),"Done");assert.equal(await toggle.getAttribute("aria-pressed"),"true");
+  // Verify a later month opens locally instead of jumping back to August.
+  const later=page.getByRole("button",{name:"Change event type: Museum Overnight Adventure",exact:true});
+  await later.evaluate(b=>b.closest(".annual-month").scrollIntoView({block:"center"}));
+  const monthBefore=await later.evaluate(b=>b.closest(".annual-month").getBoundingClientRect().top);
+  await later.click();
+  const localEditor=page.locator("#annual-calendar-type-editor");
+  const placement=await later.evaluate(b=>{
+   const m=b.closest(".annual-month").getBoundingClientRect(),p=document.getElementById("annual-calendar-type-editor").getBoundingClientRect();
+   return {monthTop:m.top,monthLeft:m.left,monthRight:m.right,popupTop:p.top,popupBottom:p.bottom,popupLeft:p.left,popupRight:p.right,width:document.documentElement.clientWidth,height:window.innerHeight};
+  });
+  assert.ok(Math.abs(placement.monthTop-monthBefore)<=2,"opening editor must not move the selected month");
+  assert.ok(Math.abs(placement.popupBottom-(placement.monthTop-8))<=2,"editor opens just above the selected month when room is available");
+  assert.ok(placement.popupLeft<placement.monthRight&&placement.popupRight>placement.monthLeft,"popup aligned with selected month");
+  assert.ok(placement.popupTop>=0&&placement.popupRight<=placement.width&&placement.popupBottom<=placement.height,"popup is visible within the viewport");
+  assert.equal(await localEditor.getAttribute("role"),"dialog");
+  await page.keyboard.press("Escape");
+  assert.equal(await localEditor.isVisible(),false,"Escape closes the popup");
+  assert.ok(await later.evaluate(b=>document.activeElement===b),"Escape restores focus without scrolling");
+  await later.click();await localEditor.getByRole("button",{name:"Cancel",exact:true}).click();
+  assert.ok(await later.evaluate(b=>document.activeElement===b),"Cancel restores focus");
+  await later.click();await page.evaluate(()=>document.body.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})));
+  assert.equal(await localEditor.isVisible(),false,"outside click dismisses popup");
   await page.getByRole("button",{name:"Change event type: Fictional unclassified activity",exact:true}).click();
   const editor=page.locator("#annual-calendar-type-editor");
   for(const name of ["Save type","Cancel"]){
@@ -406,6 +428,20 @@ async function verifyTypeManager(browser){
   await mobile.waitForFunction(()=>document.getElementById("annual-calendar-preference-status").textContent==="Filters saved to your account.");
   assert.ok(await mobileHoliday.isChecked(),"mobile reset restores filters");
   await verifyEventColors(mobile,"#annual-calendar-sheet");
+  // A mobile click also uses a viewport-contained editor without moving
+  // the selected month, even near a screen edge.
+  await mobile.locator("#annual-calendar-edit-mode").click();
+  const mobileEvent=mobile.getByRole("button",{name:"Change event type: Museum Overnight Adventure",exact:true});
+  await mobileEvent.evaluate(b=>b.closest(".annual-month").scrollIntoView({block:"center"}));
+  const mobileMonthTop=await mobileEvent.evaluate(b=>b.closest(".annual-month").getBoundingClientRect().top);
+  await mobileEvent.click();
+  const mobilePopup=mobile.locator("#annual-calendar-type-editor");
+  const mobileBounds=await mobilePopup.evaluate(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:document.documentElement.clientWidth,height:window.innerHeight};});
+  assert.ok(mobileBounds.top>=0&&mobileBounds.left>=0&&mobileBounds.right<=mobileBounds.width&&mobileBounds.bottom<=mobileBounds.height,"mobile popup fits viewport");
+  assert.ok(Math.abs(await mobileEvent.evaluate(b=>b.closest(".annual-month").getBoundingClientRect().top)-mobileMonthTop)<=2,"mobile editor does not shift month");
+  await mobilePopup.getByRole("button",{name:"Cancel",exact:true}).click();
+  assert.equal(await mobilePopup.isVisible(),false);
+  await mobile.locator("#annual-calendar-edit-mode").click();
   const order=await mobile.locator("#annual-calendar-sheet .annual-month").evaluateAll(es=>es.map(e=>({month:e.dataset.month,y:e.getBoundingClientRect().y})).sort((a,b)=>a.y-b.y).map(e=>e.month));
   assert.deepEqual(order,[...order].sort(),"mobile months chronological");
   assert.ok(await mobile.locator("#annual-calendar-sheet").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"mobile calendar should not overflow");
