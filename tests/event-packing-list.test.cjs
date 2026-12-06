@@ -115,6 +115,25 @@ test("old event and reset responses cannot expose the wrong Trip Planner action"
  pending[2].resolve({data:{linked:true},error:null});await tick();assert.equal(f.el("event-detail-trip-plan").hidden,true,"Reset invalidates outstanding lookups");
 });
 
+test("a pending Trip Planner lookup survives an information save and newer refreshes still win",async()=>{
+ const pending=[];
+ const f=fixture(true,null,false,{respond:name=>name==="get_toolbox_event_trip_plan"?new Promise(resolve=>pending.push(resolve)):undefined});
+ await tick();assert.equal(pending.length,1);assert.equal(f.el("event-detail-trip-plan").hidden,true);
+ f.el("event-info-edit").fire("click");await tick();
+ f.el("event-packing-select").value="list-a";f.el("event-packing-select").fire("change");
+ f.el("event-info-save").fire("click");await tick();
+ assert.equal(f.calls.filter(c=>c.name.startsWith("save_")).length,1);
+ assert.equal(pending.length,1,"Saving event information does not issue an extra trip lookup");
+ pending[0]({data:{linked:true},error:null});await tick();
+ assert.equal(f.el("event-detail-trip-plan").hidden,false,"The current event's pending link remains valid after saving its information");
+ f.el("event-detail-trip-plan").fire("click");assert.equal(f.openedTrips.length,1);
+ f.el("event-detail-refresh").fire("click");await tick();
+ f.el("event-detail-refresh").fire("click");await tick();assert.equal(pending.length,3);
+ pending[2]({data:{linked:false},error:null});await tick();
+ pending[1]({data:{linked:true},error:null});await tick();
+ assert.equal(f.el("event-detail-trip-plan").hidden,true,"An older lookup for the same event cannot supersede a newer refresh");
+});
+
 test("Trip Planner lookups and clicks honor the current account generation and unit",async()=>{
  let resolvePlan;
  const f=fixture(false,null,false,{respond:name=>name==="get_toolbox_event_trip_plan"?new Promise(resolve=>{resolvePlan=resolve;}):undefined});

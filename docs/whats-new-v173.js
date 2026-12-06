@@ -986,7 +986,7 @@ const basecampReleaseHistory=[
   ,["2026-12-05",false,"Post menu placement","The three-dot Edit/Delete menu now sits at the bottom right of the post content, just above the Comment bar, on desktop and mobile.",""]
   ,["2026-12-05",false,"More compact chat messages","The three-dot menu now fits beside each chat message instead of adding a separate row, reducing extra height while keeping Edit and Delete easy to tap.",""]
   ,["2026-12-05",false,"Trip Planner beside Packing List","Linked trip plans now open from the Trip Planner button beside Packing List in Event Information. Authorized editors can also link an existing trip plan to an upcoming event without replacing its trip details.",""]
-  ,["2026-12-05",false,"Edit calendar events where you click","In Annual Calendar edit mode, the event type selector and compact actions now open in a small window above the selected month. No jump to the top of the calendar; the window stays within the visible screen.", ""]
+  ,["2026-12-05",false,"Reliable event trip links","Linked trip plans remain available when event information or a packing list is saved while the plan link is still loading.",""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");
