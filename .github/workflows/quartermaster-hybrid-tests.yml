@@ -1,0 +1,46 @@
+name: Quartermaster hybrid inventory checks
+on:
+  pull_request:
+    paths:
+      - 'docs/index.html'
+      - 'docs/quartermaster-*'
+      - 'supabase/migrations/*quartermaster*'
+      - 'supabase/tests/*quartermaster*'
+      - 'supabase/ci/forward-manifest.json'
+      - 'tests/quartermaster-*'
+      - '.github/workflows/quartermaster-hybrid-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: JavaScript syntax and model regression
+        run: |
+          node --check docs/quartermaster-v5.js
+          node --check docs/quartermaster-model-v1.js
+          node --test tests/quartermaster-model.test.cjs
+      - name: Start isolated PostgreSQL
+        run: |
+          docker run -d --rm --name qm-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          for i in $(seq 1 60); do
+            if docker exec qm-ci pg_isready -U postgres; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Replay migrations and test transactions
+        run: python3 tests/quartermaster-database.py
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Browser fixtures, filters, checkout, mobile layout, print and theme
+        run: node tests/quartermaster-browser.cjs
+      - name: Dispose of test database
+        if: always()
+        run: docker rm -f qm-ci || true
