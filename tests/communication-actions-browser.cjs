@@ -109,6 +109,23 @@ async function checkPlacement(card,label){
    assert.equal(await post(page,102).locator(".pc-entry-options").count(),0,"Another member has no menu");
    assert.equal(await post(page,100).locator(".pc-entry-options").count(),0,"Do not infer permission from mine when server denied it");
    await checkPlacement(post(page,103),width+"px post");
+   if(mobile){
+    const frame=await page.locator("#pc-feed").boundingBox(),tabs=await page.locator("#pc-tabs").boundingBox(),card=await post(page,103).boundingBox();
+    assert.equal(await page.locator("body").evaluate(n=>n.classList.contains("pc-fullscreen-communications")),true,"Posts use the full screen");
+    assert.ok(frame.x<=1&&frame.width>=width-2&&frame.y>=tabs.y+tabs.height-1&&frame.y+frame.height>=898,JSON.stringify({width,frame,tabs}));
+    assert.ok(card.x<=1&&card.width>=width-2,"Post spans the viewport");
+    assert.equal(await post(page,103).evaluate(n=>getComputedStyle(n).borderRadius),"0px","No rounded outer cards");
+    assert.equal(await page.locator("#pc-feed").evaluate(n=>getComputedStyle(n).overflowY),"auto");
+    // A long feed scrolls within its own area, without moving the Posts/Chats tabs.
+    const top=await page.locator("#pc-tabs").boundingBox();
+    await page.evaluate(()=>{const feed=document.getElementById("pc-feed");const extra=document.createElement("div");extra.id="qa-tall-feed";extra.style.height="1800px";feed.append(extra);feed.scrollTop=600;});
+    assert.ok(await page.locator("#pc-feed").evaluate(n=>n.scrollTop)>300);
+    assert.ok(Math.abs((await page.locator("#pc-tabs").boundingBox()).y-top.y)<1,"Tabs remain in place");
+    await page.evaluate(()=>{document.getElementById("qa-tall-feed").remove();document.getElementById("pc-feed").scrollTop=0;});
+    await page.evaluate(()=>document.documentElement.dataset.basecampAppearance="dark");
+    assert.equal(await post(page,103).evaluate(n=>getComputedStyle(n).borderRadius),"0px","Dark mode remains edge-to-edge");
+    await page.evaluate(()=>delete document.documentElement.dataset.basecampAppearance);
+   }
    const trigger=post(page,103).locator(".pc-entry-options");
    await trigger.focus();await page.keyboard.press("Enter");await menu(page).waitFor({state:"visible"});
    const rect=await menu(page).boundingBox();assert.ok(rect.x>=0&&rect.x+rect.width<=width+1,"Menu fits screen");
@@ -123,12 +140,23 @@ async function checkPlacement(card,label){
    assert.equal(await dialog(page).locator("textarea").inputValue(),"An unsaved draft","Refresh preserves edit draft");
    await dialog(page).getByRole("button",{name:"Cancel",exact:true}).click();assert.equal((await writes(page)).length,0,"Cancel makes no mutation");
    await showChat(page);
+   if(mobile){
+    const history=await page.locator("#cr-messages").boundingBox(),form=await page.locator("#cr-form").boundingBox(),tabs=await page.locator("#pc-tabs").boundingBox();
+    assert.ok(history.x<=1&&history.width>=width-2&&history.y>=tabs.y+tabs.height-1&&history.height>350,JSON.stringify({history,form,tabs}));
+    assert.ok(form.x<=1&&form.width>=width-2&&form.y+form.height>=898,"Composer remains at the bottom");
+    assert.equal(await page.locator("body").evaluate(n=>n.classList.contains("pc-fullscreen-communications")),true);
+   }
    const own=chat(page,"Owner chat body"),other=chat(page,"Other chat body");
    assert.equal(await own.locator(".pc-entry-options").count(),1);assert.equal(await other.locator(".pc-entry-options").count(),0);
    await own.scrollIntoViewIfNeeded();await checkPlacement(own,width+"px chat");
    await own.locator(".pc-entry-options").click();await menu(page).waitFor({state:"visible"});
    const menuBox=await menu(page).boundingBox();assert.ok(menuBox.x>=0&&menuBox.x+menuBox.width<=width+1&&menuBox.y>=0&&menuBox.y+menuBox.height<=900,"Chat menu is not clipped by scrolling history");
    await page.keyboard.press("Escape");
+   if(mobile){
+    await page.evaluate(()=>{document.getElementById("posts-chats-panel").hidden=true;});
+    await page.waitForFunction(()=>!document.body.classList.contains("pc-fullscreen-communications"));
+    assert.equal(await page.locator("body").evaluate(n=>n.style.getPropertyValue("--pc-chat-viewport-height")),"");
+   }
    assert.deepEqual(errors,[],"No browser errors");await page.close();
   }
   const {page,errors}=await mount(browser);
