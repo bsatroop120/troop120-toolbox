@@ -58,3 +58,21 @@ test("Permanent Delete confirms exact room and version, preserves Pause, and rem
  scope.window.confirm=()=>true;await scope.remove(target);
  assert.equal(calls[0][0],"delete_toolbox_chat_room");assert.equal(calls[0][1].p_room_id,"target");assert.equal(calls[0][1].p_expected_version,3);assert.equal(scope.model.rooms.length,1);assert.equal(scope.model.rooms[0].id,"other");assert.equal(scope.review.hidden,true);assert.equal(calls[1],"refresh");
 });
+
+
+test("Chat supervisor verification is persistent, preserves valid attestations, and clears ineligible or revoked leaders",()=>{
+ const js=fs.readFileSync("docs/"+activeAsset("managed-chat","js"),"utf8"),html=fs.readFileSync("docs/index.html","utf8");
+ assert.ok(js.includes('verify.checked?"infinity":null'));
+ assert.ok(!js.includes('expiry.type="date"'));
+ assert.ok(js.includes('members.filter(m=>m.verified_until==="infinity")'));
+ assert.ok(html.includes("Verification does not automatically expire."));
+ const start=js.indexOf(" function accountDraft("),end=js.indexOf(" function original(",start);
+ const scope={today:()=>"2026-12-06"};
+ const vm=require("node:vm");vm.createContext(scope);vm.runInContext(js.slice(start,end)+"\nthis.draft=accountDraft;",scope);
+ const staff={staff:true,member_id:"m",profile_id:"p"};
+ assert.equal(scope.draft(staff,{verified_until:"infinity",female_supervisor:true}).verified_until,"infinity");
+ assert.equal(scope.draft(staff,{verified_until:"2026-12-06"}).verified_until,"infinity");
+ assert.equal(scope.draft(staff,{verified_until:"2026-12-05",female_supervisor:true}).verified_until,null);
+ assert.equal(scope.draft({...staff,staff:false},{verified_until:"infinity",female_supervisor:true}).female_supervisor,false);
+ assert.equal(scope.draft(staff,null).verified_until,null);
+});
