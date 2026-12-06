@@ -69,14 +69,32 @@ jobs:
           }
           try:
               result = subprocess.run(
-                  ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", sql],
+                  ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1", "-f", "-"],
+                  input=sql,
                   env=env, capture_output=True, text=True, timeout=30, check=False,
               )
           except (OSError, subprocess.TimeoutExpired):
               fail("Staging verification could not start psql or timed out.")
           match = re.fullmatch(r"on\|(\d+)\|(\d+)\|([tf])", result.stdout.strip())
-          if result.returncode or not match:
-              fail("Staging connection or read-only query failed. Client output withheld.")
+          if result.returncode:
+              error = result.stderr.lower()
+              categories = (
+                  ("password authentication failed", "password authentication rejected"),
+                  ("invalid password", "password authentication rejected"),
+                  ("tenant or user not found", "pooler could not resolve the staging tenant"),
+                  ("could not translate host", "pooler DNS lookup failed"),
+                  ("timeout expired", "connection timed out"),
+                  ("connection refused", "connection refused"),
+                  ("network is unreachable", "network unreachable"),
+                  ("ssl error", "TLS negotiation failed"),
+                  ("syntax error", "read-only SQL syntax error"),
+              )
+              for marker, category in categories:
+                  if marker in error:
+                      fail(f"Staging check failed: {category}.")
+              fail(f"Staging client exited with status {result.returncode}. Client output withheld.")
+          if not match:
+              fail("Staging query returned unexpected metadata. Client output withheld.")
           public, private, history = match.groups()
           print(f"PASS: {project}, read-only transaction")
           print(f"Schema objects: public={public}, toolbox_private={private}")
