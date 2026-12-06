@@ -4648,7 +4648,7 @@
   {
     "version": "20261206015300",
     "path": "supabase/migrations/20261206015300_quartermaster_hybrid_inventory.sql",
-    "git_blob": "3e4e80e96dd554868e00253fe969c336bb74093e",
+    "git_blob": "2afc6a2d98a73a6af78b61ba7f33313ebcd4fd05",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",

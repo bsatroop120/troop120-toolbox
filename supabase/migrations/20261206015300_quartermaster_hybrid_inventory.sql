@@ -414,7 +414,7 @@ end;$$;
 
 -- Legacy history is kept in place and sanitized at the read boundary.
 create function public.get_toolbox_qm_history(p_unit_id uuid,p_asset uuid default null,p_offset integer default 0,p_filters jsonb default '{}'::jsonb)
-returns jsonb language plpgsql stable security definer set search_path='' as $
+returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if toolbox_private.qm_access(p_unit_id) not in ('manager','admin') then raise exception 'Quartermaster management access required';end if;
  if p_offset is null or p_offset<0 then raise exception 'Invalid history page';end if;
