@@ -67,7 +67,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
       const headerBg=mobile?getComputedStyle(group).backgroundColor:(getComputedStyle(root).getPropertyValue("--theme-shell").trim()||"#173f2d");
       selected.setAttribute("aria-current","page");
       const a=getComputedStyle(selected),activeBg=a.backgroundColor,activeFg=a.color;
-      out.push({theme,mode,group:group.dataset.adminGroup,normalBg,headerBg,activeBg,normalContrast:contrast(normalFg,normalBg),activeContrast:contrast(activeFg,activeBg),distinct:rgb(normalBg).join(",")!==rgb(headerBg).join(",")&&rgb(normalBg).join(",")!==rgb(activeBg).join(",")});
+      out.push({theme,mode,group:group.dataset.adminGroup,normalBg,headerBg,activeBg,normalContrast:contrast(normalFg,normalBg),activeContrast:contrast(activeFg,activeBg),headerContrast:contrast(normalBg,headerBg),requiresStrongSeparation:!mobile||mode==="dark",distinct:rgb(normalBg).join(",")!==rgb(headerBg).join(",")&&rgb(normalBg).join(",")!==rgb(activeBg).join(",")});
       selected.removeAttribute("aria-current");
      }
     }
@@ -78,6 +78,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    for(const check of checks){
     assert.ok(check.distinct,"Submenu, heading and selected surfaces are distinct: "+JSON.stringify(check));
     assert.ok(check.normalContrast>=4.5&&check.activeContrast>=4.5,"Readable text contrast: "+JSON.stringify(check));
+    if(check.requiresStrongSeparation)assert.ok(check.headerContrast>=2.5,"Submenus must be visibly lighter than dark headers, not merely a slightly different color: "+JSON.stringify(check));
    }
    for(const [label,group,target,panel,tool] of [
     ["Activities & Outings","activities","Trip Planner","trip-drive-admin-panel",null],
