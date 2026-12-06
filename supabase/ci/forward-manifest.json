@@ -4621,5 +4621,28 @@
       "function:public.save_toolbox_chat_room(p_unit_id uuid, p_room_id uuid, p_expected_version integer, p_name text, p_active boolean, p_female_required boolean, p_members jsonb)"
     ],
     "test": "supabase/tests/149b_persistent_chat_verification.sql"
+  },
+  {
+    "version": "20261206015000",
+    "path": "supabase/migrations/20261206015000_announcement_rich_text.sql",
+    "git_blob": "d12f06c60517ea393065e9e2f3ce4f83ea168de7",
+    "requires": [
+      "table:public.toolbox_announcements",
+      "column:public.toolbox_announcements.body",
+      "column:public.toolbox_announcements.login_revision",
+      "function:public.save_toolbox_announcement_with_login(",
+      "function:public.get_toolbox_login_announcements(p_unit_id uuid)",
+      "function:toolbox_private.refresh_announcement_login_revision()"
+    ],
+    "creates": [
+      "column:public.toolbox_announcements.rich_body",
+      "constraint:public.toolbox_announcements.announcement_rich_body_valid",
+      "function:public.save_toolbox_announcement_rich("
+    ],
+    "alters": [
+      "function:public.get_toolbox_login_announcements(p_unit_id uuid)",
+      "function:toolbox_private.refresh_announcement_login_revision()"
+    ],
+    "test": "supabase/tests/150b_announcement_rich_text.sql"
   }
 ]

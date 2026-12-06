@@ -1,0 +1,14 @@
+#announcement-rich-wrap[hidden],#announcement-text[hidden]{display:none!important}
+#announcement-rich-wrap{border:1px solid var(--theme-border,#b9c7bf);border-radius:9px;overflow:hidden;background:var(--theme-surface,#fff);color:var(--theme-deep,#173b32)}
+#announcement-rich-toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:7px;border-bottom:1px solid var(--theme-border,#b9c7bf)}
+#announcement-rich-toolbar button{font-size:13px;min-width:36px;width:auto;min-height:36px;padding:5px 9px;justify-content:center}
+#announcement-rich-editor{padding:12px;min-height:115px;max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5;outline-offset:-2px}
+#announcement-rich-editor:empty::before{content:"Type your announcement here...";opacity:.65;pointer-events:none}
+#announcement-rich-editor[aria-disabled="true"]{opacity:.7;cursor:not-allowed}
+.announcement-rich-content{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.5}
+.announcement-rich-content p,#announcement-rich-editor p{margin:0 0 .4em}
+.announcement-rich-content h3,#announcement-rich-editor h3{font-size:1.12em;line-height:1.35;margin:0 0 .35em}
+.announcement-rich-content ul,.announcement-rich-content ol,#announcement-rich-editor ul,#announcement-rich-editor ol{padding-inline-start:1.5em;margin:.25em 0 .5em}
+.announcement-rich-content a,#announcement-rich-editor a{text-decoration:underline;color:inherit}
+.announcement-rich-content :last-child{margin-bottom:0}
+@media(max-width:480px){#announcement-rich-toolbar button{min-height:42px;min-width:40px}#announcement-rich-editor{font-size:16px}}
