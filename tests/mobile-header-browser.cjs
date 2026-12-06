@@ -31,19 +31,29 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    const el=id=>document.getElementById(id);
    window.loginTest=window.createBasecampEmailAuth({client,el,message:(id,msg)=>el(id).textContent=msg,getGeneration:()=>1,getCurrentUser:()=>null,onSignedIn:async()=>{window.loginCalls.push({method:"signed-in"});}});
    window.loginTest.resetLogin();
+   el("status").textContent="Ready to sign in.";
   });
-  for(const [width,height] of [[1440,900],[1024,768],[390,844],[320,640]]){
+  for(const [width,height] of [[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[320,640]]){
    await page.setViewportSize({width,height});
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
-    return {hero:hero.toJSON(),panel:panel.toJSON(),email:rect("login-email-address").top,google:rect("google-sign-in").top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,header:getComputedStyle(document.querySelector(".site-header")).display};
+    return {hero:hero.toJSON(),panel:panel.toJSON(),email:rect("login-email-address").top,google:rect("google-sign-in").top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
    });
    assert.ok(layout.email<layout.google&&layout.google<layout.create&&layout.create<layout.mobile,"Sign-in controls and mobile entry are in order");
    assert.ok(layout.scrollWidth<=width+1,"No horizontal scrolling at "+width);
    assert.equal(layout.header,"none");
-   if(width>800)assert.ok(Math.abs(layout.hero.right-layout.panel.left)<=1,"Desktop split panels");else assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
+   if(width>800){
+    assert.ok(Math.abs(layout.hero.right-layout.panel.left)<=1,"Desktop split panels");
+    assert.ok(layout.footer<=height+1,width+"x"+height+" footer fits: "+JSON.stringify(layout));
+    assert.ok(layout.scrollHeight<=height+1,width+"x"+height+" no vertical scrolling: "+layout.scrollHeight);
+   }else assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
   }
+  await page.setViewportSize({width:1590,height:740});
+  await page.locator(".login-help summary").click();
+  await page.locator(".login-beta-notice").waitFor({state:"visible"});
+  await page.locator(".login-help summary").click();
+  await page.setViewportSize({width:320,height:640});
   await page.locator("#login-email-address").fill("member@example.com");
   await page.locator("#email-auth-send-code").click();
   await page.locator("#email-auth-code").waitFor({state:"visible"});
