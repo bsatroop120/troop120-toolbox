@@ -493,3 +493,8 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 ## Dashboard and View As follow-up (2026-12-03)
 - Owner requested and approved activation of View As plus the compact role-aware dashboard card and patrol counts after checks. First View As run passed syntax/unit and desktop isolation checks, failed immediate iframe source clearing on close; clear synchronously on Exit and Escape. No production release yet.
 - Dashboard: remove top Upcoming Events and Logged In cards (retain events list); move personal dashboard entry to My Scout/My Trail card with only verified linked/own rank progress, next rank and recorded requirement dates. No staff-only family summary. Mobile four-card grid. Full personal dashboard remains available via nav/card. Existing presence behavior retained for compatibility. Authorized patrol roster RPC returns active youth; show count only on success, omit on failure. No schema or permission changes.
+
+
+## Dark-mode contrast checkpoint (2026-12-05)
+- Active screen appearance layer: `personal-appearance-v2.css`, loaded after component CSS. Neutral content surfaces and text are paired for dark mode, including Posts & Chats, Event Information, Trip Planner, forms, dialogs, tables and navigation. Brand/button palette tokens remain separate. No backend or saved-data changes.
+- `tests/personal-appearance-browser.cjs` uses the active production CSS and synthetic content to check desktop/mobile text contrast across all eight color schemes, hover/selected controls, light-mode restoration, navigation colors and print. It runs with the existing sidebar-theme browser workflow; confirm the PR and Pages runs before calling a deployment complete.
