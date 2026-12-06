@@ -1,0 +1,84 @@
+name: Staging database read-only verification
+on:
+  push:
+    branches: [staging/pr90-db-check]
+    paths: ['.github/workflows/staging-db-readonly.yml']
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/staging/pr90-db-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify the staging Session pooler and count schema objects
+        env:
+          STAGING_SUPABASE_DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          from urllib.parse import unquote, urlsplit
+
+          project = "rgtatoqnuxxpeemclsrm"
+          pooler = "aws-2-us-east-1.pooler.supabase.com"
+          user = f"postgres.{project}"
+
+          def fail(message):
+              raise SystemExit(message)
+
+          raw = os.environ.pop("STAGING_SUPABASE_DB_URL", "")
+          if not raw:
+              fail("The staging connection secret is unavailable.")
+          try:
+              uri = urlsplit(raw)
+              password = unquote(uri.password or "", errors="strict")
+              if (
+                  uri.scheme not in ("postgres", "postgresql")
+                  or uri.hostname != pooler or uri.port != 5432
+                  or not uri.netloc.endswith(f"@{pooler}:5432")
+                  or uri.username != user or uri.path != "/postgres"
+                  or uri.fragment or uri.query not in ("", "sslmode=require")
+                  or not password or "[YOUR" in password.upper()
+                  or re.search(r"[\s\x00-\x1f\x7f]", raw)
+                  or re.search(r"[\x00-\x1f\x7f]", password)
+              ):
+                  fail("Rejected by the staging project and Session pooler guard.")
+          except ValueError:
+              fail("Invalid staging Session pooler URI.")
+
+          sql = """
+          BEGIN READ ONLY;
+          SET LOCAL statement_timeout = '10s';
+          SELECT current_setting('transaction_read_only'),
+                 count(*) FILTER (WHERE n.nspname = 'public'),
+                 count(*) FILTER (WHERE n.nspname = 'toolbox_private'),
+                 to_regclass('supabase_migrations.schema_migrations') IS NOT NULL
+          FROM pg_catalog.pg_class c
+          JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname IN ('public', 'toolbox_private')
+            AND c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S');
+          ROLLBACK;
+          """
+          env = {
+              "PATH": os.environ["PATH"],
+              "PGHOST": pooler, "PGPORT": "5432", "PGDATABASE": "postgres",
+              "PGUSER": user, "PGPASSWORD": password, "PGSSLMODE": "require",
+              "PGCONNECT_TIMEOUT": "12",
+              "PGOPTIONS": "-c default_transaction_read_only=on",
+          }
+          try:
+              result = subprocess.run(
+                  ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", sql],
+                  env=env, capture_output=True, text=True, timeout=30, check=False,
+              )
+          except (OSError, subprocess.TimeoutExpired):
+              fail("Staging verification could not start psql or timed out.")
+          match = re.fullmatch(r"on\|(\d+)\|(\d+)\|([tf])", result.stdout.strip())
+          if result.returncode or not match:
+              fail("Staging connection or read-only query failed. Client output withheld.")
+          public, private, history = match.groups()
+          print(f"PASS: {project}, read-only transaction")
+          print(f"Schema objects: public={public}, toolbox_private={private}")
+          print(f"Migration history table present: {'yes' if history == 't' else 'no'}")
+          PY
