@@ -10,20 +10,26 @@ function node(){
   setAttribute(){},removeAttribute(){},querySelectorAll(){return [];},querySelector(){return null;},focus(){}};
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture(canEdit=true,linked=null,legacy=false){
+function fixture(canEdit=true,linked=null,legacy=false,options={}){
  const els=new Map(),el=id=>{if(!els.has(id))els.set(id,node());return els.get(id);};
  const doc={body:node(),createElement:node,getElementById:()=>null,addEventListener(){}};
- const window={addEventListener(){},confirm:()=>false,BasecampRSVPRules:{key:()=> "scoutbook:fictional"},BasecampEventSources:{label:()=> "Scoutbook"}};
+ const window={addEventListener(){},confirm:()=>false,BasecampRSVPRules:{key:event=>event.event_key||"scoutbook:fictional"},BasecampEventSources:{label:()=> "Scoutbook"}};
  vm.runInNewContext(source,{window,document:doc,URL});
  window.BasecampEventInformationRules.clean=()=>node();
  window.BasecampEventInformationRules.descriptionContent=()=>node();
- const calls=[],opened=[],lists=[{id:"list-a",title:"First list",display_title:"Renamed first list",category:"backpacking"},{id:"list-b",title:"Second list",category:"backpacking"}];
+ const calls=[],opened=[],openedTrips=[],backs=[],session={unit:"fictional-unit",generation:1},lists=[{id:"list-a",title:"First list",display_title:"Renamed first list",category:"backpacking"},{id:"list-b",title:"Second list",category:"backpacking"}];
  let record={body_html:"",version:0,can_edit:canEdit,...(!legacy?{packing_list:linked}:{})};
  const client={from(){const q={select(){return q},eq(){return q},order(){return q},limit(){return Promise.resolve({data:lists,error:null})}};return q},
- rpc(name,args){calls.push({name,args});if(name.startsWith("save_")){const row=lists.find(item=>item.id===args.p_packing_list_id);record={...record,version:record.version+1,packing_list:row?{id:row.id,title:row.display_title||row.title,category:row.category}:null};}return Promise.resolve({data:record,error:null});}};
- const controller=window.createBasecampEventDetails({client,el,getUnit:()=> "fictional-unit",getGeneration:()=>1,eventWhen:()=> "Tomorrow",eventLink:()=>null,rsvp:{button:node,refresh(){}},goBack(){},openPacking:(category,id)=>opened.push([category,id])});
+ rpc(name,args){
+  calls.push({name,args});
+  const response=options.respond?.(name,args);if(response!==undefined)return Promise.resolve(response);
+  if(name==="get_toolbox_event_trip_plan")return Promise.resolve({data:{linked:false},error:null});
+  if(name.startsWith("save_")){const row=lists.find(item=>item.id===args.p_packing_list_id);record={...record,version:record.version+1,packing_list:row?{id:row.id,title:row.display_title||row.title,category:row.category}:null};}
+  return Promise.resolve({data:record,error:null});
+ }};
+ const controller=window.createBasecampEventDetails({client,el,getUnit:()=>session.unit,getGeneration:()=>session.generation,eventWhen:()=> "Tomorrow",eventLink:()=>null,rsvp:{button:node,refresh(){}},goBack:(...args)=>backs.push(args),openPacking:(category,id)=>opened.push([category,id]),openTripPlan:context=>openedTrips.push(context)});
  controller.open({title:"Fictional campout",source:"scoutbook"},"dashboard-panel");
- return {el,controller,calls,opened,lists};
+ return {el,controller,calls,opened,openedTrips,backs,session,lists};
 }
 test("event packing list is optional, saved atomically, and opens the precise selected list",async()=>{
  const {el,controller,calls,opened}=fixture();
@@ -57,4 +63,64 @@ test("event header controls and exact packing list navigation are wired to activ
  assert.ok(app.includes('openPanel("packing-panel",category,"troop",null,null,listId)'));
  assert.ok(app.includes('packing.open(packingCategory,packingListId)'));
  assert.ok(pack.includes('data.some(item=>item.id===preferredId)')&&pack.includes("selected=preferredId"));
+ const toolbar=html.slice(html.indexOf('<div class="event-doc-toolbar">'),html.indexOf('id="event-info-toolbar"'));
+ assert.match(toolbar,/id="event-detail-trip-plan"[^>]*hidden>Trip Planner<\/button>/);
+ assert.ok(toolbar.indexOf('id="event-detail-trip-plan"')<toolbar.indexOf('id="event-packing-field"'));
+ assert.ok(toolbar.indexOf('id="event-detail-trip-plan"')<toolbar.indexOf('id="event-packing-link"'));
+ assert.equal((html.match(/id="event-detail-trip-plan"/g)||[]).length,1,"Only one Trip Planner action exists");
+});
+
+test("a linked Trip Planner is available to readers and opens the exact event and return context",async()=>{
+ const f=fixture(false,{id:"list-a",category:"backpacking",title:"Renamed first list"},false,{respond:name=>name==="get_toolbox_event_trip_plan"?{data:{linked:true},error:null}:undefined});
+ await tick();assert.equal(f.el("event-detail-trip-plan").hidden,false);assert.equal(f.el("event-detail-trip-plan").disabled,false);
+ assert.equal(f.el("event-info-edit").hidden,true);assert.equal(f.el("event-packing-link").hidden,false);
+ const event={title:"Fictional annual campout",source:"scoutbook",event_key:"scoutbook:annual-event"},options={annualYear:2027};
+ f.controller.open(event,"annual-calendar-panel",options);await tick();
+ f.el("event-detail-trip-plan").fire("click");assert.equal(f.openedTrips.length,1);
+ const context=f.openedTrips[0];assert.equal(context.event,event);assert.equal(context.options,options);
+ assert.equal(context.key,event.event_key);assert.equal(context.unit,"fictional-unit");assert.equal(context.generation,1);
+ assert.equal(context.back,"annual-calendar-panel");assert.equal(context.annualYear,2027);
+ const lookup=f.calls.filter(c=>c.name==="get_toolbox_event_trip_plan").at(-1);
+ assert.equal(lookup.args.p_event_key,event.event_key);assert.equal(lookup.args.p_annual_year,2027);
+ f.el("event-detail-back").fire("click");assert.deepEqual(f.backs,[["annual-calendar-panel",2027]]);
+ assert.equal(f.calls.some(c=>c.name.startsWith("save_")),false,"Opening a linked plan performs no edit");
+});
+
+test("Trip Planner stays hidden for unlinked or unavailable plans and remains independent of document loading",async()=>{
+ const none=fixture();await tick();assert.equal(none.el("event-detail-trip-plan").hidden,true);
+ none.el("event-detail-trip-plan").fire("click");assert.equal(none.openedTrips.length,0);
+ const failed=fixture(false,null,false,{respond:name=>name==="get_toolbox_event_trip_plan"?{data:null,error:{message:"Plan unavailable"}}:undefined});
+ await tick();assert.equal(failed.el("event-detail-trip-plan").hidden,true);
+ failed.el("event-detail-trip-plan").fire("click");assert.equal(failed.openedTrips.length,0);
+ let finishInformation;
+ const independent=fixture(false,null,false,{respond:name=>name==="get_toolbox_event_trip_plan"?{data:{linked:true},error:null}:name==="get_toolbox_event_information"?new Promise(resolve=>{finishInformation=resolve;}):undefined});
+ await tick();assert.ok(finishInformation);assert.equal(independent.el("event-detail-trip-plan").hidden,false,"Plan lookup does not wait for the information document");
+ finishInformation({data:null,error:{message:"Document service unavailable"}});await tick();
+ assert.equal(independent.el("event-detail-trip-plan").hidden,false);assert.equal(independent.el("event-detail-trip-plan").disabled,false);
+ assert.match(independent.el("event-detail-status").textContent,/Unable to load event information/);
+ independent.el("event-detail-trip-plan").fire("click");assert.equal(independent.openedTrips.length,1,"A failed information load does not block the linked plan");
+});
+
+test("old event and reset responses cannot expose the wrong Trip Planner action",async()=>{
+ const pending=[];
+ const f=fixture(true,null,false,{respond:(name,args)=>name==="get_toolbox_event_trip_plan"?new Promise(resolve=>pending.push({args,resolve})):undefined});
+ await tick();assert.equal(pending.length,1);
+ const later={title:"Later event",source:"scoutbook",event_key:"scoutbook:later"};
+ f.controller.open(later,"dashboard-panel");await tick();assert.equal(pending.length,2);
+ pending[1].resolve({data:{linked:false},error:null});await tick();
+ pending[0].resolve({data:{linked:true},error:null});await tick();
+ assert.equal(f.el("event-detail-trip-plan").hidden,true,"A late linked response cannot replace the current unlinked event");
+ f.el("event-detail-trip-plan").fire("click");assert.equal(f.openedTrips.length,0);
+ f.controller.open(later,"dashboard-panel");await tick();f.controller.reset();
+ pending[2].resolve({data:{linked:true},error:null});await tick();assert.equal(f.el("event-detail-trip-plan").hidden,true,"Reset invalidates outstanding lookups");
+});
+
+test("Trip Planner lookups and clicks honor the current account generation and unit",async()=>{
+ let resolvePlan;
+ const f=fixture(false,null,false,{respond:name=>name==="get_toolbox_event_trip_plan"?new Promise(resolve=>{resolvePlan=resolve;}):undefined});
+ await tick();f.session.generation++;resolvePlan({data:{linked:true},error:null});await tick();
+ assert.equal(f.el("event-detail-trip-plan").hidden,true,"A previous account's response is ignored");
+ f.controller.open({title:"Current event",source:"scoutbook",event_key:"scoutbook:current"},"dashboard-panel");await tick();
+ resolvePlan({data:{linked:true},error:null});await tick();assert.equal(f.el("event-detail-trip-plan").hidden,false);
+ f.session.unit="different-unit";f.el("event-detail-trip-plan").fire("click");assert.equal(f.openedTrips.length,0,"A stale visible button cannot open a plan after a unit switch");
 });
