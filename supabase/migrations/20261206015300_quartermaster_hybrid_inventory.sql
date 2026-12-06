@@ -186,12 +186,15 @@ end;$$;
 
 create function toolbox_private.qm_log(p_unit_id uuid,p_asset uuid,p_action text,p_before jsonb,p_after jsonb,p_details jsonb default '{}'::jsonb)
 returns void language plpgsql security definer set search_path='' as $$
-declare actor text;
+declare actor text; group_snapshot jsonb;
 begin
  select m.display_name into actor from public.member_accounts ma join public.members m on m.unit_id=ma.unit_id and m.id=ma.member_id and m.active
  where ma.unit_id=p_unit_id and ma.profile_id=auth.uid() limit 1;
+ select jsonb_build_object('group_name',g.name,'category_id',c.id,'category_name',c.name) into group_snapshot
+ from toolbox_private.qm_assets a join toolbox_private.qm_groups g on g.unit_id=a.unit_id and g.id=a.group_id join toolbox_private.qm_categories c on c.unit_id=g.unit_id and c.id=g.category_id
+ where a.unit_id=p_unit_id and a.id=p_asset;
  insert into toolbox_private.qm_history(unit_id,asset_uuid,action,actor_id,actor_name,before_state,after_state,details)
- values(p_unit_id,p_asset,p_action,auth.uid(),coalesce(actor,'Account'),p_before,p_after,p_details);
+ values(p_unit_id,p_asset,p_action,auth.uid(),coalesce(actor,'Account'),p_before,p_after,p_details||coalesce(group_snapshot,'{}'::jsonb));
  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
  values(p_unit_id,auth.uid(),'quartermaster.'||p_action,'quartermaster_item',p_asset);
 end;$$;
@@ -205,7 +208,7 @@ begin
  return jsonb_build_object('access',access,'unit', (select name from public.units where id=p_unit_id),
   'categories',coalesce((select jsonb_agg(to_jsonb(c)-'unit_id' order by sort_order,name) from toolbox_private.qm_categories c where c.unit_id=p_unit_id),'[]'::jsonb),
   'groups',coalesce((select jsonb_agg(to_jsonb(g)-'unit_id' order by name,id) from toolbox_private.qm_groups g where g.unit_id=p_unit_id),'[]'::jsonb),
-  'assets',coalesce((select jsonb_agg((to_jsonb(a)-'unit_id')||jsonb_build_object('checkout',case when x.id is null then null else to_jsonb(x)-'unit_id' end,'repair',case when rp.id is null then null else to_jsonb(rp)-'unit_id' end) order by a.asset_id)
+  'assets',coalesce((select jsonb_agg((to_jsonb(a)-'unit_id')||jsonb_build_object('checkout',case when x.id is null then null else case when manager then to_jsonb(x)-'unit_id' else jsonb_build_object('recipient_name',x.recipient_name,'recipient_type',x.recipient_type,'recipient_id',x.recipient_id,'event_key',x.event_key,'event_title',x.event_title,'checkout_at',x.checkout_at,'expected_return',x.expected_return) end end,'repair',case when rp.id is null then null else case when manager then to_jsonb(rp)-'unit_id' else jsonb_build_object('issue',rp.issue,'reported_at',rp.reported_at) end end) order by a.asset_id)
     from toolbox_private.qm_assets a left join toolbox_private.qm_checkouts x on x.unit_id=a.unit_id and x.asset_uuid=a.id and x.closed_at is null
     left join toolbox_private.qm_repairs rp on rp.unit_id=a.unit_id and rp.asset_uuid=a.id and rp.completed_at is null where a.unit_id=p_unit_id),'[]'::jsonb),
   'patrols',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name) order by p.name) from public.patrols p where p.unit_id=p_unit_id and p.active),'[]'::jsonb),
@@ -235,7 +238,7 @@ returns uuid language plpgsql security definer set search_path='' as $$
 declare g uuid; cat uuid:=(p_fields->>'category_id')::uuid;
 begin
  perform toolbox_private.qm_lock(p_unit_id);
- if not exists(select 1 from toolbox_private.qm_categories where unit_id=p_unit_id and id=cat and not archived) then raise exception 'Select an active category';end if;
+ if not exists(select 1 from toolbox_private.qm_categories where unit_id=p_unit_id and id=cat and (not archived or exists(select 1 from toolbox_private.qm_groups where unit_id=p_unit_id and id=p_group and category_id=cat))) then raise exception 'Select an active category';end if;
  if p_group is null then
   insert into toolbox_private.qm_groups(unit_id,category_id,name,brand,model,description,notes)
   values(p_unit_id,cat,btrim(p_fields->>'name'),coalesce(p_fields->>'brand',''),coalesce(p_fields->>'model',''),coalesce(p_fields->>'description',''),coalesce(p_fields->>'notes','')) returning id into g;
@@ -265,9 +268,9 @@ begin
  if not found then raise exception 'Select an active equipment group';end if;
  if pat is not null then select name into patname from public.patrols where unit_id=p_unit_id and id=pat and active;if not found then raise exception 'Select an active patrol';end if;end if;
  for n in 1..p_quantity loop
-  insert into toolbox_private.qm_assets(unit_id,group_id,asset_id,status,condition,patrol_id,patrol_name,purchase_date,replacement_value,notes,missing_parts,last_inspection_at)
+  insert into toolbox_private.qm_assets(unit_id,group_id,asset_id,status,condition,patrol_id,patrol_name,purchase_date,replacement_value,notes,missing_parts,last_inspection_at,legacy_id)
   values(p_unit_id,g,toolbox_private.qm_next_asset_id(p_unit_id,prefix),case when c='broken' then 'needs-repair' else 'available' end,c,pat,patname,
-   nullif(p_fields->>'purchase_date','')::date,nullif(p_fields->>'replacement_value','')::numeric,coalesce(p_fields->>'notes',''),coalesce(p_fields->>'missing_parts',''),case when p_suggestion is not null then clock_timestamp() end)
+   nullif(p_fields->>'purchase_date','')::date,nullif(p_fields->>'replacement_value','')::numeric,coalesce(p_fields->>'notes',''),coalesce(p_fields->>'missing_parts',''),case when p_suggestion is not null then clock_timestamp() end,case when n=1 then p_suggestion end)
   returning * into a;
   if c='broken' then insert into toolbox_private.qm_repairs(unit_id,asset_uuid,issue,reported_by) values(p_unit_id,a.id,'Broken condition recorded when added',auth.uid());end if;
   perform toolbox_private.qm_log(p_unit_id,a.id,'added',null,to_jsonb(a),jsonb_build_object('suggestion_id',p_suggestion));
@@ -299,7 +302,7 @@ begin
   kind:=p_fields->>'recipient_type';recipient:=p_fields->>'recipient_id';ev:=nullif(p_fields->>'event_key','');
   if kind='patrol' then select name into recipient_name from public.patrols where unit_id=p_unit_id and id=recipient::uuid and active;
   elsif kind in ('scout','leader') then select display_name into recipient_name from public.members where unit_id=p_unit_id and id=recipient::uuid and active and member_type=case kind when 'scout' then 'youth' else 'adult' end;
-  elsif kind='event' then ev:=recipient;
+  elsif kind='event' then ev:=nullif(recipient,'');
   else raise exception 'Select a valid checkout recipient';end if;
   if ev is not null then select title into evtitle from toolbox_private.rsvp_groups(p_unit_id) where event_key=ev;if not found then raise exception 'Select a valid event';end if;end if;
   if kind='event' then recipient_name:=evtitle;end if;
@@ -326,6 +329,7 @@ begin
    s:='checked-out'; details:=details||jsonb_build_object('checkout',to_jsonb(x));
   elsif p_action='return' then
    if s<>'checked-out' or x.id is null then raise exception 'Equipment is not checked out';end if;
+   if not (item?'condition' or p_fields?'condition') then raise exception 'Reassess returned equipment condition';end if;
    return_time:=coalesce(nullif(p_fields->>'return_at','')::timestamptz,clock_timestamp());
    if return_time<x.checkout_at or return_time>clock_timestamp() then raise exception 'Invalid return date';end if;
    update toolbox_private.qm_checkouts set closed_at=return_time,outcome='returned',return_condition=c,return_note=note,return_by=auth.uid()
@@ -386,6 +390,7 @@ begin
    last_inspection_at=case when p_action in ('inspect','found') then clock_timestamp() else old.last_inspection_at end,
    last_maintenance_at=case when p_action='complete-repair' then clock_timestamp() else old.last_maintenance_at end,version=version+1
    where unit_id=p_unit_id and id=old.id returning * into a;
+  if x.id is not null then details:=details||jsonb_build_object('checkout',to_jsonb(x));end if;
   perform toolbox_private.qm_log(p_unit_id,a.id,p_action,to_jsonb(old),to_jsonb(a),details);
   result:=result||jsonb_build_array(to_jsonb(a));
  end loop;
