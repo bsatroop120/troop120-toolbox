@@ -91,7 +91,7 @@
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
 <script defer src="./email-auth-config-v3.js"></script>
-<script defer src="./email-auth-v4.js"></script>
+<script defer src="./email-auth-v5.js"></script>
 <script defer src="./attendance-history-filters-v1.js"></script>
 <script defer src="./attendance-v5.js?v=attribution-1"></script>
 <script defer src="./attendance-admin-v3.js?v=attribution-1"></script>
@@ -153,6 +153,7 @@
 <link rel="stylesheet" href="./personal-appearance-v2.css">
 <link rel="stylesheet" href="./document-fullscreen-v1.css">
 <script defer src="./document-fullscreen-v1.js"></script>
+<link rel="stylesheet" href="./signin-redesign-v1.css">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -195,31 +196,33 @@
 </div></header>
 <main id="main">
 <section id="login-card" class="card" aria-labelledby="title">
-<p class="eyebrow">Troop management portal &middot; Beta</p>
-<h1 id="title">Welcome to Basecamp</h1>
-<p class="intro">A central place for troop planning, resources and administration.</p>
-<section id="mobile-install-panel" aria-label="Install Basecamp" hidden>
-<button type="button" id="mobile-install-button" aria-controls="mobile-install-guide" aria-expanded="false">Install Mobile App</button>
-<p>Add Basecamp to your home screen for quick access. You can also continue in your browser.</p>
-<p id="mobile-install-guide" role="status" aria-live="polite" hidden></p>
-</section>
-<div id="signed-out" hidden>
-<section id="login-mobile-app" aria-label="Get the Basecamp mobile app">
-<div class="login-mobile-app-copy"><h2>Basecamp Mobile App</h2><p>Using a phone or tablet? Open the mobile app and add it to your home screen. No app store needed.</p><a id="login-mobile-app-link" href="./?mobile=1">Install Mobile App <span aria-hidden="true">→</span></a></div>
-<div class="login-mobile-qr"><img src="./basecamp-mobile-qr-v1.svg" width="116" height="116" alt="Scan with your phone's camera to open the Basecamp mobile app"><p>Scan with your phone</p></div>
-</section>
+  <div class="login-hero">
+    <div class="login-brand">
+      <div class="login-brand-emblem" aria-hidden="true"><svg viewBox="0 0 80 92" focusable="false"><path fill="currentColor" d="M40 0C34 12 25 20 25 34c0 8 4 15 8 22h-5C24 39 16 29 8 35-8 47 1 67 15 67c-4-8-2-15 5-15 5 0 10 6 11 12h-8v7h12c-1 7-5 11-9 13 7 1 11-2 14-5 3 3 7 6 14 5-4-2-8-6-9-13h12v-7h-8c1-6 6-12 11-12 7 0 9 7 5 15 14 0 23-20 7-32-8-6-16 4-20 21h-5c4-7 8-14 8-22C55 20 46 12 40 0Z"/></svg></div>
+      <div class="login-brand-unit" data-unit-brand-text="{unit}">Troop 120</div>
+      <div class="login-brand-wordmark" aria-label="BASE C.A.M.P."><span>BASE</span><span>C.A.M.P.</span></div>
+      <div class="login-brand-rule" aria-hidden="true"></div>
+      <p class="login-brand-acronym">Connect <span>·</span> Advancement <span>·</span> Management <span>·</span> Plan</p>
+    </div>
+  </div>
+  <div class="login-panel">
+    <div class="login-content">
+      <h1 id="title">Welcome to<br>BASE C.A.M.P.</h1>
+      <p class="intro">Sign in to your troop account.</p>
+      <div id="signed-out" hidden>
 <div id="mobile-stay-signed-in-choice" hidden>
 <label for="mobile-stay-signed-in"><input type="checkbox" id="mobile-stay-signed-in" aria-describedby="mobile-stay-signed-in-note"> Stay signed in on this device</label>
 <p id="mobile-stay-signed-in-note" class="small">Use only on your personal device. Sign out when sharing it.</p>
 </div>
-<button type="button" id="google-sign-in" disabled>Continue with Google <span aria-hidden="true">&rarr;</span></button>
-<div id="email-auth-options" hidden>
-<div id="email-auth-choices">
-<div class="email-auth-divider"><span>or</span></div>
-<button id="email-auth-send-code" class="secondary" type="button"><span>Sign in with an email code<small>No password needed</small></span><span aria-hidden="true">→</span></button>
-<button id="email-auth-password-choice" class="secondary" type="button"><span>Sign in with a password<small>Use your existing Basecamp password</small></span><span aria-hidden="true">→</span></button>
-<div class="email-auth-new-account"><p>New to Basecamp?</p><button id="email-auth-create-choice" type="button"><span>Create an account</span><span aria-hidden="true">→</span></button></div>
-</div>
+        <div id="email-auth-options" hidden>
+          <div id="email-auth-choices">
+            <form id="login-email-start">
+              <label class="field" for="login-email-address">Email address<input id="login-email-address" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label>
+              <button id="email-auth-send-code" type="submit">Continue with email</button>
+              <p class="login-email-note">We’ll email you a secure verification code.</p>
+            </form>
+            <button id="email-auth-password-choice" class="secondary login-text-button" type="button">Sign in with a password</button>
+          </div>
 <form id="email-auth-form" novalidate hidden>
 <h2 id="email-auth-heading">Sign in with an email code</h2>
 <p class="small" id="email-auth-hint"></p>
@@ -234,11 +237,30 @@
 <button id="email-auth-resend" class="secondary" type="button" hidden>Send a new code</button>
 <button id="email-auth-cancel-code" class="secondary" type="button">Back to sign-in options</button>
 <p id="email-auth-status" class="status" role="status" aria-live="polite"></p>
-</form></div>
-<p class="small" id="login-access-note">New accounts require troop administrator approval.</p>
-</div>
-<p id="status" class="status" role="status" aria-live="polite">Connecting to authentication...</p>
-<noscript><p>JavaScript is required to sign in.</p></noscript>
+</form>
+        </div>
+        <div id="login-email-separator" class="email-auth-divider" hidden><span>or</span></div>
+        <button type="button" id="google-sign-in" disabled><svg viewBox="0 0 48 48" width="25" height="25" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.59l6.85-6.85C35.91 2.38 30.46 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.08-.38-4.55H24v9h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.75 6.02C44.42 38.04 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.75 24c0-1.59.27-3.13.78-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.75-6.02c-2.15 1.45-4.92 2.32-8.16 2.32-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg><span>Continue with Google</span></button>
+        <div id="email-auth-new-account" class="email-auth-new-account" hidden><span>New to BASE C.A.M.P.?</span> <button id="email-auth-create-choice" class="secondary login-text-button" type="button">Create an account</button></div>
+        <p class="small" id="login-access-note">New accounts require troop administrator approval.</p>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite">Connecting to authentication...</p>
+    </div>
+    <div class="login-bottom">
+      <section id="login-mobile-app" aria-label="Get the Basecamp mobile app">
+        <svg class="login-phone-icon" viewBox="0 0 24 32" width="28" height="38" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="1" width="18" height="30" rx="3"/><path d="M3 5h18M3 27h18M10 29h4"/></svg>
+        <div class="login-mobile-app-copy"><h2>Take BASE C.A.M.P. with you</h2><a id="login-mobile-app-link" href="./?mobile=1">Mobile app instructions</a></div>
+        <details class="login-mobile-qr"><summary>Scan QR code</summary><img src="./basecamp-mobile-qr-v1.svg" width="116" height="116" alt="Scan with your phone's camera to open the Basecamp mobile app"><p>Scan with your phone</p></details>
+      </section>
+<section id="mobile-install-panel" aria-label="Install Basecamp" hidden>
+<button type="button" id="mobile-install-button" aria-controls="mobile-install-guide" aria-expanded="false">Install Mobile App</button>
+<p>Add Basecamp to your home screen for quick access. You can also continue in your browser.</p>
+<p id="mobile-install-guide" role="status" aria-live="polite" hidden></p>
+</section>
+      <div class="login-footer"><span data-unit-brand-text="{unit}">Troop 120</span><details class="login-help"><summary>Need help signing in?</summary><p>Use the email address associated with your account. If you need access or cannot sign in, contact your troop administrator. New accounts must be approved.</p></details></div>
+      <noscript><p>JavaScript is required to sign in.</p></noscript>
+    </div>
+  </div>
 </section>
 <section id="workspace" class="workspace-grid" hidden>
 <aside class="sidebar" id="troop-sidebar" hidden>
