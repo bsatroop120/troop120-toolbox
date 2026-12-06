@@ -106,7 +106,7 @@
 <script defer src="./communication-actions-v1.js"></script>
 <script defer src="./posts-chats-v10.js"></script>
 <link rel="stylesheet" href="./managed-chat-v4.css?v=member-picker-1">
-<script defer src="./managed-chat-v9.js"></script>
+<script defer src="./managed-chat-v10.js"></script>
 <script defer src="./communication-realtime-v1.js"></script>
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
@@ -1169,7 +1169,7 @@
 </section>
 <section id="chat-admin-panel" hidden aria-labelledby="ca-title">
 <div class="ca-heading"><div><h2 id="ca-title">Posts &amp; Chats</h2><p class="small">Moderate posts and manage supervised chat rooms.</p></div><button id="ca-refresh" class="secondary" type="button">Refresh</button></div>
-<p class="ca-safety"><strong>Safeguarding Youth:</strong> every active room requires two distinct verified registered adult leaders age 21+ with current training, including a verified female leader when applicable. Confirm eligibility, registration/training expiration, parent awareness and required supervision before assigning Scouts. Basecamp checks account status, role and entered verification expiration; it cannot independently verify registration, age, training or active monitoring. <a href="https://www.scouting.org/health-and-safety/gss/gss01/" target="_blank" rel="noopener noreferrer">Scouting America policy</a>. Preserve and report suspected abuse according to policy; deleting a post is not a substitute for reporting.</p>
+<p class="ca-safety"><strong>Safeguarding Youth:</strong> every active room requires two distinct verified registered adult leaders age 21+ with current training, including a verified female leader when applicable. Confirm current registration, training, eligibility, parent awareness and required supervision before assigning Scouts. Verification does not automatically expire. Administrators must revoke verification promptly if a leader's registration, training or other eligibility is no longer current. Basecamp checks account status and role; it cannot independently verify registration, age, training or active monitoring. <a href="https://www.scouting.org/health-and-safety/gss/gss01/" target="_blank" rel="noopener noreferrer">Scouting America policy</a>. Preserve and report suspected abuse according to policy; deleting a post is not a substitute for reporting.</p>
 <p id="ca-status" class="status" role="status" aria-live="polite"></p>
 <section aria-label="Manage chat rooms"><div class="ca-heading"><h3>Chat Rooms</h3><button id="ca-new" type="button">+ New Chat Room</button></div><p class="small">Pause retains the room and its history. Delete permanently removes the room, all messages and memberships. Preserve and report any safeguarding concerns before deleting.</p><div id="ca-room-list"></div>
 <form id="ca-room-form" hidden><h3 id="ca-form-heading">Create Chat Room</h3><label>Room name<input id="ca-name" maxlength="100" required></label><label class="ca-check"><input id="ca-active" type="checkbox" checked> Active</label><label class="ca-check"><input id="ca-female-required" type="checkbox" checked> Female registered adult supervisor required (uncheck only if not applicable)</label>
