@@ -45,6 +45,40 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator("details").count(),6);
    assert.equal(await nav.locator("button[data-panel]").count(),25);
    assert.equal(await nav.locator("details[open]").count(),1);
+   // Verify actual computed colors for all eight palettes and both appearances.
+   // Convert CSS colors (including color-mix) through a canvas before contrast math.
+   const checks=await page.evaluate(()=>{
+    const nav=document.getElementById("admin-navigation"),root=document.documentElement;
+    const themes=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather"];
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=1;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    const rgb=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3)};
+    const lum=value=>rgb(value).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+    const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+    const out=[];
+    for(const theme of themes)for(const mode of ["light","dark"]){
+     if(theme==="forest")delete root.dataset.basecampTheme;else root.dataset.basecampTheme=theme;
+     root.dataset.basecampAppearance=mode;
+     for(const group of nav.querySelectorAll("details")){
+      const buttons=[...group.querySelectorAll(".admin-nav-items>button")];if(!buttons.length)continue;
+      const normal=buttons[0],selected=buttons[1]||buttons[0];
+      const n=getComputedStyle(normal),normalBg=n.backgroundColor,normalFg=n.color;
+      const mobile=document.body.classList.contains("mobile-basecamp");
+      const headerBg=mobile?getComputedStyle(group).backgroundColor:(getComputedStyle(root).getPropertyValue("--theme-shell").trim()||"#173f2d");
+      selected.setAttribute("aria-current","page");
+      const a=getComputedStyle(selected),activeBg=a.backgroundColor,activeFg=a.color;
+      out.push({theme,mode,group:group.dataset.adminGroup,normalBg,headerBg,activeBg,normalContrast:contrast(normalFg,normalBg),activeContrast:contrast(activeFg,activeBg),distinct:rgb(normalBg).join(",")!==rgb(headerBg).join(",")&&rgb(normalBg).join(",")!==rgb(activeBg).join(",")});
+      selected.removeAttribute("aria-current");
+     }
+    }
+    delete root.dataset.basecampTheme;delete root.dataset.basecampAppearance;
+    return out;
+   });
+   assert.equal(checks.length,96);
+   for(const check of checks){
+    assert.ok(check.distinct,"Submenu, heading and selected surfaces are distinct: "+JSON.stringify(check));
+    assert.ok(check.normalContrast>=4.5&&check.activeContrast>=4.5,"Readable text contrast: "+JSON.stringify(check));
+   }
    for(const [label,group,target,panel,tool] of [
     ["Activities & Outings","activities","Trip Planner","trip-drive-admin-panel",null],
     ["Advancement","advancement","Scoutbook Advancement","scoutbook-admin-panel",null],
