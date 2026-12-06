@@ -37,14 +37,19 @@ with target_unit as (
 ), visible_events as (
  select * from target_events e where toolbox_private.rsvp_setup_visible(e.unit_id,e.source)
 ), candidate_links as (
- select p.id,e.event_key,e.source,p.reference,
+ select p.id,p.unit_id,e.event_key,e.source,p.reference,g.keys as all_keys,
   array(select k from unnest(g.keys) k where toolbox_private.rsvp_setup_visible(e.unit_id,split_part(k,':',1))) as visible_keys
  from target_plan p join visible_events e on e.unit_id=p.unit_id
  join lateral toolbox_private.rsvp_groups(p.unit_id) g on g.event_key=e.event_key
 ), matches as (
  select c.*,
   (c.reference=any(c.visible_keys) or ('band:'||c.reference)=any(c.visible_keys)) as direct_match,
-  exists(select 1 from toolbox_private.trip_legacy_event_links l where l.trip_id=c.id and l.legacy_reference=c.reference and l.event_key=any(c.visible_keys)) as legacy_match
+  exists(select 1 from toolbox_private.trip_legacy_event_links l where l.trip_id=c.id and l.legacy_reference=c.reference and l.event_key=any(c.visible_keys)) as legacy_match,
+  exists(select 1 from toolbox_private.trip_legacy_event_links l where l.trip_id=c.id and l.legacy_reference=c.reference and l.event_key=any(c.all_keys)) as unfiltered_legacy_match,
+  exists(select 1 from toolbox_private.rsvp_aliases a join toolbox_private.rsvp_aliases b on b.unit_id=a.unit_id and b.event_id=a.event_id
+   where a.unit_id=c.unit_id and a.event_key=c.event_key and (
+    b.event_key=c.reference or b.event_key='band:'||c.reference or exists(select 1 from toolbox_private.trip_legacy_event_links l where l.trip_id=c.id and l.legacy_reference=c.reference and l.event_key=b.event_key)
+   )) as stored_alias_match
  from candidate_links c
 )
 select json_build_object(
@@ -69,7 +74,9 @@ select json_build_object(
  'legacy_mapping_for_reference',exists(select 1 from target_plan p join toolbox_private.trip_legacy_event_links l on l.trip_id=p.id and l.legacy_reference=p.reference),
  'visible_event_direct_match',exists(select 1 from matches where direct_match),
  'visible_event_legacy_match',exists(select 1 from matches where legacy_match),
- 'visible_scoutbook_match',exists(select 1 from matches where source='scoutbook' and (direct_match or legacy_match))
+ 'visible_scoutbook_match',exists(select 1 from matches where source='scoutbook' and (direct_match or legacy_match)),
+ 'unfiltered_scoutbook_legacy_match',exists(select 1 from matches where source='scoutbook' and unfiltered_legacy_match),
+ 'stored_scoutbook_alias_match',exists(select 1 from matches where source='scoutbook' and stored_alias_match)
 )::text;
 rollback;
 """.replace("__TITLE_HASH__", TARGET_TITLE_SHA256)
@@ -87,6 +94,7 @@ BOOL_FIELDS = {
     "target_dates_match", "reference_matches_current_catalog",
     "legacy_mapping_for_reference", "visible_event_direct_match",
     "visible_event_legacy_match", "visible_scoutbook_match",
+    "unfiltered_scoutbook_legacy_match", "stored_scoutbook_alias_match",
 }
 KINDS = {"not_unique", "none", "band", "scoutbook", "google", "band_url", "legacy_date_title", "other"}
 
