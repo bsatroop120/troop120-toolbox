@@ -11,15 +11,18 @@ from migrations import connection, query, fail
 TARGET_TITLE_SHA256 = "77b72e520ad8c4d00afdb194e6aa80a49bc3197b62014b4952f22e46b61dfc29"
 
 SCHEMA_SQL = """
+begin read only;
 select json_build_object(
- 'read_only',current_setting('default_transaction_read_only')='on',
+ 'read_only',current_setting('transaction_read_only')='on',
  'linked_plan_rpc_present',to_regprocedure('public.get_toolbox_event_trip_plan(uuid,text,boolean,integer)') is not null,
  'legacy_mapping_present',to_regclass('toolbox_private.trip_legacy_event_links') is not null,
  'authenticated_execute',coalesce(has_function_privilege('authenticated',to_regprocedure('public.get_toolbox_event_trip_plan(uuid,text,boolean,integer)'),'EXECUTE'),false)
 )::text;
+rollback;
 """
 
 ASSOCIATION_SQL = """
+begin read only;
 with target_unit as (
  select id from public.units where slug='troop-120'
 ), target_plan as (
@@ -68,6 +71,7 @@ select json_build_object(
  'visible_event_legacy_match',exists(select 1 from matches where legacy_match),
  'visible_scoutbook_match',exists(select 1 from matches where source='scoutbook' and (direct_match or legacy_match))
 )::text;
+rollback;
 """.replace("__TITLE_HASH__", TARGET_TITLE_SHA256)
 
 SCHEMA_FIELDS = {
