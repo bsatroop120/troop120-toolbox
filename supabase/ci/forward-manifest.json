@@ -4621,5 +4621,18 @@
       "function:public.save_toolbox_chat_room(p_unit_id uuid, p_room_id uuid, p_expected_version integer, p_name text, p_active boolean, p_female_required boolean, p_members jsonb)"
     ],
     "test": "supabase/tests/149b_persistent_chat_verification.sql"
+  },
+  {
+    "version": "20261206015000",
+    "path": "supabase/migrations/20261206015000_patrol_quick_access.sql",
+    "git_blob": "e9513288e7c50521467a536f655565288f1db3fe",
+    "requires": [
+      "function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])",
+      "function:toolbox_private.has_staff_access(p_unit_id uuid, p_admin_only boolean)",
+      "function:toolbox_private.can_read_meal_patrol(p_unit_id uuid, p_patrol_id uuid)"
+    ],
+    "creates": [],
+    "alters": ["function:public.save_toolbox_personal_quick_access(p_unit_id uuid, p_shortcuts text[])"],
+    "test": "supabase/tests/150b_patrol_quick_access.sql"
   }
 ]

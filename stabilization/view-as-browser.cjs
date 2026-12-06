@@ -479,8 +479,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator("#dashboard-panel .dashboard-metrics .dashboard-stat").count(),4);
    await checkPartials();
    await checkDesktopPersonalHover();
-   await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.trim()==="Fictional (2)",null,{timeout:10000});
-   console.log("PASS "+profile+" shortened patrol navigation label and Scout count");
+   await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.trim()==="Fictional Patrol (2)",null,{timeout:10000});
+   console.log("PASS "+profile+" parent patrol navigation label and Scout count");
    await page.locator("#view-as-menu").click();
    await page.locator('#view-as-role option').nth(1).waitFor({state:"attached"});
    assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Fictional Linked Scout — linked Scout"]);
