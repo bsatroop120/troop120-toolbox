@@ -5,7 +5,7 @@ const {chromium}=require("playwright"),{linkedAssets,activeAsset}=require("./act
 const html=fs.readFileSync("docs/index.html","utf8");
 const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 const styles=linkedAssets(html).filter(f=>f.endsWith(".css")).map(f=>fs.readFileSync(path.join("docs",f),"utf8"));
-const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-content","plc-agenda"]];
+const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-content","plc-agenda"],["leadership-committee-minutes-content","committee-minutes"]];
 (async()=>{
  const browser=await chromium.launch();
  try{
@@ -30,19 +30,26 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
      for(const [id] of views)el(id).hidden=true;
      for(let n=el(section);n&&n!==document.body;n=n.parentElement)n.hidden=false;
      el(prefix+"-actions").hidden=false;el(prefix+"-preview").hidden=false;
-     const frame=el(prefix+"-frame");frame.hidden=false;frame.srcdoc="<p>Fictional document</p>";
-     window.qaFrame=frame;
+     const frame=el(prefix+"-frame");
+     if(frame){frame.hidden=false;frame.srcdoc="<p>Fictional document</p>";window.qaFrame=frame;}
+     else {const preview=el(prefix+"-preview");if(!preview.textContent.includes("No minutes have been added yet."))throw Error("Expected empty Committee Minutes page");window.qaFrame=preview;}
      document.documentElement.dataset.basecampAppearance="dark";
     },{section,prefix,views});
-    const button=page.locator("#"+prefix+"-fullscreen"),panel=page.locator("#"+section),frame=page.locator("#"+prefix+"-frame");
+    const button=page.locator("#"+prefix+"-fullscreen"),panel=page.locator("#"+section),frame=page.locator("#"+prefix+(prefix==="committee-minutes"?"-preview":"-frame"));
     await button.click();
     await panel.evaluate(n=>{if(!n.classList.contains("document-fullscreen"))throw Error("Not expanded");});
     assert.equal(await button.getAttribute("aria-pressed"),"true");
     const box=await panel.boundingBox(),f=await frame.boundingBox();
     assert.ok(Math.abs(box.x)<2&&Math.abs(box.y)<2&&Math.abs(box.width-viewport.width)<3&&Math.abs(box.height-viewport.height)<3,JSON.stringify({viewport,box}));
     assert.ok(f.height>viewport.height*.4&&f.width>viewport.width*.85,JSON.stringify({viewport,f}));
-    assert.equal(await page.evaluate(prefix=>window.qaFrame===document.getElementById(prefix+"-frame"),prefix),true);
-    assert.equal(await frame.getAttribute("srcdoc"),"<p>Fictional document</p>");
+    assert.equal(await page.evaluate(prefix=>window.qaFrame===document.getElementById(prefix+(prefix==="committee-minutes"?"-preview":"-frame")),prefix),true);
+    if(prefix==="committee-minutes"){
+     assert.equal(await panel.getAttribute("aria-labelledby"),"leadership-committee-minutes-title");
+     assert.match(await frame.textContent(),/No minutes have been added yet/);
+     await frame.evaluate(n=>{const p=document.createElement("p");p.id="qa-long-minutes";p.style.height="2400px";p.textContent="Fictional future minutes";n.append(p);n.scrollTop=1200;});
+     assert.ok(await frame.evaluate(n=>n.scrollTop)>500,"Long minutes scroll in the expanded viewer");
+     await frame.evaluate(n=>n.querySelector("#qa-long-minutes").remove());
+    }else assert.equal(await frame.getAttribute("srcdoc"),"<p>Fictional document</p>");
     await button.click();
     assert.equal(await button.getAttribute("aria-pressed"),"false");
     assert.equal(await panel.evaluate(n=>n.classList.contains("document-fullscreen")),false);
@@ -67,6 +74,6 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
    }
    await page.close();
   }
-  console.log("Document full screen: desktop, mobile portrait, mobile landscape, Word, exit, Escape and access lifecycle passed.");
+  console.log("Document full screen: Meeting Plans, PLC Agendas, Committee Minutes, desktop, mobile portrait, mobile landscape, Word, exit, Escape and access lifecycle passed.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
