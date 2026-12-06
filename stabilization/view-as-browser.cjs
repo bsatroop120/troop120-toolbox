@@ -435,8 +435,12 @@ const server=http.createServer((req,res)=>{
     await page.locator("#pc-feed").waitFor({state:"visible"});
     if(mobile){
      await page.waitForFunction(()=>!document.body.classList.contains("pc-fullscreen-chat"));
-     assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),true);
+     assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),false,"Full-screen Posts also hide the bottom navigation");
      assert.equal(await page.locator("#pc-new-post").isVisible(),true);
+     await page.evaluate(()=>document.querySelector('#navigation button[data-panel="dashboard-panel"]').click());
+     await page.locator("#dashboard-panel").waitFor({state:"visible"});
+     await page.waitForFunction(()=>!document.body.classList.contains("pc-fullscreen-communications"));
+     await page.locator("#mobile-bottom-nav").waitFor({state:"visible"});
     }
     console.log("PASS "+profile+" chat layout, scrolling, safety details, send, locked room, switching and normal navigation restored");
    };
