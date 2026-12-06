@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: JavaScript syntax and model regression
         run: |
-          node --check docs/quartermaster-v5.js
+          node --check docs/quartermaster-v6.js
           node --check docs/quartermaster-model-v1.js
           node --test tests/quartermaster-model.test.cjs
       - name: Start isolated PostgreSQL
