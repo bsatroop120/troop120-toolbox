@@ -5070,7 +5070,7 @@
   {
     "version": "20261207000400",
     "path": "supabase/migrations/20261207000400_leadership_permission_resolver.sql",
-    "git_blob": "0f4cb05941ea1baa1597a5ebfb7cb135b927c33a",
+    "git_blob": "bdfb3761b6e19107e9ce5258aee76a92e7afb498",
     "requires": [
       "table:toolbox_private.leadership_permission_defaults",
       "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)",

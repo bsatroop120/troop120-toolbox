@@ -79,7 +79,7 @@ begin
     -- remain owner/verified-linked-parent only. Assignment scope is retained.
     if a.relationship='linked' then
      if cell in ('Linked Scout','View All') then
-      access_level:='edit';access_scope:='linked';subject_id:=a.subject_id;return next;
+      access_level:=case when cell='Linked Scout' then 'edit' else 'view' end;access_scope:='linked';subject_id:=a.subject_id;return next;
      end if;
     else
      if cell in ('View All','View All + Own') then

@@ -79,6 +79,8 @@ begin
  if not j->'grants' @> jsonb_build_array(jsonb_build_object('feature','attendance','access_level','view','access_scope','linked','subject_id',scout))
  or not j->'grants' @> '[{"feature":"quartermaster","access_level":"view","access_scope":"inventory-summary"},{"feature":"meeting-plans","access_level":"view","access_scope":"unit"},{"feature":"announcements","access_level":"view","access_scope":"unit"}]'::jsonb
  or j->'grants' @> '[{"feature":"reports","access_scope":"unit"}]'::jsonb
+ or j->'grants' @> '[{"feature":"reports","access_level":"edit"}]'::jsonb
+ or not j->'grants' @> jsonb_build_array(jsonb_build_object('feature','reports','access_level','view','access_scope','linked','subject_id',scout))
  or j->'grants' @> jsonb_build_array(jsonb_build_object('feature','reports','subject_id',ordinary))
  or j->'grants' @> '[{"feature":"quartermaster","access_level":"manage"}]'::jsonb then raise exception 'Linked scope or independent no-login Scout inheritance incorrect: %',j;end if;
  perform set_config('request.jwt.claim.sub',current_setting('lp_res.delegated'),true);
