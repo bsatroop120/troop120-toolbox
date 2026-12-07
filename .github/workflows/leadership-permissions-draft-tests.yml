@@ -23,7 +23,7 @@ jobs:
       - name: Syntax and default matrix / navigation checks
         run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
-          node --check "docs/$(node -p 'require(\"./tests/active-assets.cjs\").activeAsset(\"leadership-permissions\")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("leadership-permissions")')"
           node --test tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
       - name: Install browser test dependencies
         run: |
