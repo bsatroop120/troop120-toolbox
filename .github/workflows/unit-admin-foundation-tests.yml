@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Check role interface syntax and permission model
         run: |
-          node --check docs/app-email-auth-v80.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
           node --check docs/unit-admin-roles-v1.js
           node --test tests/unit-admin-model.test.cjs
       - name: Start disposable PostgreSQL
