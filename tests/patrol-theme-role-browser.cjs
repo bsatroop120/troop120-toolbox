@@ -2,6 +2,23 @@
 // Full application with fictional auth/data; external browser requests are blocked.
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
 const {chromium}=require("playwright"),docs=path.resolve("docs");
+function assertAccentRows(layout,count){
+ assert.equal(layout.count,count,"Every expanded patrol link has its own row");
+ assert.equal(layout.containerBackground,"rgba(0, 0, 0, 0)","No shared colored panel");
+ assert.equal(layout.containerBorder,"0px","No shared panel outline");
+ assert.ok(layout.gap>=4,"Separate rows must have visible spacing");
+ for(const row of layout.rows){
+  assert.ok(row.radius>=6,"Every row has rounded corners");
+  assert.equal(row.left,"4px","Every row has a narrow accent stripe");
+  assert.equal(row.top,"0px","No horizontal divider");
+  assert.notEqual(row.fill,"rgba(0, 0, 0, 0)","Every row has a tinted background");
+ }
+}
+const readAccentRows=group=>group.evaluate(el=>{
+ const style=getComputedStyle(el),rows=[...el.querySelectorAll(":scope>button")].map(button=>{const cs=getComputedStyle(button);return {radius:parseFloat(cs.borderTopLeftRadius),left:cs.borderLeftWidth,top:cs.borderTopWidth,fill:cs.backgroundColor};});
+ return {count:rows.length,containerBackground:style.backgroundColor,containerBorder:style.borderTopWidth,gap:parseFloat(style.rowGap),rows};
+});
+
 let fixture=fs.readFileSync("stabilization/view-as-outer-fixture.cjs","utf8");
 const hook=`window.__patrolTestState={set(roles,patrols){data.set("user_roles",roles.map(role_code=>({unit_id:unit.id,profile_id:actor,role_code})));values.get_toolbox_meal_access={patrols};},refresh(){Object.defineProperty(document,"hidden",{value:false,configurable:true});document.dispatchEvent(new Event("visibilitychange"));}};\n const fixturePosts=`;
 assert.ok(fixture.includes("const fixturePosts="));fixture=fixture.replace("const fixturePosts=",hook);
@@ -12,7 +29,7 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,"http://12
  if(!file.startsWith(docs+path.sep)||!types[path.extname(file)]||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.statusCode=404;return res.end();}
  res.setHeader("Content-Type",types[path.extname(file)]);fs.createReadStream(file).pipe(res);});
 const patrol={id:"00000000-0000-4000-8000-000000000009",name:"Fictional Patrol",active:true};
-const contrastOf=locator=>locator.evaluate(el=>{const cs=getComputedStyle(el),canvas=document.createElement("canvas");canvas.width=canvas.height=1;const c=canvas.getContext("2d",{willReadFrequently:true});const lum=v=>{c.clearRect(0,0,1,1);c.fillStyle=v;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data].slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)};const a=lum(cs.color),b=lum(cs.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);});
+const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{const cs=getComputedStyle(el),canvas=document.createElement("canvas");canvas.width=canvas.height=1;const c=canvas.getContext("2d",{willReadFrequently:true});const lum=v=>{c.clearRect(0,0,1,1);c.fillStyle=v;c.fillRect(0,0,1,1);return [...c.getImageData(0,0,1,1).data].slice(0,3).map(x=>{x/=255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0)};const a=lum(cs[property]),b=lum(cs.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);},property);
 (async()=>{let browser;try{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));const base="http://127.0.0.1:"+server.address().port+"/",origin=new URL(base).origin;
  browser=await chromium.launch({headless:true,executablePath:process.env.BASECAMP_CHROME,args:["--disable-background-networking"]});
@@ -29,15 +46,24 @@ const contrastOf=locator=>locator.evaluate(el=>{const cs=getComputedStyle(el),ca
   const navContrast=await contrastOf(toggle);assert.ok(navContrast>=4.5,`${mode} patrol toggle contrast ${navContrast}`);
   await toggle.click();
   await group.waitFor({state:"visible"});
-  assert.equal(await group.count(),1);assert.equal(await group.locator(":scope>button").count(),2);
-  assert.equal(await group.locator(":scope>button").nth(1).evaluate(el=>getComputedStyle(el).borderTopWidth),"1px");
+  assert.equal(await group.count(),1);
+  assertAccentRows(await readAccentRows(group),2);
   const initialTheme=await page.evaluate(()=>document.documentElement.dataset.basecampTheme);
   for(const theme of ["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather"]){
    await page.evaluate(theme=>{document.documentElement.dataset.basecampTheme=theme;},theme);
-   const normal=await contrastOf(overview);assert.ok(normal>=4.5,`${mode} ${theme} grouped link contrast ${normal}`);
+   await toggle.hover();
+   for(const row of await group.locator(":scope>button").all()){
+    const normal=await contrastOf(row),accent=await contrastOf(row,"borderLeftColor");
+    assert.ok(normal>=4.5,`${mode} ${theme} row text contrast ${normal}`);
+    assert.ok(accent>=3,`${mode} ${theme} accent contrast ${accent}`);
+   }
+   const fill=await overview.evaluate(el=>getComputedStyle(el).backgroundColor);
    await overview.hover();const hovered=await contrastOf(overview);assert.ok(hovered>=4.5,`${mode} ${theme} hover contrast ${hovered}`);
+   const hoverFill=await overview.evaluate(el=>getComputedStyle(el).backgroundColor);
+   assert.notEqual(hoverFill,fill,"Hover has a distinct tint");
    await overview.evaluate(el=>el.setAttribute("aria-current","page"));
    const selected=await contrastOf(overview);assert.ok(selected>=4.5,`${mode} ${theme} selected contrast ${selected}`);
+   assert.notEqual(await overview.evaluate(el=>getComputedStyle(el).backgroundColor),hoverFill,"Selected row has a distinct tint");
    await overview.evaluate(el=>el.removeAttribute("aria-current"));await toggle.hover();
   }
   await page.evaluate(theme=>{if(theme)document.documentElement.dataset.basecampTheme=theme;else delete document.documentElement.dataset.basecampTheme;},initialTheme);
