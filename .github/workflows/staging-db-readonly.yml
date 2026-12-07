@@ -34,17 +34,20 @@ jobs:
           try:
               uri = urlsplit(raw)
               password = unquote(uri.password or "", errors="strict")
-              if (
-                  uri.scheme not in ("postgres", "postgresql")
-                  or uri.hostname != pooler or uri.port != 5432
-                  or not uri.netloc.endswith(f"@{pooler}:5432")
-                  or uri.username != user or uri.path != "/postgres"
-                  or uri.fragment or uri.query not in ("", "sslmode=require")
-                  or not password or "[YOUR" in password.upper()
-                  or re.search(r"[\s\x00-\x1f\x7f]", raw)
-                  or re.search(r"[\x00-\x1f\x7f]", password)
-              ):
-                  fail("Rejected by the staging project and Session pooler guard.")
+              if uri.scheme not in ("postgres", "postgresql"):
+                  fail("Staging guard: expected a PostgreSQL URL.")
+              if uri.username != user:
+                  fail("Staging guard: expected the staging Session pooler username.")
+              if uri.hostname != pooler or not uri.netloc.endswith(f"@{pooler}:5432"):
+                  fail("Staging guard: expected the pinned staging Session pooler host and port.")
+              if uri.port != 5432 or uri.path != "/postgres":
+                  fail("Staging guard: expected port 5432 and database postgres.")
+              if not password or "[YOUR" in password.upper():
+                  fail("Staging guard: password missing or still a placeholder.")
+              if uri.fragment or uri.query not in ("", "sslmode=require"):
+                  fail("Staging guard: unexpected URL options or an unencoded password character.")
+              if re.search(r"[\s\x00-\x1f\x7f]", raw) or re.search(r"[\x00-\x1f\x7f]", password):
+                  fail("Staging guard: unexpected whitespace or control characters.")
           except ValueError:
               fail("Invalid staging Session pooler URI.")
 
