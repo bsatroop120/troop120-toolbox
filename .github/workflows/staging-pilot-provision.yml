@@ -1,0 +1,140 @@
+name: PR 90 staging pilot provisioning
+on:
+  push:
+    branches: [staging/pr90-db-check]
+    paths: ['.github/workflows/staging-pilot-provision.yml']
+permissions: {}
+concurrency: pr90-staging-pilot
+jobs:
+  provision:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/staging/pr90-db-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Create fictional pilot accounts and staging-only keys
+        env:
+          STAGING_SUPABASE_DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
+        run: |
+          node <<'JS'
+          const {createECDH, randomBytes} = require("node:crypto");
+          const {spawnSync} = require("node:child_process");
+
+          const ref = "rgtatoqnuxxpeemclsrm";
+          const base = "https://" + ref + ".supabase.co";
+          const api = "sb_publishable_6PdXU8SqZ_IjumJg57Ys5w_WiEtR29_";
+          const host = "aws-2-us-east-1.pooler.supabase.com";
+          const user = "postgres." + ref;
+          const raw = process.env.STAGING_SUPABASE_DB_URL;
+          delete process.env.STAGING_SUPABASE_DB_URL;
+          function fail(s) { console.error(s); process.exit(1); }
+          let uri, pass;
+          try {
+            uri = new URL(raw);
+            pass = decodeURIComponent(uri.password);
+          } catch { fail("Invalid staging URL"); }
+          if (!["postgresql:", "postgres:"].includes(uri.protocol) ||
+              uri.hostname !== host || uri.username !== user || uri.port !== "5432" ||
+              uri.pathname !== "/postgres" || !["", "?sslmode=require"].includes(uri.search) ||
+              uri.hash || !pass || /[\u0000-\u001f\u007f]/.test(pass) || /\[YOUR/i.test(pass)) fail("Staging URL guard rejected the connection");
+          const run = (sql) => {
+            const p = spawnSync("psql", ["-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose", "-f", "-"], {
+              input: sql, encoding: "utf8", timeout: 45000,
+              env: {PATH:process.env.PATH, PGHOST:host, PGPORT:"5432", PGUSER:user,
+                    PGDATABASE:"postgres", PGPASSWORD:pass, PGSSLMODE:"require", PGCONNECT_TIMEOUT:"10"}
+            });
+            if (p.status !== 0) {
+              const state = String(p.stderr).match(/(?:ERROR|FATAL):\s+([0-9A-Z]{5}):/)?.[1];
+              const line = String(p.stderr).match(/psql:<stdin>:(\d+):/)?.[1];
+              fail("Staging provisioning SQL failed. SQLSTATE " + (state || "unavailable") + ", line " + (line || "unavailable"));
+            }
+            return p.stdout.trim();
+          };
+          const devices = ["android", "iphone"];
+          const passwords = Object.fromEntries(devices.map(d => [d, randomBytes(24).toString("base64url")]));
+          const cipher = createECDH("prime256v1");
+          const publicKey = cipher.generateKeys().toString("base64url");
+          const privateBytes = cipher.getPrivateKey();
+          const privateKey = Buffer.concat([Buffer.alloc(32 - privateBytes.length), privateBytes]).toString("base64url");
+          const worker = randomBytes(32).toString("hex");
+          const rows = devices.map(d => "('" + d + "','" + passwords[d] + "')").join(",");
+          const sql = [
+            "BEGIN;",
+            "SET LOCAL statement_timeout='12s';",
+            "SELECT pg_catalog.pg_advisory_xact_lock(90320154);",
+            "DO $$ BEGIN",
+            "  IF (SELECT count(*) FROM toolbox_private.pr90_staging_bootstrap) <> 165",
+            "    OR NOT EXISTS (SELECT 1 FROM public.units WHERE slug='troop-120' AND name='Fictional Push Pilot')",
+            "    OR EXISTS (SELECT 1 FROM auth.users) OR EXISTS (SELECT 1 FROM public.members)",
+            "    OR NOT EXISTS (SELECT 1 FROM toolbox_private.web_push_config WHERE singleton AND NOT enabled AND pilot_only AND private_key IS NULL)",
+            "  THEN RAISE EXCEPTION 'Staging pilot precondition failed'; END IF;",
+            "END $$;",
+            "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;",
+            "CREATE EXTENSION IF NOT EXISTS supabase_vault WITH SCHEMA vault;",
+            "CREATE EXTENSION IF NOT EXISTS pg_cron;",
+            "CREATE EXTENSION IF NOT EXISTS pg_net;",
+            "DO $$ DECLARE fixture record; u uuid; a uuid; m uuid; e text; BEGIN",
+            "  SELECT id INTO STRICT u FROM public.units WHERE slug='troop-120';",
+            "  FOR fixture IN SELECT * FROM (VALUES " + rows + ") AS fixtures(device,pw) LOOP",
+            "    a := gen_random_uuid(); e := 'pilot-' || fixture.device || '@example.invalid';",
+            "    INSERT INTO auth.users(id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,",
+            "      created_at,updated_at,raw_app_meta_data,raw_user_meta_data,confirmation_token,recovery_token,email_change,email_change_token_new)",
+            "    VALUES(a,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',e,",
+            "      extensions.crypt(fixture.pw,extensions.gen_salt('bf',10)),now(),now(),now(),",
+            "      '{\"provider\":\"email\",\"providers\":[\"email\"]}'::jsonb,'{}'::jsonb,'','','','');",
+            "    INSERT INTO auth.identities(id,provider_id,user_id,identity_data,provider,created_at,updated_at,last_sign_in_at)",
+            "      VALUES(gen_random_uuid(),a::text,a,jsonb_build_object('sub',a::text,'email',e,'email_verified',true),'email',now(),now(),now());",
+            "    INSERT INTO public.profiles(id,display_name) VALUES(a,'Fictional Push ' || fixture.device);",
+            "    INSERT INTO public.members(unit_id,display_name,member_type,active)",
+            "      VALUES(u,'Fictional Push ' || fixture.device,'adult',true) RETURNING id INTO m;",
+            "    INSERT INTO public.member_accounts(profile_id,unit_id,member_id) VALUES(a,u,m);",
+            "    INSERT INTO public.user_roles(profile_id,unit_id,role_code) VALUES(a,u,'parent');",
+            "    PERFORM vault.create_secret(fixture.pw,'pr90_pilot_' || fixture.device,'Fictional staging phone pilot password');",
+            "  END LOOP;",
+            "  PERFORM vault.create_secret('" + worker + "','pr90_staging_web_push_worker','Staging-only push worker token');",
+            "END $$;",
+            "UPDATE toolbox_private.web_push_config SET public_key='" + publicKey + "', private_key='" + privateKey + "',",
+            "  pilot_profiles=ARRAY(SELECT id FROM auth.users WHERE email IN ('pilot-android@example.invalid','pilot-iphone@example.invalid'))",
+            "  WHERE singleton AND NOT enabled AND pilot_only;",
+            "CREATE FUNCTION public.verify_pr90_staging_push_worker(p_token text) RETURNS boolean",
+            "  LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$",
+            "  SELECT coalesce((SELECT length(p_token)=64 AND extensions.digest(p_token,'sha256') = extensions.digest(decrypted_secret,'sha256')",
+            "    FROM vault.decrypted_secrets WHERE name='pr90_staging_web_push_worker'),false) $$;",
+            "REVOKE ALL ON FUNCTION public.verify_pr90_staging_push_worker(text) FROM public,anon,authenticated,service_role;",
+            "GRANT EXECUTE ON FUNCTION public.verify_pr90_staging_push_worker(text) TO service_role;",
+            "DO $$ BEGIN",
+            " IF EXISTS (SELECT 1 FROM unnest(ARRAY['anon','authenticated']) r",
+            "    WHERE has_schema_privilege(r,'vault','USAGE') AND has_table_privilege(r,'vault.decrypted_secrets','SELECT'))",
+            " OR has_function_privilege('authenticated','public.verify_pr90_staging_push_worker(text)','EXECUTE')",
+            " THEN RAISE EXCEPTION 'Staging credential grants are unsafe'; END IF;",
+            "END $$;",
+            "COMMIT;",
+            "NOTIFY pgrst, 'reload schema';",
+          ].join("\n");
+          run(sql);
+          console.log("Staging accounts and private keys created. Delivery remains disabled.");
+          (async () => {
+            for (const d of devices) {
+              const response = await fetch(base + "/auth/v1/token?grant_type=password", {
+                method:"POST", headers:{"apikey":api,"content-type":"application/json"},
+                body:JSON.stringify({email:"pilot-" + d + "@example.invalid", password:passwords[d]}),
+                signal:AbortSignal.timeout(10000)
+              });
+              if (!response.ok) fail("Staging Auth sign-in failed for the " + d + " fixture. HTTP " + response.status);
+              const {access_token:jwt} = await response.json();
+              const headers = {apikey:api,authorization:"Bearer " + jwt};
+              const units = await fetch(base + "/rest/v1/units?select=id&slug=eq.troop-120", {headers,signal:AbortSignal.timeout(10000)});
+              if (!units.ok) fail("Could not verify the fictional unit via the staging client.");
+              const matches = await units.json();
+              if (matches.length !== 1) fail("Staging client did not resolve the fictional unit.");
+              const status = await fetch(base + "/rest/v1/rpc/get_toolbox_web_push_status", {
+                method:"POST", headers:{...headers,"content-type":"application/json"},
+                body:JSON.stringify({p_unit_id:matches[0].id,p_endpoint:null}),signal:AbortSignal.timeout(10000)
+              });
+              if (!status.ok) fail("Pilot authorization check failed for " + d + ".");
+              const data = await status.json();
+              if (data?.enabled !== false || data?.enrolled !== false || data?.public_key !== null)
+                fail("Pilot account unexpectedly enabled or enrolled.");
+            }
+            console.log("PASS: both fictional accounts sign in and are authorized, delivery disabled, no devices.");
+          })().catch(() => fail("Staging Auth smoke check could not complete."));
+          JS
