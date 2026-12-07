@@ -1,6 +1,7 @@
 name: Leadership Permissions draft checks
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'docs/index.html'
       - 'docs/leadership-permissions-v*'
