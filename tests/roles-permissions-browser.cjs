@@ -23,6 +23,8 @@ async function run(engine,width,mobile,dark){
    el("access-loading").hidden=true;
    // Match the real openPanel(...,"admin") workspace instead of a signed-out
    // fixture with the sidebar hidden and its centered access-panel layout.
+   el("main").classList.add("workspace"); // Set by render(session) in the real app.
+   el("main").inert=false;
    const workspace=el("workspace");
    for(const node of workspace.querySelectorAll(":scope > aside"))node.hidden=node.id!=="troop-sidebar";
    el("sidebar-heading").hidden=false;el("admin-navigation").hidden=false;
