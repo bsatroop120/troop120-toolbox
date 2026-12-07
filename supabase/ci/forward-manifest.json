@@ -5361,5 +5361,34 @@
       "function:public.get_toolbox_leadership_permission_defaults(p_unit_id uuid)"
     ],
     "test": "supabase/tests/162b_leadership_final_permissions.sql"
+  },
+  {
+    "version": "20261207001100",
+    "path": "supabase/migrations/20261207001100_leadership_permissions_simple_save.sql",
+    "git_blob": "2ff3bd2104eaae710e9ab2446fa1d35166985eb1",
+    "requires": [
+      "table:toolbox_private.leadership_permission_defaults",
+      "table:toolbox_private.leadership_permission_release",
+      "column:toolbox_private.leadership_permission_release.released_by",
+      "table:public.units",
+      "table:public.audit_logs",
+      "column:public.audit_logs.details",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)",
+      "function:toolbox_private.lock_family_lifecycle(p_unit_id uuid)",
+      "function:public.save_toolbox_leadership_permission_defaults(p_unit_id uuid, p_expected_revision integer, p_matrix jsonb)",
+      "function:public.set_toolbox_leadership_permission_release(p_unit_id uuid, p_expected_defaults_revision integer, p_expected_release_revision integer, p_activate boolean)"
+    ],
+    "creates": [
+      "column:toolbox_private.leadership_permission_defaults.baseline_matrix",
+      "constraint:toolbox_private.leadership_permission_defaults.leadership_permission_baseline_valid",
+      "function:public.get_toolbox_leadership_permission_settings(",
+      "function:public.save_toolbox_leadership_permission_settings(",
+      "function:toolbox_private.lp_apply_approved_initial_settings("
+    ],
+    "alters": [
+      "column:toolbox_private.leadership_permission_release.released_by"
+    ],
+    "test": "supabase/tests/163b_leadership_permissions_simple_save.sql"
   }
 ]

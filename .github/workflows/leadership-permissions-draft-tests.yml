@@ -11,7 +11,7 @@ on:
       - 'tests/admin-navigation*'
       - '.github/workflows/leadership-permissions-draft-tests.yml'
   push:
-    branches: [release/leadership-permissions-final]
+    branches: [release/leadership-permissions-final, feature/leadership-permissions-simple-save]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install --with-deps chromium webkit
-      - name: Verify sticky desktop/mobile grid and isolated drafts
+      - name: Verify sticky desktop/mobile grid, saved baseline and one-step save
         run: node tests/leadership-permissions-browser.cjs
       - name: Check existing administration navigation
         run: node tests/admin-navigation-browser.cjs
