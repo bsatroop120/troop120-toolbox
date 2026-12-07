@@ -1,6 +1,7 @@
 name: Leadership Permission resolver checks
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'supabase/migrations/*leadership_final_permissions*'
       - 'supabase/tests/*leadership_final_permissions*'
