@@ -83,7 +83,6 @@ const sameColors=(actual,expected,label)=>{
 };
 async function theme(page,scheme,dark){await page.evaluate(({scheme,dark})=>{const root=document.documentElement;if(scheme==="forest")root.removeAttribute("data-basecamp-theme");else root.dataset.basecampTheme=scheme;if(dark)root.dataset.basecampAppearance="dark";else root.removeAttribute("data-basecamp-appearance");},{scheme,dark});}
 
-
 async function platformPreferences(browser){
  const appearanceFile=linkedAssets(html).find(file=>/^personal-appearance-v\d+\.js$/.test(file));
  const mobileFile=linkedAssets(html).find(file=>/^mobile-preview-start-v\d+\.js$/.test(file));
@@ -131,6 +130,14 @@ async function platformPreferences(browser){
  try{
   assert.equal(await mode(desktop),"dark");
   assert.equal(await mode(mobile),"light");
+  await choose(desktop,"appearance-mode","light");
+  assert.equal(await mode(desktop),"light");
+  assert.equal(await mode(mobile),"light");
+  assert.deepEqual(shared,{mode:"light",mobile_mode:"light"});
+  await choose(desktop,"appearance-mode","dark");
+  assert.equal(await mode(desktop),"dark");
+  assert.equal(await mode(mobile),"light");
+  calls.length=0;
   await choose(desktop,"appearance-mobile-mode","dark");
   assert.equal(await mode(desktop),"dark","Editing mobile from desktop must not change desktop");
   await choose(mobile,"appearance-mode","light");
@@ -153,6 +160,11 @@ async function platformPreferences(browser){
   assert.equal(await mobile.inputValue("#appearance-mode"),"system");
   assert.equal(await mobile.inputValue("#appearance-mobile-mode"),"system");
   assert.equal(await mobile.locator("#appearance-mode").isDisabled(),true);
+  const reopenedMobile=await open(true);
+  try{
+   assert.equal(await mode(reopenedMobile),"light","A new mobile session uses its own saved System Default");
+   assert.equal(await reopenedMobile.inputValue("#appearance-mode"),"light");
+  }finally{await reopenedMobile.close();}
   const reopened=await open(false);
   try{
    assert.equal(await mode(reopened),"light");
@@ -173,6 +185,7 @@ async function platformPreferences(browser){
  }finally{await desktop.close();await mobile.close();}
  console.log("Desktop and mobile appearance: independent writes, system mode, reload, reset, retry and migration fallback checked.");
 }
+
 
 (async()=>{
  const browser=await chromium.launch({headless:true});
