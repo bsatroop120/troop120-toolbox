@@ -23,9 +23,27 @@ const contrastOf=locator=>locator.evaluate(el=>{const cs=getComputedStyle(el),ca
   await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:25000});
   await page.locator("#navigation .patrol-nav-toggle").waitFor({state:"attached",timeout:15000});
   await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;},mode);
-  let toggle;
-  if(mobile){await page.locator("#mobile-troop-menu-toggle").click();const menu=page.locator("#mobile-troop-menu");toggle=menu.getByRole("button",{name:/Patrols \(1\)/});const navContrast=await contrastOf(toggle);assert.ok(navContrast>=4.5,`${mode} mobile patrol toggle contrast ${navContrast}`);await toggle.click();await menu.getByRole("button",{name:"View All Patrols"}).click();}
-  else {toggle=page.locator("#navigation .patrol-nav-toggle");const navContrast=await contrastOf(toggle);assert.ok(navContrast>=4.5,`${mode} patrol toggle contrast ${navContrast}`);await toggle.click();await page.locator('#navigation button[data-panel="all-patrols-panel"]').click();}
+  let toggle,group,overview;
+  if(mobile){await page.locator("#mobile-troop-menu-toggle").click();const menu=page.locator("#mobile-troop-menu");toggle=menu.getByRole("button",{name:/Patrols \(1\)/});group=menu.locator(".mobile-patrol-nav-items");overview=group.getByRole("button",{name:"View All Patrols"});}
+  else {toggle=page.locator("#navigation .patrol-nav-toggle");group=page.locator("#navigation .patrol-nav-items");overview=group.locator('button[data-panel="all-patrols-panel"]');}
+  const navContrast=await contrastOf(toggle);assert.ok(navContrast>=4.5,`${mode} patrol toggle contrast ${navContrast}`);
+  await toggle.click();
+  await group.waitFor({state:"visible"});
+  assert.equal(await group.count(),1);assert.equal(await group.locator(":scope>button").count(),2);
+  assert.equal(await group.locator(":scope>button").nth(1).evaluate(el=>getComputedStyle(el).borderTopWidth),"1px");
+  const initialTheme=await page.evaluate(()=>document.documentElement.dataset.basecampTheme);
+  for(const theme of ["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather"]){
+   await page.evaluate(theme=>{document.documentElement.dataset.basecampTheme=theme;},theme);
+   const normal=await contrastOf(overview);assert.ok(normal>=4.5,`${mode} ${theme} grouped link contrast ${normal}`);
+   await overview.hover();const hovered=await contrastOf(overview);assert.ok(hovered>=4.5,`${mode} ${theme} hover contrast ${hovered}`);
+   await overview.evaluate(el=>el.setAttribute("aria-current","page"));
+   const selected=await contrastOf(overview);assert.ok(selected>=4.5,`${mode} ${theme} selected contrast ${selected}`);
+   await overview.evaluate(el=>el.removeAttribute("aria-current"));await toggle.hover();
+  }
+  await page.evaluate(theme=>{if(theme)document.documentElement.dataset.basecampTheme=theme;else delete document.documentElement.dataset.basecampTheme;},initialTheme);
+  await toggle.click();await group.waitFor({state:"hidden"});
+  await toggle.click();await group.waitFor({state:"visible"});
+  await overview.click();
   await page.locator("#all-patrols-panel").waitFor({state:"visible"});await page.locator(".all-patrol-card").first().waitFor({state:"visible"});
   const contrast=await contrastOf(page.locator(".all-patrol-card").first());
   assert.ok(contrast>=4.5,`${mobile?'mobile':'desktop'} ${mode} patrol card contrast ${contrast}`);
