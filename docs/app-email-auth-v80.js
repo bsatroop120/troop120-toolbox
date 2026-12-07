@@ -3538,8 +3538,8 @@ async function start() {
     });
     const editRow=document.createElement("div");editRow.className="manage-inline-form";
     editRow.append(field,save);box.append(editRow);
-    if(member.member_type==="youth"&&member.active)box.append(mealPlanning.memberControl(member,ticket));
-    if(member.member_type==="youth")box.append(responsibilityControl(member,ticket));
+    if(member.member_type==="youth"&&member.active&&canDelegate("patrols"))box.append(mealPlanning.memberControl(member,ticket));
+    if(member.member_type==="youth"&&canDelegate("patrols"))box.append(responsibilityControl(member,ticket));
     if(member.member_type==="adult")box.append(adultPositions.control(member,ticket));
     if (protection.self || (isAdmin&&!canManageAdminRoles)) {
       const note=document.createElement("p");
