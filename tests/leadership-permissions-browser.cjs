@@ -20,10 +20,17 @@ async function run(engine,width,mobile,dark){
    for(const node of panel.parentElement.children)if(node!==panel&&node.tagName==="SECTION")node.hidden=true;
    window.scope={unit:"fictional-unit",actor:"fictional-admin"};
    window.unitAdminLabel="Troop Admin";
-   window.rpcCalls=[];window.serverState={revision:0,matrix:null,enforced:false};
+   window.rpcCalls=[];window.serverState={revision:0,matrix:null,enforced:false};window.releaseRevision=0;
+   const features=["reports","plc-agendas","plc-minutes","committee-minutes","attendance","quartermaster","meeting-plans","announcements"];
+   const releaseState=()=>({active:window.releaseRevision>0,defaults_revision:window.serverState.revision,release_revision:window.releaseRevision,enabled_features:window.releaseRevision?features:[]});
    window.lp=window.createBasecampLeadershipPermissionsDraft({el,getScope:()=>window.scope,getUnitAdminLabel:()=>window.unitAdminLabel,client:{rpc:async(name,args)=>{
      window.rpcCalls.push({name,args});
      if(name==="get_toolbox_leadership_permission_defaults")return {data:window.serverState};
+     if(name==="get_toolbox_leadership_permission_release")return {data:releaseState()};
+     if(name==="set_toolbox_leadership_permission_release"){
+       if(args.p_expected_defaults_revision!==window.serverState.revision||args.p_expected_release_revision!==window.releaseRevision)return {error:{message:"stale"}};
+       window.releaseRevision=args.p_activate?window.serverState.revision:0;window.serverState.enforced=window.releaseRevision===window.serverState.revision&&window.releaseRevision>0;return {data:releaseState()};
+     }
      if(name==="save_toolbox_leadership_permission_defaults"){
        if(args.p_expected_revision!==window.serverState.revision)return {error:{message:"stale"}};
        window.serverState={revision:window.serverState.revision+1,matrix:JSON.parse(JSON.stringify(args.p_matrix)),enforced:false};return {data:window.serverState};
@@ -95,6 +102,23 @@ async function run(engine,width,mobile,dark){
   await page.waitForFunction(()=>!document.getElementById("lp-load-shared").disabled);
   assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"View","New browser draft begins with the shared unit baseline");
   assert.equal(await pick("quartermaster","quartermaster").inputValue(),"Edit");
+  await page.waitForFunction(()=>!document.getElementById("lp-activate").disabled);
+  await pick("scribe","attendance").selectOption("View");
+  assert.equal(await panel.locator("#lp-activate").isDisabled(),true,"Unsaved displayed matrix cannot be activated");
+  await panel.locator("#lp-cancel").click();
+  page.once("dialog",d=>d.accept());await panel.locator("#lp-activate").click();
+  await page.waitForFunction(()=>window.releaseRevision===1&&document.getElementById("lp-release-label").textContent==="Active · Revision 1");
+  assert.equal(await panel.locator("#lp-activate").isDisabled(),true);
+  assert.deepEqual(await page.evaluate(()=>window.rpcCalls.filter(c=>c.name==="set_toolbox_leadership_permission_release").at(-1).args),{p_unit_id:"fictional-unit",p_expected_defaults_revision:1,p_expected_release_revision:0,p_activate:true});
+  await pick("scribe","attendance").selectOption("View");
+  page.once("dialog",d=>d.accept());await panel.locator("#lp-stage").click();
+  await page.waitForFunction(()=>window.serverState.revision===2&&window.releaseRevision===1&&!document.getElementById("lp-activate").disabled);
+  assert.match(await panel.locator("#lp-release-status").textContent(),/revision 2 is not yet applied/);
+  page.once("dialog",d=>d.accept());await panel.locator("#lp-activate").click();
+  await page.waitForFunction(()=>window.releaseRevision===2&&document.getElementById("lp-release-label").textContent==="Active · Revision 2");
+  page.once("dialog",d=>d.accept());await panel.locator("#lp-rollback").click();
+  await page.waitForFunction(()=>window.releaseRevision===0&&document.getElementById("lp-release-label").textContent==="Not activated");
+  assert.equal(await page.evaluate(()=>window.serverState.revision),2,"Rollback retains saved unit defaults");
   await page.evaluate(()=>{window.scope=null;window.lp.reset();window.lp.open();});
   assert.equal(await panel.locator("select").count(),0);
   assert.equal(await panel.locator("#lp-save").isDisabled(),true);

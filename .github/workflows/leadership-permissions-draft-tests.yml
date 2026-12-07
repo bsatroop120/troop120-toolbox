@@ -1,6 +1,7 @@
 name: Leadership Permissions draft checks
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'docs/index.html'
       - 'docs/leadership-permissions-v*'
@@ -9,6 +10,8 @@ on:
       - 'tests/leadership-permissions-*'
       - 'tests/admin-navigation*'
       - '.github/workflows/leadership-permissions-draft-tests.yml'
+  push:
+    branches: [release/leadership-permissions-final]
   workflow_dispatch:
 permissions:
   contents: read

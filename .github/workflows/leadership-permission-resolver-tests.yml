@@ -1,7 +1,10 @@
 name: Leadership Permission resolver checks
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
+      - 'supabase/migrations/*leadership_final_permissions*'
+      - 'supabase/tests/*leadership_final_permissions*'
       - 'supabase/migrations/*leadership_permission_resolver*'
       - 'supabase/migrations/*leadership_plc_minutes_permissions*'
       - 'supabase/tests/*leadership_plc_minutes_permissions*'
@@ -19,6 +22,8 @@ on:
       - 'supabase/tests/*leadership_permission_resolver*'
       - 'supabase/ci/forward-manifest.json'
       - '.github/workflows/leadership-permission-resolver-tests.yml'
+  push:
+    branches: [release/leadership-permissions-final]
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,7 +64,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600','20261207000700','20261207000800'):
+                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600','20261207000700','20261207000800','20261207001000'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
