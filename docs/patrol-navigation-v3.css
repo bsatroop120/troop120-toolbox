@@ -1,0 +1,49 @@
+#navigation .patrol-nav-items:not([hidden]){display:grid;gap:3px;min-width:0}
+#navigation .patrol-nav-items[hidden]{display:none}
+#navigation .patrol-nav-toggle{min-width:0}
+#navigation .patrol-nav-chevron{margin-left:auto;transition:transform .15s}
+#navigation .patrol-nav-toggle[aria-expanded="false"] .patrol-nav-chevron{transform:rotate(-90deg)}
+#navigation .patrol-nav-items button{width:100%;min-width:0}
+@media(max-width:720px){#navigation .patrol-nav-group{display:grid}#navigation .patrol-nav-items:not([hidden]){display:grid}#navigation .patrol-nav-toggle{min-height:44px}}
+.all-patrols-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;min-width:0}
+.all-patrol-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.all-patrol-emblem{font-size:1.8rem}
+
+/* Individual tinted patrol rows with a pale left accent.
+   The container only manages indentation and spacing; it has no painted panel.
+   The user's screenshot is the source of truth, rather than mockup numbering. */
+:root{
+ --patrol-row-fill:color-mix(in srgb,var(--theme-shell,#173f2d) 94%,#fff);
+ --patrol-row-hover:color-mix(in srgb,var(--theme-shell,#173f2d) 86%,#fff);
+ --patrol-row-active:color-mix(in srgb,var(--theme-shell,#173f2d) 79%,#fff);
+ --patrol-row-accent:var(--theme-selected,#dbe8d5);
+ --patrol-row-ink:#fff;
+}
+:root[data-basecamp-theme="riverstone"]{--patrol-row-accent:#b5f5df}
+#navigation .patrol-nav-items:not([hidden]),
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items{
+ display:grid;gap:5px;min-width:0;box-sizing:border-box;
+ margin-inline:8px 3px;padding:0;
+ background:transparent;border:0;border-radius:0;
+}
+#navigation .patrol-nav-items>button,
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item{
+ width:100%;min-width:0;box-sizing:border-box;min-height:36px;
+ padding:8px 9px;white-space:normal;overflow-wrap:anywhere;
+ border:0;border-inline-start:4px solid var(--patrol-row-accent,#b5f5df);border-radius:7px;box-shadow:none;
+ background:var(--patrol-row-fill,#32585a);color:var(--patrol-row-ink,#fff);
+}
+#navigation .patrol-nav-items>button:hover:not(:disabled),
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item:hover:not(:disabled){
+ background:var(--patrol-row-hover,#436669);color:var(--patrol-row-ink,#fff);
+}
+#navigation .patrol-nav-items>button[aria-current="page"],
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item[aria-current="page"]{
+ background:var(--patrol-row-active,#537477);color:var(--patrol-row-ink,#fff);
+ font-weight:750;
+}
+#navigation .patrol-nav-items>button:focus-visible,
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item:focus-visible{
+ outline:2px solid var(--patrol-row-accent,#b5f5df);outline-offset:-2px;
+}
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item{min-height:44px}
