@@ -38,7 +38,7 @@ body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mo
  background:var(--patrol-panel-fill,#dce7e1);color:var(--patrol-panel-ink,#0e3022);
 }
 #navigation .patrol-nav-items>button+button,
-body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button+button{
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item+button.mobile-troop-menu-item{
  border-top:1px solid var(--patrol-panel-line,#9aafa3);
 }
 #navigation .patrol-nav-items>button:first-child,
