@@ -48,7 +48,7 @@ const pickerEvents=[
 // layout-designer UI, timers and network responses supplied by the fixture.
 function plannerFixture({staff=true,allowed=true,status="planning",linkedEvent=true,calendarLoad,saveResult}={}){
  const elements=new Map(),timers=new Map(),calls=[],saves=[];let nextTimer=0,calendarCalls=0;
- let stored={...copy(savedTrip),status};if(!staff)stored.adult_details=null;if(!linkedEvent)delete stored.general.band_event;
+ let stored={...copy(savedTrip),status};if(!staff)stored.adult_details=null;if(!linkedEvent)delete stored.general.band_event;else if(typeof linkedEvent==="string")stored.general.band_event=linkedEvent;
  class Element{
   constructor(tag="div",text){this.tagName=tag.toUpperCase();this.nodeType=tag==="#text"?3:1;this.childNodes=[];this.parentElement=null;this.listeners={};this.dataset={};this.attrs={};this.className="";this.hidden=false;this.disabled=false;this.checked=false;this.value="";this.validity={valid:true};this.style={setProperty(){}};this.nodeValue=text??"";this.classList={add:(...names)=>{this.className=[...new Set([...this.className.split(/\s+/).filter(Boolean),...names])].join(" ")},remove:(...names)=>{this.className=this.className.split(/\s+/).filter(name=>!names.includes(name)).join(" ")},contains:name=>this.className.split(/\s+/).includes(name)};}
   get id(){return this.attrs.id||""}set id(value){this.attrs.id=value;elements.set(value,this)}
@@ -165,4 +165,30 @@ test("an event selection cannot alter the association while its existing save is
  await h.saved();h.choose(0);await h.click("trip-use-event");await h.save();assert.equal(h.saves.length,1);assert.equal(h.el("trip-event").disabled,true);assert.equal(h.el("trip-use-event").disabled,true);
  h.choose(1);await h.click("trip-use-event");resolveSave();await tick();await h.save();
  assert.equal(h.saves.length,1,"directly invoking the disabled handler cannot queue a competing link change");assert.equal(h.saves[0].p_general.band_event,api.reference(pickerEvents[0]));
+});
+
+test("mobile saved trip link summary opens a picker and cancel leaves the original association unchanged",async()=>{
+ const h=plannerFixture({linkedEvent:api.reference(pickerEvents[0])});await h.saved();
+ assert.equal(h.el("trip-source").dataset.mobileLinkState,"summary");
+ assert.match(h.el("trip-mobile-event-summary").textContent,/Imported calendar outing/);
+ await h.click("trip-mobile-event-change");
+ assert.equal(h.el("trip-source").dataset.mobileLinkState,"edit");
+ assert.equal(h.el("trip-mobile-event-save").disabled,true);
+ h.choose(1);assert.equal(h.el("trip-mobile-event-save").disabled,false);
+ await h.click("trip-mobile-event-cancel");await h.autosave();
+ assert.equal(h.el("trip-source").dataset.mobileLinkState,"summary");
+ assert.equal(h.el("trip-event").value,"0");assert.equal(h.saves.length,0);
+ await h.click("trip-mobile-event-change");h.choose(1);await h.click("trip-mobile-event-save");
+ assert.equal(h.saves.length,1);assert.equal(h.saves[0].p_general.band_event,api.reference(pickerEvents[1]));
+ assert.equal(h.el("trip-source").dataset.mobileLinkState,"summary");
+ assert.match(h.el("trip-mobile-event-summary").textContent,/Scoutbook replacement/);
+ assert.equal(h.saves[0].p_title,savedTrip.title);
+});
+test("mobile unlinked saved trip uses Link Event and still requires an explicit save",async()=>{
+ const h=plannerFixture({linkedEvent:false});await h.saved();
+ assert.equal(h.el("trip-mobile-event-change").textContent,"Link Event");
+ await h.click("trip-mobile-event-change");h.choose(0);await h.autosave();assert.equal(h.saves.length,0);
+ await h.click("trip-mobile-event-save");assert.equal(h.saves.length,1);
+ assert.equal(h.saves[0].p_general.band_event,api.reference(pickerEvents[0]));
+ assert.equal(h.el("trip-mobile-event-change").textContent,"Change Link");
 });
