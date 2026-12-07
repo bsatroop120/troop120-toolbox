@@ -130,7 +130,8 @@
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
 <script defer src="./admin-navigation-v2.js"></script>
-<script defer src="./app-email-auth-v74.js"></script>
+<script defer src="./unit-admin-roles-v1.js"></script>
+<script defer src="./app-email-auth-v80.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -1343,6 +1344,10 @@
 <ul id="backups-history"></ul>
 <p><a href="https://github.com/bsatroop120/basecamp-backups/actions/workflows/manual-backup.yml" target="_blank" rel="noopener noreferrer">Open backup controls and logs in GitHub</a></p>
 </section>
+<section id="roles-permissions-panel" hidden aria-labelledby="role-permissions-title">
+<div class="section-heading"><div><h2 id="role-permissions-title">Roles &amp; Permissions</h2><p>Predefined roles and delegated unit administration.</p></div><button type="button" id="role-permissions-refresh" class="secondary">Refresh</button></div>
+<p id="role-permissions-status" role="status" aria-live="polite"></p><div id="role-permissions-list"></div><section id="role-permissions-history"></section>
+</section>
 <section id="admin-panel" hidden>
 <div class="directory-header">
 <div><h2>Accounts &amp; members</h2><p>Manage accounts, membership records and family relationships in one place.</p></div>
@@ -1351,7 +1356,7 @@
 <div id="pending-account-notice" class="pending-account-notice" hidden><span id="pending-account-summary" role="status" aria-live="polite"></span><button id="pending-account-review" type="button" class="secondary">Review Pending Accounts</button></div>
 <div class="directory-filters" aria-label="Filter accounts and members">
 <div class="field search-field"><label for="directory-search">Search</label><input id="directory-search" type="search" placeholder="Name, email or linked family member" autocomplete="off"></div>
-<div class="field"><label for="directory-role">Assigned role</label><select id="directory-role"><option value="">All roles</option><option value="admin">Administrator</option><option value="leader">Adult leader</option><option value="parent">Parent or guardian</option><option value="scout">Scout</option><option value="none">No roles</option></select></div>
+<div class="field"><label for="directory-role">Assigned role</label><select id="directory-role"><option value="">All roles</option><option value="admin">Site Admin</option><option value="unit_admin">Troop Admin</option><option value="leader">Adult leader</option><option value="parent">Parent or guardian</option><option value="scout">Scout</option><option value="none">No roles</option></select></div>
 <div class="field"><label for="directory-type">Member type</label><select id="directory-type"><option value="">All types</option><option value="adult">Adult</option><option value="youth">Scout</option><option value="none">No member</option></select></div>
 <div class="field"><label for="directory-status">Membership</label><select id="directory-status"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="none">No member</option></select></div>
 <div class="field"><label for="directory-link">Account</label><select id="directory-link"><option value="">All accounts</option><option value="linked">Linked</option><option value="unlinked">Not linked</option><option value="applicant">Applicant only</option></select></div>
