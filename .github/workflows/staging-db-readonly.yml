@@ -1,3 +1,4 @@
+# Staging connection check after correcting the repository secret.
 # Read-only verification for the PR #90 staging database.
 name: Staging database read-only verification
 on:
