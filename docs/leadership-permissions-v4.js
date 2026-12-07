@@ -97,7 +97,7 @@
       const ready=allowed&&!!shared&&!!release&&release.defaults_revision===shared.revision&&!sharedBusy;
       if(activateButton)activateButton.disabled=!ready||!shared?.matrix||countChanges(draft,shared.matrix)>0||(release.active&&release.release_revision===shared.revision);
       if(rollbackButton)rollbackButton.disabled=!ready||!release?.active;
-      if(releaseLabel)releaseLabel.textContent=release?.active?"Active · Revision "+release.release_revision:"Not activated";
+      if(releaseLabel)releaseLabel.textContent=release?.active?"Active · Revision "+release.release_revision:release?"Not activated":"Status unavailable";
       if(releaseStatus)releaseStatus.textContent=release?.active?
         "Production permissions active at revision "+release.release_revision+(release.release_revision===shared?.revision?".":"; saved defaults revision "+shared?.revision+" is not yet applied."):
         release?"Production still uses legacy access. Save the desired unit defaults, then activate that revision.":"Release status unavailable. Activation is disabled until the server confirms readiness.";
