@@ -2,6 +2,23 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
 const {activeAsset}=require("./active-assets.cjs");
+function assertAccentRows(layout,count){
+ assert.equal(layout.count,count,"Every expanded patrol link has its own row");
+ assert.equal(layout.containerBackground,"rgba(0, 0, 0, 0)","No shared colored panel");
+ assert.equal(layout.containerBorder,"0px","No shared panel outline");
+ assert.ok(layout.gap>=4,"Separate rows must have visible spacing");
+ for(const row of layout.rows){
+  assert.ok(row.radius>=6,"Every row has rounded corners");
+  assert.equal(row.left,"4px","Every row has a narrow accent stripe");
+  assert.equal(row.top,"0px","No horizontal divider");
+  assert.notEqual(row.fill,"rgba(0, 0, 0, 0)","Every row has a tinted background");
+ }
+}
+const readAccentRows=group=>group.evaluate(el=>{
+ const style=getComputedStyle(el),rows=[...el.querySelectorAll(":scope>button")].map(button=>{const cs=getComputedStyle(button);return {radius:parseFloat(cs.borderTopLeftRadius),left:cs.borderLeftWidth,top:cs.borderTopWidth,fill:cs.backgroundColor};});
+ return {count:rows.length,containerBackground:style.backgroundColor,containerBorder:style.borderTopWidth,gap:parseFloat(style.rowGap),rows};
+});
+
 const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");
 const start=app.indexOf("  function patrolNavLabel("),end=app.indexOf("  async function loadPatrolNavigation(",start);
 const overviewStart=app.indexOf("  let allPatrolsRenderSeq="),overviewEnd=app.indexOf("  for(const card of el(\"patrol-center-panel\")",overviewStart);
@@ -37,9 +54,7 @@ const css=["styles-v149.css",activeAsset("patrol-navigation","css")].map(f=>fs.r
    await page.evaluate(rows=>fixture.setPatrolNavigation(rows),rows.slice(0,12));
    assert.equal(await page.locator(".patrol-nav-toggle").getAttribute("aria-expanded"),"true");
    assert.equal(await page.locator(".patrol-nav-items").count(),1);
-   assert.equal(await page.locator(".patrol-nav-items>button").count(),13,"Overview and every patrol share one panel");
-   assert.ok(await page.locator(".patrol-nav-items").evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)>0));
-   assert.equal(await page.locator(".patrol-nav-items>button").nth(1).evaluate(el=>getComputedStyle(el).borderTopWidth),"1px");
+   assertAccentRows(await readAccentRows(page.locator(".patrol-nav-items")),13);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    if(process.env.PATROL_SCREENSHOTS){fs.mkdirSync(process.env.PATROL_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.PATROL_SCREENSHOTS,mobile?"patrol-mobile.png":"patrol-desktop.png"),fullPage:true});}
    await page.evaluate(rows=>{fixture.setRole(["parent"],"adult");fixture.setPatrolNavigation([rows[0],rows[0]]);},rows);
