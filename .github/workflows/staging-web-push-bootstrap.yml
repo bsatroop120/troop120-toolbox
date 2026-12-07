@@ -120,30 +120,7 @@ jobs:
           END
           $verify$;
           CREATE TABLE toolbox_private.pr90_staging_bootstrap(
-            version text PRIMARY KEY CHECK (version ~ '^[0-9]{14}
-          env = {
-              "PATH": os.environ["PATH"], "PGHOST": host, "PGPORT": "5432",
-              "PGDATABASE": "postgres", "PGUSER": user, "PGPASSWORD": password,
-              "PGSSLMODE": "require", "PGCONNECT_TIMEOUT": "12",
-          }
-          try:
-              result = subprocess.run(
-                  ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1",
-                   "-v", "VERBOSITY=verbose", "-f", "-"],
-                  input="\n".join(sql), env=env, capture_output=True, text=True, timeout=210,
-              )
-          except (OSError, subprocess.TimeoutExpired):
-              raise SystemExit("Staging rehearsal could not run or timed out.") from None
-          if result.returncode:
-              markers = re.findall(r"(?m)^(migration_\d{14}|fictional_test)$", result.stdout)
-              states = re.findall(r"(?:ERROR|FATAL):\s+([0-9A-Z]{5}):", result.stderr)
-              line = re.findall(r"(?m)^psql:<stdin>:(\d+):", result.stderr)
-              raise SystemExit(f"Staging bootstrap did not fully verify. Stage: {markers[-1:]}; SQLSTATE: {states[-1:]}; line: {line[-1:]}.")
-          check("STAGING_VERIFIED|165|t|0|0" in result.stdout.splitlines(),
-                "Commit attempted, but staging post-commit verification was inconclusive.")
-          print("PASS: 165 staging migrations committed; push disabled and pilot-only; zero Auth accounts or albums; fictional SQL fixtures rolled back.")
-          PY
-)
+            version text PRIMARY KEY CHECK (version ~ '^[0-9]{14}$')
           );
           REVOKE ALL ON toolbox_private.pr90_staging_bootstrap FROM public, anon, authenticated, service_role;
           """)
