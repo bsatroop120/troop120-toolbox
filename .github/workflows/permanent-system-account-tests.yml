@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'supabase/migrations/*permanent_system_account*'
+      - 'supabase/migrations/*system_accounts_admin*'
+      - 'supabase/tests/*system_accounts_admin*'
+      - 'tests/system-accounts-*'
+      - 'docs/system-accounts-*'
+      - 'docs/admin-navigation-v*.js'
       - 'supabase/tests/*permanent_system_account*'
       - 'supabase/ci/forward-manifest.json'
       - 'docs/index.html'
@@ -21,7 +26,7 @@ jobs:
       - name: Check active JavaScript and existing role and RSVP tests
         run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
-          node --test tests/unit-admin-model.test.cjs tests/event-rsvp.test.cjs tests/active-assets.test.cjs
+          node --test tests/unit-admin-model.test.cjs tests/event-rsvp.test.cjs tests/active-assets.test.cjs tests/admin-navigation.test.cjs tests/system-accounts-admin.test.cjs
       - name: Start disposable PostgreSQL
         run: |
           docker run -d --rm --name system-account-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
@@ -45,7 +50,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version']=='20261207000100':
+                  if row['version'] in ('20261207000100','20261207000200'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
@@ -58,6 +63,12 @@ jobs:
               print(exc.stderr)
               raise
           PY
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test system account desktop and mobile rendering
+        run: node tests/system-accounts-browser.cjs
       - name: Dispose of test database
         if: always()
         run: docker rm -f system-account-ci || true

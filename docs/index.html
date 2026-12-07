@@ -129,9 +129,9 @@
 <script defer src="./annual-calendar-v1.js?v=month-popup-1"></script>
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
-<script defer src="./admin-navigation-v2.js"></script>
+<script defer src="./admin-navigation-v3.js"></script>
 <script defer src="./unit-admin-roles-v1.js"></script>
-<script defer src="./app-email-auth-v182.js"></script>
+<script defer src="./app-email-auth-v183.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -161,6 +161,7 @@
 <script defer src="./document-fullscreen-v1.js"></script>
 <link rel="stylesheet" href="./signin-redesign-v3.css">
 <link rel="stylesheet" href="./member-role-editor-v1.css">
+<link rel="stylesheet" href="./system-accounts-v1.css">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -1348,6 +1349,21 @@
 <p id="backups-status" class="status" role="status" aria-live="polite"></p>
 <ul id="backups-history"></ul>
 <p><a href="https://github.com/bsatroop120/basecamp-backups/actions/workflows/manual-backup.yml" target="_blank" rel="noopener noreferrer">Open backup controls and logs in GitHub</a></p>
+</section>
+<section id="system-accounts-panel" hidden aria-labelledby="system-accounts-title">
+<div class="directory-header"><div><h2 id="system-accounts-title">System Accounts</h2><p>Protected system identities, separate from troop membership.</p></div><button type="button" id="system-accounts-refresh" class="secondary">Refresh</button></div>
+<p id="system-accounts-status" class="status" role="status" aria-live="polite"></p>
+<section id="system-accounts-card" class="manage-card system-account-card" aria-labelledby="permanent-system-account-heading" hidden>
+<h3 id="permanent-system-account-heading">Permanent Site Admin</h3>
+<dl class="system-account-details">
+<dt>Account</dt><dd id="system-accounts-email"></dd>
+<dt>Role</dt><dd id="system-accounts-role"></dd>
+<dt>Status</dt><dd id="system-accounts-active"></dd>
+<dt>Protection</dt><dd id="system-accounts-protection"></dd>
+<dt>Troop participation</dt><dd id="system-accounts-participation"></dd>
+</dl>
+<p class="small">Read-only. This account retains site administration and audit attribution but is not a Scout, parent, or adult leader.</p>
+</section>
 </section>
 <section id="roles-permissions-panel" hidden aria-labelledby="role-permissions-title">
 <div class="section-heading"><div><h2 id="role-permissions-title">Roles &amp; Permissions</h2><p>Predefined roles and delegated unit administration.</p></div><button type="button" id="role-permissions-refresh" class="secondary">Refresh</button></div>
