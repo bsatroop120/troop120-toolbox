@@ -21,7 +21,14 @@ async function run(engine,width,mobile,dark){
    for(let node=panel;node&&node!==document.body;node=node.parentElement)node.hidden=false;
    for(const node of panel.parentElement.children)if(node!==panel&&node.tagName==="SECTION")node.hidden=true;
    el("access-loading").hidden=true;
-   document.body.classList.toggle("mobile-basecamp",mobile);
+   // Match the real openPanel(...,"admin") workspace instead of a signed-out
+   // fixture with the sidebar hidden and its centered access-panel layout.
+   const workspace=el("workspace");
+   for(const node of workspace.querySelectorAll(":scope > aside"))node.hidden=node.id!=="troop-sidebar";
+   el("sidebar-heading").hidden=false;el("admin-navigation").hidden=false;
+   el("navigation").hidden=true;el("admin-back").hidden=false;
+   for(const node of workspace.parentElement.children)if(node!==workspace&&node.tagName==="SECTION")node.hidden=true;
+   document.body.classList.toggle("mobile-basecamp",mobile);document.body.classList.toggle("mobile-admin",mobile);
    document.documentElement.dataset.mobilePreview=String(mobile);
    document.documentElement.dataset.basecampAppearance=dark?"dark":"light";
    document.documentElement.dataset.basecampTheme="riverstone";
@@ -53,7 +60,7 @@ async function run(engine,width,mobile,dark){
   assert.ok(layout.refresh<150&&layout.titleSize>=20,JSON.stringify(layout));
   assert.ok(layout.documentWidth<=layout.viewport+2,JSON.stringify(layout));
   for(const row of layout.rows){assert.ok(row.checkbox>=18&&row.checkbox<=21&&row.deltaY<=2&&row.right<=2&&row.textLeft>=-2&&row.textRight<=row.checkboxLeft&&row.height>=42&&row.font>=13,JSON.stringify(row));}
-  if(width>=1200)assert.ok(Math.abs(layout.cards.first.top-layout.cards.second.top)<2&&layout.cards.second.left>=layout.cards.first.right,JSON.stringify(layout.cards));
+  if(width>=1200){assert.ok(layout.panelWidth>=716,JSON.stringify(layout));assert.ok(Math.abs(layout.cards.first.top-layout.cards.second.top)<2&&layout.cards.second.left>=layout.cards.first.right,JSON.stringify(layout.cards));}
   else assert.ok(layout.cards.second.top>layout.cards.first.top,JSON.stringify(layout.cards));
   // The native label remains clickable, confirmation retains existing behavior,
   // and the same original RPC is called with the expected optimistic version.
