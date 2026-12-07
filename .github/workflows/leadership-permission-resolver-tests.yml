@@ -1,0 +1,73 @@
+name: Leadership Permission resolver checks
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*leadership_permission_resolver*'
+      - 'supabase/migrations/*leadership_plc_minutes_permissions*'
+      - 'supabase/tests/*leadership_plc_minutes_permissions*'
+      - 'docs/attendance-v*.js'
+      - 'docs/plc-minutes-v*.js'
+      - 'docs/leadership-reports-v*.js'
+      - 'tests/guided-leadership-reports.test.cjs'
+      - 'supabase/migrations/*leadership_report_permissions*'
+      - 'supabase/tests/*leadership_report_permissions*'
+      - 'supabase/tests/*leadership_permission_resolver*'
+      - 'supabase/ci/forward-manifest.json'
+      - '.github/workflows/leadership-permission-resolver-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check active minutes and attendance scripts and attendance regressions
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("attendance","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("plc-minutes")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("leadership-reports","js")')"
+          node --test tests/attendance-confirmation.test.cjs tests/guided-leadership-reports.test.cjs
+      - name: Start disposable PostgreSQL
+        run: |
+          docker run -d --rm --name lp-resolver-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          for i in $(seq 1 60); do
+            if docker exec lp-resolver-ci pg_isready -U postgres; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Replay reviewed migrations and test scoped access and revocation
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, sys
+          sys.path.insert(0,'supabase/ci')
+          import forward
+          def sql(content):
+              return subprocess.run(['docker','exec','-i','lp-resolver-ci','psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],input=content,text=True,capture_output=True,check=True).stdout
+          def run(path):
+              print(path,flush=True)
+              sql(pathlib.Path(path).read_text())
+          try:
+              run('supabase/ci/reference-auth.sql')
+              for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
+              for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
+                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600'):
+                      catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
+                      before=json.loads(sql(catalog))
+                      assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
+                      forward.check_pending_prerequisites(before,before,row)
+                      run(row['path'])
+                      after=json.loads(sql(catalog))
+                      forward.advance_projected_catalog(before,after,before,row)
+                      run(row['test'])
+                  else: run(row['path'])
+          except subprocess.CalledProcessError as exc:
+              print(exc.stderr)
+              raise
+          PY
+      - name: Dispose of test database
+        if: always()
+        run: docker rm -f lp-resolver-ci || true
