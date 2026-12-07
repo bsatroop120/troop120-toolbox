@@ -130,10 +130,10 @@
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
 <script defer src="./admin-navigation-v4.js"></script>
-<link rel="stylesheet" href="./leadership-permissions-v1.css">
-<script defer src="./leadership-permissions-v2.js"></script>
+<link rel="stylesheet" href="./leadership-permissions-v2.css">
+<script defer src="./leadership-permissions-v3.js"></script>
 <script defer src="./unit-admin-roles-v1.js"></script>
-<script defer src="./app-email-auth-v191.js"></script>
+<script defer src="./app-email-auth-v192.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -1371,9 +1371,10 @@
 </section>
 <section id="leadership-permissions-panel" hidden aria-labelledby="lp-title">
 <header class="lp-heading"><div><h2 id="lp-title">Leadership Permissions</h2><p>Configure draft defaults for troop leadership positions and member roles.</p></div><span class="lp-draft-label">Draft · Not enforced</span></header>
-<div class="lp-notice"><strong>Configuration framework only.</strong> These settings do not change anyone's access to BASE C.A.M.P. Drafts are saved for this administrator and unit in this browser only; they are not shared or applied to the database.</div>
+<div class="lp-notice"><strong>Not enforced.</strong> Your browser draft is preserved. Save as Unit Defaults stores the displayed matrix in the database for this unit. It does not change anyone’s access until the separate authorization integration is released.</div>
 <div class="lp-toolbar"><button id="lp-reset" class="secondary" type="button" disabled>Reset to Defaults</button><p id="lp-summary" class="small"></p><span class="lp-spacer"></span><button id="lp-cancel" class="secondary" type="button" disabled>Cancel</button><button id="lp-save" type="button" disabled>Save Draft</button></div>
 <p id="lp-status" class="status" role="status" aria-live="polite"></p>
+<div class="lp-toolbar lp-shared-toolbar"><p id="lp-shared-status" class="small" role="status" aria-live="polite"></p><span class="lp-spacer"></span><button id="lp-load-shared" class="secondary" type="button" disabled>Load Unit Defaults</button><button id="lp-stage" type="button" disabled>Save as Unit Defaults</button></div>
 <p id="lp-scroll-help" class="small lp-scroll-help">Scroll down for more positions and sideways for more features. Column headings and position names stay in view.</p>
 <div class="lp-grid-scroll" id="lp-scroll" tabindex="0" role="region" aria-label="Leadership permissions grid" aria-describedby="lp-scroll-help"><table class="lp-grid" id="lp-grid"><caption class="lp-sr-only">Draft leadership permissions by position and feature</caption><thead id="lp-head"></thead><tbody id="lp-body"></tbody></table></div>
 <section class="lp-explanation" aria-labelledby="lp-legend-title"><h3 id="lp-legend-title">Permission definitions</h3><dl>

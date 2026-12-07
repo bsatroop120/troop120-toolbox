@@ -5043,5 +5043,28 @@
     ],
     "alters": [],
     "test": "supabase/tests/154b_system_accounts_admin.sql"
+  },
+  {
+    "version": "20261207000300",
+    "path": "supabase/migrations/20261207000300_leadership_permission_defaults.sql",
+    "git_blob": "2430e1bda0b6f84d5ea92c9d76dffd416caaa848",
+    "requires": [
+      "table:public.units",
+      "table:public.profiles",
+      "table:public.audit_logs",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.lock_family_lifecycle(p_unit_id uuid)"
+    ],
+    "creates": [
+      "table:toolbox_private.leadership_permission_defaults",
+      "column:toolbox_private.leadership_permission_defaults.",
+      "constraint:toolbox_private.leadership_permission_defaults.",
+      "index:toolbox_private.leadership_permission_defaults_pkey",
+      "function:toolbox_private.valid_leadership_permission_defaults(",
+      "function:public.get_toolbox_leadership_permission_defaults(",
+      "function:public.save_toolbox_leadership_permission_defaults("
+    ],
+    "alters": [],
+    "test": "supabase/tests/155b_leadership_permission_defaults.sql"
   }
 ]

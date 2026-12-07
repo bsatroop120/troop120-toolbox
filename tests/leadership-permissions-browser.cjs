@@ -20,7 +20,16 @@ async function run(engine,width,mobile,dark){
    for(const node of panel.parentElement.children)if(node!==panel&&node.tagName==="SECTION")node.hidden=true;
    window.scope={unit:"fictional-unit",actor:"fictional-admin"};
    window.unitAdminLabel="Troop Admin";
-   window.lp=window.createBasecampLeadershipPermissionsDraft({el,getScope:()=>window.scope,getUnitAdminLabel:()=>window.unitAdminLabel});
+   window.rpcCalls=[];window.serverState={revision:0,matrix:null,enforced:false};
+   window.lp=window.createBasecampLeadershipPermissionsDraft({el,getScope:()=>window.scope,getUnitAdminLabel:()=>window.unitAdminLabel,client:{rpc:async(name,args)=>{
+     window.rpcCalls.push({name,args});
+     if(name==="get_toolbox_leadership_permission_defaults")return {data:window.serverState};
+     if(name==="save_toolbox_leadership_permission_defaults"){
+       if(args.p_expected_revision!==window.serverState.revision)return {error:{message:"stale"}};
+       window.serverState={revision:window.serverState.revision+1,matrix:JSON.parse(JSON.stringify(args.p_matrix)),enforced:false};return {data:window.serverState};
+     }
+     throw Error("Unexpected RPC");
+   }}});
    assertOpen();
    function assertOpen(){if(!window.lp.open())throw Error("Draft did not open");}
   },{mobile,dark});
@@ -65,6 +74,21 @@ async function run(engine,width,mobile,dark){
   }
   await page.evaluate(()=>{window.lp.reset();window.scope={unit:"fictional-unit",actor:"other-admin"};window.lp.open();});
   assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"Edit");
+  // Preserve a preexisting local draft; stage exactly what is displayed, including unsaved changes.
+  await page.evaluate(()=>{window.lp.reset();window.scope={unit:"fictional-unit",actor:"fictional-admin"};window.lp.open();});
+  await page.waitForFunction(()=>!document.getElementById("lp-stage").disabled);
+  assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"View");
+  await pick("quartermaster","quartermaster").selectOption("Edit");
+  const captured=await panel.locator("select").evaluateAll(items=>Object.fromEntries([...new Set(items.map(s=>s.dataset.role))].map(r=>[r,Object.fromEntries(items.filter(s=>s.dataset.role===r).map(s=>[s.dataset.feature,s.value]))])));
+  page.once("dialog",d=>d.accept());await panel.locator("#lp-stage").click();
+  await page.waitForFunction(()=>window.serverState.revision===1&&document.getElementById("lp-shared-status").textContent.includes("Revision 1"));
+  assert.deepEqual(await page.evaluate(()=>window.serverState.matrix),captured);
+  assert.equal(await panel.locator("#lp-stage").isDisabled(),true);
+  await page.evaluate(()=>{window.lp.reset();window.scope={unit:"fictional-unit",actor:"other-admin"};window.lp.open();});
+  await page.waitForFunction(()=>!document.getElementById("lp-load-shared").disabled);
+  assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"Edit","Do not silently overwrite local drafts");
+  page.once("dialog",d=>d.accept());await panel.locator("#lp-load-shared").click();
+  assert.equal(await pick("quartermaster","quartermaster").inputValue(),"Edit");
   await page.evaluate(()=>{window.scope=null;window.lp.reset();window.lp.open();});
   assert.equal(await panel.locator("select").count(),0);
   assert.equal(await panel.locator("#lp-save").isDisabled(),true);

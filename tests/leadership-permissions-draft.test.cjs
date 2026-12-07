@@ -31,12 +31,14 @@ test("Draft storage stays local and separate for each account and unit",()=>{
  assert.equal(m.save({setItem(){throw Error("blocked");}},a,d),false);
  assert.equal(m.save(store,a,{invalid:true}),false);
 });
-test("Draft is isolated from effective authorization",()=>{
+test("Staged defaults are isolated from effective authorization",()=>{
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),source=fs.readFileSync("docs/"+activeAsset("leadership-permissions"),"utf8");
  assert.match(app,/if\(id==="leadership-permissions-panel"&&\(mode!=="admin"\|\|!adminUnit\|\|!siteAdminMode\|\|rolePermissionState\?\.can_edit!==true\)\)return/);
  assert.match(app,/if\(siteAdminMode&&rolePermissionState\?\.can_edit===true\)addNav\("leadership-permissions-panel","Leadership Permissions"/);
  assert.match(app,/if\(id==="leadership-permissions-panel"\)leadershipPermissionsDraft\.open\(\);else leadershipPermissionsDraft\.reset\(\)/);
- assert.doesNotMatch(source,/\b(?:fetch|XMLHttpRequest|supabase|client\.rpc)\s*\(/);
+ assert.doesNotMatch(source,/\b(?:fetch|XMLHttpRequest|supabase)\s*\(/);
+ assert.deepEqual([...source.matchAll(/client\.rpc\("([^"]+)"/g)].map(m=>m[1]).sort(),["get_toolbox_leadership_permission_defaults","save_toolbox_leadership_permission_defaults"]);
+ assert.match(app,/getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
  assert.equal((app.match(/leadershipPermissionsDraft\./g)||[]).length,4);
 });
 
@@ -47,5 +49,11 @@ test("Unit Admin row uses the same dynamic display label as the role editor with
  assert.equal(m.roleLabel(row,"Site Admin"),"Unit Admin");assert.deepEqual(m.defaults(),old.defaults());
  assert.deepEqual(m.validate(old.defaults()),old.defaults());assert.equal(m.key({unit:"u",actor:"a"}),old.key({unit:"u",actor:"a"}));
  for(const r of m.rows)for(const [id] of m.features)assert.deepEqual(m.options(r.id,id),old.options(r.id,id));
- const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");assert.match(app,/createBasecampLeadershipPermissionsDraft\(\{el,getUnitAdminLabel:\(\)=>unitAdminLabel,getScope:/);
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");assert.match(app,/createBasecampLeadershipPermissionsDraft\(\{el,getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
+});
+
+test("Only complete, explicitly inactive shared configurations are accepted",()=>{
+ const d=m.defaults();assert.deepEqual(m.normalizeShared({revision:0,matrix:null,enforced:false}),{revision:0,matrix:null});
+ assert.deepEqual(m.normalizeShared({revision:7,matrix:d,enforced:false}),{revision:7,matrix:d});
+ for(const value of [{revision:0,matrix:d,enforced:false},{revision:1,matrix:null,enforced:false},{revision:1,matrix:d,enforced:true},{revision:-1,matrix:d,enforced:false},{revision:1.5,matrix:d,enforced:false},{revision:1,matrix:{},enforced:false}])assert.equal(m.normalizeShared(value),null);
 });
