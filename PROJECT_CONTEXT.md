@@ -528,3 +528,8 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 
 ## Compact Accounts & Members role editor (2026-12-06)
 - Owner requested a shorter role selector, Save aligned at the far right, and descriptions of all five roles below the role management card. Active app-email-auth-v81.js and member-role-editor-v1.css. Assign/revoke stages one change locally; Save uses the same authorized RPC and confirmation. Cancel change or discard on leaving; no changes are made by staging alone. No database migration, role policy or automatic assignment changes. Responsive browser tests use fictional records only; release after checks and deployment verification.
+
+
+## Independent desktop/mobile appearance integration (2026-12-06)
+- Original PR #86 passed its initial 12 workflows but was not merged. Reconcile with main 70cfcb78 without reverting Quartermaster, patrol navigation, or delegated admin changes. Migration 20261206015200 follows merged 15150 unit-admin migration and precedes unpublished 15300 web push. Copy existing appearance into both preferences on upgrade, then update one platform atomically through an account-scoped RPC. Mobile uses existing opt-in Basecamp mode rather than viewport width. Personal color schemes and button colors unchanged; no new service cost.
+- Proposed assets: personal-appearance-v2.js and whats-new-v188.js. Separate selectors in My Settings > Appearance. Regression tests cover independent sessions, saved modes, system mode, failed saves, account reset and migration fallback. Owner approved production deployment after checks; verify hosted migration, Pages and signed-in behavior before marking complete.

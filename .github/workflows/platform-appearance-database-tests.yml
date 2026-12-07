@@ -1,0 +1,23 @@
+name: Independent appearance database checks
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*.sql'
+      - 'supabase/ci/forward-manifest.json'
+      - 'supabase/tests/152b_platform_appearance.sql'
+      - 'tests/platform-appearance-database.cjs'
+      - '.github/workflows/platform-appearance-database-tests.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Install pinned test-only database runtime
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/appearance-tests" @electric-sql/pglite@0.6.1
+      - name: Verify migration, legacy backfill, manifest and isolated account access
+        run: NODE_PATH="$RUNNER_TEMP/appearance-tests/node_modules" node tests/platform-appearance-database.cjs
