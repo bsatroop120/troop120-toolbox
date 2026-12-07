@@ -104,4 +104,24 @@ jobs:
           print(f"PASS: {project}, read-only transaction")
           print(f"Schema objects: public={public}, toolbox_private={private}")
           print(f"Migration history table present: {'yes' if history == 't' else 'no'}")
+          if int(private):
+              post = subprocess.run(
+                  ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1", "-f", "-"],
+                  env=env, input="""
+                  BEGIN READ ONLY;
+                  SET LOCAL statement_timeout = '10s';
+                  SELECT count(*),
+                         (SELECT NOT enabled AND pilot_only AND private_key IS NULL
+                          FROM toolbox_private.web_push_config WHERE singleton),
+                         (SELECT count(*) FROM auth.users),
+                         (SELECT count(*) FROM public.toolbox_albums),
+                         (SELECT count(*) FROM public.members),
+                         (SELECT count(*) FROM toolbox_private.web_push_jobs)
+                  FROM toolbox_private.pr90_staging_bootstrap;
+                  ROLLBACK;
+                  """, capture_output=True, text=True, timeout=30, check=False,
+              )
+              if post.returncode or post.stdout.strip() != "165|t|0|0|0|0":
+                  fail("The committed staging safety state could not be confirmed.")
+              print("PASS: committed staging migration count 165; push disabled and pilot-only; zero accounts, albums, members and jobs.")
           PY
