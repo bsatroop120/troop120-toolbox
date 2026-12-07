@@ -5249,5 +5249,35 @@
       "function:toolbox_private.set_submission_attribution()"
     ],
     "test": "supabase/tests/159b_leadership_attendance_permissions.sql"
+  },
+  {
+    "version": "20261207000800",
+    "path": "supabase/migrations/20261207000800_leadership_quartermaster_permissions.sql",
+    "git_blob": "27cc56ebeb5f7a08f880366c2c276f94fc660578",
+    "requires": [
+      "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
+      "function:toolbox_private.qm_access(p_unit_id uuid)",
+      "function:public.get_toolbox_quartermaster_v2(p_unit_id uuid)",
+      "table:toolbox_private.leadership_permission_release",
+      "table:toolbox_private.qm_assets",
+      "table:toolbox_private.qm_groups",
+      "table:toolbox_private.qm_categories",
+      "table:toolbox_private.qm_checkouts",
+      "table:toolbox_private.qm_repairs",
+      "table:public.patrols",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
+      "function:toolbox_private.lp_unit_allows(p_unit_id uuid, p_feature text, p_required text)",
+      "function:toolbox_private.qm_lock(p_unit_id uuid, p_admin boolean)"
+    ],
+    "creates": [
+      "function:toolbox_private.lp_qm_summary("
+    ],
+    "alters": [
+      "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
+      "function:toolbox_private.qm_access(p_unit_id uuid)",
+      "function:public.get_toolbox_quartermaster_v2(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/160b_leadership_quartermaster_permissions.sql"
   }
 ]

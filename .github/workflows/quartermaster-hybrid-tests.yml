@@ -22,14 +22,14 @@ jobs:
           persist-credentials: false
       - name: JavaScript syntax and model regression
         run: |
-          node --check docs/quartermaster-v7.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quartermaster","js")')"
           node --check docs/quartermaster-model-v1.js
           node --test tests/quartermaster-model.test.cjs
       - name: Start isolated PostgreSQL
         run: |
           docker run -d --rm --name qm-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
           for i in $(seq 1 60); do
-            if docker exec qm-ci pg_isready -U postgres; then exit 0; fi
+            if docker exec qm-ci psql -h 127.0.0.1 -U postgres -d postgres -Atqc 'select 1' >/dev/null 2>&1; then exit 0; fi
             sleep 1
           done
           exit 1
