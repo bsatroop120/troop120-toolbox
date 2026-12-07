@@ -83,9 +83,114 @@ const sameColors=(actual,expected,label)=>{
 };
 async function theme(page,scheme,dark){await page.evaluate(({scheme,dark})=>{const root=document.documentElement;if(scheme==="forest")root.removeAttribute("data-basecamp-theme");else root.dataset.basecampTheme=scheme;if(dark)root.dataset.basecampAppearance="dark";else root.removeAttribute("data-basecamp-appearance");},{scheme,dark});}
 
+async function platformPreferences(browser){
+ const appearanceFile=linkedAssets(html).find(file=>/^personal-appearance-v\d+\.js$/.test(file));
+ const mobileFile=linkedAssets(html).find(file=>/^mobile-preview-start-v\d+\.js$/.test(file));
+ assert.ok(appearanceFile&&mobileFile);
+ assert.ok(html.indexOf("./"+mobileFile)<html.indexOf("./"+appearanceFile),"Mobile bootstrap must precede appearance");
+ const shared={mode:"dark",mobile_mode:"light"};
+ const calls=[];
+ let failNext=false,legacyOnly=false;
+ async function open(mobile){
+  const page=await browser.newPage({viewport:{width:mobile?390:1280,height:900},colorScheme:"light"});
+  await page.route("**/*",route=>route.abort());
+  await page.route("https://basecamp-platform-test.invalid/**",route=>route.fulfill({status:200,contentType:"text/html",body:fixture}));
+  await page.goto("https://basecamp-platform-test.invalid/?mobile="+(mobile?"1":"0"));
+  await page.addScriptTag({content:fs.readFileSync(path.join("docs",mobileFile),"utf8")});
+  await page.addScriptTag({content:fs.readFileSync(path.join("docs",appearanceFile),"utf8")});
+  await page.exposeFunction("qaRead",columns=>{
+   if(legacyOnly&&columns==="mode,mobile_mode")return {data:null,error:{message:"missing column"}};
+   return {data:columns==="mode"?{mode:shared.mode}:{...shared},error:null};
+  });
+  await page.exposeFunction("qaSave",(rpc,args)=>{
+   calls.push([rpc,args]);
+   if(failNext){failNext=false;return {data:null,error:{message:"save failed"}};}
+   shared[args.p_platform==="mobile"?"mobile_mode":"mode"]=args.p_mode;
+   return {data:{...shared},error:null};
+  });
+  await page.evaluate(async()=>{
+   const el=id=>document.getElementById(id);
+   for(let n=el("my-settings-appearance");n&&n!==document.body;n=n.parentElement)n.hidden=false;
+   window.qaActor="fictional-actor";window.qaGeneration=1;
+   const client={from:()=>({select:columns=>({eq:()=>({maybeSingle:()=>window.qaRead(columns)})})}),rpc:(name,args)=>window.qaSave(name,args)};
+   window.qaAppearance=window.createBasecampPersonalAppearance({client,el,
+    message:(id,value,error)=>{el(id).textContent=value;el(id).dataset.error=String(!!error);},
+    getActor:()=>window.qaActor,getGeneration:()=>window.qaGeneration});
+   window.qaAppearance.reset();
+   await window.qaAppearance.load();
+  });
+  return page;
+ }
+ const mode=page=>page.evaluate(()=>document.documentElement.dataset.basecampAppearance);
+ const choose=async(page,id,value)=>{
+  await page.selectOption("#"+id,value);
+  await page.waitForFunction(()=>!document.getElementById("appearance-mode").disabled);
+ };
+ const desktop=await open(false),mobile=await open(true);
+ try{
+  assert.equal(await mode(desktop),"dark");
+  assert.equal(await mode(mobile),"light");
+  await choose(desktop,"appearance-mode","light");
+  assert.equal(await mode(desktop),"light");
+  assert.equal(await mode(mobile),"light");
+  assert.deepEqual(shared,{mode:"light",mobile_mode:"light"});
+  await choose(desktop,"appearance-mode","dark");
+  assert.equal(await mode(desktop),"dark");
+  assert.equal(await mode(mobile),"light");
+  calls.length=0;
+  await choose(desktop,"appearance-mobile-mode","dark");
+  assert.equal(await mode(desktop),"dark","Editing mobile from desktop must not change desktop");
+  await choose(mobile,"appearance-mode","light");
+  assert.deepEqual(shared,{mode:"light",mobile_mode:"dark"},"Cross-device writes must update only the selected field");
+  assert.equal(await mode(mobile),"dark");
+  assert.equal(calls[0][0],"save_toolbox_personal_platform_appearance");
+  assert.equal(calls[0][1].p_platform,"mobile");
+  assert.equal(calls[1][1].p_platform,"desktop");
+  await choose(mobile,"appearance-mobile-mode","system");
+  assert.equal(await mode(mobile),"light");
+  await mobile.emulateMedia({colorScheme:"dark"});
+  await mobile.waitForFunction(()=>document.documentElement.dataset.basecampAppearance==="dark");
+  await desktop.emulateMedia({colorScheme:"light"});
+  assert.equal(await mode(desktop),"dark","Explicit mode ignores OS preference");
+  failNext=true;
+  await choose(mobile,"appearance-mobile-mode","light");
+  assert.equal(await mobile.inputValue("#appearance-mobile-mode"),"system","Failed save restores confirmed selection");
+  assert.equal(await mode(mobile),"dark");
+  await mobile.evaluate(()=>{window.qaActor=null;window.qaGeneration++;window.qaAppearance.reset();});
+  assert.equal(await mobile.inputValue("#appearance-mode"),"system");
+  assert.equal(await mobile.inputValue("#appearance-mobile-mode"),"system");
+  assert.equal(await mobile.locator("#appearance-mode").isDisabled(),true);
+  const reopenedMobile=await open(true);
+  try{
+   assert.equal(await mode(reopenedMobile),"light","A new mobile session uses its own saved System Default");
+   assert.equal(await reopenedMobile.inputValue("#appearance-mode"),"light");
+  }finally{await reopenedMobile.close();}
+  const reopened=await open(false);
+  try{
+   assert.equal(await mode(reopened),"light");
+   assert.equal(await reopened.inputValue("#appearance-mobile-mode"),"system");
+  }finally{await reopened.close();}
+  legacyOnly=true;
+  const legacy=await open(true);
+  try{
+   assert.equal(await mode(legacy),"light","Keep legacy appearance during migration rollout");
+   assert.equal(await legacy.locator("#appearance-mode").isDisabled(),true);
+   assert.equal(await legacy.locator("#appearance-mobile-mode").isDisabled(),true);
+   assert.equal(await legacy.locator("#appearance-retry").isVisible(),true);
+   legacyOnly=false;
+   await legacy.locator("#appearance-retry").click();
+   await legacy.waitForFunction(()=>!document.getElementById("appearance-mobile-mode").disabled);
+   assert.equal(await legacy.inputValue("#appearance-mobile-mode"),"system");
+  }finally{await legacy.close();}
+ }finally{await desktop.close();await mobile.close();}
+ console.log("Desktop and mobile appearance: independent writes, system mode, reload, reset, retry and migration fallback checked.");
+}
+
+
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
+  await platformPreferences(browser);
   for(const mobile of [false,true]){
    const page=await mount(browser,mobile),label=mobile?"390px mobile":"1280px desktop";
    for(const scheme of schemes){

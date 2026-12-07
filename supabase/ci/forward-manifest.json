@@ -4950,7 +4950,27 @@
   },
   {
     "version": "20261206015200",
-    "path": "supabase/migrations/20261206015200_permanent_system_account.sql",
+    "path": "supabase/migrations/20261206015200_platform_appearance.sql",
+    "git_blob": "55bad2660378ef7197c989b967896a96c0ba0252",
+    "requires": [
+      "table:public.toolbox_personal_appearance",
+      "column:public.toolbox_personal_appearance.mode",
+      "column:public.toolbox_personal_appearance.profile_id",
+      "policy:public.toolbox_personal_appearance.personal_appearance_read_own",
+      "function:public.save_toolbox_personal_appearance(p_expected_actor uuid, p_mode text)",
+      "table:public.profiles"
+    ],
+    "creates": [
+      "column:public.toolbox_personal_appearance.mobile_mode",
+      "constraint:public.toolbox_personal_appearance.toolbox_personal_appearance_mobile_mode_",
+      "function:public.save_toolbox_personal_platform_appearance("
+    ],
+    "alters": [],
+    "test": "supabase/tests/152b_platform_appearance.sql"
+  },
+  {
+    "version": "20261207000100",
+    "path": "supabase/migrations/20261207000100_permanent_system_account.sql",
     "git_blob": "d1f9079570bdf8033d5f0dc0e903b249c35682c0",
     "requires": [
       "table:toolbox_private.permanent_administrator",
@@ -5006,6 +5026,6 @@
       "function:public.get_toolbox_quartermaster_v2(p_unit_id uuid)",
       "function:public.transact_toolbox_qm_assets(p_unit_id uuid, p_action text, p_items jsonb, p_fields jsonb)"
     ],
-    "test": "supabase/tests/152b_permanent_system_account.sql"
+    "test": "supabase/tests/153b_permanent_system_account.sql"
   }
 ]
