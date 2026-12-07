@@ -1,0 +1,3 @@
+# Library-backed merit badge workbooks
+
+The canonical library supplies current and historical requirement lists. Saved workbooks retain stable note storage IDs. A safe exact-edition repair adds missing storage rows without deleting or rewriting any answer. The UI renders canonical IDs for Scoutbook status and uses mapped storage IDs for note autosaves. Unresolved editions remain flagged, with existing notes preserved and a read-only library preview when available. Staff remain read-only; only existing authorized editors can prepare storage on open. Initial migration repairs safely matchable active legacy workbooks. No official advancement records or rank calculations are changed. New upstream discovery and same-edition correction policy remain separate work.

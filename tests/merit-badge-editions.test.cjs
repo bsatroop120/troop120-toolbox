@@ -34,3 +34,7 @@ test("Active app loads archival catalog and keeps completed notes read-only",()=
  assert.ok(app.includes('if(state==="presumed")'));
  assert.ok(app.includes("previous.readOnly=true"));
 });
+
+test("Saved workbooks read the library, separate canonical and note IDs, and show unresolved editions",()=>{
+ const app=read(activeAsset("advancement","js"));assert.ok(app.includes('client.rpc("get_toolbox_merit_badge_workbook_library"'));assert.ok(app.includes("const noteId=q.note_id||q.id"));assert.ok(app.includes("workbook:w.id,id:noteId"));assert.ok(app.includes("requirementStates(record,w.effective_from,w.requirements)"));assert.ok(app.includes('w.state==="review"'));assert.ok(app.includes("Full library requirement list"));assert.ok(!app.includes('fetch(url,{cache:"no-store"'));
+});
