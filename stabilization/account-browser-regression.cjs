@@ -466,7 +466,10 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.trim()==="Fictional Patrol (2)",null,{timeout:10000});
    console.log("PASS "+profile+" parent patrol navigation label and Scout count");
    await navigate("unlinked");
-   assert.equal(await page.locator("#home-family-dashboard").isVisible(),false,"Unlinked parent cannot see another Scout dashboard");
+   await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent==="No linked Scouts with advancement access",null,{timeout:10000});
+   assert.equal(await page.locator("#dashboard-personal-summary .dashboard-personal-entry").count(),0,"Unlinked parent must not receive a Scout advancement entry");
+   assert.equal(await page.locator("#dashboard-personal-arrows").isVisible(),false,"Unlinked parent cannot switch to a Scout");
+   assert.equal(await page.evaluate(()=>window.__fixtureCalls.some(x=>x==="rpc:get_toolbox_scoutbook_advancement")),false,"Unlinked parent must not request another Scout’s advancement records");
    await navigate("scout");
    assert.equal(await page.locator("#dashboard-personal-title").textContent(),"My Trail");
    await page.waitForFunction(()=>document.getElementById("dashboard-personal-summary").textContent.includes("Tenderfoot"),null,{timeout:10000});
