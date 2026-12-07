@@ -160,7 +160,7 @@ async function start() {
   }
   const responsibilityPositions=new Map([["senior-patrol-leader","Senior Patrol Leader"],["assistant-senior-patrol-leader","Assistant Senior Patrol Leader"],["troop-guide","Troop Guide"],["quartermaster","Quartermaster"],["scribe","Scribe"],["historian","Historian"],["librarian","Librarian"],["chaplain-aide","Chaplain's Aide"],["instructor","Instructor"],["den-chief","Den Chief"],["outdoor-ethics","Outdoor Ethics Guide"],["webmaster","Webmaster"],["bugler","Bugler"],["oa-representative","Order of the Arrow Representative"],["junior-assistant-scoutmaster","Junior Assistant Scoutmaster"]]);
   const patrolResponsibilityPositions=new Map([["patrol-leader","Patrol Leader"],["assistant-patrol-leader","Assistant Patrol Leader"]]);
-  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
+  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation});
   const electronicPolicy=window.createBasecampElectronicPolicy({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const orientation=window.createBasecampOrientation();
   const parentHandbook=window.createBasecampParentHandbook({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
@@ -186,7 +186,7 @@ async function start() {
   const meetingPlans=window.createBasecampMeetingPlans({client,el,message,getUnit:()=>leadershipUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const plcMinutes=window.createBasecampPlcMinutes({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
   const attendance=window.createBasecampAttendance({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
-  const attendanceAdmin=window.createBasecampAttendanceAdmin({client,el,message,getUnit:siteAdminUnit,getGeneration:()=>generation});
+  const attendanceAdmin=window.createBasecampAttendanceAdmin({client,el,message,getUnit:()=>canDelegate("attendance")?adminUnit:null,getGeneration:()=>generation});
   const quartermaster=window.createBasecampQuartermaster({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,admin:false,manage:()=>openPanel("quartermaster-admin-panel")});
   const quartermasterAdmin=window.createBasecampQuartermaster({client,el,message,getUnit:()=>adminUnit||leadershipUnit,getGeneration:()=>generation,admin:true});
   el("qma-back").addEventListener("click",()=>openPanel("leadership-reports-panel","quartermaster","troop"));
@@ -486,6 +486,7 @@ async function start() {
   }
   function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null){
     if(mode==="admin"&&(!adminUnit||!unitAdminRoute(id)))return;
+    if(!siteAdminMode&&mode==="admin"&&id==="resource-admin-panel"&&tool&&tool!=="leadership-resources")return;
     if(id==="roles-permissions-panel"&&(!adminUnit||!rolePermissionState))return;
     if(id==="all-patrols-panel"&&!(patrolNavMemberType==="adult"&&patrolNavRoles.some(r=>r==="admin"||r==="leader")))return;
     if(!annualReleaseAvailable&&["annual-calendar-panel","calendar-sources-admin-panel"].includes(id))return;
@@ -3918,7 +3919,7 @@ async function start() {
     issueMessages.start();
     presence.start();
     leadershipUnit=unit.id;
-    eagleUnit=unit.id;eagleCanManage=ownRoles.includes("admin")&&member.member_type==="adult"&&unit.slug==="troop-120";
+    eagleUnit=unit.id;eagleCanManage=canDelegate("resources")&&member.member_type==="adult"&&unit.slug==="troop-120";
     announcementUnit=unit.id;announcementCanManage=(siteAdminMode||rolePermissionState?.permissions.announcements===true)&&member.member_type==="adult"&&unit.slug==="troop-120";
     addNav("dashboard-panel","Dashboard","navigation","home");
     addNav("overview-panel","Upcoming Events","navigation","calendar");
@@ -3941,7 +3942,7 @@ async function start() {
     nextOuting.open();
     calendarUnit=unit.id;
     bylawsUnit=unit.id;bylawsCanRefresh=ownRoles.includes("admin")&&member.member_type==="adult"&&unit.slug==="troop-120";
-    photosUnit=unit.id;photosCanAdd=ownRoles.includes("admin")&&member.member_type==="adult";
+    photosUnit=unit.id;photosCanAdd=canDelegate("photos")&&member.member_type==="adult";
     syncPhotoHeaderActions();
     if(ownRoles.includes("parent") && member.member_type==="adult") {
       familyUnit=unit.id;
@@ -3976,9 +3977,14 @@ async function start() {
       if(canDelegate("announcements"))addNav("announcements-admin-panel","Announcements","admin-navigation","chat",null,"admin");
       if(canDelegate("communications"))addNav("chat-admin-panel","Posts & Chats","admin-navigation","chat",null,"admin");
       if(rolePermissionState)addNav("roles-permissions-panel","Roles & Permissions","admin-navigation","shield",null,"admin");
+      if(canDelegate("photos"))addNav("photos-panel","Pictures & Albums","admin-navigation","image",null,"admin");
+      if(canDelegate("attendance"))addNav("attendance-admin-panel","Attendance","admin-navigation","calendar",null,"admin");
+      if(canDelegate("equipment"))addNav("quartermaster-admin-panel","Quartermaster","admin-navigation","list",null,"admin");
+      if(canDelegate("resources"))addNav("eagle-admin-panel","Eagle Honor Roll","admin-navigation","award",null,"admin");
+      if(canDelegate("resources"))addNav("resource-admin-panel","Manage Resources","admin-navigation","book",null,"admin");
+      if(canDelegate("resources"))addNav("resource-admin-panel","Position of Responsibility","admin-navigation","people","leadership-resources","admin");
       if(siteAdminMode){
       addNav("appearance-panel","Troop Settings","admin-navigation","settings",null,"admin");
-      addNav("photos-panel","Pictures & Albums","admin-navigation","image",null,"admin");
       if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Annual Calendar","admin-navigation","calendar",null,"admin");
       // The calendar hub owns these three routes. If its release guard is off,
       // retain direct access to previously available integration settings.
@@ -3990,13 +3996,8 @@ async function start() {
         addNav("band-admin-panel","BAND Calendar","admin-navigation","calendar",null,"admin");
       }
       addNav("trip-drive-admin-panel","Trip Planner","admin-navigation","tent",null,"admin");
-      addNav("attendance-admin-panel","Attendance","admin-navigation","calendar",null,"admin");
-      addNav("quartermaster-admin-panel","Quartermaster","admin-navigation","list",null,"admin");
       addNav("scoutbook-admin-panel","Scoutbook Advancement","admin-navigation","award",null,"admin");
-      addNav("eagle-admin-panel","Eagle Honor Roll","admin-navigation","award",null,"admin");
       addNav("eagle-resources-admin-panel","Trail to Eagle","admin-navigation","book",null,"admin");
-      addNav("resource-admin-panel","Manage Resources","admin-navigation","book",null,"admin");
-      addNav("resource-admin-panel","Position of Responsibility","admin-navigation","people","leadership-resources","admin");
       addNav("bylaws-panel","Troop Bylaws","admin-navigation","book",null,"admin");
       addNav("electronic-policy-panel","Electronic Use Policy","admin-navigation","book",null,"admin");
       addNav("parent-handbook-panel","Parent & Scout Handbook","admin-navigation","book",null,"admin");

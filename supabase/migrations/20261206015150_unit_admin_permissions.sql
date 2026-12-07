@@ -90,7 +90,7 @@ grant execute on function public.set_toolbox_unit_admin_role(uuid,uuid,boolean) 
 -- Explicit delegation, not a global expansion of the legacy admin predicate.
 create table toolbox_private.unit_admin_permission_overrides(
  unit_id uuid not null references public.units(id) on delete restrict,
- permission_code text not null check(permission_code in ('members','patrols','announcements','communications')),
+ permission_code text not null check(permission_code in ('members','patrols','announcements','communications','photos','attendance','resources','equipment')),
  enabled boolean not null,
  primary key(unit_id,permission_code)
 );
@@ -99,7 +99,7 @@ revoke all on toolbox_private.unit_admin_permission_overrides from public,anon,a
 
 create function toolbox_private.can_manage_unit_permission(p_unit_id uuid,p_permission text)
 returns boolean language sql stable security definer set search_path='' as $$
- select p_permission in ('members','patrols','announcements','communications')
+ select p_permission in ('members','patrols','announcements','communications','photos','attendance','resources','equipment')
   and (toolbox_private.has_staff_access(p_unit_id,true) or
    (toolbox_private.has_unit_admin_access(p_unit_id)
     and coalesce((select o.enabled from toolbox_private.unit_admin_permission_overrides o
@@ -127,7 +127,7 @@ begin
  if not site and not toolbox_private.has_unit_admin_access(p_unit_id) then
   raise exception 'Administrator access required';end if;
  select jsonb_object_agg(code,coalesce(o.enabled,true)) into result
- from unnest(array['members','patrols','announcements','communications']) code
+ from unnest(array['members','patrols','announcements','communications','photos','attendance','resources','equipment']) code
  left join toolbox_private.unit_admin_permission_overrides o on o.unit_id=p_unit_id and o.permission_code=code;
  return jsonb_build_object('site_admin',site,'can_edit',toolbox_private.has_site_admin_access(p_unit_id),
    'permissions',result,'history',case when site then coalesce((
@@ -148,7 +148,7 @@ returns void language plpgsql security definer set search_path='' as $$
 declare previous boolean;
 begin
  if not toolbox_private.has_site_admin_access(p_unit_id) then raise exception 'Site Admin access required';end if;
- if p_permission not in ('patrols','announcements','communications') or p_permission is null or p_enabled is null or p_expected_enabled is null then
+ if p_permission not in ('patrols','announcements','communications','photos','attendance','resources','equipment') or p_permission is null or p_enabled is null or p_expected_enabled is null then
   raise exception 'Invalid or protected permission';end if;
  perform toolbox_private.lock_family_lifecycle(p_unit_id);
  if not toolbox_private.has_site_admin_access(p_unit_id) then raise exception 'Site Admin access required';end if;
@@ -1660,6 +1660,385 @@ $$;
 create or replace function toolbox_private.chat_admin(p_unit_id uuid)
 returns boolean language sql stable security definer set search_path='' as $$
  select toolbox_private.can_manage_unit_permission(p_unit_id,'communications') and exists(select 1 from toolbox_private.chat_eligible_accounts(p_unit_id) a where a.profile_id=auth.uid() and a.staff);
+$$;
+
+
+-- Delegate: 20261127002000_announcements.sql / announcements
+create or replace function public.remove_toolbox_announcement(p_unit_id uuid,p_announcement_id uuid)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null
+    or not toolbox_private.can_manage_unit_permission(p_unit_id,'announcements')
+    or not exists (select 1 from public.units where id=p_unit_id and slug='troop-120')
+  then raise exception 'Administrator access required'; end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'announcements');
+  delete from public.toolbox_announcements
+    where unit_id=p_unit_id and id=p_announcement_id;
+  if not found then raise exception 'Announcement not found'; end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),'announcement.removed','announcement',p_announcement_id);
+  return true;
+end;
+$$;
+
+-- Delegate: 20261130008000_approval_notifications.sql / members
+create or replace function public.get_toolbox_approval_mail_status(p_unit_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'members'),false) then raise exception 'Administrator access required';end if;
+ return coalesce((select jsonb_object_agg(q.request_id::text,q.state) from
+  (select request_id,state from toolbox_private.approval_mail_queue where unit_id=p_unit_id order by queued_at desc limit 500) q),'{}'::jsonb);
+end;$$;
+
+-- Delegate: 20261127001600_album_management.sql / photos
+create or replace function public.can_manage_toolbox_albums(p_unit_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select auth.uid() is not null and toolbox_private.can_manage_unit_permission(p_unit_id,'photos');
+$$;
+
+-- Delegate: 20261127001600_album_management.sql / photos
+create or replace function public.add_toolbox_album(
+  p_unit_id uuid, p_album_url text, p_title text, p_event_month text,
+  p_category text, p_cover_url text
+)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  if auth.uid() is null or not toolbox_private.can_manage_unit_permission(p_unit_id,'photos') then
+    raise exception 'Administrator access required';
+  end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'photos');
+  insert into public.toolbox_albums(unit_id,album_url,title,event_month,category,cover_url)
+  values(p_unit_id,btrim(p_album_url),btrim(p_title),nullif(btrim(p_event_month),''),
+    p_category,nullif(btrim(p_cover_url),''))
+  returning id into v_id;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+  values(p_unit_id,auth.uid(),'album.created','album',v_id);
+  return v_id;
+end;
+$$;
+
+-- Delegate: 20261127001610_album_edit_remove.sql / photos
+create or replace function public.update_toolbox_album(
+  p_unit_id uuid,p_album_id uuid,p_expected_updated_at timestamptz,
+  p_album_url text,p_title text,p_event_month text,p_category text,p_cover_url text
+)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not toolbox_private.can_manage_unit_permission(p_unit_id,'photos') then
+    raise exception 'Administrator access required';
+  end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'photos');
+  update public.toolbox_albums
+  set album_url=btrim(p_album_url), title=btrim(p_title),
+      event_month=nullif(btrim(p_event_month),''), category=p_category,
+      cover_url=nullif(btrim(p_cover_url),''), updated_at=clock_timestamp()
+  where id=p_album_id and unit_id=p_unit_id and updated_at=p_expected_updated_at;
+  if not found then raise exception 'Album changed or unavailable; refresh and try again'; end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+  values(p_unit_id,auth.uid(),'album.updated','album',p_album_id);
+end;
+$$;
+
+-- Delegate: 20261127001610_album_edit_remove.sql / photos
+create or replace function public.remove_toolbox_album(
+  p_unit_id uuid,p_album_id uuid,p_expected_updated_at timestamptz
+)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not toolbox_private.can_manage_unit_permission(p_unit_id,'photos') then
+    raise exception 'Administrator access required';
+  end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'photos');
+  delete from public.toolbox_albums
+  where id=p_album_id and unit_id=p_unit_id and updated_at=p_expected_updated_at;
+  if not found then raise exception 'Album changed or unavailable; refresh and try again'; end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+  values(p_unit_id,auth.uid(),'album.removed','album',p_album_id);
+end;
+$$;
+
+-- Delegate: 20261127001620_album_multiple_categories.sql / photos
+create or replace function public.add_toolbox_album_categories(
+  p_unit_id uuid,p_album_url text,p_title text,p_event_month text,
+  p_categories text[],p_cover_url text
+)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  if auth.uid() is null or not toolbox_private.can_manage_unit_permission(p_unit_id,'photos') then
+    raise exception 'Administrator access required';
+  end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'photos');
+  if not toolbox_private.valid_album_categories(p_categories) then
+    raise exception 'Select one or more valid, unique album categories';
+  end if;
+  insert into public.toolbox_albums(unit_id,album_url,title,event_month,category,categories,cover_url)
+  values(p_unit_id,btrim(p_album_url),btrim(p_title),nullif(btrim(p_event_month),''),
+    p_categories[1],p_categories,nullif(btrim(p_cover_url),''))
+  returning id into v_id;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+  values(p_unit_id,auth.uid(),'album.created','album',v_id);
+  return v_id;
+end;
+$$;
+
+-- Delegate: 20261127001620_album_multiple_categories.sql / photos
+create or replace function public.update_toolbox_album_categories(
+  p_unit_id uuid,p_album_id uuid,p_expected_updated_at timestamptz,
+  p_album_url text,p_title text,p_event_month text,p_categories text[],p_cover_url text
+)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null or not toolbox_private.can_manage_unit_permission(p_unit_id,'photos') then
+    raise exception 'Administrator access required';
+  end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'photos');
+  if not toolbox_private.valid_album_categories(p_categories) then
+    raise exception 'Select one or more valid, unique album categories';
+  end if;
+  update public.toolbox_albums
+  set album_url=btrim(p_album_url),title=btrim(p_title),
+    event_month=nullif(btrim(p_event_month),''),category=p_categories[1],
+    categories=p_categories,cover_url=nullif(btrim(p_cover_url),''),updated_at=clock_timestamp()
+  where id=p_album_id and unit_id=p_unit_id and updated_at=p_expected_updated_at;
+  if not found then raise exception 'Album changed or unavailable; refresh and try again'; end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+  values(p_unit_id,auth.uid(),'album.updated','album',p_album_id);
+end;
+$$;
+
+-- Delegate: 20261127001630_album_category_catalog.sql / photos
+create or replace function public.create_toolbox_album_category(p_unit_id uuid,p_name text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_id uuid; v_name text:=btrim(p_name);
+begin
+  perform toolbox_private.lock_unit_permission(p_unit_id,'photos');
+  if v_name is null or length(v_name) not between 1 and 60 or v_name ~ '[[:cntrl:]]' then
+    raise exception 'Enter a category name of 1 to 60 characters';
+  end if;
+  if (select count(*) from public.toolbox_album_categories where unit_id=p_unit_id)>=100 then
+    raise exception 'Maximum of 100 categories per unit';
+  end if;
+  insert into public.toolbox_album_categories(unit_id,name) values(p_unit_id,v_name)
+  returning id into v_id;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+  values(p_unit_id,auth.uid(),'album_category.created','album_category',v_id);
+  return v_id;
+end;
+$$;
+
+-- Delegate: 20261127001630_album_category_catalog.sql / photos
+create or replace function public.rename_toolbox_album_category(
+  p_unit_id uuid,p_category_id uuid,p_expected_name text,p_name text
+)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_old text; v_name text:=btrim(p_name);
+begin
+  perform toolbox_private.lock_unit_permission(p_unit_id,'photos');
+  if v_name is null or length(v_name) not between 1 and 60 or v_name ~ '[[:cntrl:]]' then
+    raise exception 'Enter a category name of 1 to 60 characters';
+  end if;
+  select name into v_old from public.toolbox_album_categories
+  where unit_id=p_unit_id and id=p_category_id for update;
+  if not found or v_old is distinct from p_expected_name then
+    raise exception 'Category changed or unavailable; refresh and try again';
+  end if;
+  if v_name=v_old then return; end if;
+  update public.toolbox_album_categories set name=v_name
+  where unit_id=p_unit_id and id=p_category_id;
+  update public.toolbox_albums
+  set categories=array_replace(categories,v_old,v_name),
+      category=case when category=v_old then v_name else category end,
+      updated_at=clock_timestamp()
+  where unit_id=p_unit_id and v_old=any(categories);
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+  values(p_unit_id,auth.uid(),'album_category.renamed','album_category',p_category_id);
+end;
+$$;
+
+-- Delegate: 20261130007700_attendance_activity_types.sql / attendance
+create or replace function public.save_toolbox_attendance_type(p_unit_id uuid,p_code text,p_name text,p_active boolean,p_expected_version integer)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.toolbox_attendance_types%rowtype;
+begin
+ if not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'attendance'),false) or not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')
+ then raise exception 'Administrator access required';end if;
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'attendance'),false)
+ then raise exception 'Administrator access required';end if;
+ if p_name is null or char_length(btrim(p_name)) not between 1 and 80 or p_name ~ '[[:cntrl:]]'
+ or p_active is null or p_expected_version is null or p_expected_version<0 or p_expected_version>=2147483647
+ then raise exception 'Invalid activity type';end if;
+ if p_code is null then
+  if p_expected_version<>0 or not p_active then raise exception 'Invalid activity type';end if;
+  if (select count(*) from public.toolbox_attendance_types where unit_id=p_unit_id)>=100 then raise exception 'Activity type limit reached';end if;
+  insert into public.toolbox_attendance_types(unit_id,code,name)
+  values(p_unit_id,gen_random_uuid()::text,btrim(p_name)) returning * into r;
+ else
+  if not p_active and not exists(select 1 from public.toolbox_attendance_types where unit_id=p_unit_id and active and code<>p_code)
+  then raise exception 'Keep at least one active activity type';end if;
+  update public.toolbox_attendance_types set name=btrim(p_name),active=p_active,version=version+1
+  where unit_id=p_unit_id and code=p_code and version=p_expected_version returning * into r;
+  if not found then raise exception 'Activity type changed; refresh before saving';end if;
+ end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),case when p_code is null then 'attendance_type.created' else 'attendance_type.updated' end,'attendance_type',r.id);
+ return to_jsonb(r);
+end;$$;
+
+-- Delegate: 20261130007800_attendance_delete.sql / attendance
+create or replace function public.delete_toolbox_attendance(p_unit_id uuid,p_id uuid,p_expected_version integer)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare v_deleted uuid;
+begin
+ if not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'attendance'),false)
+ or not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')
+ then raise exception 'Administrator access required';end if;
+ -- Serialize with attendance edits and membership/role lifecycle changes.
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'attendance'),false)
+ then raise exception 'Administrator access required';end if;
+ if p_id is null or p_expected_version is null or p_expected_version<1
+ then raise exception 'Invalid attendance record';end if;
+ delete from public.toolbox_attendance
+ where unit_id=p_unit_id and id=p_id and version=p_expected_version
+ returning id into v_deleted;
+ if not found then raise exception 'Attendance changed or no longer exists; refresh before deleting';end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'attendance.deleted','attendance',v_deleted);
+ return true;
+end;$$;
+
+-- Delegate: 20261128002110_eagle_honor_management.sql / resources
+create or replace function public.save_toolbox_eagle_honor(
+  p_unit_id uuid,
+  p_eagle_id uuid,
+  p_display_name text,
+  p_earned_on date,
+  p_expected_updated_at timestamptz
+)
+returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_name text := btrim(p_display_name);
+  v_id uuid;
+  v_order integer;
+  v_action text;
+begin
+  if auth.uid() is null
+    or not toolbox_private.can_manage_unit_permission(p_unit_id,'resources')
+    or not exists (select 1 from public.units where id=p_unit_id and slug='troop-120')
+  then raise exception 'Administrator access required'; end if;
+
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+
+  if v_name is null or char_length(v_name) not between 1 and 160
+    or v_name !~ '[^[:space:]]' or v_name ~ '[[:cntrl:]]'
+  then raise exception 'Enter a valid Eagle Scout name'; end if;
+  if p_earned_on is null or p_earned_on < date '1912-01-01'
+    or p_earned_on > (clock_timestamp() at time zone 'America/New_York')::date
+  then raise exception 'Enter a valid past or current advancement date'; end if;
+  if exists (
+    select 1 from public.toolbox_eagle_honor_roll
+    where unit_id=p_unit_id and lower(display_name)=lower(v_name)
+      and earned_on=p_earned_on and id is distinct from p_eagle_id
+  ) then raise exception 'This name and date already exist'; end if;
+
+  if p_eagle_id is null then
+    if p_expected_updated_at is not null then raise exception 'Invalid new record'; end if;
+    select coalesce(max(display_order),0)+1 into v_order
+      from public.toolbox_eagle_honor_roll where unit_id=p_unit_id;
+    if v_order>10000 then raise exception 'Honor roll capacity reached'; end if;
+    insert into public.toolbox_eagle_honor_roll
+      (unit_id,display_name,earned_on,eagle_year,display_order,updated_at)
+      values(p_unit_id,v_name,p_earned_on,extract(year from p_earned_on)::integer,v_order,clock_timestamp())
+      returning id into v_id;
+    v_action:='eagle_honor.added';
+  else
+    if p_expected_updated_at is null then raise exception 'Reload the record before editing'; end if;
+    update public.toolbox_eagle_honor_roll
+      set display_name=v_name,earned_on=p_earned_on,
+        eagle_year=extract(year from p_earned_on)::integer,updated_at=clock_timestamp()
+      where unit_id=p_unit_id and id=p_eagle_id and updated_at=p_expected_updated_at
+      returning id into v_id;
+    if not found then raise exception 'Record changed or unavailable; reload before editing'; end if;
+    v_action:='eagle_honor.updated';
+  end if;
+
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),v_action,'eagle_honor',v_id);
+  return v_id;
+end;
+$$;
+
+-- Delegate: 20261128003000_resource_management.sql / resources
+create or replace function public.save_toolbox_resource(p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_category text,p_title text,p_url text,p_body text)
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_row public.toolbox_resources%rowtype;
+  v_title text:=btrim(p_title);
+  v_url text:=nullif(btrim(p_url),'');
+  v_body text:=btrim(coalesce(p_body,''));
+begin
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if not exists(select 1 from public.units where id=p_unit_id and slug='troop-120') then raise exception 'Administrator access required';end if;
+  if p_resource_id is null then
+    if p_expected_version is distinct from 0 then raise exception 'Invalid resource version';end if;
+    if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)>=200 then raise exception 'Resource capacity reached';end if;
+    insert into public.toolbox_resources(unit_id,category,title,url,body)
+      values(p_unit_id,p_category,v_title,v_url,v_body) returning * into v_row;
+  else
+    update public.toolbox_resources set category=p_category,title=v_title,url=v_url,body=v_body,
+      version=version+1,updated_at=clock_timestamp()
+      where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version returning * into v_row;
+    if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
+  end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),case when p_resource_id is null then 'resource.created' else 'resource.updated' end,'resource',v_row.id);
+  return to_jsonb(v_row);
+end;
+$$;
+
+-- Delegate: 20261128003000_resource_management.sql / resources
+create or replace function public.remove_toolbox_resource(p_unit_id uuid,p_resource_id uuid,p_expected_version integer)
+returns boolean language plpgsql security definer set search_path=''
+as $$
+begin
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if not exists(select 1 from public.units where id=p_unit_id and slug='troop-120') then raise exception 'Administrator access required';end if;
+  delete from public.toolbox_resources where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version;
+  if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),'resource.removed','resource',p_resource_id);
+  return true;
+end;
+$$;
+
+-- Delegate: 20261206015050_quartermaster_hybrid_inventory.sql / equipment
+create or replace function toolbox_private.qm_access(p_unit_id uuid)
+returns text language sql stable security definer set search_path='' as $$
+ select coalesce((
+  select case when m.member_type='adult' and toolbox_private.can_manage_unit_permission(p_unit_id,'equipment') then 'admin'
+   when m.member_type='adult' and ur.role_code='leader' and exists(
+    select 1 from public.toolbox_adult_positions ap where ap.unit_id=m.unit_id and ap.member_id=m.id and 'equipment'=any(ap.committee_positions)
+   ) then 'manager'
+   when m.member_type='youth' and ur.role_code='scout' and exists(
+    select 1 from public.toolbox_scout_responsibilities sr where sr.unit_id=m.unit_id and sr.member_id=m.id
+     and 'quartermaster'=any(array_prepend(sr.position_code,sr.extra_position_codes))
+   ) then 'manager'
+   when m.member_type='adult' and ur.role_code='leader' then 'reader'
+   else 'none' end as access
+  from public.member_accounts ma join public.members m on m.unit_id=ma.unit_id and m.id=ma.member_id and m.active
+  join public.user_roles ur on ur.unit_id=ma.unit_id and ur.profile_id=ma.profile_id
+  where ma.unit_id=p_unit_id and ma.profile_id=auth.uid()
+  order by case when m.member_type='adult' and toolbox_private.can_manage_unit_permission(p_unit_id,'equipment') then 1
+    when m.member_type='adult' and ur.role_code='leader' and exists(select 1 from public.toolbox_adult_positions ap where ap.unit_id=m.unit_id and ap.member_id=m.id and 'equipment'=any(ap.committee_positions)) then 2
+    when m.member_type='youth' and ur.role_code='scout' then 3 when m.member_type='adult' and ur.role_code='leader' then 4 else 5 end
+  limit 1
+ ),'none');
 $$;
 
 commit;

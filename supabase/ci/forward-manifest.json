@@ -4773,7 +4773,7 @@
   {
     "version": "20261206015150",
     "path": "supabase/migrations/20261206015150_unit_admin_permissions.sql",
-    "git_blob": "e8e7072c42514c18eb4b8451bf8da9d6d39e76e5",
+    "git_blob": "1842d2d6f6325cdf5377d70159e32f4fdd15a10f",
     "requires": [
       "schema:toolbox_private",
       "table:public.roles",
@@ -4821,7 +4821,23 @@
       "function:public.save_toolbox_adult_positions(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_unit_position text, p_committee_positions text[])",
       "function:public.save_toolbox_adult_position_list(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_unit_positions text[], p_committee_positions text[])",
       "function:public.can_manage_toolbox_announcements(p_unit_id uuid)",
-      "function:toolbox_private.chat_admin(p_unit_id uuid)"
+      "function:toolbox_private.chat_admin(p_unit_id uuid)",
+      "function:public.remove_toolbox_announcement(p_unit_id uuid, p_announcement_id uuid)",
+      "function:public.get_toolbox_approval_mail_status(p_unit_id uuid)",
+      "function:public.can_manage_toolbox_albums(p_unit_id uuid)",
+      "function:public.add_toolbox_album(p_unit_id uuid, p_album_url text, p_title text, p_event_month text, p_category text, p_cover_url text)",
+      "function:public.update_toolbox_album(p_unit_id uuid, p_album_id uuid, p_expected_updated_at timestamp with time zone, p_album_url text, p_title text, p_event_month text, p_category text, p_cover_url text)",
+      "function:public.remove_toolbox_album(p_unit_id uuid, p_album_id uuid, p_expected_updated_at timestamp with time zone)",
+      "function:public.add_toolbox_album_categories(p_unit_id uuid, p_album_url text, p_title text, p_event_month text, p_categories text[], p_cover_url text)",
+      "function:public.update_toolbox_album_categories(p_unit_id uuid, p_album_id uuid, p_expected_updated_at timestamp with time zone, p_album_url text, p_title text, p_event_month text, p_categories text[], p_cover_url text)",
+      "function:public.create_toolbox_album_category(p_unit_id uuid, p_name text)",
+      "function:public.rename_toolbox_album_category(p_unit_id uuid, p_category_id uuid, p_expected_name text, p_name text)",
+      "function:public.save_toolbox_attendance_type(p_unit_id uuid, p_code text, p_name text, p_active boolean, p_expected_version integer)",
+      "function:public.delete_toolbox_attendance(p_unit_id uuid, p_id uuid, p_expected_version integer)",
+      "function:public.save_toolbox_eagle_honor(p_unit_id uuid, p_eagle_id uuid, p_display_name text, p_earned_on date, p_expected_updated_at timestamp with time zone)",
+      "function:public.save_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer, p_category text, p_title text, p_url text, p_body text)",
+      "function:public.remove_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer)",
+      "function:toolbox_private.qm_access(p_unit_id uuid)"
     ],
     "creates": [
       "function:toolbox_private.has_site_admin_access(",
@@ -4876,7 +4892,23 @@
       "function:public.save_toolbox_adult_positions(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_unit_position text, p_committee_positions text[])",
       "function:public.save_toolbox_adult_position_list(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_unit_positions text[], p_committee_positions text[])",
       "function:public.can_manage_toolbox_announcements(p_unit_id uuid)",
-      "function:toolbox_private.chat_admin(p_unit_id uuid)"
+      "function:toolbox_private.chat_admin(p_unit_id uuid)",
+      "function:public.remove_toolbox_announcement(p_unit_id uuid, p_announcement_id uuid)",
+      "function:public.get_toolbox_approval_mail_status(p_unit_id uuid)",
+      "function:public.can_manage_toolbox_albums(p_unit_id uuid)",
+      "function:public.add_toolbox_album(p_unit_id uuid, p_album_url text, p_title text, p_event_month text, p_category text, p_cover_url text)",
+      "function:public.update_toolbox_album(p_unit_id uuid, p_album_id uuid, p_expected_updated_at timestamp with time zone, p_album_url text, p_title text, p_event_month text, p_category text, p_cover_url text)",
+      "function:public.remove_toolbox_album(p_unit_id uuid, p_album_id uuid, p_expected_updated_at timestamp with time zone)",
+      "function:public.add_toolbox_album_categories(p_unit_id uuid, p_album_url text, p_title text, p_event_month text, p_categories text[], p_cover_url text)",
+      "function:public.update_toolbox_album_categories(p_unit_id uuid, p_album_id uuid, p_expected_updated_at timestamp with time zone, p_album_url text, p_title text, p_event_month text, p_categories text[], p_cover_url text)",
+      "function:public.create_toolbox_album_category(p_unit_id uuid, p_name text)",
+      "function:public.rename_toolbox_album_category(p_unit_id uuid, p_category_id uuid, p_expected_name text, p_name text)",
+      "function:public.save_toolbox_attendance_type(p_unit_id uuid, p_code text, p_name text, p_active boolean, p_expected_version integer)",
+      "function:public.delete_toolbox_attendance(p_unit_id uuid, p_id uuid, p_expected_version integer)",
+      "function:public.save_toolbox_eagle_honor(p_unit_id uuid, p_eagle_id uuid, p_display_name text, p_earned_on date, p_expected_updated_at timestamp with time zone)",
+      "function:public.save_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer, p_category text, p_title text, p_url text, p_body text)",
+      "function:public.remove_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer)",
+      "function:toolbox_private.qm_access(p_unit_id uuid)"
     ],
     "test": "supabase/tests/15150b_unit_admin_permissions.sql"
   }
