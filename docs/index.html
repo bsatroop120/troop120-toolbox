@@ -130,8 +130,8 @@
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
 <script defer src="./admin-navigation-v6.js"></script>
-<link rel="stylesheet" href="./leadership-permissions-v2.css">
-<script defer src="./leadership-permissions-v4.js"></script>
+<link rel="stylesheet" href="./leadership-permissions-v3.css">
+<script defer src="./leadership-permissions-v5.js"></script>
 <script defer src="./unit-admin-roles-v1.js"></script>
 <script defer src="./merit-badge-library-v1.js"></script>
 <script defer src="./app-email-auth-v195.js"></script>
@@ -1372,14 +1372,11 @@
 </section>
 </section>
 <section id="leadership-permissions-panel" hidden aria-labelledby="lp-title">
-<header class="lp-heading"><div><h2 id="lp-title">Leadership Permissions</h2><p>Configure saved and active permissions for troop leadership positions and member roles.</p></div><span id="lp-release-label" class="lp-draft-label">Status unavailable</span></header>
-<div class="lp-notice"><strong>Saved defaults and live permissions are separate.</strong> Save as Unit Defaults stores the displayed matrix. Activate Saved Permissions releases that exact revision for all eight features. Deactivate restores legacy access without deleting your saved defaults.</div>
-<div class="lp-toolbar"><button id="lp-reset" class="secondary" type="button" disabled>Reset to Defaults</button><p id="lp-summary" class="small"></p><span class="lp-spacer"></span><button id="lp-cancel" class="secondary" type="button" disabled>Cancel</button><button id="lp-save" type="button" disabled>Save Draft</button></div>
+<header class="lp-heading"><div><h2 id="lp-title">Leadership Permissions</h2><p>Manage feature access by leadership position and member role. Saved changes take effect immediately.</p></div><span id="lp-release-label" class="lp-draft-label">Loading…</span></header>
+<div class="lp-toolbar"><button id="lp-reset" class="secondary" type="button" disabled>Reset to Defaults</button><p id="lp-summary" class="small"></p><span class="lp-spacer"></span><button id="lp-cancel" class="secondary" type="button" disabled>Cancel</button><button id="lp-save" type="button" disabled>Save Changes</button></div>
 <p id="lp-status" class="status" role="status" aria-live="polite"></p>
-<div class="lp-toolbar lp-shared-toolbar"><p id="lp-shared-status" class="small" role="status" aria-live="polite"></p><span class="lp-spacer"></span><button id="lp-load-shared" class="secondary" type="button" disabled>Load Unit Defaults</button><button id="lp-stage" type="button" disabled>Save as Unit Defaults</button></div>
-<div class="lp-toolbar lp-shared-toolbar"><p id="lp-release-status" class="small" role="status" aria-live="polite"></p><span class="lp-spacer"></span><button id="lp-rollback" type="button" class="secondary" disabled>Deactivate</button><button id="lp-activate" type="button" disabled>Activate Saved Permissions</button></div>
 <p id="lp-scroll-help" class="small lp-scroll-help">Scroll down for more positions and sideways for more features. Column headings and position names stay in view.</p>
-<div class="lp-grid-scroll" id="lp-scroll" tabindex="0" role="region" aria-label="Leadership permissions grid" aria-describedby="lp-scroll-help"><table class="lp-grid" id="lp-grid"><caption class="lp-sr-only">Draft leadership permissions by position and feature</caption><thead id="lp-head"></thead><tbody id="lp-body"></tbody></table></div>
+<div class="lp-grid-scroll" id="lp-scroll" tabindex="0" role="region" aria-label="Leadership permissions grid" aria-describedby="lp-scroll-help"><table class="lp-grid" id="lp-grid"><caption class="lp-sr-only">Leadership permissions by position and feature</caption><thead id="lp-head"></thead><tbody id="lp-body"></tbody></table></div>
 <section class="lp-explanation" aria-labelledby="lp-legend-title"><h3 id="lp-legend-title">Permission definitions</h3><dl>
 <dt>Manage</dt><dd>Feature administration; where supported, includes deletion. Does not grant site administration.</dd>
 <dt>Edit</dt><dd>Create or modify authorized records, without deletion. For PLC Minutes, create and edit minutes.</dd>
@@ -1392,8 +1389,8 @@
 <dt>Inherit</dt><dd>Combine permitted feature access from linked Scouts, subject to parental security boundaries.</dd>
 <dt>Inherit – View Only</dt><dd>Read-only inherited access from linked Scouts.</dd>
 <dt>None</dt><dd>No additional access through this role or position.</dd></dl>
-<h3>Parent / Guardian inheritance</h3><p>Proposed behavior: combine authorized linked-Scout access, retain independent parent permissions, update when assignments change, and attribute parent contributions to the parent. Inheritance never grants general administration or unrestricted access to other Scouts' private records.</p>
-<h3>Security boundaries</h3><p>Only report owners and their authorized linked parents/guardians may edit leadership reports. PLC Agendas and Meeting Plans remain read-only inside BASE C.A.M.P.; Google Docs sharing governs source access. Committee Minutes must exclude confidential information. Activating a saved revision enforces the supported feature boundaries without changing account roles. Announcements on the Dashboard and at login remain troop-wide; the matrix controls announcement administration. Committee Minutes is currently an empty read-only placeholder.</p></section>
+<h3>Parent / Guardian inheritance</h3><p>Combine authorized linked-Scout access, retain independent parent permissions, update when assignments change, and attribute parent contributions to the parent. Inheritance never grants general administration or unrestricted access to other Scouts' private records.</p>
+<h3>Security boundaries</h3><p>Only report owners and their authorized linked parents/guardians may edit leadership reports. PLC Agendas and Meeting Plans remain read-only inside BASE C.A.M.P.; Google Docs sharing governs source access. Committee Minutes must exclude confidential information. Saving changes enforces the supported feature boundaries without changing account roles. Announcements on the Dashboard and at login remain troop-wide; the matrix controls announcement administration. Committee Minutes is currently an empty read-only placeholder.</p></section>
 </section>
 <section id="roles-permissions-panel" hidden aria-labelledby="role-permissions-title">
 <div class="section-heading"><div><h2 id="role-permissions-title">Roles &amp; Permissions</h2><p>Predefined roles and delegated unit administration.</p></div><button type="button" id="role-permissions-refresh" class="secondary">Refresh</button></div>

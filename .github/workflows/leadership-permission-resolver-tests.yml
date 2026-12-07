@@ -3,6 +3,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
+      - 'supabase/migrations/*leadership_permissions_simple_save*'
+      - 'supabase/tests/*leadership_permissions_simple_save*'
       - 'supabase/migrations/*leadership_final_permissions*'
       - 'supabase/tests/*leadership_final_permissions*'
       - 'supabase/migrations/*leadership_permission_resolver*'
@@ -23,7 +25,7 @@ on:
       - 'supabase/ci/forward-manifest.json'
       - '.github/workflows/leadership-permission-resolver-tests.yml'
   push:
-    branches: [release/leadership-permissions-final]
+    branches: [release/leadership-permissions-final, feature/leadership-permissions-simple-save]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,7 +47,7 @@ jobs:
         run: |
           docker run -d --rm --name lp-resolver-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
           for i in $(seq 1 60); do
-            if docker exec lp-resolver-ci pg_isready -U postgres; then exit 0; fi
+            if docker exec lp-resolver-ci pg_isready -h 127.0.0.1 -U postgres; then exit 0; fi
             sleep 1
           done
           exit 1
@@ -64,7 +66,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600','20261207000700','20261207000800','20261207001000'):
+                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600','20261207000700','20261207000800','20261207001000','20261207001100'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
