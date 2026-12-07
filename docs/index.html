@@ -129,9 +129,11 @@
 <script defer src="./annual-calendar-v1.js?v=month-popup-1"></script>
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
-<script defer src="./admin-navigation-v3.js"></script>
+<script defer src="./admin-navigation-v4.js"></script>
+<link rel="stylesheet" href="./leadership-permissions-v1.css">
+<script defer src="./leadership-permissions-v1.js"></script>
 <script defer src="./unit-admin-roles-v1.js"></script>
-<script defer src="./app-email-auth-v183.js"></script>
+<script defer src="./app-email-auth-v190.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -1365,6 +1367,28 @@
 </dl>
 <p class="small">Read-only. This account retains site administration and audit attribution but is not a Scout, parent, or adult leader.</p>
 </section>
+</section>
+<section id="leadership-permissions-panel" hidden aria-labelledby="lp-title">
+<header class="lp-heading"><div><h2 id="lp-title">Leadership Permissions</h2><p>Configure draft defaults for troop leadership positions and member roles.</p></div><span class="lp-draft-label">Draft · Not enforced</span></header>
+<div class="lp-notice"><strong>Configuration framework only.</strong> These settings do not change anyone's access to BASE C.A.M.P. Drafts are saved for this administrator and unit in this browser only; they are not shared or applied to the database.</div>
+<div class="lp-toolbar"><button id="lp-reset" class="secondary" type="button" disabled>Reset to Defaults</button><p id="lp-summary" class="small"></p><span class="lp-spacer"></span><button id="lp-cancel" class="secondary" type="button" disabled>Cancel</button><button id="lp-save" type="button" disabled>Save Draft</button></div>
+<p id="lp-status" class="status" role="status" aria-live="polite"></p>
+<p id="lp-scroll-help" class="small lp-scroll-help">Scroll down for more positions and sideways for more features. Column headings and position names stay in view.</p>
+<div class="lp-grid-scroll" id="lp-scroll" tabindex="0" role="region" aria-label="Leadership permissions grid" aria-describedby="lp-scroll-help"><table class="lp-grid" id="lp-grid"><caption class="lp-sr-only">Draft leadership permissions by position and feature</caption><thead id="lp-head"></thead><tbody id="lp-body"></tbody></table></div>
+<section class="lp-explanation" aria-labelledby="lp-legend-title"><h3 id="lp-legend-title">Permission definitions</h3><dl>
+<dt>Manage</dt><dd>Feature administration; where supported, includes deletion. Does not grant site administration.</dd>
+<dt>Edit</dt><dd>Create or modify authorized records, without deletion. For PLC Minutes, create and edit minutes.</dd>
+<dt>View</dt><dd>Read-only access.</dd>
+<dt>View All</dt><dd>Review authorized leadership reports without editing them.</dd>
+<dt>View All + Own</dt><dd>Review authorized reports and create or edit only your own assigned reports.</dd>
+<dt>Own Reports</dt><dd>Create, view and edit your own assigned leadership reports.</dd>
+<dt>Own Patrol</dt><dd>Attendance access limited to the assigned patrol.</dd>
+<dt>Linked Scout</dt><dd>Parent/guardian access limited to authorized linked Scouts' reports.</dd>
+<dt>Inherit</dt><dd>Combine permitted feature access from linked Scouts, subject to parental security boundaries.</dd>
+<dt>Inherit – View Only</dt><dd>Read-only inherited access from linked Scouts.</dd>
+<dt>None</dt><dd>No additional access through this role or position.</dd></dl>
+<h3>Parent / Guardian inheritance</h3><p>Proposed behavior: combine authorized linked-Scout access, retain independent parent permissions, update when assignments change, and attribute parent contributions to the parent. Inheritance never grants general administration or unrestricted access to other Scouts' private records.</p>
+<h3>Security boundaries for future integration</h3><p>Only report owners and their authorized linked parents/guardians may edit leadership reports. PLC Agendas and Meeting Plans remain read-only inside BASE C.A.M.P.; Google Docs sharing governs source access. Committee Minutes must exclude confidential information. This draft does not enforce any of these rules or modify existing roles, navigation, or authorization. Member previews and shared change history are not connected yet.</p></section>
 </section>
 <section id="roles-permissions-panel" hidden aria-labelledby="role-permissions-title">
 <div class="section-heading"><div><h2 id="role-permissions-title">Roles &amp; Permissions</h2><p>Predefined roles and delegated unit administration.</p></div><button type="button" id="role-permissions-refresh" class="secondary">Refresh</button></div>
