@@ -45,7 +45,7 @@ declare u uuid:=current_setting('system_test.unit')::uuid; a uuid:=current_setti
  k text:='band:fixture-system-account'; data jsonb; denied boolean:=false;
 begin
  perform set_config('request.jwt.claim.sub',a::text,true);
- if not toolbox_private.has_site_admin_access(u) or public.get_toolbox_system_member(u) is distinct from m
+ if not (public.get_toolbox_unit_admin_permissions(u)->>'can_edit')::boolean or public.get_toolbox_system_member(u) is distinct from m
  or not (public.get_toolbox_communication_access(u)->>'posts')::boolean
  then raise exception 'FAIL: system administrative access';end if;
  data:=public.get_toolbox_rsvp(u,k);
