@@ -57,7 +57,7 @@
     if(!store||!k)return {value:defaults(),warning:"Browser draft storage is unavailable."};
     try{
       const raw=store.getItem(k);if(raw===null)return {value:defaults(),warning:""};
-      const value=validate(JSON.parse(raw));if(value)return {value,warning:""};
+      const value=validate(JSON.parse(raw));if(value)return {value,warning:"",found:true};
       return {value:defaults(),warning:"Saved draft was not valid; showing standard defaults. Save Draft to replace it."};
     }catch{return {value:defaults(),warning:"Could not read the browser draft. Standard defaults are shown."};}
   }
@@ -79,7 +79,7 @@
     const head=el("lp-head"),body=el("lp-body"),status=el("lp-status"),summary=el("lp-summary");
     const resetButton=el("lp-reset"),cancel=el("lp-cancel"),saveButton=el("lp-save"),panel=el("leadership-permissions-panel");
     const stageButton=el("lp-stage"),loadSharedButton=el("lp-load-shared"),sharedStatus=el("lp-shared-status");
-    let activeKey=null,saved=null,draft=null,fields=[],shared=null,sharedBusy=false,requestId=0;
+    let activeKey=null,saved=null,draft=null,fields=[],shared=null,sharedBusy=false,requestId=0,hasBrowserDraft=false;
     const sharedMessage=text=>{sharedStatus.textContent=text;};
     const sharedValid=(ticket,k)=>ticket===requestId&&k===activeKey&&authorized();
     function storage(){try{return root.localStorage;}catch{return null;}}
@@ -95,7 +95,7 @@
       if(allowed){const custom=countChanges(draft,defaults());summary.textContent=(custom?custom+" customized permission"+(custom===1?"":"s"):"Using standard defaults")+(changed?" · Unsaved changes":" · No unsaved changes");}
       else summary.textContent="";
     }
-    function reset(){requestId++;activeKey=null;saved=null;draft=null;fields=[];shared=null;sharedBusy=false;head.replaceChildren();body.replaceChildren();summary.textContent="";message("");sharedMessage("");sync();}
+    function reset(){requestId++;activeKey=null;saved=null;draft=null;fields=[];shared=null;sharedBusy=false;hasBrowserDraft=false;head.replaceChildren();body.replaceChildren();summary.textContent="";message("");sharedMessage("");sync();}
     async function fetchShared(){
       if(!client||!authorized())return;
       const k=activeKey,ticket=++requestId,scope=getScope();sharedBusy=true;sharedMessage("Checking unit defaults…");sync();
@@ -104,6 +104,7 @@
         if(!sharedValid(ticket,k))return;
         shared=response.error?null:normalizeShared(response.data);
         if(!shared)throw Error("Invalid server response");
+        if(shared.matrix&&!hasBrowserDraft&&!dirty()){saved=validate(shared.matrix);draft=validate(shared.matrix);}
         sharedMessage(shared.revision?"Unit defaults saved · Revision "+shared.revision+" · Not enforced":"No unit defaults saved yet. Your browser draft is unchanged.");
       }catch{if(sharedValid(ticket,k)){shared=null;sharedMessage("Unit defaults unavailable. Browser draft preserved. Reopen this page to retry.");}}
       finally{if(sharedValid(ticket,k)){sharedBusy=false;sync();}}
@@ -112,7 +113,7 @@
       const k=key(getScope());if(!k||panel.hidden){reset();return false;}
       if(activeKey===k){sync();return true;}
       reset();activeKey=k;
-      const loaded=load(storage(),k);saved=loaded.value;draft=validate(saved);
+      const loaded=load(storage(),k);saved=loaded.value;draft=validate(saved);hasBrowserDraft=loaded.found===true;
       const doc=panel.ownerDocument;
       const row=doc.createElement("tr");
       for(const label of ["Position / Role",...features.map(f=>f[1])]){
@@ -158,7 +159,7 @@
         const result=response.error?null:normalizeShared(response.data);
         if(!result?.matrix||result.revision<expected||countChanges(result.matrix,snapshot)!==0)throw Error("Unverified save");
         shared=result;
-        if(save(storage(),k,snapshot)){saved=validate(snapshot);message("Saved as unit defaults and preserved in this browser. No live permissions have changed.");}
+        if(save(storage(),k,snapshot)){hasBrowserDraft=true;saved=validate(snapshot);message("Saved as unit defaults and preserved in this browser. No live permissions have changed.");}
         else message("Unit defaults saved. Browser draft storage unavailable; the server copy is preserved.",true);
         sharedMessage("Unit defaults saved · Revision "+shared.revision+" · Not enforced");
       }catch{if(sharedValid(ticket,k)){shared=null;sharedMessage("Save not verified. Reopen this page to check the saved revision before retrying. Your browser draft is unchanged.");}}
@@ -168,7 +169,7 @@
     saveButton.addEventListener("click",()=>{
       if(!authorized()||!dirty())return;
       if(!save(storage(),activeKey,draft)){message("Unable to save the draft in this browser. Your changes are still unsaved.",true);return;}
-      saved=validate(draft);message("Draft saved on this browser only. No live permissions have changed.");sync();
+      hasBrowserDraft=true;saved=validate(draft);message("Draft saved on this browser only. No live permissions have changed.");sync();
     });
     function canLeave(next){
       if(next==="leadership-permissions-panel"||!authorized()||!dirty())return true;

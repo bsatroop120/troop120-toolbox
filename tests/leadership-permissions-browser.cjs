@@ -74,6 +74,7 @@ async function run(engine,width,mobile,dark){
   }
   await page.evaluate(()=>{window.lp.reset();window.scope={unit:"fictional-unit",actor:"other-admin"};window.lp.open();});
   assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"Edit");
+  await pick("scribe","attendance").selectOption("View");await panel.locator("#lp-save").click();
   // Preserve a preexisting local draft; stage exactly what is displayed, including unsaved changes.
   await page.evaluate(()=>{window.lp.reset();window.scope={unit:"fictional-unit",actor:"fictional-admin"};window.lp.open();});
   await page.waitForFunction(()=>!document.getElementById("lp-stage").disabled);
@@ -87,7 +88,12 @@ async function run(engine,width,mobile,dark){
   await page.evaluate(()=>{window.lp.reset();window.scope={unit:"fictional-unit",actor:"other-admin"};window.lp.open();});
   await page.waitForFunction(()=>!document.getElementById("lp-load-shared").disabled);
   assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"Edit","Do not silently overwrite local drafts");
+  assert.equal(await pick("scribe","attendance").inputValue(),"View");
   page.once("dialog",d=>d.accept());await panel.locator("#lp-load-shared").click();
+  assert.equal(await pick("quartermaster","quartermaster").inputValue(),"Edit");
+  await page.evaluate(()=>{window.lp.reset();window.scope={unit:"fictional-unit",actor:"new-admin"};window.lp.open();});
+  await page.waitForFunction(()=>!document.getElementById("lp-load-shared").disabled);
+  assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"View","New browser draft begins with the shared unit baseline");
   assert.equal(await pick("quartermaster","quartermaster").inputValue(),"Edit");
   await page.evaluate(()=>{window.scope=null;window.lp.reset();window.lp.open();});
   assert.equal(await panel.locator("select").count(),0);
