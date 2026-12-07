@@ -1,12 +1,13 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("playwright");
-const app=fs.readFileSync("docs/app-email-auth-v74.js","utf8");
+const {activeAsset}=require("./active-assets.cjs");
+const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");
 const start=app.indexOf("  function patrolNavLabel("),end=app.indexOf("  async function loadPatrolNavigation(",start);
 const overviewStart=app.indexOf("  let allPatrolsRenderSeq="),overviewEnd=app.indexOf("  for(const card of el(\"patrol-center-panel\")",overviewStart);
 assert.ok(start>=0&&end>start&&overviewStart>=0&&overviewEnd>overviewStart);
 const component=app.slice(start,end)+app.slice(overviewStart,overviewEnd);
-const css=["styles-v149.css","patrol-navigation-v1.css"].map(f=>fs.readFileSync("docs/"+f,"utf8")).join("\n");
+const css=["styles-v149.css",activeAsset("patrol-navigation","css")].map(f=>fs.readFileSync("docs/"+f,"utf8")).join("\n");
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||"C:/Program Files/Google/Chrome/Application/chrome.exe"});
  try{
@@ -35,6 +36,10 @@ const css=["styles-v149.css","patrol-navigation-v1.css"].map(f=>fs.readFileSync(
    await toggle.click();assert.equal(await toggle.getAttribute("aria-expanded"),"true");
    await page.evaluate(rows=>fixture.setPatrolNavigation(rows),rows.slice(0,12));
    assert.equal(await page.locator(".patrol-nav-toggle").getAttribute("aria-expanded"),"true");
+   assert.equal(await page.locator(".patrol-nav-items").count(),1);
+   assert.equal(await page.locator(".patrol-nav-items>button").count(),13,"Overview and every patrol share one panel");
+   assert.ok(await page.locator(".patrol-nav-items").evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)>0));
+   assert.equal(await page.locator(".patrol-nav-items>button").nth(1).evaluate(el=>getComputedStyle(el).borderTopWidth),"1px");
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    if(process.env.PATROL_SCREENSHOTS){fs.mkdirSync(process.env.PATROL_SCREENSHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.PATROL_SCREENSHOTS,mobile?"patrol-mobile.png":"patrol-desktop.png"),fullPage:true});}
    await page.evaluate(rows=>{fixture.setRole(["parent"],"adult");fixture.setPatrolNavigation([rows[0],rows[0]]);},rows);
