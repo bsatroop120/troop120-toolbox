@@ -5320,5 +5320,46 @@
       "function:public.import_toolbox_merit_badge(p_unit_id uuid, p_scout_id uuid, p_badge_key text, p_title text, p_edition text, p_effective_from text, p_source_url text, p_requirements jsonb)"
     ],
     "test": "supabase/tests/161b_merit_badge_library.sql"
+  },
+  {
+    "version": "20261207001000",
+    "path": "supabase/migrations/20261207001000_leadership_final_permissions.sql",
+    "git_blob": "45726691a56dc0a867dce0794a22be757b9f52a1",
+    "requires": [
+      "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
+      "function:public.can_manage_toolbox_announcements(p_unit_id uuid)",
+      "policy:public.toolbox_announcements.announcements_read_member",
+      "function:public.remove_toolbox_leadership_announcement(p_unit_id uuid, p_announcement_id uuid)",
+      "function:public.remove_toolbox_announcement(p_unit_id uuid, p_announcement_id uuid)",
+      "function:public.get_toolbox_leadership_permission_defaults(p_unit_id uuid)",
+      "table:toolbox_private.leadership_permission_defaults",
+      "table:toolbox_private.leadership_permission_release",
+      "table:public.toolbox_announcements",
+      "table:public.audit_logs",
+      "function:toolbox_private.lp_unit_allows(p_unit_id uuid, p_feature text, p_required text)",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
+      "function:toolbox_private.lp_actor_rows(p_unit_id uuid)",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.can_read_album_archive(p_unit_id uuid)",
+      "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)",
+      "function:toolbox_private.lock_family_lifecycle(p_unit_id uuid)"
+    ],
+    "creates": [
+      "function:public.can_read_toolbox_committee_minutes(",
+      "function:public.get_toolbox_announcement_access(",
+      "function:public.get_toolbox_my_leadership_sections(",
+      "function:public.get_toolbox_leadership_permission_release(",
+      "function:public.set_toolbox_leadership_permission_release("
+    ],
+    "alters": [
+      "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
+      "function:public.can_manage_toolbox_announcements(p_unit_id uuid)",
+      "policy:public.toolbox_announcements.announcements_read_member",
+      "function:public.remove_toolbox_leadership_announcement(p_unit_id uuid, p_announcement_id uuid)",
+      "function:public.remove_toolbox_announcement(p_unit_id uuid, p_announcement_id uuid)",
+      "function:public.get_toolbox_leadership_permission_defaults(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/162b_leadership_final_permissions.sql"
   }
 ]
