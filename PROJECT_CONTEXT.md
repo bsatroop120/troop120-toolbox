@@ -525,3 +525,6 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 
 ## Patrol submenu screenshot correction (2026-12-06)
 - The owner corrected the previous mockup choice with a reference screenshot showing individual dark tinted rounded rows, each with a narrow pale left accent and white text/icons. This supersedes the shared light panel from PR #93. Active CSS is patrol-navigation-v3.css; the existing mobile grouping remains a transparent layout container. Preserve navigation logic, saved preferences, role grants, active counts, and independent light/dark settings. No database changes. Tests verify separate rows, accents, no shared fill or dividers, all eight theme palettes and existing role navigation. Production deployment remains subject to checks.
+
+## Compact Accounts & Members role editor (2026-12-06)
+- Owner requested a shorter role selector, Save aligned at the far right, and descriptions of all five roles below the role management card. Active app-email-auth-v81.js and member-role-editor-v1.css. Assign/revoke stages one change locally; Save uses the same authorized RPC and confirmation. Cancel change or discard on leaving; no changes are made by staging alone. No database migration, role policy or automatic assignment changes. Responsive browser tests use fictional records only; release after checks and deployment verification.
