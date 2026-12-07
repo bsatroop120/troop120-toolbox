@@ -38,7 +38,9 @@ body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mo
  background:var(--patrol-row-hover,#436669);color:var(--patrol-row-ink,#fff);
 }
 #navigation .patrol-nav-items>button[aria-current="page"],
-body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item[aria-current="page"]{
+#navigation .patrol-nav-items>button[aria-current="page"]:hover:not(:disabled),
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item[aria-current="page"],
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item[aria-current="page"]:hover:not(:disabled){
  background:var(--patrol-row-active,#537477);color:var(--patrol-row-ink,#fff);
  font-weight:750;
 }
