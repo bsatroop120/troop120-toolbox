@@ -1,8 +1,15 @@
-name: Unit Admin authorization foundation (draft)
+name: Unit Admin authorization and role management checks
 on:
   pull_request:
     paths:
       - 'stabilization/unit-admin/**'
+      - 'supabase/migrations/*unit_admin_permissions*'
+      - 'supabase/tests/*unit_admin_permissions*'
+      - 'supabase/ci/forward-manifest.json'
+      - 'docs/index.html'
+      - 'docs/app-email-auth-v*.js'
+      - 'docs/unit-admin-roles*'
+      - 'tests/unit-admin-*'
       - '.github/workflows/unit-admin-foundation-tests.yml'
   workflow_dispatch:
 permissions:
@@ -23,21 +30,34 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Replay reference schema and check draft role foundation
+      - name: Replay reference schema and test delegated roles
         run: |
           python3 - <<'PY'
-          import json, pathlib, subprocess
+          import json, pathlib, subprocess, sys
+          sys.path.insert(0,'supabase/ci')
+          import forward
+          def sql(content):
+              return subprocess.run(['docker','exec','-i','role-ci','psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],
+                             input=content, text=True, capture_output=True, check=True).stdout
           def run(path):
-              print(path, flush=True)
-              subprocess.run(['docker','exec','-i','role-ci','psql','-X','-q','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],
-                             input=pathlib.Path(path).read_bytes(), stdout=subprocess.DEVNULL, check=True)
-          run('supabase/ci/reference-auth.sql')
-          for name in ('manual-baseline.json','forward-manifest.json'):
-              for row in json.loads(pathlib.Path('supabase/ci',name).read_text()):
-                  run(row['path'])
-          run('stabilization/unit-admin/role-foundation.sql')
-          run('stabilization/unit-admin/role-foundation-test.sql')
-          print('PASS: isolated draft role authorization foundation')
+              print(path,flush=True)
+              sql(pathlib.Path(path).read_text())
+          try:
+              run('supabase/ci/reference-auth.sql')
+              for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
+              for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
+                  if row['version']=='20261206015150':
+                      catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
+                      before=json.loads(sql(catalog))
+                      assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
+                      run(row['path'])
+                      after=json.loads(sql(catalog))
+                      forward.advance_projected_catalog(before,after,before,row)
+                      run(row['test'])
+                  else: run(row['path'])
+          except subprocess.CalledProcessError as exc:
+              print(exc.stderr)
+              raise
           PY
       - name: Dispose of test database
         if: always()
