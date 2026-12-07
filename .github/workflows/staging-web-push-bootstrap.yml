@@ -1,0 +1,129 @@
+name: PR 90 staging schema rehearsal
+on:
+  push:
+    branches: [staging/pr90-db-check]
+    paths: ['.github/workflows/staging-web-push-bootstrap.yml']
+permissions:
+  contents: read
+concurrency: pr90-staging-schema
+jobs:
+  rehearsal:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/staging/pr90-db-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 89b79e4ca42cbc16f32f8d1a21c7c9d259ca826f
+          persist-credentials: false
+      - name: Rehearse schema and fictional push tests in one rolled-back transaction
+        env:
+          STAGING_SUPABASE_DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          def check(condition, message):
+              if not condition:
+                  raise SystemExit(message)
+
+          host = "aws-2-us-east-1.pooler.supabase.com"
+          user = "postgres.rgtatoqnuxxpeemclsrm"
+          try:
+              uri = urlsplit(os.environ.pop("STAGING_SUPABASE_DB_URL", ""))
+              check(uri.scheme in ("postgres", "postgresql") and uri.username == user
+                    and uri.hostname == host and uri.port == 5432
+                    and uri.path == "/postgres" and uri.query in ("", "sslmode=require")
+                    and not uri.fragment and uri.password, "Staging URL guard rejected the connection.")
+              password = unquote(uri.password, errors="strict")
+              check(not re.search(r"[\x00-\x1f\x7f]", password)
+                    and "[YOUR" not in password.upper(), "Staging password validation failed.")
+          except ValueError:
+              raise SystemExit("Invalid staging database URL.") from None
+
+          sql = ["""
+          BEGIN;
+          SET LOCAL lock_timeout = '5s';
+          SET LOCAL statement_timeout = '35s';
+          SELECT pg_catalog.pg_advisory_xact_lock(90320153);
+          DO $guard$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n
+                         ON n.oid=c.relnamespace WHERE n.nspname IN ('public','toolbox_private')
+                         AND c.relkind IN ('r','p','v','m','f','S'))
+              OR to_regclass('supabase_migrations.schema_migrations') IS NOT NULL
+              OR EXISTS (SELECT 1 FROM auth.users)
+            THEN RAISE EXCEPTION 'Staging must start with an empty application schema and Auth directory';
+            END IF;
+          END
+          $guard$;
+          """]
+          ledger = []
+          for manifest in ("manual-baseline", "forward-manifest"):
+              for row in json.loads(Path(f"supabase/ci/{manifest}.json").read_text()):
+                  version = row["version"]
+                  path = row["path"]
+                  check(re.fullmatch(r"supabase/migrations/" + re.escape(version) + r"_[a-z0-9_]+\.sql", path)
+                        and re.fullmatch(r"\d{14}", version)
+                        and (not ledger or version > ledger[-1]), "Unexpected migration ordering or path.")
+                  data = Path(path).read_bytes()
+                  digest = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+                  check(digest == row["git_blob"], "Migration hash mismatch: " + version)
+                  body = data.decode()
+                  tx = re.findall(r"(?im)^(begin|commit|rollback);\s*$", body)
+                  check([s.lower() for s in tx] in ([], ["begin", "commit"]), "Unexpected transaction wrapper: " + version)
+                  body = re.sub(r"(?im)^(?:begin|commit);[ \t]*$", "", body)
+                  if version == "20261127000100":
+                      seed = "values ('Troop 120', 'troop-120');"
+                      check(body.count(seed) == 1, "Unexpected initial unit seed.")
+                      body = body.replace(seed, "values ('Fictional Push Pilot', 'fictional-push-pilot');")
+                  if version == "20261127001610":
+                      body, removed = re.subn(r"(?is)do \$\$\s*begin\s*if \(select count\(\*\) from public\.toolbox_albums.*?raise exception 'Archive import incomplete';\s*end if;\s*end \$\$;", "", body)
+                      check(removed == 1, "Unexpected archive seed assertion.")
+                  sql += [r"\echo migration_" + version, body]
+                  ledger.append(version)
+          check(len(ledger) == 165 and ledger[-1] == "20261206015300", "Unexpected migration set.")
+          sql.append("""
+          UPDATE public.units SET slug='troop-120' WHERE slug='fictional-push-pilot';
+          DO $guard$
+          BEGIN
+            IF (SELECT count(*) FROM public.units WHERE slug='troop-120' AND name='Fictional Push Pilot') <> 1
+              OR EXISTS (SELECT 1 FROM public.toolbox_albums)
+              OR EXISTS (SELECT 1 FROM public.members)
+              OR EXISTS (SELECT 1 FROM public.profiles)
+              OR EXISTS (SELECT 1 FROM auth.users)
+            THEN RAISE EXCEPTION 'Fictional-only staging guard failed'; END IF;
+          END
+          $guard$;
+          SAVEPOINT fictional_test;
+          """)
+          test = Path("supabase/tests/153b_background_web_push.sql").read_text()
+          check(re.findall(r"(?im)^(begin|rollback);\s*$", test) == ["begin", "rollback"], "Unexpected test transaction wrapper.")
+          sql += [r"\echo fictional_test", re.sub(r"(?im)^(?:begin|rollback);[ \t]*$", "", test),
+                  "ROLLBACK TO SAVEPOINT fictional_test;", "ROLLBACK;"]
+          env = {
+              "PATH": os.environ["PATH"], "PGHOST": host, "PGPORT": "5432",
+              "PGDATABASE": "postgres", "PGUSER": user, "PGPASSWORD": password,
+              "PGSSLMODE": "require", "PGCONNECT_TIMEOUT": "12",
+          }
+          try:
+              result = subprocess.run(
+                  ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1",
+                   "-v", "VERBOSITY=verbose", "-f", "-"],
+                  input="\n".join(sql), env=env, capture_output=True, text=True, timeout=210,
+              )
+          except (OSError, subprocess.TimeoutExpired):
+              raise SystemExit("Staging rehearsal could not run or timed out.") from None
+          if result.returncode:
+              markers = re.findall(r"(?m)^(migration_\d{14}|fictional_test)$", result.stdout)
+              states = re.findall(r"(?:ERROR|FATAL):\s+([0-9A-Z]{5}):", result.stderr)
+              line = re.findall(r"(?m)^psql:<stdin>:(\d+):", result.stderr)
+              raise SystemExit(f"Staging rehearsal rolled back. Stage: {markers[-1:]}; SQLSTATE: {states[-1:]}; line: {line[-1:]}.")
+          print("PASS: 165 migrations rehearsed, fictional push SQL checks passed, all changes rolled back.")
+          PY
