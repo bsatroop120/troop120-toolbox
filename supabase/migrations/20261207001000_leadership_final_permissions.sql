@@ -36,7 +36,7 @@ as $$
            and ur.unit_id=ma.unit_id and ur.role_code='scout')
      )
    ) end;
-$;
+$$;
 
 create function public.get_toolbox_announcement_access(p_unit_id uuid)
 returns jsonb language sql stable security definer set search_path='' as $$
