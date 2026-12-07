@@ -5114,7 +5114,7 @@
   {
     "version": "20261207000500",
     "path": "supabase/migrations/20261207000500_leadership_plc_minutes_permissions.sql",
-    "git_blob": "6060af612391527f54f0a6faab6c08453fd06ab0",
+    "git_blob": "163b99fceb95cc3ce829616531eb4137fcc94af3",
     "requires": [
       "policy:public.toolbox_attendance.attendance_read_editors",
       "function:public.get_toolbox_attendance_roster(p_unit_id uuid)",
@@ -5135,8 +5135,7 @@
       "table:toolbox_private.leadership_permission_release",
       "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
       "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
-      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
-      "function:toolbox_private.lock_family_lifecycle(p_unit_id uuid)"
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)"
     ],
     "creates": [
       "function:public.can_edit_toolbox_attendance(",

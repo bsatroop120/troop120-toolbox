@@ -129,8 +129,11 @@ returns void language plpgsql security definer set search_path='' as $$
 declare old_row public.toolbox_plc_minutes%rowtype;
 begin
  if not public.can_manage_toolbox_plc_minutes(p_unit_id) then raise exception 'PLC minutes management access required';end if;
- perform toolbox_private.lock_family_lifecycle(p_unit_id);
- if not public.can_manage_toolbox_plc_minutes(p_unit_id) then raise exception 'PLC minutes management access required';end if;
+ -- Use the same unit row lock as save_toolbox_plc_minutes and position
+ -- assignment changes. The family lifecycle helper requires admin rights,
+ -- which would reject an otherwise authorized Scout manager.
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not public.can_manage_toolbox_plc_minutes(p_unit_id) then raise exception 'PLC minutes management access required';end if;
  if p_id is null or p_expected_version is null or p_expected_version<1 then raise exception 'Invalid minutes version';end if;
  select * into old_row from public.toolbox_plc_minutes
  where unit_id=p_unit_id and id=p_id and version=p_expected_version for update;
