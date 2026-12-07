@@ -54,7 +54,7 @@ begin
  select ma.profile_id into v_target from public.member_accounts ma
   where ma.unit_id=p_unit_id and ma.member_id=p_member_id;
  if not found or v_target=v_actor then raise exception 'Select another linked adult account';end if;
- if exists(select 1 from public.user_roles ur
+ if p_grant and exists(select 1 from public.user_roles ur
     where ur.unit_id=p_unit_id and ur.profile_id=v_target and ur.role_code='admin') then
   raise exception 'Site Admin account is protected';
  end if;
@@ -236,6 +236,7 @@ begin
     if v_actor is null or not toolbox_private.can_manage_unit_permission(p_unit_id,'members') then
         raise exception 'Administrator access required';
     end if;
+    perform toolbox_private.lock_unit_permission(p_unit_id,'members');
 
     if p_display_name is null or length(btrim(p_display_name)) not between 1 and 100 then
         raise exception 'Enter a valid member name';
@@ -299,6 +300,7 @@ begin
     if v_actor is null or not toolbox_private.can_manage_unit_permission(p_unit_id,'members') then
         raise exception 'Administrator access required';
     end if;
+    perform toolbox_private.lock_unit_permission(p_unit_id,'members');
 
     if p_display_name is null or length(btrim(p_display_name)) not between 1 and 100 then
         raise exception 'Enter a valid member name';
@@ -333,6 +335,7 @@ begin
     if v_actor is null or not toolbox_private.can_manage_unit_permission(p_unit_id,'members') then
         raise exception 'Administrator access required';
     end if;
+    perform toolbox_private.lock_unit_permission(p_unit_id,'members');
     if p_role_code is null or p_role_code not in ('leader','parent','scout') then
         raise exception 'Role cannot be revoked through this function';
     end if;

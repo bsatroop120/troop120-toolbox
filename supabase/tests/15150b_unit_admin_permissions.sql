@@ -77,8 +77,11 @@ begin
  if not exists(select 1 from public.user_roles where profile_id=a and unit_id=u and role_code='leader')
   or (select count(*) from public.audit_logs where unit_id=u and action='role.granted.unit_admin')<>1
  then raise exception 'FAIL: existing role or audit idempotence';end if;
+ perform set_config('request.jwt.claim.sub','',true);
  update public.members set active=false where id=current_setting('role_test.member_candidate')::uuid;
+ perform set_config('request.jwt.claim.sub',a::text,true);
  if toolbox_private.has_unit_admin_access(u) then raise exception 'FAIL: inactive account';end if;
+ perform set_config('request.jwt.claim.sub','',true);
  update public.members set active=true where id=current_setting('role_test.member_candidate')::uuid;
 end;$$;
 set local role authenticated;

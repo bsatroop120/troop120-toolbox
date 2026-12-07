@@ -3633,7 +3633,7 @@ async function start() {
       }
     }
     const revokeArea=document.createElement("div");revokeArea.className="manage-revoke";
-    const removable=assigned.filter(r=>r==="unit_admin"?canAssignUnitAdmin()&&!isAdmin:isAdmin?siteAdminMode&&(["leader","parent"].includes(r)||(r==="admin"&&!isPermanent&&directoryAdminProtectionReady)):["leader","parent","scout"].includes(r));
+    const removable=assigned.filter(r=>r==="unit_admin"?canAssignUnitAdmin():isAdmin?siteAdminMode&&(["leader","parent"].includes(r)||(r==="admin"&&!isPermanent&&directoryAdminProtectionReady)):["leader","parent","scout"].includes(r));
     for (const code of removable) {
       const revoke = document.createElement("button");
       revoke.type = "button";

@@ -22,6 +22,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Check role interface syntax and permission model
+        run: |
+          node --check docs/app-email-auth-v80.js
+          node --check docs/unit-admin-roles-v1.js
+          node --test tests/unit-admin-model.test.cjs
       - name: Start disposable PostgreSQL
         run: |
           docker run -d --rm --name role-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
