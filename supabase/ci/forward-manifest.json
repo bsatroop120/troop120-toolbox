@@ -5066,5 +5066,49 @@
     ],
     "alters": [],
     "test": "supabase/tests/155b_leadership_permission_defaults.sql"
+  },
+  {
+    "version": "20261207000400",
+    "path": "supabase/migrations/20261207000400_leadership_permission_resolver.sql",
+    "git_blob": "0f4cb05941ea1baa1597a5ebfb7cb135b927c33a",
+    "requires": [
+      "table:toolbox_private.leadership_permission_defaults",
+      "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.user_roles",
+      "table:public.family_relationships",
+      "table:public.patrols",
+      "table:public.patrol_members",
+      "table:public.toolbox_scout_responsibilities",
+      "column:public.toolbox_scout_responsibilities.extra_position_codes",
+      "column:public.patrol_members.patrol_position",
+      "table:public.units",
+      "table:public.profiles",
+      "function:toolbox_private.is_system_profile(p_unit_id uuid, p_profile_id uuid)",
+      "function:toolbox_private.scout_account_consent_valid(p_unit_id uuid, p_scout_member_id uuid)",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.can_manage_unit_permission(p_unit_id uuid, p_permission text)",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:public.can_read_toolbox_plc_agendas(p_unit_id uuid)",
+      "function:public.can_read_toolbox_meeting_plans(p_unit_id uuid)"
+    ],
+    "creates": [
+      "function:toolbox_private.lp_scout_positions(",
+      "function:toolbox_private.lp_actor_rows(",
+      "function:toolbox_private.lp_resolve(",
+      "table:toolbox_private.leadership_permission_release",
+      "column:toolbox_private.leadership_permission_release.",
+      "constraint:toolbox_private.leadership_permission_release.",
+      "index:toolbox_private.leadership_permission_release_pkey",
+      "function:toolbox_private.lp_feature_released(",
+      "function:toolbox_private.lp_can_read_document(",
+      "function:public.get_toolbox_my_leadership_permission_preview("
+    ],
+    "alters": [
+      "function:public.can_read_toolbox_plc_agendas(p_unit_id uuid)",
+      "function:public.can_read_toolbox_meeting_plans(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/156b_leadership_permission_resolver.sql"
   }
 ]
