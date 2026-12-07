@@ -67,7 +67,7 @@
 <script defer src="./plc-minutes-v4.js"></script>
 <script defer src="./scoutbook-overlay-v9.js"></script>
 <script defer src="./merit-badge-editions-v1.js"></script>
-<script defer src="./advancement-v35.js"></script>
+<script defer src="./advancement-v36.js"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
@@ -129,11 +129,12 @@
 <script defer src="./annual-calendar-v1.js?v=month-popup-1"></script>
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
-<script defer src="./admin-navigation-v4.js"></script>
+<script defer src="./admin-navigation-v5.js"></script>
 <link rel="stylesheet" href="./leadership-permissions-v2.css">
 <script defer src="./leadership-permissions-v3.js"></script>
 <script defer src="./unit-admin-roles-v1.js"></script>
-<script defer src="./app-email-auth-v192.js"></script>
+<script defer src="./merit-badge-library-v1.js"></script>
+<script defer src="./app-email-auth-v193.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -1354,6 +1355,7 @@
 <ul id="backups-history"></ul>
 <p><a href="https://github.com/bsatroop120/basecamp-backups/actions/workflows/manual-backup.yml" target="_blank" rel="noopener noreferrer">Open backup controls and logs in GitHub</a></p>
 </section>
+<section id="merit-badge-library-panel" hidden aria-labelledby="mb-library-title"><div class="directory-header"><div><h2 id="mb-library-title">Merit Badge Library</h2><p>Current and historical editions. Scoutbook remains the official advancement record.</p></div><button id="mb-library-check" type="button" class="secondary">Check for Updates</button></div><p id="mb-library-status" role="status" aria-live="polite"></p><section class="manage-card"><h3>Pending Updates</h3><p>Compare the published catalog against this troop's library before applying.</p><div id="mb-library-review"></div><button id="mb-library-apply" type="button" disabled>Apply Updates</button></section><section class="manage-card"><h3>Library</h3><label class="field">Search editions<input id="mb-library-search" type="search"></label><div id="mb-library-list"></div></section><section class="manage-card"><h3>Missing or Ambiguous Editions</h3><div id="mb-library-missing"></div></section><section class="manage-card"><h3>Sync History</h3><div id="mb-library-history"></div></section></section>
 <section id="system-accounts-panel" hidden aria-labelledby="system-accounts-title">
 <div class="directory-header"><div><h2 id="system-accounts-title">System Accounts</h2><p>Protected system identities, separate from troop membership.</p></div><button type="button" id="system-accounts-refresh" class="secondary">Refresh</button></div>
 <p id="system-accounts-status" class="status" role="status" aria-live="polite"></p>

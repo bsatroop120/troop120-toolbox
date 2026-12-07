@@ -5280,5 +5280,45 @@
       "function:public.get_toolbox_quartermaster_v2(p_unit_id uuid)"
     ],
     "test": "supabase/tests/160b_leadership_quartermaster_permissions.sql"
+  },
+  {
+    "version": "20261207000900",
+    "path": "supabase/migrations/20261207000900_merit_badge_library.sql",
+    "git_blob": "306e68c9dfff0c51e00f4b7e268920ee4834921e",
+    "requires": [
+      "table:public.units",
+      "table:public.profiles",
+      "table:public.toolbox_merit_badge_workbooks",
+      "table:public.toolbox_scoutbook_advancement",
+      "column:public.toolbox_scoutbook_advancement.snapshot",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.advancement_workbook_scope(p_unit_id uuid)",
+      "function:toolbox_private.merit_badge_edit_allowed(p_unit_id uuid, p_scout_id uuid)",
+      "function:public.import_toolbox_merit_badge(p_unit_id uuid, p_scout_id uuid, p_badge_key text, p_title text, p_edition text, p_effective_from text, p_source_url text, p_requirements jsonb)"
+    ],
+    "creates": [
+      "table:public.toolbox_merit_badge_library_editions",
+      "column:public.toolbox_merit_badge_library_editions.",
+      "constraint:public.toolbox_merit_badge_library_editions.",
+      "index:public.toolbox_merit_badge_library_editions_pkey",
+      "index:public.toolbox_mb_library_current_idx",
+      "index:public.toolbox_mb_library_badge_idx",
+      "column:public.toolbox_merit_badge_workbooks.catalog_edition",
+      "constraint:public.toolbox_merit_badge_workbooks.toolbox_mb_workbook_catalog_fk",
+      "constraint:public.toolbox_merit_badge_workbooks.toolbox_mb_workbook_catalog_match",
+      "table:toolbox_private.merit_badge_library_syncs",
+      "column:toolbox_private.merit_badge_library_syncs.",
+      "constraint:toolbox_private.merit_badge_library_syncs.",
+      "index:toolbox_private.merit_badge_library_syncs_pkey",
+      "function:toolbox_private.mb_library_key(",
+      "function:toolbox_private.mb_library_definition(",
+      "function:public.get_toolbox_merit_badge_library(",
+      "function:public.get_toolbox_merit_badge_library_admin(",
+      "function:public.sync_toolbox_merit_badge_library("
+    ],
+    "alters": [
+      "function:public.import_toolbox_merit_badge(p_unit_id uuid, p_scout_id uuid, p_badge_key text, p_title text, p_edition text, p_effective_from text, p_source_url text, p_requirements jsonb)"
+    ],
+    "test": "supabase/tests/161b_merit_badge_library.sql"
   }
 ]
