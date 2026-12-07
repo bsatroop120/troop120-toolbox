@@ -1,0 +1,35 @@
+name: Leadership Permissions draft checks
+on:
+  pull_request:
+    paths:
+      - 'docs/index.html'
+      - 'docs/leadership-permissions-v*'
+      - 'docs/app-email-auth-v*.js'
+      - 'docs/admin-navigation-v*.js'
+      - 'tests/leadership-permissions-*'
+      - 'tests/admin-navigation*'
+      - '.github/workflows/leadership-permissions-draft-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Syntax and default matrix / navigation checks
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
+          node --check docs/leadership-permissions-v1.js
+          node --test tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium webkit
+      - name: Verify sticky desktop/mobile grid and isolated drafts
+        run: node tests/leadership-permissions-browser.cjs
+      - name: Check existing administration navigation
+        run: node tests/admin-navigation-browser.cjs
