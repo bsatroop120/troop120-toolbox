@@ -22,6 +22,8 @@ on:
       - 'supabase/tests/*leadership_permission_resolver*'
       - 'supabase/ci/forward-manifest.json'
       - '.github/workflows/leadership-permission-resolver-tests.yml'
+  push:
+    branches: [release/leadership-permissions-final]
   workflow_dispatch:
 permissions:
   contents: read
