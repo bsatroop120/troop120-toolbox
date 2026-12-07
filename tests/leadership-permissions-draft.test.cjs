@@ -31,13 +31,13 @@ test("Draft storage stays local and separate for each account and unit",()=>{
  assert.equal(m.save({setItem(){throw Error("blocked");}},a,d),false);
  assert.equal(m.save(store,a,{invalid:true}),false);
 });
-test("Staged defaults are isolated from effective authorization",()=>{
+test("Only the saved defaults and explicit revision-checked release RPCs can be called",()=>{
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),source=fs.readFileSync("docs/"+activeAsset("leadership-permissions"),"utf8");
  assert.match(app,/if\(id==="leadership-permissions-panel"&&\(mode!=="admin"\|\|!adminUnit\|\|!siteAdminMode\|\|rolePermissionState\?\.can_edit!==true\)\)return/);
  assert.match(app,/if\(siteAdminMode&&rolePermissionState\?\.can_edit===true\)addNav\("leadership-permissions-panel","Leadership Permissions"/);
  assert.match(app,/if\(id==="leadership-permissions-panel"\)leadershipPermissionsDraft\.open\(\);else leadershipPermissionsDraft\.reset\(\)/);
  assert.doesNotMatch(source,/\b(?:fetch|XMLHttpRequest|supabase)\s*\(/);
- assert.deepEqual([...source.matchAll(/client\.rpc\("([^"]+)"/g)].map(m=>m[1]).sort(),["get_toolbox_leadership_permission_defaults","save_toolbox_leadership_permission_defaults"]);
+ assert.deepEqual([...source.matchAll(/client\.rpc\("([^"]+)"/g)].map(m=>m[1]).sort(),["get_toolbox_leadership_permission_defaults","get_toolbox_leadership_permission_release","save_toolbox_leadership_permission_defaults","set_toolbox_leadership_permission_release"]);
  assert.match(app,/getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
  assert.equal((app.match(/leadershipPermissionsDraft\./g)||[]).length,4);
 });
@@ -52,8 +52,16 @@ test("Unit Admin row uses the same dynamic display label as the role editor with
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");assert.match(app,/createBasecampLeadershipPermissionsDraft\(\{el,getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
 });
 
-test("Only complete, explicitly inactive shared configurations are accepted",()=>{
+test("Only complete shared configurations with explicit enforcement status are accepted",()=>{
  const d=m.defaults();assert.deepEqual(m.normalizeShared({revision:0,matrix:null,enforced:false}),{revision:0,matrix:null});
  assert.deepEqual(m.normalizeShared({revision:7,matrix:d,enforced:false}),{revision:7,matrix:d});
- for(const value of [{revision:0,matrix:d,enforced:false},{revision:1,matrix:null,enforced:false},{revision:1,matrix:d,enforced:true},{revision:-1,matrix:d,enforced:false},{revision:1.5,matrix:d,enforced:false},{revision:1,matrix:{},enforced:false}])assert.equal(m.normalizeShared(value),null);
+ for(const value of [{revision:0,matrix:d,enforced:false},{revision:1,matrix:null,enforced:false},{revision:1,matrix:d,enforced:"true"},{revision:-1,matrix:d,enforced:false},{revision:1.5,matrix:d,enforced:false},{revision:1,matrix:{},enforced:false}])assert.equal(m.normalizeShared(value),null);
+});
+
+test("Release status requires every feature and valid saved and active revisions",()=>{
+ const d=m.defaults(),features=m.features.map(f=>f[0]);
+ assert.deepEqual(m.normalizeShared({revision:1,matrix:d,enforced:true}),{revision:1,matrix:d});
+ assert.deepEqual(m.normalizeRelease({active:false,defaults_revision:2,release_revision:0,enabled_features:[]}),{active:false,defaults_revision:2,release_revision:0});
+ assert.deepEqual(m.normalizeRelease({active:true,defaults_revision:2,release_revision:1,enabled_features:features}),{active:true,defaults_revision:2,release_revision:1});
+ for(const data of [{active:true,defaults_revision:2,release_revision:0,enabled_features:features},{active:true,defaults_revision:1,release_revision:2,enabled_features:features},{active:true,defaults_revision:2,release_revision:1,enabled_features:features.slice(1)},{active:false,defaults_revision:2,release_revision:1,enabled_features:[]},{active:true,defaults_revision:2,release_revision:1,enabled_features:Array(8).fill("reports")}])assert.equal(m.normalizeRelease(data),null);
 });
