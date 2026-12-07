@@ -10,6 +10,8 @@ on:
       - 'tests/leadership-permissions-*'
       - 'tests/admin-navigation*'
       - '.github/workflows/leadership-permissions-draft-tests.yml'
+  push:
+    branches: [release/leadership-permissions-final]
   workflow_dispatch:
 permissions:
   contents: read
