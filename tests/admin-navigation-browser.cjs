@@ -91,7 +91,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     ["Resource Management","resources","Camping Gear","resource-admin-panel","camping-gear"],
     ["System Administration","system","Leadership Permissions","leadership-permissions-panel",null],
     ["System Administration","system","System Accounts","system-accounts-panel",null],
-    ["System Administration","system","Merit Badge Library","merit-badge-library-panel",null],
+    ["Advancement","advancement","Merit Badge Library","merit-badge-library-panel",null],
     ["System Administration","system","Backups","backups-panel",null]
    ]){
     const d=nav.locator('details[data-admin-group="'+group+'"]');
