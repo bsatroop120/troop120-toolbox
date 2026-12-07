@@ -87,8 +87,8 @@
 <script defer src="./quick-access-v22.js"></script>
 <link rel="stylesheet" href="./patrol-navigation-v3.css">
 <script defer src="./patrol-navigation-v1.js"></script>
-<link rel="stylesheet" href="./whats-new-v1.css">
-<script defer src="./whats-new-v189.js"></script>
+<link rel="stylesheet" href="./whats-new-v2.css">
+<script defer src="./whats-new-v190.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -1462,8 +1462,37 @@
     <div><p class="whats-new-eyebrow" data-unit-brand-text="{unit} Basecamp">Troop 120 Basecamp</p><h2 id="whats-new-title">What's New</h2><p id="whats-new-description">Explore Basecamp's journey, from its first day to the latest improvements.</p></div>
     <button type="button" id="whats-new-close" class="secondary" autofocus aria-label="Close What's New">Close</button>
   </header>
-  <div class="whats-new-body" id="whats-new-body" tabindex="0" aria-label="Change history, newest first">
-    <div class="whats-new-summary"><strong>November 27, 2026 — Present</strong><span>Newest first · Milestones highlighted in gold</span></div>
+  <div class="whats-new-body" id="whats-new-body" tabindex="0" aria-label="Change history and planned features">
+    <div class="whats-new-summary">
+      <div class="whats-new-summary-dates"><strong>November 27, 2026 — Present</strong><span>Newest first · Milestones highlighted in gold</span></div>
+      <details id="whats-next" class="whats-next-disclosure">
+        <summary id="whats-next-toggle">What's Next</summary>
+        <section id="whats-next-plans" class="whats-next-panel" aria-labelledby="whats-next-title" tabindex="0">
+          <h3 id="whats-next-title">Planned</h3>
+          <p class="whats-next-intro">A look at what we're building and considering next. Plans may change as testing and troop needs evolve.</p>
+          <h4>In development</h4>
+          <ul>
+            <li><strong>Phone notifications:</strong> Opt-in alerts for new posts and authorized chats. Android pilot tested; iPhone and further delivery testing remain.</li>
+            <li><strong>Notification settings:</strong> Choose the phone alerts you receive in My Settings, with unread badges on supported installed mobile apps.</li>
+            <li><strong>Merit badge library improvements:</strong> Discover new and revised requirements and review unresolved workbook editions without losing notes.</li>
+          </ul>
+          <h4>Planned features</h4>
+          <ul>
+            <li><strong>More notification types:</strong> New events, event changes and cancellations, upcoming activities, RSVP reminders, announcements, post comments and BASE C.A.M.P. updates.</li>
+            <li><strong>BASE C.A.M.P. guides:</strong> Help for Scouts, parents, adult leaders and administrators.</li>
+            <li><strong>Interface refinements:</strong> Clearer administration and patrol colors, full-screen Committee Minutes, easier access to Upcoming Events and retirement of the View As testing tool.</li>
+          </ul>
+          <h4>Under consideration</h4>
+          <ul>
+            <li><strong>Troop Committee Minutes:</strong> Expand the existing placeholder into a minutes archive.</li>
+            <li><strong>Troop-owned website domain:</strong> A memorable address for BASE C.A.M.P.</li>
+            <li><strong>Other Scouting units:</strong> A reusable version of BASE C.A.M.P.</li>
+            <li><strong>Email notifications:</strong> A future option, subject to the project's zero-additional-cost budget.</li>
+          </ul>
+          <p class="whats-next-intro">These items are not release promises. Dates will be announced when features are ready.</p>
+        </section>
+      </details>
+    </div>
     <div id="whats-new-history"></div>
     <p class="whats-new-footnote">This history summarizes features and improvements recorded in the Basecamp project. Availability depends on deployment and your account permissions.</p>
   </div>
