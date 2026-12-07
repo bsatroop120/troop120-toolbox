@@ -1,0 +1,130 @@
+name: PR 90 staging delivery activation
+on:
+  push:
+    branches: [staging/pr90-db-check]
+    paths: ['.github/workflows/staging-pilot-activate.yml']
+permissions: {}
+concurrency: pr90-staging-pilot
+jobs:
+  activate:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/staging/pr90-db-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test the staging worker and enable the fictional pilot
+        env:
+          STAGING_SUPABASE_DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
+        run: |
+          node <<'JS'
+          const {spawnSync} = require("node:child_process");
+
+          const ref = "rgtatoqnuxxpeemclsrm";
+          const base = "https://" + ref + ".supabase.co";
+          const api = "sb_publishable_6PdXU8SqZ_IjumJg57Ys5w_WiEtR29_";
+          const host = "aws-2-us-east-1.pooler.supabase.com";
+          const user = "postgres." + ref;
+          const raw = process.env.STAGING_SUPABASE_DB_URL;
+          delete process.env.STAGING_SUPABASE_DB_URL;
+          function fail(s) { console.error(s); process.exit(1); }
+          let uri, pass;
+          try {
+            uri = new URL(raw);
+            pass = decodeURIComponent(uri.password);
+          } catch { fail("Invalid staging URL"); }
+          if (!["postgresql:", "postgres:"].includes(uri.protocol) ||
+              uri.hostname !== host || uri.username !== user || uri.port !== "5432" ||
+              uri.pathname !== "/postgres" || !["", "?sslmode=require"].includes(uri.search) ||
+              uri.hash || !pass || /[\u0000-\u001f\u007f]/.test(pass) || /\[YOUR/i.test(pass)) fail("Staging URL guard rejected the connection");
+          const run = (sql) => {
+            const p = spawnSync("psql", ["-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose", "-f", "-"], {
+              input: sql, encoding: "utf8", timeout: 45000,
+              env: {PATH:process.env.PATH, PGHOST:host, PGPORT:"5432", PGUSER:user,
+                    PGDATABASE:"postgres", PGPASSWORD:pass, PGSSLMODE:"require", PGCONNECT_TIMEOUT:"10"}
+            });
+            if (p.status !== 0) {
+              const state = String(p.stderr).match(/(?:ERROR|FATAL):\s+([0-9A-Z]{5}):/)?.[1];
+              const line = String(p.stderr).match(/psql:<stdin>:(\d+):/)?.[1];
+              fail("Staging activation SQL failed. SQLSTATE " + (state || "unavailable") + ", line " + (line || "unavailable"));
+            }
+            return p.stdout.trim();
+          };
+          const endpoint = base + "/functions/v1/basecamp-web-push-staging";
+          const requestHeaders = (secret) => "jsonb_build_object('apikey','" + api +
+            "','Content-Type','application/json','x-basecamp-worker'," + secret + ")";
+          const keyExpr = "(SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name='pr90_staging_web_push_worker')";
+          const head = [
+            "BEGIN;", "SET LOCAL statement_timeout='12s';",
+            "DO $$ BEGIN",
+            "  IF (SELECT count(*) FROM toolbox_private.pr90_staging_bootstrap) <> 165",
+            "    OR (SELECT count(*) FROM auth.users) <> 2",
+            "    OR EXISTS (SELECT 1 FROM auth.users WHERE email NOT IN ('pilot-android@example.invalid','pilot-iphone@example.invalid'))",
+            "    OR NOT EXISTS (SELECT 1 FROM toolbox_private.web_push_config WHERE singleton AND NOT enabled AND pilot_only",
+            "      AND cardinality(pilot_profiles)=2 AND public_key IS NOT NULL AND private_key IS NOT NULL",
+            "      AND pilot_profiles @> ARRAY(SELECT id FROM auth.users))",
+            "    OR EXISTS (SELECT 1 FROM toolbox_private.web_push_jobs)",
+            "  THEN RAISE EXCEPTION 'Staging activation guard failed'; END IF;",
+            "END $$;",
+          ].join("\n");
+          const post = (secret) => "SELECT net.http_post(url:='" + endpoint + "', headers:=" +
+            requestHeaders(secret) + ", body:='{}'::jsonb, timeout_milliseconds:=7500);";
+          const smoke = (secret) => run(head + "\n" + post(secret) + "\nCOMMIT;").split("\n").at(-1);
+          const poll = async (id) => {
+            if (!/^\d+$/.test(id)) fail("Staging HTTP smoke did not return a request ID.");
+            for (let i=0; i<8; i++) {
+              const row = run("BEGIN READ ONLY; SELECT coalesce(status_code,0),coalesce(timed_out,false) FROM net._http_response WHERE id=" + id + "; ROLLBACK;");
+              if (row) return row;
+              await new Promise(resolve=>setTimeout(resolve,2500));
+            }
+            fail("Staging worker did not respond to the test call.");
+          };
+          (async () => {
+            const wrong = await poll(smoke("'" + "0".repeat(64) + "'"));
+            if (wrong !== "401|f") fail("Staging worker did not return the expected HTTP 401 for a wrong token: " + wrong);
+            const good = await poll(smoke(keyExpr));
+            if (good !== "200|f") fail("Staging worker did not return the expected HTTP 200 for the Vault token: " + good);
+            console.log("PASS: worker rejected the wrong token and accepted the staging Vault token while delivery was disabled.");
+            const activate = [
+              head,
+              "SELECT pg_catalog.pg_advisory_xact_lock(90320155);",
+              "CREATE TABLE toolbox_private.pr90_staging_pilot_window(expires_at timestamptz NOT NULL);",
+              "REVOKE ALL ON toolbox_private.pr90_staging_pilot_window FROM public,anon,authenticated,service_role;",
+              "INSERT INTO toolbox_private.pr90_staging_pilot_window VALUES(clock_timestamp()+interval '24 hours');",
+              "CREATE FUNCTION toolbox_private.run_pr90_staging_push() RETURNS void",
+              "LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $pilot$ BEGIN",
+              "  IF clock_timestamp() >= (SELECT expires_at FROM toolbox_private.pr90_staging_pilot_window) THEN",
+              "    UPDATE toolbox_private.web_push_config SET enabled=false WHERE singleton;",
+              "    PERFORM cron.unschedule('pr90-staging-web-push'); RETURN;",
+              "  END IF;",
+              "  IF NOT EXISTS (SELECT 1 FROM toolbox_private.web_push_config WHERE singleton AND enabled AND pilot_only) THEN RETURN; END IF;",
+              "  IF NOT EXISTS (SELECT 1 FROM toolbox_private.web_push_jobs WHERE state='pending'",
+              "     AND available_at<=clock_timestamp() AND toolbox_private.web_push_job_allowed(id)) THEN RETURN; END IF;",
+              "  PERFORM net.http_post(url:='" + endpoint + "', headers:=" + requestHeaders(keyExpr) +
+                ", body:='{}'::jsonb, timeout_milliseconds:=15000);",
+              "END $pilot$;",
+              "REVOKE ALL ON FUNCTION toolbox_private.run_pr90_staging_push() FROM public,anon,authenticated,service_role;",
+              "DO $$ BEGIN IF EXISTS (SELECT 1 FROM cron.job WHERE jobname='pr90-staging-web-push')",
+              "  THEN RAISE EXCEPTION 'Existing staging scheduler'; END IF; END $$;",
+              "SELECT cron.schedule('pr90-staging-web-push','* * * * *','SELECT toolbox_private.run_pr90_staging_push();');",
+              "UPDATE toolbox_private.web_push_config SET enabled=true WHERE singleton AND pilot_only;",
+              "COMMIT;",
+              "BEGIN READ ONLY;",
+              "SELECT enabled,pilot_only,cardinality(pilot_profiles),",
+              "  (SELECT count(*) FROM cron.job WHERE jobname='pr90-staging-web-push' AND active),",
+              "  (SELECT count(*) FROM toolbox_private.web_push_devices)",
+              "FROM toolbox_private.web_push_config WHERE singleton;",
+              "ROLLBACK;",
+            ].join("\n");
+            if (run(activate).split("\n").at(-1) !== "t|t|2|1|0") fail("Committed staging activation could not be confirmed.");
+            const expires = run("BEGIN READ ONLY; SELECT to_char(expires_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS') FROM toolbox_private.pr90_staging_pilot_window; ROLLBACK;");
+            if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(expires)) fail("Staging expiry timestamp unavailable.");
+            console.log("PASS: 24-hour staging window active for two fictional accounts, scheduler active, zero enrolled devices.");
+            console.log("Pilot ends UTC: " + expires);
+            for (let i=0; i<14; i++) {
+              const tick = run("BEGIN READ ONLY; SELECT status FROM cron.job_run_details WHERE jobid=(SELECT jobid FROM cron.job WHERE jobname='pr90-staging-web-push') AND end_time IS NOT NULL ORDER BY runid DESC LIMIT 1; ROLLBACK;");
+              if (tick === "succeeded") { console.log("PASS: scheduler executed successfully with no push devices enrolled."); return; }
+              if (tick && tick !== "running") fail("Staging scheduler run reported " + tick + ".");
+              await new Promise(resolve=>setTimeout(resolve,5500));
+            }
+            fail("Staging scheduler was configured but did not complete a tick within the verification window.");
+          })().catch(() => fail("Staging activation could not complete."));
+          JS
