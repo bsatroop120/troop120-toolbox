@@ -19,7 +19,8 @@ async function run(engine,width,mobile,dark){
    document.body.classList.toggle("mobile-basecamp",mobile);document.documentElement.dataset.mobilePreview=String(mobile);document.documentElement.dataset.basecampAppearance=dark?"dark":"light";
    for(const node of panel.parentElement.children)if(node!==panel&&node.tagName==="SECTION")node.hidden=true;
    window.scope={unit:"fictional-unit",actor:"fictional-admin"};
-   window.lp=window.createBasecampLeadershipPermissionsDraft({el,getScope:()=>window.scope});
+   window.unitAdminLabel="Troop Admin";
+   window.lp=window.createBasecampLeadershipPermissionsDraft({el,getScope:()=>window.scope,getUnitAdminLabel:()=>window.unitAdminLabel});
    assertOpen();
    function assertOpen(){if(!window.lp.open())throw Error("Draft did not open");}
   },{mobile,dark});
@@ -28,6 +29,8 @@ async function run(engine,width,mobile,dark){
   assert.equal(await panel.locator("select").count(),168);
   assert.equal(await panel.locator("thead th").count(),9);
   assert.equal(await panel.locator("tbody th").count(),21);
+  assert.equal(await panel.locator("tbody th").first().textContent(),"Troop Admin");
+  assert.equal(await pick("adult-admin","reports").getAttribute("aria-label"),"Troop Admin – Leadership Reports");
   assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"Edit");
   assert.equal(await pick("parent","attendance").inputValue(),"Inherit – View Only");
   assert.equal(await pick("senior-patrol-leader","reports").inputValue(),"View All + Own");
@@ -53,6 +56,13 @@ async function run(engine,width,mobile,dark){
   assert.equal(geometry.headerStyle,"sticky");
   assert.ok(Math.abs(geometry.top)<=2&&Math.abs(geometry.left)<=2&&geometry.roleLeft!==null&&Math.abs(geometry.roleLeft)<=2,JSON.stringify(geometry));
   assert.ok(geometry.gridWidth<=geometry.screen+1&&geometry.documentWidth<=geometry.screen+2,JSON.stringify(geometry));
+  for(const label of ["Pack Admin","Crew Admin","Ship Admin","Unit Admin","Troop Admin"]){
+   await page.evaluate(label=>{window.lp.reset();window.unitAdminLabel=label;window.lp.open();},label);
+   assert.equal(await panel.locator("tbody th").first().textContent(),label);
+   assert.equal(await pick("adult-admin","reports").getAttribute("aria-label"),label+" – Leadership Reports");
+   assert.equal(await pick("adult-admin","plc-minutes").inputValue(),"Manage");
+   assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"View","Renaming must preserve the saved draft");
+  }
   await page.evaluate(()=>{window.lp.reset();window.scope={unit:"fictional-unit",actor:"other-admin"};window.lp.open();});
   assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"Edit");
   await page.evaluate(()=>{window.scope=null;window.lp.reset();window.lp.open();});

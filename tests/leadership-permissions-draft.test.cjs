@@ -39,3 +39,13 @@ test("Draft is isolated from effective authorization",()=>{
  assert.doesNotMatch(source,/\b(?:fetch|XMLHttpRequest|supabase|client\.rpc)\s*\(/);
  assert.equal((app.match(/leadershipPermissionsDraft\./g)||[]).length,4);
 });
+
+test("Unit Admin row uses the same dynamic display label as the role editor without changing stored permission keys",()=>{
+ const old=require("../docs/leadership-permissions-v1.js"),roles=require("../docs/"+activeAsset("unit-admin-roles"));
+ const row=m.rows.find(r=>r.id==="adult-admin");assert.equal(row.label,"Troop Admin");assert.ok(!m.rows.some(r=>r.label==="Site Admin"||r.label==="Adult Administrator"));
+ for(const unit of ["Troop 120","Pack 162","Crew 1","Ship 3","Other"]){const label=roles.unitLabel(unit);assert.equal(m.roleLabel(row,label),label);assert.equal(m.roleLabel(m.rows[1],label),"Adult Leader");}
+ assert.equal(m.roleLabel(row,"Site Admin"),"Unit Admin");assert.deepEqual(m.defaults(),old.defaults());
+ assert.deepEqual(m.validate(old.defaults()),old.defaults());assert.equal(m.key({unit:"u",actor:"a"}),old.key({unit:"u",actor:"a"}));
+ for(const r of m.rows)for(const [id] of m.features)assert.deepEqual(m.options(r.id,id),old.options(r.id,id));
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");assert.match(app,/createBasecampLeadershipPermissionsDraft\(\{el,getUnitAdminLabel:\(\)=>unitAdminLabel,getScope:/);
+});
