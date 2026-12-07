@@ -5027,5 +5027,21 @@
       "function:public.transact_toolbox_qm_assets(p_unit_id uuid, p_action text, p_items jsonb, p_fields jsonb)"
     ],
     "test": "supabase/tests/153b_permanent_system_account.sql"
+  },
+  {
+    "version": "20261207000200",
+    "path": "supabase/migrations/20261207000200_system_accounts_admin.sql",
+    "git_blob": "1c04ee371b9c50b12def11b878d5ecaddc33c3f6",
+    "requires": [
+      "table:toolbox_private.permanent_administrator",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.permanent_administrator_ready(p_unit_id uuid)",
+      "function:toolbox_private.is_system_profile(p_unit_id uuid, p_profile_id uuid)"
+    ],
+    "creates": [
+      "function:public.get_toolbox_system_accounts("
+    ],
+    "alters": [],
+    "test": "supabase/tests/154b_system_accounts_admin.sql"
   }
 ]
