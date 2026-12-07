@@ -5390,5 +5390,29 @@
       "column:toolbox_private.leadership_permission_release.released_by"
     ],
     "test": "supabase/tests/163b_leadership_permissions_simple_save.sql"
+  },
+  {
+    "version": "20261207001200",
+    "path": "supabase/migrations/20261207001200_merit_badge_workbook_library.sql",
+    "git_blob": "c436f171ad426f910455a0132f37f8ddf5055e4c",
+    "requires": [
+      "table:public.units",
+      "table:public.toolbox_merit_badge_workbooks",
+      "column:public.toolbox_merit_badge_workbooks.catalog_edition",
+      "table:public.toolbox_merit_badge_answers",
+      "table:public.toolbox_merit_badge_library_editions",
+      "table:public.toolbox_scoutbook_advancement",
+      "table:public.toolbox_scoutbook_mb_reports",
+      "function:toolbox_private.mb_library_key(p_name text)",
+      "function:public.can_read_toolbox_advancement(p_unit_id uuid, p_scout_id uuid)",
+      "function:toolbox_private.merit_badge_edit_allowed(p_unit_id uuid, p_scout_id uuid)"
+    ],
+    "creates": [
+      "function:toolbox_private.mb_workbook_library_plan(",
+      "function:toolbox_private.mb_apply_workbook_library_plan(",
+      "function:public.get_toolbox_merit_badge_workbook_library("
+    ],
+    "alters": [],
+    "test": "supabase/tests/164b_merit_badge_workbook_library.sql"
   }
 ]
