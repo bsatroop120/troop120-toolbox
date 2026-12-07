@@ -1,4 +1,4 @@
-name: PR 90 staging schema rehearsal
+name: PR 90 staging schema bootstrap
 on:
   push:
     branches: [staging/pr90-db-check]
@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency: pr90-staging-schema
 jobs:
-  rehearsal:
+  bootstrap:
     if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/staging/pr90-db-check'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -16,7 +16,7 @@ jobs:
         with:
           ref: 89b79e4ca42cbc16f32f8d1a21c7c9d259ca826f
           persist-credentials: false
-      - name: Rehearse schema and fictional push tests in one rolled-back transaction
+      - name: Apply staging schema after fictional push tests pass
         env:
           STAGING_SUPABASE_DB_URL: ${{ secrets.STAGING_SUPABASE_DB_URL }}
         run: |
@@ -106,7 +106,58 @@ jobs:
           test = Path("supabase/tests/153b_background_web_push.sql").read_text()
           check(re.findall(r"(?im)^(begin|rollback);\s*$", test) == ["begin", "rollback"], "Unexpected test transaction wrapper.")
           sql += [r"\echo fictional_test", re.sub(r"(?im)^(?:begin|rollback);[ \t]*$", "", test),
-                  "ROLLBACK TO SAVEPOINT fictional_test;", "ROLLBACK;"]
+                  "ROLLBACK TO SAVEPOINT fictional_test;"]
+          sql.append("""
+          DO $verify$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM toolbox_private.web_push_config
+                           WHERE singleton AND NOT enabled AND pilot_only
+                             AND public_key IS NULL AND private_key IS NULL)
+               OR EXISTS (SELECT 1 FROM toolbox_private.web_push_devices)
+               OR EXISTS (SELECT 1 FROM toolbox_private.web_push_jobs)
+               OR EXISTS (SELECT 1 FROM auth.users)
+            THEN RAISE EXCEPTION 'Staging safety state could not be confirmed'; END IF;
+          END
+          $verify$;
+          CREATE TABLE toolbox_private.pr90_staging_bootstrap(
+            version text PRIMARY KEY CHECK (version ~ '^[0-9]{14}
+          env = {
+              "PATH": os.environ["PATH"], "PGHOST": host, "PGPORT": "5432",
+              "PGDATABASE": "postgres", "PGUSER": user, "PGPASSWORD": password,
+              "PGSSLMODE": "require", "PGCONNECT_TIMEOUT": "12",
+          }
+          try:
+              result = subprocess.run(
+                  ["psql", "-X", "-w", "-qAt", "-v", "ON_ERROR_STOP=1",
+                   "-v", "VERBOSITY=verbose", "-f", "-"],
+                  input="\n".join(sql), env=env, capture_output=True, text=True, timeout=210,
+              )
+          except (OSError, subprocess.TimeoutExpired):
+              raise SystemExit("Staging rehearsal could not run or timed out.") from None
+          if result.returncode:
+              markers = re.findall(r"(?m)^(migration_\d{14}|fictional_test)$", result.stdout)
+              states = re.findall(r"(?:ERROR|FATAL):\s+([0-9A-Z]{5}):", result.stderr)
+              line = re.findall(r"(?m)^psql:<stdin>:(\d+):", result.stderr)
+              raise SystemExit(f"Staging bootstrap did not fully verify. Stage: {markers[-1:]}; SQLSTATE: {states[-1:]}; line: {line[-1:]}.")
+          check("STAGING_VERIFIED|165|t|0|0" in result.stdout.splitlines(),
+                "Commit attempted, but staging post-commit verification was inconclusive.")
+          print("PASS: 165 staging migrations committed; push disabled and pilot-only; zero Auth accounts or albums; fictional SQL fixtures rolled back.")
+          PY
+)
+          );
+          REVOKE ALL ON toolbox_private.pr90_staging_bootstrap FROM public, anon, authenticated, service_role;
+          """)
+          sql.append("INSERT INTO toolbox_private.pr90_staging_bootstrap(version) VALUES "
+                     + ",".join(f"('{v}')" for v in ledger) + ";")
+          sql += ["COMMIT;", """
+          BEGIN READ ONLY;
+          SELECT 'STAGING_VERIFIED', count(*),
+                 (SELECT NOT enabled AND pilot_only FROM toolbox_private.web_push_config WHERE singleton),
+                 (SELECT count(*) FROM auth.users),
+                 (SELECT count(*) FROM public.toolbox_albums)
+          FROM toolbox_private.pr90_staging_bootstrap;
+          ROLLBACK;
+          """]
           env = {
               "PATH": os.environ["PATH"], "PGHOST": host, "PGPORT": "5432",
               "PGDATABASE": "postgres", "PGUSER": user, "PGPASSWORD": password,
