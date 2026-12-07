@@ -86,7 +86,7 @@
     const resetButton=el("lp-reset"),cancel=el("lp-cancel"),saveButton=el("lp-save"),panel=el("leadership-permissions-panel");
     const stageButton=el("lp-stage"),loadSharedButton=el("lp-load-shared"),sharedStatus=el("lp-shared-status");
     const activateButton=el("lp-activate"),rollbackButton=el("lp-rollback"),releaseStatus=el("lp-release-status"),releaseLabel=el("lp-release-label");
-    let activeKey=null,saved=null,draft=null,fields=[],shared=null,release=null,sharedBusy=false,requestId=0,hasBrowserDraft=false;
+    let activeKey=null,saved=null,draft=null,fields=[],shared=null,release=null,sharedBusy=false,writing=false,requestId=0,hasBrowserDraft=false;
     const sharedMessage=text=>{sharedStatus.textContent=text;};
     const sharedValid=(ticket,k)=>ticket===requestId&&k===activeKey&&authorized();
     function storage(){try{return root.localStorage;}catch{return null;}}
@@ -110,15 +110,15 @@
     }
     function sync(){
       const allowed=authorized(),changed=allowed&&dirty();
-      resetButton.disabled=!allowed;cancel.disabled=!changed;saveButton.disabled=!changed;
+      resetButton.disabled=!allowed||writing;cancel.disabled=!changed||writing;saveButton.disabled=!changed||writing;
       stageButton.disabled=!allowed||!shared||sharedBusy||!client||(shared.matrix&&countChanges(draft,shared.matrix)===0);
       loadSharedButton.disabled=!allowed||!shared?.matrix||sharedBusy;
-      for(const f of fields){f.input.disabled=!allowed;if(allowed){const value=draft[f.role][f.feature];f.input.value=value;f.input.dataset.custom=String(value!==f.defaultValue);}}
+      for(const f of fields){f.input.disabled=!allowed||writing;if(allowed){const value=draft[f.role][f.feature];f.input.value=value;f.input.dataset.custom=String(value!==f.defaultValue);}}
       if(allowed){const custom=countChanges(draft,defaults());summary.textContent=(custom?custom+" customized permission"+(custom===1?"":"s"):"Using standard defaults")+(changed?" · Unsaved changes":" · No unsaved changes");}
       else summary.textContent="";
       renderRelease(allowed);
     }
-    function reset(){requestId++;activeKey=null;saved=null;draft=null;fields=[];shared=null;release=null;sharedBusy=false;hasBrowserDraft=false;head.replaceChildren();body.replaceChildren();summary.textContent="";message("");sharedMessage("");sync();}
+    function reset(){requestId++;activeKey=null;saved=null;draft=null;fields=[];shared=null;release=null;sharedBusy=false;writing=false;hasBrowserDraft=false;head.replaceChildren();body.replaceChildren();summary.textContent="";message("");sharedMessage("");sync();}
     async function fetchShared(){
       if(!client||!authorized())return;
       const k=activeKey,ticket=++requestId,scope=getScope();sharedBusy=true;sharedMessage("Checking unit defaults…");sync();
@@ -132,7 +132,7 @@
         if(!sharedValid(ticket,k))return;
         sharedMessage(shared.revision?"Unit defaults saved · Revision "+shared.revision+(release?.active&&release.release_revision===shared.revision?" · Active":" · Not enforced"):"No unit defaults saved yet. Your browser draft is unchanged.");
       }catch{if(sharedValid(ticket,k)){shared=null;sharedMessage("Unit defaults unavailable. Browser draft preserved. Reopen this page to retry.");}}
-      finally{if(sharedValid(ticket,k)){sharedBusy=false;sync();}}
+      finally{if(sharedValid(ticket,k)){sharedBusy=false;writing=false;sync();}}
     }
     function open(){
       const k=key(getScope());if(!k||panel.hidden){reset();return false;}
@@ -157,6 +157,7 @@
           fields.push({role:r.id,feature:id,input,defaultValue:r.values[i]});
           input.addEventListener("change",()=>{
             if(!authorized()){reset();return;}
+            if(writing){sync();return;}
             if(!options(r.id,id).includes(input.value)){sync();return;}
             draft[r.id][id]=input.value;message("");sync();
           });
@@ -167,7 +168,7 @@
       body.append(fragment);el("lp-scroll").scrollTop=0;el("lp-scroll").scrollLeft=0;
       message(loaded.warning,!!loaded.warning);sync();void fetchShared();return true;
     }
-    resetButton.addEventListener("click",()=>{if(!authorized())return;draft=shared?.matrix?validate(shared.matrix):defaults();message(shared?.matrix?"Saved unit defaults selected. Save Draft to keep them locally.":"Standard defaults selected. Save Draft to keep them.");sync();});
+    resetButton.addEventListener("click",()=>{if(!authorized()||writing)return;draft=shared?.matrix?validate(shared.matrix):defaults();message(shared?.matrix?"Saved unit defaults selected. Save Draft to keep them locally.":"Standard defaults selected. Save Draft to keep them.");sync();});
     loadSharedButton.addEventListener("click",()=>{
       if(!authorized()||!shared?.matrix||sharedBusy)return;
       if(countChanges(draft,shared.matrix)>0&&!root.confirm("Replace the displayed matrix with the saved unit defaults? Your saved browser draft stays unchanged until you save it again."))return;
@@ -177,7 +178,7 @@
       if(!authorized()||!shared||sharedBusy||!client)return;
       const snapshot=validate(draft),k=activeKey,scope=getScope(),expected=shared.revision;
       if(!snapshot||!root.confirm("Save all 168 displayed permissions as this unit’s defaults? Existing access will NOT change."))return;
-      const ticket=++requestId;sharedBusy=true;sharedMessage("Saving unit defaults…");sync();
+      const ticket=++requestId;sharedBusy=true;writing=true;sharedMessage("Saving unit defaults…");sync();
       try{
         const response=await client.rpc("save_toolbox_leadership_permission_defaults",{p_unit_id:scope.unit,p_expected_revision:expected,p_matrix:snapshot});
         if(!sharedValid(ticket,k))return;
@@ -190,7 +191,7 @@
         if(!sharedValid(ticket,k))return;
         sharedMessage("Unit defaults saved · Revision "+shared.revision+(release?.active&&release.release_revision===shared.revision?" · Active":" · Not enforced"));
       }catch{if(sharedValid(ticket,k)){shared=null;sharedMessage("Save not verified. Reopen this page to check the saved revision before retrying. Your browser draft is unchanged.");}}
-      finally{if(sharedValid(ticket,k)){sharedBusy=false;sync();}}
+      finally{if(sharedValid(ticket,k)){sharedBusy=false;writing=false;sync();}}
     });
     async function changeRelease(activate){
       if(!authorized()||!shared||!release||sharedBusy||release.defaults_revision!==shared.revision)return;
@@ -198,7 +199,7 @@
       if(!activate&&!release.active)return;
       const expected=shared.revision,previous=release.release_revision,k=activeKey,scope=getScope();
       if(!root.confirm(activate?"Activate all eight Leadership Permissions features using saved revision "+expected+"? Member access will change immediately.":"Deactivate Leadership Permissions and restore the previous legacy access rules? Saved unit defaults will be preserved."))return;
-      const ticket=++requestId;sharedBusy=true;message(activate?"Activating saved permissions…":"Restoring legacy permissions…");sync();
+      const ticket=++requestId;sharedBusy=true;writing=true;message(activate?"Activating saved permissions…":"Restoring legacy permissions…");sync();
       try{
         const response=await client.rpc("set_toolbox_leadership_permission_release",{p_unit_id:scope.unit,p_expected_defaults_revision:expected,p_expected_release_revision:previous,p_activate:activate});
         if(!sharedValid(ticket,k))return;
@@ -208,18 +209,20 @@
         sharedMessage("Unit defaults saved · Revision "+expected+(activate?" · Active":" · Not enforced"));
         message(activate?"All eight Leadership Permissions features are active at revision "+expected+".":"Legacy permissions restored. Saved unit defaults are unchanged.");
       }catch{if(sharedValid(ticket,k)){release=null;message("Release outcome not verified. Reopen this page to check production status before retrying.",true);}}
-      finally{if(sharedValid(ticket,k)){sharedBusy=false;sync();}}
+      finally{if(sharedValid(ticket,k)){sharedBusy=false;writing=false;sync();}}
     }
     activateButton?.addEventListener("click",()=>void changeRelease(true));
     rollbackButton?.addEventListener("click",()=>void changeRelease(false));
-    cancel.addEventListener("click",()=>{if(!authorized())return;draft=validate(saved);message("Unsaved changes discarded.");sync();});
+    cancel.addEventListener("click",()=>{if(!authorized()||writing)return;draft=validate(saved);message("Unsaved changes discarded.");sync();});
     saveButton.addEventListener("click",()=>{
-      if(!authorized()||!dirty())return;
+      if(!authorized()||writing||!dirty())return;
       if(!save(storage(),activeKey,draft)){message("Unable to save the draft in this browser. Your changes are still unsaved.",true);return;}
       hasBrowserDraft=true;saved=validate(draft);message("Draft saved on this browser only. No live permissions have changed.");sync();
     });
     function canLeave(next){
-      if(next==="leadership-permissions-panel"||!authorized()||!dirty())return true;
+      if(next==="leadership-permissions-panel"||!authorized())return true;
+      if(writing){message("A permission update is in progress. Please remain on this page until its outcome is verified.",true);return false;}
+      if(!dirty())return true;
       return root.confirm("Discard unsaved Leadership Permissions draft changes?");
     }
     reset();return {open,reset,canLeave};
