@@ -4773,7 +4773,7 @@
   {
     "version": "20261206015150",
     "path": "supabase/migrations/20261206015150_unit_admin_permissions.sql",
-    "git_blob": "1842d2d6f6325cdf5377d70159e32f4fdd15a10f",
+    "git_blob": "39ca67cbe7253a64df0314dbb213c6b03000304a",
     "requires": [
       "schema:toolbox_private",
       "table:public.roles",
@@ -4837,7 +4837,25 @@
       "function:public.save_toolbox_eagle_honor(p_unit_id uuid, p_eagle_id uuid, p_display_name text, p_earned_on date, p_expected_updated_at timestamp with time zone)",
       "function:public.save_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer, p_category text, p_title text, p_url text, p_body text)",
       "function:public.remove_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer)",
-      "function:toolbox_private.qm_access(p_unit_id uuid)"
+      "function:toolbox_private.qm_access(p_unit_id uuid)",
+      "function:toolbox_private.require_scoutbook_report_admin(p_unit_id uuid)",
+      "function:public.save_toolbox_scoutbook_report(p_unit_id uuid, p_filename text, p_csv text, p_expected_id uuid)",
+      "function:public.remove_toolbox_scoutbook_report(p_unit_id uuid, p_report_id uuid)",
+      "function:public.publish_toolbox_scoutbook_advancement(p_unit_id uuid, p_report_id uuid, p_matches jsonb)",
+      "function:public.clear_toolbox_scoutbook_advancement(p_unit_id uuid)",
+      "function:public.save_toolbox_scoutbook_mb_report(p_unit_id uuid, p_filename text, p_csv text, p_expected_id uuid)",
+      "function:public.remove_toolbox_scoutbook_mb_report(p_unit_id uuid, p_report_id uuid)",
+      "function:toolbox_private.sync_verified_scoutbook_reports(p_unit_id uuid)",
+      "function:public.publish_toolbox_scoutbook_reports(p_unit_id uuid, p_report_id uuid, p_mb_report_id uuid, p_matches jsonb)",
+      "function:public.save_toolbox_unit_display_name(p_unit_id uuid, p_expected_version integer, p_display_name text)",
+      "function:public.save_toolbox_troop_logo(p_unit_id uuid, p_expected_version integer, p_logo_png text)",
+      "function:public.save_toolbox_navigation_order(p_unit_id uuid, p_item_order text[])",
+      "function:public.save_toolbox_annual_event_type_catalog(p_unit_id uuid, p_expected_actor uuid, p_expected_version integer, p_types jsonb)",
+      "function:public.save_toolbox_annual_calendar_event_type(p_unit_id uuid, p_source text, p_year integer, p_event_key text, p_event_type text)",
+      "function:public.save_toolbox_supplemental_calendar_event_type(p_unit_id uuid, p_expected_actor uuid, p_source_id uuid, p_year integer, p_event_key text, p_event_type text)",
+      "function:public.get_toolbox_rsvp(p_unit_id uuid, p_event_key text)",
+      "function:public.save_toolbox_external_rsvp(p_unit_id uuid, p_event_key text, p_external_id uuid, p_name text, p_status text, p_expected_version integer)",
+      "function:public.remove_toolbox_external_rsvp(p_unit_id uuid, p_event_key text, p_external_id uuid, p_expected_version integer)"
     ],
     "creates": [
       "function:toolbox_private.has_site_admin_access(",
@@ -4908,7 +4926,25 @@
       "function:public.save_toolbox_eagle_honor(p_unit_id uuid, p_eagle_id uuid, p_display_name text, p_earned_on date, p_expected_updated_at timestamp with time zone)",
       "function:public.save_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer, p_category text, p_title text, p_url text, p_body text)",
       "function:public.remove_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer)",
-      "function:toolbox_private.qm_access(p_unit_id uuid)"
+      "function:toolbox_private.qm_access(p_unit_id uuid)",
+      "function:toolbox_private.require_scoutbook_report_admin(p_unit_id uuid)",
+      "function:public.save_toolbox_scoutbook_report(p_unit_id uuid, p_filename text, p_csv text, p_expected_id uuid)",
+      "function:public.remove_toolbox_scoutbook_report(p_unit_id uuid, p_report_id uuid)",
+      "function:public.publish_toolbox_scoutbook_advancement(p_unit_id uuid, p_report_id uuid, p_matches jsonb)",
+      "function:public.clear_toolbox_scoutbook_advancement(p_unit_id uuid)",
+      "function:public.save_toolbox_scoutbook_mb_report(p_unit_id uuid, p_filename text, p_csv text, p_expected_id uuid)",
+      "function:public.remove_toolbox_scoutbook_mb_report(p_unit_id uuid, p_report_id uuid)",
+      "function:toolbox_private.sync_verified_scoutbook_reports(p_unit_id uuid)",
+      "function:public.publish_toolbox_scoutbook_reports(p_unit_id uuid, p_report_id uuid, p_mb_report_id uuid, p_matches jsonb)",
+      "function:public.save_toolbox_unit_display_name(p_unit_id uuid, p_expected_version integer, p_display_name text)",
+      "function:public.save_toolbox_troop_logo(p_unit_id uuid, p_expected_version integer, p_logo_png text)",
+      "function:public.save_toolbox_navigation_order(p_unit_id uuid, p_item_order text[])",
+      "function:public.save_toolbox_annual_event_type_catalog(p_unit_id uuid, p_expected_actor uuid, p_expected_version integer, p_types jsonb)",
+      "function:public.save_toolbox_annual_calendar_event_type(p_unit_id uuid, p_source text, p_year integer, p_event_key text, p_event_type text)",
+      "function:public.save_toolbox_supplemental_calendar_event_type(p_unit_id uuid, p_expected_actor uuid, p_source_id uuid, p_year integer, p_event_key text, p_event_type text)",
+      "function:public.get_toolbox_rsvp(p_unit_id uuid, p_event_key text)",
+      "function:public.save_toolbox_external_rsvp(p_unit_id uuid, p_event_key text, p_external_id uuid, p_name text, p_status text, p_expected_version integer)",
+      "function:public.remove_toolbox_external_rsvp(p_unit_id uuid, p_event_key text, p_external_id uuid, p_expected_version integer)"
     ],
     "test": "supabase/tests/15150b_unit_admin_permissions.sql"
   }

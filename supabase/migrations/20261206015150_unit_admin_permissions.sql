@@ -90,7 +90,7 @@ grant execute on function public.set_toolbox_unit_admin_role(uuid,uuid,boolean) 
 -- Explicit delegation, not a global expansion of the legacy admin predicate.
 create table toolbox_private.unit_admin_permission_overrides(
  unit_id uuid not null references public.units(id) on delete restrict,
- permission_code text not null check(permission_code in ('members','patrols','announcements','communications','photos','attendance','resources','equipment')),
+ permission_code text not null check(permission_code in ('members','patrols','announcements','communications','photos','attendance','resources','equipment','events','settings','advancement')),
  enabled boolean not null,
  primary key(unit_id,permission_code)
 );
@@ -99,7 +99,7 @@ revoke all on toolbox_private.unit_admin_permission_overrides from public,anon,a
 
 create function toolbox_private.can_manage_unit_permission(p_unit_id uuid,p_permission text)
 returns boolean language sql stable security definer set search_path='' as $$
- select p_permission in ('members','patrols','announcements','communications','photos','attendance','resources','equipment')
+ select p_permission in ('members','patrols','announcements','communications','photos','attendance','resources','equipment','events','settings','advancement')
   and (toolbox_private.has_staff_access(p_unit_id,true) or
    (toolbox_private.has_unit_admin_access(p_unit_id)
     and coalesce((select o.enabled from toolbox_private.unit_admin_permission_overrides o
@@ -127,7 +127,7 @@ begin
  if not site and not toolbox_private.has_unit_admin_access(p_unit_id) then
   raise exception 'Administrator access required';end if;
  select jsonb_object_agg(code,coalesce(o.enabled,true)) into result
- from unnest(array['members','patrols','announcements','communications','photos','attendance','resources','equipment']) code
+ from unnest(array['members','patrols','announcements','communications','photos','attendance','resources','equipment','events','settings','advancement']) code
  left join toolbox_private.unit_admin_permission_overrides o on o.unit_id=p_unit_id and o.permission_code=code;
  return jsonb_build_object('site_admin',site,'can_edit',toolbox_private.has_site_admin_access(p_unit_id),
    'permissions',result,'history',case when site then coalesce((
@@ -148,7 +148,7 @@ returns void language plpgsql security definer set search_path='' as $$
 declare previous boolean;
 begin
  if not toolbox_private.has_site_admin_access(p_unit_id) then raise exception 'Site Admin access required';end if;
- if p_permission not in ('patrols','announcements','communications','photos','attendance','resources','equipment') or p_permission is null or p_enabled is null or p_expected_enabled is null then
+ if p_permission not in ('patrols','announcements','communications','photos','attendance','resources','equipment','events','settings','advancement') or p_permission is null or p_enabled is null or p_expected_enabled is null then
   raise exception 'Invalid or protected permission';end if;
  perform toolbox_private.lock_family_lifecycle(p_unit_id);
  if not toolbox_private.has_site_admin_access(p_unit_id) then raise exception 'Site Admin access required';end if;
@@ -2040,5 +2040,528 @@ returns text language sql stable security definer set search_path='' as $$
   limit 1
  ),'none');
 $$;
+
+
+-- Delegate: 20261130007100_scoutbook_report_upload.sql / advancement
+create or replace function toolbox_private.require_scoutbook_report_admin(p_unit_id uuid)
+returns void language plpgsql stable security definer set search_path='' as $$
+begin
+ if auth.uid() is null or not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'advancement'),false)
+   or not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')
+ then raise exception 'Administrator access required';end if;
+end;
+$$;
+
+-- Delegate: 20261130007100_scoutbook_report_upload.sql / advancement
+create or replace function public.save_toolbox_scoutbook_report(p_unit_id uuid,p_filename text,p_csv text,p_expected_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare dims integer[]; current_id uuid; new_id uuid:=gen_random_uuid();
+begin
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ if p_filename is null or char_length(p_filename) not between 5 and 180 or lower(right(p_filename,4))<>'.csv'
+  or p_filename<>btrim(p_filename) or p_filename ~ '[[:cntrl:]]' or strpos(p_filename,'/')>0 or strpos(p_filename,chr(92))>0
+ then raise exception 'Select a CSV file';end if;
+ dims:=toolbox_private.validate_scoutbook_csv(p_csv);
+ perform toolbox_private.lock_unit_permission(p_unit_id,'advancement');
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ select id into current_id from public.toolbox_scoutbook_reports where unit_id=p_unit_id;
+ if current_id is distinct from p_expected_id then raise exception 'Current report changed; refresh before continuing';end if;
+ insert into public.toolbox_scoutbook_reports(unit_id,id,filename,csv_text,row_count,column_count,uploaded_at,uploaded_by)
+ values(p_unit_id,new_id,p_filename,p_csv,dims[1],dims[2],clock_timestamp(),auth.uid())
+ on conflict(unit_id) do update set id=excluded.id,filename=excluded.filename,csv_text=excluded.csv_text,row_count=excluded.row_count,column_count=excluded.column_count,uploaded_at=excluded.uploaded_at,uploaded_by=excluded.uploaded_by;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),case when current_id is null then 'scoutbook.report_uploaded' else 'scoutbook.report_replaced' end,'scoutbook_report',new_id);
+ return public.get_toolbox_scoutbook_report(p_unit_id);
+end;
+$$;
+
+-- Delegate: 20261130007100_scoutbook_report_upload.sql / advancement
+create or replace function public.remove_toolbox_scoutbook_report(p_unit_id uuid,p_report_id uuid)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ perform toolbox_private.lock_unit_permission(p_unit_id,'advancement');
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ delete from public.toolbox_scoutbook_reports where unit_id=p_unit_id and id=p_report_id;
+ if not found then raise exception 'Current report changed; refresh before continuing';end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'scoutbook.report_removed','scoutbook_report',p_report_id);
+end;
+$$;
+
+-- Delegate: 20261130007300_scoutbook_advancement_overlay.sql / advancement
+create or replace function public.publish_toolbox_scoutbook_advancement(p_unit_id uuid,p_report_id uuid,p_matches jsonb)
+returns integer language plpgsql security definer set search_path='' as $$
+declare report public.toolbox_scoutbook_reports%rowtype; count_in integer; count_saved integer;
+begin
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ if p_matches is null or jsonb_typeof(p_matches)<>'array' then raise exception 'Select at least one verified Scout match';end if;
+ if jsonb_array_length(p_matches) not between 1 and 500 or octet_length(p_matches::text)>100000 then raise exception 'Select at least one verified Scout match';end if;
+ count_in:=jsonb_array_length(p_matches);
+ if exists(select 1 from jsonb_array_elements(p_matches) x where jsonb_typeof(x)<>'object' or coalesce(x->>'bsa_id','') !~ '^[0-9]{5,15}$' or coalesce(x->>'scout_id','') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+ or (select count(distinct x->>'bsa_id') from jsonb_array_elements(p_matches) x)<>count_in
+ or (select count(distinct x->>'scout_id') from jsonb_array_elements(p_matches) x)<>count_in
+ then raise exception 'Invalid or duplicate Scout matches';end if;
+ perform toolbox_private.lock_unit_permission(p_unit_id,'advancement');
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ select * into report from public.toolbox_scoutbook_reports r where r.unit_id=p_unit_id and r.id=p_report_id;
+ if not found then raise exception 'Current report changed; refresh before continuing';end if;
+ delete from public.toolbox_scoutbook_advancement where unit_id=p_unit_id;
+ insert into public.toolbox_scoutbook_advancement(unit_id,scout_id,bsa_id,report_id,source_uploaded_at,snapshot)
+ select p_unit_id,m.id,p.bsa_id,report.id,report.uploaded_at,p.snapshot
+ from toolbox_private.parse_scoutbook_advancement(report.csv_text) p
+ join jsonb_array_elements(p_matches) x on x->>'bsa_id'=p.bsa_id
+ join public.members m on m.id=(x->>'scout_id')::uuid and m.unit_id=p_unit_id and m.active and m.member_type='youth';
+ get diagnostics count_saved=row_count;
+ if count_saved<>count_in then raise exception 'Invalid or unavailable Scout match';end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'scoutbook.advancement_published','scoutbook_report',report.id);
+ return count_saved;
+end;
+$$;
+
+-- Delegate: 20261130007300_scoutbook_advancement_overlay.sql / advancement
+create or replace function public.clear_toolbox_scoutbook_advancement(p_unit_id uuid)
+returns integer language plpgsql security definer set search_path='' as $$
+declare removed integer;
+begin
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ perform toolbox_private.lock_unit_permission(p_unit_id,'advancement');
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ delete from public.toolbox_scoutbook_advancement where unit_id=p_unit_id;
+ get diagnostics removed=row_count;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'scoutbook.advancement_cleared','unit',p_unit_id);
+ return removed;
+end;
+$$;
+
+-- Delegate: 20261130008100_scoutbook_mb_report_upload.sql / advancement
+create or replace function public.save_toolbox_scoutbook_mb_report(p_unit_id uuid,p_filename text,p_csv text,p_expected_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare dims integer[]; current_id uuid; new_id uuid:=gen_random_uuid();
+begin
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ if p_filename is null or char_length(p_filename) not between 5 and 180 or lower(right(p_filename,4))<>'.csv'
+  or p_filename<>btrim(p_filename) or p_filename ~ '[[:cntrl:]]' or strpos(p_filename,'/')>0 or strpos(p_filename,chr(92))>0
+ then raise exception 'Select a CSV file';end if;
+ dims:=toolbox_private.validate_scoutbook_mb_csv(p_csv);
+ perform toolbox_private.lock_unit_permission(p_unit_id,'advancement');
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ select id into current_id from public.toolbox_scoutbook_mb_reports where unit_id=p_unit_id;
+ if current_id is distinct from p_expected_id then raise exception 'Current report changed; refresh before continuing';end if;
+ insert into public.toolbox_scoutbook_mb_reports(unit_id,id,filename,csv_text,row_count,column_count,uploaded_at,uploaded_by)
+ values(p_unit_id,new_id,p_filename,p_csv,dims[1],dims[2],clock_timestamp(),auth.uid())
+ on conflict(unit_id) do update set id=excluded.id,filename=excluded.filename,csv_text=excluded.csv_text,row_count=excluded.row_count,column_count=excluded.column_count,uploaded_at=excluded.uploaded_at,uploaded_by=excluded.uploaded_by;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),case when current_id is null then 'scoutbook.mb_report_uploaded' else 'scoutbook.mb_report_replaced' end,'scoutbook_mb_report',new_id);
+ return public.get_toolbox_scoutbook_mb_report(p_unit_id);
+end;
+$$;
+
+-- Delegate: 20261130008100_scoutbook_mb_report_upload.sql / advancement
+create or replace function public.remove_toolbox_scoutbook_mb_report(p_unit_id uuid,p_report_id uuid)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ perform toolbox_private.lock_unit_permission(p_unit_id,'advancement');
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ delete from public.toolbox_scoutbook_mb_reports where unit_id=p_unit_id and id=p_report_id;
+ if not found then raise exception 'Current report changed; refresh before continuing';end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'scoutbook.mb_report_removed','scoutbook_mb_report',p_report_id);
+end;
+$$;
+
+-- Delegate: 20261201008400_scoutbook_automatic_publication.sql / advancement
+create or replace function toolbox_private.sync_verified_scoutbook_reports(p_unit_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare ar public.toolbox_scoutbook_reports%rowtype; mb public.toolbox_scoutbook_mb_reports%rowtype;
+ v_adv jsonb:='[]'::jsonb; v_mb jsonb:='[]'::jsonb;
+ adv_invalid boolean:=false; mb_invalid boolean:=false;
+ v_count integer:=0; v_mb_count integer:=0;
+begin
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ perform toolbox_private.lock_unit_permission(p_unit_id,'advancement');
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ select * into ar from public.toolbox_scoutbook_reports where unit_id=p_unit_id;
+ select * into mb from public.toolbox_scoutbook_mb_reports where unit_id=p_unit_id;
+ -- Older stored files might have been accepted by the format-neutral staging RPC.
+ -- An invalid counterpart does not prevent the other valid report from updating.
+ if ar.id is not null then
+  begin
+   select coalesce(jsonb_agg(jsonb_build_object('bsa_id',p.bsa_id,'snapshot',p.snapshot)),'[]'::jsonb)
+   into v_adv from toolbox_private.parse_scoutbook_advancement(ar.csv_text) p;
+  exception when raise_exception then adv_invalid:=true;
+  end;
+ end if;
+ if mb.id is not null then
+  begin
+   select coalesce(jsonb_agg(to_jsonb(p)),'[]'::jsonb) into v_mb from toolbox_private.parse_scoutbook_mb_progress(mb.csv_text) p;
+  exception when raise_exception then mb_invalid:=true;
+  end;
+ end if;
+ if ar.id is not null and not adv_invalid then
+  -- Update only known, active, unit-scoped identities in this export.
+  -- Do not erase omitted Scouts' snapshots or reassign conflicting identities.
+  insert into public.toolbox_scoutbook_advancement as a(unit_id,scout_id,bsa_id,report_id,source_uploaded_at,snapshot)
+  select p_unit_id,v.scout_id,p.bsa_id,ar.id,ar.uploaded_at,p.snapshot
+  from jsonb_to_recordset(v_adv) p(bsa_id text,snapshot jsonb)
+  join toolbox_private.scoutbook_verified_matches v on v.unit_id=p_unit_id and v.bsa_id=p.bsa_id
+  join public.members m on m.id=v.scout_id and m.unit_id=p_unit_id and m.active and m.member_type='youth'
+  where not exists(select 1 from public.toolbox_scoutbook_advancement old
+   where old.unit_id=p_unit_id and ((old.scout_id=v.scout_id and old.bsa_id<>p.bsa_id)
+    or (old.bsa_id=p.bsa_id and old.scout_id<>v.scout_id)))
+  on conflict(unit_id,scout_id) do update set report_id=excluded.report_id,source_uploaded_at=excluded.source_uploaded_at,
+   published_at=clock_timestamp(),
+   snapshot=excluded.snapshot||case when a.snapshot?'mb_report_id' then
+    jsonb_build_object('mb_report_id',a.snapshot->'mb_report_id','mb_source_uploaded_at',a.snapshot->'mb_source_uploaded_at',
+     'mb_progress',coalesce(a.snapshot->'mb_progress','[]'::jsonb)) else '{}'::jsonb end
+  where a.bsa_id=excluded.bsa_id;
+  get diagnostics v_count=row_count;
+ end if;
+ if mb.id is not null and not mb_invalid then
+  -- Both export guides require ALL Scouts. Empty lists are meaningful only for
+  -- verified Scouts present in the current BIAR. A Scout omitted from BIAR is
+  -- updated only if the MB report explicitly contains their verified BSA ID.
+  update public.toolbox_scoutbook_advancement a
+  set snapshot=a.snapshot||jsonb_build_object('mb_report_id',mb.id,'mb_source_uploaded_at',mb.uploaded_at,
+    'mb_progress',coalesce((select jsonb_agg(x-'bsa_id' order by x->>'badge_name',x->>'edition_year')
+     from jsonb_array_elements(v_mb) x where x->>'bsa_id'=a.bsa_id),'[]'::jsonb)),
+    published_at=clock_timestamp()
+  where a.unit_id=p_unit_id
+   and exists(select 1 from toolbox_private.scoutbook_verified_matches v
+    join public.members m on m.id=v.scout_id and m.unit_id=v.unit_id and m.active and m.member_type='youth'
+    where v.unit_id=a.unit_id and v.scout_id=a.scout_id and v.bsa_id=a.bsa_id)
+   and ((ar.id is not null and not adv_invalid and a.report_id=ar.id)
+    or exists(select 1 from jsonb_array_elements(v_mb) x where x->>'bsa_id'=a.bsa_id));
+  select count(*) into v_mb_count from jsonb_array_elements(v_mb) x
+  join public.toolbox_scoutbook_advancement a on a.unit_id=p_unit_id and a.bsa_id=x->>'bsa_id' and a.snapshot->>'mb_report_id'=mb.id::text
+  join toolbox_private.scoutbook_verified_matches v on v.unit_id=a.unit_id and v.bsa_id=a.bsa_id and v.scout_id=a.scout_id
+  join public.members m on m.id=v.scout_id and m.unit_id=v.unit_id and m.active and m.member_type='youth';
+ end if;
+ return jsonb_build_object('scout_count',v_count,'unmatched_scout_count',jsonb_array_length(v_adv)-v_count,
+  'mb_count',v_mb_count,'mb_unmatched_count',jsonb_array_length(v_mb)-v_mb_count,
+  'advancement_invalid',adv_invalid,'merit_badge_invalid',mb_invalid,
+  'has_advancement_report',ar.id is not null,'has_mb_report',mb.id is not null);
+end;
+$$;
+
+-- Delegate: 20261201008400_scoutbook_automatic_publication.sql / advancement
+create or replace function public.publish_toolbox_scoutbook_reports(p_unit_id uuid,p_report_id uuid,p_mb_report_id uuid,p_matches jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare ar public.toolbox_scoutbook_reports%rowtype; mbid uuid; ids text[]; v_result jsonb;
+begin
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ if p_matches is null or jsonb_typeof(p_matches)<>'array' then raise exception 'Select at least one verified Scout match';end if;
+ if jsonb_array_length(p_matches) not between 1 and 500 or octet_length(p_matches::text)>100000 then raise exception 'Select at least one verified Scout match';end if;
+ if exists(select 1 from jsonb_array_elements(p_matches) x where jsonb_typeof(x)<>'object'
+  or coalesce(x->>'bsa_id','') !~ '^[0-9]{5,15}$'
+  or coalesce(x->>'scout_id','') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+  or (select count(distinct x->>'bsa_id') from jsonb_array_elements(p_matches) x)<>jsonb_array_length(p_matches)
+  or (select count(distinct x->>'scout_id') from jsonb_array_elements(p_matches) x)<>jsonb_array_length(p_matches)
+ then raise exception 'Invalid or duplicate Scout matches';end if;
+ perform toolbox_private.lock_unit_permission(p_unit_id,'advancement');
+ perform toolbox_private.require_scoutbook_report_admin(p_unit_id);
+ select * into ar from public.toolbox_scoutbook_reports where unit_id=p_unit_id and id=p_report_id;
+ if not found then raise exception 'Current report changed; refresh before continuing';end if;
+ select id into mbid from public.toolbox_scoutbook_mb_reports where unit_id=p_unit_id;
+ if mbid is distinct from p_mb_report_id then raise exception 'Merit badge report changed; review Scout matches again';end if;
+ select array_agg(p.bsa_id) into ids from toolbox_private.parse_scoutbook_advancement(ar.csv_text) p;
+ if exists(select 1 from jsonb_array_elements(p_matches) x where not (x->>'bsa_id'=any(ids))
+  or not exists(select 1 from public.members m where m.id=(x->>'scout_id')::uuid and m.unit_id=p_unit_id and m.active and m.member_type='youth'))
+ then raise exception 'Invalid or unavailable Scout match';end if;
+ if exists(select 1 from toolbox_private.scoutbook_verified_matches v join jsonb_array_elements(p_matches) x on v.scout_id=(x->>'scout_id')::uuid
+  where v.unit_id=p_unit_id and v.bsa_id<>x->>'bsa_id' and not(v.bsa_id=any(ids)))
+ then raise exception 'A Scout is already verified to another BSA ID; review a full troop Advancement Report';end if;
+ -- Remove only explicitly reviewed or conflicting snapshots, not omitted Scouts.
+ delete from public.toolbox_scoutbook_advancement a where a.unit_id=p_unit_id
+  and (a.bsa_id=any(ids) or exists(select 1 from jsonb_array_elements(p_matches) x where a.scout_id=(x->>'scout_id')::uuid))
+  and not exists(select 1 from jsonb_array_elements(p_matches) x where x->>'bsa_id'=a.bsa_id and (x->>'scout_id')::uuid=a.scout_id);
+ delete from toolbox_private.scoutbook_verified_matches v where v.unit_id=p_unit_id and v.bsa_id=any(ids);
+ insert into toolbox_private.scoutbook_verified_matches(unit_id,bsa_id,scout_id)
+ select p_unit_id,x->>'bsa_id',(x->>'scout_id')::uuid from jsonb_array_elements(p_matches) x;
+ v_result:=toolbox_private.sync_verified_scoutbook_reports(p_unit_id);
+ if (v_result->>'advancement_invalid')::boolean or (v_result->>'scout_count')::int<>jsonb_array_length(p_matches)
+ then raise exception 'Invalid or unavailable Scout match';end if;
+ if (v_result->>'merit_badge_invalid')::boolean then raise exception 'Upload a Merit Badge In-Progress Report CSV';end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'scoutbook.verified_matches_published','scoutbook_report',ar.id);
+ return v_result;
+end;
+$$;
+
+-- Delegate: 20261203011300_unit_display_name.sql / settings
+create or replace function public.save_toolbox_unit_display_name(p_unit_id uuid,p_expected_version integer,p_display_name text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare b toolbox_private.unit_display_names%rowtype; v_name text:=btrim(p_display_name);
+begin
+ if auth.uid() is null or not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'settings'),false)
+  or not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')
+ then raise exception 'Administrator access required';end if;
+ perform toolbox_private.lock_unit_permission(p_unit_id,'settings');
+ if p_expected_version is null or p_expected_version<0 then raise exception 'Invalid unit name version';end if;
+ if v_name is null or char_length(v_name) not between 1 and 60 or v_name ~ '[[:cntrl:]]' or v_name !~ '[^[:space:]]'
+ then raise exception 'Enter a unit name of 1 to 60 characters';end if;
+ if p_expected_version=0 then
+  insert into toolbox_private.unit_display_names(unit_id,display_name) values(p_unit_id,v_name)
+  on conflict(unit_id) do nothing returning * into b;
+ else
+  update toolbox_private.unit_display_names set display_name=v_name,version=version+1,updated_at=clock_timestamp()
+  where unit_id=p_unit_id and version=p_expected_version returning * into b;
+ end if;
+ if b.unit_id is null then raise exception 'Unit name changed; reload before saving';end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'branding.unit_name_saved','unit_display_names',p_unit_id);
+ return jsonb_build_object('display_name',b.display_name,'version',b.version);
+end;
+$$;
+
+-- Delegate: 20261201008800_troop_branding.sql / settings
+create or replace function public.save_toolbox_troop_logo(p_unit_id uuid,p_expected_version integer,p_logo_png text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare b toolbox_private.troop_branding%rowtype; img bytea; w bigint; h bigint;
+begin
+ if auth.uid() is null or not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'settings'),false)
+  or not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')
+ then raise exception 'Administrator access required';end if;
+ perform toolbox_private.lock_unit_permission(p_unit_id,'settings');
+ if not coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'settings'),false) then raise exception 'Administrator access required';end if;
+ if p_expected_version is null or p_expected_version<0 then raise exception 'Invalid logo version';end if;
+ if p_logo_png is not null then
+  if char_length(p_logo_png) not between 48 and 400000 or mod(char_length(p_logo_png),4)<>0
+   or p_logo_png !~ '^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$'
+  then raise exception 'Invalid logo image';end if;
+  begin img:=decode(p_logo_png,'base64');
+  exception when data_exception then raise exception 'Invalid logo image';end;
+  if octet_length(img)<45 or substring(img from 1 for 16)<>decode('89504e470d0a1a0a0000000d49484452','hex')
+   or substring(img from octet_length(img)-11 for 12)<>decode('0000000049454e44ae426082','hex')
+  then raise exception 'Invalid logo image';end if;
+  w:=get_byte(img,16)::bigint*16777216+get_byte(img,17)*65536+get_byte(img,18)*256+get_byte(img,19);
+  h:=get_byte(img,20)::bigint*16777216+get_byte(img,21)*65536+get_byte(img,22)*256+get_byte(img,23);
+  if w not between 1 and 256 or h not between 1 and 256 then raise exception 'Invalid logo image dimensions';end if;
+ end if;
+ if p_expected_version=0 then
+  insert into toolbox_private.troop_branding(unit_id,logo_png) values(p_unit_id,p_logo_png)
+  on conflict(unit_id) do nothing returning * into b;
+ else
+  update toolbox_private.troop_branding set logo_png=p_logo_png,version=version+1,updated_at=clock_timestamp()
+  where unit_id=p_unit_id and version=p_expected_version returning * into b;
+ end if;
+ if b.unit_id is null then raise exception 'Troop logo changed; reload before saving';end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),case when p_logo_png is null then 'branding.logo_restored' else 'branding.logo_saved' end,'troop_branding',p_unit_id);
+ return jsonb_build_object('logo_png',b.logo_png,'version',b.version);
+end;
+$$;
+
+-- Delegate: 20261128002300_navigation_appearance.sql / settings
+create or replace function public.save_toolbox_navigation_order(p_unit_id uuid,p_item_order text[])
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null
+    or not toolbox_private.can_manage_unit_permission(p_unit_id,'settings')
+    or not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')
+  then raise exception 'Administrator access required'; end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'settings');
+  if not toolbox_private.can_manage_unit_permission(p_unit_id,'settings')
+  then raise exception 'Administrator access required'; end if;
+
+  -- Bounded, unique stable item keys; unknown keys cannot expose UI or data.
+  -- The frontend only orders its already-authorized navigation buttons.
+  if p_item_order is null or coalesce(array_ndims(p_item_order),0)<>1
+    or cardinality(p_item_order) not between 1 and 64
+    or exists(select 1 from unnest(p_item_order) as items(item)
+       where item is null or item !~ '^[a-z][a-z0-9-]{0,49}$')
+    or cardinality(p_item_order)<>(select count(distinct item) from unnest(p_item_order) as items(item))
+  then raise exception 'Invalid navigation order'; end if;
+
+  insert into public.toolbox_navigation_order(unit_id,item_order,updated_at)
+    values(p_unit_id,p_item_order,clock_timestamp())
+  on conflict(unit_id) do update set item_order=excluded.item_order,updated_at=excluded.updated_at;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),'appearance.navigation_saved','navigation_order',p_unit_id);
+end;
+$$;
+
+-- Delegate: 20261205014000_annual_event_type_catalog.sql / events
+create or replace function public.save_toolbox_annual_event_type_catalog(p_unit_id uuid,p_expected_actor uuid,p_expected_version integer,p_types jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare e jsonb; k text; l text; c text; current_version integer;
+begin
+ if p_expected_actor is null or p_expected_actor is distinct from auth.uid()
+ or not (toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) and toolbox_private.can_manage_unit_permission(p_unit_id,'events')) then raise exception 'Administrator access required';end if;
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or p_expected_actor is distinct from auth.uid() or not (toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) and toolbox_private.can_manage_unit_permission(p_unit_id,'events')) then raise exception 'Administrator access required';end if;
+ current_version:=(toolbox_private.annual_catalog_for_unit(p_unit_id)->>'version')::integer;
+ if p_expected_version is distinct from current_version then raise exception 'Event types changed; reload before saving';end if;
+ if jsonb_typeof(p_types) is distinct from 'array' then raise exception 'Invalid event types';end if;
+ if jsonb_array_length(p_types) not between 3 and 30 then raise exception 'Use between 3 and 30 event types';end if;
+ for e in select value from jsonb_array_elements(p_types) loop
+  if jsonb_typeof(e) is distinct from 'object' then raise exception 'Invalid event type';end if;
+  if (select count(*) from jsonb_object_keys(e))<>4 or jsonb_typeof(e->'key') is distinct from 'string'
+   or jsonb_typeof(e->'label') is distinct from 'string' or jsonb_typeof(e->'color') is distinct from 'string'
+   or jsonb_typeof(e->'filter') is distinct from 'boolean' then raise exception 'Invalid event type';end if;
+  k:=e->>'key';l:=e->>'label';c:=e->>'color';
+  if not (k in ('meeting','noMeeting','holiday','school','leadership','council','district','outing','fundraising','other') or k ~ '^custom_[0-9a-f]{32}$') or length(l) not between 1 and 60 or l<>btrim(l) or l ~ '[[:cntrl:]]'
+   or c !~ '^#[0-9a-fA-F]{6}$' then raise exception 'Invalid event type';end if;
+ end loop;
+ if (select count(distinct value->>'key') from jsonb_array_elements(p_types))<>jsonb_array_length(p_types)
+ or (select count(distinct lower(value->>'label')) from jsonb_array_elements(p_types))<>jsonb_array_length(p_types)
+ then raise exception 'Event types must have unique names and keys';end if;
+ if not exists(select 1 from jsonb_array_elements(p_types) as x(value) where x.value->>'key'='meeting')
+ or not exists(select 1 from jsonb_array_elements(p_types) as x(value) where x.value->>'key'='noMeeting')
+ or not exists(select 1 from jsonb_array_elements(p_types) as x(value) where x.value->>'key'='other')
+ then raise exception 'Meeting, cancellation and Uncategorized types are required';end if;
+ insert into toolbox_private.annual_event_type_catalog(unit_id,entries,version)
+ values(p_unit_id,p_types,1) on conflict(unit_id) do update set entries=excluded.entries,
+ version=annual_event_type_catalog.version+1,updated_at=clock_timestamp();
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'annual_calendar.type_catalog_saved','annual_calendar',p_unit_id);
+ return toolbox_private.annual_catalog_for_unit(p_unit_id);
+end;$$;
+
+-- Delegate: 20261205014000_annual_event_type_catalog.sql / events
+create or replace function public.save_toolbox_annual_calendar_event_type(p_unit_id uuid,p_source text,p_year integer,p_event_key text,p_event_type text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare s jsonb; item jsonb;
+begin
+ if not (toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) and toolbox_private.can_manage_unit_permission(p_unit_id,'events')) then raise exception 'Administrator access required';end if;
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not (toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) and toolbox_private.can_manage_unit_permission(p_unit_id,'events')) then raise exception 'Administrator access required';end if;
+ if p_source is null or p_source not in ('scoutbook','google') or p_event_key is null
+ or p_event_key !~ ('^'||p_source||':[a-f0-9]{64}$')
+ or (p_event_type is not null and not toolbox_private.annual_catalog_has_type(p_unit_id,p_event_type))
+ then raise exception 'Invalid calendar event classification';end if;
+ s:=public.get_toolbox_annual_calendar_year(p_unit_id,p_source,p_year);
+ if s is null then raise exception 'Calendar source unavailable';end if;
+ select e into item from jsonb_array_elements(s->'events') e where e->>'event_key'=p_event_key limit 1;
+ if item is null then raise exception 'Calendar event unavailable';end if;
+ if p_event_type is null then
+  delete from toolbox_private.annual_calendar_event_types where unit_id=p_unit_id and source=p_source and event_key=p_event_key;
+ else
+  insert into toolbox_private.annual_calendar_event_types(unit_id,source,event_key,event_type,last_event_end)
+  values(p_unit_id,p_source,p_event_key,p_event_type,(item->>'ends_at')::timestamptz)
+  on conflict(unit_id,source,event_key) do update set event_type=excluded.event_type,last_event_end=excluded.last_event_end,updated_at=clock_timestamp();
+ end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'annual_calendar.event_type_changed','annual_calendar',p_unit_id);
+ return jsonb_build_object('event_key',p_event_key,'override_type',p_event_type);
+end;$$;
+
+-- Delegate: 20261205014000_annual_event_type_catalog.sql / events
+create or replace function public.save_toolbox_supplemental_calendar_event_type(p_unit_id uuid,p_expected_actor uuid,p_source_id uuid,p_year integer,p_event_key text,p_event_type text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare rows jsonb; item jsonb; k text;
+begin
+ if p_expected_actor is null or p_expected_actor is distinct from auth.uid()
+ or not (toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) and toolbox_private.can_manage_unit_permission(p_unit_id,'events')) then raise exception 'Administrator access required';end if;
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or p_expected_actor is distinct from auth.uid() or not (toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) and toolbox_private.can_manage_unit_permission(p_unit_id,'events')) then raise exception 'Administrator access required';end if;
+ if p_source_id is null or p_event_key is null or p_event_key !~ ('^supplemental:'||p_source_id::text||':[a-f0-9]{64}$')
+ or (p_event_type is not null and not toolbox_private.annual_catalog_has_type(p_unit_id,p_event_type))
+ then raise exception 'Invalid event classification';end if;
+ if not exists(select 1 from toolbox_private.supplemental_calendar_sources s
+  where s.unit_id=p_unit_id and s.id=p_source_id and s.owner_profile_id=auth.uid() and s.enabled
+  and toolbox_private.supplemental_calendar_visible(s.unit_id,s.owner_profile_id,s.visibility))
+ then raise exception 'Calendar event unavailable';end if;
+ rows:=public.get_toolbox_supplemental_calendar_retained_year(p_unit_id,p_year,false);
+ select e into item from jsonb_array_elements(rows) r cross join lateral jsonb_array_elements(r->'events') e
+ where r->>'id'=p_source_id::text and e->>'event_key'=p_event_key limit 1;
+ if item is null then raise exception 'Calendar event unavailable';end if;
+ k:='google:'||split_part(p_event_key,':',3);
+ if p_event_type is null then
+  delete from toolbox_private.supplemental_calendar_event_types where source_id=p_source_id and event_key=k;
+ else
+  insert into toolbox_private.supplemental_calendar_event_types(source_id,event_key,event_type,last_starts_at,last_ends_at)
+  values(p_source_id,k,p_event_type,(item->>'starts_at')::timestamptz,(item->>'ends_at')::timestamptz)
+  on conflict(source_id,event_key) do update set event_type=excluded.event_type,last_starts_at=excluded.last_starts_at,
+   last_ends_at=excluded.last_ends_at,updated_at=clock_timestamp();
+ end if;
+ -- Private calendar edits are intentionally not written to shared activity logs.
+ return jsonb_build_object('event_key',p_event_key,'override_type',p_event_type);
+end;$$;
+
+-- Delegate: 20261202011000_external_rsvp_members.sql / events
+create or replace function public.get_toolbox_rsvp(p_unit_id uuid,p_event_key text)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare rid uuid; ev toolbox_private.rsvp_events%rowtype; g record; staff boolean; admin boolean; accepting boolean; roster jsonb; guests jsonb;
+begin
+ if not toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) then raise exception 'Troop membership required';end if;
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) then raise exception 'Troop membership required';end if;
+ staff:=toolbox_private.has_staff_access(p_unit_id,false);
+ admin:=toolbox_private.can_manage_unit_permission(p_unit_id,'events');
+ if not toolbox_private.rsvp_setup_visible(p_unit_id,split_part(p_event_key,':',1)) then raise exception 'Calendar is hidden';end if;
+ rid:=toolbox_private.rsvp_resolve(p_unit_id,p_event_key,false);
+ select * into g from toolbox_private.rsvp_groups(p_unit_id) where event_key=p_event_key;
+ select * into ev from toolbox_private.rsvp_events where unit_id=p_unit_id and id=rid;
+ accepting:=coalesce(ev.enabled,false) and (ev.deadline_date is null or (now() at time zone 'America/New_York')::date<=ev.deadline_date);
+ if not coalesce(ev.enabled,false) and not staff then
+  return jsonb_build_object('enabled',false,'can_manage',false,'accepting',false,'roster','[]'::jsonb);
+ end if;
+ with members as (
+  select m.id,m.display_name,m.member_type,
+   case when m.member_type='youth' then 'Scout'
+    when exists(select 1 from public.member_accounts ma join public.user_roles ur on ur.unit_id=ma.unit_id and ur.profile_id=ma.profile_id where ma.unit_id=m.unit_id and ma.member_id=m.id and ur.role_code in ('leader','admin'))
+    or exists(select 1 from public.toolbox_adult_positions ap where ap.unit_id=m.unit_id and ap.member_id=m.id and (ap.unit_position is not null or cardinality(ap.committee_positions)>0)) then 'Adult Leader' else 'Parent / Adult' end as kind,
+   toolbox_private.rsvp_personal(p_unit_id,m.id) as personal,
+   exists(select 1 from public.member_accounts ma where ma.unit_id=m.unit_id and ma.member_id=m.id and ma.profile_id=auth.uid()) as is_self,
+   r.status,coalesce(r.version,0) as version
+  from public.members m left join toolbox_private.rsvp_responses r on r.unit_id=m.unit_id and r.member_id=m.id and r.event_id=rid
+  where m.unit_id=p_unit_id and m.active
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('member_id',case when staff or personal then id else null end,'name',display_name,'kind',kind,'personal',personal,'self',is_self,'status',status,'version',version,'editable',coalesce(ev.enabled,false) and (staff or (personal and accepting))) order by lower(display_name),id),'[]'::jsonb) into roster from members;
+ select coalesce(jsonb_agg(jsonb_build_object('id',case when admin then x.id else null end,'name',x.name,'status',x.status,'version',case when admin then x.version else null end) order by lower(x.name),x.id),'[]'::jsonb) into guests
+ from toolbox_private.rsvp_external_members x where x.unit_id=p_unit_id and x.event_id=rid and coalesce(ev.enabled,false);
+ return jsonb_build_object('enabled',coalesce(ev.enabled,false),'can_manage',staff,'can_manage_external',admin,'accepting',accepting,'deadline_date',ev.deadline_date,'roster',roster,'external_members',guests);
+end;$$;
+
+-- Delegate: 20261202011000_external_rsvp_members.sql / events
+create or replace function public.save_toolbox_external_rsvp(p_unit_id uuid,p_event_key text,p_external_id uuid,p_name text,p_status text,p_expected_version integer)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare rid uuid; ev toolbox_private.rsvp_events%rowtype; clean_name text:=btrim(regexp_replace(p_name,'[[:space:]]+',' ','g')); xid uuid;
+begin
+ if not toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) or not toolbox_private.can_manage_unit_permission(p_unit_id,'events') then raise exception 'Administrator access required';end if;
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) or not toolbox_private.can_manage_unit_permission(p_unit_id,'events') then raise exception 'Administrator access required';end if;
+ if not toolbox_private.rsvp_setup_visible(p_unit_id,split_part(p_event_key,':',1)) then raise exception 'Calendar is hidden';end if;
+ rid:=toolbox_private.rsvp_resolve(p_unit_id,p_event_key,false);
+ select * into ev from toolbox_private.rsvp_events where unit_id=p_unit_id and id=rid;
+ if not coalesce(ev.enabled,false) then raise exception 'RSVP is not enabled';end if;
+ if clean_name is null or char_length(clean_name) not between 1 and 160 or p_status is null or p_status not in ('going','not-going') or p_expected_version is null or p_expected_version<0 or p_expected_version>=2147483647 then raise exception 'Invalid external member';end if;
+ if exists(select 1 from public.members m where m.unit_id=p_unit_id and m.active and lower(btrim(regexp_replace(m.display_name,'[[:space:]]+',' ','g')))=lower(clean_name)) then raise exception 'Use the existing troop member response';end if;
+ if exists(select 1 from toolbox_private.rsvp_external_members x where x.unit_id=p_unit_id and x.event_id=rid and x.normalized_name=lower(clean_name) and x.id is distinct from p_external_id) then raise exception 'External member already listed';end if;
+ if p_external_id is null then
+  if p_expected_version<>0 then raise exception 'External response changed; reopen RSVP';end if;
+  if (select count(*) from toolbox_private.rsvp_external_members where unit_id=p_unit_id and event_id=rid)>=200 then raise exception 'External member limit reached';end if;
+  insert into toolbox_private.rsvp_external_members(unit_id,event_id,name,status,actor_id) values(p_unit_id,rid,clean_name,p_status,auth.uid()) returning id into xid;
+ else
+  update toolbox_private.rsvp_external_members set name=clean_name,status=p_status,version=version+1,actor_id=auth.uid(),updated_at=clock_timestamp() where unit_id=p_unit_id and event_id=rid and id=p_external_id and version=p_expected_version returning id into xid;
+  if not found then raise exception 'External response changed; reopen RSVP';end if;
+ end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id) values(p_unit_id,auth.uid(),'rsvp.external_saved','rsvp_external_member',xid);
+ return public.get_toolbox_rsvp(p_unit_id,p_event_key);
+end;$$;
+
+-- Delegate: 20261202011000_external_rsvp_members.sql / events
+create or replace function public.remove_toolbox_external_rsvp(p_unit_id uuid,p_event_key text,p_external_id uuid,p_expected_version integer)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare rid uuid; ev toolbox_private.rsvp_events%rowtype; xid uuid;
+begin
+ if not toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) or not toolbox_private.can_manage_unit_permission(p_unit_id,'events') then raise exception 'Administrator access required';end if;
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false) or not toolbox_private.can_manage_unit_permission(p_unit_id,'events') then raise exception 'Administrator access required';end if;
+ if not toolbox_private.rsvp_setup_visible(p_unit_id,split_part(p_event_key,':',1)) then raise exception 'Calendar is hidden';end if;
+ rid:=toolbox_private.rsvp_resolve(p_unit_id,p_event_key,false);
+ select * into ev from toolbox_private.rsvp_events where unit_id=p_unit_id and id=rid;
+ if not coalesce(ev.enabled,false) then raise exception 'RSVP is not enabled';end if;
+ if p_external_id is null or p_expected_version is null or p_expected_version<1 then raise exception 'Invalid external member';end if;
+ delete from toolbox_private.rsvp_external_members where unit_id=p_unit_id and event_id=rid and id=p_external_id and version=p_expected_version returning id into xid;
+ if not found then raise exception 'External response changed; reopen RSVP';end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id) values(p_unit_id,auth.uid(),'rsvp.external_removed','rsvp_external_member',xid);
+ return public.get_toolbox_rsvp(p_unit_id,p_event_key);
+end;$$;
 
 commit;
