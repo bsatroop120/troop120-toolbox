@@ -5193,5 +5193,132 @@
       "function:toolbox_private.set_submission_attribution()"
     ],
     "test": "supabase/tests/158b_leadership_report_permissions.sql"
+  },
+  {
+    "version": "20261207000700",
+    "path": "supabase/migrations/20261207000700_leadership_attendance_permissions.sql",
+    "git_blob": "f75e3316498ac271ee4148ec64ecf405de64f6fc",
+    "requires": [
+      "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
+      "function:public.can_edit_toolbox_attendance(p_unit_id uuid)",
+      "policy:public.toolbox_attendance.attendance_read_editors",
+      "function:public.get_toolbox_attendance_roster(p_unit_id uuid)",
+      "function:public.get_toolbox_attendance_types(p_unit_id uuid)",
+      "function:public.save_toolbox_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)",
+      "function:public.delete_toolbox_attendance(p_unit_id uuid, p_id uuid, p_expected_version integer)",
+      "function:public.save_toolbox_attendance_type(p_unit_id uuid, p_code text, p_name text, p_active boolean, p_expected_version integer)",
+      "function:toolbox_private.set_submission_attribution()",
+      "table:toolbox_private.leadership_permission_release",
+      "table:public.toolbox_attendance",
+      "table:public.toolbox_attendance_types",
+      "table:public.units",
+      "table:public.members",
+      "table:public.patrol_members",
+      "table:public.patrols",
+      "table:public.member_accounts",
+      "table:public.audit_logs",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.can_manage_unit_permission(p_unit_id uuid, p_permission text)",
+      "function:toolbox_private.leadership_report_actor(p_unit_id uuid)"
+    ],
+    "creates": [
+      "function:toolbox_private.lp_attendance_grants(",
+      "function:toolbox_private.lp_attendance_unit(",
+      "function:toolbox_private.lp_attendance_row(",
+      "function:toolbox_private.lp_attendance_project(",
+      "function:public.can_read_toolbox_attendance_unit(",
+      "function:toolbox_private.lp_attendance_manage(",
+      "function:public.get_toolbox_attendance_access(",
+      "function:toolbox_private.lp_attendance_full_roster(",
+      "function:toolbox_private.lp_attendance_new_roster(",
+      "function:public.get_toolbox_attendance_record(",
+      "function:public.list_toolbox_attendance_records(",
+      "function:toolbox_private.lp_save_attendance("
+    ],
+    "alters": [
+      "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
+      "function:public.can_edit_toolbox_attendance(p_unit_id uuid)",
+      "policy:public.toolbox_attendance.attendance_read_editors",
+      "function:public.get_toolbox_attendance_roster(p_unit_id uuid)",
+      "function:public.get_toolbox_attendance_types(p_unit_id uuid)",
+      "function:public.save_toolbox_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)",
+      "function:public.delete_toolbox_attendance(p_unit_id uuid, p_id uuid, p_expected_version integer)",
+      "function:public.save_toolbox_attendance_type(p_unit_id uuid, p_code text, p_name text, p_active boolean, p_expected_version integer)",
+      "function:toolbox_private.set_submission_attribution()"
+    ],
+    "test": "supabase/tests/159b_leadership_attendance_permissions.sql"
+  },
+  {
+    "version": "20261207000800",
+    "path": "supabase/migrations/20261207000800_leadership_quartermaster_permissions.sql",
+    "git_blob": "3ff4f93f07a624cc0b11a65ab8f4c6c77e70445d",
+    "requires": [
+      "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
+      "function:toolbox_private.qm_access(p_unit_id uuid)",
+      "function:public.get_toolbox_quartermaster_v2(p_unit_id uuid)",
+      "table:toolbox_private.leadership_permission_release",
+      "table:toolbox_private.qm_assets",
+      "table:toolbox_private.qm_groups",
+      "table:toolbox_private.qm_categories",
+      "table:toolbox_private.qm_checkouts",
+      "table:toolbox_private.qm_repairs",
+      "table:public.patrols",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
+      "function:toolbox_private.lp_unit_allows(p_unit_id uuid, p_feature text, p_required text)",
+      "function:toolbox_private.qm_lock(p_unit_id uuid, p_admin boolean)",
+      "function:toolbox_private.is_system_member(p_unit_id uuid, p_member_id uuid)"
+    ],
+    "creates": [
+      "function:toolbox_private.lp_qm_summary("
+    ],
+    "alters": [
+      "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
+      "function:toolbox_private.qm_access(p_unit_id uuid)",
+      "function:public.get_toolbox_quartermaster_v2(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/160b_leadership_quartermaster_permissions.sql"
+  },
+  {
+    "version": "20261207000900",
+    "path": "supabase/migrations/20261207000900_merit_badge_library.sql",
+    "git_blob": "306e68c9dfff0c51e00f4b7e268920ee4834921e",
+    "requires": [
+      "table:public.units",
+      "table:public.profiles",
+      "table:public.toolbox_merit_badge_workbooks",
+      "table:public.toolbox_scoutbook_advancement",
+      "column:public.toolbox_scoutbook_advancement.snapshot",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.advancement_workbook_scope(p_unit_id uuid)",
+      "function:toolbox_private.merit_badge_edit_allowed(p_unit_id uuid, p_scout_id uuid)",
+      "function:public.import_toolbox_merit_badge(p_unit_id uuid, p_scout_id uuid, p_badge_key text, p_title text, p_edition text, p_effective_from text, p_source_url text, p_requirements jsonb)"
+    ],
+    "creates": [
+      "table:public.toolbox_merit_badge_library_editions",
+      "column:public.toolbox_merit_badge_library_editions.",
+      "constraint:public.toolbox_merit_badge_library_editions.",
+      "index:public.toolbox_merit_badge_library_editions_pkey",
+      "index:public.toolbox_mb_library_current_idx",
+      "index:public.toolbox_mb_library_badge_idx",
+      "column:public.toolbox_merit_badge_workbooks.catalog_edition",
+      "constraint:public.toolbox_merit_badge_workbooks.toolbox_mb_workbook_catalog_fk",
+      "constraint:public.toolbox_merit_badge_workbooks.toolbox_mb_workbook_catalog_match",
+      "table:toolbox_private.merit_badge_library_syncs",
+      "column:toolbox_private.merit_badge_library_syncs.",
+      "constraint:toolbox_private.merit_badge_library_syncs.",
+      "index:toolbox_private.merit_badge_library_syncs_pkey",
+      "function:toolbox_private.mb_library_key(",
+      "function:toolbox_private.mb_library_definition(",
+      "function:public.get_toolbox_merit_badge_library(",
+      "function:public.get_toolbox_merit_badge_library_admin(",
+      "function:public.sync_toolbox_merit_badge_library("
+    ],
+    "alters": [
+      "function:public.import_toolbox_merit_badge(p_unit_id uuid, p_scout_id uuid, p_badge_key text, p_title text, p_edition text, p_effective_from text, p_source_url text, p_requirements jsonb)"
+    ],
+    "test": "supabase/tests/161b_merit_badge_library.sql"
   }
 ]

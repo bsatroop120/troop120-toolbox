@@ -31,7 +31,8 @@ jobs:
         run: |
           docker run -d --rm --name system-account-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
           for i in $(seq 1 60); do
-            if docker exec system-account-ci pg_isready -U postgres; then exit 0; fi
+            # TCP is only available once the initialization-only temporary server has stopped.
+            if docker exec system-account-ci psql -h 127.0.0.1 -U postgres -d postgres -Atqc 'select 1' >/dev/null 2>&1; then exit 0; fi
             sleep 1
           done
           exit 1

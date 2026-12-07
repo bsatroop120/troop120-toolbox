@@ -6,6 +6,11 @@ on:
       - 'supabase/migrations/*leadership_plc_minutes_permissions*'
       - 'supabase/tests/*leadership_plc_minutes_permissions*'
       - 'docs/attendance-v*.js'
+      - 'supabase/migrations/*leadership_quartermaster_permissions*'
+      - 'supabase/tests/*leadership_quartermaster_permissions*'
+      - 'docs/attendance-history-filters-v*.js'
+      - 'supabase/migrations/*leadership_attendance_permissions*'
+      - 'supabase/tests/*leadership_attendance_permissions*'
       - 'docs/plc-minutes-v*.js'
       - 'docs/leadership-reports-v*.js'
       - 'tests/guided-leadership-reports.test.cjs'
@@ -54,7 +59,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600'):
+                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600','20261207000700','20261207000800'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
