@@ -131,10 +131,10 @@
 <link rel="stylesheet" href="./admin-navigation-v2.css">
 <script defer src="./admin-navigation-v5.js"></script>
 <link rel="stylesheet" href="./leadership-permissions-v2.css">
-<script defer src="./leadership-permissions-v3.js"></script>
+<script defer src="./leadership-permissions-v4.js"></script>
 <script defer src="./unit-admin-roles-v1.js"></script>
 <script defer src="./merit-badge-library-v1.js"></script>
-<script defer src="./app-email-auth-v193.js"></script>
+<script defer src="./app-email-auth-v195.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -522,7 +522,7 @@
 </section>
 <section id="announcements-admin-panel" hidden>
 <h2>Announcements</h2>
-<p>Publish short troop-wide messages on the Dashboard. Adult administrators and currently assigned Senior Patrol Leaders and Assistant Senior Patrol Leaders can add, edit and remove announcements. Only authorized troop members can see them.</p>
+<p>Publish short troop-wide messages on the Dashboard. Announcement administration is controlled by the active Leadership Permissions revision, or legacy rules when inactive. View is read-only, Edit permits adding and changing announcements, and Manage also permits removal. Published announcements remain available to authorized troop members.</p>
 <form id="announcement-form">
 <div class="field"><label id="announcement-text-label" for="announcement-text">New announcement</label><textarea id="announcement-text" rows="3" maxlength="240" required placeholder="Type your announcement here..." disabled></textarea><div id="announcement-rich-wrap" hidden><div id="announcement-rich-toolbar" role="group" aria-label="Announcement formatting"><button type="button" class="secondary" data-command="bold" aria-label="Bold" title="Bold" disabled><strong>B</strong></button><button type="button" class="secondary" data-command="italic" aria-label="Italic" title="Italic" disabled><em>I</em></button><button type="button" class="secondary" data-command="underline" aria-label="Underline" title="Underline" disabled><u>U</u></button><button type="button" class="secondary" data-command="formatBlock" data-value="h3" aria-label="Heading" title="Heading" disabled>Heading</button><button type="button" class="secondary" data-command="formatBlock" data-value="p" aria-label="Paragraph" title="Paragraph" disabled>Paragraph</button><button type="button" class="secondary" data-command="insertUnorderedList" aria-label="Bulleted list" title="Bulleted list" disabled>• List</button><button type="button" class="secondary" data-command="insertOrderedList" aria-label="Numbered list" title="Numbered list" disabled>1. List</button><button type="button" class="secondary" data-command="createLink" aria-label="Insert link" title="Insert link" disabled>Link</button><button type="button" class="secondary" data-command="unlink" aria-label="Remove link" title="Remove link" disabled>Unlink</button><button type="button" class="secondary" data-command="removeFormat" aria-label="Clear style" title="Clear style" disabled>Clear style</button><button type="button" class="secondary" data-command="undo" aria-label="Undo" title="Undo" disabled>Undo</button><button type="button" class="secondary" data-command="redo" aria-label="Redo" title="Redo" disabled>Redo</button></div><div id="announcement-rich-editor" role="textbox" aria-multiline="true" aria-labelledby="announcement-text-label" aria-describedby="announcement-length" aria-disabled="true" contenteditable="false"></div></div></div>
 <div class="field announcement-expiration-field"><label for="announcement-expiration">Expiration date &amp; time (optional · Eastern Time)</label><input id="announcement-expiration" type="datetime-local" min="2000-01-01T00:00" max="2200-12-31T18:59" step="60" disabled><span class="small">Leave blank to keep the announcement visible until removed.</span></div>
@@ -1372,11 +1372,12 @@
 </section>
 </section>
 <section id="leadership-permissions-panel" hidden aria-labelledby="lp-title">
-<header class="lp-heading"><div><h2 id="lp-title">Leadership Permissions</h2><p>Configure draft defaults for troop leadership positions and member roles.</p></div><span class="lp-draft-label">Draft · Not enforced</span></header>
-<div class="lp-notice"><strong>Not enforced.</strong> Your browser draft is preserved. Save as Unit Defaults stores the displayed matrix in the database for this unit. It does not change anyone’s access until the separate authorization integration is released.</div>
+<header class="lp-heading"><div><h2 id="lp-title">Leadership Permissions</h2><p>Configure saved and active permissions for troop leadership positions and member roles.</p></div><span id="lp-release-label" class="lp-draft-label">Status unavailable</span></header>
+<div class="lp-notice"><strong>Saved defaults and live permissions are separate.</strong> Save as Unit Defaults stores the displayed matrix. Activate Saved Permissions releases that exact revision for all eight features. Deactivate restores legacy access without deleting your saved defaults.</div>
 <div class="lp-toolbar"><button id="lp-reset" class="secondary" type="button" disabled>Reset to Defaults</button><p id="lp-summary" class="small"></p><span class="lp-spacer"></span><button id="lp-cancel" class="secondary" type="button" disabled>Cancel</button><button id="lp-save" type="button" disabled>Save Draft</button></div>
 <p id="lp-status" class="status" role="status" aria-live="polite"></p>
 <div class="lp-toolbar lp-shared-toolbar"><p id="lp-shared-status" class="small" role="status" aria-live="polite"></p><span class="lp-spacer"></span><button id="lp-load-shared" class="secondary" type="button" disabled>Load Unit Defaults</button><button id="lp-stage" type="button" disabled>Save as Unit Defaults</button></div>
+<div class="lp-toolbar lp-shared-toolbar"><p id="lp-release-status" class="small" role="status" aria-live="polite"></p><span class="lp-spacer"></span><button id="lp-rollback" type="button" class="secondary" disabled>Deactivate</button><button id="lp-activate" type="button" disabled>Activate Saved Permissions</button></div>
 <p id="lp-scroll-help" class="small lp-scroll-help">Scroll down for more positions and sideways for more features. Column headings and position names stay in view.</p>
 <div class="lp-grid-scroll" id="lp-scroll" tabindex="0" role="region" aria-label="Leadership permissions grid" aria-describedby="lp-scroll-help"><table class="lp-grid" id="lp-grid"><caption class="lp-sr-only">Draft leadership permissions by position and feature</caption><thead id="lp-head"></thead><tbody id="lp-body"></tbody></table></div>
 <section class="lp-explanation" aria-labelledby="lp-legend-title"><h3 id="lp-legend-title">Permission definitions</h3><dl>
@@ -1392,7 +1393,7 @@
 <dt>Inherit – View Only</dt><dd>Read-only inherited access from linked Scouts.</dd>
 <dt>None</dt><dd>No additional access through this role or position.</dd></dl>
 <h3>Parent / Guardian inheritance</h3><p>Proposed behavior: combine authorized linked-Scout access, retain independent parent permissions, update when assignments change, and attribute parent contributions to the parent. Inheritance never grants general administration or unrestricted access to other Scouts' private records.</p>
-<h3>Security boundaries for future integration</h3><p>Only report owners and their authorized linked parents/guardians may edit leadership reports. PLC Agendas and Meeting Plans remain read-only inside BASE C.A.M.P.; Google Docs sharing governs source access. Committee Minutes must exclude confidential information. This draft does not enforce any of these rules or modify existing roles, navigation, or authorization. Member previews and shared change history are not connected yet.</p></section>
+<h3>Security boundaries</h3><p>Only report owners and their authorized linked parents/guardians may edit leadership reports. PLC Agendas and Meeting Plans remain read-only inside BASE C.A.M.P.; Google Docs sharing governs source access. Committee Minutes must exclude confidential information. Activating a saved revision enforces the supported feature boundaries without changing account roles. Announcements on the Dashboard and at login remain troop-wide; the matrix controls announcement administration. Committee Minutes is currently an empty read-only placeholder.</p></section>
 </section>
 <section id="roles-permissions-panel" hidden aria-labelledby="role-permissions-title">
 <div class="section-heading"><div><h2 id="role-permissions-title">Roles &amp; Permissions</h2><p>Predefined roles and delegated unit administration.</p></div><button type="button" id="role-permissions-refresh" class="secondary">Refresh</button></div>
