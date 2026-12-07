@@ -6,7 +6,7 @@ begin
  select id into strict u from public.units where slug='troop-120';
  if exists(select 1 from toolbox_private.leadership_permission_defaults) or exists(select 1 from toolbox_private.leadership_permission_release) then raise exception 'Use disposable DB only';end if;
  insert into public.units(name,slug) values('Fictional other unit','fictional-lp-resolver-other') returning id into v;
- perform set_config('lp_res.unit',u::text,true);perform set_config('lp_res.other',v::text,true);
+ perform set_config('lp_res.unit',u::text,true);perform set_config('lp_res.other_unit',v::text,true);
  foreach k in array array['site','leader','delegated','parent','parent2','scout','ordinary','other','inactive','unverified','outsider','noaccount'] loop
   t:=case when k='other' then v else u end;
   p:=gen_random_uuid();
@@ -66,7 +66,7 @@ end;$$;
 -- Migration helper adopts only existing, approved revision 1, not other units,
 -- not newer drafts, not active releases. All test rows are fictional.
 do $$
-declare u uuid:=current_setting('lp_res.unit')::uuid; v uuid:=current_setting('lp_res.other')::uuid; d jsonb:=current_setting('lp_res.matrix')::jsonb;
+declare u uuid:=current_setting('lp_res.unit')::uuid; v uuid:=current_setting('lp_res.other_unit')::uuid; d jsonb:=current_setting('lp_res.matrix')::jsonb;
 begin
  insert into toolbox_private.leadership_permission_defaults(unit_id,revision,matrix,updated_by)
  values(v,1,d,current_setting('lp_res.site')::uuid);
@@ -86,7 +86,7 @@ end;$$;
 
 set local role authenticated;
 do $$
-declare u uuid:=current_setting('lp_res.unit')::uuid; v uuid:=current_setting('lp_res.other')::uuid;
+declare u uuid:=current_setting('lp_res.unit')::uuid; v uuid:=current_setting('lp_res.other_unit')::uuid;
  d jsonb:=current_setting('lp_res.matrix')::jsonb; changed jsonb; result jsonb; denied boolean; k text;
 begin
  if has_function_privilege('authenticated','toolbox_private.lp_apply_approved_initial_settings()','EXECUTE')
@@ -140,13 +140,13 @@ end;$$;
 reset role;
 -- A previously unconfigured unit can initialize via one save, and its first
 -- approved settings become the reset baseline.
-delete from toolbox_private.leadership_permission_defaults where unit_id=current_setting('lp_res.other')::uuid;
+delete from toolbox_private.leadership_permission_defaults where unit_id=current_setting('lp_res.other_unit')::uuid;
 insert into public.user_roles(profile_id,unit_id,role_code)
- values(current_setting('lp_res.other')::uuid,current_setting('lp_res.other')::uuid,'admin')
+ values(current_setting('lp_res.other')::uuid,current_setting('lp_res.other_unit')::uuid,'admin')
  on conflict do nothing;
 set local role authenticated;
 do $$
-declare u uuid:=current_setting('lp_res.other')::uuid; d jsonb:=current_setting('lp_res.matrix')::jsonb; result jsonb;
+declare u uuid:=current_setting('lp_res.other_unit')::uuid; d jsonb:=current_setting('lp_res.matrix')::jsonb; result jsonb;
 begin
  perform set_config('request.jwt.claim.sub',current_setting('lp_res.other'),true);
  result:=public.get_toolbox_leadership_permission_settings(u);
