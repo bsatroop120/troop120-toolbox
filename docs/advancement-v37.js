@@ -315,11 +315,6 @@ function render(rows,targets){
       if(extras.length){const box=textNode("div","sb-summary");box.append(textNode("strong","","Other requirements in Scoutbook"));
        for(const r of extras){const line=textNode("div","sb-requirement-head");line.append(textNode("span","",r.id+". "+r.label),r.date?SB.completion(r.date):textNode("span","sb-muted","No date recorded"));box.append(line);}section.append(box);}
     }
-    if(w.state==="review"&&Array.isArray(w.preview)){
-      section.append(textNode("h4","","Full library requirement list — "+w.preview_edition),textNode("p","small","Review only. Saved notes above were not moved because the mapping needs verification."));
-      const previewStates=SB.requirementStates(record,w.preview_edition,w.preview);
-      for(const q of w.preview){const row=textNode("div","advancement-requirement mb-requirement");row.dataset.depth=String(Math.min(4,Math.max(0,q.depth||0)));const line=textNode("div","sb-requirement-head");line.append(textNode("strong","","Requirement "+q.number+" — "+q.hint));const indicator=SB.requirementIndicator(previewStates.get(q.id));if(indicator)line.append(indicator);row.append(line);section.append(row);}
-    }
     holder.append(section);
   }
   counts();
@@ -504,6 +499,11 @@ function renderMerit(workbooks,answers,targets){
       input.id="mb-answer-"+w.id+"-"+noteId;label.htmlFor=input.id;input.rows=3;input.maxLength=6000;input.value=existing?.answer||"";
       const f={scout:scout.scout_id,workbook:w.id,id:noteId,input,note,version:existing?.version||0,saved:input.value};registerField(group,f,"Enter optional notes, activity details or dates...");
       line.append(label);if(indicator)line.append(indicator);row.append(line,input,note);section.append(row);
+    }
+    if(w.state==="review"&&Array.isArray(w.preview)){
+      section.append(textNode("h4","","Full library requirement list — "+w.preview_edition),textNode("p","small","Review only. Saved notes above were not moved because the mapping needs verification."));
+      const previewStates=SB.requirementStates(record,w.preview_edition,w.preview);
+      for(const q of w.preview){const row=textNode("div","advancement-requirement mb-requirement");row.dataset.depth=String(Math.min(4,Math.max(0,q.depth||0)));const line=textNode("div","sb-requirement-head");line.append(textNode("strong","","Requirement "+q.number+" — "+q.hint));const indicator=SB.requirementIndicator(previewStates.get(q.id));if(indicator)line.append(indicator);row.append(line);section.append(row);}
     }
     holder.append(section);
   }

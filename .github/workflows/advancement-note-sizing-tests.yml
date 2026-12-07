@@ -31,3 +31,5 @@ jobs:
           npx playwright install --with-deps chromium webkit
       - name: Rank and merit badge note sizing
         run: node tests/advancement-note-sizing-browser.cjs
+          node --test tests/merit-badge-editions.test.cjs tests/scoutbook-merit-progress.test.cjs
+          node tests/merit-badge-library-browser.cjs
