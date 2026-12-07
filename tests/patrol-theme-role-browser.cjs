@@ -58,6 +58,12 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
     assert.ok(accent>=3,`${mode} ${theme} accent contrast ${accent}`);
    }
    const fill=await overview.evaluate(el=>getComputedStyle(el).backgroundColor);
+   if(theme==="riverstone"){
+    for(const row of await group.locator(":scope>button").all()){
+     const actual=await row.evaluate(el=>{const cs=getComputedStyle(el);return [cs.backgroundColor,cs.borderLeftColor,cs.color];});
+     assert.deepEqual(actual,["rgb(45, 90, 93)","rgb(178, 249, 225)","rgb(255, 255, 255)"],"Match the sampled reference colors in both appearance modes");
+    }
+   }
    await overview.hover();const hovered=await contrastOf(overview);assert.ok(hovered>=4.5,`${mode} ${theme} hover contrast ${hovered}`);
    const hoverFill=await overview.evaluate(el=>getComputedStyle(el).backgroundColor);
    assert.notEqual(hoverFill,fill,"Hover has a distinct tint");
