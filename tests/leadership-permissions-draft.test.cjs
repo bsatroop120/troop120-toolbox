@@ -21,23 +21,18 @@ test("Report choices never grant unrestricted edits; document choices stay read-
  const bad=m.defaults();bad.historian.extra="Manage";assert.equal(m.validate(bad),null);
  assert.equal(m.validate({}),null);assert.deepEqual(m.options("unknown","reports"),[]);
 });
-test("Draft storage stays local and separate for each account and unit",()=>{
- const data=new Map(),store={getItem:k=>data.has(k)?data.get(k):null,setItem:(k,v)=>data.set(k,v)};
+test("Unit and actor scope keys are stable and isolated",()=>{
  const a=m.key({actor:"a",unit:"u"}),b=m.key({actor:"b",unit:"u"}),c=m.key({actor:"a",unit:"v"});
  assert.equal(new Set([a,b,c]).size,3);assert.equal(m.key(null),null);
  const d=m.defaults();d.scribe.attendance="View";assert.equal(m.countChanges(d,m.defaults()),1);
- assert.equal(m.save(store,a,d),true);assert.deepEqual(m.load(store,a).value,d);assert.deepEqual(m.load(store,b).value,m.defaults());assert.deepEqual(m.load(store,c).value,m.defaults());
- data.set(a,"invalid");assert.ok(m.load(store,a).warning);assert.deepEqual(m.load(store,a).value,m.defaults());
- assert.equal(m.save({setItem(){throw Error("blocked");}},a,d),false);
- assert.equal(m.save(store,a,{invalid:true}),false);
 });
-test("Only the saved defaults and explicit revision-checked release RPCs can be called",()=>{
+test("Only the authenticated settings read and atomic save RPCs can be called",()=>{
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),source=fs.readFileSync("docs/"+activeAsset("leadership-permissions"),"utf8");
  assert.match(app,/if\(id==="leadership-permissions-panel"&&\(mode!=="admin"\|\|!adminUnit\|\|!siteAdminMode\|\|rolePermissionState\?\.can_edit!==true\)\)return/);
  assert.match(app,/if\(siteAdminMode&&rolePermissionState\?\.can_edit===true\)addNav\("leadership-permissions-panel","Leadership Permissions"/);
  assert.match(app,/if\(id==="leadership-permissions-panel"\)leadershipPermissionsDraft\.open\(\);else leadershipPermissionsDraft\.reset\(\)/);
  assert.doesNotMatch(source,/\b(?:fetch|XMLHttpRequest|supabase)\s*\(/);
- assert.deepEqual([...source.matchAll(/client\.rpc\("([^"]+)"/g)].map(m=>m[1]).sort(),["get_toolbox_leadership_permission_defaults","get_toolbox_leadership_permission_release","save_toolbox_leadership_permission_defaults","set_toolbox_leadership_permission_release"]);
+ assert.deepEqual([...source.matchAll(/client\.rpc\("([^"]+)"/g)].map(m=>m[1]).sort(),["get_toolbox_leadership_permission_settings","save_toolbox_leadership_permission_settings"]);
  assert.match(app,/getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
  assert.equal((app.match(/leadershipPermissionsDraft\./g)||[]).length,4);
 });
@@ -52,16 +47,20 @@ test("Unit Admin row uses the same dynamic display label as the role editor with
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");assert.match(app,/createBasecampLeadershipPermissionsDraft\(\{el,getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
 });
 
-test("Only complete shared configurations with explicit enforcement status are accepted",()=>{
- const d=m.defaults();assert.deepEqual(m.normalizeShared({revision:0,matrix:null,enforced:false}),{revision:0,matrix:null});
- assert.deepEqual(m.normalizeShared({revision:7,matrix:d,enforced:false}),{revision:7,matrix:d});
- for(const value of [{revision:0,matrix:d,enforced:false},{revision:1,matrix:null,enforced:false},{revision:1,matrix:d,enforced:"true"},{revision:-1,matrix:d,enforced:false},{revision:1.5,matrix:d,enforced:false},{revision:1,matrix:{},enforced:false}])assert.equal(m.normalizeShared(value),null);
+test("Settings are accepted only for a valid saved matrix and unit baseline",()=>{
+ const d=m.defaults(),baseline=m.defaults();baseline["adult-leader"]["plc-minutes"]="View";
+ const empty={revision:0,release_revision:0,matrix:null,baseline:null,enforced:false};
+ const ready={revision:2,release_revision:2,matrix:d,baseline,enforced:true};
+ assert.deepEqual(m.normalizeSettings(empty),empty);
+ assert.deepEqual(m.normalizeSettings(ready),ready);
+ assert.deepEqual(m.normalizeSettings({...ready,release_revision:1,enforced:false}),{...ready,release_revision:1,enforced:false});
+ for(const bad of [{...empty,enforced:true},{...empty,baseline:d},{...ready,baseline:{}},{...ready,matrix:null},{...ready,release_revision:1},{...ready,release_revision:3},{...ready,revision:-1},{...ready,enforced:"true"}])assert.equal(m.normalizeSettings(bad),null);
 });
-
-test("Release status requires every feature and valid saved and active revisions",()=>{
- const d=m.defaults(),features=m.features.map(f=>f[0]);
- assert.deepEqual(m.normalizeShared({revision:1,matrix:d,enforced:true}),{revision:1,matrix:d});
- assert.deepEqual(m.normalizeRelease({active:false,defaults_revision:2,release_revision:0,enabled_features:[]}),{active:false,defaults_revision:2,release_revision:0});
- assert.deepEqual(m.normalizeRelease({active:true,defaults_revision:2,release_revision:1,enabled_features:features}),{active:true,defaults_revision:2,release_revision:1});
- for(const data of [{active:true,defaults_revision:2,release_revision:0,enabled_features:features},{active:true,defaults_revision:1,release_revision:2,enabled_features:features},{active:true,defaults_revision:2,release_revision:1,enabled_features:features.slice(1)},{active:false,defaults_revision:2,release_revision:1,enabled_features:[]},{active:true,defaults_revision:2,release_revision:1,enabled_features:Array(8).fill("reports")}])assert.equal(m.normalizeRelease(data),null);
+test("Simplified permission page uses a single Save Changes button and uniform fields",()=>{
+ const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/"+activeAsset("leadership-permissions","css"),"utf8");
+ const panel=html.slice(html.indexOf('id="leadership-permissions-panel"'),html.indexOf('id="roles-permissions-panel"'));
+ assert.match(panel,/id="lp-save"[^>]*>Save Changes/);
+ assert.match(panel,/Saved changes take effect immediately/);
+ for(const id of ["lp-activate","lp-rollback","lp-stage","lp-load-shared"])assert.ok(!panel.includes('id="'+id+'"'));
+ assert.doesNotMatch(css,/data-custom|--lp-changed/);
 });
