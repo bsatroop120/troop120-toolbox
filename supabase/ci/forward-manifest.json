@@ -5324,7 +5324,7 @@
   {
     "version": "20261207001000",
     "path": "supabase/migrations/20261207001000_leadership_final_permissions.sql",
-    "git_blob": "45726691a56dc0a867dce0794a22be757b9f52a1",
+    "git_blob": "b562786969866d10024063d431e54cb526e17a5e",
     "requires": [
       "constraint:toolbox_private.leadership_permission_release.leadership_permission_release_enabled_features_check",
       "function:public.can_manage_toolbox_announcements(p_unit_id uuid)",
