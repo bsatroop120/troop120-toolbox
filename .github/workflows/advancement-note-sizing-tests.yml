@@ -5,6 +5,10 @@ on:
       - 'docs/index.html'
       - 'docs/advancement-note-sizing-v*.js'
       - 'tests/advancement-note-sizing-browser.cjs'
+      - 'docs/advancement-v*.js'
+      - 'tests/merit-badge-library-browser.cjs'
+      - 'tests/merit-badge-editions.test.cjs'
+      - 'tests/scoutbook-merit-progress.test.cjs'
       - '.github/workflows/advancement-note-sizing-tests.yml'
   push:
     branches: [main]
@@ -12,6 +16,10 @@ on:
       - 'docs/index.html'
       - 'docs/advancement-note-sizing-v*.js'
       - 'tests/advancement-note-sizing-browser.cjs'
+      - 'docs/advancement-v*.js'
+      - 'tests/merit-badge-library-browser.cjs'
+      - 'tests/merit-badge-editions.test.cjs'
+      - 'tests/scoutbook-merit-progress.test.cjs'
       - '.github/workflows/advancement-note-sizing-tests.yml'
 permissions:
   contents: read
@@ -30,6 +38,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install --with-deps chromium webkit
       - name: Rank and merit badge note sizing
-        run: node tests/advancement-note-sizing-browser.cjs
+        run: |
+          node tests/advancement-note-sizing-browser.cjs
           node --test tests/merit-badge-editions.test.cjs tests/scoutbook-merit-progress.test.cjs
           node tests/merit-badge-library-browser.cjs
