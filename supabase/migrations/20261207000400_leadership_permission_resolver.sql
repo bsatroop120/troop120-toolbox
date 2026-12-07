@@ -1,5 +1,5 @@
 -- Compute current scoped permissions from the stored matrix and live assignments.
--- Only document read predicates are connected in this tranche. No release RPC
+-- Document predicates and the separately reviewed PLC minutes migration use release gates. No release RPC
 -- is granted; without an explicit later reviewed release, legacy access remains.
 create function toolbox_private.lp_scout_positions(p_unit_id uuid,p_member_id uuid)
 returns table(position_code text,report_patrol_id uuid,own_patrol_id uuid)
@@ -133,13 +133,13 @@ begin
 end;$$;
 revoke all on function toolbox_private.lp_resolve(uuid,jsonb) from public,anon,authenticated,service_role;
 
--- Separate staged defaults from a released snapshot. Only the two reviewed
--- document features can be named here; no authenticated caller can activate it.
+-- Separate staged defaults from a released snapshot. Only the reviewed document and minutes features can be named here;
+-- no authenticated caller can activate it.
 create table toolbox_private.leadership_permission_release(
  unit_id uuid primary key references public.units(id) on delete restrict,
  revision integer not null check(revision>0),
  matrix jsonb not null check(toolbox_private.valid_leadership_permission_defaults(matrix)),
- enabled_features text[] not null check(cardinality(enabled_features)>0 and enabled_features <@ array['plc-agendas','meeting-plans']::text[] and array_position(enabled_features,null) is null),
+ enabled_features text[] not null check(cardinality(enabled_features)>0 and enabled_features <@ array['plc-agendas','meeting-plans','plc-minutes']::text[] and array_position(enabled_features,null) is null),
  released_at timestamptz not null default clock_timestamp(),
  released_by uuid not null references public.profiles(id) on delete restrict
 );

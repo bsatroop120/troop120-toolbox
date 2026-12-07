@@ -5070,7 +5070,7 @@
   {
     "version": "20261207000400",
     "path": "supabase/migrations/20261207000400_leadership_permission_resolver.sql",
-    "git_blob": "bdfb3761b6e19107e9ce5258aee76a92e7afb498",
+    "git_blob": "be2b2fee8edfa9cf35ebe4b5a53a0e0a3ad89a17",
     "requires": [
       "table:toolbox_private.leadership_permission_defaults",
       "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)",
@@ -5110,5 +5110,48 @@
       "function:public.can_read_toolbox_meeting_plans(p_unit_id uuid)"
     ],
     "test": "supabase/tests/156b_leadership_permission_resolver.sql"
+  },
+  {
+    "version": "20261207000500",
+    "path": "supabase/migrations/20261207000500_leadership_plc_minutes_permissions.sql",
+    "git_blob": "6060af612391527f54f0a6faab6c08453fd06ab0",
+    "requires": [
+      "policy:public.toolbox_attendance.attendance_read_editors",
+      "function:public.get_toolbox_attendance_roster(p_unit_id uuid)",
+      "function:public.get_toolbox_attendance_types(p_unit_id uuid)",
+      "function:public.save_toolbox_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)",
+      "function:public.can_read_toolbox_plc_minutes(p_unit_id uuid)",
+      "function:public.can_edit_toolbox_plc_minutes(p_unit_id uuid)",
+      "table:public.toolbox_attendance",
+      "table:public.toolbox_attendance_types",
+      "table:public.toolbox_plc_minutes",
+      "table:public.members",
+      "table:public.patrol_members",
+      "table:public.patrols",
+      "table:public.units",
+      "table:public.audit_logs",
+      "function:toolbox_private.leadership_report_actor(p_unit_id uuid)",
+      "table:public.toolbox_scout_responsibilities",
+      "table:toolbox_private.leadership_permission_release",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.lock_family_lifecycle(p_unit_id uuid)"
+    ],
+    "creates": [
+      "function:public.can_edit_toolbox_attendance(",
+      "function:toolbox_private.lp_unit_allows(",
+      "function:public.can_manage_toolbox_plc_minutes(",
+      "function:public.remove_toolbox_plc_minutes("
+    ],
+    "alters": [
+      "policy:public.toolbox_attendance.attendance_read_editors",
+      "function:public.get_toolbox_attendance_roster(p_unit_id uuid)",
+      "function:public.get_toolbox_attendance_types(p_unit_id uuid)",
+      "function:public.save_toolbox_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)",
+      "function:public.can_read_toolbox_plc_minutes(p_unit_id uuid)",
+      "function:public.can_edit_toolbox_plc_minutes(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/157b_leadership_plc_minutes_permissions.sql"
   }
 ]
