@@ -139,7 +139,7 @@ create table toolbox_private.leadership_permission_release(
  unit_id uuid primary key references public.units(id) on delete restrict,
  revision integer not null check(revision>0),
  matrix jsonb not null check(toolbox_private.valid_leadership_permission_defaults(matrix)),
- enabled_features text[] not null check(cardinality(enabled_features)>0 and enabled_features <@ array['plc-agendas','meeting-plans','plc-minutes']::text[] and array_position(enabled_features,null) is null),
+ enabled_features text[] not null check(cardinality(enabled_features)>0 and enabled_features <@ array['plc-agendas','meeting-plans','plc-minutes','reports']::text[] and array_position(enabled_features,null) is null),
  released_at timestamptz not null default clock_timestamp(),
  released_by uuid not null references public.profiles(id) on delete restrict
 );

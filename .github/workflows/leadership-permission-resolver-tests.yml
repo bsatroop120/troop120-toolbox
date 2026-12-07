@@ -7,6 +7,10 @@ on:
       - 'supabase/tests/*leadership_plc_minutes_permissions*'
       - 'docs/attendance-v*.js'
       - 'docs/plc-minutes-v*.js'
+      - 'docs/leadership-reports-v*.js'
+      - 'tests/guided-leadership-reports.test.cjs'
+      - 'supabase/migrations/*leadership_report_permissions*'
+      - 'supabase/tests/*leadership_report_permissions*'
       - 'supabase/tests/*leadership_permission_resolver*'
       - 'supabase/ci/forward-manifest.json'
       - '.github/workflows/leadership-permission-resolver-tests.yml'
@@ -25,7 +29,8 @@ jobs:
         run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("attendance","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("plc-minutes")')"
-          node --test tests/attendance-confirmation.test.cjs
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("leadership-reports","js")')"
+          node --test tests/attendance-confirmation.test.cjs tests/guided-leadership-reports.test.cjs
       - name: Start disposable PostgreSQL
         run: |
           docker run -d --rm --name lp-resolver-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
@@ -49,7 +54,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version'] in ('20261207000300','20261207000400','20261207000500'):
+                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']

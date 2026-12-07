@@ -5070,7 +5070,7 @@
   {
     "version": "20261207000400",
     "path": "supabase/migrations/20261207000400_leadership_permission_resolver.sql",
-    "git_blob": "be2b2fee8edfa9cf35ebe4b5a53a0e0a3ad89a17",
+    "git_blob": "3da750308237e60cf5e6db7b51cf9eca99044266",
     "requires": [
       "table:toolbox_private.leadership_permission_defaults",
       "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)",
@@ -5152,5 +5152,46 @@
       "function:public.can_edit_toolbox_plc_minutes(p_unit_id uuid)"
     ],
     "test": "supabase/tests/157b_leadership_plc_minutes_permissions.sql"
+  },
+  {
+    "version": "20261207000600",
+    "path": "supabase/migrations/20261207000600_leadership_report_permissions.sql",
+    "git_blob": "27a47731b9a3e1b4a7da1bcddb99a8eee72758a5",
+    "requires": [
+      "function:toolbox_private.can_read_leadership_report(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid)",
+      "function:toolbox_private.can_read_leadership_report_entry(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_is_submitted boolean)",
+      "function:public.get_toolbox_leadership_report_access(p_unit_id uuid)",
+      "function:public.save_toolbox_monthly_leadership_report_state(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_report_month date, p_report_id uuid, p_completed text, p_planned text, p_assistance text, p_expected_version integer, p_submit boolean)",
+      "function:toolbox_private.set_submission_attribution()",
+      "table:toolbox_private.leadership_permission_release",
+      "table:public.toolbox_leadership_reports",
+      "table:public.member_accounts",
+      "table:public.members",
+      "table:public.units",
+      "table:public.audit_logs",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.leadership_report_actor(p_unit_id uuid)",
+      "function:toolbox_private.leadership_report_assignments(p_unit_id uuid)",
+      "function:toolbox_private.can_submit_leadership_report_for(p_unit_id uuid, p_owner_member_id uuid)",
+      "policy:public.toolbox_leadership_reports.leadership_reports_read_scoped",
+      "function:public.save_toolbox_leadership_report(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_week_of date, p_completed text, p_planned text, p_assistance text, p_expected_version integer)",
+      "function:public.save_toolbox_monthly_leadership_report(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_report_month date, p_report_id uuid, p_completed text, p_planned text, p_assistance text, p_expected_version integer)"
+    ],
+    "creates": [
+      "function:toolbox_private.lp_report_grants(",
+      "function:toolbox_private.lp_report_actor(",
+      "function:toolbox_private.lp_report_target(",
+      "function:toolbox_private.lp_report_can_submit("
+    ],
+    "alters": [
+      "function:toolbox_private.can_read_leadership_report(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid)",
+      "function:toolbox_private.can_read_leadership_report_entry(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_is_submitted boolean)",
+      "function:public.get_toolbox_leadership_report_access(p_unit_id uuid)",
+      "function:public.save_toolbox_monthly_leadership_report_state(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_report_month date, p_report_id uuid, p_completed text, p_planned text, p_assistance text, p_expected_version integer, p_submit boolean)",
+      "function:toolbox_private.set_submission_attribution()"
+    ],
+    "test": "supabase/tests/158b_leadership_report_permissions.sql"
   }
 ]
