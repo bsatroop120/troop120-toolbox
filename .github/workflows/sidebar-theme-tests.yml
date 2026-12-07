@@ -6,6 +6,8 @@ on:
       - 'docs/index.html'
       - 'tests/sidebar-theme-browser.cjs'
       - 'tests/personal-appearance-browser.cjs'
+      - 'tests/whats-next-browser.cjs'
+      - 'docs/whats-new-v*.js'
       - '.github/workflows/sidebar-theme-tests.yml'
   push:
     branches: [main]
@@ -14,6 +16,8 @@ on:
       - 'docs/index.html'
       - 'tests/sidebar-theme-browser.cjs'
       - 'tests/personal-appearance-browser.cjs'
+      - 'tests/whats-next-browser.cjs'
+      - 'docs/whats-new-v*.js'
       - '.github/workflows/sidebar-theme-tests.yml'
 permissions:
   contents: read
@@ -30,3 +34,4 @@ jobs:
           "$RUNNER_TEMP/sidebar-theme-qa/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/sidebar-theme-qa/node_modules" node tests/sidebar-theme-browser.cjs
           NODE_PATH="$RUNNER_TEMP/sidebar-theme-qa/node_modules" node tests/personal-appearance-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/sidebar-theme-qa/node_modules" node tests/whats-next-browser.cjs
