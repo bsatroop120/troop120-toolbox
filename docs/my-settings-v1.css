@@ -1,6 +1,0 @@
-#my-settings-list{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none}
-#my-settings-list .appearance-row{min-height:44px;padding:6px 10px}
-#my-settings-mode{margin:6px 0;font-weight:600;color:#245b45}
-#my-settings-panel .appearance-actions button{width:auto}
-#my-settings-save{margin-left:auto}
-@media(max-width:480px){#my-settings-save{margin-left:0}}
