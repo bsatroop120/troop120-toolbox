@@ -19,6 +19,10 @@ on:
       - 'tests/announcement-expiration.test.cjs'
       - 'tests/login-announcements.test.cjs'
       - '.github/workflows/announcement-expiration-tests.yml'
+      - 'docs/my-settings-v*.js'
+      - 'docs/my-settings-v*.css'
+      - 'tests/personal-announcement-ticker.test.cjs'
+      - 'tests/active-assets.cjs'
   push:
     branches: [main]
     paths:
@@ -39,6 +43,10 @@ on:
       - 'tests/announcement-expiration.test.cjs'
       - 'tests/login-announcements.test.cjs'
       - '.github/workflows/announcement-expiration-tests.yml'
+      - 'docs/my-settings-v*.js'
+      - 'docs/my-settings-v*.css'
+      - 'tests/personal-announcement-ticker.test.cjs'
+      - 'tests/active-assets.cjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,12 +63,14 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("dashboard","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("announcement-rich-text","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("login-announcements","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("announcement-expiration","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("my-settings","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
           node --test tests/announcement-expiration.test.cjs tests/login-announcements.test.cjs tests/personal-announcement-ticker.test.cjs tests/announcement-rich-text.test.cjs
 
   browser:
