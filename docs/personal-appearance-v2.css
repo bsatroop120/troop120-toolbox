@@ -197,6 +197,12 @@
     color: var(--night-accent);
   }
 
+  /* Keep announcement links aligned with the notice's body color; the
+     rich-text renderer preserves underlining for link identification. */
+  :root[data-basecamp-appearance="dark"] #main #dashboard-panel #dashboard-announcements .announcement-rich-content a {
+    color: inherit;
+  }
+
   /* Calendar event colors have their own contrast-aware foregrounds. The
      fixed pale meeting strip also needs an explicit foreground in dark mode. */
   :root[data-basecamp-appearance="dark"] #annual-calendar-panel .annual-meetings {
