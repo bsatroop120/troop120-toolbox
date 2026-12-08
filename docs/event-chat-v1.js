@@ -71,12 +71,13 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor})
   headerMenu.hidden=!model.safe&&!model.admin;
   if(model.admin)menuAction(headerChoices,"Configure supervision",()=>void configure());
   if(model.safe){
-   menuAction(headerChoices,model.muted?"Unmute notifications":"Mute notifications",()=>void change("mute",{p_value:!model.muted}));
+   menuAction(headerChoices,model.muted?"Unmute notifications (future push)":"Mute notifications (future push)",()=>void change("mute",{p_value:!model.muted}));
    if(model.staff){if(model.mode==="open"){menuAction(headerChoices,"Lock discussion",()=>void change("lock"));menuAction(headerChoices,"Archive discussion",()=>void change("archive"));}else menuAction(headerChoices,"Reopen discussion",()=>void change("reopen"));}
   }
   if(model.admin)menuAction(headerChoices,"Delete discussion",()=>{if(window.confirm("Permanently delete all messages for this event? This cannot be undone. Preserve any safeguarding concerns; cancel and archive instead."))void change("delete_thread",{p_value:true});},"secondary event-chat-danger");
-  if(!model.safe){say("Event Chat requires verified adult supervision. Contact a troop administrator.");list.replaceChildren();older.hidden=true;return;}
-  if(model.mode!=="open")say(model.mode==="archived"?"Archived discussion · Read-only":"Locked discussion · Read-only");
+  if(!model.safe&&!model.admin){say("Event Chat requires verified adult supervision. Contact a troop administrator.");list.replaceChildren();older.hidden=true;return;}
+  if(!model.safe)say("Supervision is not configured. Administrator read-only review.");
+  else if(model.mode!=="open")say(model.mode==="archived"?"Archived discussion · Read-only":"Locked discussion · Read-only");
   else if(!status.dataset.error||status.dataset.error!=="true")say("");
   const scroll=list.scrollTop;list.replaceChildren();
   if(!rows.length)list.append(make("p","event-chat-empty","No messages yet."));
@@ -90,6 +91,7 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor})
     if(model.staff)menuAction(choices,m.pinned?"Unpin":"Pin",()=>void change("pin",{p_message_id:m.id,p_expected_version:m.version,p_value:!m.pinned}));
     if(m.mine||model.staff)menuAction(choices,"Delete",()=>{if(window.confirm("Remove this message from the discussion?"))void change("delete_message",{p_message_id:m.id,p_expected_version:m.version});},"secondary event-chat-danger");
    }
+   if(!open&&model.safe&&model.staff)menuAction(choices,"Delete",()=>{if(window.confirm("Remove this message from the discussion?"))void change("delete_message",{p_message_id:m.id,p_expected_version:m.version});},"secondary event-chat-danger");
    if(choices.children.length)head.append(menu);
    article.append(head);
    if(m.reply_to){const previous=rows.find(r=>r.id===m.reply_to);article.append(make("div","event-chat-quoted",previous?"Reply to "+previous.name+": "+previous.body.slice(0,120):"Reply to an earlier message"));}
@@ -99,24 +101,36 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor})
   }
   list.scrollTop=scroll;older.hidden=!more;older.disabled=busy||reading;
  }
- function schedule(){clearTimeout(timer);if(valid()&&!document.hidden)timer=setTimeout(()=>{if(rows.length>50){schedule();return;}void load();},5000);}
+ function schedule(){clearTimeout(timer);if(valid()&&!document.hidden)timer=setTimeout(()=>void load(),rows.length>50?10000:5000);}
  async function load(append=false){
   const c=context;if(!valid(c)||reading||busy)return;
-  if(!append&&dialog.querySelector("details[open]")){schedule();return;}reading=true;const ticket=serial;
+  reading=true;const ticket=serial;
   try{
-   const {data,error}=await client.rpc("get_toolbox_event_chat",{...args(c),p_before:append?rows.at(-1)?.id??null:null});if(!valid(c)||ticket!==serial)return;if(error||!data||!Array.isArray(data.messages))throw error||Error("Invalid event chat");
-   const incoming=data.messages;const old=JSON.stringify(model);model=data;subtitle.textContent=data.event?.title||c.title;
-   if(!data.safe){rows=[];more=false;}
-   else if(append){const known=new Set(rows.map(x=>x.id));rows.push(...incoming.filter(x=>!known.has(x.id)));more=incoming.length===50;}
-   else{rows=incoming;more=incoming.length===50;}
-   say("");if(append||old!==JSON.stringify(data)||!list.children.length)paint();
+   const old=JSON.stringify([model,rows,more]),pages=append?1:Math.max(1,Math.ceil(rows.length/50));
+   let data=null,incoming=[],before=append?rows.at(-1)?.id??null:null,lastSize=0;
+   for(let page=0;page<pages;page++){
+    const result=await client.rpc("get_toolbox_event_chat",{...args(c),p_before:before});
+    if(!valid(c)||ticket!==serial)return;
+    if(result.error||!result.data||!Array.isArray(result.data.messages))throw result.error||Error("Invalid event chat");
+    data=result.data;
+    if(!data.safe&&!data.admin){incoming=[];lastSize=0;break;}
+    if(page>0&&(!data.safe||data.mode!==model?.mode)){incoming=[];lastSize=0;break;}
+    const batch=data.messages;incoming.push(...batch);lastSize=batch.length;
+    if(batch.length<50)break;before=batch.at(-1).id;
+   }
+   model=data;subtitle.textContent=data.event?.title||c.title;
+   if(!data.safe&&!data.admin){rows=[];more=false;}
+   else if(append){const known=new Set(rows.map(x=>x.id));rows.push(...incoming.filter(x=>!known.has(x.id)));more=lastSize===50;}
+   else{rows=incoming;more=lastSize===50;}
+   if(status.dataset.error!=="true"||!field.value.trim())say("");
+   if(append||old!==JSON.stringify([model,rows,more])||!list.children.length)paint();
    reading=false;
-   if(!append&&data.safe&&incoming.length){const r=await client.rpc("change_toolbox_event_chat",{...args(c),p_action:"read",p_message_id:incoming[0].id});if(valid(c)&&!r.error){counts.set(c.key,0);paintCount(c.key);void refreshCounts();}}
-  }catch{if(valid(c)){model=null;rows=[];list.replaceChildren();form.hidden=true;headerMenu.hidden=true;older.hidden=true;say("Event Chat is unavailable. Please try again.",true);}}
+   if(!append&&data.safe&&incoming.length){const r=await client.rpc("change_toolbox_event_chat",{...args(c),p_action:"read",p_message_id:incoming[0].id});if(valid(c)&&ticket===serial&&!r.error){counts.set(c.key,0);paintCount(c.key);void refreshCounts();}}
+  }catch{if(valid(c)&&ticket===serial){model=null;rows=[];list.replaceChildren();form.hidden=true;headerMenu.hidden=true;older.hidden=true;say("Event Chat is unavailable. Please try again.",true);}}
   finally{if(valid(c)&&ticket===serial){reading=false;schedule();}}
  }
  async function change(action,extra={}){
-  const c=context;if(!valid(c)||busy||reading||!model)return;busy=true;clearTimeout(timer);post.disabled=true;field.disabled=true;
+  const c=context;if(!valid(c)||busy||!model)return;serial++;reading=false;busy=true;clearTimeout(timer);post.disabled=true;field.disabled=true;
   try{const {data,error}=await client.rpc("change_toolbox_event_chat",{...args(c),p_action:action,...extra});if(!valid(c))return;if(error||data!==true)throw error||Error("Invalid response");
    if(action==="send"){field.value="";clearReply();}
    if(action==="delete_thread"){rows=[];field.value="";clearReply();}
@@ -124,7 +138,7 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor})
   catch(error){if(valid(c))say(action==="send"?"Unable to post. Your draft is still here.":"Unable to update this discussion. Refresh and try again.",true);}
   finally{if(valid(c)){busy=false;post.disabled=false;field.disabled=false;if(status.dataset.error!=="true")void load();else schedule();}}
  }
- form.addEventListener("submit",e=>{e.preventDefault();const body=field.value.trim();if(!valid()||busy||reading||!model?.safe||model.mode!=="open"||!body)return;if(new TextEncoder().encode(body).length>4000){say("Enter up to 4,000 bytes.",true);return;}requestId=requestId||crypto.randomUUID();void change("send",{p_body:body,p_reply_to:replyId,p_request_id:requestId});});
+ form.addEventListener("submit",e=>{e.preventDefault();const body=field.value.trim();if(!valid()||busy||!model?.safe||model.mode!=="open"||!body)return;if(new TextEncoder().encode(body).length>4000){say("Enter up to 4,000 bytes.",true);return;}requestId=requestId||crypto.randomUUID();void change("send",{p_body:body,p_reply_to:replyId,p_request_id:requestId});});
  field.addEventListener("input",()=>{requestId=null;});
  function open(e,year,b){
   if(dialog.open){if(!canClose())return;close();}
