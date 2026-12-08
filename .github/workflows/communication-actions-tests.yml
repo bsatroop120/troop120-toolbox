@@ -26,6 +26,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Only superseded pull-request tests may be cancelled; main pushes and manual runs stay independent.
+concurrency:
+  group: ci-communication-actions-tests-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
     runs-on: ubuntu-24.04
