@@ -78,7 +78,6 @@
 [data-basecamp-theme] #dashboard-panel .dashboard-heading h2,[data-basecamp-theme] #dashboard-panel .dashboard-stat h3,[data-basecamp-theme] #dashboard-panel .dashboard-card-heading h3,[data-basecamp-theme] .dashboard-event-row,[data-basecamp-theme] .dashboard-document-body strong{color:var(--theme-deep)}
 [data-basecamp-theme] .dashboard-number,[data-basecamp-theme] .dashboard-card-heading h3>span,[data-basecamp-theme] #dashboard-panel button.dashboard-link,[data-basecamp-theme] .dashboard-announcement-item .nav-icon{color:var(--theme-primary)}
 [data-basecamp-theme] .dashboard-stat-icon,[data-basecamp-theme] .dashboard-event-date{background:var(--theme-selected);color:var(--theme-deep)}
-[data-basecamp-theme] .dashboard-announcement-item:first-child{background:var(--theme-surface)}
 [data-basecamp-theme] #dashboard-panel .dashboard-quick-tile{background:var(--theme-surface);border-color:var(--theme-border);color:var(--theme-deep)}
 [data-basecamp-theme] #dashboard-panel .dashboard-quick-tile .nav-icon{color:var(--theme-primary)}
 [data-basecamp-theme] #dashboard-panel .dashboard-quick-tile:hover:not(:disabled){background:var(--theme-selected);border-color:var(--theme-primary)}

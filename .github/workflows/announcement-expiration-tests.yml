@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'docs/index.html'
+      - 'docs/dashboard-v*.js'
+      - 'docs/dashboard-v*.css'
+      - 'docs/personal-themes-v*.css'
+      - 'docs/personal-appearance-v*.css'
+      - 'tests/dashboard-announcements-browser.cjs'
       - 'docs/announcement-rich-text-v*.js'
       - 'docs/announcement-rich-text-v*.css'
       - 'tests/announcement-rich-text.test.cjs'
@@ -18,6 +23,11 @@ on:
     branches: [main]
     paths:
       - 'docs/index.html'
+      - 'docs/dashboard-v*.js'
+      - 'docs/dashboard-v*.css'
+      - 'docs/personal-themes-v*.css'
+      - 'docs/personal-appearance-v*.css'
+      - 'tests/dashboard-announcements-browser.cjs'
       - 'docs/announcement-rich-text-v*.js'
       - 'docs/announcement-rich-text-v*.css'
       - 'tests/announcement-rich-text.test.cjs'
@@ -48,3 +58,15 @@ jobs:
           node --check docs/announcement-expiration-v1.js
           node --check docs/whats-new-v179.js
           node --test tests/announcement-expiration.test.cjs tests/login-announcements.test.cjs tests/personal-announcement-ticker.test.cjs tests/announcement-rich-text.test.cjs
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/announcement-qa" --no-save --package-lock=false playwright@1.58.2
+          "$RUNNER_TEMP/announcement-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
+          NODE_PATH="$RUNNER_TEMP/announcement-qa/node_modules" node tests/dashboard-announcements-browser.cjs

@@ -124,6 +124,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
   if(!rows.length){empty("dashboard-announcements","No announcements at this time.");return;}
   for(const row of rows){
    const item=node("div","dashboard-announcement-item");
+   if(row.login_important===true)item.dataset.important="true";
    const body=node("div","announcement-rich-content");if(window.BasecampAnnouncementRich)window.BasecampAnnouncementRich.render(body,row);else body.textContent=row.body;
    item.append(icon("chat"),body);list.append(item);
   }
