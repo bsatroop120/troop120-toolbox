@@ -29,7 +29,14 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    # Match the npm Playwright version to the image's preinstalled browsers and OS dependencies.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -42,6 +49,5 @@ jobs:
           node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs tests/communication-realtime.test.cjs
       - name: Verify author and administrator actions on desktop and phones
         run: |
-          npm install --prefix "$RUNNER_TEMP/communication-actions-qa" --no-save --package-lock=false playwright@1.56.1
-          "$RUNNER_TEMP/communication-actions-qa/node_modules/.bin/playwright" install --with-deps chromium
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/communication-actions-qa" --no-save --package-lock=false playwright@1.56.1
           NODE_PATH="$RUNNER_TEMP/communication-actions-qa/node_modules" node tests/communication-actions-browser.cjs
