@@ -188,3 +188,17 @@ test("Unit-defined types support stable custom IDs, colors, fallback and cancell
   assert.equal(agenda(true).find(e=>e.title===event.title).type,"holiday");assert.equal(agenda(false).length,0);assert.equal(model.holidayStyle.color,"#fabf8f");
   assert.ok(model.holidayFeedName("US Holiday"));
  });
+
+test("Annual Scoutbook locations join only exact current authorized snapshot rows",()=>{
+ const date="2026-12-20T15:00:00Z",stamp="2026-12-08T13:00:00Z",key="scoutbook:"+"a".repeat(64);
+ const e={source:"scoutbook",event_key:key,title:"Example",starts_at:date,ends_at:date,override_type:"outing"};
+ const annual={refreshed_at:stamp,events:[e,{...e,archived:true},{...e,event_key:"scoutbook:"+"b".repeat(64)}]};
+ const live={...e,location:"Example Church",location_url:"https://maps.app.goo.gl/example"};
+ const snap={enabled:true,refreshed_at:stamp,events:[live]};
+ const result=model.withScoutbookLocations(annual,snap);
+ assert.equal(result.events[0].location,live.location);assert.equal(result.events[0].location_url,live.location_url);
+ assert.equal(result.events[0].override_type,"outing");assert.equal(result.events[0].event_key,key);
+ assert.equal(result.events[1].location,undefined);assert.equal(result.events[2].location,undefined);
+ for(const invalid of [{...snap,enabled:false},{...snap,refreshed_at:date},{...snap,events:[live,live]},{...snap,events:[{...live,starts_at:stamp}]}])assert.equal(model.withScoutbookLocations(annual,invalid).events[0].location,undefined);
+ assert.equal(e.location,undefined);
+});
