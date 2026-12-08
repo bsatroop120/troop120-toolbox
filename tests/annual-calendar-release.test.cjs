@@ -60,3 +60,13 @@ test("obsolete spreadsheet calendar is removed rather than hidden",()=>{
  assert.ok(app.includes('if(annualReleaseAvailable)allowedPanels.add("annual-calendar-panel")'));
  assert.ok(quick.includes('"key":"annual-calendar"'));
 });
+
+test("Upcoming Events header exposes a guarded Annual Calendar shortcut",()=>{
+ const html=fs.readFileSync("docs/index.html","utf8"),app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),css=fs.readFileSync("docs/annual-calendar-v1.css","utf8");
+ const header=html.slice(html.indexOf('class="band-heading"><div class="band-heading-filter"'),html.indexOf('id="band-home-status"'));
+ assert.match(header,/<button[^>]*id="band-home-annual-calendar"[^>]*data-annual-release[^>]*hidden[^>]*>/);
+ assert.ok(header.includes("<svg")&&header.includes("<span>Annual Calendar</span>"));
+ assert.ok(app.includes('el("band-home-annual-calendar").addEventListener("click",()=>{if(annualReleaseAvailable&&!el("overview-panel").hidden)openPanel("annual-calendar-panel",null,"troop");});'));
+ assert.ok(css.includes(".upcoming-annual-calendar-shortcut[hidden]{display:none!important}"));
+ assert.ok(css.includes("margin-left:auto"));
+});
