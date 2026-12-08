@@ -1,0 +1,41 @@
+name: Versioned asset dependency audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit_versioned_assets.py'
+      - '.github/workflows/versioned-asset-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Audit main and all currently open pull requests without executing their code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[].number')
+          refs=()
+          for n in $prs; do
+            [[ "$n" =~ ^[0-9]+$ ]]
+            git fetch --no-tags origin "refs/pull/$n/head:refs/audit/pr-$n"
+            refs+=(--pr-ref "refs/audit/pr-$n")
+          done
+          python3 scripts/audit_versioned_assets.py --base "$BASE" "${refs[@]}" --output "$RUNNER_TEMP/versioned-assets.json"
+      - name: Upload read-only candidate inventory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: versioned-assets-audit
+          path: ${{ runner.temp }}/versioned-assets.json
+          if-no-files-found: error
+          retention-days: 7
