@@ -12,6 +12,13 @@ create table toolbox_private.event_chat_threads(
  mode text not null default 'auto' check(mode in ('auto','open','locked','archived')),
  primary key(unit_id,event_key)
 );
+-- Preserve the same discussion across verified exact duplicate calendar sources.
+create table toolbox_private.event_chat_aliases(
+ unit_id uuid not null references public.units(id) on delete cascade,
+ event_key text not null check(char_length(event_key) between 1 and 2000),
+ thread_key text not null check(char_length(thread_key) between 1 and 2000),
+ primary key(unit_id,event_key)
+);
 create table toolbox_private.event_chat_messages(
  id bigint generated always as identity primary key,
  unit_id uuid not null,event_key text not null,
@@ -37,10 +44,11 @@ create table toolbox_private.event_chat_preferences(
 );
 alter table toolbox_private.event_chat_supervisors enable row level security;
 alter table toolbox_private.event_chat_threads enable row level security;
+alter table toolbox_private.event_chat_aliases enable row level security;
 alter table toolbox_private.event_chat_messages enable row level security;
 alter table toolbox_private.event_chat_likes enable row level security;
 alter table toolbox_private.event_chat_preferences enable row level security;
-revoke all on toolbox_private.event_chat_supervisors,toolbox_private.event_chat_threads,toolbox_private.event_chat_messages,toolbox_private.event_chat_likes,toolbox_private.event_chat_preferences from public,anon,authenticated,service_role;
+revoke all on toolbox_private.event_chat_supervisors,toolbox_private.event_chat_threads,toolbox_private.event_chat_aliases,toolbox_private.event_chat_messages,toolbox_private.event_chat_likes,toolbox_private.event_chat_preferences from public,anon,authenticated,service_role;
 revoke all on sequence toolbox_private.event_chat_messages_id_seq from public,anon,authenticated,service_role;
 
 create function toolbox_private.event_chat_member(p_unit_id uuid)
@@ -73,21 +81,33 @@ $$;
 -- Source visibility and canonical keys are checked on the server. Archived events must
 -- still be present in the caller-visible retained annual calendar. Supplemental feeds
 -- are read-only, not troop discussion channels.
+create function toolbox_private.event_chat_identity(p_unit_id uuid,p_keys text[])
+returns text language plpgsql stable security definer set search_path='' as $
+declare existing text[]; chosen text;
+begin
+ select array_agg(distinct a.thread_key) into existing from toolbox_private.event_chat_aliases a where a.unit_id=p_unit_id and a.event_key=any(p_keys);
+ if coalesce(cardinality(existing),0)>1 then raise exception 'Conflicting event discussions; administrator review required';end if;
+ if cardinality(existing)=1 then return existing[1];end if;
+ select k into chosen from unnest(p_keys) k order by case split_part(k,':',1) when 'scoutbook' then 0 when 'google' then 1 else 2 end,k limit 1;
+ return chosen;
+end;$;
 create function toolbox_private.event_chat_event(p_unit_id uuid,p_event_key text,p_year integer)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare src text:=split_part(p_event_key,':',1); item jsonb; snapshot jsonb;
+declare src text:=split_part(p_event_key,':',1); item jsonb; snapshot jsonb; visible_keys text[];
 begin
  if not toolbox_private.event_chat_member(p_unit_id) or p_event_key is null
  or src not in ('scoutbook','google','band')
  or not coalesce(toolbox_private.rsvp_setup_visible(p_unit_id,src),false) then return null;end if;
- select jsonb_build_object('key',c.event_key,'title',c.title,'ends_at',c.ends_at)
- into item from toolbox_private.rsvp_catalog(p_unit_id) c where c.event_key=p_event_key;
- if item is not null then return item;end if;
+ select jsonb_build_object('key',g.event_key,'title',g.title,'ends_at',g.ends_at),
+ array(select k from unnest(g.keys) k where coalesce(toolbox_private.rsvp_setup_visible(p_unit_id,split_part(k,':',1)),false))
+ into item,visible_keys from toolbox_private.rsvp_groups(p_unit_id) g where g.event_key=p_event_key;
+ if item is not null then return item||jsonb_build_object('keys',visible_keys,'thread_key',toolbox_private.event_chat_identity(p_unit_id,visible_keys));end if;
  if p_year is null or src not in ('google','scoutbook') then return null;end if;
  snapshot:=public.get_toolbox_annual_calendar_year(p_unit_id,src,p_year);
  select jsonb_build_object('key',e->>'event_key','title',e->>'title','ends_at',e->>'ends_at')
  into item from jsonb_array_elements(snapshot->'events') e where e->>'event_key'=p_event_key limit 1;
- return item;
+ if item is null then return null;end if;
+ return item||jsonb_build_object('keys',array[p_event_key],'thread_key',toolbox_private.event_chat_identity(p_unit_id,array[p_event_key]));
 end;$$;
 create function toolbox_private.event_chat_mode(p_unit_id uuid,p_event_key text,p_end timestamptz)
 returns text language sql stable security definer set search_path='' as $$
@@ -125,10 +145,11 @@ declare event jsonb; mode text; rows jsonb; safe boolean; staff boolean; admin b
 begin
  event:=toolbox_private.event_chat_event(p_unit_id,p_event_key,p_year);
  if event is null then raise exception 'Event discussion unavailable';end if;
+ p_event_key:=event->>'thread_key';
  mode:=toolbox_private.event_chat_mode(p_unit_id,p_event_key,(event->>'ends_at')::timestamptz);
  safe:=toolbox_private.event_chat_safe(p_unit_id);staff:=toolbox_private.event_chat_staff(p_unit_id);admin:=toolbox_private.chat_admin(p_unit_id);
  select p.muted into muted from toolbox_private.event_chat_preferences p where p.unit_id=p_unit_id and p.event_key=p_event_key and p.profile_id=auth.uid();
- if safe then
+ if safe or admin then
  select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'name',q.sender_name,'body',q.body,'created_at',q.created_at,
  'edited_at',q.edited_at,'mine',q.sender_id=auth.uid(),'version',q.version,'reply_to',q.reply_to,'pinned',q.pinned,
  'likes',(select count(*) from toolbox_private.event_chat_likes l where l.message_id=q.id),
@@ -136,7 +157,7 @@ begin
  into rows from (select * from toolbox_private.event_chat_messages m where m.unit_id=p_unit_id and m.event_key=p_event_key
  and m.removed_at is null and (p_before is null or m.id<p_before) order by m.id desc limit 50) q;
  else rows:='[]'::jsonb;end if;
- return jsonb_build_object('event',event,'mode',mode,'safe',safe,'staff',staff,'admin',admin,'muted',coalesce(muted,false),'messages',rows);
+ return jsonb_build_object('event',event-'keys'-'thread_key','mode',mode,'safe',safe,'staff',staff,'admin',admin,'muted',coalesce(muted,false),'messages',rows);
 end;$$;
 
 create function public.list_toolbox_event_chat_unread(p_unit_id uuid,p_keys text[])
@@ -144,10 +165,13 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
  if not toolbox_private.event_chat_member(p_unit_id) or not toolbox_private.event_chat_safe(p_unit_id) then return '{}'::jsonb;end if;
  if p_keys is null or cardinality(p_keys)>500 then raise exception 'Invalid event selection';end if;
- return coalesce((select jsonb_object_agg(c.event_key,(select count(*) from toolbox_private.event_chat_messages m
+ return coalesce((select jsonb_object_agg(g.event_key,(select count(*) from toolbox_private.event_chat_messages m
  left join toolbox_private.event_chat_preferences p on p.unit_id=m.unit_id and p.event_key=m.event_key and p.profile_id=auth.uid()
- where m.unit_id=p_unit_id and m.event_key=c.event_key and m.removed_at is null and m.sender_id<>auth.uid() and m.id>coalesce(p.read_through,0)))
- from toolbox_private.rsvp_catalog(p_unit_id) c where c.event_key=any(p_keys) and toolbox_private.rsvp_setup_visible(p_unit_id,c.source)),'{}'::jsonb);
+ where m.unit_id=p_unit_id and m.event_key=toolbox_private.event_chat_identity(p_unit_id,array(
+ select k from unnest(g.keys) k where coalesce(toolbox_private.rsvp_setup_visible(p_unit_id,split_part(k,':',1)),false)))
+ and m.removed_at is null and m.sender_id<>auth.uid() and m.id>coalesce(p.read_through,0)))
+ from toolbox_private.rsvp_groups(p_unit_id) g where g.event_key=any(p_keys)
+ and toolbox_private.rsvp_setup_visible(p_unit_id,split_part(g.event_key,':',1))),'{}'::jsonb);
 end;$$;
 
 create function public.change_toolbox_event_chat(
@@ -161,17 +185,22 @@ begin
  perform 1 from public.units where id=p_unit_id for no key update;
  event:=toolbox_private.event_chat_event(p_unit_id,p_event_key,p_year);
  if event is null then raise exception 'Event discussion unavailable';end if;
+ p_event_key:=event->>'thread_key';
  staff:=toolbox_private.event_chat_staff(p_unit_id);admin:=toolbox_private.chat_admin(p_unit_id);
  mode:=toolbox_private.event_chat_mode(p_unit_id,p_event_key,(event->>'ends_at')::timestamptz);
  if p_action='delete_thread' then
   if not admin or p_value is distinct from true then raise exception 'Confirmed administrator access required';end if;
   delete from toolbox_private.event_chat_threads where unit_id=p_unit_id and event_key=p_event_key returning id into thread_id;
   delete from toolbox_private.event_chat_preferences where unit_id=p_unit_id and event_key=p_event_key;
+  delete from toolbox_private.event_chat_aliases where unit_id=p_unit_id and thread_key=p_event_key;
   if thread_id is not null then insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
    values(p_unit_id,actor,'event_chat.deleted','event_chat',thread_id);end if;
   return true;
  end if;
  if not toolbox_private.event_chat_safe(p_unit_id) then raise exception 'Event chat supervision is not configured';end if;
+ insert into toolbox_private.event_chat_aliases(unit_id,event_key,thread_key)
+ select p_unit_id,k,p_event_key from jsonb_array_elements_text(event->'keys') k
+ on conflict(unit_id,event_key) do nothing;
  if p_action in ('read','mute') then
   if p_action='read' and not exists(select 1 from toolbox_private.event_chat_messages m where m.unit_id=p_unit_id and m.event_key=p_event_key and m.id=p_message_id and m.removed_at is null) then raise exception 'Invalid read cursor';end if;
   if p_action='mute' and p_value is null then raise exception 'Invalid mute setting';end if;
@@ -188,7 +217,7 @@ begin
   insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id) values(p_unit_id,actor,'event_chat.'||p_action,'event_chat',thread_id);
   return true;
  end if;
- if mode<>'open' then raise exception 'Event discussion is read-only';end if;
+ if mode<>'open' and not (staff and p_action='delete_message') then raise exception 'Event discussion is read-only';end if;
  if p_action='send' then
   if cleaned is null or char_length(cleaned) not between 1 and 2000 or octet_length(cleaned)>4000 or cleaned !~ '[^[:space:]]' or p_request_id is null then raise exception 'Invalid message';end if;
   select * into msg from toolbox_private.event_chat_messages m where m.unit_id=p_unit_id and m.event_key=p_event_key and m.sender_id=actor and m.request_id=p_request_id;
@@ -225,7 +254,7 @@ begin
  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id) values(p_unit_id,actor,'event_chat.'||p_action,'event_chat',thread_id);
  return true;
 end;$$;
-revoke all on function toolbox_private.event_chat_member(uuid),toolbox_private.event_chat_verified(uuid),toolbox_private.event_chat_safe(uuid),toolbox_private.event_chat_staff(uuid),toolbox_private.event_chat_event(uuid,text,integer),toolbox_private.event_chat_mode(uuid,text,timestamptz) from public,anon,authenticated,service_role;
+revoke all on function toolbox_private.event_chat_member(uuid),toolbox_private.event_chat_verified(uuid),toolbox_private.event_chat_safe(uuid),toolbox_private.event_chat_staff(uuid),toolbox_private.event_chat_identity(uuid,text[]),toolbox_private.event_chat_event(uuid,text,integer),toolbox_private.event_chat_mode(uuid,text,timestamptz) from public,anon,authenticated,service_role;
 revoke all on function public.get_toolbox_event_chat_supervisors(uuid),public.save_toolbox_event_chat_supervisors(uuid,uuid[]),public.get_toolbox_event_chat(uuid,text,integer,bigint),public.list_toolbox_event_chat_unread(uuid,text[]),public.change_toolbox_event_chat(uuid,text,integer,text,bigint,text,uuid,integer,bigint,boolean) from public,anon,authenticated,service_role;
 grant execute on function public.get_toolbox_event_chat_supervisors(uuid),public.save_toolbox_event_chat_supervisors(uuid,uuid[]),public.get_toolbox_event_chat(uuid,text,integer,bigint),public.list_toolbox_event_chat_unread(uuid,text[]),public.change_toolbox_event_chat(uuid,text,integer,text,bigint,text,uuid,integer,bigint,boolean) to authenticated;
 commit;
