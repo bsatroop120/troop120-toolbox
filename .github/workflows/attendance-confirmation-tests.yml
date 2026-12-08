@@ -7,6 +7,13 @@ on:
       - 'docs/attendance-v*.css'
       - 'tests/attendance-confirmation.test.cjs'
       - '.github/workflows/attendance-confirmation-tests.yml'
+  pull_request:
+    paths:
+      - 'docs/attendance-v*.js'
+      - 'docs/attendance-v*.css'
+      - 'tests/attendance-confirmation.test.cjs'
+      - '.github/workflows/attendance-confirmation-tests.yml'
+      - 'tests/active-assets.cjs'
   workflow_dispatch:
 permissions:
   contents: read
