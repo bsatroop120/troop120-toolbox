@@ -23,7 +23,8 @@ jobs:
           persist-credentials: false
       - name: Validate frontend scripts and existing calendar regression tests
         run: |
-          node --check docs/event-chat-v1.js
+          node --check docs/event-chat-v2.js
+          node --test tests/event-chat-supervision.test.cjs
           node --check docs/event-information-v11.js
           node --check docs/app-email-auth-v196.js
           node --test tests/event-information.test.cjs tests/event-rsvp.test.cjs tests/supplemental-events.test.cjs
@@ -50,7 +51,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version']=='20261208010000':
+                  if row['version'] in ('20261208010000','20261208010100'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']

@@ -5498,5 +5498,22 @@
     ],
     "alters": [],
     "test": "supabase/tests/166b_event_chat.sql"
+  },
+  {
+    "version": "20261208010100",
+    "path": "supabase/migrations/20261208010100_event_chat_automatic_supervision.sql",
+    "git_blob": "5112393775453b84bfe7a49575b691fd7473ac0d",
+    "requires": [
+      "function:toolbox_private.event_chat_safe(p_unit_id uuid)",
+      "function:toolbox_private.event_chat_verified(",
+      "table:toolbox_private.chat_rooms",
+      "column:toolbox_private.chat_rooms.",
+      "constraint:toolbox_private.chat_rooms."
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.event_chat_safe(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/167b_event_chat_automatic_supervision.sql"
   }
 ]
