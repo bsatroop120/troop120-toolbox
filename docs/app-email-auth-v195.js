@@ -658,6 +658,7 @@ async function start() {
   el("resources-eagles-nav").addEventListener("click",()=>openPanel("eagles-panel",null,"troop"));
   el("resources-trip-nav").addEventListener("click",()=>openPanel("trip-planner-panel",null,"troop"));
   el("resources-annual-calendar-nav").addEventListener("click",()=>openPanel("annual-calendar-panel",null,"troop"));
+  el("band-home-annual-calendar").addEventListener("click",()=>{if(annualReleaseAvailable&&!el("overview-panel").hidden)openPanel("annual-calendar-panel",null,"troop");});
   el("resources-bylaws-nav").addEventListener("click",()=>openPanel("bylaws-panel",null,"troop"));
   el("resource-admin-library-nav").addEventListener("click",()=>openPanel("resource-admin-panel",null,"admin"));
   el("google-admin-trip-nav").addEventListener("click",()=>openPanel("trip-drive-admin-panel",null,"admin"));
