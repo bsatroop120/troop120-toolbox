@@ -1,0 +1,55 @@
+name: Legacy asset cleanup QA (PR 133)
+on:
+  pull_request:
+    branches: [cleanup/versioned-javascript-batch-5]
+    paths: ['.github/workflows/legacy-cleanup-pr-133-qa.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: '74107a3de11c474978192743cfe47a1f3d85ebc0'
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact cleanup and all directly linked local assets
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+          head = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert head == '74107a3de11c474978192743cfe47a1f3d85ebc0', head
+          versions = [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,26,27,28,29,30,31,32,33,35]
+          expected = {f'D\tdocs/app-v{v}.js' for v in versions}
+          actual = set(subprocess.check_output(['git','diff','--name-status','4097c0f9421e2deba9cacbc9a652040204ae3ffe',head],text=True).splitlines())
+          assert expected == actual, (expected-actual, actual-expected)
+          docs = pathlib.Path('docs')
+          html = (docs/'index.html').read_text()
+          refs = set(re.findall(r'(?:src|href)="\./([^"?#]+)(?:[^"]*)"',html))
+          assert len(refs) == 167, len(refs)
+          missing = [p for p in refs if not (docs/p).is_file()]
+          assert not missing, missing
+          for p in sorted(refs):
+              if p.endswith('.js'):
+                  subprocess.run(['node','--check',str(docs/p)],check=True)
+          print('Exact 30 deletions, 167 linked assets intact, active JavaScript syntax verified.')
+          PY
+      - name: Run existing isolated application regressions
+        run: |
+          node --test tests/active-assets.test.cjs tests/unit-admin-model.test.cjs tests/event-chat-supervision.test.cjs tests/mobile-auth-storage.test.cjs tests/mobile-login-entry.test.cjs tests/login-announcements.test.cjs tests/personal-dashboard.test.cjs tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs tests/communication-realtime.test.cjs tests/mobile-troop-menu.test.cjs
+      - name: Run existing synthetic desktop and mobile browser tests
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/legacy-cleanup-qa" --no-save --package-lock=false playwright@1.58.2
+          export NODE_PATH="$RUNNER_TEMP/legacy-cleanup-qa/node_modules"
+          node tests/mobile-header-browser.cjs
+          node tests/dashboard-announcements-browser.cjs
+          node tests/roles-permissions-browser.cjs
+          node tests/communication-actions-browser.cjs
