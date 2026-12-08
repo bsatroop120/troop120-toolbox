@@ -82,7 +82,7 @@ $$;
 -- still be present in the caller-visible retained annual calendar. Supplemental feeds
 -- are read-only, not troop discussion channels.
 create function toolbox_private.event_chat_identity(p_unit_id uuid,p_keys text[])
-returns text language plpgsql stable security definer set search_path='' as $
+returns text language plpgsql stable security definer set search_path='' as $$
 declare existing text[]; chosen text;
 begin
  select array_agg(distinct a.thread_key) into existing from toolbox_private.event_chat_aliases a where a.unit_id=p_unit_id and a.event_key=any(p_keys);
@@ -90,7 +90,7 @@ begin
  if cardinality(existing)=1 then return existing[1];end if;
  select k into chosen from unnest(p_keys) k order by case split_part(k,':',1) when 'scoutbook' then 0 when 'google' then 1 else 2 end,k limit 1;
  return chosen;
-end;$;
+end;$$;
 create function toolbox_private.event_chat_event(p_unit_id uuid,p_event_key text,p_year integer)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare src text:=split_part(p_event_key,':',1); item jsonb; snapshot jsonb; visible_keys text[];
