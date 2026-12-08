@@ -22,6 +22,6 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/mobile-communications-v2.js
-          node --check docs/whats-new-v107.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("mobile-communications","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --test tests/mobile-communications.test.cjs tests/mobile-troop-menu.test.cjs

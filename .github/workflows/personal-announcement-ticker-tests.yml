@@ -22,9 +22,9 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/my-settings-v5.js
-          node --check docs/quick-access-v17.js
-          node --check docs/dashboard-v15.js
-          node --check docs/app-email-auth-v57.js
-          node --check docs/whats-new-v123.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("my-settings","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("dashboard","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --test tests/personal-announcement-ticker.test.cjs

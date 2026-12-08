@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/managed-chat-v7.js
-          node --check docs/posts-chats-v8.js
-          node --check docs/whats-new-v149.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("managed-chat","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("posts-chats","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs

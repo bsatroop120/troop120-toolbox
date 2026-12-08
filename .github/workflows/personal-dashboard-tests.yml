@@ -30,9 +30,9 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/personal-dashboard-v2.js
-          node --check docs/app-email-auth-v64.js
-          node --check docs/event-information-v8.js
-          node --check docs/whats-new-v132.js
-          node --check docs/quick-access-v18.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("personal-dashboard","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("event-information","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
           node --test tests/personal-dashboard.test.cjs
