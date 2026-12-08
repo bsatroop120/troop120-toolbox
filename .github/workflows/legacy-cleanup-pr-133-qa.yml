@@ -23,6 +23,7 @@ jobs:
           persist-credentials: false
       - name: Verify exact cleanup and all directly linked local assets
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           python3 - <<'PY'
           import pathlib, re, subprocess
           head = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
