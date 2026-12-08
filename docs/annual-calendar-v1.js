@@ -265,7 +265,10 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      try{
        if(k!=="band"){
          const annual=await client.rpc("get_toolbox_annual_calendar_classified_year",{p_unit_id:u,p_source:k,p_year:year});
-         if(!annual.error&&annual.data&&Array.isArray(annual.data.events)&&typeof annual.data.window_start==="string"&&typeof annual.data.window_end==="string")return {k,data:annual.data,annual:true};
+         if(!annual.error&&annual.data&&Array.isArray(annual.data.events)&&typeof annual.data.window_start==="string"&&typeof annual.data.window_end==="string"){
+           const data=k==="scoutbook"?model.withScoutbookLocations(annual.data,await window.BasecampEventSources.readScoutbook(client,u)):annual.data;
+           return {k,data,annual:true};
+         }
        }
        const {data,error}=await client.from(k==="band"?"toolbox_band_events":"toolbox_"+k+"_calendar_events").select(k==="band"?"events,refreshed_at":"enabled,events,refreshed_at").eq("unit_id",u).maybeSingle();
        return {k,data:!error&&data&&Array.isArray(data.events)&&(k==="band"||data.enabled===true)?data:null};
