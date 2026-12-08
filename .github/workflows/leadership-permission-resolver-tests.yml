@@ -19,6 +19,7 @@ on:
       - 'docs/plc-minutes-v*.js'
       - 'docs/leadership-reports-v*.js'
       - 'tests/guided-leadership-reports.test.cjs'
+      - 'tests/plc-minutes-permissions.test.cjs'
       - 'supabase/migrations/*leadership_report_permissions*'
       - 'supabase/tests/*leadership_report_permissions*'
       - 'supabase/tests/*leadership_permission_resolver*'
@@ -42,7 +43,7 @@ jobs:
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("attendance","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("plc-minutes")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("leadership-reports","js")')"
-          node --test tests/attendance-confirmation.test.cjs tests/guided-leadership-reports.test.cjs
+          node --test tests/attendance-confirmation.test.cjs tests/guided-leadership-reports.test.cjs tests/plc-minutes-permissions.test.cjs
       - name: Start disposable PostgreSQL
         run: |
           docker run -d --rm --name lp-resolver-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
