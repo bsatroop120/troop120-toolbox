@@ -200,8 +200,11 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   el("event-detail-back").textContent=current.back==="annual-calendar-panel"?"← Back to Annual Calendar":current.back==="dashboard-panel"?"← Back to Dashboard":current.back==="my-scouts-panel"?"← Back to "+personalDashboardLabel():"← Back to Upcoming Events";
   el("event-detail-title").textContent=e.title;
   el("event-detail-when").textContent=eventWhen(e,true);
-  el("event-detail-location").textContent=e.location||"Location not specified";
-  showDescription(e.source==="scoutbook"?e.description:e.scoutbook_description,e.source==="scoutbook"?e.location_url:e.scoutbook_location_url,e.source==="scoutbook"?e.location:e.scoutbook_location);
+  const ownLocation=typeof e.location==="string"?e.location.trim():"";
+  const scoutbookLocation=typeof e.scoutbook_location==="string"?e.scoutbook_location.trim():"";
+  const displayLocation=ownLocation&&!/^(?:location not specified|tbd|tba|unknown|n\/?a|none)$/i.test(ownLocation)?ownLocation:scoutbookLocation||ownLocation;
+  el("event-detail-location").textContent=displayLocation||"Location not specified";
+  showDescription(e.source==="scoutbook"?e.description:e.scoutbook_description,e.source==="scoutbook"?e.location_url:e.scoutbook_location_url,e.source==="scoutbook"?e.location:e.scoutbook_location||displayLocation);
   const label=summaryOnly&&typeof options.sourceName==="string"?options.sourceName:window.BasecampEventSources.label(e)||"BAND";el("event-detail-source").textContent=label+(e.archived===true?" (archived)":"");
   const external=eventLink(e.event_url);if(label==="BAND"&&external){const a=el("event-detail-source-link");a.href=external;a.hidden=false;}
   if(summaryOnly){controls();if(e.archived===true&&["google","scoutbook"].includes(e.source))void loadTripLink();status(e.archived===true?"Archived calendar event. Live event information and RSVP are unavailable.":"Calendar summary only. Event information and RSVP are not available for this calendar.");return;}
