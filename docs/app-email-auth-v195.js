@@ -1537,7 +1537,10 @@ async function start() {
   async function fetchAnnouncementAccess(unit){
     // Keep the existing capability RPC for rolling deploy compatibility, but
     // once the structured RPC is present it controls View/Edit/Manage separately.
-    const legacy=await client.rpc("can_manage_toolbox_announcements",{p_unit_id:unit}).catch(()=>({error:true}));
+    // Supabase RPC builders are awaitable thenables, not native Promises.
+    // Catch a failed legacy request without preventing the structured access check.
+    let legacy={error:true};
+    try{legacy=await client.rpc("can_manage_toolbox_announcements",{p_unit_id:unit});}catch{}
     try{
       const response=await client.rpc("get_toolbox_announcement_access",{p_unit_id:unit});
       const a=response.data;
