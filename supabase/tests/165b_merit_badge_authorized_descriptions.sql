@@ -24,7 +24,7 @@ begin
  if not denied then raise exception 'FAIL: outsider write';end if;
  perform set_config('request.jwt.claim.sub',current_setting('mbtext.a'),true);
  select x into strict original from jsonb_array_elements(public.get_toolbox_merit_badge_library(u,false)) x where x->>'edition'=e;
- select jsonb_agg(jsonb_build_object('id',q->>'id','number',q->>'number','description','Fictional test instruction for requirement '||q->>'id')) into rows from jsonb_array_elements(original->'requirements') q;
+ select jsonb_agg(jsonb_build_object('id',q->>'id','number',q->>'number','description','Fictional test instruction for requirement '||(q->>'id'))) into rows from jsonb_array_elements(original->'requirements') q;
  d:=public.get_toolbox_merit_badge_requirement_text(u,e);
  if d->>'revision' is not null then raise exception 'FAIL: unexpected prepublished text';end if;
  denied:=false;begin perform public.set_toolbox_merit_badge_requirement_text(u,e,rows,'fictional test authorization',false,null);exception when raise_exception then denied:=true;end;
