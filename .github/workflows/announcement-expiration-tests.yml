@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/app-email-auth-v73.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
           node --check docs/dashboard-v17.js
           node --check docs/announcement-rich-text-v1.js
           node --check docs/login-announcements-v3.js
