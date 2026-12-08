@@ -256,11 +256,19 @@ async function start() {
   const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
   panelIds.push("all-patrols-panel");
   const allowedPanels=new Set();
+  const annualCalendarBackLabels={"overview-panel":"Upcoming Events","resource-center-panel":"Troop Desk","dashboard-panel":"Dashboard"};
+  function annualCalendarReturnTarget(tool,previous,returning,fromDashboard){
+    if(Number.isInteger(tool)&&returning&&Object.hasOwn(annualCalendarBackLabels,previous))return previous;
+    if(Object.hasOwn(annualCalendarBackLabels,tool?.annualBack))return tool.annualBack;
+    return fromDashboard?"dashboard-panel":"resource-center-panel";
+  }
+  let annualCalendarBackPanel="resource-center-panel";
   let annualReleaseAvailable=false;
   function setAnnualReleaseAvailable(available){
     annualReleaseAvailable=available===true;
     window.BasecampAnnualCalendarRelease?.setControls(document,annualReleaseAvailable);
     if(!annualReleaseAvailable){
+      annualCalendarBackPanel="resource-center-panel";
       allowedPanels.delete("annual-calendar-panel");
       allowedPanels.delete("calendar-sources-admin-panel");
       for(const node of document.querySelectorAll("[data-annual-release]"))node.hidden=true;
@@ -532,6 +540,10 @@ async function start() {
     if(patrolPanel&&!patrolNavRows.some(p=>p.id===patrolId))return;
     if(!calendarSourcesAdmin.canLeave(id)||!tripPlanner.canLeave(id)||!branding.canLeave(id)||!quickAccess.canLeave(id)||!mySettings.canLeave(id)||!issues.canLeave(id)||!packing.canLeave(id)||!resources.canLeave(id,tool)||!eagleResources.canLeave(id)||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView(id,patrolId)||!mealPlanning.canLeave(id,patrolId)||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
     if(!leadershipPermissionsDraft.canLeave(id))return;
+    if(id==="annual-calendar-panel"){
+      annualCalendarBackPanel=annualCalendarReturnTarget(tool,annualCalendarBackPanel,!el("event-details-panel").hidden||!el("annual-calendar-panel").hidden,!el("dashboard-panel").hidden);
+      el("annual-calendar-back-label").textContent="Back to "+annualCalendarBackLabels[annualCalendarBackPanel];
+    }
     if(id!=="patrol-roster-panel"||activePatrolId!==patrolId)resetRosterView();
     activePatrolId=patrolPanel?patrolId:null;
     setSidebarMode(mode||((id==="admin-panel"||id==="appearance-panel"||id==="patrol-admin-panel"||id==="resource-admin-panel"||id==="eagle-resources-admin-panel"||id==="issue-admin-panel"||id==="scoutbook-admin-panel"||id==="attendance-admin-panel"||id==="quartermaster-admin-panel"||id==="packing-admin-panel")?"admin":"troop"));
@@ -653,12 +665,13 @@ async function start() {
   }
   for(const b of el("packing-navigation").querySelectorAll("[data-packing-category]"))b.addEventListener("click",()=>openPanel("packing-panel",b.dataset.packingCategory,"troop"));
   el("resources-center-nav").addEventListener("click",()=>openPanel("resource-center-panel",null,"troop"));
-  for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back)"))back.addEventListener("click",()=>el("resources-center-nav").click());
+  for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back):not(#annual-calendar-back)"))back.addEventListener("click",()=>el("resources-center-nav").click());
+  el("annual-calendar-back").addEventListener("click",()=>{if(!el("annual-calendar-panel").hidden)openPanel(annualCalendarBackPanel,null,"troop");});
   for(const card of el("resource-center-panel").querySelectorAll("[data-resource-target]"))card.addEventListener("click",()=>{if(!el("resource-center-panel").hidden&&allowedPanels.has("resource-center-panel"))el(card.dataset.resourceTarget).click();});
   el("resources-eagles-nav").addEventListener("click",()=>openPanel("eagles-panel",null,"troop"));
   el("resources-trip-nav").addEventListener("click",()=>openPanel("trip-planner-panel",null,"troop"));
-  el("resources-annual-calendar-nav").addEventListener("click",()=>openPanel("annual-calendar-panel",null,"troop"));
-  el("band-home-annual-calendar").addEventListener("click",()=>{if(annualReleaseAvailable&&!el("overview-panel").hidden)openPanel("annual-calendar-panel",null,"troop");});
+  el("resources-annual-calendar-nav").addEventListener("click",()=>openPanel("annual-calendar-panel",{annualBack:"resource-center-panel"},"troop"));
+  el("band-home-annual-calendar").addEventListener("click",()=>{if(annualReleaseAvailable&&!el("overview-panel").hidden)openPanel("annual-calendar-panel",{annualBack:"overview-panel"},"troop");});
   el("resources-bylaws-nav").addEventListener("click",()=>openPanel("bylaws-panel",null,"troop"));
   el("resource-admin-library-nav").addEventListener("click",()=>openPanel("resource-admin-panel",null,"admin"));
   el("google-admin-trip-nav").addEventListener("click",()=>openPanel("trip-drive-admin-panel",null,"admin"));
