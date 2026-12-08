@@ -140,6 +140,25 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     return inferTitleType(e.title);
   }
   function classify(e,definitions=types){if(e.source===holidaySource)return "holiday";const key=classifyRaw(e,definitions);return key!=="holiday"&&Object.hasOwn(definitions,key)?key:"other";}
+  // Annual summaries omit address/map fields. Rejoin only the same authorized
+  // Scoutbook snapshot and exact stable event key; never guess by event title.
+  function withScoutbookLocations(annual,upcoming){
+    const time=Date.parse(annual?.refreshed_at);
+    if(!Array.isArray(annual?.events)||upcoming?.enabled!==true||!Array.isArray(upcoming.events)||!Number.isFinite(time)||time!==Date.parse(upcoming.refreshed_at))return annual;
+    const byKey=new Map();
+    for(const e of upcoming.events){
+      if(e?.source!=="scoutbook"||!/^scoutbook:[a-f0-9]{64}$/.test(e.event_key||""))continue;
+      byKey.set(e.event_key,byKey.has(e.event_key)?null:e);
+    }
+    return {...annual,events:annual.events.map(e=>{
+      if(e?.source!=="scoutbook"||e.archived===true)return e;
+      const live=byKey.get(e.event_key);
+      if(!live||!Number.isFinite(Date.parse(e.starts_at))||!Number.isFinite(Date.parse(e.ends_at))||Date.parse(e.starts_at)!==Date.parse(live.starts_at)||Date.parse(e.ends_at)!==Date.parse(live.ends_at)||!!e.all_day!==!!live.all_day)return e;
+      const extra={};
+      for(const key of ["location","location_url"])if(typeof live[key]==="string"&&live[key].trim())extra[key]=live[key];
+      return {...e,...extra};
+    })};
+  }
   function normalize(events,sourceVisibility={},typeVisibility={},definitions=types,holidayFeed=null){
     const priorities={scoutbook:0,band:1,google:2,[holidaySource]:3},rows=[];
     const priority=s=>Object.hasOwn(priorities,s)?priorities[s]:3;
@@ -215,7 +234,7 @@ const BasecampAnnualModel=(function annualCalendarModel(){
     }
     return result;
   }
-  return {types,holidayStyle,protectedTypes,validTypeKey,defaultCatalog,parseCatalog,catalogMap,readCatalog,textColor,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,normalize,buildYear,printMonthPairs,holidaySource,holidayFeedName,federalHolidays};
+  return {types,holidayStyle,protectedTypes,validTypeKey,defaultCatalog,parseCatalog,catalogMap,readCatalog,textColor,currentYear,classify,isCancellationTitle,isSupplementalSource,canManageEventType,canRemoveArchivedEvent,withScoutbookLocations,normalize,buildYear,printMonthPairs,holidaySource,holidayFeedName,federalHolidays};
 })();
 if(typeof module!=="undefined"&&module.exports)module.exports=BasecampAnnualModel;
 if(typeof window!=="undefined")window.BasecampAnnualModel=BasecampAnnualModel;
