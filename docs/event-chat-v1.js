@@ -16,14 +16,14 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor})
  const post=make("button","","Post");post.type="submit";const formActions=make("div","event-chat-form-actions");formActions.append(post);form.append(reply,field,formActions);
  const order=make("div","event-chat-order","All messages · Newest first"),list=make("div","event-chat-messages"),older=button("Load older messages",()=>void load(true));
  older.hidden=true;list.setAttribute("role","region");list.setAttribute("aria-label","Event discussion messages");top.append(status,form);dialog.append(header,top,order,list,older);document.body.append(dialog);
- let context=null,model=null,rows=[],replyId=null,requestId=null,busy=false,reading=false,more=false,timer=null,countTimer=null,countBusy=false,serial=0,countSerial=0,source=null,detail=null;
+ let supervisorDialog=null,context=null,model=null,rows=[],replyId=null,requestId=null,busy=false,reading=false,more=false,timer=null,countTimer=null,countBusy=false,serial=0,countSerial=0,source=null,detail=null;
  const tracked=new Map(),counts=new Map();
  function valid(c=context){return !!c&&c===context&&c.unit===getUnit()&&c.generation===getGeneration()&&c.actor===getActor()&&dialog.open;}
  function args(c=context){return {p_unit_id:c.unit,p_event_key:c.key,p_year:c.year};}
  function say(text,error=false){status.textContent=text;status.dataset.error=String(error);}
  function clearReply(){replyId=null;reply.hidden=true;replyLabel.textContent="";requestId=null;}
  function canClose(){return !busy&&(!field.value.trim()||window.confirm("Discard your unsent event message?"));}
- function reset(){serial++;countSerial++;clearTimeout(timer);clearTimeout(countTimer);timer=null;countTimer=null;countBusy=false;tracked.clear();counts.clear();context=null;model=null;rows=[];more=false;reading=false;busy=false;field.value="";clearReply();headerMenu.open=false;list.replaceChildren();say("");subtitle.textContent="";if(dialog.open)dialog.close();if(detail){detail.remove();detail=null;}source=null;}
+ function reset(){if(supervisorDialog?.open)supervisorDialog.close();supervisorDialog=null;serial++;countSerial++;clearTimeout(timer);clearTimeout(countTimer);timer=null;countTimer=null;countBusy=false;tracked.clear();counts.clear();context=null;model=null;rows=[];more=false;reading=false;busy=false;field.value="";clearReply();headerMenu.open=false;list.replaceChildren();say("");subtitle.textContent="";if(dialog.open)dialog.close();if(detail){detail.remove();detail=null;}source=null;}
  function close(){if(!canClose())return;const restore=source;serial++;clearTimeout(timer);context=null;model=null;rows=[];more=false;reading=false;busy=false;field.value="";clearReply();headerMenu.open=false;list.replaceChildren();say("");subtitle.textContent="";if(dialog.open)dialog.close();source=null;if(restore?.isConnected)restore.focus();}
  dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
  dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}});
@@ -55,11 +55,11 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor})
   const c=context;if(!valid(c)||busy||!model?.admin)return;busy=true;
   try{
    const {data,error}=await client.rpc("get_toolbox_event_chat_supervisors",{p_unit_id:c.unit});if(!valid(c))return;if(error)throw error;
-   const modal=make("dialog","event-chat-supervisors"),f=make("form"),h=make("h2","","Event Chat supervision"),desc=make("p","","Select the verified registered adult supervisors for all event discussions. At least two, including a verified female supervisor, are required. Members do not need to be invited individually.");
+   const modal=make("dialog","event-chat-supervisors");supervisorDialog=modal;const f=make("form"),h=make("h2","","Event Chat supervision"),desc=make("p","","Select the verified registered adult supervisors for all event discussions. At least two, including a verified female supervisor, are required. Members do not need to be invited individually.");
    const box=make("div"),err=make("p");err.setAttribute("role","status");const choices=[];
    for(const a of data||[]){const label=make("label"),input=make("input");input.type="checkbox";input.checked=a.selected;label.append(input,document.createTextNode(" "+a.name+(a.female?" · female supervisor":"")));box.append(label);choices.push({a,input});}
    if(!choices.length)box.append(make("p","","No verified supervisors are available. Verify registered leaders in Administration → Posts & Chats first."));
-   const buttons=make("div","event-chat-form-actions"),save=make("button","","Save supervisors");save.type="submit";const cancel=button("Cancel",()=>modal.close());buttons.append(cancel,save);f.append(h,desc,box,err,buttons);modal.append(f);document.body.append(modal);modal.addEventListener("close",()=>{modal.remove();if(valid(c)){busy=false;void load();}});
+   const buttons=make("div","event-chat-form-actions"),save=make("button","","Save supervisors");save.type="submit";const cancel=button("Cancel",()=>modal.close());buttons.append(cancel,save);f.append(h,desc,box,err,buttons);modal.append(f);document.body.append(modal);modal.addEventListener("close",()=>{if(supervisorDialog===modal)supervisorDialog=null;modal.remove();if(valid(c)){busy=false;void load();}});
    f.addEventListener("submit",async e=>{e.preventDefault();save.disabled=true;cancel.disabled=true;try{const r=await client.rpc("save_toolbox_event_chat_supervisors",{p_unit_id:c.unit,p_profiles:choices.filter(x=>x.input.checked).map(x=>x.a.profile_id)});if(!valid(c)){modal.close();return;}if(r.error)throw r.error;modal.close();}catch{err.textContent="Unable to save supervisor settings.";save.disabled=false;cancel.disabled=false;}});
    modal.showModal();
   }catch{if(valid(c)){busy=false;say("Unable to load supervisor settings.",true);}}
@@ -99,30 +99,32 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor})
   }
   list.scrollTop=scroll;older.hidden=!more;older.disabled=busy||reading;
  }
- function schedule(){clearTimeout(timer);if(valid()&&!document.hidden)timer=setTimeout(()=>void load(),5000);}
+ function schedule(){clearTimeout(timer);if(valid()&&!document.hidden)timer=setTimeout(()=>{if(rows.length>50){schedule();return;}void load();},5000);}
  async function load(append=false){
-  const c=context;if(!valid(c)||reading||busy)return;reading=true;const ticket=serial;
+  const c=context;if(!valid(c)||reading||busy)return;
+  if(!append&&dialog.querySelector("details[open]")){schedule();return;}reading=true;const ticket=serial;
   try{
    const {data,error}=await client.rpc("get_toolbox_event_chat",{...args(c),p_before:append?rows.at(-1)?.id??null:null});if(!valid(c)||ticket!==serial)return;if(error||!data||!Array.isArray(data.messages))throw error||Error("Invalid event chat");
-   const incoming=data.messages;model=data;subtitle.textContent=data.event?.title||c.title;
+   const incoming=data.messages;const old=JSON.stringify(model);model=data;subtitle.textContent=data.event?.title||c.title;
    if(!data.safe){rows=[];more=false;}
    else if(append){const known=new Set(rows.map(x=>x.id));rows.push(...incoming.filter(x=>!known.has(x.id)));more=incoming.length===50;}
    else{rows=incoming;more=incoming.length===50;}
-   say("");paint();
+   say("");if(append||old!==JSON.stringify(data)||!list.children.length)paint();
+   reading=false;
    if(!append&&data.safe&&incoming.length){const r=await client.rpc("change_toolbox_event_chat",{...args(c),p_action:"read",p_message_id:incoming[0].id});if(valid(c)&&!r.error){counts.set(c.key,0);paintCount(c.key);void refreshCounts();}}
   }catch{if(valid(c)){model=null;rows=[];list.replaceChildren();form.hidden=true;headerMenu.hidden=true;older.hidden=true;say("Event Chat is unavailable. Please try again.",true);}}
   finally{if(valid(c)&&ticket===serial){reading=false;schedule();}}
  }
  async function change(action,extra={}){
-  const c=context;if(!valid(c)||busy||!model)return;busy=true;clearTimeout(timer);post.disabled=true;
+  const c=context;if(!valid(c)||busy||reading||!model)return;busy=true;clearTimeout(timer);post.disabled=true;field.disabled=true;
   try{const {data,error}=await client.rpc("change_toolbox_event_chat",{...args(c),p_action:action,...extra});if(!valid(c))return;if(error||data!==true)throw error||Error("Invalid response");
    if(action==="send"){field.value="";clearReply();}
    if(action==="delete_thread"){rows=[];field.value="";clearReply();}
    say("");}
   catch(error){if(valid(c))say(action==="send"?"Unable to post. Your draft is still here.":"Unable to update this discussion. Refresh and try again.",true);}
-  finally{if(valid(c)){busy=false;post.disabled=false;if(status.dataset.error!=="true")void load();else schedule();}}
+  finally{if(valid(c)){busy=false;post.disabled=false;field.disabled=false;if(status.dataset.error!=="true")void load();else schedule();}}
  }
- form.addEventListener("submit",e=>{e.preventDefault();const body=field.value.trim();if(!valid()||busy||!model?.safe||model.mode!=="open"||!body)return;if(new TextEncoder().encode(body).length>4000){say("Enter up to 4,000 bytes.",true);return;}requestId=requestId||crypto.randomUUID();void change("send",{p_body:body,p_reply_to:replyId,p_request_id:requestId});});
+ form.addEventListener("submit",e=>{e.preventDefault();const body=field.value.trim();if(!valid()||busy||reading||!model?.safe||model.mode!=="open"||!body)return;if(new TextEncoder().encode(body).length>4000){say("Enter up to 4,000 bytes.",true);return;}requestId=requestId||crypto.randomUUID();void change("send",{p_body:body,p_reply_to:replyId,p_request_id:requestId});});
  field.addEventListener("input",()=>{requestId=null;});
  function open(e,year,b){
   if(dialog.open){if(!canClose())return;close();}
