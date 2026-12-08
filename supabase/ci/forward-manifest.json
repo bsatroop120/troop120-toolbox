@@ -5414,5 +5414,27 @@
     ],
     "alters": [],
     "test": "supabase/tests/164b_merit_badge_workbook_library.sql"
+  },
+  {
+    "version": "20261208000100",
+    "path": "supabase/migrations/20261208000100_merit_badge_authorized_descriptions.sql",
+    "git_blob": "de56c6c318ec294fb3936a372f5d98a8d8c39623",
+    "requires": [
+      "table:public.toolbox_merit_badge_library_editions",
+      "table:public.units",
+      "table:public.profiles",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.advancement_workbook_scope(p_unit_id uuid)"
+    ],
+    "creates": [
+      "table:toolbox_private.merit_badge_requirement_text",
+      "column:toolbox_private.merit_badge_requirement_text.",
+      "constraint:toolbox_private.merit_badge_requirement_text.",
+      "index:toolbox_private.merit_badge_requirement_text_pkey",
+      "function:public.get_toolbox_merit_badge_requirement_text(",
+      "function:public.set_toolbox_merit_badge_requirement_text("
+    ],
+    "alters": [],
+    "test": "supabase/tests/165b_merit_badge_authorized_descriptions.sql"
   }
 ]
