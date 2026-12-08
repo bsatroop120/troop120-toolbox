@@ -60,7 +60,7 @@
     .appearance-row, .family-section, .family-directory-card, .directory-filters,
     .member-tools, .review-controls, .create-member, .manage-card, .manage-tabs,
     #manage-message, .account, .stat, .module, .notice, .dashboard-banner,
-    .dashboard-announcement-item, .band-upcoming, .band-event, .band-default-settings,
+    .band-upcoming, .band-event, .band-default-settings,
     .photos-preview, .photos-filters, .album-card, .category-create,
     .announcement-list-box, .announcement-list-item, .announcement-expired-box,
     .eagle-honor-entry, .eagle-admin-box, .eagle-admin-row,
@@ -195,6 +195,12 @@
     #dashboard-ticker-message .nav-icon
   ) {
     color: var(--night-accent);
+  }
+
+  /* Keep announcement links aligned with the notice's body color; the
+     rich-text renderer preserves underlining for link identification. */
+  :root[data-basecamp-appearance="dark"] #main #dashboard-panel #dashboard-announcements .announcement-rich-content a {
+    color: inherit;
   }
 
   /* Calendar event colors have their own contrast-aware foregrounds. The
