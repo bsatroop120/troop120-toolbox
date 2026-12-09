@@ -23,8 +23,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    await art.evaluate(async (img,src)=>{img.src=src;await img.decode();},data);
   };
   const mobileArt=page.locator(".login-artwork-picture source");
-  assert.equal(await mobileArt.getAttribute("srcset"),"./campfire-login-mobile-v1.webp");
-  const mobileData="data:image/webp;base64,"+fs.readFileSync("docs/campfire-login-mobile-v1.webp").toString("base64");
+  assert.equal(await mobileArt.getAttribute("srcset"),"./CAMPfire-Outdoor-Adventure-Logo.png");
+  const mobileData="data:image/png;base64,"+fs.readFileSync("docs/CAMPfire-Outdoor-Adventure-Logo.png").toString("base64");
   await mobileArt.evaluate((source,src)=>{source.srcset=src;},mobileData);
   await embedArt(loginArt,"campfire-login-v1.webp");
   // Signed-out redesign: verify real layout, keyboard-friendly account options and email
@@ -46,9 +46,9 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    window.loginTest.resetLogin();
    el("status").textContent="Ready to sign in.";
   });
-  for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[320,640]]){
+  for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[360,640],[320,568],[320,640]]){
    await page.setViewportSize({width,height});
-   await page.waitForFunction(expected=>document.querySelector(".login-artwork").naturalHeight===expected,width<=800?1672:1254);
+   await page.waitForFunction(expected=>document.querySelector(".login-artwork").naturalHeight===expected,width<=800?716:1254);
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
@@ -71,9 +71,37 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     const center=r=>r.left+r.width/2;
     assert.ok(Math.abs(center(layout.emailButton)-center(layout.field))<=1,"Buttons centered beneath email");
     assert.ok(layout.emailButton.height>=48&&layout.googleButton.height>=48,"Existing accessible button height retained");
-   }else assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
+   }else{
+    assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
+    assert.ok(layout.hero.height<=Math.min(160,height*.27),"Mobile logo replaces the large scenic hero");
+    assert.ok(layout.footer<=height+1,width+"x"+height+" mobile help fits: "+JSON.stringify(layout));
+    assert.ok(layout.scrollHeight<=height+1,width+"x"+height+" mobile sign-in fits without scrolling: "+layout.scrollHeight);
+    assert.ok(layout.emailButton.height>=44&&layout.googleButton.height>=44,"Mobile primary controls remain touch friendly");
+   }
    if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,"signin-"+width+"x"+height+".png"),fullPage:true,animations:"disabled"});
   }
+  // Mobile browser install mode includes the persistent-session choice and install guidance.
+  await page.evaluate(()=>{
+   document.documentElement.dataset.mobilePreview="true";
+   document.getElementById("mobile-stay-signed-in-choice").hidden=false;
+   document.getElementById("mobile-install-panel").hidden=false;
+  });
+  for(const [width,height] of [[320,640],[360,640],[390,844],[430,932]]){
+   await page.setViewportSize({width,height});
+   const bounds=await page.evaluate(()=>{
+    const bottom=id=>document.getElementById(id).getBoundingClientRect().bottom;
+    return {scroll:document.documentElement.scrollHeight,wide:document.documentElement.scrollWidth,
+     stay:bottom("mobile-stay-signed-in-note"),install:bottom("mobile-install-button"),
+     help:document.querySelector(".login-help summary").getBoundingClientRect().bottom};
+   });
+   assert.ok(bounds.scroll<=height+1&&bounds.wide<=width+1,width+"x"+height+" mobile app login fits: "+JSON.stringify(bounds));
+   assert.ok(bounds.stay>0&&bounds.install<=height+1&&bounds.help<=height+1,"Session safety note, install and help remain visible");
+  }
+  await page.evaluate(()=>{
+   delete document.documentElement.dataset.mobilePreview;
+   document.getElementById("mobile-stay-signed-in-choice").hidden=true;
+   document.getElementById("mobile-install-panel").hidden=true;
+  });
   await page.setViewportSize({width:1590,height:740});
   await page.locator(".login-mobile-qr summary").click();
   await page.locator(".login-mobile-qr img").waitFor({state:"visible"});
