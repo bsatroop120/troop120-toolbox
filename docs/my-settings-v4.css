@@ -2,6 +2,11 @@
 #my-settings-list .appearance-row{min-height:44px;padding:6px 10px}
 #my-settings-mode{margin:6px 0;font-weight:600;color:#245b45}
 #my-settings-panel .appearance-actions button{width:auto}
+#my-settings-panel .logo-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+#my-settings-panel .logo-options .theme-option{display:grid;gap:5px;justify-items:start;text-align:left;min-width:0}
+#my-settings-panel .logo-options img{display:block;width:100%;height:78px;object-fit:contain;background:#173b32;border-radius:6px;padding:5px;box-sizing:border-box}
+#my-settings-panel #logo-preference-save{margin-left:auto}
+@media(max-width:480px){#my-settings-panel .logo-options{grid-template-columns:1fr}#my-settings-panel #logo-preference-save{margin-left:0}#my-settings-panel .logo-options img{height:88px}}
 #my-settings-save{margin-left:auto}
 @media(max-width:480px){#my-settings-save{margin-left:0}}
 

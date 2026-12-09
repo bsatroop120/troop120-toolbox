@@ -5516,4 +5516,24 @@
     ],
     "test": "supabase/tests/167b_event_chat_automatic_supervision.sql"
   }
+  ,{
+    "version": "20261209000100",
+    "path": "supabase/migrations/20261209000100_personal_logo_preference.sql",
+    "git_blob": "25da64098580d337622a7fe1ed18763d713da19d",
+    "requires": [
+      "table:public.profiles",
+      "table:public.units",
+      "function:toolbox_private.can_read_album_archive(uuid)"
+    ],
+    "creates": [
+      "table:public.toolbox_personal_logo_preference",
+      "column:public.toolbox_personal_logo_preference.",
+      "constraint:public.toolbox_personal_logo_preference.",
+      "index:public.toolbox_personal_logo_preference_",
+      "policy:public.toolbox_personal_logo_preference.",
+      "function:public.save_toolbox_personal_logo_preference(uuid,text)"
+    ],
+    "alters": [],
+    "test": "supabase/tests/168b_personal_logo_preference.sql"
+  }
 ]
