@@ -43,6 +43,6 @@
 #appearance-panel .unit-name-edit-row .unit-number-field{flex:0 0 100px;max-width:100px}
 #appearance-panel .unit-name-edit-row .field select,#appearance-panel .unit-name-edit-row .field input{width:100%;min-width:0;box-sizing:border-box}
 
-/* Reuse the transparent 48px fire symbol without enlarging it. */
-.site-header .basecamp-banner-logo[src$="/campfire-favicon-v1.png"]{width:48px}
-@media(max-width:600px){.site-header .basecamp-banner-logo[src$="/campfire-favicon-v1.png"]{width:42px}}
+/* Use the recovered transparent mobile fire artwork at the existing header sizes. */
+.site-header .basecamp-banner-logo[src$="/campfire_mobile_icon.png"]{width:48px}
+@media(max-width:600px){.site-header .basecamp-banner-logo[src$="/campfire_mobile_icon.png"]{width:42px}}
