@@ -56,14 +56,21 @@ const server=http.createServer((req,res)=>{
     await load("parent");
     await splash.waitFor({state:"visible"});
     await page.waitForFunction(()=>document.getElementById("access-loading-unit").textContent==="Troop 450");
-    await page.waitForFunction(()=>document.querySelector("#access-loading .access-loading-picture img").naturalWidth===360);
+    const artwork=splash.locator(".access-loading-artwork");
+    await artwork.waitFor({state:"visible"});
+    await page.waitForFunction(()=>{
+     const img=document.querySelector("#access-loading img.access-loading-artwork");
+     return !!img&&img.complete&&img.naturalWidth===1821&&img.naturalHeight===864;
+    });
     assert.equal(await progress.getAttribute("aria-valuenow"),"8");
     assert.equal(await page.locator("#dashboard-panel").isVisible(),false);
     assert.equal(await page.locator("#access-panel").isVisible(),false);
     assert.equal(await page.locator("#workspace-status").textContent(),"");
     assert.equal(await page.locator("#main").evaluate(el=>el.inert),true);
-    const r=await splash.boundingBox(),art=await splash.locator(".access-loading-picture").boundingBox(),bar=await progress.boundingBox();
-    assert.ok(r&&art&&bar&&Math.abs(r.width-(mobile?390:1440))<=1&&art.x>=0&&art.x+art.width<=r.width&&bar.y>=art.y+art.height&&bar.y+bar.height<=r.height,"Splash and artwork fit the viewport");
+    const r=await splash.boundingBox(),art=await artwork.boundingBox(),bar=await progress.boundingBox(),unitLabel=await splash.locator("#access-loading-unit").boundingBox();
+    const inside=(outer,inner)=>inner.width>0&&inner.height>0&&inner.x>=outer.x-1&&inner.y>=outer.y-1&&inner.x+inner.width<=outer.x+outer.width+1&&inner.y+inner.height<=outer.y+outer.height+1;
+    assert.ok(r&&art&&bar&&unitLabel&&Math.abs(r.width-(mobile?390:1440))<=1&&inside(r,art),"Splash and artwork fit the viewport");
+    assert.ok(inside(art,bar)&&inside(art,unitLabel)&&unitLabel.y+unitLabel.height<=bar.y+1,"Unit label and progress bar fit over the loading artwork");
     await page.evaluate(()=>window.__releaseAccessUser());
     await page.waitForFunction(()=>document.getElementById("access-loading-progress").getAttribute("aria-valuenow")==="74");
     assert.equal(await splash.isVisible(),true);
@@ -90,7 +97,7 @@ const server=http.createServer((req,res)=>{
     await load("signed-out");
     await page.locator("#signed-out").waitFor({state:"visible"});
     assert.equal(await splash.isVisible(),false);
-    console.log("PASS "+profile+" dynamic Troop 450 trailer splash, artwork, real progress, approved/pending/error/signed-out outcomes");
+    console.log("PASS "+profile+" dynamic Troop 450 CAMPfire splash, artwork, real progress, approved/pending/error/signed-out outcomes");
    };
    await checkAccessLoader();
    const checkReportToolbar=async()=>{
