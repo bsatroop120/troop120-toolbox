@@ -1,8 +1,13 @@
 name: Publish GitHub Pages
 
-on:
+"on":
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-pages.yml
+      - tests/pages-workflow.test.cjs
   workflow_dispatch:
     inputs:
       force_deploy:
@@ -13,12 +18,30 @@ on:
 permissions: {}
 
 concurrency:
-  group: custom-github-pages
+  group: ${{ github.event_name == 'pull_request' && format('custom-github-pages-pr-{0}', github.event.pull_request.number) || 'custom-github-pages' }}
+  queue: max
   cancel-in-progress: false
 
 jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate the workflow and test the publish decision
+        run: |
+          ruby -ryaml -rjson -e 'puts JSON.generate(YAML.safe_load_file(ARGV.fetch(0)))' \
+            .github/workflows/publish-pages.yml > "$RUNNER_TEMP/pages-workflow.json"
+          node --test tests/pages-workflow.test.cjs
+        env:
+          PAGES_WORKFLOW_JSON: ${{ runner.temp }}/pages-workflow.json
+
   prepare:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
