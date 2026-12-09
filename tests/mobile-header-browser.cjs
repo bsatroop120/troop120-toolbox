@@ -135,6 +135,39 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.ok(a.menu.right<=a.logo.left+1&&a.logo.right<=a.chat.left+1&&a.chat.right<=a.gear.left+1,width+"px: no overlapping controls");
    assert.ok(a.gear.right<=a.header+1,width+"px: header fits");
   }
+  // Exercise the real messaging module with a fake context, without production traffic.
+  await page.setViewportSize({width:390,height:844});
+  await page.addScriptTag({content:fs.readFileSync(path.join("docs",activeAsset("scoutmaster-messages","js")),"utf8")});
+  await page.evaluate(()=>{
+   const el=id=>document.getElementById(id);
+   window.mockScoutmaster=false;
+   window.messageTest=window.createBasecampScoutmasterMessages({
+    client:{rpc:async()=>({data:{recipients:[],can_send:!window.mockScoutmaster,is_scoutmaster:window.mockScoutmaster,unread:2},error:null})},
+    el,icon:()=>document.createElement("span"),closeAccount:()=>{el("account-menu").hidden=true;},
+    getUnit:()=>"test-unit",getActor:()=>"test-member",getGeneration:()=>1
+   });
+   window.messageTest.start();
+   el("account-menu").hidden=false;
+  });
+  const send=page.locator("#scoutmaster-message-menu-send"),read=page.locator("#scoutmaster-message-menu-read");
+  await send.waitFor({state:"visible"});
+  await read.waitFor({state:"visible"});
+  assert.equal(await send.textContent(),"Send Scoutmaster a Msg");
+  assert.match(await read.textContent(),/Read Messages/);
+  await page.evaluate(()=>{document.getElementById("account-menu").hidden=true;});
+  await page.locator("#mobile-troop-menu-toggle").click();
+  assert.equal(await page.locator("#mobile-troop-menu").getByRole("button",{name:"Send Scoutmaster a Msg",exact:true}).count(),0);
+  assert.equal(await page.locator("#mobile-troop-menu").getByRole("button",{name:/Read Messages/}).count(),0);
+  await page.locator("#mobile-troop-menu").getByRole("button",{name:"Close troop menu"}).click();
+  await page.evaluate(async()=>{
+   document.getElementById("account-menu").hidden=false;
+   window.mockScoutmaster=true;
+   await window.messageTest.refreshCount();
+  });
+  await send.waitFor({state:"hidden"});
+  await read.waitFor({state:"visible"});
+  await page.evaluate(()=>{window.messageTest.reset();document.getElementById("account-menu").hidden=true;});
+  console.log("Scout messaging shortcuts stay together in the mobile cogwheel; Scoutmaster self-send stays hidden.");
   await page.evaluate(()=>{document.body.classList.remove("mobile-basecamp");delete document.documentElement.dataset.mobilePreview;});
   await page.setViewportSize({width:1440,height:850});
   assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
