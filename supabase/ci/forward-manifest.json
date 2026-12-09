@@ -5535,5 +5535,23 @@
     ],
     "alters": [],
     "test": "supabase/tests/168b_personal_logo_preference.sql"
+  },
+  {
+    "version": "20261209000200",
+    "path": "supabase/migrations/20261209000200_campfire_personal_theme.sql",
+    "git_blob": "8485ae1ce2a2c05d28ea84009a784d1781fb1a93",
+    "requires": [
+      "table:public.toolbox_personal_theme",
+      "column:public.toolbox_personal_theme.",
+      "constraint:public.toolbox_personal_theme.toolbox_personal_theme_theme_check",
+      "function:public.save_toolbox_personal_theme(p_unit_id uuid, p_theme text)",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [],
+    "alters": [
+      "constraint:public.toolbox_personal_theme.toolbox_personal_theme_theme_check",
+      "function:public.save_toolbox_personal_theme(p_unit_id uuid, p_theme text)"
+    ],
+    "test": "supabase/tests/169b_campfire_personal_theme.sql"
   }
 ]
