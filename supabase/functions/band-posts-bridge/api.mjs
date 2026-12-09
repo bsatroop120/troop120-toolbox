@@ -7,6 +7,9 @@ const routes = Object.freeze({
   post: ["POST", "/v2.2/band/post/create"],
   comment: ["POST", "/v2/band/post/comment/create"],
   permissions: ["GET", "/v2/band/permissions"],
+  profile: ["GET", "/v2/profile"],
+  removePost: ["POST", "/v2/band/post/remove"],
+  removeComment: ["POST", "/v2/band/post/comment/remove"],
 });
 export class BandApiError extends Error {
   constructor(code, uncertain = false) {
@@ -56,15 +59,35 @@ export function createBandApi({ accessToken, bandKey, approved = false, fetcher 
     }
     return { items, complete: false };
   }
-  async function checkWritePermissions() {
-    const result = await request("permissions", { permissions: "posting,commenting" });
+  async function getPermissions() {
+    const result = await request("permissions", { permissions: "posting,commenting,contents_deletion" });
     const allowed = result.permissions ?? result.permission;
-    if (!Array.isArray(allowed) || !allowed.includes("posting") || !allowed.includes("commenting")) {
-      throw new BandApiError("write_permission");
-    }
+    if (!Array.isArray(allowed)) throw new BandApiError("invalid_permissions");
+    return { posting: allowed.includes("posting"), commenting: allowed.includes("commenting"), deletion: allowed.includes("contents_deletion") };
+  }
+  async function checkWritePermissions() {
+    const allowed = await getPermissions();
+    if (!allowed.posting || !allowed.commenting) throw new BandApiError("write_permission");
+  }
+  async function checkConnection(expectedRelayKey) {
+    if (typeof expectedRelayKey !== "string" || !expectedRelayKey) throw new BandApiError("relay_not_configured");
+    const profile = await request("profile");
+    if (profile.user_key !== expectedRelayKey) throw new BandApiError("relay_identity");
+    return getPermissions();
+  }
+  async function remove(operation, parameters) {
+    const allowed = await getPermissions();
+    if (!allowed.deletion) throw new BandApiError("delete_permission");
+    const result = await request(operation, parameters);
+    if (result.message !== "success") throw new BandApiError("unconfirmed_delete", true);
+    return true;
   }
   return {
-    checkWritePermissions,
+    checkWritePermissions, checkConnection,
+    // Only the service-side moderation queue may call these methods. BAND
+    // permits comment deletion only for comments created with this client ID.
+    removePost: postKey => remove("removePost", {post_key: postKey}),
+    removeComment: (postKey, commentKey) => remove("removeComment", {post_key: postKey, comment_key: commentKey}),
     readPosts: () => list("posts", { locale: "en_US" }),
     readComments: postKey => list("comments", { post_key: postKey, sort: "-created_at" }),
     async writePost(content, doPush = true) {

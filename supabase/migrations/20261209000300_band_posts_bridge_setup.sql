@@ -2,7 +2,7 @@
 -- Existing native posts and chat permissions remain unchanged.
 alter table toolbox_private.posts_chat_entries
   add column source text not null default 'campfire'
-  check (source in ('campfire','band') and (source='campfire' or (troop_visible and kind in ('post','comment'))));
+  constraint posts_chat_entries_source_valid check (source in ('campfire','band') and (source='campfire' or (troop_visible and kind in ('post','comment'))));
 
 create table toolbox_private.band_posts_bridge_setup (
   unit_id uuid primary key references public.units(id) on delete restrict,

@@ -5515,8 +5515,8 @@
       "function:toolbox_private.event_chat_safe(p_unit_id uuid)"
     ],
     "test": "supabase/tests/167b_event_chat_automatic_supervision.sql"
-  }
-  ,{
+  },
+  {
     "version": "20261209000100",
     "path": "supabase/migrations/20261209000100_personal_logo_preference.sql",
     "git_blob": "25da64098580d337622a7fe1ed18763d713da19d",
@@ -5553,5 +5553,38 @@
       "function:public.save_toolbox_personal_theme(p_unit_id uuid, p_theme text)"
     ],
     "test": "supabase/tests/169b_campfire_personal_theme.sql"
+  },
+  {
+    "version": "20261209000300",
+    "path": "supabase/migrations/20261209000300_band_posts_bridge_setup.sql",
+    "git_blob": "2e731a816af772f4c9a80fb9e5eaf9f4973b3519",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "column:public.units.id",
+      "table:toolbox_private.posts_chat_entries",
+      "column:toolbox_private.posts_chat_entries.",
+      "constraint:toolbox_private.posts_chat_entries.",
+      "table:toolbox_private.post_moderation",
+      "column:toolbox_private.post_moderation.",
+      "function:toolbox_private.chat_admin(",
+      "function:toolbox_private.troop_posts_access(",
+      "function:public.sync_toolbox_troop_posts(p_unit_id uuid, p_ids bigint[])"
+    ],
+    "creates": [
+      "column:toolbox_private.posts_chat_entries.source",
+      "constraint:toolbox_private.posts_chat_entries.posts_chat_entries_source_valid",
+      "constraint:toolbox_private.posts_chat_entries.posts_chat_entries_source_not_null",
+      "table:toolbox_private.band_posts_bridge_setup",
+      "column:toolbox_private.band_posts_bridge_setup.",
+      "constraint:toolbox_private.band_posts_bridge_setup.",
+      "index:toolbox_private.band_posts_bridge_setup_",
+      "function:public.get_toolbox_band_posts_bridge_setup(",
+      "function:public.save_toolbox_band_posts_bridge_setup("
+    ],
+    "alters": [
+      "function:public.sync_toolbox_troop_posts(p_unit_id uuid, p_ids bigint[])"
+    ],
+    "test": "supabase/tests/170b_band_posts_bridge_setup.sql"
   }
 ]

@@ -90,3 +90,32 @@ test("disabled bridge does nothing, and ambiguous sends require manual review",a
   assert.equal(attempts,1);
   assert.equal(f.outbound.get(1).state,"unconfirmed");
 });
+
+test("read-only connection probe checks relay identity and exact group permissions", async () => {
+  const paths=[];
+  const api=createBandApi({accessToken:"fixture",bandKey:"group",approved:true,fetcher:async(url,opts)=>{
+    paths.push(url.pathname);
+    assert.equal(opts.method,"GET");
+    assert.equal(url.searchParams.get("band_key"),"group");
+    return Response.json({result_code:1,result_data:url.pathname==="/v2/profile"
+      ?{user_key:"relay"}:{permission:["posting","commenting","contents_deletion"]}});
+  }});
+  assert.deepEqual(await api.checkConnection("relay"),{posting:true,commenting:true,deletion:true});
+  assert.deepEqual(paths,["/v2/profile","/v2/band/permissions"]);
+  await assert.rejects(api.checkConnection("wrong"),e=>e.code==="relay_identity");
+});
+test("delete API checks permissions before making a write and never silently retries", async () => {
+  let allowed=false, writes=0;
+  const api=createBandApi({accessToken:"fixture",bandKey:"group",approved:true,fetcher:async(url,opts)=>{
+    if(opts.method==="GET")return Response.json({result_code:1,result_data:{permission:allowed?["contents_deletion"]:[]}});
+    writes++;
+    assert.equal(opts.body.get("post_key"),"p");
+    if(url.pathname.endsWith("/comment/remove"))assert.equal(opts.body.get("comment_key"),"c");
+    return Response.json({result_code:1,result_data:{message:"success"}});
+  }});
+  await assert.rejects(api.removePost("p"),e=>e.code==="delete_permission");
+  assert.equal(writes,0);allowed=true;
+  assert.equal(await api.removePost("p"),true);
+  assert.equal(await api.removeComment("p","c"),true);
+  assert.equal(writes,2);
+});
