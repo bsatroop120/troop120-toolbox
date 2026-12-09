@@ -1,8 +1,0 @@
-/* Optional install call-to-action on the mobile login screen only. */
-#mobile-install-panel[hidden],#mobile-install-guide[hidden]{display:none!important}
-html[data-mobile-preview="true"] #mobile-install-panel{margin:16px 0 4px;padding:12px;border:1px solid #cedbcf;border-radius:10px;background:#eef4eb;text-align:left;color:#173b32}
-html[data-mobile-preview="true"] #mobile-install-panel p{margin:6px 0 0;font-size:13px;line-height:1.45;color:#344b3d}
-html[data-mobile-preview="true"] #mobile-install-button{display:block;width:100%;min-height:44px;padding:10px 14px;font-size:15px;font-weight:700;background:#173b32;color:#fff;border:1px solid #173b32;border-radius:8px;text-align:center;white-space:normal}
-html[data-mobile-preview="true"] #mobile-install-button:focus-visible{outline:2px solid #b99a54;outline-offset:2px}
-html[data-mobile-preview="true"] #mobile-install-button:disabled{opacity:.65}
-html[data-mobile-preview="true"] #mobile-install-guide{padding-top:7px;border-top:1px solid #cedbcf}
