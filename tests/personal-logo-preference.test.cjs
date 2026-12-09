@@ -1,9 +1,9 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const html=fs.readFileSync("docs/index.html","utf8"),settings=fs.readFileSync("docs/my-settings-v7.js","utf8"),logo=fs.readFileSync("docs/personal-logo-v1.js","utf8"),app=fs.readFileSync("docs/app-email-auth-v196.js","utf8"),migration=fs.readFileSync("supabase/migrations/20261209000100_personal_logo_preference.sql","utf8");
 
-test("My Settings offers both personal logo previews and keeps public branding unchanged",()=>{
+test("My Settings offers both personal logo previews and uses separate shared artwork on public screens",()=>{
  assert.match(html,/data-logo-choice="base-camp"/);assert.match(html,/data-logo-choice="campfire"/);
- assert.match(html,/CAMPfire-Outdoor-Adventure-Logo\.png/);assert.match(html,/class="access-loading-logo" src="\.\/base-camp-simple\.png"/);
+ assert.match(html,/CAMPfire-Outdoor-Adventure-Logo\.png/);assert.match(html,/class="access-loading-artwork" src="\.\/campfire-loading-v1\.webp"/);assert.match(html,/class="login-artwork" src="\.\/campfire-login-v1\.webp"/);
  assert.match(html,/my-settings-v7\.js/);assert.match(html,/app-email-auth-v196\.js/);
 });
 

@@ -1,0 +1,49 @@
+/* The supplied artwork includes the wordmark and tagline. Keep the live labels anchored to it. */
+#access-loading {
+  position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+  overflow:auto;overscroll-behavior:contain;background:#153d32;
+  --loaded:8%;
+}
+#access-loading[hidden]{display:none!important}
+#access-loading[data-stage="22"]{--loaded:22%}
+#access-loading[data-stage="36"]{--loaded:36%}
+#access-loading[data-stage="48"]{--loaded:48%}
+#access-loading[data-stage="60"]{--loaded:60%}
+#access-loading[data-stage="74"]{--loaded:74%}
+#access-loading[data-stage="86"]{--loaded:86%}
+#access-loading[data-stage="94"]{--loaded:94%}
+#access-loading[data-stage="100"]{--loaded:100%}
+
+#access-loading .access-loading-content {
+  position:relative;width:min(100%,210.76dvh);height:min(100dvh,66.6667vw);
+  container-type:inline-size;text-align:center;
+}
+#access-loading .access-loading-artwork {
+  display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+}
+#access-loading .access-loading-unit {
+  position:absolute;top:12%;inset-inline:8%;transform:translateY(-50%);margin:0;
+  color:#a73500;font-size:clamp(20px,4cqw,58px);font-weight:850;line-height:1;
+  text-shadow:0 0 6px #fff5df,0 1px 1px #fff5df;
+}
+#access-loading .access-loading-status {
+  position:absolute;top:47.5%;inset-inline:0;display:grid;justify-items:center;
+  gap:clamp(3px,.65cqw,9px);
+}
+#access-loading .access-loading-progress {
+  width:clamp(140px,34cqw,460px);height:clamp(12px,1.75cqw,24px);
+  box-sizing:border-box;border:2px solid #fff8e6;border-radius:999px;
+  background:#efe6c9;overflow:hidden;box-shadow:0 1px 5px #16382d80;
+}
+#access-loading .access-loading-progress span {
+  display:block;width:var(--loaded);height:100%;border-radius:inherit;
+  background:#15572c;transition:width .25s ease-out;
+}
+#access-loading .access-loading-caption {
+  margin:0;padding:2px 9px;border-radius:6px;background:#fff8e6;color:#173b32;
+  font-size:clamp(14px,1.5cqw,21px);font-weight:700;line-height:1.3;
+}
+@media(prefers-reduced-motion:reduce){
+  #access-loading .access-loading-progress span{transition:none}
+}
+@media print{#access-loading{display:none!important}}
