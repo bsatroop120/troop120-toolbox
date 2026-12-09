@@ -1,6 +1,6 @@
 "use strict";
 window.createBasecampPersonalLogo=function({client,el,message,getUnit,getActor,getGeneration}){
-  const fallback="./base-camp-simple.png",campfire="./CAMPfire-Outdoor-Adventure-Logo.png";
+  const fallback="./basecamp-header-logo-v1.webp",campfire="./campfire-signin-logo-v1.webp";
   let selected="base-camp";
   function apply(choice){
     selected=choice==="campfire"?"campfire":"base-camp";

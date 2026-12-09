@@ -27,6 +27,12 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 - Repository inspection confirms a Leadership Reports heading in docs/index.html and migration 20261128002200_test_leadership_reports.sql. Inspect active JS, migration and permissions and establish actual functional/deployed state before further changes. Do not treat presence of these files as proof of deployment or completion.
 - Earlier Backend Setup chat (2026-11-27) is additional historical context; recover relevant decisions when available. Do not rely on complete chat recovery.
 
+## Frontend image optimization (2026-12-09)
+
+- Four active images use new WebP copies. Original files and icons are retained. Desktop startup image bytes went from 3,604,786 to 911,268; mobile from 2,904,870 to 449,938 in local fixtures.
+- Six Chromium viewport comparisons passed within 1 CSS px. Node and affected browser suites passed. Live desktop/mobile sign-in, access loading and both header logo previews remain owner checks.
+- Merit Badge Library loads both static JSON files on Check for Updates. No badge data loading changed.
+
 ## Development and handoff procedure
 1. Refresh repository HEAD before changes; check for concurrent changes. If working locally, pull before editing and push verified changes afterward.
 2. Scope each change to requested behavior. Follow existing implementation conventions; use additive migrations where appropriate. Review role access, RLS, privacy, regressions, responsive behavior and free-tier impact.

@@ -3,7 +3,7 @@ const html=fs.readFileSync("docs/index.html","utf8"),settings=fs.readFileSync("d
 
 test("My Settings offers both personal logo previews and uses separate shared artwork on public screens",()=>{
  assert.match(html,/data-logo-choice="base-camp"/);assert.match(html,/data-logo-choice="campfire"/);
- assert.match(html,/CAMPfire-Outdoor-Adventure-Logo\.png/);assert.match(html,/class="access-loading-artwork" src="\.\/campfire-loading-v1\.webp"/);assert.match(html,/class="login-artwork" src="\.\/campfire-login-v1\.webp"/);
+ assert.match(html,/campfire-signin-logo-v1\.webp/);assert.match(html,/class="access-loading-artwork" src="\.\/campfire-loading-art-v1\.webp"/);assert.match(html,/class="login-artwork" src="\.\/campfire-signin-art-v1\.webp"/);
  assert.match(html,/my-settings-v7\.js/);assert.match(html,/app-email-auth-v196\.js/);
 });
 
