@@ -10,6 +10,7 @@ test("My Settings offers both personal logo previews and keeps public branding u
 test("logo preference is account-scoped, defaults to BASE C.A.M.P., and resets on sign-out",()=>{
  assert.match(settings,/createBasecampPersonalLogo\(\{client,el,message,getUnit,getActor,getGeneration\}\)/);
  assert.match(settings,/logo\.reset\(\)/);assert.match(settings,/logo\.open\(\)/);assert.match(logo,/from\("toolbox_personal_logo_preference"\)/);
+ assert.match(settings,/retryWhenContextReady/);assert.match(settings,/loadPreferences\(\)/);
  assert.match(logo,/eq\("unit_id",unit\)\.eq\("profile_id",actor\)/);assert.match(logo,/save_toolbox_personal_logo_preference/);
  assert.match(logo,/apply\("base-camp"\)/);assert.match(migration,/profile_id uuid not null/);assert.match(migration,/logo_key text not null check \(logo_key in \('campfire'\)\)/);
  assert.match(migration,/grant execute on function public\.save_toolbox_personal_logo_preference/);
