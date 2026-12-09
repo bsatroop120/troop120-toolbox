@@ -15,3 +15,22 @@ test("Regular login offers a direct mobile entry and a desktop QR without changi
  assert.equal(manifest.start_url,"./?mobile=1");
  assert.ok(html.includes("./"+activeAsset("mobile-install","js")));
 });
+
+test("The browser tab, iOS shortcut and install manifests use the campfire icon",()=>{
+ const html=read("index.html");
+ assert.match(html,/<link rel="icon"[^>]*href="\.\/campfire-favicon-v1\.png">/);
+ assert.match(html,/<link rel="apple-touch-icon"[^>]*href="\.\/campfire-icon-180-v1\.png">/);
+ assert.match(read(activeAsset("mobile-preview-start","js")),/\.\/basecamp-preview\.webmanifest\?v=campfire-icon-1/);
+ for(const filename of ["basecamp-preview.webmanifest","basecamp.webmanifest"]){
+  const {icons}=JSON.parse(read(filename));
+  assert.deepEqual(icons.map(({src,purpose,sizes})=>[src,purpose,sizes]),[
+   ["./campfire-icon-192-v1.png","any","192x192"],
+   ["./campfire-icon-512-v1.png","any","512x512"],
+   ["./campfire-icon-maskable-v1.png","maskable","512x512"],
+  ]);
+  for(const {src,sizes} of icons){
+   const image=fs.readFileSync(path.join(__dirname,"../docs",src));
+   assert.equal(image.readUInt32BE(16)+"x"+image.readUInt32BE(20),sizes);
+  }
+ }
+});

@@ -9,22 +9,22 @@
   "theme_color": "#173b32",
   "icons": [
     {
-      "src": "./basecamp-icon-192.png",
+      "src": "./campfire-icon-192-v1.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./basecamp-icon-512.png",
+      "src": "./campfire-icon-512-v1.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./basecamp-bc-favicon-v1.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "src": "./campfire-icon-maskable-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

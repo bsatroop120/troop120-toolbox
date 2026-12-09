@@ -1,0 +1,176 @@
+/* Signed-out only. Keep workspace, account access, and existing mobile install logic intact. */
+@media screen {
+body:has(#login-card:not([hidden])):has(#workspace[hidden]) > :is(.site-header,footer){display:none!important}
+#main:has(> #login-card:not([hidden])):has(> #workspace[hidden]){width:100%;max-width:none;margin:0;padding:0;min-width:0}
+/* Keep the full beta notice available in sign-in help without adding a second
+   page below the full-screen hero. The original notice remains for signed-in users. */
+#main:has(> #login-card:not([hidden])):has(> #workspace[hidden]) > .notice{display:none}
+#login-card .login-beta-notice{margin-top:12px;text-align:left;color:var(--login-muted);font-size:13px}
+#login-card:not([hidden]){
+ --login-paper:#faf5ef;--login-ink:#092b1b;--login-muted:#535957;--login-border:#c8c7c0;--login-green:#11502d;--login-link:#105431;--login-input:#fffdf9;
+ display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);min-height:100vh;min-height:100dvh;
+ width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--login-paper);color:var(--login-ink);
+}
+#login-card .login-hero{
+ position:relative;min-width:0;overflow:hidden;container-type:inline-size;background:#153d32;
+}
+#login-card .login-brand{position:absolute;inset:0;margin:auto;height:min(100%,140cqw)}
+#login-card .login-artwork-picture{display:block;width:100%;height:100%}
+#login-card .login-artwork{display:block;width:100%;height:100%;object-fit:cover;object-position:center 33%}
+#login-card .login-brand-unit{
+ position:absolute;top:33%;inset-inline:8%;margin:0;text-align:center;overflow-wrap:anywhere;
+ color:#a73500;font-size:clamp(16px,5cqw,38px);font-weight:800;line-height:1.12;
+ text-shadow:0 0 5px #fff5df,0 1px 1px #fff5df;
+}
+#login-card .login-panel{min-width:0;display:flex;flex-direction:column;padding:clamp(30px,7vh,76px) clamp(28px,6.4vw,94px) clamp(24px,6vh,68px);color:var(--login-ink);background:var(--login-paper)}
+#login-card .login-content,#login-card .login-bottom{width:100%;max-width:670px;margin-inline:auto}
+#login-card .login-content{padding:0 0 22px}
+#login-card #title{font-size:clamp(34px,4.65vw,66px);font-weight:820;letter-spacing:-.045em;line-height:1.04;color:var(--login-ink);margin:0 0 12px}
+#login-card .intro{font-size:clamp(17px,2.05vw,28px);color:var(--login-muted);margin:0 0 clamp(24px,4vh,43px);line-height:1.35}
+#login-card #signed-out{display:grid;gap:0;min-width:0}
+#login-card #email-auth-options{margin:0}
+#login-card #email-auth-choices{gap:7px}
+#login-card #login-email-start{display:grid;gap:0;min-width:0}
+#login-card .field{font-size:clamp(15px,1.55vw,22px);font-weight:700;line-height:1.3;color:var(--login-ink);gap:8px;margin:0}
+#login-card input:not([type="checkbox"]){font-size:clamp(16px,1.55vw,22px);border:1px solid #a8a9a6;background:var(--login-input);color:var(--login-ink);border-radius:9px;padding:13px 16px;min-height:54px;width:100%}
+#login-card input::placeholder{color:var(--login-muted)}
+#login-card #email-auth-send-code,#login-card #email-auth-submit{background:var(--login-green);border:1px solid var(--login-green);color:#fff;justify-content:center;text-align:center;min-height:58px;font-size:clamp(16px,1.65vw,23px);font-weight:750;border-radius:11px;padding:12px 16px}
+#login-card #email-auth-send-code{margin-top:24px}
+#login-card #email-auth-send-code:hover:not(:disabled),#login-card #email-auth-submit:hover:not(:disabled){filter:brightness(1.13)}
+#login-card .login-email-note{color:var(--login-muted);text-align:center;font-size:clamp(14px,1.3vw,19px);line-height:1.4;margin:13px 0 0}
+#login-card .login-text-button{display:inline-flex;width:auto;min-height:32px;padding:4px 2px;justify-content:center;align-items:center;border:0;background:transparent;box-shadow:none;color:var(--login-link);text-decoration:underline;text-underline-offset:2px;font-weight:600;font-size:inherit}
+#login-card .login-text-button:hover:not(:disabled){background:transparent;color:var(--login-ink)}
+#login-card #email-auth-password-choice{justify-self:center;min-height:40px;font-size:14px}
+#login-card #login-email-separator{margin:10px 0 24px;gap:23px;font-size:18px;font-weight:650;color:var(--login-muted)}
+#login-card #login-email-separator:before,#login-card #login-email-separator:after{background:var(--login-border)}
+#login-card #google-sign-in{display:flex;justify-content:center;align-items:center;gap:14px;min-height:58px;border:1.5px solid var(--login-link);border-radius:11px;background:transparent;color:var(--login-ink);font-size:clamp(16px,1.65vw,23px);font-weight:750;text-align:center;padding:12px 14px}
+#login-card #google-sign-in:hover:not(:disabled){background:color-mix(in srgb,var(--login-paper) 93%,var(--login-green))}
+#login-card #google-sign-in svg{flex:none}
+#login-card #email-auth-new-account{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 5px;color:var(--login-muted);font-size:clamp(15px,1.5vw,21px);margin-top:23px;text-align:center}
+#login-card #email-auth-create-choice{font-weight:650;min-height:40px}
+#login-card #login-access-note{margin:1px 0 0;text-align:center;font-size:12px;color:var(--login-muted)}
+#login-card #email-auth-form{gap:13px}
+#login-card #email-auth-heading{color:var(--login-ink);font-size:23px}
+#login-card #email-auth-hint,#login-card .status{color:var(--login-muted);font-size:14px}
+#login-card .status[data-error="true"]{color:#9c2b24}
+#login-card .status:empty{display:none}
+#login-card #email-auth-status{margin:2px 0}
+#login-card #email-auth-form .secondary{color:var(--login-link)}
+#login-card .login-bottom{margin-top:auto}
+#login-card #login-mobile-app{display:flex;gap:12px;align-items:center;justify-content:center;padding:18px 0;margin:0;border:0;border-radius:0;border-top:1px solid var(--login-border);background:none;color:var(--login-ink)}
+#login-card:has(#signed-out[hidden]) #login-mobile-app{display:none}
+#login-card .login-phone-icon{flex:none;color:var(--login-link)}
+#login-card #login-mobile-app .login-mobile-app-copy{flex:0 1 auto}
+#login-card #login-mobile-app h2{font-size:clamp(15px,1.4vw,19px);font-weight:750;color:var(--login-ink);margin:0 0 2px}
+#login-card #login-mobile-app-link{display:inline-block;width:auto;min-height:24px;padding:0;border:0;background:transparent;color:var(--login-link);font-weight:500;font-size:clamp(14px,1.25vw,18px);text-decoration:underline;text-underline-offset:2px}
+#login-card #login-mobile-app .login-mobile-qr{flex:0 0 auto;position:relative;text-align:center;font-size:12px;color:var(--login-link)}
+#login-card #login-mobile-app .login-mobile-qr img{position:absolute;z-index:2;right:0;bottom:100%;padding:7px;width:132px;height:132px;border:1px solid var(--login-border);box-shadow:0 4px 16px #0003}
+#login-card #login-mobile-app .login-mobile-qr p{display:none}
+#login-card .login-mobile-qr summary,#login-card .login-help summary{cursor:pointer;color:var(--login-link);text-decoration:underline;list-style:none}
+#login-card .login-mobile-qr summary::-webkit-details-marker,#login-card .login-help summary::-webkit-details-marker{display:none}
+#login-card .login-footer{border-top:1px solid var(--login-border);padding-top:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;font-size:clamp(14px,1.35vw,19px);color:var(--login-ink)}
+#login-card .login-help{max-width:68%;text-align:right}
+#login-card .login-help p{margin:9px 0 0;font-size:14px;line-height:1.5;color:var(--login-muted)}
+#login-card :is(button,a,input,summary):focus-visible{outline:3px solid #c08d31;outline-offset:3px}
+html[data-mobile-preview="true"] #login-card #mobile-install-panel{margin:0 0 10px;padding:14px 0;border:0;border-top:1px solid var(--login-border);border-radius:0;background:none;color:var(--login-ink)}
+html[data-mobile-preview="true"] #login-card #mobile-install-panel p{color:var(--login-muted)}
+html[data-mobile-preview="true"] #login-card #mobile-install-button{width:auto;min-height:44px;border:0;background:transparent;color:var(--login-link);text-decoration:underline;text-align:left;padding:5px 0}
+:root[data-basecamp-appearance="dark"] #login-card:not([hidden]){--login-paper:#1b252b;--login-ink:#f2f6f3;--login-muted:#c5d1cf;--login-border:#627782;--login-green:#17623b;--login-link:#b2dfbb;--login-input:#111b20;background:var(--login-paper);color:var(--login-ink)}
+:root[data-basecamp-appearance="dark"] #login-card .login-text-button{background:transparent;color:var(--login-link)}
+:root[data-basecamp-appearance="dark"] #login-card .status[data-error="true"]{color:#ffb5b0}
+/* Fit the complete sign-in choice screen into typical desktop browser heights.
+   Use natural height, not overflow clipping: expanded help, OTP, registration,
+   browser zoom and short viewports may still scroll when needed. */
+@media (min-width:801px) and (max-height:1200px){
+ #login-card .login-panel{padding-block:clamp(18px,4vh,42px) clamp(14px,2.5vh,28px)}
+ #login-card .login-content{padding-bottom:10px}
+ #login-card #title{font-size:clamp(32px,min(4.65vw,6.65vh),64px);margin-bottom:8px}
+ #login-card .intro{font-size:clamp(17px,min(2.05vw,2.8vh),26px);margin-bottom:clamp(14px,2.2vh,24px)}
+ #login-card .field{font-size:clamp(15px,min(1.55vw,2.3vh),20px);gap:6px}
+ #login-card input:not([type="checkbox"]){font-size:clamp(16px,min(1.55vw,2.4vh),21px);min-height:46px;padding:8px 14px}
+ #login-card #email-auth-send-code,#login-card #email-auth-submit,#login-card #google-sign-in{min-height:48px;font-size:clamp(16px,min(1.65vw,2.5vh),22px);padding:9px 14px}
+ #login-card #email-auth-send-code{margin-top:clamp(10px,1.8vh,18px)}
+ #login-card .login-email-note{font-size:clamp(14px,2vh,18px);margin-top:8px}
+ #login-card #email-auth-choices{gap:3px}
+ #login-card #email-auth-password-choice{min-height:30px;padding:3px 2px}
+ #login-card #login-email-separator{margin:5px 0 clamp(10px,1.7vh,18px);font-size:16px}
+ #login-card #email-auth-new-account{font-size:clamp(15px,min(1.5vw,2.3vh),20px);margin-top:clamp(8px,1.35vh,15px)}
+ #login-card #email-auth-create-choice{min-height:32px}
+ #login-card #status{margin-top:6px}
+ #login-card #login-mobile-app{padding:10px 0}
+ #login-card #login-mobile-app h2{font-size:clamp(15px,min(1.4vw,2.25vh),18px)}
+ #login-card #login-mobile-app-link{font-size:clamp(14px,min(1.25vw,2vh),17px)}
+ #login-card .login-phone-icon{height:34px;width:26px}
+ #login-card .login-footer{padding-top:8px;font-size:clamp(14px,min(1.35vw,2.2vh),18px)}
+}
+/* Inset desktop layout; leave mobile and expanded sign-in states scrollable. */
+@media(min-width:801px){
+ body:has(#login-card:not([hidden])):has(#workspace[hidden]){background:#faf5ef}
+ :root[data-basecamp-appearance="dark"] body:has(#login-card:not([hidden])):has(#workspace[hidden]){background:#1b252b}
+ #main:has(> #login-card:not([hidden])):has(> #workspace[hidden]){
+  --login-margin-y:clamp(22px,4.8vh,55px);
+  display:grid;align-items:center;justify-items:center;padding-block:var(--login-margin-y);
+ }
+ #login-card:not([hidden]){
+  width:89%;min-height:calc(100vh - 2 * var(--login-margin-y));min-height:calc(100dvh - 2 * var(--login-margin-y));
+  grid-template-columns:minmax(0,49fr) minmax(0,51fr);
+  padding:clamp(14px,1.7vw,32px);border-radius:25px;
+  box-shadow:0 8px 26px #24221b26,0 0 0 1px #b0a99a42;
+ }
+ #login-card .login-hero{border-radius:19px}
+ #login-card .login-panel{border-radius:0 19px 19px 0;padding-inline:clamp(18px,3.2vw,62px)}
+ #login-card .login-content,#login-card .login-bottom{max-width:540px}
+ #login-card #title{font-size:clamp(32px,min(4.1vw,6vh),64px)}
+ #login-card #login-email-start .field{width:100%;max-width:420px;justify-self:center}
+ #login-card #email-auth-send-code,#login-card #google-sign-in{width:100%;max-width:350px;justify-self:center;margin-inline:auto}
+ #login-card #login-email-separator{width:100%;max-width:420px;margin-inline:auto}
+ #login-card #email-auth-form{width:100%;max-width:420px;margin-inline:auto}
+ #login-card .login-email-note{font-size:clamp(14px,1.15vw,18px)}
+ #login-card #email-auth-new-account{font-size:clamp(15px,1.25vw,19px)}
+ #login-card #status{text-align:center}
+}
+@media(min-width:801px) and (max-height:1200px){
+ #main:has(> #login-card:not([hidden])):has(> #workspace[hidden]){--login-margin-y:clamp(18px,2.75vh,27px)}
+ #login-card:not([hidden]){padding:clamp(12px,1.9vh,19px)}
+ #login-card .login-panel{padding-block:clamp(10px,2.15vh,22px) clamp(8px,1.5vh,15px)}
+ #login-card .login-content{padding-bottom:5px}
+ #login-card #title{font-size:clamp(32px,min(4.1vw,5.85vh),58px);margin-bottom:6px}
+ #login-card .intro{margin-bottom:clamp(12px,1.7vh,18px)}
+ #login-card #email-auth-send-code{margin-top:10px}
+ #login-card .login-email-note{margin-top:6px}
+ #login-card #login-email-separator{margin-block:3px 9px}
+ #login-card #email-auth-new-account{margin-top:6px}
+ #login-card #status{margin-top:4px;font-size:12px}
+ #login-card #login-mobile-app{padding-block:7px}
+ #login-card .login-footer{padding-top:6px}
+}
+@media(min-width:801px) and (min-height:1001px) and (max-height:1200px){
+ #main:has(> #login-card:not([hidden])):has(> #workspace[hidden]){--login-margin-y:clamp(22px,4.8vh,55px)}
+ #login-card:not([hidden]){padding:clamp(14px,1.7vw,32px)}
+}
+@media(min-width:801px) and (max-width:1150px){
+ #login-card:not([hidden]){grid-template-columns:minmax(0,46fr) minmax(0,54fr)}
+ #login-card .login-panel{padding-inline:18px}
+ #login-card #login-mobile-app{gap:8px}
+ #login-card #login-mobile-app h2{font-size:15px}
+}
+@media(max-width:800px){
+ #login-card:not([hidden]){grid-template-columns:minmax(0,1fr);min-height:100dvh}
+ #login-card .login-hero{min-height:clamp(280px,116vw,520px)}
+ #login-card .login-brand{height:100%;--mobile-login-focal-point:39%}
+ #login-card .login-artwork{object-position:center var(--mobile-login-focal-point)}
+ #login-card .login-brand-unit{top:var(--mobile-login-focal-point);font-size:clamp(16px,5cqw,28px)}
+ #login-card .login-panel{padding:26px 22px max(22px,env(safe-area-inset-bottom))}
+ #login-card #title{font-size:34px}
+ #login-card .intro{font-size:17px;margin-bottom:24px}
+ #login-card .login-content{padding-bottom:25px}
+ #login-card #email-auth-send-code{margin-top:14px}
+ #login-card #login-email-separator{margin:8px 0 16px;font-size:15px}
+ #login-card #email-auth-new-account{margin-top:14px}
+ #login-card #email-auth-send-code,#login-card #email-auth-submit,#login-card #google-sign-in{min-height:48px}
+ #login-card input:not([type="checkbox"]){min-height:48px}
+ #login-card .login-footer{font-size:14px}
+ #login-card #login-mobile-app .login-mobile-qr{display:none}
+}
+@media(max-width:360px){#login-card .login-panel{padding-inline:16px}#login-card #title{font-size:29px}}
+}
