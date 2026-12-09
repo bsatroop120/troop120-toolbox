@@ -71,6 +71,12 @@ jobs:
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("mobile-communications","js")')"
           node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs tests/communication-realtime.test.cjs tests/mobile-troop-menu.test.cjs
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-verify-${{ hashFiles('.github/workflows/communication-actions-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Verify author and administrator actions on desktop and phones
         run: |
           npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/communication-actions-qa" --no-save --package-lock=false playwright@1.56.1

@@ -27,6 +27,17 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 - Repository inspection confirms a Leadership Reports heading in docs/index.html and migration 20261128002200_test_leadership_reports.sql. Inspect active JS, migration and permissions and establish actual functional/deployed state before further changes. Do not treat presence of these files as proof of deployment or completion.
 - Earlier Backend Setup chat (2026-11-27) is additional historical context; recover relevant decisions when available. Do not rely on complete chat recovery.
 
+## Asset hygiene check (2026-12-09)
+- `node scripts/check-orphan-assets.cjs` checks local files referenced by `docs/index.html` and flags unlisted lower versions of active file families.
+- The PR workflow runs on `docs/**` and changes to the checker, allowlist, or workflow. Existing exceptions are listed by exact relative path. Prune the temporary PR #159 entries after that cleanup lands.
+- Verified against main and fixtures for missing files, superseded versions, and allowlist handling. Owner review and CI are pending.
+
+## CI efficiency (2026-12-09)
+
+- Added SHA-pinned npm download caches in 16 jobs and Playwright download caches in eight jobs. Install and test commands, existing action pins, events and filters are unchanged.
+- Nine PR test workflows without push triggers cancel stale runs for the same PR. Manual runs keep separate groups and existing main/deploy behavior is unchanged.
+- Verified 18 edited workflows with actionlint and all 11 Pages workflow tests. Full lint retains main's existing Pages concurrency-queue diagnostic. Hosted cache hits and timing remain unmeasured.
+
 ## Frontend image optimization (2026-12-09)
 
 - Four active images use new WebP copies. Original files and icons are retained. Desktop startup image bytes went from 3,604,786 to 911,268; mobile from 2,904,870 to 449,938 in local fixtures.
@@ -588,3 +599,9 @@ Continue development of Troop 120 Basecamp. Read PROJECT_CONTEXT.md in bsatroop1
 ## Simplified Leadership Permissions (2026-12-07)
 - User-approved simplified UI: Reset to Defaults, Cancel and Save Changes only. Remove Save Draft, Load/Save Unit Defaults, Activate and Deactivate from normal use. All 168 cells have identical theme-aware colors, with no distinction between original template and saved choices. Existing server settings are authoritative; old browser-only drafts are left untouched but cannot replace them. Current saved matrix is captured as the reset baseline, not the original built-in template. Reset populates the grid; only Save Changes modifies live access. Cancel restores the most recent saved matrix.
 - Migration 20261207001100 adds an immutable-by-application unit reset baseline and new Site Admin-only atomic read/save RPCs. Revision checks protect saved and released matrices; existing release and audit functions remain behind the scenes for recovery. A save writes and releases within one transaction and verifies enforced state. The one-time migration may apply only Troop 120's already-approved saved revision 1 if there is no active release, recording a system audit (null actor) and original saved-by provenance. No other unit or newer staged settings are automatically released; existing releases are not overwritten. If saved settings are not enforced, the same Save Changes button applies them. No new recurring cost, role changes or reset of existing settings. New assets leadership-permissions-v5.js and leadership-permissions-v3.css; browser tests verify desktop/mobile uniform colors, shared baseline, one-step save and stale/failing requests. Full CI and deployment must pass before claiming production status.
+
+## Superseded frontend assets (2026-12-09)
+- `perf/remove-superseded-assets` removes the 161 audited A1 files (93 JS, 68 CSS, 5,162,508 bytes) from `a8c42ac8`. The preflight found zero current file-specific references.
+- Signed-out Chromium startup matched main for desktop and mobile with zero 404s. Both trees emitted the same inline-style CSP error. The branding RPC used a fictional response.
+- Node, 19 browser scripts, PGlite, and isolated calendar checks passed. The View As splash fixture fails at the same selector on main and the branch. Docker-backed checks were unavailable locally.
+- Owner review, merge, and live admin/parent checks are pending. Reverting this PR restores the files.
