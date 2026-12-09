@@ -4206,8 +4206,8 @@ async function start() {
       catch { if(ticket === generation) message("admin-message","Unable to load administrative records.",true); }
       finally { if(ticket === generation) setAdminBusy(false); }
     }
-    } catch {
-      if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again.",true);
+    } catch(error) {
+      if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again. ["+(error?.message||String(error))+"]",true);
     } finally {
       if(ticket===generation)setAccessLoading(false);
     }
@@ -4297,8 +4297,8 @@ async function start() {
     if(adminUnit)openPanel("parent-handbook-panel",null,"admin",null,{title:fragment.get("title"),url:fragment.get("url")});
   }
 }
-start().catch(() => {
+start().catch(error => {
   setAccessLoading(false);
   const id = el("workspace").hidden ? "status" : "workspace-status";
-  message(id,"Unable to initialize Basecamp. Refresh and try again.",true);
+  message(id,"Unable to initialize Basecamp. Refresh and try again. ["+(error?.message||String(error))+"]",true);
 });
