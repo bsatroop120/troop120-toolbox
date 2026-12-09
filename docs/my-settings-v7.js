@@ -186,7 +186,7 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
       void resolveContext().then(ok=>{if(ok)loadPreferences();else retryWhenContextReady();});
       return;
     }
-    appearance.open();logo.open();notifications.open();theme.open();buttonColors.open();tickerRender();if(!tickerReady&&!tickerLoading&&!tickerBusy)void tickerLoad();
+    void appearance.load();logo.open();notifications.open();theme.open();buttonColors.open();tickerRender();if(!tickerReady&&!tickerLoading&&!tickerBusy)void tickerLoad();
   }
   const panelObserver=new MutationObserver(()=>{if(visible())loadPreferences();});
   panelObserver.observe(el("my-settings-panel"),{attributes:true,attributeFilter:["hidden"]});
