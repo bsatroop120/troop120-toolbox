@@ -192,17 +192,20 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   for(const [width,height] of [[320,640],[390,850],[740,360],[1440,900]]){
    await page.setViewportSize({width,height});
    const layout=await page.locator("#access-loading").evaluate(el=>{
-    const art=el.querySelector(".access-loading-artwork"),r=art.getBoundingClientRect();
+    const art=el.querySelector(".access-loading-artwork"),r=art.getBoundingClientRect(),frame=getComputedStyle(art.parentElement);
     const unit=el.querySelector("#access-loading-unit"),bar=el.querySelector("[role=progressbar]"),fill=bar.firstElementChild;
-    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,loaded:art.naturalWidth>0,progress:getComputedStyle(el).getPropertyValue("--loaded").trim(),color:getComputedStyle(fill).backgroundColor,unit:unit.dataset.unitBrandText,unitBottom:unit.getBoundingClientRect().bottom,barTop:bar.getBoundingClientRect().top,caption:el.querySelector(".access-loading-caption").textContent};
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,loaded:art.naturalWidth>0,progress:getComputedStyle(el).getPropertyValue("--loaded").trim(),color:getComputedStyle(fill).backgroundColor,unit:unit.dataset.unitBrandText,unitText:unit.textContent,frameWidth:parseFloat(frame.borderLeftWidth),frameColor:frame.borderLeftColor,unitBottom:unit.getBoundingClientRect().bottom,barTop:bar.getBoundingClientRect().top,caption:el.querySelector(".access-loading-caption")?.textContent};
    });
    assert.ok(layout.loaded&&layout.left>=0&&layout.right<=width&&layout.top>=0&&layout.bottom<=height,width+"x"+height+" loading artwork fits");
    assert.ok(layout.unitBottom<layout.top+.19*(layout.bottom-layout.top),"Unit number clears the wordmark");
    assert.ok(layout.barTop>layout.top+.44*(layout.bottom-layout.top),"Progress bar clears the tagline");
    assert.equal(layout.progress,"60%");assert.equal(layout.color,"rgb(21, 87, 44)");
-   assert.equal(layout.unit,"{number}");assert.equal(layout.caption,"Loading C.A.M.P.fire…");
+   assert.equal(layout.unit,"{unit}");assert.equal(layout.unitText,"Troop 120");assert.equal(layout.caption,undefined);
+   assert.ok(layout.left>layout.frameWidth&&layout.right<width-layout.frameWidth,"Frame is inset from the viewport");
+   assert.ok(layout.frameWidth>=12&&layout.frameColor==="rgb(255, 248, 234)","A thick cream border frames the artwork");
+   if(width>=1000)assert.ok(layout.right-layout.left<=850,"Artwork is capped on wide screens");
    if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,"loading-"+width+"x"+height+".png"),animations:"disabled"});
   }
-  console.log("C.A.M.P.fire loading artwork, unit number and progress verified at four viewport sizes.");
+  console.log("C.A.M.P.fire loading artwork, full unit label and progress verified at four viewport sizes.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
