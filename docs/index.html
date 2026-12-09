@@ -91,7 +91,7 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v192.js"></script>
+<script defer src="./whats-new-v193.js"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js"></script>
 <script defer src="./scoutbook-mb-upload-v3.js"></script>
@@ -102,7 +102,7 @@
 <script defer src="./attendance-admin-v3.js?v=attribution-1"></script>
 <script defer src="./quartermaster-model-v1.js"></script>
 <script defer src="./quartermaster-v8.js"></script>
-<script defer src="./troop-branding-v4.js"></script>
+<script defer src="./troop-branding-v5.js"></script>
 <script defer src="./basecamp-logo-tooltip-v1.js"></script>
 <link rel="stylesheet" href="./trip-planner-v8.css">
 <link rel="stylesheet" href="./trip-admin-delete-v1.css">
@@ -160,28 +160,26 @@
 <link rel="stylesheet" href="./posts-feed-v1.css?v=mobile-comment-1">
 <link rel="stylesheet" href="./mobile-fullscreen-chat-v2.css">
 <script defer src="./mobile-chat-feed-v2.js"></script>
-<link rel="stylesheet" href="./access-trailer-loading-v3.css">
+<link rel="stylesheet" href="./campfire-loading-v1.css">
 <link rel="stylesheet" href="./communication-actions-v3.css">
 <link rel="stylesheet" href="./personal-appearance-v2.css?v=announcement-style-2">
 <link rel="stylesheet" href="./document-fullscreen-v1.css">
 <script defer src="./document-fullscreen-v1.js"></script>
-<link rel="stylesheet" href="./signin-redesign-v3.css">
+<link rel="stylesheet" href="./signin-redesign-v4.css">
 <link rel="stylesheet" href="./member-role-editor-v1.css">
 <link rel="stylesheet" href="./system-accounts-v1.css">
 <link rel="stylesheet" href="./roles-permissions-v1.css">
 <script defer src="./advancement-note-sizing-v1.js"></script>
 </head>
 <body>
-<section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
+<section id="access-loading" class="access-loading" aria-label="Loading C.A.M.P.fire" data-stage="8" hidden>
   <div class="access-loading-content">
-    <img class="access-loading-logo" src="./base-camp-simple.png" alt="BASE C.A.M.P." width="300" height="100" fetchpriority="high">
-    <div class="access-loading-unit"><span id="access-loading-unit" data-unit-brand-text="{unit}">Troop</span></div>
-    <div class="access-loading-picture" aria-hidden="true">
-      <img src="./access-packed-trailer-v2.webp" alt="" width="360" height="266" fetchpriority="high">
-      <img class="access-loading-unpacked" src="./access-packed-trailer-v2.webp" alt="" width="360" height="266">
+    <img class="access-loading-artwork" src="./campfire-loading-v1.webp" alt="C.A.M.P.fire — Connect, Advancement, Management, Plan" width="1821" height="864" fetchpriority="high">
+    <p id="access-loading-unit" class="access-loading-unit" data-unit-brand-text="{number}">120</p>
+    <div class="access-loading-status">
+      <div class="access-loading-progress" id="access-loading-progress" role="progressbar" aria-label="Preparing C.A.M.P.fire" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><span></span></div>
+      <p class="access-loading-caption" role="status">Loading C.A.M.P.fire&hellip;</p>
     </div>
-    <div class="access-loading-progress" id="access-loading-progress" role="progressbar" aria-label="Preparing BASE C.A.M.P." aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><span></span></div>
-    <p class="access-loading-caption" role="status">Loading BASE C.A.M.P.&hellip;</p>
   </div>
 </section>
 <header class="site-header"><div class="header-inner">
@@ -214,16 +212,13 @@
 <section id="login-card" class="card" aria-labelledby="title">
   <div class="login-hero">
     <div class="login-brand">
-      <div class="login-brand-emblem" aria-hidden="true"><svg viewBox="0 0 80 92" focusable="false"><path fill="currentColor" d="M40 0C34 12 25 20 25 34c0 8 4 15 8 22h-5C24 39 16 29 8 35-8 47 1 67 15 67c-4-8-2-15 5-15 5 0 10 6 11 12h-8v7h12c-1 7-5 11-9 13 7 1 11-2 14-5 3 3 7 6 14 5-4-2-8-6-9-13h12v-7h-8c1-6 6-12 11-12 7 0 9 7 5 15 14 0 23-20 7-32-8-6-16 4-20 21h-5c4-7 8-14 8-22C55 20 46 12 40 0Z"/></svg></div>
-      <div class="login-brand-unit" data-unit-brand-text="{unit}">Troop 120</div>
-      <div class="login-brand-wordmark" aria-label="BASE C.A.M.P."><span>BASE</span><span>C.A.M.P.</span></div>
-      <div class="login-brand-rule" aria-hidden="true"></div>
-      <p class="login-brand-acronym">Connect <span>·</span> Advancement <span>·</span> Management <span>·</span> Plan</p>
+      <img class="login-artwork" src="./campfire-login-v1.webp" alt="C.A.M.P.fire — Connect, Advancement, Management, Plan" width="1254" height="1254">
+      <p class="login-brand-unit" data-unit-brand-text="{unit}">Troop 120</p>
     </div>
   </div>
   <div class="login-panel">
     <div class="login-content">
-      <h1 id="title">Welcome to<br>BASE C.A.M.P.</h1>
+      <h1 id="title">Welcome to<br>C.A.M.P.fire</h1>
       <p class="intro">Sign in to your troop account.</p>
       <div id="signed-out" hidden>
 <div id="mobile-stay-signed-in-choice" hidden>
@@ -257,7 +252,7 @@
         </div>
         <div id="login-email-separator" class="email-auth-divider" hidden><span>or</span></div>
         <button type="button" id="google-sign-in" disabled><svg viewBox="0 0 48 48" width="25" height="25" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.59l6.85-6.85C35.91 2.38 30.46 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.08-.38-4.55H24v9h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.75 6.02C44.42 38.04 46.98 31.9 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.5 14.5 0 0 1 9.75 24c0-1.59.27-3.13.78-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.75-6.02c-2.15 1.45-4.92 2.32-8.16 2.32-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg><span>Continue with Google</span></button>
-        <div id="email-auth-new-account" class="email-auth-new-account" hidden><span>New to BASE C.A.M.P.?</span> <button id="email-auth-create-choice" class="secondary login-text-button" type="button">Create an account</button></div>
+        <div id="email-auth-new-account" class="email-auth-new-account" hidden><span>New to C.A.M.P.fire?</span> <button id="email-auth-create-choice" class="secondary login-text-button" type="button">Create an account</button></div>
         <p class="small" id="login-access-note">New accounts require troop administrator approval.</p>
       </div>
       <p id="status" class="status" role="status" aria-live="polite">Connecting to authentication...</p>
@@ -265,7 +260,7 @@
     <div class="login-bottom">
       <section id="login-mobile-app" aria-label="Get the Basecamp mobile app">
         <svg class="login-phone-icon" viewBox="0 0 24 32" width="28" height="38" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="1" width="18" height="30" rx="3"/><path d="M3 5h18M3 27h18M10 29h4"/></svg>
-        <div class="login-mobile-app-copy"><h2>Take BASE C.A.M.P. with you</h2><a id="login-mobile-app-link" href="./?mobile=1">Mobile app instructions</a></div>
+        <div class="login-mobile-app-copy"><h2>Take C.A.M.P.fire with you</h2><a id="login-mobile-app-link" href="./?mobile=1">Mobile app instructions</a></div>
         <details class="login-mobile-qr"><summary>Scan QR code</summary><img src="./basecamp-mobile-qr-v1.svg" width="116" height="116" alt="Scan with your phone's camera to open the Basecamp mobile app"><p>Scan with your phone</p></details>
       </section>
 <section id="mobile-install-panel" aria-label="Install Basecamp" hidden>
@@ -273,7 +268,7 @@
 <p>Add Basecamp to your home screen for quick access. You can also continue in your browser.</p>
 <p id="mobile-install-guide" role="status" aria-live="polite" hidden></p>
 </section>
-      <div class="login-footer"><span data-unit-brand-text="{unit}">Troop 120</span><details class="login-help"><summary>Need help signing in?</summary><p>Use the email address associated with your account. If you need access or cannot sign in, contact your troop administrator. New accounts must be approved.</p><div class="login-beta-notice"><strong>Beta release</strong><p>BASE C.A.M.P. is available to individually approved troop members during Beta. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official advancement record. Features may change during Beta.</p></div></details></div>
+      <div class="login-footer"><span data-unit-brand-text="{unit}">Troop 120</span><details class="login-help"><summary>Need help signing in?</summary><p>Use the email address associated with your account. If you need access or cannot sign in, contact your troop administrator. New accounts must be approved.</p><div class="login-beta-notice"><strong>Beta release</strong><p>C.A.M.P.fire is available to individually approved troop members during Beta. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official advancement record. Features may change during Beta.</p></div></details></div>
       <noscript><p>JavaScript is required to sign in.</p></noscript>
     </div>
   </div>
@@ -1267,7 +1262,7 @@
 <button id="appearance-retry" type="button" class="secondary" hidden>Retry</button>
 <p id="personal-appearance-status" class="status" role="status" aria-live="polite"></p>
 <h5>Logo</h5>
-<p class="small theme-intro">Choose the logo shown in your signed-in Basecamp app. This choice is personal and follows your account across supported devices. Visitors and the sign-in page keep the original BASE C.A.M.P. logo.</p>
+<p class="small theme-intro">Choose the logo shown in your signed-in Basecamp app. This choice is personal and follows your account across supported devices. The sign-in and loading screens use the shared C.A.M.P.fire artwork.</p>
 <div class="theme-options logo-options" role="group" aria-label="Personal app logo">
 <button type="button" class="theme-option" data-logo-choice="base-camp" aria-pressed="true"><img src="./base-camp-simple.png" alt="BASE C.A.M.P. preview"><span class="theme-option-name">BASE C.A.M.P.</span><small>Original · default</small></button>
 <button type="button" class="theme-option" data-logo-choice="campfire" aria-pressed="false"><img src="./CAMPfire-Outdoor-Adventure-Logo.png" alt="CAMPfire preview"><span class="theme-option-name">CAMPfire</span><small>Outdoor Adventure</small></button>
