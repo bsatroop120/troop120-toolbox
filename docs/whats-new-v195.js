@@ -1022,6 +1022,7 @@ const basecampReleaseHistory=[
   ,["2026-12-08",false,"PLC Minutes loading fix","Resolved an issue that prevented PLC Minutes from opening under PLC & Leadership. Existing meeting minutes and access permissions are preserved.","9752745c"]
   ,["2026-12-09",false,"C.A.M.P.fire sign-in and loading screens","New campsite artwork greets you on sign-in. The loading screen frames the campsite in soft cream and shows your unit name and a green progress bar.",""]
   ,["2026-12-09",false,"C.A.M.P.fire on mobile","The mobile sign-in screen has portrait campsite artwork, and the campfire emblem now appears on the home-screen shortcut and browser tab.",""]
+  ,["2026-12-09",false,"Simpler C.A.M.P.fire sign-in","The shared logo and tagline are centered above the existing sign-in options on desktop and mobile. The compact layout keeps the normal mobile sign-in choices on one screen, with email codes, password sign-in, Google, account approval and installation guidance unchanged.",""]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");
