@@ -1,0 +1,61 @@
+#navigation .patrol-nav-items:not([hidden]){display:grid;gap:3px;min-width:0}
+#navigation .patrol-nav-items[hidden]{display:none}
+#navigation .patrol-nav-toggle{min-width:0}
+#navigation .patrol-nav-chevron{margin-left:auto;transition:transform .15s}
+#navigation .patrol-nav-toggle[aria-expanded="false"] .patrol-nav-chevron{transform:rotate(-90deg)}
+#navigation .patrol-nav-items button{width:100%;min-width:0}
+@media(max-width:720px){#navigation .patrol-nav-group{display:grid}#navigation .patrol-nav-items:not([hidden]){display:grid}#navigation .patrol-nav-toggle{min-height:44px}}
+.all-patrols-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;min-width:0}
+.all-patrol-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.all-patrol-emblem{font-size:1.8rem}
+
+/* Expanded patrol links form one compact, theme-aware nested panel.
+   Keep the selected link distinct from the shared panel background. */
+:root{
+ --patrol-panel-fill:color-mix(in srgb,var(--theme-primary,#245b45) 19%,#fff);
+ --patrol-panel-hover:color-mix(in srgb,var(--theme-primary,#245b45) 29%,#fff);
+ --patrol-panel-active:color-mix(in srgb,var(--theme-primary,#245b45) 35%,#fff);
+ --patrol-panel-line:color-mix(in srgb,var(--theme-primary,#245b45) 36%,#fff);
+ --patrol-panel-ink:var(--theme-deep,#0e3022);
+}
+:root[data-basecamp-appearance="dark"]{
+ --patrol-panel-fill:color-mix(in srgb,var(--theme-primary,#245b45) 24%,#e7eded);
+ --patrol-panel-hover:color-mix(in srgb,var(--theme-primary,#245b45) 32%,#e7eded);
+ --patrol-panel-active:color-mix(in srgb,var(--theme-primary,#245b45) 39%,#e7eded);
+ --patrol-panel-line:color-mix(in srgb,var(--theme-primary,#245b45) 42%,#e7eded);
+}
+#navigation .patrol-nav-items:not([hidden]),
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items{
+ display:grid;gap:0;min-width:0;box-sizing:border-box;
+ margin-inline:6px 3px;padding:3px 5px;
+ background:var(--patrol-panel-fill,#dce7e1);border:1px solid var(--patrol-panel-line,#9aafa3);border-radius:9px;
+}
+#navigation .patrol-nav-items>button,
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item{
+ width:100%;min-width:0;box-sizing:border-box;min-height:36px;
+ padding:7px 8px;white-space:normal;overflow-wrap:anywhere;
+ border:0;border-radius:0;box-shadow:none;
+ background:var(--patrol-panel-fill,#dce7e1);color:var(--patrol-panel-ink,#0e3022);
+}
+#navigation .patrol-nav-items>button+button,
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item+button.mobile-troop-menu-item{
+ border-top:1px solid var(--patrol-panel-line,#9aafa3);
+}
+#navigation .patrol-nav-items>button:first-child,
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button:first-child{border-radius:5px 5px 0 0}
+#navigation .patrol-nav-items>button:last-child,
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button:last-child{border-radius:0 0 5px 5px}
+#navigation .patrol-nav-items>button:hover:not(:disabled),
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item:hover:not(:disabled){
+ background:var(--patrol-panel-hover,#c0d1c8);color:var(--patrol-panel-ink,#0e3022);
+}
+#navigation .patrol-nav-items>button[aria-current="page"],
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item[aria-current="page"]{
+ background:var(--patrol-panel-active,#b4c9bd);color:var(--patrol-panel-ink,#0e3022);
+ box-shadow:inset 3px 0 0 var(--theme-primary,#245b45);font-weight:750;
+}
+#navigation .patrol-nav-items>button:focus-visible,
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button:focus-visible{
+ outline:2px solid var(--patrol-panel-ink,#0e3022);outline-offset:-2px;
+}
+body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item{min-height:44px}

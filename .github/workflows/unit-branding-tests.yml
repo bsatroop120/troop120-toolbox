@@ -10,6 +10,11 @@ on:
       - 'tests/open-band-shortcuts.test.cjs'
       - 'tests/mobile-header-browser.cjs'
       - 'tests/unit-branding.test.cjs'
+      - 'docs/admin-navigation-v*.js'
+      - 'docs/admin-navigation-v*.css'
+      - 'tests/admin-navigation.test.cjs'
+      - 'tests/admin-navigation-browser.cjs'
+      - 'tests/rsvp-source-settings.test.cjs'
       - '.github/workflows/unit-branding-tests.yml'
   push:
     branches: [main]
@@ -22,6 +27,11 @@ on:
       - 'tests/open-band-shortcuts.test.cjs'
       - 'tests/mobile-header-browser.cjs'
       - 'tests/unit-branding.test.cjs'
+      - 'docs/admin-navigation-v*.js'
+      - 'docs/admin-navigation-v*.css'
+      - 'tests/admin-navigation.test.cjs'
+      - 'tests/admin-navigation-browser.cjs'
+      - 'tests/rsvp-source-settings.test.cjs'
       - '.github/workflows/unit-branding-tests.yml'
   workflow_dispatch:
 permissions:
@@ -29,7 +39,14 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    # Match the npm Playwright version to the image's preinstalled browsers and OS dependencies.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -37,8 +54,8 @@ jobs:
       - run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("troop-branding","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
-          node --test tests/unit-branding.test.cjs tests/open-band-shortcuts.test.cjs tests/mobile-quick-access.test.cjs tests/resource-center.test.cjs
+          node --test tests/unit-branding.test.cjs tests/open-band-shortcuts.test.cjs tests/mobile-quick-access.test.cjs tests/resource-center.test.cjs tests/admin-navigation.test.cjs tests/mobile-administration-navigation.test.cjs tests/rsvp-source-settings.test.cjs
       - run: |
-          npm install --prefix "$RUNNER_TEMP/mobile-header-qa" --no-save --package-lock=false playwright@1.56.1
-          "$RUNNER_TEMP/mobile-header-qa/node_modules/.bin/playwright" install --with-deps chromium
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/mobile-header-qa" --no-save --package-lock=false playwright@1.56.1
           NODE_PATH="$RUNNER_TEMP/mobile-header-qa/node_modules" node tests/mobile-header-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/mobile-header-qa/node_modules" node tests/admin-navigation-browser.cjs

@@ -48,7 +48,7 @@
  #annual-calendar-print-root .annual-legend span{padding:1pt 2pt}
 }
 /* Event editing controls are screen-only; print preserves the grouped text. */
-.annual-type-link-wrap{display:inline}.annual-type-link{display:inline!important;border:0!important;background:transparent!important;color:inherit!important;padding:0!important;min-height:0!important;min-width:0!important;width:auto!important;font:inherit!important;line-height:inherit!important;text-align:left!important;white-space:normal!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:2px;cursor:pointer;overflow-wrap:anywhere}.annual-type-link:focus-visible{outline:2px solid #503775;outline-offset:2px}.annual-print-label{display:none}.annual-type-editor:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:10px;border:1px solid #b7bdc5;border-radius:6px}.annual-type-editor h3,.annual-type-details{flex-basis:100%;margin:0}.annual-type-editor label:not([hidden]){display:flex;gap:6px;align-items:center;flex-wrap:wrap}.annual-type-editor select{max-width:100%;width:auto}.annual-type-editor[hidden],.annual-type-editor label[hidden]{display:none!important}
+.annual-type-link-wrap{display:inline}.annual-type-link{display:inline!important;border:0!important;background:transparent!important;color:inherit!important;padding:0!important;min-height:0!important;min-width:0!important;width:auto!important;font:inherit!important;line-height:inherit!important;text-align:left!important;white-space:normal!important;box-shadow:none!important;text-decoration:none!important;cursor:pointer;overflow-wrap:anywhere}.annual-type-link:focus-visible{outline:2px solid #503775;outline-offset:2px}.annual-print-label{display:none}.annual-type-editor:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:10px;border:1px solid #b7bdc5;border-radius:6px}.annual-type-editor h3,.annual-type-details{flex-basis:100%;margin:0}.annual-type-editor label:not([hidden]){display:flex;gap:6px;align-items:center;flex-wrap:wrap}.annual-type-editor select{max-width:100%;width:auto}.annual-type-editor[hidden],.annual-type-editor label[hidden]{display:none!important}
 @media print{#annual-calendar-print-root .annual-type-link{display:none!important}#annual-calendar-print-root .annual-print-label{display:inline!important}}
 
 .annual-preference-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.annual-preference-tools p{margin:0}.annual-preference-tools p[data-error=true]{color:#a73329}
@@ -120,3 +120,28 @@
 
 /* Custom dark type colors use inline contrast-aware text, including print. */
 .annual-sheet .annual-event-name,.annual-sheet .annual-event-date{color:inherit}
+
+/* Edit an event next to its own month without adding a row or moving the
+   scrolling calendar. Native popover and fixed fallback share this layout. */
+#annual-calendar-panel .annual-type-editor.annual-type-popup:not([hidden]){
+ position:fixed;inset:auto;z-index:90;box-sizing:border-box;width:min(480px,calc(100vw - 20px));
+ max-width:none;margin:0;padding:12px;gap:8px;align-content:flex-start;
+ background:var(--night-surface,#fff);color:var(--night-text,#172b3c);
+ border:1px solid var(--night-border,#aab8c6);border-radius:10px;
+ box-shadow:0 8px 26px #152b3c30;overflow:auto;overscroll-behavior:contain;
+}
+#annual-calendar-panel .annual-type-popup>h3{font-size:16px}
+#annual-calendar-panel .annual-type-popup>.annual-type-details{font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+#annual-calendar-panel .annual-type-popup>.annual-type-details:empty{display:none}
+#annual-calendar-panel .annual-type-popup>label:not([hidden]){flex:1 0 100%;min-width:0;font-size:13px}
+#annual-calendar-panel .annual-type-popup select{flex:1 1 200px;min-width:0;width:100%;max-width:100%;font-size:14px}
+#annual-calendar-panel .annual-type-popup>*{flex-shrink:0}
+#annual-calendar-panel .annual-type-popup .annual-archive-remove{max-width:100%;white-space:normal}
+@media screen and (max-width:720px){#annual-calendar-panel .annual-type-popup select{min-height:44px;font-size:16px}}
+@media print{#annual-calendar-type-editor{display:none!important}}
+
+/* Upcoming Events: use existing secondary-button theme; preserve release gate. */
+#overview-panel .band-heading .upcoming-annual-calendar-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:auto;white-space:nowrap;flex:0 0 auto;min-height:30px;padding:4px 8px;font-size:12px;line-height:1.25}
+#overview-panel .band-heading .upcoming-annual-calendar-shortcut[hidden]{display:none!important}
+#overview-panel .band-heading .upcoming-annual-calendar-shortcut svg{flex:0 0 auto;width:16px;height:16px}
+@media(max-width:720px){#overview-panel .band-heading .upcoming-annual-calendar-shortcut{min-height:40px}}

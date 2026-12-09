@@ -37,19 +37,19 @@ test("failed saves are reported; reset sends only the account-bound reset comman
  assert.deepEqual(calls[1],{p_unit_id:"unit",p_expected_actor:"actor-a",p_group:"reset",p_key:null,p_visible:null});
 });
 
-test("only five event-type filter groups; core troop types cannot be hidden by old preferences",()=>{
+test("only four event-type filter groups; core troop types cannot be hidden by old preferences",()=>{
  assert.deepEqual(P.filterGroups.map(g=>[g.label,...g.keys]),[
-  ["Holiday","holiday"],["School Event","school"],["PLC & Committee","leadership"],
+  ["School Event","school"],["PLC & Committee","leadership"],
   ["Council & District","council","district"],["Uncategorized","other"]
  ]);
  const old=["meeting","noMeeting","outing","fundraising","school","other","district"];
  assert.deepEqual({...P.typeVisibility(old)},{school:false,other:false});
- assert.deepEqual({...P.typeVisibility(["council","district","holiday","leadership"])},{holiday:false,leadership:false,council:false,district:false});
+ assert.deepEqual({...P.typeVisibility(["council","district","holiday","leadership"])},{leadership:false,council:false,district:false});
  assert.deepEqual({...P.typeVisibility([])},{});
 });
 
 test("Configured availability controls which stable types can be hidden",()=>{
- const key="custom_"+"a".repeat(32),catalog={version:1,types:[{key:"holiday",label:"Holiday",filter:false},{key,label:"Service",filter:true},{key:"meeting",label:"Meeting",filter:true}]};
+ const key="custom_"+"a".repeat(32),catalog={version:1,types:[{key:"holiday",label:"Holiday",filter:true},{key,label:"Service",filter:true},{key:"meeting",label:"Meeting",filter:true}]};
  assert.deepEqual(P.groupsFor(catalog).map(g=>g.label),["Service","Meeting"]);
  assert.deepEqual({...P.typeVisibility(["holiday",key,"meeting"],catalog)},{[key]:false,meeting:false});
  assert.deepEqual(P.parse({hidden_sources:[],hidden_types:[key]}).hidden_types,[key]);

@@ -1,0 +1,42 @@
+/* Leadership Permissions — uniform, theme-aware permission fields. */
+#leadership-permissions-panel{--lp-surface:#fff;--lp-head:var(--theme-surface,#edf3ec);--lp-border:var(--theme-border,#d5ded6);--lp-text:#202b26}
+:root[data-basecamp-appearance="dark"] #leadership-permissions-panel{--lp-surface:var(--night-panel,#1b252b);--lp-head:var(--night-surface,#26343c);--lp-border:var(--night-border,#627782);--lp-text:var(--night-text,#edf3f5)}
+#leadership-permissions-panel .lp-heading{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;flex-wrap:wrap}
+#leadership-permissions-panel .lp-heading h2{margin:0 0 4px}
+#leadership-permissions-panel .lp-heading p{margin:0 0 10px}
+#leadership-permissions-panel .lp-draft-label{font-size:12px;font-weight:650;color:var(--lp-text);background:var(--lp-head);border:1px solid var(--lp-border);border-radius:5px;padding:5px 8px;white-space:nowrap}
+#leadership-permissions-panel .lp-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+#leadership-permissions-panel .lp-toolbar button{width:auto;min-height:36px;padding:6px 10px;justify-content:center;font-size:13px}
+#leadership-permissions-panel .lp-toolbar p{margin:0}
+#leadership-permissions-panel .lp-spacer{flex:1}
+#leadership-permissions-panel #lp-status{margin:6px 0;min-height:1.3em}
+#leadership-permissions-panel .lp-scroll-help{margin:6px 0 8px}
+#leadership-permissions-panel .lp-grid-scroll{width:100%;max-width:100%;min-width:0;max-height:min(65vh,620px);overflow:auto;position:relative;border:1px solid var(--lp-border);border-radius:8px;isolation:isolate;overscroll-behavior:contain;scroll-padding-top:76px;scroll-padding-left:214px}
+#leadership-permissions-panel .lp-grid-scroll:focus-visible{outline:2px solid #b99a54;outline-offset:2px}
+#leadership-permissions-panel .lp-grid{display:table;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;table-layout:auto;margin:0;color:var(--lp-text)}
+#leadership-permissions-panel .lp-grid :is(th,td){box-sizing:border-box;padding:7px 9px;border:0;border-bottom:1px solid var(--lp-border);border-right:1px solid var(--lp-border);background:var(--lp-surface);color:var(--lp-text);text-align:left;vertical-align:middle;white-space:normal}
+#leadership-permissions-panel .lp-grid thead th{position:sticky;top:0;z-index:3;background:var(--lp-head);font-size:14px;font-weight:700;line-height:1.25;min-width:155px;max-width:215px}
+#leadership-permissions-panel .lp-grid tbody th,#leadership-permissions-panel .lp-grid thead th:first-child{position:sticky;left:0;width:214px;min-width:214px;max-width:214px;background:var(--lp-head);font-size:14px;line-height:1.3;font-weight:650}
+#leadership-permissions-panel .lp-grid tbody th{z-index:2}
+#leadership-permissions-panel .lp-grid thead th:first-child{z-index:4}
+#leadership-permissions-panel .lp-grid td{width:176px;min-width:176px}
+#leadership-permissions-panel .lp-grid td:nth-child(2){min-width:186px}
+#leadership-permissions-panel .lp-grid select{font:inherit;font-size:12px;line-height:1.2;min-height:34px;max-width:100%;width:100%;padding:5px 6px;background:var(--lp-surface);color:var(--lp-text);border:1px solid var(--lp-border);border-radius:5px}
+#leadership-permissions-panel .lp-grid select:focus-visible{outline:2px solid #b99a54;outline-offset:1px}
+#leadership-permissions-panel .lp-explanation{margin:18px 0 0;font-size:13px}
+#leadership-permissions-panel .lp-explanation h3{margin:16px 0 6px}
+#leadership-permissions-panel .lp-explanation p{margin:6px 0}
+#leadership-permissions-panel .lp-explanation dl{display:grid;grid-template-columns:minmax(120px,185px) minmax(0,1fr);gap:7px 12px;margin:8px 0}
+#leadership-permissions-panel .lp-explanation dt{font-weight:650}
+#leadership-permissions-panel .lp-explanation dd{margin:0}
+#leadership-permissions-panel .lp-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:600px){
+  #leadership-permissions-panel .lp-grid-scroll{max-height:58vh;max-height:58dvh;scroll-padding-left:138px}
+  #leadership-permissions-panel .lp-grid tbody th,#leadership-permissions-panel .lp-grid thead th:first-child{width:138px;min-width:138px;max-width:138px}
+  #leadership-permissions-panel .lp-grid :is(th,td){padding:6px}
+  #leadership-permissions-panel .lp-grid select{font-size:16px;min-height:44px}
+  #leadership-permissions-panel .lp-grid td{width:195px;min-width:195px}
+  #leadership-permissions-panel .lp-toolbar button{min-height:44px}
+  #leadership-permissions-panel .lp-explanation dl{grid-template-columns:minmax(105px,125px) minmax(0,1fr);gap:6px 8px}
+}
+

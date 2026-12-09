@@ -1,0 +1,70 @@
+name: Event Chat checks
+on:
+  pull_request:
+    paths:
+      - 'docs/index.html'
+      - 'docs/event-chat-*'
+      - 'docs/app-email-auth-v196.js'
+      - 'docs/event-information-v11.js'
+      - 'supabase/migrations/*event_chat*'
+      - 'supabase/tests/*event_chat*'
+      - 'supabase/ci/forward-manifest.json'
+      - '.github/workflows/event-chat-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate frontend scripts and existing calendar regression tests
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("event-chat","js")')"
+          node --test tests/event-chat-supervision.test.cjs
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("event-information","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
+          node --test tests/event-information.test.cjs tests/event-rsvp.test.cjs tests/supplemental-events.test.cjs
+      - name: Start disposable PostgreSQL
+        run: |
+          docker run -d --rm --name event-chat-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          for i in $(seq 1 60); do
+            if docker exec event-chat-ci pg_isready -h 127.0.0.1 -U postgres; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Replay reviewed migrations and verify Event Chat access and lifecycle
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, sys
+          sys.path.insert(0,'supabase/ci')
+          import forward
+          def sql(content):
+              return subprocess.run(['docker','exec','-i','event-chat-ci','psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],input=content,text=True,capture_output=True,check=True).stdout
+          def run(path):
+              print(path,flush=True)
+              sql(pathlib.Path(path).read_text())
+          try:
+              run('supabase/ci/reference-auth.sql')
+              for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
+              for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
+                  if row['version'] in ('20261208010000','20261208010100'):
+                      catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
+                      before=json.loads(sql(catalog))
+                      assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
+                      forward.check_pending_prerequisites(before,before,row)
+                      run(row['path'])
+                      after=json.loads(sql(catalog))
+                      forward.advance_projected_catalog(before,after,before,row)
+                      run(row['test'])
+                  else: run(row['path'])
+          except subprocess.CalledProcessError as exc:
+              print(exc.stderr)
+              raise
+          PY
+      - name: Dispose of test database
+        if: always()
+        run: docker rm -f event-chat-ci || true

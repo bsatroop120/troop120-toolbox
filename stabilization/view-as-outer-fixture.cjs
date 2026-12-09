@@ -88,6 +88,8 @@
    if(chatFixture&&name==="read_toolbox_chat_room")return request("rpc:"+name,{messages:roomMessages.get(args.p_room_id)||[],members:[{name:"Fictional Supervisor",supervisor:true},{name:"Fictional Parent",supervisor:false}]});
    if(chatFixture&&name==="send_toolbox_chat_room"&&roomMessages.has(args.p_room_id)){roomMessages.get(args.p_room_id).unshift({id:101,name:member.display_name,created_at:stamp,body:args.p_body,mine:true});return request("rpc:"+name,null);}
    if(name==="list_toolbox_troop_posts")return request("rpc:"+name,args.p_kind==="comment"?(args.p_parent_id===2?fixtureComments:[]):fixturePosts);
+   if(name==="sync_toolbox_troop_posts")return request("rpc:"+name,[...fixturePosts,...fixtureComments].filter(row=>args.p_ids.includes(row.id)).map(row=>({...row,version:1})));
+   if(chatFixture&&name==="sync_toolbox_chat_messages")return request("rpc:"+name,(roomMessages.get(args.p_room_id)||[]).filter(row=>args.p_ids.includes(row.id)).map(row=>({...row,version:1})));
    if(name==="get_toolbox_troop_removed_posts")return request("rpc:"+name,[]);
    if(name==="send_toolbox_troop_posts"&&args.p_kind==="post"){fixturePosts.unshift({id:4,name:member.display_name,created_at:stamp,body:args.p_body,comments:0,mine:true});return request("rpc:"+name,null);}
    if(name==="get_toolbox_communication_unread_details"||name==="get_toolbox_troop_post_unread")return request("rpc:"+name,{post:0,chat:0,rooms:{}});

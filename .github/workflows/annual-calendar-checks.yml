@@ -43,7 +43,7 @@ jobs:
       - name: Check active calendar assets and existing calendar/dashboard regression tests
         run: |
           node scripts/check-calendar-release.cjs
-          node --check docs/quick-access-v19.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
           node --test tests/resource-center.test.cjs tests/mobile-quick-access.test.cjs
       - name: Check upcoming and annual calendar parser fixtures
         run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts supabase/functions/supplemental-calendar-refresh/handler_test.ts
@@ -83,4 +83,4 @@ jobs:
           name: annual-calendar-fictional-preview
           path: ${{ runner.temp }}/calendar-previews/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: ${{ job.status == 'success' && 2 || 7 }}

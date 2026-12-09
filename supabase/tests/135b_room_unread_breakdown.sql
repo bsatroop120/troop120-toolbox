@@ -110,9 +110,16 @@ end;
 $$;
 set local role authenticated;
 do $$
-declare u uuid:=current_setting('pc_test.unit')::uuid; msg bigint;
+declare u uuid:=current_setting('pc_test.unit')::uuid; msg bigint; retired boolean; denied boolean;
 begin
  perform set_config('request.jwt.claim.sub',current_setting('pc_test.pilot1'),true);
+ retired:=public.get_toolbox_communication_access(u)->>'pilot_chat'='false';
+ if retired then
+  denied:=false;begin perform public.send_toolbox_posts_chat(u,'chat','Retired fixture',gen_random_uuid());exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: retired pilot accepted a message';end if;
+  if public.get_toolbox_communication_unread_details(u,'chat',123456)<>jsonb_build_object('post',0,'chat',0,'rooms','{}'::jsonb) then raise exception 'FAIL: retired pilot cursor';end if;
+  return;
+ end if;
  msg:=public.send_toolbox_posts_chat(u,'chat','Fictional private message',gen_random_uuid());
  perform set_config('request.jwt.claim.sub',current_setting('pc_test.pilot2'),true);
  if public.get_toolbox_communication_unread_details(u)<>jsonb_build_object('post',0,'chat',1,'rooms',jsonb_build_object('pilot-testing-group',1)) then raise exception 'FAIL: pilot breakdown';end if;

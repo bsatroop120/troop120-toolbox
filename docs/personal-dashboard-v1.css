@@ -24,3 +24,200 @@
 @media(max-width:1050px){.personal-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.personal-dashboard-card:nth-child(3){grid-column:1/-1}}
 @media(max-width:650px){.personal-dashboard-grid{grid-template-columns:minmax(0,1fr)}.personal-dashboard-heading h2{font-size:18px}.personal-dashboard-card{padding:11px}.personal-dashboard-action{min-height:44px}.personal-dashboard-picker select{width:100%}}
 body.mobile-basecamp .personal-dashboard-grid{grid-template-columns:minmax(0,1fr)}body.mobile-basecamp .personal-dashboard-action{min-height:44px}
+
+/* Personal trail refresh. These four cards are rendered in fixed order:
+   rank, merit badges, leadership reports, and upcoming activities.
+   Presentation only: retain the same nodes, links, access and data. */
+.personal-dashboard-detail {
+  --personal-line: var(--theme-border,#dbe3d7);
+  --personal-ink: var(--theme-deep,#173b32);
+  --personal-muted: #52615a;
+  --personal-surface: #fff;
+  --personal-inset: var(--theme-surface,#f1f5ef);
+  gap: 18px;
+}
+.personal-dashboard-detail .personal-dashboard-heading {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 2px 0 14px;
+  border-bottom: 1px solid var(--personal-line);
+}
+.personal-dashboard-detail .personal-dashboard-heading h2 {
+  font-size: clamp(20px, 2.2vw, 26px);
+  line-height: 1.2;
+  margin: 0 0 5px;
+}
+.personal-dashboard-detail .personal-dashboard-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 16px;
+}
+.personal-dashboard-detail .personal-dashboard-card {
+  --section-accent: var(--theme-primary,#245b45);
+  grid-column: auto;
+  padding: 18px;
+  border: 1px solid var(--personal-line);
+  border-top: 4px solid var(--section-accent);
+  border-radius: 12px;
+  background: var(--personal-surface);
+}
+.personal-dashboard-detail .personal-dashboard-card:nth-child(1) {
+  background: var(--personal-inset);
+}
+.personal-dashboard-detail .personal-dashboard-card:nth-child(2) {
+  --section-accent: #946521;
+}
+.personal-dashboard-detail .personal-dashboard-card:nth-child(3) {
+  --section-accent: #456a8b;
+}
+.personal-dashboard-detail .personal-dashboard-card:nth-child(4) {
+  --section-accent: #6b765d;
+}
+.personal-dashboard-detail .personal-dashboard-card h3 {
+  font-size: 17px;
+  line-height: 1.35;
+  font-weight: 700;
+  margin: 0 0 13px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--personal-line);
+  color: var(--personal-ink);
+}
+.personal-dashboard-detail .personal-dashboard-card-body {
+  gap: 10px;
+}
+.personal-dashboard-detail .personal-dashboard-muted {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--personal-muted);
+}
+.personal-dashboard-detail .personal-dashboard-emphasis {
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--personal-ink);
+}
+.personal-dashboard-detail .personal-dashboard-card:first-child .personal-dashboard-emphasis {
+  font-size: clamp(21px, 2vw, 25px);
+}
+.personal-dashboard-detail .personal-dashboard-card:first-child .sb-progress {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 14px;
+  margin: 2px 0;
+  border: 0;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--personal-line);
+  accent-color: var(--section-accent);
+}
+.personal-dashboard-detail .personal-dashboard-card:first-child .sb-progress::-webkit-progress-bar {
+  background: var(--personal-line);
+  border-radius: 7px;
+}
+.personal-dashboard-detail .personal-dashboard-card:first-child .sb-progress::-webkit-progress-value {
+  background: var(--section-accent);
+  border-radius: 7px;
+}
+.personal-dashboard-detail .personal-dashboard-card:first-child .sb-progress::-moz-progress-bar {
+  background: var(--section-accent);
+  border-radius: 7px;
+}
+.personal-dashboard-detail .personal-dashboard-details {
+  background: var(--personal-surface);
+  border: 1px solid var(--personal-line);
+  border-radius: 8px;
+  padding: 5px 12px;
+}
+.personal-dashboard-detail .personal-dashboard-details summary {
+  font-size: 13px;
+  padding: 8px 0;
+}
+.personal-dashboard-detail .personal-dashboard-list {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.personal-dashboard-detail .personal-dashboard-items {
+  display: grid;
+  gap: 8px;
+  padding-right: 2px;
+  max-height: 300px;
+}
+.personal-dashboard-detail .personal-dashboard-item {
+  border: 1px solid var(--personal-line);
+  border-radius: 8px;
+  background: var(--personal-inset);
+  padding: 10px 12px;
+  gap: 4px;
+}
+.personal-dashboard-detail .personal-dashboard-item:last-child {
+  border-bottom: 1px solid var(--personal-line);
+}
+.personal-dashboard-detail .personal-dashboard-item > strong {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.personal-dashboard-detail .personal-dashboard-card:nth-child(3) .personal-dashboard-item {
+  border-left: 3px solid var(--section-accent);
+}
+.personal-dashboard-detail .personal-dashboard-card:nth-child(4) .personal-dashboard-item {
+  border-left: 3px solid var(--section-accent);
+}
+.personal-dashboard-detail .personal-dashboard-action {
+  min-height: 40px;
+  font-size: 13px;
+  margin-top: 4px;
+  max-width: 100%;
+  white-space: normal;
+}
+.personal-dashboard-picker select {
+  min-width: min(250px,100%);
+}
+.personal-dashboard-picker {
+  margin: 8px 0 16px;
+}
+@media(max-width: 800px) {
+  .personal-dashboard-detail .personal-dashboard-grid {
+    grid-template-columns: minmax(0,1fr);
+    gap: 12px;
+  }
+}
+body.mobile-basecamp .personal-dashboard-detail .personal-dashboard-grid {
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+}
+@media(max-width: 650px) {
+  .personal-dashboard-detail { gap: 14px; }
+  .personal-dashboard-detail .personal-dashboard-card { padding: 14px; }
+  .personal-dashboard-detail .personal-dashboard-action { min-height: 44px; }
+  .personal-dashboard-detail .personal-dashboard-items { max-height: 300px; }
+}
+body.mobile-basecamp .personal-dashboard-detail .personal-dashboard-action {
+  min-height: 44px;
+}
+@media screen {
+  :root[data-basecamp-appearance="dark"] .personal-dashboard-detail {
+    --personal-line: var(--night-border,#627782);
+    --personal-ink: var(--night-text,#edf3f5);
+    --personal-muted: var(--night-muted,#bacbd3);
+    --personal-surface: var(--night-surface,#26343c);
+    --personal-inset: var(--night-panel,#1b252b);
+  }
+  :root[data-basecamp-appearance="dark"] #main .personal-dashboard-detail .personal-dashboard-card {
+    --section-accent: var(--night-accent,#cbf2ea);
+    border-top-color: var(--section-accent);
+    background: var(--personal-surface);
+  }
+  :root[data-basecamp-appearance="dark"] #main .personal-dashboard-detail .personal-dashboard-card:first-child {
+    background: var(--personal-inset);
+  }
+  :root[data-basecamp-appearance="dark"] #main .personal-dashboard-detail .personal-dashboard-card:nth-child(2) {
+    --section-accent: #f5d695;
+  }
+  :root[data-basecamp-appearance="dark"] #main .personal-dashboard-detail .personal-dashboard-card:nth-child(3) {
+    --section-accent: #a8c8ee;
+  }
+  :root[data-basecamp-appearance="dark"] #main .personal-dashboard-detail .personal-dashboard-card:nth-child(4) {
+    --section-accent: #b5d4ae;
+  }
+}

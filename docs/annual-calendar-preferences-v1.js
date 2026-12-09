@@ -1,10 +1,8 @@
 "use strict";
 (function(root){
  const legacy=new Set(["scoutbook","band","google","us-holidays"]),types=new Set(["meeting","noMeeting","holiday","school","leadership","council","district","outing","fundraising","other"]);
- // Keep event classification and server keys unchanged. Only these five
- // groups are user-filterable; obsolete saved hide flags cannot hide core events.
+ // Retain legacy keys for reading saved preferences, but holidays use only the source filter.
  const filterGroups=Object.freeze([
-   Object.freeze({label:"Holiday",keys:Object.freeze(["holiday"])}),
    Object.freeze({label:"School Event",keys:Object.freeze(["school"])}),
    Object.freeze({label:"PLC & Committee",keys:Object.freeze(["leadership"])}),
    Object.freeze({label:"Council & District",keys:Object.freeze(["council","district"])}),
@@ -12,7 +10,7 @@
  ]);
  function groupsFor(catalog){
    if(!catalog||catalog.version===0)return filterGroups;
-   return catalog.types.filter(t=>t.filter===true).map(t=>({label:t.label,keys:[t.key]}));
+   return catalog.types.filter(t=>t.key!=="holiday"&&t.filter===true).map(t=>({label:t.label,keys:[t.key]}));
  }
  const typeKey=k=>typeof k==="string"&&(types.has(k)||/^custom_[0-9a-f]{32}$/.test(k));
  function typeVisibility(hiddenTypes,catalog=null){

@@ -2,7 +2,7 @@ begin;
 do $$
 declare
   u uuid; room uuid; leader uuid; admin_one uuid; admin_two uuid; account uuid; member uuid;
-  roster jsonb; expires date := (now() at time zone 'America/New_York')::date+30;
+  roster jsonb; expires date := (now() at time zone 'America/New_York')::date+30; stored_expiry date;
 begin
   select id into strict u from public.units where slug='troop-120';
   foreach account in array array[gen_random_uuid(),gen_random_uuid(),gen_random_uuid()] loop
@@ -25,10 +25,18 @@ begin
   into roster from toolbox_private.chat_eligible_accounts(u) a where a.profile_id in (admin_one,admin_two,leader);
   room:=public.save_toolbox_chat_room(u,null,0,'Verification fixture',true,true,roster);
 
+  -- Accept the original date-based contract during historical replay and the
+  -- durable attestation introduced by 149 during the final combined replay.
+  select m.verified_until into strict stored_expiry from toolbox_private.chat_room_members m
+    where m.room_id=room and m.profile_id=admin_one;
+  if stored_expiry is null or stored_expiry not in (expires,'infinity'::date) then
+    raise exception 'FAIL: initial verification was not recorded';
+  end if;
+
   perform set_config('request.jwt.claim.sub',admin_two::text,true);
   perform public.save_toolbox_chat_room(u,room,1,'Renamed verification fixture',true,true,roster);
   if exists(select 1 from toolbox_private.chat_room_members m where m.room_id=room
-    and (m.verified_by is distinct from admin_one or m.verified_until is distinct from expires)) then
+    and (m.verified_by is distinct from admin_one or m.verified_until is distinct from stored_expiry)) then
     raise exception 'FAIL: unchanged verification was rewritten';
   end if;
 

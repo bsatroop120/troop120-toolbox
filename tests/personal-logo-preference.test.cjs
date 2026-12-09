@@ -1,10 +1,10 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
-const html=fs.readFileSync("docs/index.html","utf8"),settings=fs.readFileSync("docs/my-settings-v7.js","utf8"),logo=fs.readFileSync("docs/personal-logo-v1.js","utf8"),migration=fs.readFileSync("supabase/migrations/20261208000100_personal_logo_preference.sql","utf8");
+const html=fs.readFileSync("docs/index.html","utf8"),settings=fs.readFileSync("docs/my-settings-v7.js","utf8"),logo=fs.readFileSync("docs/personal-logo-v1.js","utf8"),migration=fs.readFileSync("supabase/migrations/20261209000100_personal_logo_preference.sql","utf8");
 
 test("My Settings offers both personal logo previews and keeps public branding unchanged",()=>{
  assert.match(html,/data-logo-choice="base-camp"/);assert.match(html,/data-logo-choice="campfire"/);
  assert.match(html,/CAMPfire-Outdoor-Adventure-Logo\.png/);assert.match(html,/class="access-loading-logo" src="\.\/base-camp-simple\.png"/);
- assert.match(html,/my-settings-v7\.js/);assert.match(html,/app-email-auth-v71\.js/);
+ assert.match(html,/my-settings-v7\.js/);assert.match(html,/app-email-auth-v196\.js/);
 });
 
 test("logo preference is account-scoped, defaults to BASE C.A.M.P., and resets on sign-out",()=>{
