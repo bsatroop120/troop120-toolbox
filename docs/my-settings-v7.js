@@ -5,7 +5,7 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
   const theme=window.createBasecampPersonalTheme({client,el,message,getUnit,getActor,getGeneration});
   const buttonColors=window.createBasecampPersonalButtonColors({client,el,message,getUnit,getActor,getGeneration});
   const notifications=window.createBasecampNotificationPreferences({client,el,message,getUnit,getActor,getGeneration});
-  let seq=0,saved=null,draft=null,ready=false,loading=false,busy=false,drag=null;
+  let seq=0,saved=null,draft=null,ready=false,loading=false,busy=false,drag=null,contextRetry=null;
   // Independent account preference; a failed write restores the saved value.
   const tickerField=el("ticker-preference-show"),tickerRetry=el("ticker-preference-retry");
   let tickerSeq=0,tickerSaved=true,tickerReady=false,tickerLoading=false,tickerBusy=false;
@@ -54,6 +54,18 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     finally{if(valid()){tickerBusy=false;tickerRender();}}
   });
   const visible=()=>!el("my-settings-panel").hidden;
+  function retryWhenContextReady(){
+    if(contextRetry!==null||!visible())return;
+    let attempts=0;
+    const retry=()=>{
+      contextRetry=null;
+      if(!visible())return;
+      if(getUnit()&&getActor()){loadPreferences();return;}
+      if(++attempts>=40)return;
+      contextRetry=setTimeout(retry,250);
+    };
+    contextRetry=setTimeout(retry,0);
+  }
   const settingsSections=["scrolling-announcements","appearance","color-scheme","button-colors","quick-access","navigation-order","notifications"];
   const submenu=el("my-settings-navigation");
   const sectionButtons=[...submenu.querySelectorAll("[data-settings-section]")];
@@ -83,6 +95,7 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
   const dirty=()=>saved===null||draft===null?saved!==draft:!equal(full(saved),full(draft));
   const available=()=>new Set([...el("navigation").children].filter(b=>!b.hidden).map(b=>b.dataset.navKey).filter(k=>catalog.some(x=>x[0]===k)));
   function reset(){
+    if(contextRetry!==null){clearTimeout(contextRetry);contextRetry=null;}
     appearance.reset();logo.reset();notifications.reset();theme.reset();buttonColors.reset();tickerReset();selectSection(settingsSections[0]);
     seq++;saved=null;draft=null;ready=false;loading=false;busy=false;drag=null;
     el("my-settings-list").replaceChildren();el("my-settings-mode").textContent="";
@@ -152,7 +165,11 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     }catch{if(valid())message("my-settings-status","Personal settings are unavailable. Your current navigation remains available. Select Reload to retry.",true);}
     finally{if(valid()){loading=false;render();}}
   }
-  function open(section){selectSection(section);appearance.open();logo.open();notifications.open();theme.open();buttonColors.open();tickerRender();if(!tickerReady&&!tickerLoading&&!tickerBusy)void tickerLoad();render();if(!ready&&!loading&&!busy)void load();}
+  function loadPreferences(){
+    if(!getUnit()||!getActor()){retryWhenContextReady();return;}
+    appearance.open();logo.open();notifications.open();theme.open();buttonColors.open();tickerRender();if(!tickerReady&&!tickerLoading&&!tickerBusy)void tickerLoad();
+  }
+  function open(section){selectSection(section);loadPreferences();render();if(!ready&&!loading&&!busy)void load();}
   function canLeave(next){
     if(next==="my-settings-panel"||!visible())return true;
     if(!theme.canLeave()||!buttonColors.canLeave()||!logo.canLeave())return false;
@@ -183,5 +200,5 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     }catch{if(valid())message("my-settings-status","Save could not be confirmed. Reload to check your saved settings before retrying.",true);}
     finally{if(valid()){busy=false;render();}}
   });
-  return {reset,load:()=>{void theme.load();void buttonColors.load();void tickerLoad();return load();},open,canLeave,effectiveOrder,sync:render};
+  return {reset,load:()=>{loadPreferences();return load();},open,canLeave,effectiveOrder,sync:render};
 };
