@@ -286,7 +286,7 @@ async function start() {
   const appearanceCatalog=[["overview-panel","Upcoming Events","calendar"],...troopTools.map(t=>[t[0],t[1],t[3]]),["my-scouts-panel","My Scouts","people"]];
   Object.defineProperty(appearanceCatalog[appearanceCatalog.length-1],"1",{get:personalDashboardLabel});
   const appearanceDefaults=appearanceCatalog.map(t=>t[0]);
-  const mySettings=window.createBasecampMySettings({client,el,message,icon,catalog:appearanceCatalog,normalize:normalizeNavigationOrder,move:moveNavigationItem,getUnit:()=>appearanceUnit,getActor:()=>currentUser,getGeneration:()=>generation,getDefaultOrder:()=>normalizeNavigationOrder(appearanceSaved,appearanceDefaults),applyOrder:applyAppearanceOrder,setTickerVisible:show=>dashboard.setTickerVisible(show)});
+  const mySettings=window.createBasecampMySettings({client,el,message,icon,catalog:appearanceCatalog,normalize:normalizeNavigationOrder,move:moveNavigationItem,getUnit:()=>appearanceUnit||mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,getDefaultOrder:()=>normalizeNavigationOrder(appearanceSaved,appearanceDefaults),applyOrder:applyAppearanceOrder,setTickerVisible:show=>dashboard.setTickerVisible(show)});
   const personalTools=[
     ["calendar","Calendar & RSVP","View activities and responses when BAND integration is available.","calendar"],
     ["tasks","My Tasks","Personal and family action items and reminders.","list"],
