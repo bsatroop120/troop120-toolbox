@@ -83,4 +83,4 @@ jobs:
           name: annual-calendar-fictional-preview
           path: ${{ runner.temp }}/calendar-previews/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: ${{ job.status == 'success' && 2 || 7 }}
