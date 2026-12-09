@@ -15,6 +15,10 @@ on:
       - '.github/workflows/permanent-system-account-tests.yml'
 permissions:
   contents: read
+concurrency:
+  group: ci-permanent-system-account-tests-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   isolated:
     runs-on: ubuntu-24.04
@@ -64,6 +68,17 @@ jobs:
               print(exc.stderr)
               raise
           PY
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-isolated-${{ hashFiles('.github/workflows/permanent-system-account-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Playwright browser downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.cache/ms-playwright
+          key: basecamp-playwright-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-1.58.2-chromium
       - name: Install browser test dependencies
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2

@@ -32,6 +32,12 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 - The PR workflow runs on `docs/**` and changes to the checker, allowlist, or workflow. Existing exceptions are listed by exact relative path. Prune the temporary PR #159 entries after that cleanup lands.
 - Verified against main and fixtures for missing files, superseded versions, and allowlist handling. Owner review and CI are pending.
 
+## CI efficiency (2026-12-09)
+
+- Added SHA-pinned npm download caches in 16 jobs and Playwright download caches in eight jobs. Install and test commands, existing action pins, events and filters are unchanged.
+- Nine PR test workflows without push triggers cancel stale runs for the same PR. Manual runs keep separate groups and existing main/deploy behavior is unchanged.
+- Verified 18 edited workflows with actionlint and all 11 Pages workflow tests. Full lint retains main's existing Pages concurrency-queue diagnostic. Hosted cache hits and timing remain unmeasured.
+
 ## Development and handoff procedure
 1. Refresh repository HEAD before changes; check for concurrent changes. If working locally, pull before editing and push verified changes afterward.
 2. Scope each change to requested behavior. Follow existing implementation conventions; use additive migrations where appropriate. Review role access, RLS, privacy, regressions, responsive behavior and free-tier impact.

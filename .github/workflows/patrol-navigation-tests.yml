@@ -12,6 +12,10 @@ on:
       - '.github/workflows/patrol-navigation-tests.yml'
 permissions:
   contents: read
+concurrency:
+  group: ci-patrol-navigation-tests-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   isolated-tests:
     if: github.event.pull_request.head.repo.full_name == github.repository
@@ -21,6 +25,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-isolated-tests-${{ hashFiles('.github/workflows/patrol-navigation-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Install test-only dependencies
         run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/patrol-tests" playwright@1.56.1 @electric-sql/pglite@0.6.1
       - name: Test fictional accounts and in-memory database without external networking
