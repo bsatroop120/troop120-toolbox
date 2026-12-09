@@ -24,9 +24,9 @@ test("Campfire uses the transparent fire symbol in signed-in headers only",()=>{
  const document={querySelectorAll(selector){return selector===".basecamp-banner-logo"?[header,secondHeader]:selector.includes(".access-loading-logo")?[header,secondHeader,loadingLogo]:[];}};
  vm.runInNewContext(logo,{window,document});
  const preference=window.createBasecampPersonalLogo({client:{},el,message(){},getUnit:()=>null,getActor:()=>null,getGeneration:()=>0});
- preference.apply("campfire");for(const image of [header,secondHeader]){assert.equal(image.src,"./campfire-favicon-v1.png");assert.equal(image.alt,"C.A.M.P.fire");}
+ preference.apply("campfire");for(const image of [header,secondHeader]){assert.equal(image.src,"./campfire_mobile_icon.png");assert.equal(image.alt,"C.A.M.P.fire");}
  assert.equal(loadingLogo.src,"./campfire-loading-art-v1.webp");
- assert.match(html,/data-logo-choice="campfire"[^>]*><img src="\.\/campfire-favicon-v1\.png"/);
- const png=fs.readFileSync("docs/campfire-favicon-v1.png");assert.equal(png.readUInt32BE(16),48);assert.equal(png.readUInt32BE(20),48);assert.equal(png[25],6,"PNG contains an alpha channel");
+ assert.match(html,/data-logo-choice="campfire"[^>]*><img src="\.\/campfire_mobile_icon\.png"/);
+ const png=fs.readFileSync("docs/campfire_mobile_icon.png");assert.equal(png.readUInt32BE(16),192);assert.equal(png.readUInt32BE(20),192);assert.ok(png.includes(Buffer.from("tRNS")),"PNG contains palette transparency");assert.equal(require("node:crypto").createHash("sha1").update("blob "+png.length+"\0").update(png).digest("hex"),"4b1f2e74741d6796e1592efea43fad2d80ce389d","verified recovered mobile artwork");assert.match(html,/rel="icon"[^>]*href="\.\/campfire-favicon-v1\.png"/);
  preference.apply("base-camp");for(const image of [header,secondHeader])assert.equal(image.src,"./basecamp-header-logo-v1.webp");
 });
