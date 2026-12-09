@@ -27,6 +27,11 @@ Read this file, README.md, current main HEAD and recent commits. Inspect docs/in
 - Repository inspection confirms a Leadership Reports heading in docs/index.html and migration 20261128002200_test_leadership_reports.sql. Inspect active JS, migration and permissions and establish actual functional/deployed state before further changes. Do not treat presence of these files as proof of deployment or completion.
 - Earlier Backend Setup chat (2026-11-27) is additional historical context; recover relevant decisions when available. Do not rely on complete chat recovery.
 
+## Asset hygiene check (2026-12-09)
+- `node scripts/check-orphan-assets.cjs` checks local files referenced by `docs/index.html` and flags unlisted lower versions of active file families.
+- The PR workflow runs on `docs/**` and changes to the checker, allowlist, or workflow. Existing exceptions are listed by exact relative path. Prune the temporary PR #159 entries after that cleanup lands.
+- Verified against main and fixtures for missing files, superseded versions, and allowlist handling. Owner review and CI are pending.
+
 ## Development and handoff procedure
 1. Refresh repository HEAD before changes; check for concurrent changes. If working locally, pull before editing and push verified changes afterward.
 2. Scope each change to requested behavior. Follow existing implementation conventions; use additive migrations where appropriate. Review role access, RLS, privacy, regressions, responsive behavior and free-tier impact.
