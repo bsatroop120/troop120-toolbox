@@ -71,8 +71,9 @@
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js"></script>
 <script defer src="./personal-button-colors-v2.js"></script>
+<script defer src="./personal-logo-v1.js"></script>
 <script defer src="./notification-preferences-v1.js"></script>
-<script defer src="./my-settings-v6.js?v=appearance-1"></script>
+<script defer src="./my-settings-v7.js?v=personal-logo-1"></script>
 <script defer src="./dashboard-v16.js?v=annual-shortcut-1"></script>
 <script defer src="./personal-dashboard-v8.js?v=scout-switcher-1"></script>
 <script defer src="./next-outing-v6.js"></script>
@@ -122,7 +123,7 @@
 <script defer src="./annual-calendar-preferences-v1.js?v=holidays-1"></script>
 <script defer src="./annual-calendar-v1.js?v=holidays-1"></script>
 <script defer src="./calendar-sources-admin-v1.js?v=3"></script>
-<script defer src="./app-email-auth-v70.js?v=communication-realtime-2"></script>
+<script defer src="./app-email-auth-v71.js?v=personal-logo-1"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -1210,6 +1211,14 @@
 </select></div>
 <button id="appearance-retry" type="button" class="secondary" hidden>Retry</button>
 <p id="appearance-status" class="status" role="status" aria-live="polite"></p>
+<h5>Logo</h5>
+<p class="small theme-intro">Choose the logo shown in your signed-in Basecamp app. This choice is personal and follows your account across supported devices. Visitors and the sign-in page keep the original BASE C.A.M.P. logo.</p>
+<div class="theme-options logo-options" role="group" aria-label="Personal app logo">
+<button type="button" class="theme-option" data-logo-choice="base-camp" aria-pressed="true"><img src="./base-camp-simple.png" alt="BASE C.A.M.P. preview"><span class="theme-option-name">BASE C.A.M.P.</span><small>Original · default</small></button>
+<button type="button" class="theme-option" data-logo-choice="campfire" aria-pressed="false"><img src="./CAMPfire-Outdoor-Adventure-Logo.png" alt="CAMPfire preview"><span class="theme-option-name">CAMPfire</span><small>Outdoor Adventure</small></button>
+</div>
+<div class="theme-settings-actions"><button id="logo-preference-reload" class="secondary" type="button" hidden>Reload</button><button id="logo-preference-save" type="button" disabled>Save Logo</button></div>
+<p id="logo-preference-status" class="status" role="status" aria-live="polite"></p>
 </section>
 <section id="my-settings-color-scheme" data-settings-pane="color-scheme" class="theme-settings" aria-labelledby="theme-settings-heading" hidden>
 <h4 id="theme-settings-heading">Color Scheme</h4>

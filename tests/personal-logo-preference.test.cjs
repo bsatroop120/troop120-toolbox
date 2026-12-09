@@ -1,0 +1,16 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const html=fs.readFileSync("docs/index.html","utf8"),settings=fs.readFileSync("docs/my-settings-v7.js","utf8"),logo=fs.readFileSync("docs/personal-logo-v1.js","utf8"),migration=fs.readFileSync("supabase/migrations/20261208000100_personal_logo_preference.sql","utf8");
+
+test("My Settings offers both personal logo previews and keeps public branding unchanged",()=>{
+ assert.match(html,/data-logo-choice="base-camp"/);assert.match(html,/data-logo-choice="campfire"/);
+ assert.match(html,/CAMPfire-Outdoor-Adventure-Logo\.png/);assert.match(html,/class="access-loading-logo" src="\.\/base-camp-simple\.png"/);
+ assert.match(html,/my-settings-v7\.js/);assert.match(html,/app-email-auth-v71\.js/);
+});
+
+test("logo preference is account-scoped, defaults to BASE C.A.M.P., and resets on sign-out",()=>{
+ assert.match(settings,/createBasecampPersonalLogo\(\{client,el,message,getUnit,getActor,getGeneration\}\)/);
+ assert.match(settings,/logo\.reset\(\)/);assert.match(settings,/logo\.open\(\)/);assert.match(logo,/from\("toolbox_personal_logo_preference"\)/);
+ assert.match(logo,/eq\("unit_id",unit\)\.eq\("profile_id",actor\)/);assert.match(logo,/save_toolbox_personal_logo_preference/);
+ assert.match(logo,/apply\("base-camp"\)/);assert.match(migration,/profile_id uuid not null/);assert.match(migration,/logo_key text not null check \(logo_key in \('campfire'\)\)/);
+ assert.match(migration,/grant execute on function public\.save_toolbox_personal_logo_preference/);
+});
