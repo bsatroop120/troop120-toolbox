@@ -16,3 +16,17 @@ test("logo preference is account-scoped, defaults to BASE C.A.M.P., and resets o
  assert.match(logo,/apply\("base-camp"\)/);assert.match(migration,/profile_id uuid not null/);assert.match(migration,/logo_key text not null check \(logo_key in \('campfire'\)\)/);
  assert.match(migration,/grant execute on function public\.save_toolbox_personal_logo_preference/);
 });
+
+
+test("Campfire uses the transparent fire symbol in signed-in headers only",()=>{
+ const vm=require("node:vm"),header={src:"",alt:""},secondHeader={src:"",alt:""},loadingLogo={src:"./campfire-loading-art-v1.webp"},window={};
+ const controls=new Map();const el=id=>{if(!controls.has(id))controls.set(id,{hidden:false,addEventListener(){}});return controls.get(id);};
+ const document={querySelectorAll(selector){return selector===".basecamp-banner-logo"?[header,secondHeader]:selector.includes(".access-loading-logo")?[header,secondHeader,loadingLogo]:[];}};
+ vm.runInNewContext(logo,{window,document});
+ const preference=window.createBasecampPersonalLogo({client:{},el,message(){},getUnit:()=>null,getActor:()=>null,getGeneration:()=>0});
+ preference.apply("campfire");for(const image of [header,secondHeader]){assert.equal(image.src,"./campfire-favicon-v1.png");assert.equal(image.alt,"C.A.M.P.fire");}
+ assert.equal(loadingLogo.src,"./campfire-loading-art-v1.webp");
+ assert.match(html,/data-logo-choice="campfire"[^>]*><img src="\.\/campfire-favicon-v1\.png"/);
+ const png=fs.readFileSync("docs/campfire-favicon-v1.png");assert.equal(png.readUInt32BE(16),48);assert.equal(png.readUInt32BE(20),48);assert.equal(png[25],6,"PNG contains an alpha channel");
+ preference.apply("base-camp");for(const image of [header,secondHeader])assert.equal(image.src,"./basecamp-header-logo-v1.webp");
+});
