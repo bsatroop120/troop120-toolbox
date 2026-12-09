@@ -561,7 +561,7 @@ async function start() {
     if(id!=="event-details-panel")eventDetails.reset();
     resetWorkspaceContentScroll();
     if(id!=="dashboard-panel")dashboard.reset();
-    el("my-settings-navigation").hidden=id!=="my-settings-panel";
+    el("my-settings-navigation").hidden=id!=="my-settings-panel"||mode==="admin";
     el("advancement-navigation").hidden=id!=="advancement-panel";
     if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview","study-guide"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
     el("leadership-navigation").hidden=true;
@@ -4173,6 +4173,7 @@ async function start() {
       if(canDelegate("resources"))addNav("resource-admin-panel","Manage Resources","admin-navigation","book",null,"admin");
       if(canDelegate("resources"))addNav("resource-admin-panel","Position of Responsibility","admin-navigation","people","leadership-resources","admin");
       if(canDelegate("settings"))addNav("appearance-panel","Troop Settings","admin-navigation","settings",null,"admin");
+      if(canDelegate("settings"))addNav("my-settings-panel","Color Scheme","admin-navigation","settings","color-scheme","admin");
       if(canDelegate("advancement"))addNav("scoutbook-admin-panel","Scoutbook Advancement","admin-navigation","award",null,"admin");
       if(siteAdminMode){
       if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Annual Calendar","admin-navigation","calendar",null,"admin");
