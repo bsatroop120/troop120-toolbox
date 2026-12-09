@@ -1,15 +1,18 @@
 "use strict";
 window.createBasecampMySettings=function({client,el,message,icon,catalog,normalize,move,getUnit,getActor,getGeneration,getDefaultOrder,applyOrder,setTickerVisible}){
-  const appearance=window.createBasecampPersonalAppearance({client,el,message,getActor,getGeneration});
-  const logo=window.createBasecampPersonalLogo({client,el,message,getUnit,getActor,getGeneration});
-  const theme=window.createBasecampPersonalTheme({client,el,message,getUnit,getActor,getGeneration});
-  const buttonColors=window.createBasecampPersonalButtonColors({client,el,message,getUnit,getActor,getGeneration});
-  const notifications=window.createBasecampNotificationPreferences({client,el,message,getUnit,getActor,getGeneration});
+  let resolvedUnit=null,resolvedActor=null,contextResolve=null;
+  const settingsUnit=()=>getUnit()||resolvedUnit;
+  const settingsActor=()=>getActor()||resolvedActor;
+  const appearance=window.createBasecampPersonalAppearance({client,el,message,getActor:settingsActor,getGeneration});
+  const logo=window.createBasecampPersonalLogo({client,el,message,getUnit:settingsUnit,getActor:settingsActor,getGeneration});
+  const theme=window.createBasecampPersonalTheme({client,el,message,getUnit:settingsUnit,getActor:settingsActor,getGeneration});
+  const buttonColors=window.createBasecampPersonalButtonColors({client,el,message,getUnit:settingsUnit,getActor:settingsActor,getGeneration});
+  const notifications=window.createBasecampNotificationPreferences({client,el,message,getUnit:settingsUnit,getActor:settingsActor,getGeneration});
   let seq=0,saved=null,draft=null,ready=false,loading=false,busy=false,drag=null,contextRetry=null;
   // Independent account preference; a failed write restores the saved value.
   const tickerField=el("ticker-preference-show"),tickerRetry=el("ticker-preference-retry");
   let tickerSeq=0,tickerSaved=true,tickerReady=false,tickerLoading=false,tickerBusy=false;
-  const tickerActive=()=>!!getUnit()&&!!getActor();
+  const tickerActive=()=>!!settingsUnit()&&!!settingsActor();
   function tickerRender(){
     tickerField.checked=tickerSaved;
     tickerField.disabled=!tickerActive()||!visible()||!tickerReady||tickerLoading||tickerBusy;
@@ -17,8 +20,8 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     tickerRetry.disabled=!tickerActive()||!visible()||tickerLoading||tickerBusy;
   }
   function tickerTicket(){
-    const unit=getUnit(),actor=getActor(),generation=getGeneration(),call=++tickerSeq;
-    return {unit,actor,valid:()=>!!unit&&!!actor&&unit===getUnit()&&actor===getActor()&&generation===getGeneration()&&call===tickerSeq};
+    const unit=settingsUnit(),actor=settingsActor(),generation=getGeneration(),call=++tickerSeq;
+    return {unit,actor,valid:()=>!!unit&&!!actor&&unit===settingsUnit()&&actor===settingsActor()&&generation===getGeneration()&&call===tickerSeq};
   }
   async function tickerLoad(){
     if(!tickerActive()||tickerLoading||tickerBusy)return;
@@ -54,13 +57,26 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     finally{if(valid()){tickerBusy=false;tickerRender();}}
   });
   const visible=()=>!el("my-settings-panel").hidden;
+  function resolveContext(){
+    if(settingsUnit()&&settingsActor())return Promise.resolve(true);
+    if(contextResolve)return contextResolve;
+    contextResolve=Promise.all([
+      client.auth.getUser(),
+      client.from("units").select("id").eq("slug","troop-120").maybeSingle()
+    ]).then(([userResult,unitResult])=>{
+      if(!settingsActor())resolvedActor=userResult?.data?.user?.id||null;
+      if(!settingsUnit())resolvedUnit=unitResult?.data?.id||null;
+      return !!settingsUnit()&&!!settingsActor();
+    }).catch(()=>false).finally(()=>{contextResolve=null;});
+    return contextResolve;
+  }
   function retryWhenContextReady(){
     if(contextRetry!==null||!visible())return;
     let attempts=0;
     const retry=()=>{
       contextRetry=null;
       if(!visible())return;
-      if(getUnit()&&getActor()){loadPreferences();return;}
+      if(settingsUnit()&&settingsActor()){loadPreferences();return;}
       if(++attempts>=40)return;
       contextRetry=setTimeout(retry,250);
     };
@@ -80,14 +96,14 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     for(const pane of sectionPanes)pane.hidden=pane.dataset.settingsPane!==currentSection;
   }
   for(const button of sectionButtons)button.addEventListener("click",()=>{
-    if(!visible()||submenu.hidden||!getUnit()||!getActor())return;
+    if(!visible()||submenu.hidden||!settingsUnit()||!settingsActor())return;
     if(!notifications.canLeave())return;
     selectSection(button.dataset.settingsSection);notifications.open();
     const panel=el("workspace").querySelector(":scope > .panel");
     if(panel)panel.scrollTop=0;
     if(document.body.classList.contains("mobile-basecamp"))window.scrollTo(0,0);
   });
-  const enabled=()=>!!getUnit()&&!!getActor()&&visible()&&ready&&!loading&&!busy;
+  const enabled=()=>!!settingsUnit()&&!!settingsActor()&&visible()&&ready&&!loading&&!busy;
   const defaults=()=>getDefaultOrder();
   const full=order=>normalize(order,defaults());
   const effectiveOrder=()=>full(saved);
@@ -107,7 +123,7 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     const list=el("my-settings-list"),edit=enabled();
     el("my-settings-save").disabled=!edit||!dirty();
     el("my-settings-reset").disabled=!edit||draft===null;
-    el("my-settings-reload").disabled=!getUnit()||!getActor()||loading||busy;
+    el("my-settings-reload").disabled=!settingsUnit()||!settingsActor()||loading||busy;
     el("my-settings-mode").textContent=ready?(draft===null?"Using troop default navigation.":"Personal navigation order."):"";
     list.replaceChildren();if(!ready)return;
     const allowed=available(),order=full(draft).filter(k=>allowed.has(k));
@@ -150,12 +166,12 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     }
   }
   function ticket(){
-    const unit=getUnit(),actor=getActor(),generation=getGeneration(),call=++seq;
-    return {unit,actor,valid:()=>!!unit&&!!actor&&unit===getUnit()&&actor===getActor()&&generation===getGeneration()&&call===seq};
+    const unit=settingsUnit(),actor=settingsActor(),generation=getGeneration(),call=++seq;
+    return {unit,actor,valid:()=>!!unit&&!!actor&&unit===settingsUnit()&&actor===settingsActor()&&generation===getGeneration()&&call===seq};
   }
   async function load(){
     void appearance.load();
-    if(!getUnit()||!getActor()||loading||busy)return;
+    if(!settingsUnit()||!settingsActor()||loading||busy)return;
     const {unit,actor,valid}=ticket();loading=true;ready=false;drag=null;render();message("my-settings-status","Loading personal settings…");
     try{
       const {data,error}=await client.from("toolbox_personal_navigation").select("item_order").eq("unit_id",unit).eq("profile_id",actor).maybeSingle();
@@ -166,7 +182,10 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     finally{if(valid()){loading=false;render();}}
   }
   function loadPreferences(){
-    if(!getUnit()||!getActor()){retryWhenContextReady();return;}
+    if(!settingsUnit()||!settingsActor()){
+      void resolveContext().then(ok=>{if(ok)loadPreferences();else retryWhenContextReady();});
+      return;
+    }
     appearance.open();logo.open();notifications.open();theme.open();buttonColors.open();tickerRender();if(!tickerReady&&!tickerLoading&&!tickerBusy)void tickerLoad();
   }
   const panelObserver=new MutationObserver(()=>{if(visible())loadPreferences();});
