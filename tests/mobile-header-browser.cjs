@@ -17,16 +17,15 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.setContent(fixture);
   for(const content of styles)await page.addStyleTag({content});
   const loginArt=page.locator(".login-artwork");
-  assert.equal(await loginArt.getAttribute("src"),"./campfire-signin-art-v1.webp");
+  assert.equal(await loginArt.getAttribute("src"),"./campfire-signin-logo-v1.webp");
   const embedArt=async (art,file)=>{
    const data="data:image/webp;base64,"+fs.readFileSync("docs/"+file).toString("base64");
    await art.evaluate(async (img,src)=>{img.src=src;await img.decode();},data);
   };
-  const mobileArt=page.locator(".login-artwork-picture source");
-  assert.equal(await mobileArt.getAttribute("srcset"),"./campfire-signin-logo-v1.webp");
-  const mobileData="data:image/webp;base64,"+fs.readFileSync("docs/campfire-signin-logo-v1.webp").toString("base64");
-  await mobileArt.evaluate((source,src)=>{source.srcset=src;},mobileData);
-  await embedArt(loginArt,"campfire-signin-art-v1.webp");
+  assert.equal(await page.locator(".login-artwork-picture source").count(),0,"The same compact logo is used on all devices");
+  assert.equal(await loginArt.getAttribute("width"),"720");
+  assert.equal(await loginArt.getAttribute("height"),"252");
+  await embedArt(loginArt,"campfire-signin-logo-v1.webp");
   // Signed-out redesign: verify real layout, keyboard-friendly account options and email
   // behavior against a fake client; never send production email during CI.
   const loginAuth=fs.readFileSync(path.join("docs",activeAsset("email-auth","js")),"utf8");
@@ -48,31 +47,33 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   });
   for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[360,640],[320,568],[320,640]]){
    await page.setViewportSize({width,height});
-   await page.waitForFunction(expected=>document.querySelector(".login-artwork").naturalHeight===expected,width<=800?252:1254);
+   await page.waitForFunction(()=>{const img=document.querySelector(".login-artwork");return img.complete&&img.naturalWidth===720&&img.naturalHeight===252;});
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
-    const card=rect("login-card"),field=rect("login-email-address"),emailButton=rect("email-auth-send-code"),googleButton=rect("google-sign-in"),unit=document.querySelector(".login-brand-unit").getBoundingClientRect();
-    return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),unit:unit.toJSON(),email:field.top,google:googleButton.top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
+    const card=rect("login-card"),field=rect("login-email-address"),emailButton=rect("email-auth-send-code"),googleButton=rect("google-sign-in"),unit=document.querySelector(".login-brand-unit").getBoundingClientRect(),logo=document.querySelector(".login-artwork").getBoundingClientRect(),footerUnit=document.querySelector(".login-footer > span").getBoundingClientRect();
+    return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),unit:unit.toJSON(),logo:logo.toJSON(),footerUnit:footerUnit.toJSON(),email:field.top,google:googleButton.top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
    });
    assert.ok(layout.email<layout.google&&layout.google<layout.create&&layout.create<layout.mobile,"Sign-in controls and mobile entry are in order");
    assert.ok(layout.scrollWidth<=width+1,"No horizontal scrolling at "+width);
    assert.equal(layout.header,"none");
-   assert.ok(layout.unit.top>layout.hero.top&&layout.unit.bottom<layout.hero.bottom,"The unit name fits over the artwork");
+   const center=r=>r.left+r.width/2;
+   assert.ok(layout.hero.bottom<=layout.panel.top+1&&layout.logo.bottom<=layout.email,"Logo above the login form at every width");
+   assert.ok(Math.abs(center(layout.logo)-center(layout.field))<=1,"Logo centered with the sign-in form");
+   assert.ok(layout.hero.height<=Math.min(180,height*.30),"Compact logo, not a scenic hero");
    if(width>800){
-    assert.ok(Math.abs(layout.hero.right-layout.panel.left)<=1,"Desktop split panels");
+    assert.ok(layout.footerUnit.width>0&&layout.unit.width===0,"Desktop unit identity retained in the footer");
     assert.ok(layout.footer<=height+1,width+"x"+height+" footer fits: "+JSON.stringify(layout));
     assert.ok(layout.scrollHeight<=height+1,width+"x"+height+" no vertical scrolling: "+layout.scrollHeight);
-    assert.ok(layout.card.width/width>=.88&&layout.card.width/width<=.90,"Desktop card is inset to 88–90% width");
-    assert.ok(layout.card.top>=16&&layout.card.bottom<=height-16&&layout.card.left>=16&&layout.card.right<=width-16,"Visible cream margins on all four sides");
+    assert.ok(layout.card.width>=400&&layout.card.width<=510.5,"Desktop single-column card has a compact maximum width");
+    assert.ok(layout.card.top>=11&&layout.card.bottom<=height-11&&layout.card.left>=16&&layout.card.right<=width-16,"Visible cream margins on all four sides");
     assert.ok(Math.abs(layout.card.left-(width-layout.card.right))<=1,"Balanced horizontal margins");
     assert.ok(layout.field.width<=420.5&&layout.emailButton.width<=350.5&&layout.googleButton.width<=350.5,"Shorter email and buttons");
     assert.ok(Math.abs(layout.emailButton.width-layout.googleButton.width)<=1&&Math.abs(layout.emailButton.left-layout.googleButton.left)<=1,"Equal, aligned buttons");
-    const center=r=>r.left+r.width/2;
     assert.ok(Math.abs(center(layout.emailButton)-center(layout.field))<=1,"Buttons centered beneath email");
     assert.ok(layout.emailButton.height>=48&&layout.googleButton.height>=48,"Existing accessible button height retained");
    }else{
-    assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
+    assert.ok(layout.unit.top>layout.hero.top&&layout.unit.bottom<=layout.hero.bottom&&layout.footerUnit.width===0,"Mobile unit label stays visible below the logo without duplication");
     assert.ok(layout.hero.height<=Math.min(160,height*.27),"Mobile logo replaces the large scenic hero");
     assert.ok(layout.footer<=height+1,width+"x"+height+" mobile help fits: "+JSON.stringify(layout));
     assert.ok(layout.scrollHeight<=height+1,width+"x"+height+" mobile sign-in fits without scrolling: "+layout.scrollHeight);

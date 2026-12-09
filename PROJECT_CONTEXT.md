@@ -76,7 +76,7 @@ Direct media and entry route
 ```text
 campfire-favicon-v1.png campfire-icon-180-v1.png campfire-loading-art-v1.webp basecamp-header-logo-v1.webp
 basecamp-mobile-qr-header-v1.svg basecamp-mobile-qr-v1.svg campfire-signin-logo-v1.webp
-campfire-signin-art-v1.webp ./?mobile=1 eagle-scout-patch-v1.webp troop-logo-v1.png
+./?mobile=1 eagle-scout-patch-v1.webp troop-logo-v1.png
 ```
 
 Mobile preview loads `basecamp-preview.webmanifest`; Role Preview loads `role-preview-fixture-v1.js`.
@@ -88,6 +88,11 @@ Mobile preview loads `basecamp-preview.webmanifest`; Role Preview loads `role-pr
 - #163 (`2a3b4c9`): CI cache and cancellation changes merged after the loading-browser fixture correction, owner actionlint validation and green checks. All seven post-merge workflows passed; Pages correctly skipped publication. No protected deployment workflow or Supabase change. Cache performance remains to be measured.
 - #162 (`02f323f9`): optimized four image references while retaining originals and icons. All 25 pre-merge checks and 11 post-merge workflows passed; Pages published successfully and owner visually confirmed desktop/mobile graphics. Fresh full live HTTP asset verification remains a release gate; signed-in role/navigation smoke tests not independently verified.
 - Archive includes the exact pre-#161 main handoff, including the four checkpoints at lines 30, 35, 41 and 603. Historical pending wording is retained in the archive, not treated as current status. The slim handoff remaps the earlier open-items references to their updated archive lines.
+
+## Centered sign-in redesign (2026-12-09)
+
+- Owner approved a single-column login on desktop and mobile with the existing optimized C.A.M.P.fire logo and embedded tagline, no large scenic image. Keep the sign-in form, help, install entry, approval note, and dynamic unit identity; desktop uses the footer unit label, mobile uses the label above the form. Retain the loading screen, personal header logos, home-screen icons and all auth/permission logic. Expanded account creation, OTP, help, errors and short/zoomed screens may scroll naturally.
+- Reuse the existing logo and active stylesheet/What's New filenames with new cache-busting queries; no extra image requests or new dependencies. Preserve the previous scenic artwork for recovery. Updated existing browser assertions for the centered layout and the active logo while retaining authentication and header checks. CI and live visual verification pending.
 
 ## Open pending items
 
