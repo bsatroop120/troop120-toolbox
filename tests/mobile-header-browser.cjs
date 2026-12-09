@@ -22,6 +22,10 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    const data="data:image/webp;base64,"+fs.readFileSync("docs/"+file).toString("base64");
    await art.evaluate(async (img,src)=>{img.src=src;await img.decode();},data);
   };
+  const mobileArt=page.locator(".login-artwork-picture source");
+  assert.equal(await mobileArt.getAttribute("srcset"),"./campfire-login-mobile-v1.webp");
+  const mobileData="data:image/webp;base64,"+fs.readFileSync("docs/campfire-login-mobile-v1.webp").toString("base64");
+  await mobileArt.evaluate((source,src)=>{source.srcset=src;},mobileData);
   await embedArt(loginArt,"campfire-login-v1.webp");
   // Signed-out redesign: verify real layout, keyboard-friendly account options and email
   // behavior against a fake client; never send production email during CI.
@@ -44,6 +48,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   });
   for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[320,640]]){
    await page.setViewportSize({width,height});
+   await page.waitForFunction(expected=>document.querySelector(".login-artwork").naturalHeight===expected,width<=800?1672:1254);
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
