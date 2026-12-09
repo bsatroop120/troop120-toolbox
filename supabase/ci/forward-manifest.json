@@ -5531,7 +5531,7 @@
       "constraint:public.toolbox_personal_logo_preference.",
       "index:public.toolbox_personal_logo_preference_",
       "policy:public.toolbox_personal_logo_preference.",
-      "function:public.save_toolbox_personal_logo_preference(uuid,text)"
+      "function:public.save_toolbox_personal_logo_preference(p_unit_id uuid, p_logo_key text)"
     ],
     "alters": [],
     "test": "supabase/tests/168b_personal_logo_preference.sql"
