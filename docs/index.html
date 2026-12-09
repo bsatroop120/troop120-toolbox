@@ -111,9 +111,9 @@
 <script defer src="./trip-planner-v14.js"></script>
 <link rel="stylesheet" href="./posts-chats-v3.css">
 <script defer src="./communication-actions-v1.js"></script>
-<script defer src="./posts-chats-v10.js"></script>
+<script defer src="./posts-chats-v11.js"></script>
 <link rel="stylesheet" href="./managed-chat-v4.css?v=member-picker-1">
-<script defer src="./managed-chat-v10.js"></script>
+<script defer src="./managed-chat-v11.js"></script>
 <script defer src="./communication-realtime-v1.js"></script>
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
@@ -1217,6 +1217,7 @@
 <label class="ca-check"><input id="ca-attest" type="checkbox" required> I reviewed the selected supervising leaders’ verification, including any new attestations. The room’s female leadership requirement, parent awareness and monitoring arrangements are appropriate.</label>
 <div class="ca-actions"><button type="button" id="ca-cancel" class="secondary">Cancel</button><button type="submit" id="ca-save">Save Room</button></div></form>
 <section id="ca-review" hidden><div class="ca-heading"><h3 id="ca-review-title">Room Review</h3><button id="ca-review-close" type="button" class="secondary">Close</button></div><p class="small">Administrator review only · history retained · no sending from this view</p><div id="ca-review-list"></div><button id="ca-review-more" type="button" class="secondary" hidden>Load older messages</button></section></section>
+<section id="band-posts-bridge-setup" aria-label="BAND posts integration"><h3>BAND Bridge</h3><p class="small">Posts and comments only. Group chats and membership stay separate. Pilot configuration only; live synchronization is not connected.</p><form id="band-bridge-form"><label for="band-bridge-group">BAND group ID (not an access token)<input id="band-bridge-group" maxlength="512" autocomplete="off"></label><label class="ca-check"><input id="band-bridge-audience" type="checkbox"> I have reviewed the authorized audiences on both platforms.</label><p id="band-bridge-status" class="small" role="status" aria-live="polite"></p><button id="band-bridge-save" type="submit" class="secondary">Save pilot setup</button></form></section>
 <section aria-label="Moderate posts"><div class="ca-heading"><h3>Manage Posts</h3></div><p class="small">Delete removes a post and its comments from the member feed. The original and moderation reason are retained for safeguarding review.</p><div id="ca-post-list"></div><button id="ca-more-posts" type="button" class="secondary" hidden>Load older posts</button></section>
 </section>
 <section id="planned-panel" hidden>

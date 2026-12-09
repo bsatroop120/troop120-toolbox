@@ -155,6 +155,12 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
  const panel=el("chat-admin-panel"),form=el("ca-room-form"),roster=el("ca-member-list"),list=el("ca-room-list"),posts=el("ca-post-list"),review=el("ca-review"),reviewList=el("ca-review-list");
  const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
  let seq=0,active=false,busy=false,model=null,editing=null,draft=new Map(),reviewId=null,reviewRows=[],postRows=[],morePosts=false;
+ let bridgeReady=false,bridgeBusy=false;
+ const bridgeForm=el("band-bridge-form"),bridgeGroup=el("band-bridge-group"),bridgeAudience=el("band-bridge-audience"),bridgeStatus=el("band-bridge-status");
+ function bridgeControls(){if(bridgeForm)for(const field of bridgeForm.querySelectorAll("button,input"))field.disabled=!bridgeReady||bridgeBusy||busy;}
+ function clearBridge(){bridgeReady=false;bridgeBusy=false;if(bridgeGroup)bridgeGroup.value="";if(bridgeAudience)bridgeAudience.checked=false;if(bridgeStatus)bridgeStatus.textContent="";bridgeControls();}
+ async function loadBridge(s,u,g){if(!bridgeForm)return;try{const {data,error}=await client.rpc("get_toolbox_band_posts_bridge_setup",{p_unit_id:u});if(!valid(s,u,g))return;if(error||typeof data?.band_key!=="string")throw Error();bridgeGroup.value=data.band_key;bridgeAudience.checked=data.audience_verified===true;bridgeStatus.textContent="Not connected. No posts or comments are being synchronized.";bridgeReady=true;}catch{if(valid(s,u,g))bridgeStatus.textContent="Pilot setup unavailable. Existing Posts and Chats are unaffected.";}finally{if(valid(s,u,g))bridgeControls();}}
+ bridgeForm?.addEventListener("submit",async event=>{event.preventDefault();if(!active||!bridgeReady||bridgeBusy||busy||panel.hidden)return;const s=seq,u=getUnit(),g=getGeneration();bridgeBusy=true;bridgeControls();try{const {error}=await client.rpc("save_toolbox_band_posts_bridge_setup",{p_unit_id:u,p_band_key:bridgeGroup.value.trim(),p_audience_verified:bridgeAudience.checked});if(!valid(s,u,g))return;if(error)throw Error();bridgeStatus.textContent="Pilot settings saved. Live synchronization remains off.";}catch{if(valid(s,u,g))bridgeStatus.textContent="Unable to save pilot setup.";}finally{if(valid(s,u,g)){bridgeBusy=false;bridgeControls();}}});
  const entryActions=window.createBasecampCommunicationActions({client,getUnit,getGeneration,
   canAct:()=>active&&!busy&&!panel.hidden,
   onClose(){if(active&&reviewId&&!busy)void syncReviewEntries();},
@@ -167,8 +173,8 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
  function say(value,error=false){const n=el("ca-status");n.textContent=value;n.dataset.error=String(error);}
  function valid(s,u,g){return active&&!panel.hidden&&seq===s&&u===getUnit()&&g===getGeneration();}
  function button(label,action,cls="secondary"){const b=make("button",cls,label);b.type="button";b.disabled=busy;b.addEventListener("click",action);return b;}
- function controls(){for(const b of panel.querySelectorAll("button,input,select"))b.disabled=busy||b.dataset.caDisabled==="true";el("ca-new").disabled=busy||!model;el("ca-more-posts").hidden=!morePosts;}
- function reset(){entryActions.reset();seq++;active=false;busy=false;model=null;editing=null;draft=new Map();reviewId=null;reviewRows=[];postRows=[];morePosts=false;form.hidden=true;review.hidden=true;roster.replaceChildren();choices.replaceChildren();picker.open=false;list.replaceChildren();posts.replaceChildren();reviewList.replaceChildren();say("");controls();}
+ function controls(){for(const b of panel.querySelectorAll("button,input,select"))b.disabled=busy||b.dataset.caDisabled==="true";el("ca-new").disabled=busy||!model;el("ca-more-posts").hidden=!morePosts;bridgeControls();}
+ function reset(){entryActions.reset();clearBridge();seq++;active=false;busy=false;model=null;editing=null;draft=new Map();reviewId=null;reviewRows=[];postRows=[];morePosts=false;form.hidden=true;review.hidden=true;roster.replaceChildren();choices.replaceChildren();picker.open=false;list.replaceChildren();posts.replaceChildren();reviewList.replaceChildren();say("");controls();}
  function paintRooms(){
   list.replaceChildren();if(!model.rooms.length)list.append(make("p","small","No managed rooms yet."));
   for(const room of model.rooms){
@@ -202,7 +208,7 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
   reset();active=true;const u=getUnit(),g=getGeneration(),s=seq;if(!u)return;busy=true;controls();say("Loading communication administration…");
   try{
    const {data,error}=await client.rpc("get_toolbox_chat_admin",{p_unit_id:u});
-   if(!valid(s,u,g))return;if(error||!Array.isArray(data?.accounts)||!Array.isArray(data?.rooms))throw error||Error();model=data;paintRooms();await reloadPosts();if(valid(s,u,g))say("");
+   if(!valid(s,u,g))return;if(error||!Array.isArray(data?.accounts)||!Array.isArray(data?.rooms))throw error||Error();model=data;paintRooms();await reloadPosts();if(valid(s,u,g)){say("");void loadBridge(s,u,g);}
   }catch{if(valid(s,u,g))say("Unable to load administration. Confirm database deployment and administrator access.",true);}
   finally{if(valid(s,u,g)){busy=false;controls();}}
  }

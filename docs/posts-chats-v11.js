@@ -151,7 +151,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    let tone=0;for(const ch of name.textContent.trim().toLocaleLowerCase())tone=(tone*31+ch.codePointAt(0))%5;
    avatar.dataset.tone=String(tone);
    const identity=node("div","pc-post-identity"),nameLine=node("div","pc-post-name");
-   nameLine.append(name);if(row.mine)nameLine.append(node("span","pc-post-mine","You"));
+   nameLine.append(name);if(row.source==="band")nameLine.append(node("span","pc-post-mine","BAND"));if(row.mine)nameLine.append(node("span","pc-post-mine","You"));
    identity.append(nameLine,time);if(row.edited_at)identity.append(node("span","pc-edited","Edited"));head.append(avatar,identity);
    card.append(head,node("p","pc-body",row.body||""));actions.attach(card,row,{kind});
    const raw=Number(row.comments),count=Number.isSafeInteger(raw)&&raw>0?raw:0;
@@ -162,7 +162,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    b.append(commentIcon,node("span","pc-comment-label","Comment"));
    if(count){const total=node("span","pc-comment-count",String(count));total.setAttribute("aria-hidden","true");b.append(total);}
    b.addEventListener("click",()=>void chooseComments(row.id));footer.append(b);card.append(footer);card.dataset.postId=String(row.id);
-  }else{head.append(name,time);if(row.edited_at)head.append(node("span","pc-edited","Edited"));card.append(head,node("p","pc-body",row.body||""));
+  }else{head.append(name);if(kind==="comment"&&row.source==="band")head.append(node("span","pc-post-mine","BAND"));head.append(time);if(row.edited_at)head.append(node("span","pc-edited","Edited"));card.append(head,node("p","pc-body",row.body||""));
    if(kind==="comment"&&row.can_manage===true){const footer=node("footer","pc-message-actions");actions.attach(footer,row,{kind});card.append(footer);}
   }
   return card;

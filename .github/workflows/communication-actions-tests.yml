@@ -20,6 +20,8 @@ on:
       - 'docs/issue-reports-v*.js'
       - 'tests/active-assets.cjs'
       - 'tests/communication-realtime.test.cjs'
+      - 'tests/band-posts-bridge.test.mjs'
+      - 'supabase/functions/band-posts-bridge/**'
   push:
     branches: [main]
     paths:
@@ -41,6 +43,8 @@ on:
       - 'docs/issue-reports-v*.js'
       - 'tests/active-assets.cjs'
       - 'tests/communication-realtime.test.cjs'
+      - 'tests/band-posts-bridge.test.mjs'
+      - 'supabase/functions/band-posts-bridge/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,6 +74,7 @@ jobs:
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("managed-chat","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("mobile-communications","js")')"
+          node --test tests/band-posts-bridge.test.mjs
           node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs tests/communication-realtime.test.cjs tests/mobile-troop-menu.test.cjs
       - name: Cache npm downloads
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
