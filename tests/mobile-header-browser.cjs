@@ -17,16 +17,16 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.setContent(fixture);
   for(const content of styles)await page.addStyleTag({content});
   const loginArt=page.locator(".login-artwork");
-  assert.equal(await loginArt.getAttribute("src"),"./campfire-login-v1.webp");
+  assert.equal(await loginArt.getAttribute("src"),"./campfire-signin-art-v1.webp");
   const embedArt=async (art,file)=>{
    const data="data:image/webp;base64,"+fs.readFileSync("docs/"+file).toString("base64");
    await art.evaluate(async (img,src)=>{img.src=src;await img.decode();},data);
   };
   const mobileArt=page.locator(".login-artwork-picture source");
-  assert.equal(await mobileArt.getAttribute("srcset"),"./CAMPfire-Outdoor-Adventure-Logo.png");
-  const mobileData="data:image/png;base64,"+fs.readFileSync("docs/CAMPfire-Outdoor-Adventure-Logo.png").toString("base64");
+  assert.equal(await mobileArt.getAttribute("srcset"),"./campfire-signin-logo-v1.webp");
+  const mobileData="data:image/webp;base64,"+fs.readFileSync("docs/campfire-signin-logo-v1.webp").toString("base64");
   await mobileArt.evaluate((source,src)=>{source.srcset=src;},mobileData);
-  await embedArt(loginArt,"campfire-login-v1.webp");
+  await embedArt(loginArt,"campfire-signin-art-v1.webp");
   // Signed-out redesign: verify real layout, keyboard-friendly account options and email
   // behavior against a fake client; never send production email during CI.
   const loginAuth=fs.readFileSync(path.join("docs",activeAsset("email-auth","js")),"utf8");
@@ -48,7 +48,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   });
   for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[360,640],[320,568],[320,640]]){
    await page.setViewportSize({width,height});
-   await page.waitForFunction(expected=>document.querySelector(".login-artwork").naturalHeight===expected,width<=800?716:1254);
+   await page.waitForFunction(expected=>document.querySelector(".login-artwork").naturalHeight===expected,width<=800?252:1254);
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
@@ -217,8 +217,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   assert.equal(await page.locator("#mobile-troop-menu-toggle").count(),0);
   console.log("Mobile header alignment and retired BAND controls verified at six mobile widths and desktop.");
   const loadingArt=page.locator("#access-loading .access-loading-artwork");
-  assert.equal(await loadingArt.getAttribute("src"),"./campfire-loading-v1.webp");
-  await embedArt(loadingArt,"campfire-loading-v1.webp");
+  assert.equal(await loadingArt.getAttribute("src"),"./campfire-loading-art-v1.webp");
+  await embedArt(loadingArt,"campfire-loading-art-v1.webp");
   await page.locator("#access-loading").evaluate(el=>{
    el.hidden=false;el.dataset.stage="60";el.querySelector("[role=progressbar]").setAttribute("aria-valuenow","60");
   });

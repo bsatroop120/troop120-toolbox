@@ -60,7 +60,7 @@ const server=http.createServer((req,res)=>{
     await artwork.waitFor({state:"visible"});
     await page.waitForFunction(()=>{
      const img=document.querySelector("#access-loading img.access-loading-artwork");
-     return !!img&&img.complete&&img.naturalWidth===1821&&img.naturalHeight===864;
+     return !!img&&img.complete&&img.naturalWidth===1696&&img.naturalHeight===805;
     });
     assert.equal(await progress.getAttribute("aria-valuenow"),"8");
     assert.equal(await page.locator("#dashboard-panel").isVisible(),false);
