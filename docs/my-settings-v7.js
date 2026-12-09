@@ -169,6 +169,8 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     if(!getUnit()||!getActor()){retryWhenContextReady();return;}
     appearance.open();logo.open();notifications.open();theme.open();buttonColors.open();tickerRender();if(!tickerReady&&!tickerLoading&&!tickerBusy)void tickerLoad();
   }
+  const panelObserver=new MutationObserver(()=>{if(visible())loadPreferences();});
+  panelObserver.observe(el("my-settings-panel"),{attributes:true,attributeFilter:["hidden"]});
   function open(section){selectSection(section);loadPreferences();render();if(!ready&&!loading&&!busy)void load();}
   function canLeave(next){
     if(next==="my-settings-panel"||!visible())return true;
