@@ -184,3 +184,49 @@
 @media screen{
  :root[data-basecamp-appearance="dark"] .plc-minutes-view{--plc-paper:var(--night-canvas,#11181c);--plc-surface:var(--night-surface,#26343c);--plc-line:var(--night-border,#627782);--plc-muted:var(--night-text,#edf3f5);--plc-ink:var(--night-text,#edf3f5);--plc-heading:var(--night-text,#edf3f5)}
 }
+
+/* Match the approved minutes mockup: section-based reading order, event notes
+   below the event, and notes beside discussion topics and patrol reports. */
+.plc-minutes-view{max-width:1160px}
+.plc-minutes-view .plc-minutes-head{padding-bottom:10px;border-bottom:1px solid var(--plc-line)}
+.plc-minutes-view .plc-minutes-head h2{font-size:21px}
+.plc-minutes-view .plc-structured-sections{gap:8px}
+.plc-minutes-view .plc-structured-section{padding-bottom:10px}
+.plc-minutes-view .plc-structured-section>summary{padding-top:8px;padding-bottom:8px;margin-bottom:8px}
+.plc-minutes-view .plc-structured-section[data-section="opening"] .plc-structured-item{padding:0;border:0}
+.plc-minutes-view .plc-opening-default{font-size:13px;margin:0}
+.plc-minutes-view .plc-attendance-summary{margin:0 0 8px}
+.plc-minutes-view .plc-attendance-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:510px;margin:0 0 6px}
+.plc-minutes-view .plc-attendance-cards>div{padding:8px 12px;border-radius:8px;background:var(--plc-surface);min-width:0}
+.plc-minutes-view .plc-attendance-cards strong{font-size:21px;line-height:1.25;color:var(--plc-heading)}
+.plc-minutes-view .plc-attendance-cards span{font-size:12px;color:var(--plc-muted)}
+.plc-minutes-view .plc-attendance-summary>details{font-size:12px}
+.plc-minutes-view .plc-section-field{max-width:340px}
+.plc-minutes-view .plc-structured-section[data-section="attendance"] .plc-section-field{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;max-width:420px}
+.plc-minutes-view .plc-structured-section[data-section="scoutmaster"]>textarea{max-width:none;min-height:86px}
+.plc-minutes-view .plc-structured-section[data-section="events"] .plc-structured-column-head,
+.plc-minutes-view .plc-structured-item[data-section="events"]{grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:6px 14px}
+.plc-minutes-view .plc-structured-item[data-section="events"]>textarea{grid-column:1/-1;grid-row:auto;min-height:52px}
+.plc-minutes-view .plc-structured-item[data-section="events"]{padding:8px 0}
+.plc-minutes-view .plc-structured-item[data-section="events"] .plc-structured-source{font-size:13px}
+.plc-minutes-view .plc-structured-item[data-section="old"]{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.5fr)}
+.plc-minutes-view .plc-report-inline{grid-template-columns:minmax(0,1fr) 122px minmax(0,1.25fr);align-items:center;gap:8px 12px;border-top:1px solid var(--plc-line);padding:7px 0}
+.plc-minutes-view .plc-report-inline:first-of-type{border-top:0}
+.plc-minutes-view .plc-report-inline>.plc-report-toggle{justify-self:center}
+.plc-minutes-view .plc-report-pending{justify-self:center;text-align:center;font-size:12px;color:var(--plc-muted)}
+.plc-minutes-view .plc-report-inline textarea{min-height:52px}
+.plc-minutes-view .plc-report-inline>.plc-legacy-report-note{grid-column:3}
+.plc-minutes-view .plc-report-group[data-report-group="aspl"]{border-bottom:0;padding-bottom:0}
+.plc-minutes-view .plc-report-group[data-report-group="aspl"]+.plc-section-label{margin-top:5px}
+.plc-minutes-view .plc-report-group[data-report-group="aspl"]+.plc-section-label+textarea{margin-bottom:8px}
+@media(max-width:700px){
+ .plc-minutes-view .plc-minutes-head h2{font-size:19px}
+ .plc-minutes-view .plc-attendance-cards>div{padding:7px 5px}
+ .plc-minutes-view .plc-attendance-cards strong{font-size:19px}
+ .plc-minutes-view .plc-structured-section[data-section="attendance"] .plc-section-field{grid-template-columns:minmax(0,1fr)}
+ .plc-minutes-view .plc-structured-item:is([data-section="events"],[data-section="old"]){grid-template-columns:minmax(0,1fr);gap:5px}
+ .plc-minutes-view .plc-structured-item:is([data-section="events"],[data-section="old"])>textarea{grid-column:auto;grid-row:auto}
+ .plc-minutes-view .plc-report-inline{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
+ .plc-minutes-view .plc-report-inline>textarea,.plc-minutes-view .plc-report-inline>.plc-legacy-report-note{grid-column:1/-1}
+ .plc-minutes-view .plc-report-note-placeholder{display:none}
+}
