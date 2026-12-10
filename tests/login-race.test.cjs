@@ -87,3 +87,19 @@ test("three leaderboard boards reuse the existing flyout and keep logins as defa
  assert.match(sql,/plc_attendance_sheet_eligible/);
  assert.match(sql,/auth\.sessions s where s\.id=sid and s\.user_id=actor/);
 });
+
+test("dashboard card shows the three tracked categories on one compact horizontal race",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../docs/index.html"),"utf8");
+ const css=fs.readFileSync(path.join(__dirname,"../docs/login-race-v1.css"),"utf8");
+ const card=html.match(/<button type="button" id="dashboard-login-race"[\s\S]*?<\/button>/)?.[0]||"";
+ assert.match(card,/class="login-race-card-title">Leaderboard</);
+ assert.match(card,/class="login-race-card-category">Troop<br>Activities/);
+ assert.match(card,/class="login-race-card-category">Logins</);
+ assert.match(card,/class="login-race-card-category">Troop<br>Meetings/);
+ assert.equal((card.match(/class="login-race-card-racer /g)||[]).length,3);
+ assert.match(css,/#dashboard-panel #dashboard-login-race \.login-race-card-art/);
+ assert.match(css,/\.login-race-card-third\{left:17%\}/);
+ assert.match(css,/\.login-race-card-second\{left:50%\}/);
+ assert.match(css,/\.login-race-card-first\{left:83%\}/);
+ assert.match(css,/login-race-card-legacy\{display:none!important\}/);
+});

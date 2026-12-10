@@ -88,3 +88,71 @@ body.mobile-basecamp #dashboard-panel #dashboard-login-race{grid-column:1/-1}
 #login-race-dialog .login-race-count{font-size:14px}
 #login-race-dialog #login-race-column-count{font-size:9px}
 :root[data-basecamp-appearance=dark] #login-race-dialog .login-race-board-controls select{background:var(--night-surface,#28343b);color:var(--night-text,#eef3f5)}
+
+/* Dashboard leaderboard card: compact three-category race; flyout styles above are unchanged. */
+#dashboard-panel #dashboard-login-race{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-width:0;min-height:88px;height:100%;padding:12px 14px;
+  text-align:left;overflow:hidden;cursor:pointer;
+}
+#dashboard-panel #dashboard-login-race .login-race-card-copy{
+  flex:0 0 112px;min-width:0;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;gap:5px;
+}
+#dashboard-panel #dashboard-login-race .login-race-card-copy .dashboard-stat-icon{
+  width:27px;height:27px;min-height:27px;display:grid;place-items:center;
+  margin:0;color:#98783e;background:color-mix(in srgb,#d4b66b 22%,transparent);
+  border-radius:7px;
+}
+#dashboard-panel #dashboard-login-race .login-race-card-title{
+  display:block;margin:0;font-size:13px;line-height:1.15;font-weight:700;
+  white-space:nowrap;color:var(--theme-text,var(--text,#344b5c));
+}
+#dashboard-panel #dashboard-login-race .login-race-card-art{
+  position:relative;display:block;flex:1 1 auto;min-width:0;height:68px;
+  margin:0 3px;
+}
+#dashboard-panel #dashboard-login-race .login-race-card-track{
+  position:absolute;left:5%;right:5%;top:37px;height:8px;border-radius:8px;
+  background:linear-gradient(to bottom,#d6d8d2,#c2c8c2);
+  border:1px solid #b9c1bc;
+}
+#dashboard-panel #dashboard-login-race .login-race-card-track:before{
+  content:"";position:absolute;left:5px;right:5px;top:3px;
+  border-top:1px dashed #fff;
+}
+#dashboard-panel #dashboard-login-race .login-race-card-racer{
+  position:absolute;top:0;transform:translateX(-50%);width:64px;height:68px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  gap:4px;text-align:center;min-width:0;
+}
+#dashboard-panel #dashboard-login-race .login-race-card-third{left:17%}
+#dashboard-panel #dashboard-login-race .login-race-card-second{left:50%}
+#dashboard-panel #dashboard-login-race .login-race-card-first{left:83%}
+#dashboard-panel #dashboard-login-race .login-race-card-category{
+  display:block;min-height:25px;font-size:9px;line-height:1.1;font-weight:650;
+  white-space:normal;color:var(--theme-text,var(--text,#344b5c));
+}
+#dashboard-panel #dashboard-login-race .login-race-card-marker{
+  position:absolute;top:28px;left:50%;transform:translateX(-50%);
+  display:grid;place-items:center;width:25px;height:25px;border-radius:50%;
+  border:2px solid #fff;color:#fff;font-size:11px;font-weight:800;
+  box-shadow:0 1px 3px #1d2c342e;background:#a17d5d;z-index:1;
+}
+#dashboard-panel #dashboard-login-race .login-race-card-second .login-race-card-marker{background:#56788e}
+#dashboard-panel #dashboard-login-race .login-race-card-first .login-race-card-marker{background:#b29450}
+#dashboard-panel #dashboard-login-race .login-race-card-legacy{display:none!important}
+#dashboard-panel #dashboard-login-race .login-race-card-art[hidden],
+#dashboard-panel #dashboard-login-race .login-race-card-copy[hidden]{display:none!important}
+:root[data-basecamp-appearance=dark] #dashboard-panel #dashboard-login-race .login-race-card-title,
+:root[data-basecamp-appearance=dark] #dashboard-panel #dashboard-login-race .login-race-card-category{color:var(--night-text,#eef3f5)}
+:root[data-basecamp-appearance=dark] #dashboard-panel #dashboard-login-race .login-race-card-track{background:linear-gradient(to bottom,#52616a,#3a4b55);border-color:#71808a}
+@media(max-width:650px){
+  #dashboard-panel #dashboard-login-race{min-height:82px;padding:10px;gap:6px}
+  #dashboard-panel #dashboard-login-race .login-race-card-copy{flex-basis:96px}
+  #dashboard-panel #dashboard-login-race .login-race-card-art{height:64px}
+  #dashboard-panel #dashboard-login-race .login-race-card-track{top:35px}
+  #dashboard-panel #dashboard-login-race .login-race-card-racer{height:64px;width:56px}
+  #dashboard-panel #dashboard-login-race .login-race-card-marker{top:26px;width:23px;height:23px}
+  #dashboard-panel #dashboard-login-race .login-race-card-category{font-size:8px}
+}
