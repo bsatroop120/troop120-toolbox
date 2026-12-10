@@ -98,12 +98,12 @@ async function verifySettings(browser,width){
      if(name==='list_plc_report_meetings')return {data:row?[{...row,due_on:"2026-10-31",reminder_days:2,missing_expected:report?.submitted?[]:["scribe"],templates:{general:["Performance & Progress","Custom report concern","Plans & Recommendations"]}}]:[]};
      if(name==='get_plc_report_checklist')return {data:{due_on:"2026-10-31",positions:[{owner_name:"Fictional Scout",position_code:"scribe",submitted:report?.submitted||false},{owner_name:"Fictional patrol leader",position_code:"patrol-leader",patrol_name:"Fictional Patrol",submitted:extra.some(r=>r.position_code==="patrol-leader"&&r.submitted)}]}};
 
-     if(name==='get_toolbox_meal_access')return {data:{patrols:[{id:"33333333-3333-4333-8333-333333333333",name:"Fictional Patrol",active:true},{id:"44444444-4444-4444-8444-444444444444",name:"Vacant Patrol",active:true}]}};
+     if(name==='get_toolbox_meal_access')return {data:{patrols:[...(innerWidth>700?[{id:"33333333-3333-4333-8333-333333333333",name:"Fictional Patrol",active:true}]:[]),{id:"44444444-4444-4444-8444-444444444444",name:"Vacant Patrol",active:true}]}};
      if(name==='get_toolbox_leadership_report_access')return {data:{assignments:[{owner_member_id:id,owner_name:'Fictional Scout',position_code:'scribe',patrol_id:null,can_submit:true}]}};
      if(name==='get_structured_plc_reports'||name==='get_structured_plc_report_snapshots')return {data:[...(report?[report]:[]),...extra]};
      if(name==='get_plc_meeting_attendance_data')return {data:{available:true,present:1,absent:0,percentage:100,roster:[]}};
      if(name==='get_plc_equipment_data')return {data:{current_exceptions:[],changes_available:true,changes:[]}};
-     if(name==='get_plc_participation_data')return {data:{individuals:[],prior_meeting_date:"2026-10-01",year_start:"2026-08-01"}};
+     if(name==='get_plc_participation_data')return {data:{individuals:[{member_id:"55555555-5555-4555-8555-555555555555",patrol_id:"33333333-3333-4333-8333-333333333333",patrol_name:"Fictional Patrol",display_name:"Fictional leader",activities:[]}],prior_meeting_date:"2026-10-01",year_start:"2026-08-01"}};
      if(name==='save_structured_plc_report'){report={id:'22222222-2222-4222-8222-222222222222',owner_member_id:id,owner_name:'Fictional Scout',position_code:'scribe',patrol_id:null,answers:args.p_answers,submitted:args.p_submit||report?.submitted||false,late:false,version:(report?.version||0)+1};return {data:report};}
      if(name==='save_structured_plc_minutes'){row={id,unit_id:args.p_unit_id,creator_member_id:id,agenda_id:args.p_agenda_id,meeting_date:args.p_meeting_date,content:args.p_content,status:'draft',version:(row?.version||0)+1};return {data:row};}
      if(name==='transition_structured_plc_minutes'){row={...row,status:args.p_action==='submit'?'submitted':'approved',version:row.version+1};return {data:row};}
@@ -127,7 +127,7 @@ async function verifySettings(browser,width){
    await page.getByRole("alert").filter({hasText:"The configured Google account cannot read this agenda document."}).waitFor();
    assert.equal(await page.getByText("An existing draft may already use this agenda.",{exact:false}).count(),0);
    await page.locator(".plc-picker").getByRole("button",{name:"Retry",exact:true}).click();
-   try { await page.getByText("Fictional event").waitFor({timeout:5000}); }
+   try { await page.getByText("Fictional event",{exact:true}).waitFor({timeout:5000}); }
    catch(e) { console.error("Workspace state:",await page.locator(".plc-workspace").innerText());throw e; }
    const minutes=page.locator(".plc-minutes-view");
    assert.ok((await minutes.boundingBox()).width<=1161,"Minutes document is width-constrained");
