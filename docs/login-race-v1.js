@@ -14,15 +14,20 @@ function racePosition(rect,viewportWidth,viewportHeight){
   return {left,top,width,maxHeight:Math.max(0,viewportHeight-top-8)};
 }
 function create({client,el,getUnit,getActor,getGeneration}){
-  const card=el("dashboard-login-race"),dialog=el("login-race-dialog"),week=el("login-race-week"),month=el("login-race-month"),day=el("login-race-day"),lanes=el("login-race-lanes"),personal=el("login-race-personal"),adults=el("login-race-adults");
+  const card=el("dashboard-login-race"),dialog=el("login-race-dialog"),week=el("login-race-week"),month=el("login-race-month"),day=el("login-race-day"),lanes=el("login-race-lanes"),personal=el("login-race-personal"),adults=el("login-race-adults"),metric=el("login-race-metric"),group=el("login-race-group");
   let mode="week",weekSerial=0,raceSerial=0,recording=null,active=false;
   const scope=()=>({unit:getUnit(),actor:getActor(),generation:getGeneration()});
   const valid=s=>active&&s.unit&&s.actor&&s.unit===getUnit()&&s.actor===getActor()&&s.generation===getGeneration();
+  const isLogin=()=>metric.value==="logins";
+  const isPatrol=()=>!isLogin()&&group.value==="patrols";
+  const boardLabel=()=>metric.value==="meetings"?"Troop Meetings":"Troop Activities";
+  const scoreLabel=n=>isPatrol()?String(Number(n))+"%":String(n);
+  function resetBoard(){metric.value="logins";group.value="scouts";group.hidden=true;adults.closest("label").hidden=false;}
   function clearRace(){lanes.replaceChildren();personal.hidden=true;el("login-race-period").textContent="";el("login-race-status").textContent="";}
   function positionDialog(){const r=racePosition(card.getBoundingClientRect(),window.innerWidth,window.innerHeight);Object.assign(dialog.style,{left:r.left+"px",top:r.top+"px",right:"auto",bottom:"auto",width:r.width+"px",maxHeight:r.maxHeight+"px"});}
   function close(){raceSerial++;if(dialog.open)dialog.close();clearRace();}
-  function reset(){active=false;weekSerial++;close();recording=null;card.hidden=true;el("login-race-week-rank").textContent="—";el("login-race-card-label").textContent="View leaderboard →";day.value="";day.removeAttribute("max");day.removeAttribute("min");adults.checked=false;mode="week";}
-  function setFilters(){week.setAttribute("aria-pressed",String(mode==="week"));month.setAttribute("aria-pressed",String(mode==="month"));day.parentElement.classList.toggle("selected",mode==="since");el("login-race-date-label").textContent=mode==="since"?"Since "+formatDay(day.value):"Since";el("login-race-subtitle").textContent=adults.checked?"Scout & Adult Logins":"Scout Logins";el("login-race-column-name").textContent=adults.checked?"MEMBER":"SCOUT";}
+  function reset(){active=false;weekSerial++;close();recording=null;card.hidden=true;el("login-race-week-rank").textContent="—";el("login-race-card-label").textContent="View leaderboard →";day.value="";day.removeAttribute("max");day.removeAttribute("min");adults.checked=false;mode="week";resetBoard();}
+  function setFilters(){week.setAttribute("aria-pressed",String(mode==="week"));month.setAttribute("aria-pressed",String(mode==="month"));day.parentElement.classList.toggle("selected",mode==="since");el("login-race-date-label").textContent=mode==="since"?"Since "+formatDay(day.value):"Since";group.hidden=isLogin();adults.closest("label").hidden=!isLogin();el("login-race-subtitle").textContent=isLogin()?(adults.checked?"Scout & Adult Logins":"Scout Logins"):(isPatrol()?"Patrol · ":"Scout · ")+boardLabel();el("login-race-column-name").textContent=isLogin()?(adults.checked?"MEMBER":"SCOUT"):isPatrol()?"PATROL":"SCOUT";el("login-race-column-count").textContent=isLogin()?"LOGINS":isPatrol()?"RATE":"COUNT";el("login-race-personal-title").textContent=isPatrol()?"Your patrol’s position":"Your position";}
   function configureDate(data){if(data?.today)day.max=data.today;day.removeAttribute("min");}
   function rankLabel(mine){return mine?.rank?"#"+mine.rank:"—";}
   function updateCard(data){configureDate(data);el("login-race-week-rank").textContent=rankLabel(data.mine);el("login-race-card-label").textContent=data.mine?"Logins · This week":"View leaderboard →";}
@@ -56,42 +61,43 @@ function create({client,el,getUnit,getActor,getGeneration}){
   function render(data){
     configureDate(data);
     el("login-race-period").textContent=data.start===data.end?formatDay(data.start):formatDay(data.start)+" – "+formatDay(data.end);
-    const rows=Array.isArray(data.rows)?data.rows:[], max=Math.max(0,...rows.map(r=>Number(r.count)||0));
+    const rows=Array.isArray(data.rows)?data.rows:[], max=isPatrol()?100:Math.max(0,...rows.map(r=>Number(r.count)||0));
     lanes.replaceChildren();
     for(const r of rows){
       const row=element("div","login-race-lane"+(r.self?" is-self":""));
       const who=element("div","login-race-who"),rank=element("span","login-race-rank"+(r.rank===1?" first":""),r.rank);
-      const name=element("div","login-race-name",r.name);if(r.self||r.member_type==="adult")name.append(element("small","",r.self&&r.member_type==="adult"?"You · Adult":r.self?"You":"Adult"));
+      const name=element("div","login-race-name",r.name);if(r.self||r.member_type==="adult")name.append(element("small","",r.self&&r.member_type==="adult"?"You · Adult":r.self?(isPatrol()?"Your patrol":"You"):"Adult"));
       who.append(rank,name);
       const track=element("div","login-race-track");track.setAttribute("aria-hidden","true");
       const progress=element("span","login-race-progress"),runner=element("span","login-race-runner"),finish=element("span","login-race-finish");
       const pos=lanePercent(Number(r.count)||0,max);progress.style.width=pos+"%";runner.style.left=pos+"%";runner.innerHTML=hiker;
       track.append(progress,finish,runner);
-      row.append(who,track,element("strong","login-race-count",r.count));lanes.append(row);
+      row.append(who,track,element("strong","login-race-count",scoreLabel(r.count)));lanes.append(row);
     }
-    if(!rows.length)lanes.append(element("p","login-race-empty",data.tracking_start&&data.start<=data.tracking_start?"No retained login records for this period. Older history may be incomplete.":"No recorded "+(adults.checked?"member":"scout")+" logins for this period yet."));
+    if(!rows.length)lanes.append(element("p","login-race-empty",isLogin()?(data.tracking_start&&data.start<=data.tracking_start?"No retained login records for this period. Older history may be incomplete.":"No recorded "+(adults.checked?"member":"scout")+" logins for this period yet."):data.skipped_sheets?"No eligible attendance standings yet. Incomplete sheets are not counted.":"No recorded participation for this period yet."));
     personal.hidden=!data.mine;
-    if(data.mine){const count=Number(data.mine.count)||0;el("login-race-personal-count").textContent=count+" "+(count===1?"login":"logins")+" in this period";el("login-race-personal-rank").textContent=rankLabel(data.mine);}
-    el("login-race-status").textContent=historyNote(data);
-    if(mode==="week"&&!adults.checked)updateCard(data);
+    if(data.mine){const count=Number(data.mine.count)||0;el("login-race-personal-count").textContent=isLogin()?count+" "+(count===1?"login":"logins")+" in this period":isPatrol()?scoreLabel(count)+" attendance in this period":count+" "+(count===1?"activity":"activities")+" attended in this period";el("login-race-personal-rank").textContent=rankLabel(data.mine);}
+    el("login-race-status").textContent=isLogin()?historyNote(data):(isPatrol()?"Present ÷ (present + absent). Excused and unmarked entries are excluded.":"One point per recorded activity attended.")+(data.skipped_sheets?" "+data.skipped_sheets+" incomplete or unverified "+(data.skipped_sheets===1?"sheet was":"sheets were")+" excluded.":"")+" Eastern Time.";
+    if(isLogin()){if(mode==="week"&&!adults.checked)updateCard(data);}
   }
   async function load(){
-    const s=scope(),request=++raceSerial,period=mode,date=day.value,includeAdults=adults.checked;
+    const s=scope(),request=++raceSerial,period=mode,date=day.value,includeAdults=adults.checked,board=metric.value,grouping=group.value;
     clearRace();setFilters();el("login-race-status").textContent="Loading race…";
     try{
       if(recording)await recording;
       if(!valid(s)||request!==raceSerial||!dialog.open)return;
-      const {data,error}=await query(s,period,date,includeAdults);
+      const {data,error}=await (board==="logins"?query(s,period,date,includeAdults):client.rpc("get_toolbox_attendance_leaderboard",{p_unit_id:s.unit,p_metric:board,p_group:grouping,p_period:period,p_day:period==="since"?date:null}));
       if(!valid(s)||request!==raceSerial||!dialog.open)return;
       if(error||!data)throw Error("unavailable");
       render(data);
     }catch{if(valid(s)&&request===raceSerial&&dialog.open)el("login-race-status").textContent="Leaderboard is not available yet. Try again later.";}
   }
   function select(p){mode=p;if(p!=="since")day.value="";void load();}
-  card.addEventListener("click",()=>{if(!active)return;if(dialog.open){close();return;}mode="week";day.value="";adults.checked=false;if(card.getBoundingClientRect().bottom>window.innerHeight-200)card.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});positionDialog();dialog.showModal();positionDialog();void load();});
+  card.addEventListener("click",()=>{if(!active)return;if(dialog.open){close();return;}mode="week";day.value="";resetBoard();adults.checked=false;if(card.getBoundingClientRect().bottom>window.innerHeight-200)card.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});positionDialog();dialog.showModal();positionDialog();void load();});
   el("login-race-close").addEventListener("click",close);
   dialog.addEventListener("close",()=>{raceSerial++;clearRace();if(!card.hidden&&!el("dashboard-panel").hidden)card.focus();});
   adults.addEventListener("change",()=>void load());
+  metric.addEventListener("change",()=>void load());group.addEventListener("change",()=>void load());
   window.addEventListener("resize",()=>{if(dialog.open)positionDialog();});
   week.addEventListener("click",()=>select("week"));month.addEventListener("click",()=>select("month"));
   day.addEventListener("change",()=>select(day.value?"since":"week"));

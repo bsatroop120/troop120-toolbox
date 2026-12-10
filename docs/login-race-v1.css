@@ -78,3 +78,13 @@ body.mobile-basecamp #dashboard-panel #dashboard-login-race{grid-column:1/-1}
 #login-race-dialog .login-race-adults{display:inline-flex;align-items:center;flex:0 0 auto;gap:5px;padding:0 0 0 3px;margin:0 0 0 auto;cursor:pointer;white-space:nowrap;font-size:12px;font-weight:600;color:inherit;line-height:1.2}
 #login-race-dialog .login-race-adults input{appearance:auto;width:14px;height:14px;min-width:14px;min-height:14px;margin:0;padding:0;accent-color:var(--theme-primary,#304d66)}
 @media(max-width:400px){#login-race-dialog .login-race-filters{gap:4px}#login-race-dialog .login-race-filters>button{padding:5px 8px;font-size:11px}#login-race-dialog .login-race-date{padding-left:7px;padding-right:25px;font-size:11px}#login-race-dialog .login-race-date::after{right:6px}#login-race-dialog .login-race-adults{font-size:11px;gap:4px;padding-left:1px}}
+
+/* One compact board selector; the secondary selector appears for attendance only. */
+#login-race-dialog .login-race-board-controls{display:flex;gap:7px;margin:0 0 9px;align-items:center}
+#login-race-dialog .login-race-board-controls select{width:auto;min-width:0;max-width:100%;margin:0;height:34px;min-height:34px;padding:5px 8px;border:1px solid var(--theme-border,#bbc6cc);border-radius:6px;background:var(--theme-surface,#fffdf8);color:inherit;font:inherit;font-size:12px;font-weight:600}
+#login-race-dialog #login-race-metric{flex:1 1 auto}
+#login-race-dialog #login-race-group{flex:0 1 auto}
+#login-race-dialog .login-race-adults[hidden],#login-race-dialog .login-race-board-controls select[hidden]{display:none!important}
+#login-race-dialog .login-race-count{font-size:14px}
+#login-race-dialog #login-race-column-count{font-size:9px}
+:root[data-basecamp-appearance=dark] #login-race-dialog .login-race-board-controls select{background:var(--night-surface,#28343b);color:var(--night-text,#eef3f5)}

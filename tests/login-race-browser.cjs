@@ -17,7 +17,7 @@ async function run(width,dark){
   await page.evaluate(({dark,width})=>{
    const el=id=>document.getElementById(id);document.documentElement.dataset.basecampAppearance=dark?"dark":"light";document.body.classList.toggle("mobile-basecamp",width<650);
    window.raceCalls=[];
-   const client={rpc:async(name,args)=>{window.raceCalls.push({name,args});if(name==="record_toolbox_login_race")return {data:true};const rows=[{name:"Scout F.",count:3,rank:1,self:true,member_type:"youth"}];if(args.p_include_adults)rows.push({name:"Adult F.",count:2,rank:2,self:false,member_type:"adult"});return {data:{rows,mine:{count:3,rank:1},start:args.p_period==="since"?args.p_day:"2026-12-07",end:args.p_period==="since"?"2026-12-10":"2026-12-13",today:"2026-12-10",tracking_start:"2026-12-10"}};}};
+   const client={rpc:async(name,args)=>{window.raceCalls.push({name,args});if(name==="record_toolbox_login_race")return {data:true};if(name==="get_toolbox_attendance_leaderboard"){const patrol=args.p_group==="patrols",rows=[{name:patrol?"Eagles":"Scout F.",count:patrol?75:2,rank:1,self:true}];return {data:{rows,mine:{count:rows[0].count,rank:1},start:args.p_period==="since"?args.p_day:"2026-12-07",end:"2026-12-10",today:"2026-12-10",skipped_sheets:1}};}const rows=[{name:"Scout F.",count:3,rank:1,self:true,member_type:"youth"}];if(args.p_include_adults)rows.push({name:"Adult F.",count:2,rank:2,self:false,member_type:"adult"});return {data:{rows,mine:{count:3,rank:1},start:args.p_period==="since"?args.p_day:"2026-12-07",end:args.p_period==="since"?"2026-12-10":"2026-12-13",today:"2026-12-10",tracking_start:"2026-12-10"}};}};
    window.createBasecampLoginRace({client,el,getUnit:()=>"fictional-unit",getActor:()=>"fictional-scout",getGeneration:()=>1}).start();
   },{dark,width});
   await page.locator("#dashboard-login-race").click();
@@ -43,6 +43,18 @@ async function run(width,dark){
   await page.locator("#login-race-adults").uncheck();
   await page.waitForFunction(()=>window.raceCalls.some(x=>x.args.p_period==="since"&&x.args.p_day==="2026-12-01"&&!x.args.p_include_adults));
   await page.waitForFunction(()=>document.querySelectorAll(".login-race-lane").length===1);
+  await page.locator("#login-race-metric").selectOption("meetings");
+  await page.waitForFunction(()=>window.raceCalls.some(x=>x.name==="get_toolbox_attendance_leaderboard"&&x.args.p_metric==="meetings"&&x.args.p_group==="scouts"&&x.args.p_day==="2026-12-01"));
+  await page.waitForFunction(()=>document.querySelector(".login-race-count")?.textContent==="2");
+  assert.equal(await page.locator(".login-race-adults").isVisible(),false);
+  await page.locator("#login-race-group").selectOption("patrols");
+  await page.waitForFunction(()=>document.querySelector(".login-race-count")?.textContent==="75%");
+  await page.locator("#login-race-metric").selectOption("activities");
+  await page.waitForFunction(()=>window.raceCalls.some(x=>x.name==="get_toolbox_attendance_leaderboard"&&x.args.p_metric==="activities"&&x.args.p_group==="patrols"));
+  await page.locator("#login-race-metric").selectOption("logins");
+  await page.waitForFunction(()=>document.querySelector(".login-race-count")?.textContent==="3");
+  assert.equal(await page.locator(".login-race-adults").isVisible(),true);
+  assert.equal(await page.locator("#login-race-group").isVisible(),false);
   await page.locator("#login-race-close").click();
   await page.locator("#dashboard-login-race").click();
   assert.equal(await page.locator("#login-race-adults").isChecked(),false);

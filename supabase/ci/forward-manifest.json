@@ -5922,5 +5922,28 @@
       "function:toolbox_private.read_login_race_v2(p_unit_id uuid, p_period text, p_day date, p_include_adults boolean)"
     ],
     "test": "supabase/tests/173b_leaderboard_since.sql"
+  },
+  {
+    "version": "20261210224500",
+    "path": "supabase/migrations/20261210224500_attendance_leaderboard.sql",
+    "git_blob": "ac28d9163c8b33727a0a3944611d8fb97e6fcede",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.toolbox_attendance",
+      "column:public.toolbox_attendance.plc_roster_verified",
+      "column:public.toolbox_attendance.plc_cancelled",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.patrols",
+      "table:public.patrol_members",
+      "function:toolbox_private.login_race_member(",
+      "function:toolbox_private.plc_attendance_sheet_eligible("
+    ],
+    "creates": [
+      "function:toolbox_private.read_attendance_leaderboard(",
+      "function:public.get_toolbox_attendance_leaderboard("
+    ],
+    "alters": [],
+    "test": "supabase/tests/174b_attendance_leaderboard.sql"
   }
 ]

@@ -77,3 +77,13 @@ test("leaderboard title and Since filter describe a start-to-today range",()=>{
  const sql=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261210221700_leaderboard_since.sql"),"utf8");
  assert.match(sql,/p_period='since' and p_day is not null and p_day<=today then first_day:=p_day;last_day:=today/);
 });
+
+test("three leaderboard boards reuse the existing flyout and keep logins as default",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../docs/index.html"),"utf8");
+ assert.match(html,/<select id="login-race-metric"[^>]*><option value="logins">Logins<\/option><option value="meetings">Troop Meetings<\/option><option value="activities">Troop Activities<\/option><\/select>/);
+ assert.match(html,/<select id="login-race-group"[^>]*hidden>/);
+ const sql=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261210224500_attendance_leaderboard.sql"),"utf8");
+ assert.match(sql,/a\.event_type not in \('troop-meeting','plc'\)/);
+ assert.match(sql,/plc_attendance_sheet_eligible/);
+ assert.match(sql,/auth\.sessions s where s\.id=sid and s\.user_id=actor/);
+});
