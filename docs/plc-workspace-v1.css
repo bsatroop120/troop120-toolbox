@@ -27,3 +27,65 @@
  :root[data-basecamp-appearance="dark"] .plc-workspace :is(input:not([type="checkbox"]),textarea,select){background:var(--night-canvas,#11181c);color:var(--night-text,#edf3f5);border-color:var(--night-border,#627782)}
  :root[data-basecamp-appearance="dark"] .plc-workspace :is(button,summary,input,textarea,select):focus-visible{outline:3px solid var(--night-accent,#cbf2ea);outline-offset:2px}
 }
+
+/* Administrator PLC settings: a compact form, not the agenda document viewer. */
+#leadership-plc-content.plc-settings-mode:not([hidden]){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px;max-width:1120px;min-width:0;
+ --plc-settings-border:var(--theme-border,#dce5da);--plc-settings-card:var(--theme-surface,#f7f9f5);--plc-settings-ink:var(--theme-deep,#173b32);
+}
+.plc-settings-mode>.plc-agenda-toolbar,.plc-settings-mode>#plc-agenda-status,.plc-settings-mode>#plc-agenda-preview{display:none}
+.plc-settings-mode>.plc-settings-heading,.plc-settings-mode>.plc-settings-reports{grid-column:1/-1}
+.plc-settings-mode>.plc-settings-heading h2{margin:0 0 4px;font-size:22px;line-height:1.25;color:var(--plc-settings-ink)}
+.plc-settings-mode>.plc-settings-heading p{margin:0}
+#leadership-plc-content.plc-settings-mode #plc-agenda-config,
+#leadership-plc-content.plc-settings-mode .plc-settings-card{
+ min-width:0;box-sizing:border-box;padding:12px 14px;margin:0;border:1px solid var(--plc-settings-border);border-radius:8px;background:var(--plc-settings-card);
+}
+#leadership-plc-content.plc-settings-mode :is(#plc-agenda-config,.plc-settings-card,.plc-settings-template)>summary{
+ font-size:15px;font-weight:650;line-height:1.35;color:var(--plc-settings-ink);cursor:pointer;overflow-wrap:anywhere;
+}
+#leadership-plc-content.plc-settings-mode :is(#plc-agenda-config,.plc-settings-card)[open]>summary{margin-bottom:10px}
+#leadership-plc-content.plc-settings-mode :is(form,fieldset){min-width:0;margin:0}
+#leadership-plc-content.plc-settings-mode #plc-agenda-source-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+#leadership-plc-content.plc-settings-mode #plc-agenda-source-form label{flex:1 1 190px;min-width:0;margin:0}
+#leadership-plc-content.plc-settings-mode label.plc-settings-field{display:grid;gap:4px;margin:0;min-width:0;font-size:13px;line-height:1.35}
+#leadership-plc-content.plc-settings-mode :is(input[type="text"],input[type="url"],input[type="date"],input[type="number"]){width:100%;min-width:0;max-width:100%;box-sizing:border-box;margin:0;padding:7px 9px;min-height:34px}
+#leadership-plc-content.plc-settings-mode input[type="number"]{width:88px}
+#leadership-plc-content.plc-settings-mode input[type="date"]{max-width:185px}
+#leadership-plc-content.plc-settings-mode label.plc-settings-check{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:30px;margin:0;line-height:1.25;font-size:13px;cursor:pointer}
+#leadership-plc-content.plc-settings-mode label.plc-settings-check>input[type="checkbox"]{appearance:auto;width:17px;height:17px;min-width:17px;min-height:17px;flex:0 0 17px;margin:0;padding:0;accent-color:var(--theme-primary,#245b45)}
+#leadership-plc-content.plc-settings-mode .plc-settings-check>span{min-width:0;overflow-wrap:anywhere}
+.plc-settings-mode .plc-settings-archive form{display:grid;gap:8px}
+.plc-settings-mode .plc-settings-timing{display:flex;gap:14px 28px;flex-wrap:wrap;margin:8px 0 12px}
+.plc-settings-mode .plc-settings-timing>.plc-settings-field{flex:0 1 auto}
+#leadership-plc-content.plc-settings-mode .plc-settings-expected{border:1px solid var(--plc-settings-border);border-radius:6px;padding:7px 10px 9px}
+.plc-settings-mode .plc-settings-expected legend{font-size:13px;font-weight:650;padding:0 5px}
+.plc-settings-mode .plc-settings-check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:2px 14px}
+.plc-settings-mode .plc-settings-questions,.plc-settings-mode .plc-settings-deadlines{margin-top:14px}
+.plc-settings-mode :is(.plc-settings-questions,.plc-settings-deadlines)>h3{font-size:14px;margin:0 0 4px}
+.plc-settings-mode .plc-settings-question-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;align-items:start}
+#leadership-plc-content.plc-settings-mode .plc-settings-template{min-width:0;padding:8px 10px;border:1px solid var(--plc-settings-border);border-radius:6px}
+#leadership-plc-content.plc-settings-mode .plc-settings-template>summary{font-size:13px}
+.plc-settings-mode .plc-settings-template>.plc-settings-field{margin-top:8px!important}
+.plc-settings-mode .plc-settings-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.plc-settings-mode .plc-settings-reports .plc-settings-actions{margin-top:12px}
+#leadership-plc-content.plc-settings-mode button{width:auto;max-width:100%;min-height:34px;font-size:12px;padding:6px 10px;white-space:normal}
+.plc-settings-mode :is(.small,.status){margin:6px 0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.plc-settings-mode .status:empty,.plc-settings-mode .plc-settings-errors:empty{display:none}
+.plc-settings-mode .plc-settings-deadlines{border-top:1px solid var(--plc-settings-border);padding-top:10px}
+.plc-settings-mode .plc-settings-deadline-row{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px}
+.plc-settings-mode .plc-settings-key{padding:9px;border:1px solid var(--plc-settings-border);border-radius:6px;overflow-wrap:anywhere;font-size:12px}
+.plc-settings-mode .plc-settings-key code{display:block;user-select:all;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:1050px){#leadership-plc-content.plc-settings-mode:not([hidden]){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){
+ #leadership-plc-content.plc-settings-mode:not([hidden]){gap:9px}
+ #leadership-plc-content.plc-settings-mode #plc-agenda-config,#leadership-plc-content.plc-settings-mode .plc-settings-card{padding:10px}
+ .plc-settings-mode .plc-settings-question-grid{grid-template-columns:minmax(0,1fr)}
+ #leadership-plc-content.plc-settings-mode button{min-height:44px}
+ #leadership-plc-content.plc-settings-mode label.plc-settings-check{min-height:38px}
+}
+@media screen{
+ :root[data-basecamp-appearance="dark"] #leadership-plc-content.plc-settings-mode{--plc-settings-border:var(--night-border,#627782);--plc-settings-card:var(--night-surface,#26343c);--plc-settings-ink:var(--night-text,#edf3f5);color:var(--night-text,#edf3f5)}
+ :root[data-basecamp-appearance="dark"] #leadership-plc-content.plc-settings-mode :is(input:not([type="checkbox"]),select){background:var(--night-canvas,#11181c);color:var(--night-text,#edf3f5);border-color:var(--night-border,#627782)}
+ :root[data-basecamp-appearance="dark"] #leadership-plc-content.plc-settings-mode :is(button,summary,input):focus-visible{outline:3px solid var(--night-accent,#cbf2ea);outline-offset:2px}
+}
