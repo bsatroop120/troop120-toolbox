@@ -135,7 +135,7 @@ def main(preflight=False):
         p=run_local(["docker","run","-d","--rm","--name",CONTAINER,"-e","POSTGRES_HOST_AUTH_METHOD=trust","postgres:"+major],timeout=240)
         if p.returncode: fail("Could not start reference PostgreSQL.")
         for _ in range(60):
-            if run_local(["docker","exec",CONTAINER,"pg_isready","-U","postgres"],timeout=5).returncode==0:
+            if run_local(["docker","exec",CONTAINER,"pg_isready","-h","127.0.0.1","-U","postgres"],timeout=5).returncode==0:
                 time.sleep(2);break
             time.sleep(1)
         else: fail("Reference database not ready.")

@@ -25,7 +25,7 @@ jobs:
         run: |
           docker run -d --rm --name lp-storage-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
           for i in $(seq 1 60); do
-            if docker exec lp-storage-ci pg_isready -U postgres; then exit 0; fi
+            if docker exec lp-storage-ci pg_isready -h 127.0.0.1 -U postgres; then exit 0; fi
             sleep 1
           done
           exit 1
@@ -36,7 +36,7 @@ jobs:
           sys.path.insert(0,'supabase/ci')
           import forward
           def sql(content):
-              return subprocess.run(['docker','exec','-i','lp-storage-ci','psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],input=content,text=True,capture_output=True,check=True).stdout
+              return subprocess.run(['docker','exec','-i','lp-storage-ci','psql','-h','127.0.0.1','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],input=content,text=True,capture_output=True,check=True).stdout
           def run(path):
               print(path,flush=True)
               sql(pathlib.Path(path).read_text())
@@ -44,10 +44,11 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version']=='20261207000300':
+                  if row['version'] in ('20261207000300','20261210212000'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
+                      forward.check_pending_prerequisites(before,before,row)
                       run(row['path'])
                       after=json.loads(sql(catalog))
                       forward.advance_projected_catalog(before,after,before,row)
