@@ -16,6 +16,7 @@ async function verifySettings(browser,width){
    const positions=["senior-patrol-leader","assistant-senior-patrol-leader","troop-guide","quartermaster","scribe","historian","librarian","chaplain-aide","instructor","den-chief","outdoor-ethics","webmaster","bugler","oa-representative","junior-assistant-scoutmaster","patrol-leader","assistant-patrol-leader"];
    const id="11111111-1111-4111-8111-111111111111",el=id=>document.getElementById(id);
    let admin=true,drive={folder_id:"fixtureFolder123",enabled:true,version:1,heartbeat:null,last_success:null},reports={version:1,config:{deadline_days:3,reminder_days:2,expected_positions:positions.slice(),templates:{troop:["One","Two","Three"],patrol:["One","Two","Three"],equipment:["One","Two","Three"],general:["One","Two","Three"]}},positions,meetings:[]};
+   let cleanupRows=[{id:"cleanup-fixture",meeting_date:"2026-11-01",status:"approved",version:3,created_at:"2026-11-01T12:00:00Z",report_count:2,archive_count:1,archive_busy:false,archive_files:["testFile123456789"]}];
    const calls=[];window.settingsCalls=calls;window.clearSettingsAdmin=()=>{admin=false;};
    window.advanceSettingsHeartbeat=()=>{drive.heartbeat="2026-12-10T13:48:14Z";};
    const client={
@@ -26,6 +27,8 @@ async function verifySettings(browser,width){
      if(name==="get_plc_drive_settings")return {data:structuredClone(drive)};
      if(name==="get_plc_report_settings")return {data:structuredClone(reports)};
      if(name==="list_plc_archive_errors")return {data:[]};
+     if(name==="list_admin_plc_minutes")return {data:cleanupRows};
+     if(name==="delete_admin_plc_minutes"){cleanupRows=[];return {data:true};}
      if(name==="set_toolbox_plc_agenda_source")return {data:true};
      if(name==="save_plc_report_settings"){reports={...reports,version:reports.version+1,config:args.p_config};return {data:structuredClone(reports)};}
      if(name==="save_plc_drive_settings"){drive={...drive,version:drive.version+1,folder_id:args.p_folder_id,enabled:args.p_enabled};return {data:{...drive,...(args.p_rotate?{connection_key:"f".repeat(64)}:{})}};}
@@ -66,8 +69,16 @@ async function verifySettings(browser,width){
   assert.equal(await page.evaluate(()=>window.settingsCalls.find(c=>c.name==="save_plc_report_settings").args.p_config.templates.general[0]),"Updated question");
   await settings.getByRole("button",{name:"Generate Connection Key"}).click();
   await settings.locator(".plc-settings-key code").waitFor();
+  const cleanup=settings.locator(".plc-settings-cleanup");await cleanup.getByText("Delete PLC Minutes",{exact:true}).click();
+  const remove=cleanup.getByRole("button",{name:"Delete PLC minutes 2026-11-01 approved"});await remove.waitFor();
+  assert.equal(await cleanup.getByRole("link",{name:"Open archived PDF"}).getAttribute("href"),"https://drive.google.com/file/d/testFile123456789/view");
+  page.once("dialog",dialog=>dialog.dismiss());await remove.click();assert.equal(await page.evaluate(()=>window.settingsCalls.filter(c=>c.name==="delete_admin_plc_minutes").length),0);
+  page.once("dialog",dialog=>dialog.accept("DELETE 2026-11-01"));await remove.click();await cleanup.getByText("PLC minutes deleted.",{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.settingsCalls.find(c=>c.name==="delete_admin_plc_minutes").args.p_archive_ack),true);
+  assert.equal(await page.evaluate(()=>window.settingsCalls.find(c=>c.name==="delete_admin_plc_minutes").args.p_expected_version),3);
   await page.evaluate(()=>{window.clearSettingsAdmin();return window.settingsController.open(true);});
   assert.equal(await page.locator(".plc-settings-mode").count(),0);
+  assert.equal(await page.locator(".plc-settings-cleanup").count(),0);
   assert.equal(await page.locator(".plc-settings-key").count(),0);
   assert.equal(await page.getByRole("heading",{name:"PLC Settings",exact:true}).count(),0);
   await page.locator(".plc-agenda-toolbar").waitFor({state:"visible"});

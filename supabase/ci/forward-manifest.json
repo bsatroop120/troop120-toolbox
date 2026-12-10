@@ -5515,8 +5515,8 @@
       "function:toolbox_private.event_chat_safe(p_unit_id uuid)"
     ],
     "test": "supabase/tests/167b_event_chat_automatic_supervision.sql"
-  }
-  ,{
+  },
+  {
     "version": "20261209000100",
     "path": "supabase/migrations/20261209000100_personal_logo_preference.sql",
     "git_blob": "25da64098580d337622a7fe1ed18763d713da19d",
@@ -5753,5 +5753,28 @@
       "function:toolbox_private.enqueue_late_plc_report_archive()"
     ],
     "test": "supabase/tests/151b_plc_participation.sql"
+  },
+  {
+    "version": "20261210202754",
+    "path": "supabase/migrations/20261210202754_admin_plc_minutes_cleanup.sql",
+    "git_blob": "54d48570f689fc93088a631f9ca56b41926b3294",
+    "requires": [
+      "table:public.units",
+      "table:public.audit_logs",
+      "function:toolbox_private.has_staff_access(",
+      "table:toolbox_private.plc_minutes_documents",
+      "table:toolbox_private.plc_minutes_revisions",
+      "table:toolbox_private.plc_reports",
+      "table:toolbox_private.plc_report_snapshots",
+      "table:toolbox_private.plc_report_meeting_config",
+      "table:toolbox_private.plc_drive_jobs",
+      "table:toolbox_private.plc_drive_settings"
+    ],
+    "creates": [
+      "function:public.list_admin_plc_minutes(",
+      "function:public.delete_admin_plc_minutes("
+    ],
+    "alters": [],
+    "test": "supabase/tests/164b_admin_plc_minutes_cleanup.sql"
   }
 ]
