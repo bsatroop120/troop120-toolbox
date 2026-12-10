@@ -1,5 +1,6 @@
 import { agendaYearMonth, archiveYears } from "./archive.ts";
-import { parseAgendaDocument } from "./document_parser.ts";
+import { type ParsedAgenda } from "./document_parser.ts";
+import { AgendaReadError, readAgendaDocument } from "./drive_document.ts";
 import { groupAgendaSections } from "./sections.ts";
 // Read-only PLC agenda metadata and, for authorized PLC roles, document bodies.
 // The configured folder and resource key are stored privately, not in Git.
@@ -86,32 +87,36 @@ Deno.serve(async req=>{
  const api=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!api||!anon||!service)return reply({error:"Archive not configured"},503);
  const caller={Authorization:bearer,apikey:anon,"Content-Type":"application/json"};
+ let stage="authenticate";
  try{
   const user=await safeFetch(api+"/auth/v1/user",{headers:caller});
   if(!user.ok)return reply({error:"Sign-in required"},401);
   const actor=(await user.json()).id;if(typeof actor!=="string")return reply({error:"Sign-in required"},401);
+  stage="membership";
   const allowed=await safeFetch(api+"/rest/v1/rpc/can_read_toolbox_plc_agendas",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})});
   if(!allowed.ok||await allowed.json()!==true)return reply({error:"Active troop membership required"},403);
+  stage="configuration";
   const config=await safeFetch(api+"/rest/v1/toolbox_plc_agenda_source?select=folder_id,resource_key&unit_id=eq."+encodeURIComponent(body.unit_id),{headers:{Authorization:"Bearer "+service,apikey:service}});
   if(!config.ok)throw Error("Configuration unavailable");
   const rows=await config.json(),folder=rows[0] as Folder|undefined;
   if(!folder)return reply({configured:false,years:[],documents:[]});
   if(!idPattern.test(folder.folder_id)||folder.resource_key!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(folder.resource_key))throw Error("Invalid configuration");
   const account=Deno.env.get("BYLAWS_GOOGLE_SERVICE_ACCOUNT");if(!account)throw Error("Drive account unavailable");
+  stage="google-auth";
   const token=await googleToken(account);
+  stage="archive-list";
   const result=await loadArchive(folder,token,body.action!=="years"?body.year:undefined);
-  let document:ReturnType<typeof parseAgendaDocument>|undefined;
+  let document:ParsedAgenda|undefined;
   if(body.action==="document"){
+   stage="document-role";
    const access=await safeFetch(api+"/rest/v1/rpc/get_toolbox_plc_role_access",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})});
    if(!access.ok||(await access.json())?.can_view!==true)return reply({error:"PLC minutes access required"},403);
    if(!result.documents?.some(d=>d.id===body.document_id))return reply({error:"Agenda not found in configured archive"},404);
-   const response=await safeFetch("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(body.document_id)+"?includeTabsContent=true",{headers:driveHeaders(token,folder)});
-   if(!response.ok)throw Error("Document unavailable");
-   const raw=await response.text();
-   if(raw.length>1000000)throw Error("Document too large");
-   document=parseAgendaDocument(JSON.parse(raw));
+   stage="document-read";
+   document=await readAgendaDocument(body.document_id,driveHeaders(token,folder),safeFetch);
   }
   // Re-check access and folder after the external read; do not return a stale source.
+  stage="access-recheck";
   const [recheck,latest]=await Promise.all([
    safeFetch(api+"/rest/v1/rpc/can_read_toolbox_plc_agendas",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})}),
    safeFetch(api+"/rest/v1/toolbox_plc_agenda_source?select=folder_id,resource_key&unit_id=eq."+encodeURIComponent(body.unit_id),{headers:{Authorization:"Bearer "+service,apikey:service}})
@@ -124,6 +129,13 @@ Deno.serve(async req=>{
    const access=await safeFetch(api+"/rest/v1/rpc/get_toolbox_plc_role_access",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})});
    if(!access.ok||(await access.json())?.can_view!==true)return reply({error:"PLC minutes access required"},403);
   }
+  stage="group-document";
   return reply(body.action==="document"?{configured:true,document,grouped:document?groupAgendaSections(document.blocks):null}:{configured:true,...result});
- }catch{return reply({error:"Unable to list the configured PLC agenda archive. Check deployment and Drive folder access."},502)}
+ }catch(error){
+  // Log only fixed stage/error codes and numeric statuses, never credentials, IDs or agenda content.
+  const code=error instanceof AgendaReadError?error.code:"AGENDA_SERVICE_UNAVAILABLE";
+  console.warn("PLC agenda request failed",stage,code,error instanceof AgendaReadError?error.upstreamStatus||0:0);
+  const messages:Record<string,string>={AGENDA_DOCUMENT_ACCESS:"The configured Google account cannot read this agenda document.",AGENDA_TOO_LARGE:"The selected agenda is too large to import safely.",AGENDA_EMPTY:"The selected agenda contains no importable text.",AGENDA_FORMAT_INVALID:"The selected agenda has an unsupported document format.",AGENDA_EXPORT_UNAVAILABLE:"Google Drive could not export this agenda.",AGENDA_DOCUMENT_UNAVAILABLE:"Google Docs could not read this agenda."};
+  return reply({code,error:messages[code]||(body.action==="document"?"Unable to read the selected PLC agenda.":"Unable to list the configured PLC agenda archive.")},code==="AGENDA_DOCUMENT_ACCESS"?403:code==="AGENDA_TOO_LARGE"?413:502);
+ }
 });
