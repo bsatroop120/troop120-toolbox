@@ -187,7 +187,30 @@ async function start() {
   const leadershipReports=window.createBasecampLeadershipReports({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
   const plcAgendas=window.createBasecampPlcAgendas({client,el,message,getUnit:()=>leadershipUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const meetingPlans=window.createBasecampMeetingPlans({client,el,message,getUnit:()=>leadershipUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
-  const plcMinutes=window.createBasecampPlcMinutes({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
+  const plcMinutes=window.createBasecampPlcMinutes({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now()),returnToReports:()=>showLeadershipSection("reports")});
+  el("leadership-structured-reports").addEventListener("click",()=>showLeadershipSection("structured-reports"));
+   let plcReminderRequest=0;
+   function clearPlcReminders(){plcReminderRequest++;el("dashboard-plc-reminders").hidden=true;el("dashboard-plc-reminder-items").replaceChildren();}
+   async function refreshPlcReminders(){
+     clearPlcReminders();
+     if(!ownScoutId||!leadershipUnit||!allowedPanels.has("leadership-reports-panel")||!leadershipSectionAllowed("structured-reports"))return;
+     const request=plcReminderRequest,unit=leadershipUnit,ticket=generation;
+     try{
+       const {data,error}=await client.rpc("list_plc_report_meetings",{p_unit_id:unit});
+       if(error||!Array.isArray(data)||request!==plcReminderRequest||ticket!==generation||unit!==leadershipUnit||el("dashboard-panel").hidden)return;
+       const today=bandLocalDateKey(Date.now()),list=el("dashboard-plc-reminder-items");
+       for(const meeting of data){
+         if(meeting.status==="approved"||!meeting.due_on||!Array.isArray(meeting.missing_expected)||!meeting.missing_expected.length)continue;
+         const days=(Date.parse(meeting.due_on)-Date.parse(today))/86400000;
+         if(!Number.isFinite(days)||days>Number(meeting.reminder_days??2))continue;
+         const item=document.createElement("li");
+         item.textContent=(days<0?"Overdue":days===0?"Due today":"Due soon")+" · "+meeting.missing_expected.map(p=>p.replaceAll("-"," ")).join(", ")+" · "+meeting.due_on;
+         list.append(item);
+       }
+       el("dashboard-plc-reminders").hidden=!list.children.length;
+     }catch{/* An unrelated Scout or a temporary connection problem should not interrupt the dashboard. */}
+   }
+   el("dashboard-plc-reminder-open").addEventListener("click",()=>openPanel("leadership-reports-panel","structured-reports","troop"));
   const attendance=window.createBasecampAttendance({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
   const attendanceAdmin=window.createBasecampAttendanceAdmin({client,el,message,getUnit:()=>canDelegate("attendance")?adminUnit:null,getGeneration:()=>generation});
   const quartermaster=window.createBasecampQuartermaster({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,admin:false,manage:()=>openPanel("quartermaster-admin-panel")});
@@ -453,7 +476,7 @@ async function start() {
     resetBand();
     resetAnnouncements();
     resetEagles();
-    tripPlanner.reset();leadershipReports.reset();plcMinutes.reset();attendance.reset();attendanceAdmin.reset();quartermaster.reset();quartermasterAdmin.reset();leadershipUnit=null;leadershipSectionAccess=null;syncLeadershipSectionAccess();
+    tripPlanner.reset();leadershipReports.reset();plcMinutes.reset();attendance.reset();attendanceAdmin.reset();quartermaster.reset();quartermasterAdmin.reset();leadershipUnit=null;leadershipSectionAccess=null;clearPlcReminders();syncLeadershipSectionAccess();
     branding.close();resetAppearance();mySettings.reset();quickAccess.reset();whatsNew.reset();scoutmasterMessages.reset();issueMessages.reset();resetPendingAccounts();
     mealPlanning.reset();
     el("photos-add").hidden=true;
@@ -611,7 +634,7 @@ async function start() {
     for(const [button,panel] of [["patrol-menu-planning","meal-planning-panel"],["patrol-roster-nav","patrol-roster-panel"]]){if(id===panel)el(button).setAttribute("aria-current","page");else el(button).removeAttribute("aria-current");}
     if(patrolChecklist)el("patrol-chuck-box-nav").setAttribute("aria-current","page");else el("patrol-chuck-box-nav").removeAttribute("aria-current");
     if(activePatrolId)el("patrol-navigation-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
-    if(id==="leadership-reports-panel")showLeadershipSection(["plc","meetings","reports","minutes","committee-minutes","quartermaster","attendance"].includes(tool)?tool:"home",true,googleAdminPanel);
+    if(id==="leadership-reports-panel")showLeadershipSection(["plc","meetings","reports","structured-reports","minutes","committee-minutes","quartermaster","attendance"].includes(tool)?tool:"home",true,googleAdminPanel);
     if(id==="photos-panel"){renderPhotos();void loadPhotoRecords(generation);void photoUpload.load(); }
     if(id==="bylaws-panel"){syncBylawsControls();void loadBylaws(generation); }
     if(id==="electronic-policy-panel")void electronicPolicy.open(googleAdminPanel);
@@ -632,7 +655,7 @@ async function start() {
     if(id==="trip-drive-admin-panel")void tripPlanner.openAdmin();
     if(id==="annual-calendar-panel")void annualCalendar.open(true,Number.isInteger(tool)?tool:null);else annualCalendar.reset();
     if(id==="calendar-sources-admin-panel")void calendarSourcesAdmin.open();else calendarSourcesAdmin.reset();
-    if(id==="dashboard-panel"){quickAccess.renderDashboard();dashboard.open();personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit);void presence.heartbeat();if(announcementReady)syncAnnouncementExpiry();}
+    if(id==="dashboard-panel"){quickAccess.renderDashboard();dashboard.open();personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit);void presence.heartbeat();void refreshPlcReminders();if(announcementReady)syncAnnouncementExpiry();}else clearPlcReminders();
     if(id!=="dashboard-panel"&&id!=="overview-panel"){
       if(bandHomeSnapshot)bandHomeSnapshot={...bandHomeSnapshot,events:bandHomeSnapshot.events.filter(e=>!window.BasecampSupplementalEvents.isEvent(e))};
       for(const view of ["band-home-events","dashboard-events"])for(const row of el(view).querySelectorAll("[data-supplemental-event]"))row.remove();
@@ -706,7 +729,7 @@ async function start() {
     void advancement.changeRank(rank);
   }
   for(const button of el("advancement-navigation").querySelectorAll("[data-rank]"))button.addEventListener("click",()=>showAdvancementRank(button.dataset.rank));
-  const leadershipSectionKeys=Object.freeze({reports:"reports",plc:"plc-agendas",minutes:"plc-minutes","committee-minutes":"committee-minutes",attendance:"attendance",quartermaster:"quartermaster",meetings:"meeting-plans"});
+  const leadershipSectionKeys=Object.freeze({reports:"reports","structured-reports":"reports",plc:"plc-agendas",minutes:"plc-minutes","committee-minutes":"committee-minutes",attendance:"attendance",quartermaster:"quartermaster",meetings:"meeting-plans"});
   function leadershipSectionAllowed(section){return section==="home"||!leadershipSectionAccess||leadershipSectionAccess[leadershipSectionKeys[section]]===true;}
   function syncLeadershipSectionAccess(){
     for(const b of el("leadership-navigation").querySelectorAll("[data-section]"))b.hidden=!leadershipSectionAllowed(b.dataset.section);
@@ -735,7 +758,7 @@ async function start() {
     el("leadership-attendance-content").hidden=section!=="attendance";
     el("leadership-quartermaster-content").hidden=section!=="quartermaster";
     el("leadership-plc-content").hidden=section!=="plc";
-    el("leadership-minutes-content").hidden=section!=="minutes";
+    el("leadership-minutes-content").hidden=section!=="minutes"&&section!=="structured-reports";
     el("leadership-committee-minutes-content").hidden=section!=="committee-minutes";
     el("leadership-meetings-content").hidden=section!=="meetings";
     if(section!=="reports")leadershipReports.close();
@@ -744,12 +767,13 @@ async function start() {
     if(section!=="meetings")meetingPlans.close();
     if(section==="plc")plcAgendas.open(adminMode);
     if(section==="meetings")meetingPlans.open(adminMode);
-    if(section!=="minutes")plcMinutes.close();
+    if(section!=="minutes"&&section!=="structured-reports")plcMinutes.close();
     if(section==="minutes")plcMinutes.open();
+    if(section==="structured-reports")void plcMinutes.openReports();
     if(section!=="attendance")attendance.close();
     if(section==="attendance")attendance.open();
     if(section!=="quartermaster")quartermaster.reset();else void quartermaster.open();
-    for(const b of el("leadership-navigation").querySelectorAll("button")){if(b.dataset.section===section)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
+    for(const b of el("leadership-navigation").querySelectorAll("button")){if(b.dataset.section===(section==="structured-reports"?"reports":section))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
   }
   for(const b of el("leadership-navigation").querySelectorAll("button"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.section));
   for(const b of el("leadership-center").querySelectorAll("[data-leadership-card]"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.leadershipCard));

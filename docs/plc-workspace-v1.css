@@ -1,0 +1,29 @@
+.plc-workspace header{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap}.plc-workspace header h2{margin:.2rem 0}.plc-workspace-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}.plc-workspace-list-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--border,#ccc)}.plc-structured-section{border:1px solid var(--border,#ccc);border-radius:.4rem;margin:.55rem 0;padding:.55rem}.plc-structured-section summary{font-weight:600;cursor:pointer}.plc-structured-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.65rem;align-items:start;margin:.5rem 0}.plc-structured-item[data-section="events"],.plc-structured-item[data-section="old"]{grid-template-columns:minmax(0,1fr) minmax(0,4fr)}.plc-structured-item[data-section="events"] textarea,.plc-structured-item[data-section="old"] textarea{grid-column:1/-1}.plc-structured-source{white-space:pre-wrap;overflow-wrap:anywhere}.plc-structured-item textarea,.plc-structured-section>textarea{width:100%;min-height:3.5rem;resize:vertical}.plc-attendance-cards{display:flex;gap:.5rem;margin:.5rem 0}.plc-attendance-cards>div{display:flex;flex-direction:column;align-items:center;min-width:4.5rem;padding:.35rem;border:1px solid var(--border,#ccc);border-radius:.35rem}.plc-workspace-submit{text-align:center;margin:1rem 0}.plc-workspace pre{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:650px){.plc-structured-item,.plc-structured-item[data-section="events"],.plc-structured-item[data-section="old"]{grid-template-columns:1fr}}
+
+.plc-report-group{margin:.75rem 0}.plc-report-group h3{font-size:1rem;margin:.35rem 0}
+.plc-report-inline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.4fr);align-items:start;gap:.55rem;padding:.5rem 0;border-bottom:1px solid var(--border,#ccc)}
+.plc-report-inline>span{overflow-wrap:anywhere;align-self:center}.plc-report-inline>.plc-report-toggle{width:auto;min-width:0;padding:.3rem .6rem;white-space:nowrap;justify-self:start;align-self:center}
+.plc-report-inline>textarea{width:100%;min-width:0;resize:vertical}.plc-report-detail{grid-column:1/-1;min-width:0;overflow-wrap:anywhere;padding:.5rem 0}
+.plc-report-detail[hidden]{display:none}
+@media(max-width:650px){.plc-report-inline{grid-template-columns:minmax(0,1fr) auto}.plc-report-inline>textarea{grid-column:1/-1}}
+
+.plc-dashboard-reminders{border:1px solid var(--border,#888);border-radius:.55rem;padding:.75rem 1rem;margin:.75rem 0;background:var(--surface,transparent);color:inherit}.plc-dashboard-reminders h3{font-size:1rem;margin:0 0 .4rem}.plc-dashboard-reminders ul{margin:.25rem 0 .6rem;padding-left:1.3rem}.plc-dashboard-reminders button{max-width:100%}.plc-report-checklist{margin:.55rem 0;padding:.4rem .6rem;border:1px solid var(--border,#888);border-radius:.3rem}
+
+/* Follow the member's current appearance, with notes beside source content
+   on desktop and stacked on small screens. */
+.plc-workspace,.plc-structured-item,.plc-report-inline{min-width:0}
+.plc-structured-section,.plc-report-inline,.plc-attendance-cards>div,.plc-report-checklist,.plc-dashboard-reminders,.plc-workspace-list-row{border-color:var(--theme-border,#aab9ae)}
+.plc-structured-item>input,.plc-structured-item>textarea,.plc-report-inline>textarea{min-width:0;max-width:100%;box-sizing:border-box}
+.plc-structured-section>button{width:auto;max-width:100%;min-height:44px;padding:.4rem .7rem}
+.plc-report-inline>.plc-report-toggle{min-height:44px}
+.plc-workspace-actions>button,.plc-workspace-submit>button{width:auto;max-width:100%;min-height:44px}
+@media(min-width:651px){
+ .plc-structured-item[data-section="events"],.plc-structured-item[data-section="old"]{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.5fr)}
+ .plc-structured-item[data-section="events"] textarea,.plc-structured-item[data-section="old"] textarea{grid-column:3;grid-row:1}
+}
+@media screen{
+ :root[data-basecamp-appearance="dark"] :is(.plc-structured-section,.plc-report-checklist,.plc-dashboard-reminders,.plc-attendance-cards>div,.plc-workspace-list-row,.plc-report-inline){border-color:var(--night-border,#627782);color:var(--night-text,#edf3f5)}
+ :root[data-basecamp-appearance="dark"] .plc-dashboard-reminders{background:var(--night-surface,#26343c)}
+ :root[data-basecamp-appearance="dark"] .plc-workspace :is(input:not([type="checkbox"]),textarea,select){background:var(--night-canvas,#11181c);color:var(--night-text,#edf3f5);border-color:var(--night-border,#627782)}
+ :root[data-basecamp-appearance="dark"] .plc-workspace :is(button,summary,input,textarea,select):focus-visible{outline:3px solid var(--night-accent,#cbf2ea);outline-offset:2px}
+}

@@ -24,8 +24,11 @@ jobs:
           persist-credentials: false
       - name: Check PLC agenda JavaScript
         run: |
-          node --check docs/plc-agendas-v1.js
-          node --check docs/app-v106.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("plc-agendas","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
+          node --check docs/plc-workspace-v1.js
+          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/plc-agendas/*_test.ts
+          npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/plc-agendas/index.ts
       - name: Explain missing deployment credential
         if: env.SUPABASE_ACCESS_TOKEN == ''
         run: |

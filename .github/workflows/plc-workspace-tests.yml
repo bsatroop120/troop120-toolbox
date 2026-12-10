@@ -1,0 +1,99 @@
+name: PLC Minutes and Reports checks
+on:
+  pull_request:
+    paths:
+      - 'docs/plc-*'
+      - 'docs/attendance-plc-*'
+      - 'docs/index.html'
+      - 'docs/app-email-auth-v196.js'
+      - 'supabase/migrations/*plc_*'
+      - 'supabase/tests/*plc_*'
+      - 'supabase/ci/forward-manifest.json'
+      - 'supabase/functions/plc-agendas/**'
+      - 'integrations/plc-archive/**'
+      - 'tests/plc-*'
+      - '.github/workflows/plc-workspace-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-plc-workspace-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Focused syntax, model and importer checks
+        run: |
+          for file in docs/plc-workspace-v1.js docs/plc-minutes-editor-v1.js docs/plc-autosave-v1.js docs/plc-report-model-v1.js docs/plc-archive-admin-v1.js docs/attendance-plc-verify-v1.js; do node --check "$file"; done
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
+          node --test tests/plc-autosave.test.cjs tests/plc-minutes-editor.test.cjs tests/plc-report-model.test.cjs tests/plc-archive-worker.test.cjs
+          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/plc-agendas/*_test.ts
+          npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/plc-agendas/index.ts
+      - name: Start isolated PostgreSQL
+        run: |
+          docker run -d --rm --name plc-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+          for i in $(seq 1 60); do
+            if docker exec plc-ci pg_isready -h 127.0.0.1 -U postgres; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Replay current migrations and verify structured PLC authorization
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, sys
+          sys.path.insert(0,'supabase/ci')
+          import forward
+          def sql(content):
+              return subprocess.run(['docker','exec','-i','plc-ci','psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres'],input=content,text=True,capture_output=True,check=True).stdout
+          def run(path):
+              print(path,flush=True)
+              sql(pathlib.Path(path).read_text())
+          try:
+              run('supabase/ci/reference-auth.sql')
+              for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
+              for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
+                  if row['version'] in ('20261209014700','20261209014800','20261209014900','20261209015000','20261209015100'):
+                      catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
+                      before=json.loads(sql(catalog))
+                      if row['version']=='20261209014700':
+                          # Publish only digests of the disposable reference catalog.
+                          # A read-only connected client can compare the identical
+                          # scope on the hosted database without any new CI secrets.
+                          manifest=json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text())
+                          pending=[r for r in manifest if r['version']>=row['version']]
+                          recorded=[r for r in manifest if '20261204011900'<=r['version']<row['version']]
+                          def matches(k,p):
+                              return k==p or (p.endswith(('.', '(', '_')) and k.startswith(p))
+                          deps=sorted({p for r in pending for p in r['requires'] if not any(matches(p,c) for rr in pending for c in rr['creates'])})
+                          scopes=[('plc-prerequisites',p) for p in deps]+[(r['version'],p) for r in recorded for p in r['creates']+r.get('alters',[])]
+                          def quote(s): return "'"+s.replace("'","''")+"'"
+                          anchor="select coalesce(jsonb_object_agg(k,v),'{}'::jsonb)::text from objects;"
+                          if catalog.count(anchor)!=1: raise RuntimeError('Unexpected catalog query')
+                          suffix=", scopes(g,p) as (values "+",".join("("+quote(g)+","+quote(p)+")" for g,p in scopes)+"), matched as (select distinct s.g,o.k,o.v from scopes s join objects o on o.k=s.p or (right(s.p,1) in ('.','(','_') and left(o.k,length(s.p))=s.p)), digests as (select g,count(*) n,md5(jsonb_object_agg(k,v)::text) fingerprint from matched group by g) select coalesce(jsonb_agg(to_jsonb(d) order by g),'[]'::jsonb)::text from digests d;"
+                          fingerprints=sql("set search_path=public,pg_catalog;\n"+catalog.replace(anchor,suffix)).strip()
+                          print("PLC_REFERENCE_FINGERPRINT "+fingerprints,flush=True)
+                      assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
+                      forward.check_pending_prerequisites(before,before,row)
+                      run(row['path'])
+                      after=json.loads(sql(catalog))
+                      forward.advance_projected_catalog(before,after,before,row)
+                      run(row['test'])
+                  else: run(row['path'])
+          except subprocess.CalledProcessError as exc:
+              print(exc.stderr)
+              raise
+          PY
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: PLC desktop and mobile workflow
+        run: node tests/plc-workspace-browser.cjs
+      - name: Dispose isolated database
+        if: always()
+        run: docker rm -f plc-ci || true

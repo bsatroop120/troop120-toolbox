@@ -1,4 +1,7 @@
-// Read-only PLC agenda metadata, never document bodies.
+import { agendaYearMonth, archiveYears } from "./archive.ts";
+import { parseAgendaDocument } from "./document_parser.ts";
+import { groupAgendaSections } from "./sections.ts";
+// Read-only PLC agenda metadata and, for authorized PLC roles, document bodies.
 // The configured folder and resource key are stored privately, not in Git.
 // The user's own Google account must have access to open the actual document.
 const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
@@ -46,10 +49,6 @@ async function children(id:string,mimeType:string,headers:Record<string,string>)
  }while(pageToken);
  return files;
 }
-function agendaMonth(name:string,year:string){
- const m=name.trim().match(/^(0?[1-9]|1[0-2])\s+PLC\s+Agenda\s+(20\d{2})$/i);
- return m&&m[2]===year?Number(m[1]):null;
-}
 async function loadArchive(folder:Folder,token:string,year?:string){
  const headers=driveHeaders(token,folder);
  const root=await safeFetch("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(folder.folder_id)+"?fields=id,mimeType,trashed&supportsAllDrives=true",{headers});
@@ -61,11 +60,15 @@ async function loadArchive(folder:Folder,token:string,year?:string){
   if(years.has(f.name))throw Error("Duplicate year folders");
   years.set(f.name,f.id);
  }
- const available=[...years.keys()].sort((a,b)=>b.localeCompare(a));
+ // A configured folder may itself be a year folder, with documents directly
+ // inside it, or may contain year subfolders. Support both without guessing
+ // the year from the folder name.
+ const direct=await children(folder.folder_id,docType,headers);
+ const available=archiveYears([...years.keys()],direct);
  if(!year)return {years:available};
- if(!years.has(year))return {years:available,documents:[]};
- const documents=(await children(years.get(year)!,docType,headers)).flatMap(f=>{
-  const month=agendaMonth(f.name,year);
+ const nested=years.has(year)?await children(years.get(year)!,docType,headers):[];
+ const documents=[...direct,...nested].flatMap(f=>{
+  const parsed=agendaYearMonth(f.name),month=parsed?.year===year?parsed.month:null;
   return month===null?[]:[{id:f.id,title:f.name.trim(),month}];
  }).sort((a,b)=>b.month-a.month||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
  return {years:available,documents};
@@ -78,7 +81,7 @@ Deno.serve(async req=>{
  try{
   const raw=await req.text();if(raw.length>1024)return reply({error:"Request too large"},413);
   body=JSON.parse(raw);
-  if(!body||typeof body.unit_id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.unit_id))||!["years","list"].includes(body.action)||body.action==="list"&&(typeof body.year!=="string"||!yearPattern.test(body.year)))throw Error();
+  if(!body||typeof body.unit_id!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.unit_id))||!["years","list","document"].includes(body.action)||["list","document"].includes(body.action)&&(typeof body.year!=="string"||!yearPattern.test(body.year))||body.action==="document"&&(typeof body.document_id!=="string"||!idPattern.test(body.document_id)))throw Error();
  }catch{return reply({error:"Invalid request"},400)}
  const api=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  if(!api||!anon||!service)return reply({error:"Archive not configured"},503);
@@ -95,7 +98,19 @@ Deno.serve(async req=>{
   if(!folder)return reply({configured:false,years:[],documents:[]});
   if(!idPattern.test(folder.folder_id)||folder.resource_key!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(folder.resource_key))throw Error("Invalid configuration");
   const account=Deno.env.get("BYLAWS_GOOGLE_SERVICE_ACCOUNT");if(!account)throw Error("Drive account unavailable");
-  const result=await loadArchive(folder,await googleToken(account),body.action==="list"?body.year:undefined);
+  const token=await googleToken(account);
+  const result=await loadArchive(folder,token,body.action!=="years"?body.year:undefined);
+  let document:ReturnType<typeof parseAgendaDocument>|undefined;
+  if(body.action==="document"){
+   const access=await safeFetch(api+"/rest/v1/rpc/get_toolbox_plc_role_access",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})});
+   if(!access.ok||(await access.json())?.can_view!==true)return reply({error:"PLC minutes access required"},403);
+   if(!result.documents?.some(d=>d.id===body.document_id))return reply({error:"Agenda not found in configured archive"},404);
+   const response=await safeFetch("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(body.document_id)+"?includeTabsContent=true",{headers:driveHeaders(token,folder)});
+   if(!response.ok)throw Error("Document unavailable");
+   const raw=await response.text();
+   if(raw.length>1000000)throw Error("Document too large");
+   document=parseAgendaDocument(JSON.parse(raw));
+  }
   // Re-check access and folder after the external read; do not return a stale source.
   const [recheck,latest]=await Promise.all([
    safeFetch(api+"/rest/v1/rpc/can_read_toolbox_plc_agendas",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})}),
@@ -105,6 +120,10 @@ Deno.serve(async req=>{
   if(!latest.ok)throw Error("Configuration unavailable");
   const current=(await latest.json())[0];
   if(!current||current.folder_id!==folder.folder_id||current.resource_key!==folder.resource_key)return reply({error:"Archive source changed; refresh"},409);
-  return reply({configured:true,...result});
+  if(body.action==="document"){
+   const access=await safeFetch(api+"/rest/v1/rpc/get_toolbox_plc_role_access",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})});
+   if(!access.ok||(await access.json())?.can_view!==true)return reply({error:"PLC minutes access required"},403);
+  }
+  return reply(body.action==="document"?{configured:true,document,grouped:document?groupAgendaSections(document.blocks):null}:{configured:true,...result});
  }catch{return reply({error:"Unable to list the configured PLC agenda archive. Check deployment and Drive folder access."},502)}
 });
