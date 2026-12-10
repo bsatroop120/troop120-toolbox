@@ -249,24 +249,39 @@
     else createFailure("Minutes could not be saved. Refresh the minutes list to check whether the record was created.",open);
    }}
   }
+  function agendaReview(row){
+   const issues=model.warnings||[],other=model.unclassified||[];
+   const review=n("details");review.className="plc-import-review";review.hidden=!issues.length&&!other.length;
+   const summary=n("summary",`Review imported agenda${issues.length?" · "+issues.length+" notice"+(issues.length===1?"":"s"):""}`);review.append(summary);
+   const intro=n("p","Check the imported agenda against the original before approving these minutes.");intro.className="small";review.append(intro);
+   if(/^[A-Za-z0-9_-]{10,200}$/.test(row.agenda_id||"")){const link=n("a","Open original agenda");link.href="https://docs.google.com/document/d/"+row.agenda_id+"/edit";link.target="_blank";link.rel="noopener noreferrer";review.append(link);}
+   if(issues.length){const list=n("ul");for(const warning of issues){const message=String(warning).replace(/Unrecognized top-level item at .*/,"An agenda item did not match a known section heading.").replace(/Repeated section heading at .*/,"A section heading appeared more than once.");list.append(n("li",message));}review.append(list);
+    const technical=n("details");technical.className="plc-import-technical";technical.append(n("summary","Technical details"));for(const warning of issues)technical.append(n("p",warning));review.append(technical);
+   }
+   if(other.length){review.append(n("h3","Other agenda content"));for(const block of other){const item=n("div",root.BasecampPlcMinutesEditor.displayText(block.text)||"Unsupported content");item.className="plc-structured-source";review.append(item);}}
+   return review;
+  }
   function show(row){
    stopRefresh();if(writer)writer.close();writer=null;record=row;model=structuredClone(row.content);const editable=mayEdit();
-   const head=n("header"),h=n("h2",title()),meta=n("span",`${row.meeting_date} · ${row.status}`);statusNode=n("span");statusNode.setAttribute("role","status");head.append(h,meta,statusNode);
-   const actions=n("div");actions.className="plc-workspace-actions";
-   actions.append(button("Back",()=>{if(canLeave())void open();}));
+   const head=n("header"),h=n("h2",title()),meta=n("span",row.meeting_date),state=n("span",row.status.charAt(0).toUpperCase()+row.status.slice(1));head.className="plc-minutes-head";state.className="plc-minutes-state";state.dataset.state=row.status;meta.className="plc-minutes-date";
+   const identity=n("div");identity.className="plc-minutes-identity";const metadata=n("div");metadata.className="plc-minutes-metadata";metadata.append(meta,state);identity.append(h,metadata);head.append(identity);
+   statusNode=n("span");statusNode.className="plc-save-status";statusNode.setAttribute("role","status");
+   const actions=n("div");actions.className="plc-workspace-actions plc-minutes-actions";
+   const back=button("Back",()=>{if(canLeave())void open();});back.className="secondary";actions.append(back,statusNode);
+   let retry=null;
    if(editable){
-    writer=root.BasecampPlcAutosave.create({onStatus:(text,state)=>{statusNode.textContent=text;statusNode.dataset.state=state;},save:async(content,version)=>{
+    retry=button("Retry Save",()=>void writer.retry());retry.className="secondary";retry.hidden=true;actions.append(retry);
+    writer=root.BasecampPlcAutosave.create({onStatus:(text,state)=>{statusNode.textContent=text;statusNode.dataset.state=state;retry.hidden=state!=="error";},save:async(content,version)=>{
      const data=await rpc("save_structured_plc_minutes",{p_unit_id:getUnit(),p_id:record.id,p_agenda_id:record.agenda_id,p_meeting_date:record.meeting_date,p_content:content,p_expected_version:version});record=data;return data;
-    }});writer.initialize(model,row.version);actions.append(button("Retry Save",()=>void writer.retry()));
+    }});writer.initialize(model,row.version);
    }
-   const warnings=n("div");for(const warning of model.warnings||[])warnings.append(n("p",warning));
-   if(model.unclassified?.length){warnings.append(n("p","Other agenda content to review:"));for(const block of model.unclassified)warnings.append(n("pre",block.text||"Unsupported content"));}
-   editorNode=n("div");root.BasecampPlcMinutesEditor.render(editorNode,model,{editable,onChange:()=>writer?.edit(model),onViewReport:(id,target)=>void viewReport(id,target)});
+   head.append(actions);const warnings=agendaReview(row);
+   editorNode=n("div");editorNode.className="plc-minutes-editor";root.BasecampPlcMinutesEditor.render(editorNode,model,{editable,onChange:()=>writer?.edit(model),onViewReport:(id,target)=>void viewReport(id,target)});
    const bottom=n("div");bottom.className="plc-workspace-submit";
    if(editable&&['draft','returned'].includes(row.status))bottom.append(button("Submit for SPL Approval",()=>void transition("submit")));
    if(role.can_review&&row.status==='submitted'){bottom.append(button("Approve",()=>void transition("approve")),button("Return",()=>void transition("return")));}
    if(role.can_reopen&&row.status==='approved')bottom.append(button("Reopen",()=>void transition("reopen")));
-   host.replaceChildren(head,actions,warnings,editorNode,bottom);
+   const documentView=n("div");documentView.className="plc-minutes-view";documentView.append(head,warnings,editorNode,bottom);host.replaceChildren(documentView);
    void loadAttendance(row.id,row.status,row.version);
    void loadReports(row.id,row.status,row.version);
    void loadChecklist(row.id);
@@ -340,9 +355,9 @@
      // Do not remove the input that the scribe is currently typing into.
      if(group?.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA")continue;
      const open=new Set(Array.from(group?.querySelectorAll('[aria-expanded="true"]')||[],b=>b.closest("[data-report-id]")?.dataset.reportId));
-     if(!group){group=n("div");group.dataset.reportGroup=key;group.className="plc-report-group";target.append(group);}
-     group.dataset.signature=signature;group.replaceChildren(n("h3",title));
-     if(!entries.length)group.append(n("p","No submitted reports yet."));
+     if(!group){group=n("div");group.dataset.reportGroup=key;group.className="plc-report-group";const before=target.querySelector(".plc-agenda-context,.plc-section-label");target.insertBefore(group,before||null);}
+     group.dataset.signature=signature;const groupHeading=n("h3",title);group.replaceChildren(groupHeading);
+     if(!entries.length){group.classList.add("plc-report-empty");const empty=n("span","No submitted reports yet.");empty.className="plc-report-empty-note";group.append(empty);}else group.classList.remove("plc-report-empty");
      for(const report of entries){
       const line=n("div"),label=n("span",report.position_code==="patrol-leader"?(report.patrol_name||report.participation_data?.individuals?.find(p=>p.patrol_name)?.patrol_name||report.owner_name||"Patrol Leader"):`${report.owner_name||"Scout"} — ${report.position_code.replaceAll("-"," ")}`),detail=n("div");
       line.dataset.reportId=report.id;line.className="plc-report-inline";detail.className="plc-report-detail";detail.hidden=!open.has(report.id);
@@ -403,7 +418,8 @@
     const newItems=incoming.filter(x=>!previous.has(identity(x.key,x.block.text)));
     const reordered=JSON.stringify(old.map(x=>identity(x.key,x.item.text)))!==JSON.stringify(incoming.map(x=>identity(x.key,x.block.text)));
     const unclassified=result.data.grouped.sections.filter(s=>s.key==="unclassified").flatMap(s=>s.blocks);
-    if(!removed.length&&!newItems.length&&!reordered&&JSON.stringify(unclassified)===JSON.stringify(model.unclassified||[]))return true;
+    const warnings=[...(result.data.document?.warnings||[]),...(result.data.grouped.warnings||[])];
+    if(!removed.length&&!newItems.length&&!reordered&&JSON.stringify(unclassified)===JSON.stringify(model.unclassified||[])&&JSON.stringify(warnings)===JSON.stringify(model.warnings||[]))return true;
     for(const entry of removed)if(String(entry.item.note||"").trim()){entry.item.source="retained-agenda";entry.item.text="[Original agenda item — removed or changed] "+entry.item.text;}
     const grouped={};for(const entry of incoming){
      const existing=old.find(x=>identity(x.key,x.item.text)===identity(entry.key,entry.block.text));
@@ -411,8 +427,9 @@
     }
     for(const [key,section] of Object.entries(model.sections||{}))section.items=[...(grouped[key]||[]),...(section.items||[]).filter(i=>i.source!=="agenda")];
     for(const [key,items] of Object.entries(grouped))if(!model.sections[key])model.sections[key]={items};
-    model.warnings=[...(result.data.document?.warnings||[]),...(result.data.grouped.warnings||[])];
+    model.warnings=warnings;
     model.unclassified=unclassified;
+    const review=host.querySelector(".plc-import-review");if(review){const nextReview=agendaReview(record);nextReview.open=review.open;review.replaceWith(nextReview);}
     writer.edit(model);root.BasecampPlcMinutesEditor.render(editorNode,model,{editable:true,onChange:()=>writer.edit(model),onViewReport:(reportId,target)=>void viewReport(reportId,target)});
     void loadAttendance(record.id,record.status,record.version);
     void loadReports(record.id,record.status,record.version);void loadChecklist(record.id);
