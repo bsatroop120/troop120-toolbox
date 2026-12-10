@@ -5610,7 +5610,7 @@
   {
     "version": "20261209014900",
     "path": "supabase/migrations/20261209014900_plc_leadership_reports.sql",
-    "git_blob": "8203a1ceae4a743078d9dd9da0c4d8339e03bb3e",
+    "git_blob": "c0fa6a7539e759d5e3f62bc040673ee0a93bc891",
     "requires": [
       "function:toolbox_private.plc_role_access(",
       "table:toolbox_private.plc_minutes_documents",
@@ -5627,7 +5627,9 @@
       "table:toolbox_private.qm_assets",
       "table:toolbox_private.qm_groups",
       "table:toolbox_private.qm_checkouts",
-      "table:toolbox_private.qm_history"
+      "table:toolbox_private.qm_history",
+      "function:toolbox_private.has_staff_access(",
+      "table:public.audit_logs"
     ],
     "creates": [
       "table:toolbox_private.plc_reports",
@@ -5645,7 +5647,22 @@
       "function:public.get_structured_plc_reports(",
       "function:public.list_plc_report_meetings(",
       "function:public.save_structured_plc_report(",
-      "function:public.get_structured_plc_report_snapshots("
+      "function:public.get_structured_plc_report_snapshots(",
+      "table:toolbox_private.plc_report_config",
+      "column:toolbox_private.plc_report_config.",
+      "constraint:toolbox_private.plc_report_config.",
+      "index:toolbox_private.plc_report_config_",
+      "table:toolbox_private.plc_report_meeting_config",
+      "column:toolbox_private.plc_report_meeting_config.",
+      "constraint:toolbox_private.plc_report_meeting_config.",
+      "index:toolbox_private.plc_report_meeting_config_",
+      "function:toolbox_private.plc_report_defaults(",
+      "function:toolbox_private.capture_plc_report_config(",
+      "trigger:toolbox_private.plc_minutes_documents.plc_capture_report_config",
+      "function:public.get_plc_report_settings(",
+      "function:public.save_plc_report_settings(",
+      "function:public.save_plc_report_deadline(",
+      "function:public.get_plc_report_checklist("
     ],
     "alters": [],
     "test": "supabase/tests/149b_plc_leadership_reports.sql"
