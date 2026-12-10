@@ -1,13 +1,13 @@
 "use strict";
 window.createBasecampPersonalLogo=function({client,el,message,getUnit,getActor,getGeneration}){
-  const fallback="./basecamp-header-logo-v1.webp",campfire="./campfire_mobile_icon.png";
+  const fallback="./basecamp-header-logo-v1.webp",campfire="./campfire-header-wordmark-v3.png";
   let selected="base-camp";
   function apply(choice){
     selected=choice==="campfire"?"campfire":"base-camp";
     const src=selected==="campfire"?campfire:fallback;
     for(const image of document.querySelectorAll(".basecamp-banner-logo")){
       image.src=src;
-      image.alt=selected==="campfire"?"C.A.M.P.fire":"BASE C.A.M.P.";
+      image.alt=selected==="campfire"?"CAMPfire":"BASE C.A.M.P.";
     }
   }
   let ready=false,loading=false,busy=false,saved="base-camp",draft="base-camp",seq=0;
