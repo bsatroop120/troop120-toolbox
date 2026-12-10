@@ -29,9 +29,13 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
   window.qmFixture=sample;window.qmCalls=[];window.confirm=()=>true;
   window.print=()=>{window.printText=document.querySelector(".qm2-print-report")?.textContent||"";};
   const client={rpc:async(name,args)=>{window.qmCalls.push({name,args});if(name==="get_toolbox_quartermaster_v2")return {data:structuredClone(sample)};if(name==="get_toolbox_qm_history")return {data:[]};if(name==="transact_toolbox_qm_assets"){for(const i of args.p_items){const a=sample.assets.find(x=>x.id===i.id);a.version++;if(args.p_action==="checkout"){a.status="checked-out";a.checkout={recipient_type:"patrol",recipient_id:"p",recipient_name:"Fictional Patrol",expected_return:args.p_fields.expected_return};}else if(args.p_action==="return"){a.status=i.needs_repair||i.condition==="broken"?"needs-repair":"available";a.condition=i.condition;delete a.checkout;}else if(args.p_action==="missing"){a.status="missing";delete a.checkout;}else if(args.p_action==="repair"){a.status="needs-repair";a.repair={issue:args.p_fields.issue};}}return {data:[]};}return {error:{message:"Unexpected fixture RPC"}};}};
-  window.qm=window.createBasecampQuartermaster({client,el,getUnit:()=>"fictional",getGeneration:()=>1,admin:adminPanel});void window.qm.open();
+  window.qm=window.createBasecampQuartermaster({client,el,getUnit:()=>"fictional",getGeneration:()=>1,admin:adminPanel});
+  const outerBack=el(adminPanel?"qma-back":"leadership-center-back");outerBack.hidden=false;
+  window.qmExits=0;outerBack.addEventListener("click",()=>{if(!window.qm.handleBack())window.qmExits++;});
+  void window.qm.open();
  },{mobile,dark,access,adminPanel});
  const root=page.locator(adminPanel?"#qma-shell":"#qm-shell");
+ const outerBack=page.locator(adminPanel?"#qma-back":"#leadership-center-back"),outerLabel=adminPanel?outerBack:page.locator("#leadership-center-back-label");
 
  if(mobile){
   const button=name=>root.getByRole("button",{name,exact:true});
@@ -58,7 +62,9 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
   await root.getByLabel("Status",{exact:true}).selectOption("retired");
   await button("TENT-004 · Fictional Coleman Tent").click();
   assert.equal(await root.locator(".qm2-editor").getByRole("button",{name:"Retire",exact:true}).count(),0);
-  await button("Close").click();await back();await home();
+  assert.equal(await outerLabel.textContent(),"Back to Inventory");await outerBack.click();
+  assert.equal(await root.locator(".qm2-editor").isVisible(),false);
+  assert.equal(await root.getByLabel("Status",{exact:true}).inputValue(),"retired");await back();await home();
   await button("More").click();
   assert.equal(await button("Manage Categories").count(),access==="admin"?1:0);
   assert.equal(await button("Add Equipment").count(),access==="reader"?0:1);
@@ -68,7 +74,8 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
   assert((await page.evaluate(()=>window.printText)).includes("TENT-005"));
   await back();await back();await home();
   if(access==="reader"){assert((await root.locator(".qm2-status,[role=status]").allTextContents()).join(" ").includes("Read-only inventory summary"));assert.equal(await button("Check Out").count(),0);assert.equal(await button("Return").count(),0);assert.equal(await button("Report a Problem").count(),0);assert.equal((await rpc()).length,0);assert.deepEqual(errors,[]);console.log("PASS mobile read-only access",dark?"dark":"light");await page.close();return;}
-  if(adminPanel){assert.equal(await root.locator("#qma-back").count(),1);assert.equal(await button("More").count(),1);assert.deepEqual(errors,[]);console.log("PASS mobile admin panel and category access");await page.close();return;}
+  if(adminPanel){assert.equal(await root.locator("#qma-back").count(),1);assert.equal(await button("More").count(),1);await button("Check Out").click();assert.equal(await outerLabel.textContent(),"Back to Quartermaster");await outerBack.click();await home();assert.equal(await page.evaluate(()=>window.qmExits),0);await outerBack.click();assert.equal(await page.evaluate(()=>window.qmExits),1);assert.deepEqual(errors,[]);console.log("PASS mobile admin panel and category access");await page.close();return;}
+  await button("Check Out").click();assert.equal(await outerLabel.textContent(),"Back to Quartermaster");await outerBack.click();await home();assert.equal(await page.evaluate(()=>window.qmExits),0);
   await button("Check Out").click();
   assert.equal(await root.getByRole("checkbox").count(),2);
   assert(await button("Continue to checkout").isDisabled());
@@ -78,7 +85,7 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
   assert.equal(await root.locator(".qm2-mobile-selection-bar strong").textContent(),"2 selected");
   await button("Continue to checkout").click();
   assert.equal(await root.locator(".qm2-content").isVisible(),false);
-  await button("Cancel").click();assert.equal((await rpc()).length,0);
+  assert.equal(await outerLabel.textContent(),"Back to Check Out");await outerBack.click();assert.equal((await rpc()).length,0);assert.equal(await page.evaluate(()=>window.qmExits),0);
   assert.equal(await root.locator(".qm2-mobile-selection-bar strong").textContent(),"2 selected");
   await button("Continue to checkout").click();
   await root.getByLabel("Recipient",{exact:true}).selectOption("p");
@@ -103,6 +110,7 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
   await button("Missing equipment: 1").click();await button("TENT-005 · Fictional Coleman Tent").waitFor();await back();
   await button("More").click();await button("Bulk Edit").click();
   await root.getByRole("checkbox",{name:"Select TENT-001"}).check();await button("Continue to bulk edit").click();await root.getByLabel("Change permanent assignment").waitFor();await button("Cancel").click();await back();await back();
+  await home();assert.equal(await outerLabel.textContent(),"Back to PLC & Leadership");assert.equal(await page.evaluate(()=>window.qmExits),0);await outerBack.click();assert.equal(await page.evaluate(()=>window.qmExits),1);
   await rootSize();assert.deepEqual(errors,[]);console.log("PASS mobile",dark?"dark":"light",width,"task navigation, multi-item checkout, return, missing, print, permissions, contrast and layout");await page.close();return;
  }
  await root.getByRole("button",{name:"3 Total Equipment"}).waitFor();
@@ -144,6 +152,8 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
  await root.getByRole("button",{name:"Clear Filters"}).click();
  await root.getByLabel("Status",{exact:true}).selectOption("available");
  await root.getByRole("button",{name:"Check Out",exact:true}).click();
+ assert.equal(await outerLabel.textContent(),"Back to Inventory");await outerBack.click();assert.equal(await root.locator(".qm2-editor").isVisible(),false);assert.equal(await root.getByLabel("Status",{exact:true}).inputValue(),"available");assert.equal(await page.evaluate(()=>window.qmExits),0);assert.equal(await page.evaluate(()=>window.qmCalls.filter(c=>c.name==="transact_toolbox_qm_assets").length),0);
+ await root.getByRole("button",{name:"Check Out",exact:true}).click();
  await root.getByLabel("Recipient",{exact:true}).selectOption("p");
  await root.getByLabel("Expected return date").fill("2030-12-31");
  await root.locator("form").getByRole("button",{name:"Check Out",exact:true}).click();
@@ -154,7 +164,7 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
  const size=await root.evaluate(n=>({client:n.clientWidth,scroll:n.scrollWidth}));
  assert(size.client>0&&size.scroll<=size.client+2,JSON.stringify(size));
  const badge=await root.locator(".qm2-checked-out").first().evaluate(n=>({color:getComputedStyle(n).color,bg:getComputedStyle(n).backgroundColor}));
- assert.notEqual(badge.color,badge.bg);assert.deepEqual(errors,[]);
+ assert.notEqual(badge.color,badge.bg);assert.equal(await outerLabel.textContent(),"Back to PLC & Leadership");await outerBack.click();assert.equal(await page.evaluate(()=>window.qmExits),1);assert.deepEqual(errors,[]);
  console.log("PASS",mobile?"mobile":"desktop",dark?"dark":"light","group filtering, checkout, print, layout");
  await page.close();
 }
