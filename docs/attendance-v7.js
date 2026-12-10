@@ -60,6 +60,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
  }
  function controls(){
   const editing=!form.hidden;
+  if(active&&!el("leadership-attendance-content").hidden&&!el("leadership-reports-panel").hidden)el("leadership-center-back-label").textContent=editing?"Back to Attendance History":"Back to PLC & Leadership";
   el("attendance-new").hidden=!ready||!canWrite||editing||!types.some(t=>t.active);
   el("attendance-new").disabled=busy;
   el("attendance-refresh").hidden=editing;
@@ -234,9 +235,10 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
  el("attendance-refresh").addEventListener("click",()=>{if(!busy)void (ready?loadPage():open());});
  el("attendance-more").addEventListener("click",()=>void loadPage(true));
  el("attendance-type").addEventListener("change",()=>{if(!record&&types.some(t=>t.name===el("attendance-title").value))el("attendance-title").value=typeName(el("attendance-type").value);});
- el("attendance-back").addEventListener("click",()=>{if(!canLeave())return;clearEditor();el("attendance-archive").hidden=false;controls();void loadPage();});
+ function handleBack(){if(!active||form.hidden)return false;if(canLeave()){clearEditor();el("attendance-archive").hidden=false;controls();void loadPage();}return true;}
+ el("attendance-back").addEventListener("click",handleBack);
  form.addEventListener("input",syncSaveButton);
  form.addEventListener("change",syncSaveButton);
  form.addEventListener("submit",save);
- return {open,close:reset,reset,canLeave};
+ return {open,close:reset,reset,canLeave,handleBack};
 };

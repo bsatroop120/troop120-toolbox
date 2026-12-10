@@ -80,7 +80,7 @@ async function regression(source,assert){
  await openRow(0);
  assert(el("leadership-target-position").textContent==="Quartermaster"&&el("leadership-completed").value==="Saved accomplishment","supervisor opens saved report");
  assert(el("leadership-submission-attribution").hidden,"historical reports without attribution omit the line");
- await click("leadership-back");assert(rows().length===1&&el("leadership-filter-month").value==="2026-10","filter persists");
+ assert.equal(el("leadership-center-back-label").textContent,"Back to Reports");assert.equal(form.handleBack(),true);await settle();assert(rows().length===1&&el("leadership-filter-month").value==="2026-10","shared Back preserves filter");assert.equal(el("leadership-center-back-label").textContent,"Back to PLC & Leadership");assert.equal(form.handleBack(),false);
  await click("leadership-filter-clear");assert(rows().length===2,"clear filter");
  el("leadership-filter-position").value="quartermaster";el("leadership-filter-name").value="Quartermaster";el("leadership-archive-filters").listeners.submit({preventDefault(){}});await settle();assert(rows().length===1,"position and name filters");
  const apl={...scout,position_code:"assistant-patrol-leader"};access={member_id:uid,supervisor:true,assignments:[apl,quartermaster]};records=[row(apl,rid,"2026-11"),row(quartermaster,rid2,"2026-10")];queries=[];await open();

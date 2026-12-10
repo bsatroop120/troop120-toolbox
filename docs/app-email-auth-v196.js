@@ -781,6 +781,8 @@ async function start() {
   el("leadership-center-back").addEventListener("click",()=>{
     if(!el("leadership-quartermaster-content").hidden&&quartermaster.handleBack())return;
     if(!el("leadership-minutes-content").hidden&&plcMinutes.handleBack())return;
+    if(!el("leadership-attendance-content").hidden&&attendance.handleBack())return;
+    if(!el("leadership-report-content").hidden&&leadershipReports.handleBack())return;
     showLeadershipSection("home");
   });
   function addNav(id,title,destination="navigation",iconName="list",tool=null,mode=null){
