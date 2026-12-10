@@ -288,15 +288,17 @@
   function show(row){
    stopRefresh();if(writer)writer.close();writer=null;record=row;meetingDate=row.meeting_date;model=structuredClone(row.content);setBack("PLC Minutes",()=>void open());const editable=mayEdit();
    const head=n("header"),h=n("h2",title()),meta=n("span",row.meeting_date),state=n("span",row.status.charAt(0).toUpperCase()+row.status.slice(1));head.className="plc-minutes-head";state.className="plc-minutes-state";state.dataset.state=row.status;meta.className="plc-minutes-date";
-   const identity=n("div");identity.className="plc-minutes-identity";const metadata=n("div");metadata.className="plc-minutes-metadata";metadata.append(meta,state);identity.append(h,metadata);head.append(identity);
+   const identity=n("div");identity.className="plc-minutes-identity";const metadata=n("div");metadata.className="plc-minutes-metadata";metadata.append(state,meta);identity.append(h,metadata);head.append(identity);
    statusNode=n("span");statusNode.className="plc-save-status";statusNode.setAttribute("role","status");
    const actions=n("div");actions.className="plc-workspace-actions plc-minutes-actions";
    const back=button("Minutes List",handleBack);back.className="secondary";actions.append(back,statusNode);
-   let retry=null,dateInput=null,applyDate=null;
+   let retry=null,dateInput=null,applyDate=null,datePanel=null,dateToggle=null;
    if(editable){
     const unit=getUnit(),generation=getGeneration(),viewStatus=statusNode;
     retry=button("Retry Save",()=>void writer.retry());retry.className="secondary";retry.hidden=true;actions.append(retry);
     if(['draft','returned'].includes(row.status)){
+     datePanel=n("div");datePanel.className="plc-minutes-date-panel";datePanel.id="plc-minutes-date-panel";datePanel.hidden=true;
+     dateToggle=button("Change date",()=>{datePanel.hidden=!datePanel.hidden;dateToggle.setAttribute("aria-expanded",String(!datePanel.hidden));if(!datePanel.hidden)dateInput.focus();});dateToggle.className="secondary plc-date-toggle";dateToggle.setAttribute("aria-expanded","false");dateToggle.setAttribute("aria-controls",datePanel.id);
      const dateField=n("label");dateField.className="plc-picker-field";dateField.append(n("span","Correct meeting date"));
      dateInput=n("input");dateInput.type="date";dateInput.min="2000-01-01";dateInput.max="2100-12-31";dateInput.value=meetingDate;dateInput.required=true;dateInput.setAttribute("aria-label","Correct meeting date");dateField.append(dateInput);
      applyDate=button("Update date",()=>{
@@ -306,7 +308,7 @@
       void writer.flush();
      });applyDate.className="secondary";applyDate.disabled=true;
      dateInput.addEventListener("input",()=>{applyDate.disabled=!dateInput.checkValidity()||dateInput.value===meetingDate;});
-     metadata.append(dateField,applyDate);
+     metadata.append(dateToggle);datePanel.append(dateField,applyDate);
     }
     const ownWriter=root.BasecampPlcAutosave.create({onStatus:(text,state)=>{viewStatus.textContent=text;viewStatus.dataset.state=state;retry.hidden=state!=="error";},save:async(payload,version)=>{
      const previousDate=record?.meeting_date;
@@ -314,12 +316,12 @@
      if(active&&writer===ownWriter&&record?.id===row.id&&getUnit()===unit&&getGeneration()===generation){
       record=data;meta.textContent=data.meeting_date;
       if(dateInput&&meetingDate===data.meeting_date){dateInput.disabled=false;applyDate.disabled=!dateInput.checkValidity()||dateInput.value===meetingDate;}
-      if(previousDate!==data.meeting_date){void loadAttendance(data.id,data.status,data.version);void loadReports(data.id,data.status,data.version);void loadChecklist(data.id);}
+      if(previousDate!==data.meeting_date){if(datePanel&&meetingDate===data.meeting_date){const returnFocus=datePanel.contains(document.activeElement);datePanel.hidden=true;dateToggle.setAttribute("aria-expanded","false");if(returnFocus)dateToggle.focus();}void loadAttendance(data.id,data.status,data.version);void loadReports(data.id,data.status,data.version);void loadChecklist(data.id);}
      }
      return data;
     }});writer=ownWriter;writer.initialize({content:model,meetingDate},row.version);
    }
-   head.append(actions);const warnings=agendaReview(row);
+   head.append(actions);if(datePanel)head.append(datePanel);const warnings=agendaReview(row);
    editorNode=n("div");editorNode.className="plc-minutes-editor";root.BasecampPlcMinutesEditor.render(editorNode,model,{editable,onChange:queueMinutesEdit,onViewReport:(id,target)=>void viewReport(id,target)});
    const bottom=n("div");bottom.className="plc-workspace-submit";
    if(editable&&['draft','returned'].includes(row.status))bottom.append(button("Submit for SPL Approval",()=>void transition("submit")));
