@@ -4198,6 +4198,7 @@ async function start() {
       if(canDelegate("resources"))addNav("resource-admin-panel","Position of Responsibility","admin-navigation","people","leadership-resources","admin");
       if(canDelegate("settings"))addNav("appearance-panel","Troop Settings","admin-navigation","settings",null,"admin");
       if(canDelegate("settings"))addNav("my-settings-panel","Color Scheme","admin-navigation","settings","color-scheme","admin");
+      if(siteAdminMode)addNav("leadership-reports-panel","PLC Settings","admin-navigation","settings","plc","admin");
       if(canDelegate("advancement"))addNav("scoutbook-admin-panel","Scoutbook Advancement","admin-navigation","award",null,"admin");
       if(siteAdminMode){
       if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Annual Calendar","admin-navigation","calendar",null,"admin");
@@ -4216,7 +4217,6 @@ async function start() {
       addNav("electronic-policy-panel","Electronic Use Policy","admin-navigation","book",null,"admin");
       addNav("parent-handbook-panel","Parent & Scout Handbook","admin-navigation","book",null,"admin");
       addNav("leadership-reports-panel","Meeting Plans","admin-navigation","meeting","meetings","admin");
-      addNav("leadership-reports-panel","PLC Agendas","admin-navigation","list","plc","admin");
       addNav("resource-admin-panel","Camping Gear","admin-navigation","tent","camping-gear","admin");
       addNav("packing-admin-panel","Packing Lists","admin-navigation","pack",null,"admin");
       addNav("venmo-panel","Venmo","admin-navigation","list",null,"admin");
