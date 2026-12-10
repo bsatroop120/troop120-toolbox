@@ -8,6 +8,20 @@
   let active=false,showLegacy=false,reportOnly=false,role=null,rows=[],record=null,model=null,writer=null,seq=0,statusNode=null,editorNode=null,refreshTimer=null,reportTimer=null,reportRequest=0;
   const n=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
   const button=(text,fn)=>{const b=n("button",text);b.type="button";b.addEventListener("click",fn);return b;};
+  function pickerField(label,input){
+   const field=n("label");field.className="plc-picker-field";
+   field.append(n("span",label),input);return field;
+  }
+  function renderPicker({heading,subheading,description,fields,actions,reminders,dateLayout=false}){
+   const card=n("section");card.className="plc-picker";
+   const grid=n("div");grid.className="plc-picker-fields"+(dateLayout?" plc-picker-date-layout":"");grid.append(...fields);
+   const buttons=n("div");buttons.className="plc-picker-actions";buttons.append(...actions);
+   if(subheading)card.append(n("h3",subheading));
+   if(description)card.append(n("p",description));
+   if(reminders&&reminders.childNodes.length)card.append(reminders);
+   card.append(grid,buttons);host.replaceChildren(n("h2",heading),card);
+  }
+  function pickerBack(fn){const back=button("Back",fn);back.className="secondary";return back;}
   const valid=(ticket,unit,generation)=>active&&ticket===seq&&unit===getUnit()&&generation===getGeneration();
   const hideLegacy=()=>{heading.hidden=true;el("minutes-archive").hidden=true;el("minutes-document").hidden=true;};
   const mayEdit=()=>!!record&&((['draft','returned'].includes(record.status)&&((record.creator_member_id===role.member_id&&role.can_create)||role.can_edit_shared))||(record.status==='submitted'&&role.can_review));
@@ -67,7 +81,9 @@
      const days=(Date.parse(row.due_on)-Date.parse(todayKey()))/86400000;
      if(days<=Number(row.reminder_days??2))reminders.append(n("p",(days<0?"Overdue report":days===0?"Report due today":"Report due soon")+": "+row.meeting_date+" · "+row.missing_expected.map(p=>p.replaceAll("-"," ")).join(", ")+" · deadline "+row.due_on));
     }
-    host.replaceChildren(n("h2","Leadership Report"),reminders,meeting,position,button("Continue",()=>void openReport(meetings.find(r=>r.id===meeting.value),assignments[Number(position.value)])),button("Back",back));
+    renderPicker({heading:"Leadership Report",description:"Choose your PLC meeting and leadership position.",reminders,
+     fields:[pickerField("PLC meeting",meeting),pickerField("Leadership position",position)],
+     actions:[pickerBack(back),button("Continue",()=>void openReport(meetings.find(r=>r.id===meeting.value),assignments[Number(position.value)]))]});
    }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Report assignments could not be loaded."),button("Retry",()=>void chooseReport()),button("Back",()=>reportOnly?returnToReports():archive()));}
   }
   async function openReport(meeting,assignment){
@@ -188,10 +204,14 @@
     const unused=available.find(a=>!rows.some(r=>r.agenda_id===a.id));select.value=unused?.id||"";
     const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
     const start=button("Continue",()=>{const agenda=available.find(a=>a.id===select.value),existing=rows.find(r=>r.agenda_id===agenda?.id);if(existing){show(existing);return;}void create(agenda,date.value);});
-    host.replaceChildren(n("h2",title()),n("p","Choose an agenda or a special meeting."),select,date,start,button("Back",archive));
+    renderPicker({heading:title(),subheading:"Create Minutes",description:"Choose an agenda or a special meeting.",dateLayout:true,
+     fields:[pickerField("PLC agenda",select),pickerField("Meeting date",date)],
+     actions:[pickerBack(archive),start]});
    }catch{if(valid(ticket,unit,generation)){
     const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
-    host.replaceChildren(n("p","Agendas could not be loaded. You can retry or create a special meeting without an agenda."),date,button("Create Special Meeting",()=>void create(null,date.value)),button("Retry",chooseAgenda),button("Back",archive));
+    const retry=button("Retry",chooseAgenda);retry.className="secondary";
+    renderPicker({heading:title(),subheading:"Create Minutes",description:"Agendas could not be loaded. You can retry or create a special meeting without an agenda.",dateLayout:true,
+     fields:[pickerField("Meeting date",date)],actions:[pickerBack(archive),retry,button("Create Special Meeting",()=>void create(null,date.value))]});
    }}
   }
   async function create(agenda,date){

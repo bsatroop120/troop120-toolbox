@@ -3,7 +3,7 @@ window.createBasecampPlcAgendas=function({client,el,message,getUnit,getAdminUnit
  function normalizeYears(data){return [...new Set((Array.isArray(data)?data:[]).filter(v=>typeof v==="string"&&/^20\d{2}$/.test(v)))].sort((a,b)=>b.localeCompare(a))}
  function normalizeAgendas(data){return (Array.isArray(data)?data:[]).filter(d=>d&&typeof d.id==="string"&&/^[A-Za-z0-9_-]{10,200}$/.test(d.id)&&typeof d.title==="string"&&Number.isInteger(d.month)&&d.month>=1&&d.month<=12).sort((a,b)=>b.month-a.month||a.title.localeCompare(b.title)||a.id.localeCompare(b.id))}
  function chooseLatest(values,preferred){return values.includes(preferred)?preferred:values[0]||""}
- let seq=0,active=false,adminMode=false,busy=false,selectedYear="",selectedId="",yearValues=[],docs=[],sourceReady=false,sourceBaseline="";
+ let seq=0,active=false,adminMode=false,settingsOnly=false,busy=false,selectedYear="",selectedId="",yearValues=[],docs=[],sourceReady=false,sourceBaseline="";
  const visible=()=>active&&!el("leadership-reports-panel").hidden&&!el("leadership-plc-content").hidden;
  function parseFolder(value){
   try{const u=new URL(value),m=u.pathname.match(/^\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,200})\/?$/),key=u.searchParams.get("resourcekey");
@@ -19,7 +19,7 @@ window.createBasecampPlcAgendas=function({client,el,message,getUnit,getAdminUnit
   el("plc-agenda-source-save").disabled=busy||!sourceReady||!getAdminUnit()||el("plc-agenda-source-url").value.trim()===sourceBaseline;
  }
  function clearPreview(){el("plc-agenda-preview").hidden=true;el("plc-agenda-actions").hidden=true;el("plc-agenda-frame").removeAttribute("src");el("plc-agenda-original").removeAttribute("href");el("plc-agenda-print").removeAttribute("href");el("plc-agenda-document-title").textContent="PLC Agendas";}
- function close(){active=false;adminMode=false;seq++;busy=false;yearValues=[];docs=[];selectedYear="";selectedId="";sourceReady=false;sourceBaseline="";el("plc-agenda-source-url").value="";el("plc-agenda-years").replaceChildren();el("plc-agenda-navigation").hidden=true;el("plc-agenda-config").hidden=true;clearPreview();controls();message("plc-agenda-status","");message("plc-agenda-config-status","");}
+ function close(){active=false;adminMode=false;settingsOnly=false;seq++;busy=false;yearValues=[];docs=[];selectedYear="";selectedId="";sourceReady=false;sourceBaseline="";el("plc-agenda-source-url").value="";el("plc-agenda-years").replaceChildren();el("plc-agenda-navigation").hidden=true;el("plc-agenda-config").hidden=true;clearPreview();controls();message("plc-agenda-status","");message("plc-agenda-config-status","");}
  function reset(){close();selectedYear="";selectedId="";}
  const monthName=n=>new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2020,n-1,1)));
  function display(id){
@@ -89,6 +89,7 @@ window.createBasecampPlcAgendas=function({client,el,message,getUnit,getAdminUnit
      else{sourceBaseline=sourceUrl(data);el("plc-agenda-source-url").value=sourceBaseline;sourceReady=true;message("plc-agenda-config-status","");el("plc-agenda-config").open=true;}
     }
    }
+   if(settingsOnly){message("plc-agenda-status","");return;}
    const initial=await client.functions.invoke("plc-agendas",{body:{unit_id:u,action:"years"}});
    if(!valid())return;
    if(initial.error||!initial.data)throw Error();
@@ -103,7 +104,7 @@ window.createBasecampPlcAgendas=function({client,el,message,getUnit,getAdminUnit
   }catch{if(valid())message("plc-agenda-status","Unable to load PLC agendas. Check the archive configuration, Drive access and deployment.",true)}
   finally{if(valid()){busy=false;controls()}}
  }
- function open(asAdmin=false){const next=!!asAdmin&&!!getAdminUnit()&&getAdminUnit()===getUnit();if(active&&visible()&&adminMode===next)return;close();active=true;adminMode=next;void load("","",true)}
+ function open(asAdmin=false,onlySettings=false){const next=!!asAdmin&&!!getAdminUnit()&&getAdminUnit()===getUnit(),only=next&&!!onlySettings;if(active&&visible()&&adminMode===next&&settingsOnly===only)return;close();active=true;adminMode=next;settingsOnly=only;void load("","",true)}
  el("plc-agenda-refresh").addEventListener("click",()=>void load(selectedYear,selectedId,false));
  el("plc-agenda-source-url").addEventListener("input",controls);
  el("plc-agenda-source-form").addEventListener("submit",async e=>{
