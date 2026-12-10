@@ -102,7 +102,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     el("resource-category-field").hidden=scope!==null;
     el("resource-filter-field").hidden=scope!==null;
     el("resource-admin-title").textContent=scope==="eagle-source"?"Trail to Eagle — Additional Links":scope?categories.get(scope):"Resource Management";
-    el("resource-admin-intro").textContent=scope==="new-scouts-parents"?"Add the handbook title and Google Docs link. Basecamp displays the original document in a read-only preview; Google Drive sharing permissions still apply.":scope==="camping-gear"?"Add or edit the title and original Google Sheets link for the gear guide. Basecamp displays the saved workbook in a read-only preview, beginning at the linked tab. Source sharing permissions still apply; changes to the original sheet do not require a new import. Other gear links and written guidance are supported.":scope?"Manage links and written guidance for this section. Do not add personal records or private Scout information.":"Manage Playbook resources. Use the submenu for other categories and Google Integrations for connected documents. Do not add personal records or private Scout information.";
+    el("resource-admin-intro").textContent=scope==="new-scouts-parents"?"Add the handbook title and Google Docs link. CAMPfire displays the original document in a read-only preview; Google Drive sharing permissions still apply.":scope==="camping-gear"?"Add or edit the title and original Google Sheets link for the gear guide. CAMPfire displays the saved workbook in a read-only preview, beginning at the linked tab. Source sharing permissions still apply; changes to the original sheet do not require a new import. Other gear links and written guidance are supported.":scope?"Manage links and written guidance for this section. Do not add personal records or private Scout information.":"Manage Playbook resources. Use the submenu for other categories and Google Integrations for connected documents. Do not add personal records or private Scout information.";
   }
   function sync(){
     for(const id of ["resource-category","resource-title","resource-url","resource-body","resource-filter"])el(id).disabled=busy||!loaded||(adminScope!==null&&["resource-category","resource-filter"].includes(id));
@@ -203,7 +203,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
         const doc=handbookDocLinks(draft.url);
         const existing=rows.find(row=>handbookDocLinks(row.url)?.original===doc.original);
         if(existing){form(existing);message("resource-admin-status","This handbook is already saved.");}
-        else{el("resource-title").value=draft.title.trim();el("resource-url").value=doc.original;sync();message("resource-admin-status","Review the handbook link and select Save Resource to publish it to Basecamp.");}
+        else{el("resource-title").value=draft.title.trim();el("resource-url").value=doc.original;sync();message("resource-admin-status","Review the handbook link and select Save Resource to publish it to CAMPfire.");}
       }
     }catch{if(valid())message("resource-admin-status","Resource Management requires migration 030 and an active administrator account.",true)}
     finally{if(valid())sync()}

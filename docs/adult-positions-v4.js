@@ -1,6 +1,6 @@
 "use strict";
 // Scouting America unit positions and local functional committee assignments.
-// Assignments describe service in Basecamp only: never alter account roles or official registration.
+// Assignments describe service in CAMPfire only: never alter account roles or official registration.
 window.createBasecampAdultPositions=function({client,el,getUnit,getAdminUnit,getGeneration,getOwnAdultId,adminReady,onOwnPositionChanged=()=>{}}){
  const primary=new Map([["scoutmaster","Scoutmaster"],["assistant-scoutmaster","Assistant Scoutmaster"],["chartered-organization-representative","Chartered Organization Representative"],["executive-officer","Principal / Executive Officer"],["committee-chair","Troop Committee Chair"],["committee-member","Troop Committee Member"],["new-member-coordinator","New Member Coordinator"],["unit-chaplain","Unit Chaplain"],["unit-religious-emblems-coordinator","Unit Religious Emblems Coordinator"],["unit-scouter-reserve","Unit Scouter Reserve"],["unit-college-scouter-reserve","Unit College Scouter Reserve"]]);
  const committee=new Map([["secretary","Secretary"],["treasurer","Treasurer"],["advancement","Advancement Coordinator"],["outdoor-activities","Outdoor / Activities Coordinator"],["equipment","Equipment Coordinator"],["training","Training Coordinator"],["membership","Membership Coordinator"],["fundraising","Fundraising Coordinator"],["communications","Communications / Publicity Coordinator"],["merit-badge-coordinator","Merit Badge Coordinator"],["life-to-eagle","Life to Eagle Coordinator"],["youth-protection","Safeguarding Youth / Youth Protection Coordinator"],["transportation","Transportation Coordinator"],["key-3-delegate","Key 3 Delegate"],["cor-delegate","Chartered Organization Representative Delegate"]]);
@@ -36,7 +36,7 @@ window.createBasecampAdultPositions=function({client,el,getUnit,getAdminUnit,get
  function control(member,ticket){
   const unit=getAdminUnit(),section=node("section","responsibility-control adult-position-control");
   const heading=node("h3","","Adult Positions");
-  const note=node("p","small","Record the adult's troop positions and committee assignments. These do not grant Basecamp access or change official Scouting America registration.");
+  const note=node("p","small","Record the adult's troop positions and committee assignments. These do not grant CAMPfire access or change official Scouting America registration.");
   const status=node("p","status");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
   const field=node("fieldset","member-position-options"),label=node("legend","","Troop Positions");
   const primaryGrid=node("div","adult-committee-grid"),primaryChecks=new Map();

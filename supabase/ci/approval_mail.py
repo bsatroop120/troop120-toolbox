@@ -13,20 +13,20 @@ ENDPOINT = "https://api.brevo.com/v3/smtp/email"
 SENDER = "basecamp@bsatroop120.net"
 APP = "https://bsatroop120.github.io/troop120-toolbox/"
 BODY = (
-    "Welcome to Troop 120 Basecamp!\n\n"
+    "Welcome to Troop 120 CAMPfire!\n\n"
     "Your request for access has been approved. You can now sign in using "
     "your existing account to access the troop tools available to you.\n\n"
-    "Open Basecamp: " + APP + "\n\n"
+    "Open CAMPfire: " + APP + "\n\n"
     "If you have questions, contact a troop administrator.\n\n"
-    "Troop 120 Basecamp"
+    "Troop 120 CAMPfire"
 )
 
 PENDING_BODY = (
     "A new account access request is waiting for administrator review.\n\n"
-    "Sign in to Troop 120 Basecamp and open Administration > Accounts & Members "
+    "Sign in to Troop 120 CAMPfire and open Administration > Accounts & Members "
     "to review pending requests.\n\n"
-    "Open Basecamp: " + APP + "\n\n"
-    "Troop 120 Basecamp"
+    "Open CAMPfire: " + APP + "\n\n"
+    "Troop 120 CAMPfire"
 )
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -45,9 +45,9 @@ def db(sql, env):
 
 def send(job, key, kind="approval"):
     pending = kind == "pending"
-    payload = {"sender": {"name": "Troop 120 Basecamp", "email": SENDER},
+    payload = {"sender": {"name": "Troop 120 CAMPfire", "email": SENDER},
                "to": [{"email": job["recipient"]}],
-               "subject": "Troop 120 Basecamp: new access request" if pending else "Your Troop 120 Basecamp access is approved",
+               "subject": "Troop 120 CAMPfire: new access request" if pending else "Your Troop 120 CAMPfire access is approved",
                "textContent": PENDING_BODY if pending else BODY,
                "headers": {"IdempotencyKey": job["job_id"] if pending else job["request_id"]}}
     request = urllib.request.Request(ENDPOINT, data=json.dumps(payload).encode(),

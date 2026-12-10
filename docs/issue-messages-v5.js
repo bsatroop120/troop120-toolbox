@@ -102,7 +102,7 @@ window.createBasecampIssueMessages=function({client,el,icon,closeAccount,onCount
   }else{
    target.append(node("p","","Participants: "+people.map(x=>x.name+" ("+roleName(x.kind)+")").join(" · ")));
   }
-  if(missing>0)target.append(node("p","message-missing-family",missing+" additional linked family member"+(missing===1?" has":"s have")+" no active Basecamp account and will not receive a copy. Contact an administrator to enable family access."));
+  if(missing>0)target.append(node("p","message-missing-family",missing+" additional linked family member"+(missing===1?" has":"s have")+" no active CAMPfire account and will not receive a copy. Contact an administrator to enable family access."));
  }
  function sync(){
   $("scoutmaster-message-close").disabled=sending;
@@ -125,7 +125,7 @@ window.createBasecampIssueMessages=function({client,el,icon,closeAccount,onCount
    const data=await rpc("get_toolbox_issue_message_context_v2");if(!valid(call))return;
    setContext(data);recipientSummary($("message-compose-recipients"),data.recipients,data.missing_family_accounts,true);
    say(data.can_send?"":data.reason||"No administrator is available.",!data.can_send);
-  }catch(e){if(valid(call)){context=null;say(errorText(e,"Messaging is unavailable. Refresh Basecamp after deployment or contact an administrator."),true);}}
+  }catch(e){if(valid(call)){context=null;say(errorText(e,"Messaging is unavailable. Refresh CAMPfire after deployment or contact an administrator."),true);}}
   finally{if(valid(call)){loading=false;sync();if(context?.can_send)$("message-category").focus();}}
  }
  async function openInbox(){

@@ -1,6 +1,6 @@
 "use strict";
 // Mobile presentation only: all navigation invokes the existing authorized
-// Basecamp controls. No second Supabase client, database, or authentication flow.
+// CAMPfire controls. No second Supabase client, database, or authentication flow.
 (function(){
   const $=id=>document.getElementById(id);
   if(document.documentElement.dataset.mobilePreview!=="true")return;
@@ -18,7 +18,7 @@
     const ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");
     s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");p.setAttribute("d",path);p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","1.7");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");s.append(p);return s;
   }
-  const bar=node("nav","mobile-bottom-nav");bar.id="mobile-bottom-nav";bar.setAttribute("aria-label","Mobile Basecamp navigation");bar.hidden=true;
+  const bar=node("nav","mobile-bottom-nav");bar.id="mobile-bottom-nav";bar.setAttribute("aria-label","Mobile CAMPfire navigation");bar.hidden=true;
   const picker=node("dialog","mobile-patrol-picker");picker.id="mobile-patrol-picker";picker.setAttribute("aria-label","Choose your patrol");
   const pickerTitle=node("h2","","My Patrol"),pickerList=node("div","mobile-patrol-options"),close=node("button","secondary","Close");close.type="button";close.addEventListener("click",()=>picker.close());picker.append(pickerTitle,pickerList,close);
   document.body.append(bar,picker);

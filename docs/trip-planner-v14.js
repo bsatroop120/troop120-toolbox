@@ -388,7 +388,7 @@ window.createBasecampTripPlanner=function({client,el,message,getUnit,getAdminUni
  }
  async function deleteAdminPlan(p){
   if(mode!=="admin"||!visible()||!getAdminUnit()||loading||saving||!plans.includes(p))return;
-  if(!window.confirm('Permanently delete "'+p.title+'" ('+p.start_date+') from Basecamp? This cannot be undone. Any existing Google Doc will remain in Drive.'))return;
+  if(!window.confirm('Permanently delete "'+p.title+'" ('+p.start_date+') from CAMPfire? This cannot be undone. Any existing Google Doc will remain in Drive.'))return;
   const {unit,valid}=ticket();saving=true;renderAdminPlans();layoutControls();message("trip-admin-plans-status","Deleting trip plan…");
   try{
    const r=await client.rpc("delete_toolbox_trip_plan",{p_unit_id:unit,p_id:p.id,p_expected_version:p.version});
@@ -398,7 +398,7 @@ window.createBasecampTripPlanner=function({client,el,message,getUnit,getAdminUni
     message("trip-admin-plans-status",reason==="Trip plan changed; refresh before deleting"?"This plan has changed or was already deleted. Refresh Plans before trying again.":reason==="Trip plan is synchronizing; retry later"?"Google Docs synchronization is in progress. Refresh Plans and retry once it finishes.":"Delete could not be confirmed. Refresh Plans to check the record and verify administrator access.",true);return;
    }
    plans=plans.filter(x=>x.id!==p.id);
-   message("trip-admin-plans-status","Trip plan deleted from Basecamp. Any Google Doc remains in Drive.");
+   message("trip-admin-plans-status","Trip plan deleted from CAMPfire. Any Google Doc remains in Drive.");
   }catch{if(valid())message("trip-admin-plans-status","Delete could not be confirmed. Refresh Plans to check the record.",true);}
   finally{if(valid()){saving=false;renderAdminPlans();layoutControls();}}
  }

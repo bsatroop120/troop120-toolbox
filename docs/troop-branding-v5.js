@@ -22,7 +22,7 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
   const nameEditable=()=>authorized()&&nameReady&&!nameLoading&&!nameBusy;
   function renderNamePreview(){
     const value=nameReady&&draftName()?draftName():publicName;
-    namePreview.textContent=value+" Basecamp";
+    namePreview.textContent=value+" CAMPfire";
   }
   function applyName(row){
     if(!validNameRow(row)||row.version<namePublishedVersion)return;
@@ -34,8 +34,8 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
     for(const target of document.querySelectorAll("[data-unit-brand-text]")){
       target.textContent=target.dataset.unitBrandText.replace(/\{(unit|number)\}/g,(_,key)=>key==="unit"?publicName:unitNumber);
     }
-    document.title=publicName+" Basecamp";
-    el("brand-home").setAttribute("aria-label",publicName+" Basecamp Dashboard");
+    document.title=publicName+" CAMPfire";
+    el("brand-home").setAttribute("aria-label",publicName+" CAMPfire Dashboard");
     for(const img of document.querySelectorAll(".welcome-troop-logo"))img.alt=publicName+" emblem";
     renderNamePreview();
   }

@@ -28,7 +28,7 @@ test("Mobile official workbook uses the direct PDF link without loading an embed
  assert.equal(f.el("eagle-resources-frame").hidden,true);assert.equal(f.el("eagle-resources-frame").src,undefined);
  assert.equal(f.el("eagle-resources-original").href,official);assert.equal(f.el("eagle-resources-original").textContent,"Open Eagle Scout Workbook (PDF)");
  assert.equal(f.el("eagle-resources-print").hidden,true);
- assert.match(f.el("eagle-workbook-guidance").textContent,/Basecamp does not save your entries/);
+ assert.match(f.el("eagle-workbook-guidance").textContent,/CAMPfire does not save your entries/);
  assert.match(html,/<a id="eagle-resources-original"[^>]*target="_blank" rel="noopener noreferrer"/);
  assert.match(css,/#eagle-resources-frame[^{}]*\{display:none!important\}/);
  assert.match(css,/min-height:48px/);

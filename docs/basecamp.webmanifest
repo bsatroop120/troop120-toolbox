@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Troop 120 Basecamp",
-  "short_name": "Basecamp",
+  "name": "Troop 120 CAMPfire",
+  "short_name": "CAMPfire",
   "description": "Troop 120's online Scout and patrol tools.",
   "start_url": "./",
   "scope": "./",

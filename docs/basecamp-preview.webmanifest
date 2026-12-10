@@ -1,7 +1,7 @@
 {
   "id": "./?mobile=1",
-  "name": "Troop 120 Basecamp",
-  "short_name": "Basecamp",
+  "name": "Troop 120 CAMPfire",
+  "short_name": "CAMPfire",
   "start_url": "./?mobile=1",
   "scope": "./",
   "display": "standalone",
