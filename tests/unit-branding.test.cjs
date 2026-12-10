@@ -67,6 +67,6 @@ test("Beta footer uses the current CAMPfire brand and configurable unit name",()
 test("Current HTML uses CAMPfire branding, preserving only the original logo label",()=>{
  const markup=require("node:fs").readFileSync("docs/index.html","utf8");
  const current=markup.split("\n").filter(line=>!line.includes('data-logo-choice="base-camp"')&&!line.includes('class="basecamp-banner-logo"')).join("\n");
- assert.doesNotMatch(current, /(?<![\\w.-])(?:BASE C\\.A\\.M\\.P\\.|Basecamp)(?![\\w-])/);
- assert.match(markup, /data-logo-choice="base-camp"[^>]*>.*BASE C\\.A\\.M\\.P\\./);
+ assert.doesNotMatch(current, /(?<![\w.-])(?:BASE C\.A\.M\.P\.|Basecamp)(?![\w-])/);
+ assert.match(markup, /data-logo-choice="base-camp"[^>]*>.*BASE C\.A\.M\.P\./);
 });
