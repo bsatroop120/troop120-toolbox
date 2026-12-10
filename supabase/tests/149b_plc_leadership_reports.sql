@@ -38,6 +38,7 @@ begin
  perform set_config('request.jwt.claim.sub',current_setting('plc.report.historian'),true);
  report:=public.save_structured_plc_report(u,mid,'historian',null,valid,1,true);
  report:=public.save_structured_plc_report(u,mid,'quartermaster',null,valid,0,true);
+ report:=public.save_structured_plc_report(u,mid,'troop-guide',null,blank,0,false);
  if jsonb_array_length(public.get_plc_equipment_data(u,mid)->'current_exceptions')<>1 then raise exception 'FAIL: inventory data';end if;
  perform set_config('request.jwt.claim.sub',current_setting('plc.report.scribe'),true);
  d:=public.transition_structured_plc_minutes(u,mid,1,'submit',null);
@@ -50,7 +51,7 @@ begin
  if jsonb_array_length(public.get_structured_plc_report_snapshots(u,mid,3))<>2 then raise exception 'FAIL: author snapshot visibility';end if;
  begin perform public.save_structured_plc_report(u,mid,'historian',null,valid,2,true); exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: approved report changed';end if;
- report:=public.save_structured_plc_report(u,mid,'troop-guide',null,valid,0,true);
+ report:=public.save_structured_plc_report(u,mid,'troop-guide',null,valid,1,true);
  if (report->>'late')::boolean is distinct from true then raise exception 'FAIL: late report';end if;
  perform set_config('request.jwt.claim.sub',current_setting('plc.report.spl'),true);
  if jsonb_array_length(public.get_structured_plc_report_snapshots(u,mid,3))<>2 then raise exception 'FAIL: late report changed approved snapshot';end if;

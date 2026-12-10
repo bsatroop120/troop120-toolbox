@@ -81,7 +81,7 @@ begin
    and position_code=p_position_code and patrol_id is not distinct from p_patrol_id for update;
  if found then
   if r.version<>p_expected_version then raise exception 'Report changed; refresh before saving';end if;
-  if d.status='approved' and (not r.late or r.submitted) then raise exception 'Approved report is frozen';end if;
+  if d.status='approved' and r.submitted then raise exception 'Approved report is frozen';end if;
   submitting:=r.submitted or p_submit;
  else
   if p_expected_version<>0 then raise exception 'Report changed; refresh before saving';end if;
@@ -93,7 +93,7 @@ begin
   insert into toolbox_private.plc_reports(unit_id,minutes_id,owner_member_id,position_code,patrol_id,answers,submitted,late)
     values(p_unit_id,p_minutes_id,a.member_id,p_position_code,p_patrol_id,p_answers,submitting,d.status='approved') returning * into r;
  else
-  update toolbox_private.plc_reports set answers=p_answers,submitted=submitting,version=version+1,updated_at=clock_timestamp() where id=r.id returning * into r;
+  update toolbox_private.plc_reports set answers=p_answers,submitted=submitting,late=late or d.status='approved',version=version+1,updated_at=clock_timestamp() where id=r.id returning * into r;
  end if;
  return to_jsonb(r);
 end;$$;

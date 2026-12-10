@@ -70,7 +70,7 @@
     let reports=await rpc("get_structured_plc_reports",{p_unit_id:unit,p_minutes_id:meeting.id});
     if(meeting.status==='approved'){
      const snapshots=await rpc("get_structured_plc_report_snapshots",{p_unit_id:unit,p_minutes_id:meeting.id,p_minutes_version:meeting.version});
-     reports=[...snapshots,...reports.filter(r=>r.late)];
+     reports=[...snapshots,...reports.filter(r=>r.late||(!r.submitted&&r.owner_member_id===role.member_id))];
     }
     if(!valid(ticket,unit,generation))return;
     const report=reports.find(r=>r.owner_member_id===role.member_id&&r.position_code===assignment.position_code&&r.patrol_id===(assignment.patrol_id||null));
@@ -80,7 +80,7 @@
   function reportEditor(meeting,assignment,initial){
    if(writer)writer.close();let report=initial;
    const answers=structuredClone(report?.answers||Array.from({length:3},()=>({text:"",nothingToReport:false})));
-   const editable=!(meeting.status==='approved'&&report&&(!report.late||report.submitted));
+   const editable=!(meeting.status==='approved'&&report?.submitted);
    const heading=n("h2",`${title().replace(/ PLC Minutes$/,"")} ${assignment.position_code.replaceAll("-"," ")} Report`);
    const state=n("span",report?.submitted?(report.late?"Late report · Submitted":"Submitted"):"Draft"),status=n("span");status.setAttribute("role","status");
    const form=n("div"),fields=root.BasecampPlcReportModel.templateFor(assignment.position_code).questions;

@@ -4555,7 +4555,7 @@
   {
     "version": "20261209014900",
     "path": "supabase/migrations/20261209014900_plc_leadership_reports.sql",
-    "git_blob": "eee6fb389eddde1571e3977d782c148b4b61ad8b",
+    "git_blob": "bc8d962ae169634dff0e714aaed76219b06012c8",
     "requires": [
       "function:toolbox_private.plc_role_access(",
       "table:toolbox_private.plc_minutes_documents",
