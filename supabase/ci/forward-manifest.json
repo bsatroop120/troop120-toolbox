@@ -5880,5 +5880,31 @@
     ],
     "alters": [],
     "test": "supabase/tests/171b_login_race.sql"
+  },
+  {
+    "version": "20261210214500",
+    "path": "supabase/migrations/20261210214500_login_race_adults.sql",
+    "git_blob": "7890d94fbefcdcb2302a5931b1eb7a6efc2b3393",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.user_roles",
+      "table:toolbox_private.login_race_events",
+      "table:toolbox_private.login_race_settings",
+      "function:toolbox_private.is_system_profile(",
+      "function:toolbox_private.login_race_member(",
+      "function:toolbox_private.record_login_race(p_unit_id uuid)"
+    ],
+    "creates": [
+      "column:toolbox_private.login_race_settings.adult_tracking_started_at",
+      "function:toolbox_private.read_login_race_v2(",
+      "function:public.get_toolbox_login_race_v2("
+    ],
+    "alters": [
+      "function:toolbox_private.record_login_race(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/172b_login_race_adults.sql"
   }
 ]

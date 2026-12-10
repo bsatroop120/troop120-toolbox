@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const {formatDay,lanePercent,historyNote}=require("../docs/login-race-v1.js");
+const {formatDay,lanePercent,historyNote,racePosition}=require("../docs/login-race-v1.js");
 test("track scales to leader and cannot overflow",()=>{
  assert.equal(lanePercent(10,10),92);
  assert.equal(lanePercent(0,0),7);
@@ -47,4 +47,21 @@ test("historical data repair is limited to retained, verified Scout sessions aft
  assert.match(sql,/m\.active and m\.member_type='youth'/);
  assert.match(sql,/s\.created_at>=greatest\(a\.linked_at,r\.assigned_at\)/);
  assert.match(sql,/on conflict do nothing/);
+});
+
+test("flyout opens below the card and clamps horizontally to the viewport",()=>{
+ const r=racePosition({left:760,width:170,bottom:160},1440,900);
+ assert.equal(r.top,168);assert.equal(r.width,520);assert.ok(r.left<=760&&r.left+r.width>=930);
+ const narrow=racePosition({left:10,width:320,bottom:170},340,750);
+ assert.equal(narrow.left,8);assert.equal(narrow.top,178);assert.equal(narrow.width,324);
+ const low=racePosition({left:400,width:110,bottom:880},900,900);
+ assert.ok(low.top+low.maxHeight<=900);
+});
+test("adults checkbox is off by default, immediately after date picker",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../docs/index.html"),"utf8");
+ assert.match(html,/id="login-race-day"[^>]*><\/label><label class="login-race-adults"[^>]*><input type="checkbox" id="login-race-adults" aria-label="Include adults">/);
+ const js=fs.readFileSync(path.join(__dirname,"../docs/login-race-v1.js"),"utf8");
+ assert.match(js,/adults\.checked=false;.*dialog\.showModal/);
+ assert.match(js,/p_include_adults:includeAdults/);
+ assert.match(js,/if\(mode==="week"&&!adults\.checked\)updateCard/);
 });
