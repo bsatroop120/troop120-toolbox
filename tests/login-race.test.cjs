@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const {formatDay,lanePercent}=require("../docs/login-race-v1.js");
+const {formatDay,lanePercent,historyNote}=require("../docs/login-race-v1.js");
 test("track scales to leader and cannot overflow",()=>{
  assert.equal(lanePercent(10,10),92);
  assert.equal(lanePercent(0,0),7);
@@ -25,4 +25,26 @@ test("private event store, validated session identity, deduplication and unit-sc
  assert.match(sql,/enable row level security/);
  assert.match(sql,/rank\(\) over\(order by n desc\)/);
  assert.match(sql,/America\/New_York/);
+});
+
+test("historical and tracking-start-day totals are explicitly incomplete",()=>{
+ assert.match(historyNote({start:"2026-12-01",tracking_start:"2026-12-10"}),/incomplete.*retained sessions only/);
+ assert.match(historyNote({start:"2026-12-10",tracking_start:"2026-12-10"}),/incomplete/);
+ assert.doesNotMatch(historyNote({start:"2026-12-11",tracking_start:"2026-12-10"}),/incomplete/);
+});
+test("race header and filters override full-width global buttons",()=>{
+ const css=fs.readFileSync(path.join(__dirname,"../docs/login-race-v1.css"),"utf8");
+ assert.match(css,/\.login-race-heading\{display:grid;grid-template-columns:26px minmax\(0,1fr\) 30px/);
+ assert.match(css,/#login-race-title\{[^}]*white-space:nowrap/);
+ assert.match(css,/\.login-race-heading-copy p\{[^}]*white-space:nowrap/);
+ assert.match(css,/#login-race-close\{grid-column:3;[^}]*width:30px/);
+ assert.match(css,/\.login-race-filters>button\{[^}]*width:auto;[^}]*height:32px/);
+});
+test("historical data repair is limited to retained, verified Scout sessions after membership assignment",()=>{
+ const sql=fs.readFileSync(path.join(__dirname,"../supabase/manual/login-race-retained-session-backfill.sql"),"utf8");
+ assert.match(sql,/from auth\.sessions s/);
+ assert.match(sql,/r\.role_code='scout'/);
+ assert.match(sql,/m\.active and m\.member_type='youth'/);
+ assert.match(sql,/s\.created_at>=greatest\(a\.linked_at,r\.assigned_at\)/);
+ assert.match(sql,/on conflict do nothing/);
 });
