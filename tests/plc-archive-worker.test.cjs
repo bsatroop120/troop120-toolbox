@@ -68,3 +68,9 @@ test("isolated Drive sandbox exercises PDF creation, revision names and idempote
  const b=c.archive({...job,id:"44444444-4444-4444-8444-444444444444"},root);
  assert.notEqual(a.name,existing.name);assert.notEqual(a.name,b.name);assert.match(b.name,/Job 44444444-4444-4444-8444-444444444444\.pdf$/);
 });
+
+// Apps Script V8 currently rejects logical assignment operators even when Node accepts them.
+test("archive source avoids unsupported Apps Script logical assignment operators",()=>{
+ const source=fs.readFileSync("integrations/plc-archive/Code.gs","utf8");
+ assert.doesNotMatch(source,/\?\?=|\|\|=|&&=/);
+});
