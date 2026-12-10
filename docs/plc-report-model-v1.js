@@ -30,7 +30,18 @@
   }
   return {total,patrols:[...patrols.values()],months:[...months.values()].sort((a,b)=>a.month.localeCompare(b.month)||a.kind.localeCompare(b.kind))};
  }
- const api={templateFor,canSubmit,summarize};
+ function groupSubmittedReports(reports){
+  const groups={aspl:[],general:[],patrol:[],quartermaster:[],spl:[]};
+  const roles={"assistant-senior-patrol-leader":"aspl","patrol-leader":"patrol","quartermaster":"quartermaster","senior-patrol-leader":"spl"};
+  for(const report of reports||[]){
+   if(!report?.submitted||report.late)continue;
+   const key=Object.prototype.hasOwnProperty.call(roles,report.position_code)?roles[report.position_code]:"general";
+   groups[key].push(report);
+  }
+  for(const items of Object.values(groups))items.sort((a,b)=>String(a.patrol_name||a.owner_name||"").localeCompare(String(b.patrol_name||b.owner_name||""))||String(a.id).localeCompare(String(b.id)));
+  return groups;
+ }
+ const api={templateFor,canSubmit,summarize,groupSubmittedReports};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  else root.BasecampPlcReportModel=api;
 })(typeof window!=="undefined"?window:globalThis);

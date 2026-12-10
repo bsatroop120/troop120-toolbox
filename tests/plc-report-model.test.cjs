@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict");
-const {templateFor,canSubmit,summarize}=require("../docs/plc-report-model-v1.js");
+const {templateFor,canSubmit,summarize,groupSubmittedReports}=require("../docs/plc-report-model-v1.js");
 test("SPL and ASPL share the troop template without sharing data",()=>{
  const spl=templateFor("senior-patrol-leader"),aspl=templateFor("assistant-senior-patrol-leader");
  assert.deepEqual(spl,aspl);spl.questions[0]="changed";assert.notEqual(spl.questions[0],aspl.questions[0]);
@@ -20,4 +20,11 @@ test("submission requires a written response or an explicit nothing to report",(
  assert.equal(canSubmit([{text:""},{nothingToReport:true}]),true);
  assert.equal(canSubmit([{text:"a response"}]),true);
  assert.equal(canSubmit([{statistics:{present:10}}]),false);
+});
+
+test("special leadership positions remain separate from the general ASPL report list",()=>{
+ const report=(id,position_code,more={})=>({id,position_code,submitted:true,...more});
+ const groups=groupSubmittedReports([report("s","senior-patrol-leader"),report("a","assistant-senior-patrol-leader"),report("p","patrol-leader"),report("q","quartermaster"),report("g","scribe"),report("draft","historian",{submitted:false}),report("late","librarian",{late:true})]);
+ assert.deepEqual(Object.keys(groups),["aspl","general","patrol","quartermaster","spl"]);
+ assert.deepEqual(Object.values(groups).map(x=>x.map(r=>r.id)),[["a"],["g"],["p"],["q"],["s"]]);
 });

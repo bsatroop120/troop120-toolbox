@@ -5,15 +5,16 @@
   const {client,el,getUnit,getGeneration,todayKey,returnToReports=()=>{}}=options,legacy=legacyFactory(options);
   const host=document.createElement("div");host.className="plc-workspace";host.hidden=true;
   const panel=el("leadership-minutes-content"),heading=panel.querySelector(".minutes-main-heading");panel.insertBefore(host,heading);
-  let active=false,showLegacy=false,reportOnly=false,role=null,rows=[],record=null,model=null,writer=null,seq=0,statusNode=null,editorNode=null,refreshTimer=null;
+  let active=false,showLegacy=false,reportOnly=false,role=null,rows=[],record=null,model=null,writer=null,seq=0,statusNode=null,editorNode=null,refreshTimer=null,reportTimer=null,reportRequest=0;
   const n=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
   const button=(text,fn)=>{const b=n("button",text);b.type="button";b.addEventListener("click",fn);return b;};
   const valid=(ticket,unit,generation)=>active&&ticket===seq&&unit===getUnit()&&generation===getGeneration();
   const hideLegacy=()=>{heading.hidden=true;el("minutes-archive").hidden=true;el("minutes-document").hidden=true;};
   const mayEdit=()=>!!record&&((['draft','returned'].includes(record.status)&&(record.creator_member_id===role.member_id||role.can_edit_shared))||(record.status==='submitted'&&role.can_review));
-  function reset(){seq++;active=false;showLegacy=false;reportOnly=false;clearInterval(refreshTimer);refreshTimer=null;if(writer)writer.close();writer=null;record=null;model=null;host.replaceChildren();host.hidden=true;legacy.close();}
+  function stopRefresh(){clearInterval(refreshTimer);refreshTimer=null;clearInterval(reportTimer);reportTimer=null;reportRequest++;}
+  function reset(){seq++;active=false;showLegacy=false;reportOnly=false;stopRefresh();if(writer)writer.close();writer=null;record=null;model=null;host.replaceChildren();host.hidden=true;legacy.close();}
   function canLeave(){return showLegacy?legacy.canLeave():!writer||!writer.isDirty()||window.confirm("Some minutes changes are not saved. Copy them before leaving. Discard unsaved changes?");}
-  function legacyView(){if(!canLeave())return;seq++;if(writer)writer.close();writer=null;record=null;host.hidden=true;heading.hidden=false;showLegacy=true;legacy.open();}
+  function legacyView(){if(!canLeave())return;seq++;stopRefresh();if(writer)writer.close();writer=null;record=null;host.hidden=true;heading.hidden=false;showLegacy=true;legacy.open();}
   async function rpc(name,args){const result=await client.rpc(name,args);if(result.error)throw result.error;return result.data;}
   function title(){return ((el("banner-unit-type")?.textContent||"Troop")+" "+(el("banner-unit-number")?.textContent||"120")+" PLC Minutes").trim();}
   async function open(){
@@ -39,7 +40,7 @@
    }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","No current leadership report assignment is available."),button("Back",returnToReports));}
   }
   function archive(){
-   record=null;model=null;if(writer)writer.close();writer=null;
+   stopRefresh();record=null;model=null;if(writer)writer.close();writer=null;
    const h=n("h2",title()),bar=n("div");bar.className="plc-workspace-actions";
    if(role.can_create)bar.append(button("Create Minutes",chooseAgenda));
    if(rows.length)bar.append(button("My Leadership Reports",()=>void chooseReport()));
@@ -187,7 +188,7 @@
    }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Minutes could not be created. An existing draft may already use this agenda."),button("Refresh",open),button("Back",archive));}
   }
   function show(row){
-   clearInterval(refreshTimer);refreshTimer=null;if(writer)writer.close();record=row;model=structuredClone(row.content);const editable=mayEdit();
+   stopRefresh();if(writer)writer.close();record=row;model=structuredClone(row.content);const editable=mayEdit();
    const head=n("header"),h=n("h2",title()),meta=n("span",`${row.meeting_date} · ${row.status}`);statusNode=n("span");statusNode.setAttribute("role","status");head.append(h,meta,statusNode);
    const actions=n("div");actions.className="plc-workspace-actions";
    actions.append(button("Back",()=>{if(canLeave())void open();}));
@@ -207,6 +208,9 @@
    void loadAttendance(row.id,row.status,row.version);
    void loadReports(row.id,row.status,row.version);
    if(row.status==='approved')void loadArchiveStatus(row.id,bottom);
+   else reportTimer=setInterval(()=>{
+    if(active&&record?.id===row.id&&record.status!=='approved'&&!document.hidden)void loadReports(record.id,record.status,record.version);
+   },60000);
    if(editable&&record.agenda_id&&['draft','returned'].includes(record.status)){
     void refreshAgenda();refreshTimer=setInterval(()=>void refreshAgenda(),300000);
    }
@@ -245,36 +249,62 @@
    }catch{if(active&&record?.id===id)target.append(n("p","Archive status unavailable."));}
   }
   async function loadReports(id,state,version){
+   const request=++reportRequest,unit=getUnit(),generation=getGeneration(),editor=editorNode;
+   const current=()=>request===reportRequest&&active&&record?.id===id&&record.status===state&&editorNode===editor&&unit===getUnit()&&generation===getGeneration();
    try{
-    const reports=await rpc(state==='approved'?"get_structured_plc_report_snapshots":"get_structured_plc_reports",state==='approved'?{p_unit_id:getUnit(),p_minutes_id:id,p_minutes_version:version}:{p_unit_id:getUnit(),p_minutes_id:id});
-    if(!active||record?.id!==id||!Array.isArray(reports))return;
-    const targets=editorNode.querySelectorAll(".plc-structured-section"),rank=code=>code==='assistant-senior-patrol-leader'?0:code==='patrol-leader'?2:code==='quartermaster'?3:code==='senior-patrol-leader'?4:1;
-    for(const report of reports.filter(r=>r.submitted&&!r.late).sort((a,b)=>rank(a.position_code)-rank(b.position_code))){
-     const target=targets[report.position_code==='senior-patrol-leader'?7:2];if(!target)continue;
-     const line=n("div"),label=n("span",`${report.owner_name||"Scout"} — ${report.position_code.replaceAll("-"," ")}`),detail=n("div");detail.hidden=true;
-     const questions=root.BasecampPlcReportModel.templateFor(report.position_code).questions;
-     (report.answers||[]).forEach((answer,i)=>{detail.append(n("strong",questions[i]||"Response"),n("p",answer.nothingToReport?"Nothing to Report":answer.text||""));});
-     if(report.position_code==='quartermaster'){
-      const inventory=n("div");detail.prepend(inventory);
-      if(report.equipment_data)paintEquipment(inventory,report.equipment_data);
-      else if(state!=='approved')void rpc("get_plc_equipment_data",{p_unit_id:getUnit(),p_minutes_id:id}).then(data=>paintEquipment(inventory,data)).catch(()=>{inventory.textContent="Equipment data unavailable.";});
-      else inventory.textContent="Equipment data was not captured for this report.";
+    const reports=await rpc(state==='approved'?"get_structured_plc_report_snapshots":"get_structured_plc_reports",state==='approved'?{p_unit_id:unit,p_minutes_id:id,p_minutes_version:version}:{p_unit_id:unit,p_minutes_id:id});
+    if(!current()||!Array.isArray(reports))return;
+    const targets=editor.querySelectorAll(".plc-structured-section"),main=targets[2],spl=targets[7];if(!main||!spl)return;
+    const grouped=root.BasecampPlcReportModel.groupSubmittedReports(reports),specs=[["aspl","ASPL Report",main],["general","Other Leadership Reports",main],["patrol","Patrol Reports",main],["quartermaster","Quartermaster Report",main],["spl","Submitted SPL Report",spl]];
+    for(const [key,title,target] of specs){
+     const entries=grouped[key],signature=JSON.stringify(entries);
+     let group=target.querySelector('[data-report-group="'+key+'"]');
+     if(group?.dataset.signature===signature)continue;
+     // Do not remove the input that the scribe is currently typing into.
+     if(group?.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA")continue;
+     const open=new Set(Array.from(group?.querySelectorAll('[aria-expanded="true"]')||[],b=>b.closest("[data-report-id]")?.dataset.reportId));
+     if(!group){group=n("div");group.dataset.reportGroup=key;group.className="plc-report-group";target.append(group);}
+     group.dataset.signature=signature;group.replaceChildren(n("h3",title));
+     if(!entries.length)group.append(n("p","No submitted reports yet."));
+     for(const report of entries){
+      const line=n("div"),label=n("span",report.position_code==="patrol-leader"?(report.patrol_name||report.participation_data?.individuals?.find(p=>p.patrol_name)?.patrol_name||report.owner_name||"Patrol Leader"):`${report.owner_name||"Scout"} — ${report.position_code.replaceAll("-"," ")}`),detail=n("div");
+      line.dataset.reportId=report.id;line.className="plc-report-inline";detail.className="plc-report-detail";detail.hidden=!open.has(report.id);
+      const questions=root.BasecampPlcReportModel.templateFor(report.position_code).questions;
+      (report.answers||[]).forEach((answer,i)=>{detail.append(n("strong",questions[i]||"Response"),n("p",answer.nothingToReport?"Nothing to Report":answer.text||""));});
+      if(report.position_code==='quartermaster'){
+       const inventory=n("div");detail.prepend(inventory);
+       if(report.equipment_data)paintEquipment(inventory,report.equipment_data);
+       else if(state!=='approved')void rpc("get_plc_equipment_data",{p_unit_id:unit,p_minutes_id:id}).then(data=>{if(current()&&line.isConnected)paintEquipment(inventory,data);}).catch(()=>{if(current())inventory.textContent="Equipment data unavailable.";});
+       else inventory.textContent="Equipment data was not captured for this report.";
+      }
+      if(['senior-patrol-leader','assistant-senior-patrol-leader','patrol-leader'].includes(report.position_code)){
+       const participation=n("div");detail.prepend(participation);
+       if(report.participation_data)paintParticipation(participation,report.participation_data);
+       else if(state!=='approved')void rpc("get_plc_participation_data",{p_unit_id:unit,p_minutes_id:id,p_patrol_id:report.patrol_id||null}).then(data=>{
+        if(!current()||!line.isConnected)return;
+        paintParticipation(participation,data);
+        if(report.position_code==="patrol-leader")label.textContent=data?.individuals?.find(p=>p.patrol_name)?.patrol_name||label.textContent;
+       }).catch(()=>{if(current())participation.textContent="Participation data unavailable.";});
+       else participation.textContent="Participation data was not captured for this report.";
+      }
+      const toggle=button(detail.hidden?"View Report":"Hide Report",()=>{
+       detail.hidden=!detail.hidden;toggle.textContent=detail.hidden?"View Report":"Hide Report";toggle.setAttribute("aria-expanded",String(!detail.hidden));
+      });
+      toggle.className="plc-report-toggle";toggle.setAttribute("aria-expanded",String(!detail.hidden));line.append(label,toggle);
+      if(['patrol-leader','quartermaster'].includes(report.position_code)){
+       model.reportNotes??={};const notes=n("textarea");notes.value=model.reportNotes[report.id]||"";notes.rows=2;notes.disabled=!mayEdit();notes.setAttribute("aria-label",`${report.position_code.replaceAll('-',' ')} additional notes`);
+       notes.addEventListener("input",()=>{model.reportNotes[report.id]=notes.value;writer?.edit(model);});line.append(notes);
+      }
+      line.append(detail);group.append(line);
      }
-     if(['senior-patrol-leader','assistant-senior-patrol-leader','patrol-leader'].includes(report.position_code)){
-      const participation=n("div");detail.prepend(participation);
-      if(report.participation_data)paintParticipation(participation,report.participation_data);
-      else if(state!=='approved')void rpc("get_plc_participation_data",{p_unit_id:getUnit(),p_minutes_id:id,p_patrol_id:report.patrol_id||null}).then(data=>paintParticipation(participation,data)).catch(()=>{participation.textContent="Participation data unavailable.";});
-      else participation.textContent="Participation data was not captured for this report.";
-     }
-     const toggle=button("View Report",()=>{detail.hidden=!detail.hidden;toggle.textContent=detail.hidden?"View Report":"Hide Report";});
-     line.className="plc-report-inline";line.append(label,toggle);
-     if(['patrol-leader','quartermaster'].includes(report.position_code)){
-      model.reportNotes??={};const notes=n("textarea");notes.value=model.reportNotes[report.id]||"";notes.rows=2;notes.disabled=!mayEdit();notes.setAttribute("aria-label",`${report.position_code.replaceAll('-',' ')} additional notes`);
-      notes.addEventListener("input",()=>{model.reportNotes[report.id]=notes.value;writer?.edit(model);});line.append(notes);
-     }
-     line.append(detail);target.append(line);
     }
-   }catch{if(active&&record?.id===id){const target=editorNode.querySelectorAll(".plc-structured-section")[2];target?.append(n("p","Reports could not be refreshed."));}}
+    main.querySelector(".plc-report-refresh-error")?.remove();
+   }catch{
+    if(current()){
+     const target=editor.querySelectorAll(".plc-structured-section")[2];
+     if(target&&!target.querySelector(".plc-report-refresh-error")){const message=n("p","Reports could not be refreshed. Existing notes are unchanged.");message.className="plc-report-refresh-error";target.append(message);}
+    }
+   }
   }
   let refreshing=false;
   async function refreshAgenda(){
