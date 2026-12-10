@@ -171,12 +171,19 @@ async function verifySettings(browser,width){
    await qm.getByLabel("quartermaster additional notes").fill("Scribe notes survive refresh");
    const attendancePanel=minutes.locator(".plc-attendance-summary");
    await attendancePanel.getByText("No PLC attendance sheet is recorded.",{exact:true}).waitFor();
+   const dateToggle=minutes.getByRole("button",{name:"Change date",exact:true});
+   assert.equal(await dateToggle.getAttribute("aria-expanded"),"false");
+   assert.equal(await minutes.getByLabel("Correct meeting date").isVisible(),false);
+   await dateToggle.click();
+   assert.equal(await dateToggle.getAttribute("aria-expanded"),"true");
    await minutes.getByLabel("Correct meeting date").fill("2026-11-02");
    await minutes.getByRole("button",{name:"Update date",exact:true}).click();
    await attendancePanel.getByText("View attendance · 1 unmarked",{exact:true}).waitFor();
    await attendancePanel.locator("summary").click();
    await attendancePanel.getByText("Fictional attendee · Fictional Patrol · present",{exact:true}).waitFor();
    assert.equal(await minutes.locator(".plc-minutes-date").textContent(),"2026-11-02");
+   assert.equal(await dateToggle.getAttribute("aria-expanded"),"false");
+   assert.equal(await minutes.getByLabel("Correct meeting date").isVisible(),false);
    assert.equal(await qm.getByLabel("quartermaster additional notes").inputValue(),"Scribe notes survive refresh");
    await page.evaluate(()=>window.setAttendance({available:true,present:2,absent:0,unmarked:0,percentage:100,roster:[{display_name:"Fictional attendee",status:"present"},{display_name:"Fictional unmarked",status:"present"}]}));
    await attendancePanel.getByRole("button",{name:"Refresh attendance",exact:true}).click();
@@ -217,6 +224,14 @@ async function verifySettings(browser,width){
     });
     assert.ok(palette.contrast>=4.5,`${width}px ${mode} note contrast ${palette.contrast}`);
     if(mode==="dark")assert.equal(palette.background,"rgb(17, 24, 28)");
+    if(mode==="light"){
+     const colors=await minutes.evaluate(e=>{
+      const style=s=>getComputedStyle(e.querySelector(s)),header=style(".plc-structured-section>summary");
+      return {canvas:getComputedStyle(e).backgroundColor,header:header.backgroundColor,heading:header.color,paper:style(".plc-structured-section").backgroundColor,report:style(".plc-report-group h3").backgroundColor};
+     });
+     assert.deepEqual(colors,{canvas:"rgb(241, 238, 231)",header:"rgb(79, 112, 138)",heading:"rgb(255, 255, 255)",paper:"rgb(255, 255, 255)",report:"rgb(229, 237, 243)"},"Denim & Linen color hierarchy matches approved mockup");
+     assert.equal(palette.background,"rgb(247, 249, 251)");
+    }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}px ${mode} horizontal fit`);
     assert.equal(await eventNote.inputValue(),"Fictional notes");
    }
@@ -242,6 +257,7 @@ async function verifySettings(browser,width){
    await page.getByRole("button",{name:"Reopen",exact:true}).waitFor();
    await attendancePanel.getByText("50%",{exact:true}).waitFor();
    assert.equal(await minutes.getByLabel("Correct meeting date").count(),0);
+   assert.equal(await minutes.getByRole("button",{name:"Change date",exact:true}).count(),0);
    assert.equal(await attendancePanel.getByRole("button",{name:"Refresh attendance",exact:true}).count(),0);
    await page.evaluate(()=>window.setAttendance({available:true,present:2,absent:0,percentage:100,roster:[]}));
    await page.clock.fastForward(61000);
