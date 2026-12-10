@@ -23,11 +23,12 @@ async function run(width,dark){
   await page.locator("#dashboard-login-race").click();
   await page.waitForFunction(()=>document.querySelectorAll(".login-race-lane").length===1);
   assert.equal(await page.locator("#login-race-adults").isChecked(),false);
-  const geometry=await page.evaluate(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),d=r("login-race-dialog"),c=r("dashboard-login-race"),x=r("login-race-close"),pick=r("login-race-day"),a=r("login-race-adults");return{top:d.top,bottom:c.bottom,left:d.left,right:d.right,viewport:innerWidth,xRight:x.right,pickRight:pick.right,adultLeft:a.left,overflow:document.querySelector(".login-race-filters").scrollWidth-document.querySelector(".login-race-filters").clientWidth,title:getComputedStyle(document.getElementById("login-race-title")).whiteSpace,subtitle:getComputedStyle(document.getElementById("login-race-subtitle")).whiteSpace};});
+  const geometry=await page.evaluate(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),d=r("login-race-dialog"),c=r("dashboard-login-race"),x=r("login-race-close"),pick=r("login-race-day"),a=r("login-race-adults");return{top:d.top,bottom:c.bottom,left:d.left,right:d.right,viewport:innerWidth,xRight:x.right,pickRight:pick.right,adultLeft:a.left,adultRight:a.right,filtersRight:document.querySelector('.login-race-filters').getBoundingClientRect().right,overflow:document.querySelector(".login-race-filters").scrollWidth-document.querySelector(".login-race-filters").clientWidth,title:getComputedStyle(document.getElementById("login-race-title")).whiteSpace,subtitle:getComputedStyle(document.getElementById("login-race-subtitle")).whiteSpace};});
   assert.ok(geometry.top>=geometry.bottom+6,JSON.stringify(geometry));
   assert.ok(geometry.left>=0&&geometry.right<=geometry.viewport+1,JSON.stringify(geometry));
   assert.ok(geometry.xRight>=geometry.right-24,JSON.stringify(geometry));
   assert.ok(geometry.adultLeft>=geometry.pickRight-2&&geometry.overflow<=1,JSON.stringify(geometry));
+  assert.ok(Math.abs(geometry.filtersRight-geometry.adultRight)<=2,JSON.stringify(geometry));
   assert.equal(geometry.title,"nowrap");assert.equal(geometry.subtitle,"nowrap");
   await page.locator("#login-race-adults").check();
   await page.waitForFunction(()=>document.querySelectorAll(".login-race-lane").length===2);
