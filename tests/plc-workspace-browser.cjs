@@ -1,6 +1,79 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs");
 const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
+
+async function verifySettings(browser,width){
+ const page=await browser.newPage({viewport:{width,height:900}});
+ try{
+  await page.route("**/*",route=>route.abort());
+  const html=fs.readFileSync("docs/index.html","utf8");
+  const start=html.indexOf('<section id="leadership-plc-content"'),end=html.indexOf('<section id="leadership-minutes-content"',start);
+  assert.ok(start>=0&&end>start);
+  const nav=html.match(/<aside id="plc-agenda-navigation"[\s\S]*?<\/aside>/)[0];
+  await page.setContent('<main id="main"><div id="workspace">'+nav+'<section class="panel" id="leadership-reports-panel">'+html.slice(start,end).replace('id="leadership-plc-content" hidden','id="leadership-plc-content"')+'</section></div></main>');
+  for(const path of ["docs/styles-v149.css","docs/plc-workspace-v1.css","docs/personal-themes-v2.css","docs/personal-appearance-v2.css"])await page.addStyleTag({content:fs.readFileSync(path,"utf8")});
+  await page.evaluate(()=>{
+   const positions=["senior-patrol-leader","assistant-senior-patrol-leader","troop-guide","quartermaster","scribe","historian","librarian","chaplain-aide","instructor","den-chief","outdoor-ethics","webmaster","bugler","oa-representative","junior-assistant-scoutmaster","patrol-leader","assistant-patrol-leader"];
+   const id="11111111-1111-4111-8111-111111111111",el=id=>document.getElementById(id);
+   let admin=true,drive={folder_id:"fixtureFolder123",enabled:true,version:1,heartbeat:null,last_success:null},reports={version:1,config:{deadline_days:3,reminder_days:2,expected_positions:positions.slice(),templates:{troop:["One","Two","Three"],patrol:["One","Two","Three"],equipment:["One","Two","Three"],general:["One","Two","Three"]}},positions,meetings:[]};
+   const calls=[];window.settingsCalls=calls;window.clearSettingsAdmin=()=>{admin=false;};
+   window.advanceSettingsHeartbeat=()=>{drive.heartbeat="2026-12-10T13:48:14Z";};
+   const client={
+    from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{folder_id:"fixtureAgenda123",resource_key:null}})})})}),
+    functions:{invoke:async(name,args)=>{calls.push({name, args});return {data:{configured:true,years:[]}};}},
+    rpc:async(name,args)=>{
+     calls.push({name,args});
+     if(name==="get_plc_drive_settings")return {data:structuredClone(drive)};
+     if(name==="get_plc_report_settings")return {data:structuredClone(reports)};
+     if(name==="list_plc_archive_errors")return {data:[]};
+     if(name==="set_toolbox_plc_agenda_source")return {data:true};
+     if(name==="save_plc_report_settings"){reports={...reports,version:reports.version+1,config:args.p_config};return {data:structuredClone(reports)};}
+     if(name==="save_plc_drive_settings"){drive={...drive,version:drive.version+1,folder_id:args.p_folder_id,enabled:args.p_enabled};return {data:{...drive,...(args.p_rotate?{connection_key:"f".repeat(64)}:{})}};}
+     throw Error(name);
+    }
+   };
+   window.settingsOptions={client,el,message:(id,value)=>{el(id).textContent=value;},getUnit:()=>id,getAdminUnit:()=>admin?id:null,getGeneration:()=>1};
+  });
+  for(const path of ["docs/plc-agendas-v4.js","docs/plc-archive-admin-v1.js"])await page.addScriptTag({content:fs.readFileSync(path,"utf8")});
+  await page.evaluate(()=>{window.settingsController=window.createBasecampPlcAgendas(window.settingsOptions);return window.settingsController.open(true);});
+  await page.getByRole("heading",{name:"PLC Settings",exact:true}).waitFor();
+  const settings=page.locator(".plc-settings-mode");
+  await settings.getByRole("button",{name:"Save Report Settings"}).waitFor();
+  assert.equal(await page.locator("#plc-agenda-navigation").isVisible(),false);
+  assert.equal(await page.locator(".plc-agenda-toolbar").isVisible(),false);
+  assert.equal(await page.locator("#plc-agenda-preview").isVisible(),false);
+  assert.equal(await page.evaluate(()=>window.settingsCalls.filter(c=>c.name==="plc-agendas").length),0,"Settings never loads agenda years or previews");
+  assert.equal(await settings.getByLabel("Folder URL",{exact:true}).inputValue(),"https://drive.google.com/drive/folders/fixtureFolder123");
+  assert.equal(await settings.getByLabel("Enable PDF archive").isChecked(),true);
+  assert.equal(await settings.locator(".plc-settings-check-grid input").count(),17);
+  assert.equal(await settings.locator(".plc-settings-template[open]").count(),0);
+  const checkLayout=await settings.locator(".plc-settings-check-grid label").first().evaluate(e=>{
+   const a=e.querySelector("input").getBoundingClientRect(),b=e.querySelector("span").getBoundingClientRect();
+   return {width:a.width,gap:b.left-a.right,aligned:Math.abs((a.top+a.height/2)-(b.top+b.height/2))<2};
+  });
+  assert.ok(checkLayout.width<=20&&checkLayout.gap>=0&&checkLayout.gap<=12&&checkLayout.aligned,"Checkbox aligned beside position label");
+  for(const mode of ["light","dark"]){
+   await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;document.documentElement.dataset.basecampTheme="blue-ridge";},mode);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,width+"px "+mode+" settings fit");
+  }
+  await page.evaluate(()=>window.advanceSettingsHeartbeat());
+  await settings.getByRole("button",{name:"Check Connection"}).click();
+  await settings.getByText(/Last worker contact:/).waitFor();
+  await settings.getByText("Other positions",{exact:true}).click();
+  await settings.locator(".plc-settings-template").last().getByLabel("Question 1").fill("Updated question");
+  await settings.getByRole("button",{name:"Save Report Settings"}).click();
+  await settings.getByText("Report settings saved.").waitFor();
+  assert.equal(await page.evaluate(()=>window.settingsCalls.find(c=>c.name==="save_plc_report_settings").args.p_config.templates.general[0]),"Updated question");
+  await settings.getByRole("button",{name:"Generate Connection Key"}).click();
+  await settings.locator(".plc-settings-key code").waitFor();
+  await page.evaluate(()=>{window.clearSettingsAdmin();return window.settingsController.open(true);});
+  assert.equal(await page.locator(".plc-settings-mode").count(),0);
+  assert.equal(await page.locator(".plc-settings-key").count(),0);
+  assert.equal(await page.getByRole("heading",{name:"PLC Settings",exact:true}).count(),0);
+  await page.locator(".plc-agenda-toolbar").waitFor({state:"visible"});
+ }finally{await page.close();}
+}
+
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.BASECAMP_CHROME,headless:true,args:["--disable-background-networking"]});
  try{
@@ -99,6 +172,7 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
    assert.equal(await page.getByRole("button",{name:"Add New Business Item"}).count(),0);
    assert.equal(await page.getByLabel("quartermaster additional notes").isDisabled(),true);
    await page.close();
+   await verifySettings(browser,width);
   }
   console.log("PLC workspace create, autosave, report refresh, keyboard operation, light/dark note contrast and approved read-only state verified at desktop and mobile widths.");
  }finally{await browser.close();}
