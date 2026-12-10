@@ -23,7 +23,7 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
  }
  function clearPreview(){
   previewSeq++;readerMode="google";el("meeting-plan-preview").hidden=true;el("meeting-plan-actions").hidden=true;
-  el("meeting-plan-reader-toggle").disabled=false;el("meeting-plan-reader-toggle").textContent="Read in Basecamp instead";el("meeting-plan-download").hidden=true;
+  el("meeting-plan-reader-toggle").disabled=false;el("meeting-plan-reader-toggle").textContent="Read in CAMPfire instead";el("meeting-plan-download").hidden=true;
   el("meeting-plan-frame").hidden=true;el("meeting-plan-frame").removeAttribute("src");
   el("meeting-plan-word-preview").hidden=true;el("meeting-plan-word-preview").replaceChildren();
   for(const id of ["meeting-plan-original","meeting-plan-print","meeting-plan-download"])el(id).removeAttribute("href");
@@ -56,8 +56,8 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
   print.setAttribute("aria-label",links.native?"Open printable meeting plan PDF in a new tab":"Open Word document for printing in a new tab");
   frame.title=row.title+(links.native?" — read-only Google Docs preview":" — read-only Google Drive preview");frame.src=links.preview;frame.hidden=false;
   el("meeting-plan-actions").hidden=false;el("meeting-plan-preview").hidden=false;
-  const toggle=el("meeting-plan-reader-toggle");toggle.disabled=false;toggle.textContent="Read in Basecamp instead";
-  el("meeting-plan-preview-note").textContent="If the preview requires Google sign-in or access, select Read in Basecamp instead. Google Drive permissions still apply to the original.";
+  const toggle=el("meeting-plan-reader-toggle");toggle.disabled=false;toggle.textContent="Read in CAMPfire instead";
+  el("meeting-plan-preview-note").textContent="If the preview requires Google sign-in or access, select Read in CAMPfire instead. Google Drive permissions still apply to the original.";
   message("meeting-plan-status","");
  }
  async function showBasecampPreview(row){
@@ -65,14 +65,14 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
   const links=planLinks(row),unit=getUnit(),generation=getGeneration(),call=++previewSeq;
   const valid=()=>visible()&&unit===getUnit()&&generation===getGeneration()&&call===previewSeq&&selectedId===row.id;
   const toggle=el("meeting-plan-reader-toggle");readerMode="loading";toggle.disabled=true;
-  message("meeting-plan-status","Loading Basecamp copy…");
+  message("meeting-plan-status","Loading CAMPfire copy…");
   try{
    const {data,error}=await client.functions.invoke("meeting-plans",{body:{unit_id:unit,action:"read",document_id:row.id}});
    if(!valid())return;
    if(error){
     let detail="";
     try{const response=error.context;if(response&&typeof response.status==="number"){const payload=await response.clone().json();if(typeof payload?.error==="string"&&payload.error.length<250)detail=payload.error;}}catch{}
-    throw Error(detail||"Unable to retrieve the meeting plan. Check Basecamp access or refresh.");
+    throw Error(detail||"Unable to retrieve the meeting plan. Check CAMPfire access or refresh.");
    }
    if(!(data instanceof Blob)||data.size<4||data.size>10*1024*1024)throw Error("The meeting plan service returned an invalid document.");
    const type=links.native?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -86,8 +86,8 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
    if(links.native){print.href=previewUrl;print.title="Print meeting plan (open printable PDF)";print.setAttribute("aria-label","Open printable meeting plan PDF in a new tab");}
    const frame=el("meeting-plan-frame");
    if(links.native){
-    frame.title=row.title+" — Basecamp read-only PDF copy";frame.src=previewUrl+"#toolbar=0&navpanes=0&view=FitH";frame.hidden=false;
-    el("meeting-plan-preview-note").textContent="Basecamp read-only copy. Switch back for the Google Docs view.";
+    frame.title=row.title+" — CAMPfire read-only PDF copy";frame.src=previewUrl+"#toolbar=0&navpanes=0&view=FitH";frame.hidden=false;
+    el("meeting-plan-preview-note").textContent="CAMPfire read-only copy. Switch back for the Google Docs view.";
    }else{
     frame.hidden=true;frame.removeAttribute("src");
     const article=el("meeting-plan-word-preview");
@@ -106,7 +106,7 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
   }catch(error){
    if(valid()){
     showGooglePreview(row);
-    message("meeting-plan-status",error instanceof Error?error.message:"Unable to display the Basecamp copy.",true);
+    message("meeting-plan-status",error instanceof Error?error.message:"Unable to display the CAMPfire copy.",true);
    }
   }
  }

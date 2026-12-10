@@ -160,7 +160,7 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
   function printRow(row){
     if(!idPattern.test(row.source_id)||!categories.has(row.category))return;
     const target=el("packing-print"),body=renderPackingBody(row.body_text,node),sections=[...body.children];
-    target.replaceChildren(node("h1","","Troop 120 Basecamp"),node("h2","",displayName(row)),node("p","",categories.get(row.category)),body);
+    target.replaceChildren(node("h1","","Troop 120 CAMPfire"),node("h2","",displayName(row)),node("p","",categories.get(row.category)),body);
     const densities=["","packing-print-tight","packing-print-extra-tight"];
     const setDensity=cls=>{
       target.classList.remove("packing-print-tight","packing-print-extra-tight");
@@ -410,7 +410,7 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
   }
   async function renameRow(row){
     if(busy||!ready||!renameAvailable||!getAdminUnit())return;
-    const value=window.prompt("Edit the name shown in Basecamp. This does not change the Google Doc. Leave blank to restore the original name.\n\nGoogle Doc: "+row.title,displayName(row));
+    const value=window.prompt("Edit the name shown in CAMPfire. This does not change the Google Doc. Leave blank to restore the original name.\n\nGoogle Doc: "+row.title,displayName(row));
     if(value===null)return;
     const name=value.trim();
     if([...name].length>240||/[\u0000-\u001f\u007f-\u009f]/.test(name)){
@@ -442,7 +442,7 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
     finally{if(valid()){busy=false;sync()}}
   }
   async function removeRow(row){
-    if(busy||!ready||!getAdminUnit()||!window.confirm("Remove "+displayName(row)+" from Basecamp? The original Drive document will not be deleted."))return;
+    if(busy||!ready||!getAdminUnit()||!window.confirm("Remove "+displayName(row)+" from CAMPfire? The original Drive document will not be deleted."))return;
     const {u,valid}=operation();busy=true;sync();message("packing-admin-status","Removing list…");
     try{
       const {data,error}=await client.rpc("remove_toolbox_packing_list",{p_unit_id:u,p_id:row.id,p_expected_version:row.version});

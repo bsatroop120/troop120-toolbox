@@ -780,7 +780,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
           if(validMeal(u,g))message("meal-status","Your patrol edit access has changed. Showing your current authorized patrols.",true);
         }else if(e?.message==="Meal plan edit lock required or expired"){
           editor.plan.attending=attending;lease=null;lockInfo=null;message("meal-status","The editing lock expired. Your unsaved draft is still here; copy or print it before reopening.",true);
-        }else message("meal-status",e?.message==="Meal plan changed; reload before saving"?"Another user saved this plan. Your changes are still here. Copy them before reopening the latest version.":e?.message==="Reload the Toolbox to use daily duties"?"Reload Basecamp to use daily duties. Copy any unsaved changes first.":"Save failed. Your changes are still here; check your connection and assignments.",true);
+        }else message("meal-status",e?.message==="Meal plan changed; reload before saving"?"Another user saved this plan. Your changes are still here. Copy them before reopening the latest version.":e?.message==="Reload the Toolbox to use daily duties"?"Reload CAMPfire to use daily duties. Copy any unsaved changes first.":"Save failed. Your changes are still here; check your connection and assignments.",true);
       }
     }
     finally{if(validMeal(u,g)){busy=false;if(editor){syncEditor();renderTab()}}}

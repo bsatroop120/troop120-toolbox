@@ -187,7 +187,7 @@ function requirementIndicator(state){
   if(b&&!d.earned){
    box.append(element("p","small",rankBadgeText(m,r)));
    if(d.rows.get("3")?.date&&b.required.length+b.other.length<b.requiredTotal+b.otherTotal)box.append(element("p","sb-caution","Requirement 3 has a recorded date, but the report has fewer dated merit badges than required. Verify the Scoutbook report."));
-   box.append(element("p","small","Basecamp estimate: each earned merit badge fills one eligible slot; requirement 3 is not counted again. In-progress badges do not earn credit."));
+   box.append(element("p","small","CAMPfire estimate: each earned merit badge fills one eligible slot; requirement 3 is not counted again. In-progress badges do not earn credit."));
   }
   if(m.reported&&m.reported!==m.highest)box.append(element("p","sb-caution","Reported current rank differs from rank dates. Verify in Scoutbook."));
   box.append(element("p","small",m.source+(m.stale?" · Previous published report":"")));return box;

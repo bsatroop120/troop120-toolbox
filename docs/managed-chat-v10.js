@@ -292,7 +292,7 @@ window.createBasecampChatAdmin=function({client,el,getUnit,getGeneration,onSaved
  async function deleteRoom(room){
   if(busy)return;
   if(!form.hidden&&!window.confirm("Discard unsaved room settings?"))return;
-  if(!window.confirm("Permanently delete \""+room.name+"\" and all its messages? This cannot be undone in Basecamp. If the history contains a safeguarding concern or must be preserved, cancel and pause the room instead."))return;
+  if(!window.confirm("Permanently delete \""+room.name+"\" and all its messages? This cannot be undone in CAMPfire. If the history contains a safeguarding concern or must be preserved, cancel and pause the room instead."))return;
   const u=getUnit(),g=getGeneration(),s=seq;busy=true;controls();say("Deleting room…");
   try{
    const {data,error}=await client.rpc("delete_toolbox_chat_room",{p_unit_id:u,p_room_id:room.id,p_expected_version:room.version});

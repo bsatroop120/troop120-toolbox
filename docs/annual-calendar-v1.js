@@ -199,7 +199,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    remove.addEventListener("click",async()=>{
      const e=candidates[+choose.value];
      if(!active()||remove.disabled||!canEdit(e)||!model.canRemoveArchivedEvent(e,coverage))return;
-     if(!window.confirm("Permanently remove this archived copy from Basecamp? This will not delete the event in Scoutbook or Google Calendar."))return;
+     if(!window.confirm("Permanently remove this archived copy from CAMPfire? This will not delete the event in Scoutbook or Google Calendar."))return;
      if(!active())return;
      editBusy=true;syncEditMode();save.disabled=select.disabled=choose.disabled=cancel.disabled=remove.disabled=true;status.textContent="Removing archived copy…";
      try{
@@ -208,7 +208,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
        if(r.error||r.data!==true)throw Error("remove");
        events=events.filter(item=>!(item.source===e.source&&item.event_key===e.event_key&&item.archived===true));
        const old=coverage[e.source];if(old)coverage[e.source]={...old,archive_count:Math.max(0,Number(old.archive_count||0)-1)};
-       finishEventEdit(e.event_key);message("Archived copy removed from Basecamp. Source calendar unchanged.");
+       finishEventEdit(e.event_key);message("Archived copy removed from CAMPfire. Source calendar unchanged.");
      }catch{if(active()){editBusy=false;syncEditMode();choose.disabled=cancel.disabled=false;update();status.textContent="Could not remove this archived event. It may have returned to the source calendar or your access may have changed. Reload and try again.";}}
    });
    editor.replaceChildren(heading,label,details,typeLabel,save,remove,cancel,status);update();openMonthEditor(anchor,heading,select.disabled?cancel:select);
