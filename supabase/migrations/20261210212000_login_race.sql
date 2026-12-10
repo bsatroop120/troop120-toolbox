@@ -1,4 +1,4 @@
--- Login Race schema candidate. Promote to a generated migration only after staging verification.
+-- Login Race: durable session counts and privacy-scoped scout rankings.
 begin;
 create table toolbox_private.login_race_settings (
   singleton boolean primary key default true check(singleton),
