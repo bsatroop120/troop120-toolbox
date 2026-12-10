@@ -147,6 +147,26 @@
     details.append(n("p",`Meetings year to date: ${percent(person.meeting_ytd_present,person.meeting_ytd_eligible)} · Events year to date: ${percent(person.event_ytd_present,person.event_ytd_eligible)}`));
     const activity=n("details");activity.append(n("summary","Activity details"));for(const item of person.activities||[])activity.append(n("p",`${item.date} · ${item.title} · ${item.status}`));details.append(activity);container.append(details);
    }
+   const adv=data?.advancement;
+   container.append(n("h3","Earned advancement"));
+   if(adv){
+    const count=v=>v===null||v===undefined?"Not available":String(v);
+    container.append(n("p",`${adv.covered_count}/${adv.roster_count} active Scouts have published BIAR records · ${adv.current_count} from the current report.`),
+     n("p",`Ranks since PLC: ${count(adv.ranks_since)} · Merit badges since PLC: ${count(adv.badges_since)}`),
+     n("p",`Ranks YTD: ${count(adv.ranks_ytd)} · Merit badges YTD: ${count(adv.badges_ytd)}`));
+    const details=n("details");details.append(n("summary","Earned advancement by Scout"));
+    for(const person of adv.individuals||[]){
+     const item=n("details");item.append(n("summary",`${person.display_name||"Scout"} · ${person.patrol_name||"Unassigned"}`));
+     if(!person.has_export)item.append(n("p","No published advancement record."));
+     else{
+      item.append(n("p",`${person.source_generated||"Scoutbook BIAR"}${person.source_current?"":" · Previous published report"}`),
+       n("p",`Ranks / merit badges since PLC: ${count(person.ranks_since)} / ${count(person.badges_since)} · YTD: ${count(person.ranks_ytd)} / ${count(person.badges_ytd)}`));
+      for(const award of person.awards||[])item.append(n("p",`${award.date} · ${award.kind}: ${award.title}`));
+     }
+     details.append(item);
+    }
+    container.append(details);
+   }
    container.append(n("p",data?.advancement_note||"Earned advancement dates are unavailable."));
   }
   async function chooseAgenda(){

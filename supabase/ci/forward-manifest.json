@@ -5557,7 +5557,7 @@
   {
     "version": "20261209014700",
     "path": "supabase/migrations/20261209014700_plc_role_access.sql",
-    "git_blob": "e53c037b15e052eb0b5e311883a75a62be5ed18e",
+    "git_blob": "cce9b66dd4801e99201f147fe0051449f9a25f80",
     "requires": [
       "table:public.member_accounts",
       "table:public.members",
@@ -5694,7 +5694,7 @@
   {
     "version": "20261209015100",
     "path": "supabase/migrations/20261209015100_plc_participation.sql",
-    "git_blob": "8c5fa172eb838669711fd7b49273055abb300523",
+    "git_blob": "3d50305b99b544bd58cb5935286f3ccb5ce6fd99",
     "requires": [
       "table:public.toolbox_attendance",
       "table:toolbox_private.plc_minutes_documents",
@@ -5707,7 +5707,13 @@
       "function:toolbox_private.enqueue_late_plc_report_archive()",
       "function:toolbox_private.plc_minutes_allowed(",
       "function:toolbox_private.lp_report_can_submit(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid)",
-      "function:toolbox_private.lp_attendance_manage(p_unit_id uuid)"
+      "function:toolbox_private.lp_attendance_manage(p_unit_id uuid)",
+      "table:public.toolbox_scoutbook_advancement",
+      "table:public.toolbox_scoutbook_reports",
+      "function:toolbox_private.mb_library_key(p_name text)",
+      "table:public.members",
+      "table:public.patrol_members",
+      "table:public.patrols"
     ],
     "creates": [
       "column:public.toolbox_attendance.plc_roster_verified",
@@ -5721,7 +5727,9 @@
       "trigger:toolbox_private.plc_minutes_revisions.plc_minutes_attendance_before_revision",
       "function:toolbox_private.plc_participation_data(",
       "function:public.get_plc_participation_data(",
-      "trigger:public.toolbox_attendance.plc_attendance_verification_on_change"
+      "trigger:public.toolbox_attendance.plc_attendance_verification_on_change",
+      "function:toolbox_private.plc_earned_date(",
+      "function:toolbox_private.plc_earned_advancement("
     ],
     "alters": [
       "function:toolbox_private.snapshot_plc_reports_on_approval()",

@@ -64,6 +64,15 @@ function plcRender(j){
    const counts=(label,i)=>"<p>"+esc(label)+" — Meetings since PLC: "+esc(percent(i.meeting_since_present,i.meeting_since_eligible))+" · Events since PLC: "+esc(percent(i.event_since_present,i.event_since_eligible))+" · Meetings YTD: "+esc(percent(i.meeting_ytd_present,i.meeting_ytd_eligible))+" · Events YTD: "+esc(percent(i.event_ytd_present,i.event_ytd_eligible))+"</p>";
    if(data.individuals?.length)parts.push(counts("Total",totals));for(const group of Object.values(groups))parts.push(counts(group.name,group));
    for(const i of data.individuals||[])parts.push("<p>"+esc(i.patrol_name||"Unassigned")+" · "+esc(i.display_name)+"<br>Meetings since PLC: "+esc(percent(i.meeting_since_present,i.meeting_since_eligible))+" · Events since PLC: "+esc(percent(i.event_since_present,i.event_since_eligible))+"<br>Meetings YTD: "+esc(percent(i.meeting_ytd_present,i.meeting_ytd_eligible))+" · Events YTD: "+esc(percent(i.event_ytd_present,i.event_ytd_eligible))+"</p>");
+   if(data.advancement){
+    const a=data.advancement,count=v=>v===null||v===undefined?"Not available":String(v);
+    parts.push("<h2>Earned advancement</h2><p>"+esc(a.covered_count+"/"+a.roster_count+" active Scouts have published BIAR records; "+a.current_count+" current.")+"</p>",
+     "<p>"+esc("Ranks / merit badges since PLC: "+count(a.ranks_since)+" / "+count(a.badges_since)+" · YTD: "+count(a.ranks_ytd)+" / "+count(a.badges_ytd))+"</p>");
+    for(const i of a.individuals||[]){
+     parts.push("<p>"+esc(i.display_name+" · "+i.patrol_name+": "+(i.has_export?"Ranks / badges since PLC "+count(i.ranks_since)+" / "+count(i.badges_since)+" · YTD "+count(i.ranks_ytd)+" / "+count(i.badges_ytd):"No published advancement record"))+"</p>");
+     for(const award of i.awards||[])parts.push("<p>"+esc(award.date+" · "+award.kind+": "+award.title)+"</p>");
+    }
+   }
    if(data.advancement_note)parts.push("<p>"+esc(data.advancement_note)+"</p>");
   }
   if(p.equipment_data){parts.push("<h2>Equipment status</h2>");for(const i of p.equipment_data.current_exceptions||[])parts.push("<p>"+esc([i.name,i.asset_tag,i.condition,i.status,i.assigned_to].filter(Boolean).join(" · "))+"</p>");parts.push("<h2>Inventory changes</h2>");for(const i of p.equipment_data.changes||[])parts.push("<p>"+esc([i.date,i.action,i.name,i.reason].filter(Boolean).join(" · "))+"</p>");}

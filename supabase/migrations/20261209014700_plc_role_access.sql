@@ -26,7 +26,7 @@ revoke all on function toolbox_private.plc_role_access(uuid) from public,anon,au
 -- Patrol Leaders can edit their own draft under the approved structured workflow,
 -- even when their general legacy minutes permission is View. None still denies.
 create function toolbox_private.plc_minutes_allowed(p_unit_id uuid,p_status text,p_write boolean)
-returns boolean language sql stable security definer set search_path='' as $
+returns boolean language sql stable security definer set search_path='' as $$
  select coalesce((select
   (case when p_status='approved' then a.is_spl or a.is_aspl or a.is_scribe or a.is_sm or a.is_asm
    when p_status in ('draft','returned','submitted') then a.is_spl or a.is_aspl or a.is_scribe or a.is_pl or a.is_sm or a.is_asm else false end)
@@ -40,7 +40,7 @@ returns boolean language sql stable security definer set search_path='' as $
       when a.is_pl and x.role_code='patrol-leader' then r.matrix->x.role_code->>'plc-minutes' in ('View','Edit','Manage')
       else r.matrix->x.role_code->>'plc-minutes' in ('Edit','Manage') end))
  from toolbox_private.plc_role_access(p_unit_id) a),false);
-$;
+$$;
 revoke all on function toolbox_private.plc_minutes_allowed(uuid,text,boolean) from public,anon,authenticated,service_role;
 
 create function public.get_toolbox_plc_role_access(p_unit_id uuid)
