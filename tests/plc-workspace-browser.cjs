@@ -91,6 +91,7 @@ async function verifySettings(browser,width){
     window.createBasecampPlcMinutes=()=>({open(){},close(){},canLeave(){return true;}});
     const id="11111111-1111-4111-8111-111111111111";let row=null,report=null,extra=[];
     window.setExtraReports=reports=>{extra=reports;};
+    let failAgendaOnce=true;
     const client={rpc:async(name,args)=>{
      if(name==='get_toolbox_plc_role_access')return {data:{member_id:id,can_view:true,can_create:true,can_edit_shared:true,can_review:true,can_reopen:true}};
      if(name==='get_structured_plc_minutes')return {data:row?[row]:[]};
@@ -106,7 +107,7 @@ async function verifySettings(browser,width){
      if(name==='save_structured_plc_minutes'){row={id,unit_id:args.p_unit_id,creator_member_id:id,agenda_id:args.p_agenda_id,meeting_date:args.p_meeting_date,content:args.p_content,status:'draft',version:(row?.version||0)+1};return {data:row};}
      if(name==='transition_structured_plc_minutes'){row={...row,status:args.p_action==='submit'?'submitted':'approved',version:row.version+1};return {data:row};}
      throw Error(name);
-    },functions:{invoke:async(_name,{body})=>({data:body.action==='years'?{configured:true,years:['2026']}:body.action==='list'?{configured:true,documents:[{id:'document123456',title:'11 PLC Agenda 2026',month:11}]}:{configured:true,document:{warnings:[]},grouped:{warnings:[],sections:[{key:'events',blocks:[{text:'Fictional event',nestingLevel:1}]}]}}})}};
+    },functions:{invoke:async(_name,{body})=>{if(body.action==="document"&&failAgendaOnce){failAgendaOnce=false;return {error:{context:{json:async()=>({code:"AGENDA_DOCUMENT_ACCESS"})}}};}return ({data:body.action==='years'?{configured:true,years:['2026']}:body.action==='list'?{configured:true,documents:[{id:'document123456',title:'11 PLC Agenda 2026',month:11}]}:{configured:true,document:{warnings:[]},grouped:{warnings:[],sections:[{key:'events',blocks:[{text:'Fictional event',nestingLevel:1}]}]}}});}}};
     window.plcFixture={client,el:id=>document.getElementById(id),getUnit:()=>id,getGeneration:()=>1,todayKey:()=>"2026-11-01"};
    });
    for(const path of ["docs/plc-autosave-v1.js","docs/plc-report-model-v1.js","docs/plc-minutes-editor-v1.js","docs/plc-workspace-v1.js"])await page.addScriptTag({content:fs.readFileSync(path,"utf8")});
@@ -122,6 +123,9 @@ async function verifySettings(browser,width){
    assert.ok(Math.abs(backBox.y-continueBox.y)<3,"Continue and Back share an action row");
    assert.equal(await picker.getByLabel("PLC agenda").inputValue(),"document123456");
    await picker.getByRole("button",{name:"Continue"}).click();
+   await page.getByRole("alert").filter({hasText:"The configured Google account cannot read this agenda document."}).waitFor();
+   assert.equal(await page.getByText("An existing draft may already use this agenda.",{exact:false}).count(),0);
+   await page.locator(".plc-picker").getByRole("button",{name:"Retry",exact:true}).click();
    try { await page.getByText("Fictional event").waitFor({timeout:5000}); }
    catch(e) { console.error("Workspace state:",await page.locator(".plc-workspace").innerText());throw e; }
    const qm=page.locator('[data-report-group="quartermaster"]');
