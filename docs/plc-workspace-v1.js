@@ -356,6 +356,18 @@
     const patrolItems=(model.sections?.reports?.items||[]).filter(x=>x.kind==="patrol-discussion"&&typeof x.patrolId==="string");
     const patrols=new Map();
     for(const p of patrolAccess?.patrols||[])if(p?.active===true&&typeof p.id==="string"&&typeof p.name==="string")patrols.set(p.id,p.name);
+    // Scribes can read PLC participation without necessarily having access to
+    // every patrol's menu planner. Resolve only expected, unambiguous patrol
+    // names from the already-authorized PLC roster; never invent an ID.
+    const missingNames=new Set((expected||[]).filter(p=>p.position_code==="patrol-leader"&&p.patrol_name&&!Array.from(patrols.values()).includes(p.patrol_name)&&!grouped.patrol.some(r=>r.patrol_name===p.patrol_name)).map(p=>p.patrol_name));
+    if(state!=="approved"&&missingNames.size){
+     const participation=await rpc("get_plc_participation_data",{p_unit_id:unit,p_minutes_id:id,p_patrol_id:null}).catch(()=>null);
+     if(!current())return;
+     for(const name of missingNames){
+      const ids=new Set((participation?.individuals||[]).filter(p=>p.patrol_name===name&&typeof p.patrol_id==="string"&&/^[0-9a-f-]{36}$/i.test(p.patrol_id)).map(p=>p.patrol_id));
+      if(ids.size===1){const patrolId=[...ids][0];if(!patrols.has(patrolId))patrols.set(patrolId,name);}
+     }
+    }
     // Retain captured discussion notes if a patrol has since been renamed or retired.
     for(const item of patrolItems)if(!patrols.has(item.patrolId))patrols.set(item.patrolId,item.patrolName||"Recorded patrol");
     for(const [patrolId,name] of patrols){
