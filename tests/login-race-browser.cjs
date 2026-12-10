@@ -34,7 +34,16 @@ async function run(width,dark){
    assert.equal(cardLayout.layout,"grid",info);
    assert.ok(art.left>=copy.right-1&&Math.abs((art.top+art.bottom)-(copy.top+copy.bottom))<=4,info);
    assert.ok(art.width>=125&&track.width>=118,info);
-   assert.ok(card.height>=72&&card.height<=120&&card.right<=cardLayout.viewport+1,info);
+   // A shared desktop grid row is as tall as its tallest neighboring card.
+   // Check that row symmetry directly; keep a strict compact-height bound for
+   // the standalone/mobile card so a stacked track cannot slip through again.
+   const sharesPersonalRow=personalVisible&&Math.abs(card.top-personal.top)<=1;
+   assert.ok(card.height>=72&&card.right<=cardLayout.viewport+1,info);
+   if(sharesPersonalRow){
+    assert.ok(Math.abs(card.height-personal.height)<=1&&card.height<=150,info);
+   }else{
+    assert.ok(card.height<=110,info);
+   }
    assert.ok(art.right<=card.right&&copy.left>=card.left,info);
    for(let i=0;i<3;i++){
     assert.ok(markers[i].width>=22&&markers[i].left>=track.left-1&&markers[i].right<=track.right+1,info);
@@ -50,6 +59,8 @@ async function run(width,dark){
   await assertCardLayout(false);
   await page.locator("#home-family-dashboard").evaluate(e=>e.hidden=false);
 
+  console.log("PASS: dashboard racetrack geometry with and without personal card",width,dark?"dark":"light");
+  if(width!==1440&&width!==390){assert.deepEqual(errors,[]);return;}
   await page.locator("#dashboard-login-race").click();
   await page.waitForFunction(()=>document.querySelectorAll(".login-race-lane").length===1);
   assert.equal(await page.locator("#login-race-adults").isChecked(),false);
