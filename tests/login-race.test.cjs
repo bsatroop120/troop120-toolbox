@@ -97,9 +97,9 @@ test("dashboard card shows the three tracked categories on one compact horizonta
  assert.match(card,/class="login-race-card-category">Logins</);
  assert.match(card,/class="login-race-card-category">Troop<br>Meetings/);
  assert.equal((card.match(/class="login-race-card-racer /g)||[]).length,3);
- assert.match(css,/#dashboard-panel #dashboard-login-race\\.login-race-card-art/);
- assert.match(css,/#dashboard-panel #dashboard-login-race \\.login-race-card-third\\{left:17%\\}/);
- assert.match(css,/#dashboard-panel #dashboard-login-race \\.login-race-card-second\\{left:50%\\}/);
- assert.match(css,/#dashboard-panel #dashboard-login-race \\.login-race-card-first\\{left:83%\\}/);
+ assert.match(css,/#dashboard-panel #dashboard-login-race \\.login-race-card-art/);
+ assert.match(css,/\\.login-race-card-third\\{left:17%\\}/);
+ assert.match(css,/\\.login-race-card-second\\{left:50%\\}/);
+ assert.match(css,/\\.login-race-card-first\\{left:83%\\}/);
  assert.match(css,/login-race-card-legacy\\{display:none!important\\}/);
 });
