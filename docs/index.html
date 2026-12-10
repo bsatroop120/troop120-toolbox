@@ -60,11 +60,17 @@
 <script defer src="./mobile-packing-checks-v1.js"></script>
 <script defer src="./packing-lists-v11.js"></script>
 <script defer src="./plc-agendas-v4.js"></script>
+<script defer src="./plc-archive-admin-v1.js"></script>
 <script defer src="./meeting-plan-preview-v1.js"></script>
 <script defer src="./meeting-plans-v5.js"></script>
 <script defer src="./submission-attribution-v1.js"></script>
 <script defer src="./leadership-reports-v8.js?v=attribution-1"></script>
 <script defer src="./plc-minutes-v3.js"></script>
+<link rel="stylesheet" href="./plc-workspace-v1.css">
+<script defer src="./plc-autosave-v1.js"></script>
+<script defer src="./plc-report-model-v1.js"></script>
+<script defer src="./plc-minutes-editor-v1.js"></script>
+<script defer src="./plc-workspace-v1.js"></script>
 <script defer src="./scoutbook-overlay-v9.js"></script>
 <script defer src="./merit-badge-editions-v1.js"></script>
 <script defer src="./advancement-v35.js"></script>
@@ -95,6 +101,7 @@
 <script defer src="./attendance-history-filters-v1.js"></script>
 <script defer src="./attendance-v5.js?v=attribution-1"></script>
 <script defer src="./attendance-admin-v3.js?v=attribution-1"></script>
+<script defer src="./attendance-plc-verify-v1.js"></script>
 <script defer src="./quartermaster-v4.js"></script>
 <script defer src="./troop-branding-v4.js"></script>
 <script defer src="./basecamp-logo-tooltip-v1.js"></script>
@@ -353,6 +360,7 @@
 <div class="leadership-report-toolbar"><div class="leadership-report-heading"><h2>Leadership Reports</h2><span class="leadership-purpose">Monthly PLC Report</span></div><div class="leadership-report-tools"><button id="leadership-new" type="button" hidden>Submit New Report</button><button id="leadership-back" type="button" class="secondary" hidden>Back to Reports</button><span id="leadership-summary" class="small" role="status" aria-live="polite"></span><button id="leadership-refresh" type="button" class="secondary leadership-refresh-icon" title="Refresh reports" aria-label="Refresh reports"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button></div></div>
 <p id="leadership-status" class="status" role="status" aria-live="polite"></p>
 <section id="leadership-archive" hidden aria-label="Submitted leadership reports">
+<button type="button" id="leadership-structured-reports" class="secondary">PLC Reports</button>
 <p id="leadership-archive-intro" class="small leadership-archive-intro"></p>
 <form id="leadership-archive-filters" class="leadership-archive-filters" aria-label="Filter reports">
 <div class="field"><label for="leadership-filter-month">Report Month</label><input id="leadership-filter-month" type="month" min="2020-01"><span class="leadership-filter-note">Blank = all months</span></div>

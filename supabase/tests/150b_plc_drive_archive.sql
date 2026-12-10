@@ -1,0 +1,55 @@
+begin;
+do $$
+declare u uuid; actor uuid; m uuid; mode text;
+begin
+ select id into strict u from public.units where slug='troop-120';
+ foreach mode in array array['admin','scribe','spl'] loop
+  actor:=gen_random_uuid();
+  insert into auth.users(id,email) values(actor,actor::text||'@example.invalid');
+  insert into public.profiles(id,display_name) values(actor,'Fictional Archive '||mode);
+  insert into public.members(unit_id,display_name,member_type) values(u,'Fictional Archive '||mode,case when mode='admin' then 'adult' else 'youth' end) returning id into m;
+  insert into public.member_accounts(profile_id,unit_id,member_id) values(actor,u,m);
+  insert into public.user_roles(profile_id,unit_id,role_code) values(actor,u,case when mode='admin' then 'admin' else 'scout' end);
+  if mode<>'admin' then insert into public.toolbox_scout_responsibilities(unit_id,member_id,position_code,extra_position_codes) values(u,m,case when mode='spl' then 'senior-patrol-leader' else 'scribe' end,case when mode='scribe' then array['historian'] else array[]::text[] end);end if;
+  perform set_config('plc.archive.'||mode,actor::text,true);
+ end loop;
+ perform set_config('plc.archive.unit',u::text,true);
+end;$$;
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('plc.archive.unit')::uuid; d jsonb; s jsonb; mid uuid;
+begin
+ perform set_config('request.jwt.claim.sub',current_setting('plc.archive.admin'),true);
+ s:=public.save_plc_drive_settings(u,0,'folder123456789',true,true);
+ perform set_config('plc.archive.token',s->>'connection_key',true);
+ perform set_config('request.jwt.claim.sub',current_setting('plc.archive.scribe'),true);
+ d:=public.save_structured_plc_minutes(u,null,null,date '2026-11-01','{"note":"Fictional"}',0);mid:=(d->>'id')::uuid;
+ perform public.save_structured_plc_report(u,mid,'scribe',null,'[{"text":"Fictional","nothingToReport":false},{"text":"","nothingToReport":false},{"text":"","nothingToReport":false}]',0,true);
+ d:=public.transition_structured_plc_minutes(u,mid,1,'submit',null);
+ perform set_config('request.jwt.claim.sub',current_setting('plc.archive.spl'),true);
+ d:=public.transition_structured_plc_minutes(u,mid,2,'approve',null);
+ perform set_config('request.jwt.claim.sub',current_setting('plc.archive.scribe'),true);
+ perform public.save_structured_plc_report(u,mid,'historian',null,'[{"text":"Late","nothingToReport":false},{"text":"","nothingToReport":false},{"text":"","nothingToReport":false}]',0,true);
+end;$$;
+reset role;
+set local role anon;
+do $$
+declare j jsonb; denied boolean:=false; count_jobs integer:=0; late_jobs integer:=0; minute_jobs integer:=0;
+begin
+ begin perform public.claim_plc_drive_job(repeat('0',64));exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: invalid pairing key';end if;
+ j:=public.claim_plc_drive_job(current_setting('plc.archive.token'));
+ if j->>'folder_id'<>'folder123456789' then raise exception 'FAIL: archive folder';end if;
+ if public.finish_plc_drive_job(current_setting('plc.archive.token'),(j->>'id')::uuid,gen_random_uuid(),'file123456789',true) then raise exception 'FAIL: forged lease';end if;
+ loop
+  exit when j is null;
+  if j->>'kind'='minutes' then minute_jobs:=minute_jobs+1;elsif j->>'kind'='report' then count_jobs:=count_jobs+1;else raise exception 'FAIL: unknown job kind';end if;
+  if coalesce((j->'payload'->>'late')::boolean,false) then late_jobs:=late_jobs+1;end if;
+  if not public.finish_plc_drive_job(current_setting('plc.archive.token'),(j->>'id')::uuid,(j->>'lease_id')::uuid,'file123456789',true) then raise exception 'FAIL: report acknowledgment';end if;
+  j:=public.claim_plc_drive_job(current_setting('plc.archive.token'));
+ end loop;
+ if minute_jobs<>1 or count_jobs<>2 or late_jobs<>1 then raise exception 'FAIL: reports or late archive';end if;
+ if public.claim_plc_drive_job(current_setting('plc.archive.token')) is not null then raise exception 'FAIL: completed job retried';end if;
+end;$$;
+reset role;
+rollback;

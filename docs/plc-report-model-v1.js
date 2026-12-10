@@ -1,0 +1,36 @@
+(function(root){
+ "use strict";
+ const common=["Performance & Progress","Challenges & Concerns","Plans & Recommendations"];
+ const troop=["Leadership Performance & Progress","Challenges & Concerns","Plans & Recommendations"];
+ const patrol=["Challenges & Concerns","Additional Achievements","Plans & Recommendations"];
+ const equipment=["Equipment & Supply Needs","Additional Concerns","Plans & Recommendations"];
+ function templateFor(position){
+  if(position==="senior-patrol-leader"||position==="assistant-senior-patrol-leader")return {type:"troop",questions:[...troop]};
+  if(position==="patrol-leader")return {type:"patrol",questions:[...patrol]};
+  if(position==="quartermaster")return {type:"equipment",questions:[...equipment]};
+  return {type:"general",questions:[...common]};
+ }
+ function canSubmit(answers){
+  return Array.isArray(answers)&&answers.some(a=>a&&((typeof a.text==="string"&&a.text.trim().length>0)||a.nothingToReport===true));
+ }
+ function summarize(individuals,yearStart=""){
+  const fields=["meeting_ytd_present","meeting_ytd_eligible","event_ytd_present","event_ytd_eligible","meeting_since_present","meeting_since_eligible","event_since_present","event_since_eligible"];
+  const total=Object.fromEntries(fields.map(k=>[k,0])),patrols=new Map(),months=new Map();
+  for(const person of individuals||[]){
+   const key=person.patrol_id||"unassigned";
+   if(!patrols.has(key))patrols.set(key,{name:person.patrol_name||"Unassigned",...Object.fromEntries(fields.map(k=>[k,0]))});
+   const group=patrols.get(key);
+   for(const field of fields){const value=Number(person[field])||0;total[field]+=value;group[field]+=value;}
+   for(const activity of person.activities||[]){
+    if(yearStart&&activity.date<yearStart)continue;
+    const month=String(activity.date||"").slice(0,7);if(!/^\d{4}-\d{2}$/.test(month))continue;
+    const key=month+":"+activity.kind,entry=months.get(key)||{month,kind:activity.kind,present:0,eligible:0};
+    entry.eligible++;if(activity.status==='present')entry.present++;months.set(key,entry);
+   }
+  }
+  return {total,patrols:[...patrols.values()],months:[...months.values()].sort((a,b)=>a.month.localeCompare(b.month)||a.kind.localeCompare(b.kind))};
+ }
+ const api={templateFor,canSubmit,summarize};
+ if(typeof module!=="undefined"&&module.exports)module.exports=api;
+ else root.BasecampPlcReportModel=api;
+})(typeof window!=="undefined"?window:globalThis);

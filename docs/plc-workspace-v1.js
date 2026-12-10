@@ -1,0 +1,328 @@
+(function(root){
+ "use strict";
+ const legacyFactory=root.createBasecampPlcMinutes;
+ root.createBasecampPlcMinutes=function(options){
+  const {client,el,getUnit,getGeneration,todayKey,returnToReports=()=>{}}=options,legacy=legacyFactory(options);
+  const host=document.createElement("div");host.className="plc-workspace";host.hidden=true;
+  const panel=el("leadership-minutes-content"),heading=panel.querySelector(".minutes-main-heading");panel.insertBefore(host,heading);
+  let active=false,showLegacy=false,reportOnly=false,role=null,rows=[],record=null,model=null,writer=null,seq=0,statusNode=null,editorNode=null,refreshTimer=null;
+  const n=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
+  const button=(text,fn)=>{const b=n("button",text);b.type="button";b.addEventListener("click",fn);return b;};
+  const valid=(ticket,unit,generation)=>active&&ticket===seq&&unit===getUnit()&&generation===getGeneration();
+  const hideLegacy=()=>{heading.hidden=true;el("minutes-archive").hidden=true;el("minutes-document").hidden=true;};
+  const mayEdit=()=>!!record&&((['draft','returned'].includes(record.status)&&(record.creator_member_id===role.member_id||role.can_edit_shared))||(record.status==='submitted'&&role.can_review));
+  function reset(){seq++;active=false;showLegacy=false;reportOnly=false;clearInterval(refreshTimer);refreshTimer=null;if(writer)writer.close();writer=null;record=null;model=null;host.replaceChildren();host.hidden=true;legacy.close();}
+  function canLeave(){return showLegacy?legacy.canLeave():!writer||!writer.isDirty()||window.confirm("Some minutes changes are not saved. Copy them before leaving. Discard unsaved changes?");}
+  function legacyView(){if(!canLeave())return;seq++;if(writer)writer.close();writer=null;record=null;host.hidden=true;heading.hidden=false;showLegacy=true;legacy.open();}
+  async function rpc(name,args){const result=await client.rpc(name,args);if(result.error)throw result.error;return result.data;}
+  function title(){return ((el("banner-unit-type")?.textContent||"Troop")+" "+(el("banner-unit-number")?.textContent||"120")+" PLC Minutes").trim();}
+  async function open(){
+   reset();active=true;hideLegacy();host.hidden=false;const unit=getUnit(),generation=getGeneration(),ticket=++seq;
+   host.textContent="Loading PLC minutes…";
+   try{
+    role=await rpc("get_toolbox_plc_role_access",{p_unit_id:unit});
+    if(!valid(ticket,unit,generation))return;
+    if(!role?.can_view){legacyView();return;}
+    rows=await rpc("get_structured_plc_minutes",{p_unit_id:unit,p_id:null});
+    if(!valid(ticket,unit,generation))return;
+    if(!Array.isArray(rows))throw Error("Invalid minutes list");archive();
+   }catch{if(valid(ticket,unit,generation)){host.replaceChildren(n("p","Minutes could not be loaded. Check your connection and try again."),button("Retry",open),button("Open previous minutes",legacyView));}}
+  }
+  async function openReports(){
+   reset();active=true;reportOnly=true;hideLegacy();host.hidden=false;const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading leadership reports…";
+   try{
+    role=await rpc("get_toolbox_plc_role_access",{p_unit_id:unit});
+    rows=await rpc("list_plc_report_meetings",{p_unit_id:unit});
+    if(!valid(ticket,unit,generation))return;
+    if(!Array.isArray(rows)||!rows.length){host.replaceChildren(n("p","No PLC meetings are available for reports."),button("Back",returnToReports));return;}
+    await chooseReport();
+   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","No current leadership report assignment is available."),button("Back",returnToReports));}
+  }
+  function archive(){
+   record=null;model=null;if(writer)writer.close();writer=null;
+   const h=n("h2",title()),bar=n("div");bar.className="plc-workspace-actions";
+   if(role.can_create)bar.append(button("Create Minutes",chooseAgenda));
+   if(rows.length)bar.append(button("My Leadership Reports",()=>void chooseReport()));
+   bar.append(button("Previous Minutes Archive",legacyView));
+   const list=n("div");
+   for(const row of rows){const line=n("div");line.className="plc-workspace-list-row";line.append(n("span",`${row.meeting_date} · ${row.status}`),button("Open",()=>show(row)));list.append(line);}
+   if(!rows.length)list.append(n("p","No structured minutes yet."));
+   host.replaceChildren(h,bar,list);
+  }
+  async function chooseReport(){
+   const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading report assignments…";
+   try{
+    const access=await rpc("get_toolbox_leadership_report_access",{p_unit_id:unit});
+    if(!valid(ticket,unit,generation))return;
+    const assignments=(access.assignments||[]).filter(a=>a.can_submit&&a.owner_member_id===role.member_id);
+    const meeting=n("select");meeting.setAttribute("aria-label","PLC meeting");
+    for(const row of rows){const option=n("option",`${row.meeting_date} · ${row.status}`);option.value=row.id;meeting.append(option);}
+    const position=n("select");position.setAttribute("aria-label","Leadership position");
+    for(const [index,a] of assignments.entries()){const option=n("option",a.position_code.replaceAll("-"," ")+(a.patrol_name?` — ${a.patrol_name}`:""));option.value=String(index);position.append(option);}
+    const back=()=>reportOnly?returnToReports():archive();
+    if(!assignments.length){host.replaceChildren(n("p","No current leadership report is assigned to your account."),button("Back",back));return;}
+    host.replaceChildren(n("h2","Leadership Report"),meeting,position,button("Continue",()=>void openReport(rows.find(r=>r.id===meeting.value),assignments[Number(position.value)])),button("Back",back));
+   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Report assignments could not be loaded."),button("Retry",()=>void chooseReport()),button("Back",()=>reportOnly?returnToReports():archive()));}
+  }
+  async function openReport(meeting,assignment){
+   if(!meeting||!assignment)return;const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading report…";
+   try{
+    let reports=await rpc("get_structured_plc_reports",{p_unit_id:unit,p_minutes_id:meeting.id});
+    if(meeting.status==='approved'){
+     const snapshots=await rpc("get_structured_plc_report_snapshots",{p_unit_id:unit,p_minutes_id:meeting.id,p_minutes_version:meeting.version});
+     reports=[...snapshots,...reports.filter(r=>r.late)];
+    }
+    if(!valid(ticket,unit,generation))return;
+    const report=reports.find(r=>r.owner_member_id===role.member_id&&r.position_code===assignment.position_code&&r.patrol_id===(assignment.patrol_id||null));
+    reportEditor(meeting,assignment,report||null);
+   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Report could not be loaded."),button("Back",()=>void chooseReport()));}
+  }
+  function reportEditor(meeting,assignment,initial){
+   if(writer)writer.close();let report=initial;
+   const answers=structuredClone(report?.answers||Array.from({length:3},()=>({text:"",nothingToReport:false})));
+   const editable=!(meeting.status==='approved'&&report&&(!report.late||report.submitted));
+   const heading=n("h2",`${title().replace(/ PLC Minutes$/,"")} ${assignment.position_code.replaceAll("-"," ")} Report`);
+   const state=n("span",report?.submitted?(report.late?"Late report · Submitted":"Submitted"):"Draft"),status=n("span");status.setAttribute("role","status");
+   const form=n("div"),fields=root.BasecampPlcReportModel.templateFor(assignment.position_code).questions;
+   if(assignment.position_code==='quartermaster'){
+    const inventory=n("div");form.append(inventory);
+    if(report?.equipment_data)paintEquipment(inventory,report.equipment_data);
+    else if(meeting.status!=='approved')void rpc("get_plc_equipment_data",{p_unit_id:getUnit(),p_minutes_id:meeting.id}).then(data=>paintEquipment(inventory,data)).catch(()=>{inventory.textContent="Equipment data could not be refreshed.";});
+    else inventory.textContent="Equipment data was not captured for this report.";
+   }
+   if(['senior-patrol-leader','assistant-senior-patrol-leader','patrol-leader'].includes(assignment.position_code)){
+    const participation=n("div");form.append(participation);
+    if(report?.participation_data)paintParticipation(participation,report.participation_data);
+    else if(meeting.status!=='approved')void rpc("get_plc_participation_data",{p_unit_id:getUnit(),p_minutes_id:meeting.id,p_patrol_id:assignment.patrol_id||null}).then(data=>paintParticipation(participation,data)).catch(()=>{participation.textContent="Participation data could not be refreshed.";});
+    else participation.textContent="Participation data was not captured for this report.";
+   }
+   if(editable){writer=root.BasecampPlcAutosave.create({onStatus:text=>{status.textContent=text;},save:async(value,version)=>{
+     report=await rpc("save_structured_plc_report",{p_unit_id:getUnit(),p_minutes_id:meeting.id,p_position_code:assignment.position_code,p_patrol_id:assignment.patrol_id||null,p_answers:value,p_expected_version:version,p_submit:false});return report;
+    }});writer.initialize(answers,report?.version||0);}
+   fields.forEach((label,i)=>{
+    const section=n("section"),heading=n("h3",label),text=n("textarea"),nothing=n("input"),labelEl=n("label","Nothing to Report");
+    text.value=answers[i].text||"";text.disabled=!editable;text.setAttribute("aria-label",label);text.rows=3;
+    nothing.type="checkbox";nothing.checked=answers[i].nothingToReport===true;nothing.disabled=!editable;
+    text.addEventListener("input",()=>{answers[i].text=text.value;writer?.edit(answers);});
+    nothing.addEventListener("change",()=>{answers[i].nothingToReport=nothing.checked;writer?.edit(answers);});
+    labelEl.prepend(nothing);section.append(heading,text,labelEl);form.append(section);
+   });
+   const back=button("Back",()=>{if(canLeave()){if(writer)writer.close();writer=null;void chooseReport();}}),actions=n("div");actions.className="plc-workspace-submit";
+   if(editable&&!report?.submitted)actions.append(button("Submit Report",async()=>{
+    if(!root.BasecampPlcReportModel.canSubmit(answers)){status.textContent="Enter a response or select Nothing to Report.";return;}
+    if(writer&&!await writer.flush())return;
+    try{report=await rpc("save_structured_plc_report",{p_unit_id:getUnit(),p_minutes_id:meeting.id,p_position_code:assignment.position_code,p_patrol_id:assignment.patrol_id||null,p_answers:answers,p_expected_version:report?.version||0,p_submit:true});reportEditor(meeting,assignment,report);}
+    catch{status.textContent="Report could not be submitted. Your answers remain here.";}
+   }));
+   if(editable)actions.append(button("Retry Save",()=>void writer.retry()));
+   host.replaceChildren(heading,n("p",meeting.meeting_date),state,status,back,form,actions);
+  }
+  function paintEquipment(container,data){
+   container.replaceChildren(n("h3","Equipment status"));
+   if(data?.as_of)container.append(n("p",`Current status captured ${new Date(data.as_of).toLocaleString()}`));
+   const items=data?.current_exceptions||[];
+   if(!items.length)container.append(n("p","No recorded equipment exceptions."));
+   for(const item of items)container.append(n("p",[item.name,item.asset_tag,item.condition,item.status,item.assigned_to].filter(Boolean).join(" · ")));
+   container.append(n("h3","Inventory changes since previous PLC"));
+   if(!data?.changes_available)container.append(n("p","No previous PLC date is available."));
+   else if(!data.changes?.length)container.append(n("p","No recorded inventory changes."));
+   for(const change of data?.changes||[])container.append(n("p",[String(change.date||"").slice(0,10),change.action,change.name,change.reason].filter(Boolean).join(" · ")));
+  }
+  function paintParticipation(container,data){
+   container.replaceChildren(n("h3","Participation"));
+   if(data?.unverified_sheet_count)container.append(n("p",`${data.unverified_sheet_count} attendance sheet(s) excluded until eligibility and cancellation are verified.`));
+   if(!data?.prior_meeting_date)container.append(n("p","Since last PLC is unavailable: no prior PLC date is recorded."));
+   if(!data?.individuals?.length)container.append(n("p","No eligible attendance records are available."));
+   const percent=(present,eligible)=>eligible?`${present}/${eligible} (${Math.round(1000*present/eligible)/10}%)`:"No eligible records";
+   const summary=root.BasecampPlcReportModel.summarize(data?.individuals||[],data?.year_start);
+   const line=(name,x)=>`${name}: Meetings since PLC ${percent(x.meeting_since_present,x.meeting_since_eligible)}; events since PLC ${percent(x.event_since_present,x.event_since_eligible)}; meetings YTD ${percent(x.meeting_ytd_present,x.meeting_ytd_eligible)}; events YTD ${percent(x.event_ytd_present,x.event_ytd_eligible)}`;
+   if(data?.individuals?.length){container.append(n("p",line("Total",summary.total)));for(const group of summary.patrols)container.append(n("p",line(group.name,group)));}
+   if(summary.months.length){const trends=n("details");trends.append(n("summary","Monthly participation trends"));for(const month of summary.months)trends.append(n("p",`${month.month} · ${month.kind}: ${percent(month.present,month.eligible)}`));container.append(trends);}
+   let patrol=null;
+   for(const person of data?.individuals||[]){
+    if(person.patrol_name!==patrol){patrol=person.patrol_name;container.append(n("h4",patrol||"Unassigned"));}
+    const details=n("details"),summary=n("summary",person.display_name||"Scout");details.append(summary);
+    details.append(n("p",`Meetings since PLC: ${percent(person.meeting_since_present,person.meeting_since_eligible)} · Events since PLC: ${percent(person.event_since_present,person.event_since_eligible)}`));
+    details.append(n("p",`Meetings year to date: ${percent(person.meeting_ytd_present,person.meeting_ytd_eligible)} · Events year to date: ${percent(person.event_ytd_present,person.event_ytd_eligible)}`));
+    const activity=n("details");activity.append(n("summary","Activity details"));for(const item of person.activities||[])activity.append(n("p",`${item.date} · ${item.title} · ${item.status}`));details.append(activity);container.append(details);
+   }
+   container.append(n("p",data?.advancement_note||"Earned advancement dates are unavailable."));
+  }
+  async function chooseAgenda(){
+   const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading agendas…";
+   try{
+    const first=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"years"}});if(first.error||!first.data?.configured)throw Error();
+    const lists=await Promise.all((first.data.years||[]).map(async year=>{
+     const r=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"list",year}});if(r.error)throw r.error;return (r.data.documents||[]).map(d=>({...d,year}));
+    }));
+    if(!valid(ticket,unit,generation))return;
+    const available=lists.flat(),select=n("select"),special=n("option","Special meeting — no agenda");special.value="";select.append(special);
+    for(const agenda of available){const option=n("option",agenda.title);option.value=agenda.id;select.append(option);}
+    const unused=available.find(a=>!rows.some(r=>r.agenda_id===a.id));select.value=unused?.id||"";
+    const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
+    const start=button("Continue",()=>{const agenda=available.find(a=>a.id===select.value),existing=rows.find(r=>r.agenda_id===agenda?.id);if(existing){show(existing);return;}void create(agenda,date.value);});
+    host.replaceChildren(n("h2",title()),n("p","Choose an agenda or a special meeting."),select,date,start,button("Back",archive));
+   }catch{if(valid(ticket,unit,generation)){
+    const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
+    host.replaceChildren(n("p","Agendas could not be loaded. You can retry or create a special meeting without an agenda."),date,button("Create Special Meeting",()=>void create(null,date.value)),button("Retry",chooseAgenda),button("Back",archive));
+   }}
+  }
+  async function create(agenda,date){
+   if(!date){window.alert("Choose a meeting date.");return;}
+   const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Preparing minutes…";
+   try{
+    let content={sections:{},warnings:[],agendaYear:agenda?.year||null};
+    if(agenda){
+     const result=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"document",year:agenda.year,document_id:agenda.id}});
+     if(result.error||!result.data?.grouped)throw Error("Agenda unavailable");
+     const grouped=result.data.grouped;content.warnings=[...(result.data.document?.warnings||[]),...(grouped.warnings||[])];content.unclassified=[];
+     for(const section of grouped.sections){
+      if(section.key==="unclassified"){content.unclassified.push(...section.blocks);continue;}
+      const target=content.sections[section.key]||(content.sections[section.key]={items:[]});
+      for(const block of section.blocks)target.items.push({id:crypto.randomUUID(),text:block.text,note:"",source:"agenda",nestingLevel:block.nestingLevel});
+     }
+    }
+    const saved=await rpc("save_structured_plc_minutes",{p_unit_id:unit,p_id:null,p_agenda_id:agenda?.id||null,p_meeting_date:date,p_content:content,p_expected_version:0});
+    if(!valid(ticket,unit,generation))return;rows.unshift(saved);show(saved);
+   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Minutes could not be created. An existing draft may already use this agenda."),button("Refresh",open),button("Back",archive));}
+  }
+  function show(row){
+   clearInterval(refreshTimer);refreshTimer=null;if(writer)writer.close();record=row;model=structuredClone(row.content);const editable=mayEdit();
+   const head=n("header"),h=n("h2",title()),meta=n("span",`${row.meeting_date} · ${row.status}`);statusNode=n("span");statusNode.setAttribute("role","status");head.append(h,meta,statusNode);
+   const actions=n("div");actions.className="plc-workspace-actions";
+   actions.append(button("Back",()=>{if(canLeave())void open();}));
+   if(editable){
+    writer=root.BasecampPlcAutosave.create({onStatus:(text,state)=>{statusNode.textContent=text;statusNode.dataset.state=state;},save:async(content,version)=>{
+     const data=await rpc("save_structured_plc_minutes",{p_unit_id:getUnit(),p_id:record.id,p_agenda_id:record.agenda_id,p_meeting_date:record.meeting_date,p_content:content,p_expected_version:version});record=data;return data;
+    }});writer.initialize(model,row.version);actions.append(button("Retry Save",()=>void writer.retry()));
+   }
+   const warnings=n("div");for(const warning of model.warnings||[])warnings.append(n("p",warning));
+   if(model.unclassified?.length){warnings.append(n("p","Other agenda content to review:"));for(const block of model.unclassified)warnings.append(n("pre",block.text||"Unsupported content"));}
+   editorNode=n("div");root.BasecampPlcMinutesEditor.render(editorNode,model,{editable,onChange:()=>writer?.edit(model),onViewReport:(id,target)=>void viewReport(id,target)});
+   const bottom=n("div");bottom.className="plc-workspace-submit";
+   if(editable&&['draft','returned'].includes(row.status))bottom.append(button("Submit for SPL Approval",()=>void transition("submit")));
+   if(role.can_review&&row.status==='submitted'){bottom.append(button("Approve",()=>void transition("approve")),button("Return",()=>void transition("return")));}
+   if(role.can_reopen&&row.status==='approved')bottom.append(button("Reopen",()=>void transition("reopen")));
+   host.replaceChildren(head,actions,warnings,editorNode,bottom);
+   void loadAttendance(row.id,row.status,row.version);
+   void loadReports(row.id,row.status,row.version);
+   if(row.status==='approved')void loadArchiveStatus(row.id,bottom);
+   if(editable&&record.agenda_id&&['draft','returned'].includes(record.status)){
+    void refreshAgenda();refreshTimer=setInterval(()=>void refreshAgenda(),300000);
+   }
+  }
+  async function loadAttendance(id,state,version){
+   try{
+    let data;
+    if(['submitted','approved'].includes(state)){
+     const history=await rpc("get_structured_plc_minutes_history",{p_unit_id:getUnit(),p_id:id});
+     data=history.find(r=>r.version===version)?.snapshot?.attendance_data;
+    }else data=await rpc("get_plc_meeting_attendance_data",{p_unit_id:getUnit(),p_minutes_id:id});
+    if(!active||record?.id!==id)return;
+    const target=editorNode.querySelectorAll(".plc-structured-section")[1];if(!target)return;
+    const display=n("div");display.className="plc-attendance-summary";
+    if(!data?.available)display.append(n("p",data?.reason||"Attendance snapshot is unavailable."));
+    else{
+     const cards=n("div");cards.className="plc-attendance-cards";
+     for(const [label,value] of [["Present",data.present],["Absent",data.absent],["Attendance",data.percentage===null?"—":`${data.percentage}%`]]){const card=n("div");card.append(n("strong",String(value)),n("span",label));cards.append(card);}display.append(cards);
+     const detail=n("details");detail.append(n("summary",`View attendance${data.unmarked?` · ${data.unmarked} unmarked`:""}`));
+     for(const person of data.roster||[])detail.append(n("p",`${person.display_name||"Scout"} · ${person.patrol_name||"Unassigned"} · ${person.status||"unmarked"}`));display.append(detail);
+    }
+    target.insertBefore(display,target.children[1]||null);
+   }catch{if(active&&record?.id===id)statusNode.textContent="Attendance could not be refreshed.";}
+  }
+  async function loadArchiveStatus(id,target){
+   try{
+    const jobs=await rpc("get_plc_archive_status",{p_unit_id:getUnit(),p_minutes_id:id});
+    if(!active||record?.id!==id)return;
+    const section=n("div");section.append(n("p","PDF archive"));
+    for(const job of jobs){
+     const line=n("p",`${job.kind} · revision ${job.revision} · ${job.state} `);
+     if(job.state==='complete'&&/^[A-Za-z0-9_-]{10,150}$/.test(job.file_id||"")){const link=n("a","Open PDF");link.href=`https://drive.google.com/file/d/${job.file_id}/view`;link.target="_blank";link.rel="noopener noreferrer";line.append(link);}
+     section.append(line);
+    }
+    if(!jobs.length)section.append(n("p","No archive job found."));target.append(section);
+   }catch{if(active&&record?.id===id)target.append(n("p","Archive status unavailable."));}
+  }
+  async function loadReports(id,state,version){
+   try{
+    const reports=await rpc(state==='approved'?"get_structured_plc_report_snapshots":"get_structured_plc_reports",state==='approved'?{p_unit_id:getUnit(),p_minutes_id:id,p_minutes_version:version}:{p_unit_id:getUnit(),p_minutes_id:id});
+    if(!active||record?.id!==id||!Array.isArray(reports))return;
+    const targets=editorNode.querySelectorAll(".plc-structured-section"),rank=code=>code==='assistant-senior-patrol-leader'?0:code==='patrol-leader'?2:code==='quartermaster'?3:code==='senior-patrol-leader'?4:1;
+    for(const report of reports.filter(r=>r.submitted&&!r.late).sort((a,b)=>rank(a.position_code)-rank(b.position_code))){
+     const target=targets[report.position_code==='senior-patrol-leader'?7:2];if(!target)continue;
+     const line=n("div"),label=n("span",`${report.owner_name||"Scout"} — ${report.position_code.replaceAll("-"," ")}`),detail=n("div");detail.hidden=true;
+     const questions=root.BasecampPlcReportModel.templateFor(report.position_code).questions;
+     (report.answers||[]).forEach((answer,i)=>{detail.append(n("strong",questions[i]||"Response"),n("p",answer.nothingToReport?"Nothing to Report":answer.text||""));});
+     if(report.position_code==='quartermaster'){
+      const inventory=n("div");detail.prepend(inventory);
+      if(report.equipment_data)paintEquipment(inventory,report.equipment_data);
+      else if(state!=='approved')void rpc("get_plc_equipment_data",{p_unit_id:getUnit(),p_minutes_id:id}).then(data=>paintEquipment(inventory,data)).catch(()=>{inventory.textContent="Equipment data unavailable.";});
+      else inventory.textContent="Equipment data was not captured for this report.";
+     }
+     if(['senior-patrol-leader','assistant-senior-patrol-leader','patrol-leader'].includes(report.position_code)){
+      const participation=n("div");detail.prepend(participation);
+      if(report.participation_data)paintParticipation(participation,report.participation_data);
+      else if(state!=='approved')void rpc("get_plc_participation_data",{p_unit_id:getUnit(),p_minutes_id:id,p_patrol_id:report.patrol_id||null}).then(data=>paintParticipation(participation,data)).catch(()=>{participation.textContent="Participation data unavailable.";});
+      else participation.textContent="Participation data was not captured for this report.";
+     }
+     const toggle=button("View Report",()=>{detail.hidden=!detail.hidden;toggle.textContent=detail.hidden?"View Report":"Hide Report";});
+     line.className="plc-report-inline";line.append(label,toggle);
+     if(['patrol-leader','quartermaster'].includes(report.position_code)){
+      model.reportNotes??={};const notes=n("textarea");notes.value=model.reportNotes[report.id]||"";notes.rows=2;notes.disabled=!mayEdit();notes.setAttribute("aria-label",`${report.position_code.replaceAll('-',' ')} additional notes`);
+      notes.addEventListener("input",()=>{model.reportNotes[report.id]=notes.value;writer?.edit(model);});line.append(notes);
+     }
+     line.append(detail);target.append(line);
+    }
+   }catch{if(active&&record?.id===id){const target=editorNode.querySelectorAll(".plc-structured-section")[2];target?.append(n("p","Reports could not be refreshed."));}}
+  }
+  let refreshing=false;
+  async function refreshAgenda(){
+   if(refreshing||!record?.agenda_id||!writer||!model?.agendaYear)return false;
+   const id=record.id,unit=getUnit();refreshing=true;
+   try{
+    const result=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"document",year:model.agendaYear,document_id:record.agenda_id}});
+    if(result.error||!result.data?.grouped||!active||record?.id!==id)return false;
+    const incoming=[];
+    for(const section of result.data.grouped.sections)if(section.key!=="unclassified")for(const block of section.blocks)incoming.push({key:section.key,block});
+    const old=[];for(const [key,section] of Object.entries(model.sections||{}))for(const item of section.items||[])if(item.source==="agenda")old.push({key,item});
+    const identity=(key,text)=>JSON.stringify([key,text]);
+    const count=(items,get)=>{const m=new Map();for(const x of items){const k=get(x);m.set(k,(m.get(k)||0)+1);}return m;};
+    const previous=count(old,x=>identity(x.key,x.item.text)),next=count(incoming,x=>identity(x.key,x.block.text));
+    if([...next].some(([k,v])=>v>1||(previous.get(k)||0)>1)){statusNode.textContent="Agenda has repeated items; review the original before updating.";return false;}
+    const removed=old.filter(x=>!next.has(identity(x.key,x.item.text)));
+    const newItems=incoming.filter(x=>!previous.has(identity(x.key,x.block.text)));
+    const reordered=JSON.stringify(old.map(x=>identity(x.key,x.item.text)))!==JSON.stringify(incoming.map(x=>identity(x.key,x.block.text)));
+    const unclassified=result.data.grouped.sections.filter(s=>s.key==="unclassified").flatMap(s=>s.blocks);
+    if(!removed.length&&!newItems.length&&!reordered&&JSON.stringify(unclassified)===JSON.stringify(model.unclassified||[]))return true;
+    if(removed.length&&!window.confirm(`${removed.length} agenda item(s) were removed or changed. Remove their attached notes from this draft?`)){statusNode.textContent="Agenda update postponed; review the original.";return false;}
+    const grouped={};for(const entry of incoming){
+     const existing=old.find(x=>identity(x.key,x.item.text)===identity(entry.key,entry.block.text));
+     (grouped[entry.key]??=[]).push(existing?existing.item:{id:crypto.randomUUID(),text:entry.block.text,note:"",source:"agenda",nestingLevel:entry.block.nestingLevel});
+    }
+    for(const [key,section] of Object.entries(model.sections||{}))section.items=[...(grouped[key]||[]),...(section.items||[]).filter(i=>i.source!=="agenda")];
+    for(const [key,items] of Object.entries(grouped))if(!model.sections[key])model.sections[key]={items};
+    model.warnings=[...(result.data.document?.warnings||[]),...(result.data.grouped.warnings||[])];
+    model.unclassified=unclassified;
+    writer.edit(model);root.BasecampPlcMinutesEditor.render(editorNode,model,{editable:true,onChange:()=>writer.edit(model),onViewReport:(reportId,target)=>void viewReport(reportId,target)});
+    void loadAttendance(record.id,record.status,record.version);
+    void loadReports(record.id,record.status,record.version);
+    return true;
+   }catch{if(active&&record?.id===id)statusNode.textContent="Agenda refresh failed; existing notes are unchanged.";return false;}
+   finally{refreshing=false;}
+  }
+  async function transition(action){
+   if(action==='submit'&&record.agenda_id&&model.agendaYear)await refreshAgenda();
+   if(writer&&!await writer.flush())return;
+   const comment=['return','reopen'].includes(action)?window.prompt("Comments (optional):",""):null;if(comment===null&&['return','reopen'].includes(action))return;
+   try{const updated=await rpc("transition_structured_plc_minutes",{p_unit_id:getUnit(),p_id:record.id,p_expected_version:record.version,p_action:action,p_comment:comment});show(updated);}
+   catch{window.alert("The action could not be completed. Refresh and try again.");}
+  }
+  async function viewReport(id,target){
+   try{const reports=await rpc("get_structured_plc_reports",{p_unit_id:getUnit(),p_minutes_id:record.id});const report=reports.find(r=>r.id===id);if(!report)throw Error();const text=n("pre",report.answers.map(a=>a.nothingToReport?"Nothing to Report":a.text).join("\n\n"));target.append(text);}
+   catch{target.append(n("span","Report unavailable."));}
+  }
+  window.addEventListener("beforeunload",event=>{if(active&&!showLegacy&&writer?.isDirty()){event.preventDefault();event.returnValue="";}});
+  return {open,openReports,close:reset,reset,canLeave};
+ };
+})(window);

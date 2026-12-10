@@ -184,7 +184,8 @@ async function start() {
   const leadershipReports=window.createBasecampLeadershipReports({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
   const plcAgendas=window.createBasecampPlcAgendas({client,el,message,getUnit:()=>leadershipUnit,getAdminUnit:()=>adminUnit,getGeneration:()=>generation});
   const meetingPlans=window.createBasecampMeetingPlans({client,el,message,getUnit:()=>leadershipUnit,getAdminUnit:()=>adminUnit,getGeneration:()=>generation});
-  const plcMinutes=window.createBasecampPlcMinutes({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
+  const plcMinutes=window.createBasecampPlcMinutes({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now()),returnToReports:()=>showLeadershipSection("reports",true)});
+  el("leadership-structured-reports").addEventListener("click",()=>{if(!leadershipReports.canLeave())return;showLeadershipSection("minutes",true);void plcMinutes.openReports();});
   const attendance=window.createBasecampAttendance({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
   const attendanceAdmin=window.createBasecampAttendanceAdmin({client,el,message,getUnit:()=>adminUnit,getGeneration:()=>generation});
   const quartermaster=window.createBasecampQuartermaster({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,admin:false,manage:()=>openPanel("quartermaster-admin-panel")});

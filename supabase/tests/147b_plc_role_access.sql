@@ -1,0 +1,45 @@
+-- Synthetic role checks; no production data is changed.
+begin;
+do $$
+declare u uuid; actor uuid; m uuid; patrol uuid; mode text;
+begin
+ select id into strict u from public.units where slug='troop-120';
+ insert into public.patrols(unit_id,name) values(u,'Fictional PLC Role Patrol') returning id into patrol;
+ foreach mode in array array['spl','aspl','scribe','pl','sm','asm','unassigned','inactive'] loop
+   actor:=gen_random_uuid();
+   insert into auth.users(id,email) values(actor,actor::text||'@example.invalid');
+   insert into public.profiles(id,display_name) values(actor,'Fictional PLC '||mode);
+   insert into public.members(unit_id,display_name,member_type,active) values(u,'Fictional PLC '||mode,case when mode in ('sm','asm') then 'adult' else 'youth' end,mode<>'inactive') returning id into m;
+   insert into public.member_accounts(profile_id,unit_id,member_id) values(actor,u,m);
+   insert into public.user_roles(profile_id,unit_id,role_code) values(actor,u,case when mode in ('sm','asm') then 'leader' else 'scout' end);
+   if mode in ('spl','aspl','scribe') then
+     insert into public.toolbox_scout_responsibilities(unit_id,member_id,position_code,extra_position_codes)
+       values(u,m,'historian',array[case mode when 'spl' then 'senior-patrol-leader' when 'aspl' then 'assistant-senior-patrol-leader' else 'scribe' end]);
+   elsif mode='pl' then
+     insert into public.patrol_members(unit_id,patrol_id,member_id,patrol_position) values(u,patrol,m,'patrol-leader');
+   elsif mode in ('sm','asm') then
+     insert into public.toolbox_adult_positions(unit_id,member_id,unit_position,extra_unit_positions)
+       values(u,m,'committee-member',array[case mode when 'sm' then 'scoutmaster' else 'assistant-scoutmaster' end]);
+   end if;
+   perform set_config('plc.role.'||mode,actor::text,true);
+ end loop;
+ perform set_config('plc.role.unit',u::text,true);
+end;$$;
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('plc.role.unit')::uuid; mode text; a jsonb;
+begin
+ if has_function_privilege('anon','public.get_toolbox_plc_role_access(uuid)','execute') then raise exception 'FAIL: anonymous grant';end if;
+ foreach mode in array array['spl','aspl','scribe','pl','sm','asm','unassigned','inactive'] loop
+   perform set_config('request.jwt.claim.sub',current_setting('plc.role.'||mode),true);
+   a:=public.get_toolbox_plc_role_access(u);
+   if (a->>'can_view')::boolean is distinct from (mode in ('spl','aspl','scribe','pl','sm','asm'))
+    or (a->>'can_create')::boolean is distinct from (mode in ('spl','aspl','scribe','pl','sm'))
+    or (a->>'can_review')::boolean is distinct from (mode='spl')
+    or (a->>'can_reopen')::boolean is distinct from (mode in ('spl','sm'))
+   then raise exception 'FAIL: role scope %: %',mode,a;end if;
+   if (public.get_toolbox_plc_role_access(gen_random_uuid())->>'can_view')::boolean then raise exception 'FAIL: cross unit';end if;
+ end loop;
+end;$$;
+reset role;
+rollback;
