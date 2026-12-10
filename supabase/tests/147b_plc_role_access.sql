@@ -29,6 +29,8 @@ begin
    perform set_config('plc.role.'||mode,actor::text,true);
  end loop;
  perform set_config('plc.role.unit',u::text,true);
+ -- This test also runs after all forward migrations have been replayed.
+ perform set_config('plc.role.adult_creator_migration',(to_regprocedure('toolbox_private.plc_adult_creator_allowed(uuid)') is not null)::text,true);
 end;$$;
 set local role authenticated;
 do $$
@@ -39,7 +41,7 @@ begin
    perform set_config('request.jwt.claim.sub',current_setting('plc.role.'||mode),true);
    a:=public.get_toolbox_plc_role_access(u);
    if (a->>'can_view')::boolean is distinct from (mode in ('spl','aspl','scribe','pl','sm','asm'))
-    or (a->>'can_create')::boolean is distinct from (mode in ('spl','aspl','scribe','pl','sm'))
+    or (a->>'can_create')::boolean is distinct from (mode in ('spl','aspl','scribe','pl','sm') or (mode='asm' and current_setting('plc.role.adult_creator_migration')::boolean))
     or (a->>'can_review')::boolean is distinct from (mode='spl')
     or (a->>'can_reopen')::boolean is distinct from (mode in ('spl','sm'))
    then raise exception 'FAIL: role scope %: %',mode,a;end if;
