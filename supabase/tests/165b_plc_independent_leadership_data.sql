@@ -80,19 +80,19 @@ begin
  perform set_config('request.jwt.claim.sub',current_setting('plc.part.pl'),true);denied:=false;
  begin perform public.get_structured_plc_minutes_history(u,mid);exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: Patrol Leader may read approved troop snapshot';end if;
-end;$;
+end;$$;
 reset role;
 update public.toolbox_attendance set event_date=date '2026-11-04' where id=current_setting('plc.part.attendance')::uuid;
 do $$ begin if exists(select 1 from public.toolbox_attendance where id=current_setting('plc.part.attendance')::uuid and (plc_roster_verified or plc_cancelled is not null)) then raise exception 'FAIL: verification was not invalidated';end if;end;$$;
 set local role authenticated;
-do $ declare r jsonb;
+do $$ declare r jsonb;
 begin
  perform set_config('request.jwt.claim.sub',current_setting('plc.part.spl'),true);
  r:=public.get_structured_plc_minutes_history(current_setting('plc.part.unit')::uuid,current_setting('plc.part.minutes')::uuid);
  if md5((r->0->'snapshot'->'leadership_data')::text) is distinct from current_setting('plc.part.snapshot') then raise exception 'FAIL: approved snapshot changed after attendance edit';end if;
-end;$;
+end;$$;
 reset role;
-do $ begin
+do $$ begin
  if has_function_privilege('authenticated','toolbox_private.plc_attendance_sheet_eligible(boolean,boolean,jsonb)','EXECUTE') or has_function_privilege('anon','toolbox_private.plc_attendance_sheet_eligible(boolean,boolean,jsonb)','EXECUTE') then raise exception 'FAIL: internal eligibility function exposed';end if;
-end;$;
+end;$$;
 rollback;
