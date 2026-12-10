@@ -5776,5 +5776,33 @@
     ],
     "alters": [],
     "test": "supabase/tests/164b_admin_plc_minutes_cleanup.sql"
+  },
+  {
+    "version": "20261210203700",
+    "path": "supabase/migrations/20261210203700_plc_adult_creators.sql",
+    "git_blob": "cba38f189557f978052d3a98322ac75012d8ecc0",
+    "requires": [
+      "table:public.toolbox_adult_positions",
+      "column:public.toolbox_adult_positions.committee_positions",
+      "table:public.members",
+      "function:toolbox_private.lp_actor_rows(p_unit_id uuid)",
+      "function:toolbox_private.plc_role_access(",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "table:toolbox_private.leadership_permission_release",
+      "table:toolbox_private.plc_minutes_documents",
+      "function:toolbox_private.plc_participation_data(",
+      "function:toolbox_private.plc_minutes_allowed(p_unit_id uuid, p_status text, p_write boolean)",
+      "function:public.save_structured_plc_minutes(p_unit_id uuid, p_id uuid, p_agenda_id text, p_meeting_date date, p_content jsonb, p_expected_version integer)",
+      "function:public.get_plc_participation_data(p_unit_id uuid, p_minutes_id uuid, p_patrol_id uuid)"
+    ],
+    "creates": [
+      "function:toolbox_private.plc_minutes_is_treasurer("
+    ],
+    "alters": [
+      "function:toolbox_private.plc_minutes_allowed(p_unit_id uuid, p_status text, p_write boolean)",
+      "function:public.save_structured_plc_minutes(p_unit_id uuid, p_id uuid, p_agenda_id text, p_meeting_date date, p_content jsonb, p_expected_version integer)",
+      "function:public.get_plc_participation_data(p_unit_id uuid, p_minutes_id uuid, p_patrol_id uuid)"
+    ],
+    "test": "supabase/tests/165b_plc_adult_creators.sql"
   }
 ]
