@@ -244,6 +244,7 @@ async function start() {
     el("request-submit").disabled = false;
   }
   function signedOut(text, error = false) {
+    mySettings.clearPushAfterAuthLoss();
     generation++;
     clearWorkspace();
     el("main").classList.remove("workspace");
@@ -4254,6 +4255,8 @@ async function start() {
   });
   el("sign-out").addEventListener("click",async () => {
     if(!tripPlanner.canLeave("sign-out")||!branding.canLeave("sign-out")||!quickAccess.canLeave("sign-out")||!mySettings.canLeave("sign-out")||!issues.canLeave("sign-out")||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView("sign-out")||!mealPlanning.canLeave("sign-out")||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
+    el("sign-out").disabled=true;
+    if(!await mySettings.disablePushOnSignOut()){el("sign-out").disabled=false;message("workspace-status","Could not disable phone notifications. Revoke notification permission in your phone settings and try again.",true);return;}
     const leavingPresence=presence.leave();
     ++generation;
     clearMyScouts(true);

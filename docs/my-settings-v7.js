@@ -221,5 +221,5 @@ window.createBasecampMySettings=function({client,el,message,icon,catalog,normali
     }catch{if(valid())message("my-settings-status","Save could not be confirmed. Reload to check your saved settings before retrying.",true);}
     finally{if(valid()){busy=false;render();}}
   });
-  return {reset,load:()=>{loadPreferences();return load();},open,canLeave,effectiveOrder,sync:render};
+  return {disablePushOnSignOut:notifications.disablePushOnSignOut,clearPushAfterAuthLoss:notifications.clearPushAfterAuthLoss,reset,load:()=>{loadPreferences();return load();},open,canLeave,effectiveOrder,sync:render};
 };

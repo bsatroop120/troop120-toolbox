@@ -1,0 +1,38 @@
+name: Background Web Push draft checks
+on:
+  pull_request:
+    paths:
+      - 'docs/*push*.js'
+      - 'docs/notification-preferences-v1.js'
+      - 'docs/my-settings-v7.js'
+      - 'docs/index.html'
+      - 'docs/app-email-auth-v196.js'
+      - 'supabase/ci/forward-manifest.json'
+      - 'supabase/migrations/*background_web_push.sql'
+      - 'supabase/functions/basecamp-web-push/**'
+      - 'supabase/tests/*background_web_push.sql'
+      - 'tests/web-push*.cjs'
+      - 'supabase/ci/test-web-push.py'
+      - '.github/workflows/background-web-push-tests.yml'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: JavaScript checks
+        run: |
+          node --check docs/basecamp-push-sw.js
+          node --check docs/web-push-device-v1.js
+          node --check docs/notification-preferences-v1.js
+          node --check docs/my-settings-v7.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
+          node --test tests/web-push-sw.test.cjs tests/notification-preferences.test.cjs
+      - name: Isolated SQL authorization and delivery queue checks
+        run: python3 supabase/ci/test-web-push.py
+      - name: Edge function dependency and type checks
+        run: npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/basecamp-web-push/index.ts

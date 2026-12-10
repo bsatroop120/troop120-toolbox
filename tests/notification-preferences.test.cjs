@@ -7,7 +7,8 @@ function setup(){
  const elements=new Map(),el=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
  let actor="account-a",generation=1,fail=false;const calls=[],messages=[];
  const chain={select(){return this},eq(){return this},then(resolve){resolve({data:[],error:null})}};
- const ctx={window:{},document:{createElement:make}};
+ const ctx={window:{},document:{createElement:make,documentElement:{dataset:{mobilePreview:"false"}}}};
+ if(source.includes("createBasecampWebPush"))vm.runInNewContext(fs.readFileSync("docs/"+activeAsset("web-push-device"),"utf8"),ctx);
  vm.runInNewContext(source,ctx);
  const settings=ctx.window.createBasecampNotificationPreferences({client:{from(){return chain},async rpc(name,args){calls.push({name,...args});return {error:fail?Error("failure"):null}}},el,message:(...x)=>messages.push(x),getUnit:()=>"unit-a",getActor:()=>actor,getGeneration:()=>generation});
  const field=(row,col)=>el("notification-preferences-list").children[row].children[col].children[0];
