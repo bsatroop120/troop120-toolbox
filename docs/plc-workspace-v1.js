@@ -214,14 +214,25 @@
      fields:[pickerField("Meeting date",date)],actions:[pickerBack(archive),retry,button("Create Special Meeting",()=>void create(null,date.value))]});
    }}
   }
+  async function agendaFailure(result){
+   const messages={AGENDA_DOCUMENT_ACCESS:"The configured Google account cannot read this agenda document.",AGENDA_TOO_LARGE:"The selected agenda is too large to import safely.",AGENDA_EMPTY:"The selected agenda contains no importable text.",AGENDA_FORMAT_INVALID:"The selected agenda has an unsupported document format.",AGENDA_EXPORT_UNAVAILABLE:"Google Drive could not export the selected agenda.",AGENDA_DOCUMENT_UNAVAILABLE:"Google Docs could not read the selected agenda."};
+   let code=result.data?.code;try{if(!code&&result.error?.context?.json)code=(await result.error.context.json()).code;}catch{}
+   return Object.hasOwn(messages,code)?messages[code]:"The selected agenda could not be read from Google Drive. No minutes were created.";
+  }
+  function createFailure(message,retry){
+   const actions=n("div");actions.className="plc-picker-actions";
+   actions.append(pickerBack(archive),button("Retry",retry));
+   const card=n("section");card.className="plc-picker";const note=n("p",message);note.setAttribute("role","alert");card.append(note,actions);host.replaceChildren(n("h2",title()),card);
+  }
   async function create(agenda,date){
    if(!date){window.alert("Choose a meeting date.");return;}
    const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Preparing minutes…";
+   let stage="agenda";
    try{
     let content={sections:{},warnings:[],agendaYear:agenda?.year||null};
     if(agenda){
      const result=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"document",year:agenda.year,document_id:agenda.id}});
-     if(result.error||!result.data?.grouped)throw Error("Agenda unavailable");
+     if(result.error||!result.data?.grouped){const message=await agendaFailure(result);if(valid(ticket,unit,generation))createFailure(message,()=>void create(agenda,date));return;}
      const grouped=result.data.grouped;content.warnings=[...(result.data.document?.warnings||[]),...(grouped.warnings||[])];content.unclassified=[];
      for(const section of grouped.sections){
       if(section.key==="unclassified"){content.unclassified.push(...section.blocks);continue;}
@@ -229,9 +240,14 @@
       for(const block of section.blocks)target.items.push({id:crypto.randomUUID(),text:block.text,note:"",source:"agenda",nestingLevel:block.nestingLevel});
      }
     }
+    stage="save";
     const saved=await rpc("save_structured_plc_minutes",{p_unit_id:unit,p_id:null,p_agenda_id:agenda?.id||null,p_meeting_date:date,p_content:content,p_expected_version:0});
     if(!valid(ticket,unit,generation))return;rows.unshift(saved);show(saved);
-   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Minutes could not be created. An existing draft may already use this agenda."),button("Refresh",open),button("Back",archive));}
+   }catch(error){if(valid(ticket,unit,generation)){
+    if(stage==="agenda")createFailure("The selected agenda could not be imported. No minutes were created.",()=>void create(agenda,date));
+    else if(error?.code==="23505")createFailure("A minutes record already exists for this agenda or meeting. Refresh the minutes list.",open);
+    else createFailure("Minutes could not be saved. Refresh the minutes list to check whether the record was created.",open);
+   }}
   }
   function show(row){
    stopRefresh();if(writer)writer.close();writer=null;record=row;model=structuredClone(row.content);const editable=mayEdit();
