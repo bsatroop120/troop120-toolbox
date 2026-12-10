@@ -12,6 +12,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ci-quartermaster-hybrid-tests-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -22,19 +26,30 @@ jobs:
           persist-credentials: false
       - name: JavaScript syntax and model regression
         run: |
-          node --check docs/quartermaster-v7.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quartermaster","js")')"
           node --check docs/quartermaster-model-v1.js
           node --test tests/quartermaster-model.test.cjs
       - name: Start isolated PostgreSQL
         run: |
           docker run -d --rm --name qm-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
           for i in $(seq 1 60); do
-            if docker exec qm-ci pg_isready -U postgres; then exit 0; fi
+            if docker exec qm-ci psql -h 127.0.0.1 -U postgres -d postgres -Atqc 'select 1' >/dev/null 2>&1; then exit 0; fi
             sleep 1
           done
           exit 1
       - name: Replay migrations and test transactions
         run: python3 tests/quartermaster-database.py
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-verify-${{ hashFiles('.github/workflows/quartermaster-hybrid-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Playwright browser downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.cache/ms-playwright
+          key: basecamp-playwright-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-1.58.2-chromium
       - name: Install browser test dependencies
         run: |
           npm install --no-save --no-package-lock playwright@1.58.2

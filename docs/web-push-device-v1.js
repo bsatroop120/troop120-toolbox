@@ -97,5 +97,5 @@ window.createBasecampWebPush=function({client,el,message,getUnit,getActor,getGen
  }
  enable.addEventListener("click",()=>void enroll());disable.addEventListener("click",()=>void turnOff());test.addEventListener("click",()=>void requestTest());refreshButton.addEventListener("click",()=>void refresh());
  function reset(){seq++;state=null;registration=null;subscription=null;busy=false;render();say("");}
- return {open:()=>{if(visible())void refresh();},reset,canLeave:()=>!busy,disableOnSignOut:()=>mobile()?removeDevice(getUnit()):Promise.resolve(true),clearAfterAuthLoss:()=>{if(mobile())void removeDevice(null);}};
+ return {open:()=>{if(visible())void refresh();},reset,canLeave:()=>!busy,disableOnSignOut:()=>removeDevice(getUnit()),clearAfterAuthLoss:()=>{void removeDevice(null);}};
 };

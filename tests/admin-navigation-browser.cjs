@@ -35,7 +35,12 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
      const caption=document.createElement("span");caption.textContent=title;button.append(icon(symbol),caption);el(destination).append(button);
      button.addEventListener("click",()=>{window.__selected=[id,tool];for(const n of el("admin-navigation").querySelectorAll("button")){if(window.BasecampAdminNavigation.selected(n,id,tool,true))n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");}window.BasecampAdminNavigation.reveal(el("admin-navigation"));});
     };
-    eval(registration);
+    window.__renderAdminRoutes=(site,announcementCanView=true)=>{
+     el("admin-navigation").replaceChildren();allowedPanels.clear();
+     const siteAdminMode=site,rolePermissionState={can_edit:site},canDelegate=code=>site||code!=="communications";
+     eval(registration);
+    };
+    window.__renderAdminRoutes(true);
     el("navigation").hidden=true;el("admin-navigation").hidden=false;
     el("admin-back").hidden=false;el("sidebar-heading").hidden=false;
    },registration);
@@ -43,7 +48,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(mobile){await page.locator("#mobile-admin-navigation>.mobile-section-toggle").waitFor({state:"visible"});await page.locator("#mobile-admin-navigation>.mobile-section-toggle").click();}
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
-   assert.equal(await nav.locator("button[data-panel]").count(),25);
+   assert.equal(await nav.locator("button[data-panel]").count(),30);
    assert.equal(await nav.locator("details[open]").count(),1);
    // Verify actual computed colors for all eight palettes and both appearances.
    // Convert CSS colors (including color-mix) through a canvas before contrast math.
@@ -84,6 +89,9 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     ["Advancement","advancement","Scoutbook Advancement","scoutbook-admin-panel",null],
     ["Resource Management","resources","PLC Agendas","leadership-reports-panel","plc"],
     ["Resource Management","resources","Camping Gear","resource-admin-panel","camping-gear"],
+    ["System Administration","system","Leadership Permissions","leadership-permissions-panel",null],
+    ["System Administration","system","System Accounts","system-accounts-panel",null],
+    ["Advancement","advancement","Merit Badge Library","merit-badge-library-panel",null],
     ["System Administration","system","Backups","backups-panel",null]
    ]){
     const d=nav.locator('details[data-admin-group="'+group+'"]');
@@ -111,8 +119,13 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await last.evaluate(e=>e.open),true,"Navigating directly reveals the selected destination");
    assert.equal(await nav.locator("details[open]").count(),1);
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem(window.BasecampAdminNavigation.preferenceKey("fictional-admin","fictional-unit"))||"[]").join(",")==="system");
+   await page.evaluate(()=>window.__renderAdminRoutes(false));
+   for(const id of ["admin-panel","patrol-admin-panel","roles-permissions-panel","appearance-panel","scoutbook-admin-panel"])assert.ok(await nav.locator('button[data-panel="'+id+'"]').count(),id+" delegated");
+   for(const id of ["merit-badge-library-panel","leadership-permissions-panel","system-accounts-panel","backups-panel","calendar-sources-admin-panel","trip-drive-admin-panel","chat-admin-panel","issue-admin-panel"])assert.equal(await nav.locator('button[data-panel="'+id+'"]').count(),0,id+" not delegated");
+   await page.evaluate(()=>window.__renderAdminRoutes(false,false));
+   assert.equal(await nav.locator('button[data-panel="announcements-admin-panel"]').count(),0,"Denied announcement view must not expose the route");
    await page.close();
   }
-  console.log("PASS: six real administration groups, all 25 authorized routes, narrow phone layout, calendar selection and account request badge.");
+  console.log("PASS: six real administration groups, all 30 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

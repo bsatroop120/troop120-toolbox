@@ -2,6 +2,7 @@
 window.createBasecampNotificationPreferences=function({client,el,message,getUnit,getActor,getGeneration}){
  const categories=[["new_event","New troop events"],["event_change","Event changes and cancellations"],["event_reminder","Upcoming event reminders"],["announcement","New announcements"],["new_post","New troop posts"],["post_comment","Post comments and replies"],["chat_message","New chat messages"],["rsvp_reminder","RSVP reminders"],["system_update","Basecamp updates"]];
  const panel=el("my-settings-notifications"),list=el("notification-preferences-list"),retry=el("notification-preferences-retry");
+ const push=window.createBasecampWebPush({client,el,message,getUnit,getActor,getGeneration});
  let saved=new Map(),seq=0,ready=false,loading=false,busy=false;
  const fields=[];
  const active=()=>!!getUnit()&&!!getActor()&&!el("my-settings-panel").hidden&&!panel.hidden;
@@ -62,7 +63,7 @@ window.createBasecampNotificationPreferences=function({client,el,message,getUnit
    list.append(row);
  }
  retry.addEventListener("click",()=>void load());
- function reset(){seq++;saved=new Map();ready=false;loading=false;busy=false;render();message("notification-preferences-status","");}
- function open(){render();if(active()&&!ready&&!loading&&!busy)void load();}
- return {reset,open,canLeave:()=>!busy};
+ function reset(){push.reset();seq++;saved=new Map();ready=false;loading=false;busy=false;render();message("notification-preferences-status","");}
+ function open(){push.open();render();if(active()&&!ready&&!loading&&!busy)void load();}
+ return {reset,open,canLeave:()=>!busy&&push.canLeave(),disablePushOnSignOut:push.disableOnSignOut,clearPushAfterAuthLoss:push.clearAfterAuthLoss};
 };

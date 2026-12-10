@@ -1,0 +1,50 @@
+name: Leadership Permissions draft checks
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'docs/index.html'
+      - 'docs/leadership-permissions-v*'
+      - 'docs/app-email-auth-v*.js'
+      - 'docs/admin-navigation-v*.js'
+      - 'tests/leadership-permissions-*'
+      - 'tests/admin-navigation*'
+      - '.github/workflows/leadership-permissions-draft-tests.yml'
+  push:
+    branches: [release/leadership-permissions-final, feature/leadership-permissions-simple-save]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    # Match the npm Playwright version to the image's preinstalled browsers and OS dependencies.
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Syntax and default matrix / navigation checks
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("leadership-permissions")')"
+          node --test tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-verify-${{ hashFiles('.github/workflows/leadership-permissions-draft-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-audit --no-fund --no-save --no-package-lock playwright@1.58.2
+      - name: Verify sticky desktop/mobile grid, saved baseline and one-step save
+        run: node tests/leadership-permissions-browser.cjs
+      - name: Check existing administration navigation
+        run: node tests/admin-navigation-browser.cjs

@@ -15,3 +15,17 @@ test("Regular login offers a direct mobile entry and a desktop QR without changi
  assert.equal(manifest.start_url,"./?mobile=1");
  assert.ok(html.includes("./"+activeAsset("mobile-install","js")));
 });
+
+test("Restore BC browser, Apple and installed app icons without changing app identity",()=>{
+ const html=read("index.html");
+ assert.match(html,/<link rel="icon"[^>]*href="\.\/basecamp-bc-favicon-v1\.svg">/);
+ assert.match(html,/<link rel="apple-touch-icon"[^>]*href="\.\/basecamp-icon-192\.png">/);
+ assert.match(read(activeAsset("mobile-preview-start","js")),/\.\/basecamp-preview\.webmanifest\?v=base-camp-restore-1/);
+ for(const [filename,id] of [["basecamp.webmanifest","./"],["basecamp-preview.webmanifest","./?mobile=1"]]){
+  const manifest=JSON.parse(read(filename));
+  assert.equal(manifest.id,id); assert.equal(manifest.start_url,id);assert.equal(manifest.name,"Troop 120 Basecamp");assert.equal(manifest.short_name,"Basecamp");
+  assert.ok(manifest.icons.some(icon=>icon.src==="./basecamp-icon-192.png"&&icon.sizes==="192x192"));
+  assert.ok(manifest.icons.some(icon=>icon.src==="./basecamp-icon-512.png"&&icon.sizes==="512x512"));
+  assert.doesNotMatch(JSON.stringify(manifest),/campfire/i);
+ }
+});

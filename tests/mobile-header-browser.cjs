@@ -135,18 +135,58 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.ok(a.menu.right<=a.logo.left+1&&a.logo.right<=a.chat.left+1&&a.chat.right<=a.gear.left+1,width+"px: no overlapping controls");
    assert.ok(a.gear.right<=a.header+1,width+"px: header fits");
   }
-  await page.evaluate(()=>{document.body.classList.remove("mobile-basecamp");delete document.documentElement.dataset.mobilePreview;});
-  await page.setViewportSize({width:1440,height:850});
-  assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
-  assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>getComputedStyle(el).display),"none");
+  // Exercise the real messaging module with a fake context, without production traffic.
+  await page.setViewportSize({width:390,height:844});
+  await page.addScriptTag({content:fs.readFileSync(path.join("docs",activeAsset("scoutmaster-messages","js")),"utf8")});
+  await page.evaluate(()=>{
+   const el=id=>document.getElementById(id);
+   window.mockScoutmaster=false;
+   window.messageTest=window.createBasecampScoutmasterMessages({
+    client:{rpc:async()=>({data:{recipients:[],can_send:!window.mockScoutmaster,is_scoutmaster:window.mockScoutmaster,unread:2},error:null})},
+    el,icon:()=>document.createElement("span"),closeAccount:()=>{el("account-menu").hidden=true;},
+    getUnit:()=>"test-unit",getActor:()=>"test-member",getGeneration:()=>1
+   });
+   window.messageTest.start();
+   el("account-menu").hidden=false;
+  });
+  const send=page.locator("#scoutmaster-message-menu-send"),read=page.locator("#scoutmaster-message-menu-read");
+  await send.waitFor({state:"visible"});
+  await read.waitFor({state:"visible"});
+  assert.equal(await send.textContent(),"Send Scoutmaster a Msg");
+  assert.match(await read.textContent(),/Read Messages/);
+  await page.evaluate(()=>{document.getElementById("account-menu").hidden=true;});
+  await page.locator("#mobile-troop-menu-toggle").click();
+  assert.equal(await page.locator("#mobile-troop-menu").getByRole("button",{name:"Send Scoutmaster a Msg",exact:true}).count(),0);
+  assert.equal(await page.locator("#mobile-troop-menu").getByRole("button",{name:/Read Messages/}).count(),0);
+  await page.locator("#mobile-troop-menu").getByRole("button",{name:"Close troop menu"}).click();
+  await page.evaluate(async()=>{
+   document.getElementById("account-menu").hidden=false;
+   window.mockScoutmaster=true;
+   await window.messageTest.refreshCount();
+  });
+  await send.waitFor({state:"hidden"});
+  await read.waitFor({state:"visible"});
+  await page.evaluate(()=>{window.messageTest.reset();document.getElementById("account-menu").hidden=true;});
+  console.log("Scout messaging shortcuts stay together in the mobile cogwheel; Scoutmaster self-send stays hidden.");
   await noBand();
+  // Desktop entry opens a new document without the mobile shell's active observers.
+  await page.goto("about:blank");
+  await page.setViewportSize({width:1440,height:850});
+  await page.setContent(fixture);
+  for(const content of styles)await page.addStyleTag({content:content.replaceAll("./signin-landscape-v1.jpg",landscape)});
+  await page.evaluate(()=>{document.getElementById("login-card").hidden=true;document.getElementById("workspace").hidden=false;});
+  assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
+  assert.equal(await page.locator("#mobile-troop-menu-toggle").count(),0);
   console.log("Mobile header alignment and retired BAND controls verified at six mobile widths and desktop.");
   const loadingLogo=page.locator("#access-loading .access-loading-logo");
-  assert.equal(await loadingLogo.getAttribute("src"),await page.locator(".basecamp-banner-logo").getAttribute("src"),"Loading logo matches the current header");
+  assert.equal(await loadingLogo.getAttribute("src"),"./base-camp-simple.png","Original loading logo");
+  assert.equal(await page.locator(".basecamp-banner-logo").getAttribute("src"),"./basecamp-header-logo-v1.webp","Optimized original header logo");
+  assert.equal(await loadingLogo.getAttribute("alt"),"BASE C.A.M.P.");
+  assert.equal(await page.locator(".basecamp-banner-logo").getAttribute("alt"),"BASE C.A.M.P.");
   assert.equal(await page.locator("#access-loading .unit-brand-logo,#access-loading .access-loading-brand").count(),0,"No old emblem or duplicate title");
   const logoData="data:image/png;base64,"+fs.readFileSync("docs/base-camp-simple.png").toString("base64");
   await loadingLogo.evaluate(async (img,src)=>{img.src=src;await img.decode();},logoData);
-  await page.locator("#access-loading").evaluate(el=>{el.hidden=false;el.dataset.stage="60";});
+  await page.locator("#access-loading").evaluate(el=>{el.hidden=false;el.dataset.stage="60";el.querySelector("[role=progressbar]").setAttribute("aria-valuenow","60");});
   for(const [width,height] of [[320,640],[390,850],[740,360],[1440,900]]){
    await page.setViewportSize({width,height});
    const layout=await page.locator("#access-loading").evaluate(el=>{

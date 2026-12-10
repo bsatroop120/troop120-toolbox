@@ -8,8 +8,6 @@ function setup(){
  let actor="account-a",generation=1,fail=false;const calls=[],messages=[];
  const chain={select(){return this},eq(){return this},then(resolve){resolve({data:[],error:null})}};
  const ctx={window:{},document:{createElement:make,documentElement:{dataset:{mobilePreview:"false"}}}};
- // Load the real device module in desktop mode, which never prompts or
- // requests enrollment. The preference assertions remain unchanged.
  if(source.includes("createBasecampWebPush"))vm.runInNewContext(fs.readFileSync("docs/"+activeAsset("web-push-device"),"utf8"),ctx);
  vm.runInNewContext(source,ctx);
  const settings=ctx.window.createBasecampNotificationPreferences({client:{from(){return chain},async rpc(name,args){calls.push({name,...args});return {error:fail?Error("failure"):null}}},el,message:(...x)=>messages.push(x),getUnit:()=>"unit-a",getActor:()=>actor,getGeneration:()=>generation});

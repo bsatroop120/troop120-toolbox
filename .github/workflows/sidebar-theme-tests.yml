@@ -6,6 +6,8 @@ on:
       - 'docs/index.html'
       - 'tests/sidebar-theme-browser.cjs'
       - 'tests/personal-appearance-browser.cjs'
+      - 'tests/whats-next-browser.cjs'
+      - 'docs/whats-new-v*.js'
       - '.github/workflows/sidebar-theme-tests.yml'
   push:
     branches: [main]
@@ -14,6 +16,8 @@ on:
       - 'docs/index.html'
       - 'tests/sidebar-theme-browser.cjs'
       - 'tests/personal-appearance-browser.cjs'
+      - 'tests/whats-next-browser.cjs'
+      - 'docs/whats-new-v*.js'
       - '.github/workflows/sidebar-theme-tests.yml'
 permissions:
   contents: read
@@ -25,8 +29,20 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-verify-${{ hashFiles('.github/workflows/sidebar-theme-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Playwright browser downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.cache/ms-playwright
+          key: basecamp-playwright-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-1.56.1-chromium
       - run: |
           npm install --prefix "$RUNNER_TEMP/sidebar-theme-qa" --no-save --package-lock=false playwright@1.56.1
           "$RUNNER_TEMP/sidebar-theme-qa/node_modules/.bin/playwright" install --with-deps chromium
           NODE_PATH="$RUNNER_TEMP/sidebar-theme-qa/node_modules" node tests/sidebar-theme-browser.cjs
           NODE_PATH="$RUNNER_TEMP/sidebar-theme-qa/node_modules" node tests/personal-appearance-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/sidebar-theme-qa/node_modules" node tests/whats-next-browser.cjs

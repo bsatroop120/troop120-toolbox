@@ -43,8 +43,14 @@ jobs:
       - name: Check active calendar assets and existing calendar/dashboard regression tests
         run: |
           node scripts/check-calendar-release.cjs
-          node --check docs/quick-access-v19.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
           node --test tests/resource-center.test.cjs tests/mobile-quick-access.test.cjs
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-calendar-${{ hashFiles('.github/workflows/annual-calendar-checks.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Check upcoming and annual calendar parser fixtures
         run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts supabase/functions/supplemental-calendar-refresh/handler_test.ts
       - name: Type-check supplemental refresh service
@@ -69,6 +75,17 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-print-browser-${{ hashFiles('.github/workflows/annual-calendar-checks.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Playwright browser downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.cache/ms-playwright
+          key: basecamp-playwright-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-1.56.1-chromium
       - name: Install isolated browser QA dependencies
         run: |
           npm install --prefix "$RUNNER_TEMP/annual-calendar-qa" --no-save --package-lock=false playwright@1.56.1
@@ -83,4 +100,4 @@ jobs:
           name: annual-calendar-fictional-preview
           path: ${{ runner.temp }}/calendar-previews/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: ${{ job.status == 'success' && 2 || 7 }}

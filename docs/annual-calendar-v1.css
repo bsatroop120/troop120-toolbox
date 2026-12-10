@@ -139,3 +139,9 @@
 #annual-calendar-panel .annual-type-popup .annual-archive-remove{max-width:100%;white-space:normal}
 @media screen and (max-width:720px){#annual-calendar-panel .annual-type-popup select{min-height:44px;font-size:16px}}
 @media print{#annual-calendar-type-editor{display:none!important}}
+
+/* Upcoming Events: use existing secondary-button theme; preserve release gate. */
+#overview-panel .band-heading .upcoming-annual-calendar-shortcut{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-left:auto;white-space:nowrap;flex:0 0 auto;min-height:30px;padding:4px 8px;font-size:12px;line-height:1.25}
+#overview-panel .band-heading .upcoming-annual-calendar-shortcut[hidden]{display:none!important}
+#overview-panel .band-heading .upcoming-annual-calendar-shortcut svg{flex:0 0 auto;width:16px;height:16px}
+@media(max-width:720px){#overview-panel .band-heading .upcoming-annual-calendar-shortcut{min-height:40px}}

@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
-const {chromium}=require("playwright"),{linkedAssets}=require("./active-assets.cjs");
+const {chromium}=require("playwright"),{linkedAssets,activeAsset}=require("./active-assets.cjs");
 const html=fs.readFileSync("docs/index.html","utf8");
 const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 const styles=linkedAssets(html).filter(file=>file.endsWith(".css")).map(file=>fs.readFileSync(path.join("docs",file),"utf8"));
@@ -11,7 +11,7 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
  await page.route("https://qm-fixture.invalid/",route=>route.fulfill({status:200,contentType:"text/html",body:fixture}));
  await page.goto("https://qm-fixture.invalid/");
  for(const content of styles)await page.addStyleTag({content});
- await page.addScriptTag({path:"docs/quartermaster-model-v1.js"});await page.addScriptTag({path:"docs/quartermaster-v7.js"});
+ await page.addScriptTag({path:"docs/quartermaster-model-v1.js"});await page.addScriptTag({path:"docs/"+activeAsset("quartermaster","js")});
  await page.evaluate(({mobile,dark,access,adminPanel})=>{
   const el=id=>document.getElementById(id),show=n=>{for(;n&&n!==document.body;n=n.parentElement)n.hidden=false;};
   for(const n of document.querySelectorAll("#main > section"))n.hidden=true;
@@ -25,6 +25,7 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
    {id:"c",group_id:"g",asset_id:"TENT-003",status:"needs-repair",condition:"broken",version:1,patrol_name:"Troop"},
    {id:"d",group_id:"g",asset_id:"TENT-004",status:"retired",condition:"good",version:1,patrol_name:"Troop"}]};
   if(mobile)sample.assets.push({id:"e",group_id:"g",asset_id:"TENT-005",status:"available",condition:"good",version:1,patrol_name:"Troop"});
+  if(access==="reader"){sample.summary_only=true;sample.assets[1].checkout={recipient_name:"Checked out",expected_return:"2020-01-01"};}
   window.qmFixture=sample;window.qmCalls=[];window.confirm=()=>true;
   window.print=()=>{window.printText=document.querySelector(".qm2-print-report")?.textContent||"";};
   const client={rpc:async(name,args)=>{window.qmCalls.push({name,args});if(name==="get_toolbox_quartermaster_v2")return {data:structuredClone(sample)};if(name==="get_toolbox_qm_history")return {data:[]};if(name==="transact_toolbox_qm_assets"){for(const i of args.p_items){const a=sample.assets.find(x=>x.id===i.id);a.version++;if(args.p_action==="checkout"){a.status="checked-out";a.checkout={recipient_type:"patrol",recipient_id:"p",recipient_name:"Fictional Patrol",expected_return:args.p_fields.expected_return};}else if(args.p_action==="return"){a.status=i.needs_repair||i.condition==="broken"?"needs-repair":"available";a.condition=i.condition;delete a.checkout;}else if(args.p_action==="missing"){a.status="missing";delete a.checkout;}else if(args.p_action==="repair"){a.status="needs-repair";a.repair={issue:args.p_fields.issue};}}return {data:[]};}return {error:{message:"Unexpected fixture RPC"}};}};
@@ -66,7 +67,7 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
   await button("Print Reports").click();await button("Active Inventory").click();
   assert((await page.evaluate(()=>window.printText)).includes("TENT-005"));
   await back();await back();await home();
-  if(access==="reader"){assert.equal(await button("Check Out").count(),0);assert.equal(await button("Return").count(),0);assert.equal(await button("Report a Problem").count(),0);assert.equal((await rpc()).length,0);assert.deepEqual(errors,[]);console.log("PASS mobile read-only access",dark?"dark":"light");await page.close();return;}
+  if(access==="reader"){assert((await root.locator(".qm2-status,[role=status]").allTextContents()).join(" ").includes("Read-only inventory summary"));assert.equal(await button("Check Out").count(),0);assert.equal(await button("Return").count(),0);assert.equal(await button("Report a Problem").count(),0);assert.equal((await rpc()).length,0);assert.deepEqual(errors,[]);console.log("PASS mobile read-only access",dark?"dark":"light");await page.close();return;}
   if(adminPanel){assert.equal(await root.locator("#qma-back").count(),1);assert.equal(await button("More").count(),1);assert.deepEqual(errors,[]);console.log("PASS mobile admin panel and category access");await page.close();return;}
   await button("Check Out").click();
   assert.equal(await root.getByRole("checkbox").count(),2);
