@@ -96,8 +96,9 @@ async function verifySettings(browser,width){
      if(name==='get_toolbox_plc_role_access')return {data:{member_id:id,can_view:true,can_create:true,can_edit_shared:true,can_review:true,can_reopen:true}};
      if(name==='get_structured_plc_minutes')return {data:row?[row]:[]};
      if(name==='list_plc_report_meetings')return {data:row?[{...row,due_on:"2026-10-31",reminder_days:2,missing_expected:report?.submitted?[]:["scribe"],templates:{general:["Performance & Progress","Custom report concern","Plans & Recommendations"]}}]:[]};
-     if(name==='get_plc_report_checklist')return {data:{due_on:"2026-10-31",positions:[{owner_name:"Fictional Scout",position_code:"scribe",submitted:report?.submitted||false}]}};
+     if(name==='get_plc_report_checklist')return {data:{due_on:"2026-10-31",positions:[{owner_name:"Fictional Scout",position_code:"scribe",submitted:report?.submitted||false},{owner_name:"Fictional patrol leader",position_code:"patrol-leader",patrol_name:"Fictional Patrol",submitted:extra.some(r=>r.position_code==="patrol-leader"&&r.submitted)}]}};
 
+     if(name==='get_toolbox_meal_access')return {data:{patrols:[{id:"33333333-3333-4333-8333-333333333333",name:"Fictional Patrol",active:true},{id:"44444444-4444-4444-8444-444444444444",name:"Vacant Patrol",active:true}]}};
      if(name==='get_toolbox_leadership_report_access')return {data:{assignments:[{owner_member_id:id,owner_name:'Fictional Scout',position_code:'scribe',patrol_id:null,can_submit:true}]}};
      if(name==='get_structured_plc_reports'||name==='get_structured_plc_report_snapshots')return {data:[...(report?[report]:[]),...extra]};
      if(name==='get_plc_meeting_attendance_data')return {data:{available:true,present:1,absent:0,percentage:100,roster:[]}};
@@ -107,7 +108,7 @@ async function verifySettings(browser,width){
      if(name==='save_structured_plc_minutes'){row={id,unit_id:args.p_unit_id,creator_member_id:id,agenda_id:args.p_agenda_id,meeting_date:args.p_meeting_date,content:args.p_content,status:'draft',version:(row?.version||0)+1};return {data:row};}
      if(name==='transition_structured_plc_minutes'){row={...row,status:args.p_action==='submit'?'submitted':'approved',version:row.version+1};return {data:row};}
      throw Error(name);
-    },functions:{invoke:async(_name,{body})=>{if(body.action==="document"&&failAgendaOnce){failAgendaOnce=false;return {error:{context:{json:async()=>({code:"AGENDA_DOCUMENT_ACCESS"})}}};}return ({data:body.action==='years'?{configured:true,years:['2026']}:body.action==='list'?{configured:true,documents:[{id:'document123456',title:'11 PLC Agenda 2026',month:11}]}:{configured:true,document:{warnings:['Unrecognized top-level item at html/0/1']},grouped:{warnings:[],sections:[{key:'opening',blocks:[{text:'Opening\u000bFictional opening detail\n',nestingLevel:0}]},{key:'events',blocks:[{text:'Fictional event',nestingLevel:1}]}]}}});}}};
+    },functions:{invoke:async(_name,{body})=>{if(body.action==="document"&&failAgendaOnce){failAgendaOnce=false;return {error:{context:{json:async()=>({code:"AGENDA_DOCUMENT_ACCESS"})}}};}return ({data:body.action==='years'?{configured:true,years:['2026']}:body.action==='list'?{configured:true,documents:[{id:'document123456',title:'11 PLC Agenda 2026',month:11}]}:{configured:true,document:{warnings:['Unrecognized top-level item at html/0/1']},grouped:{warnings:[],sections:[{key:'opening',blocks:[{text:'Opening\u000bFictional opening detail\n',nestingLevel:0}]},{key:'events',blocks:[{text:'Fictional event\u000bFictional event details',nestingLevel:1}]}]}}});}}};
     window.plcFixture={client,el:id=>document.getElementById(id),getUnit:()=>id,getGeneration:()=>1,todayKey:()=>"2026-11-01"};
    });
    for(const path of ["docs/plc-autosave-v1.js","docs/plc-report-model-v1.js","docs/plc-minutes-editor-v1.js","docs/plc-workspace-v1.js"])await page.addScriptTag({content:fs.readFileSync(path,"utf8")});
@@ -129,8 +130,8 @@ async function verifySettings(browser,width){
    try { await page.getByText("Fictional event").waitFor({timeout:5000}); }
    catch(e) { console.error("Workspace state:",await page.locator(".plc-workspace").innerText());throw e; }
    const minutes=page.locator(".plc-minutes-view");
-   assert.ok((await minutes.boundingBox()).width<=1241,"Minutes document is width-constrained");
-   assert.equal(await minutes.locator('[data-section="opening"] .plc-structured-source').textContent(),"Opening\nFictional opening detail");
+   assert.ok((await minutes.boundingBox()).width<=1161,"Minutes document is width-constrained");
+   assert.equal(await minutes.locator('[data-section="opening"] .plc-structured-source').textContent(),"Opening · Fictional opening detail");
    assert.equal(await minutes.getByRole("button",{name:"Retry Save",exact:true}).isVisible(),false);
    const review=minutes.locator(".plc-import-review");
    assert.equal(await review.locator("summary").first().innerText(),"Review imported agenda · 1 notice");
@@ -140,6 +141,13 @@ async function verifySettings(browser,width){
    assert.equal(await review.getByRole("link",{name:"Open original agenda"}).getAttribute("href"),"https://docs.google.com/document/d/document123456/edit");
    await review.locator("summary").first().click();
    assert.equal(await minutes.locator('[data-section="reports"] .plc-report-group').first().getAttribute("data-report-group"),"aspl");
+   const patrol=page.locator('[data-patrol-id="33333333-3333-4333-8333-333333333333"]');
+   await patrol.getByText("Not Submitted",{exact:true}).waitFor();
+   await page.locator('[data-patrol-id="44444444-4444-4444-8444-444444444444"]').getByText("No report expected",{exact:true}).waitFor();
+   const patrolNote=patrol.getByLabel("Fictional Patrol patrol discussion notes");
+   await patrolNote.fill("Pending patrol notes survive submission");
+   const patrolName=await patrol.getByText("Fictional Patrol",{exact:true}).boundingBox(),pendingStatus=await patrol.getByText("Not Submitted",{exact:true}).boundingBox(),patrolNoteBox=await patrolNote.boundingBox();
+   assert.ok(width>700?patrolName.x<pendingStatus.x&&pendingStatus.x<patrolNoteBox.x:patrolNoteBox.y>=patrolName.y+patrolName.height,"Patrol name, centered report status and notes follow mockup");
    const qm=page.locator('[data-report-group="quartermaster"]');
    const toggle=qm.getByRole("button",{name:"View Report"});
    await toggle.focus();await page.keyboard.press("Enter");
@@ -148,18 +156,25 @@ async function verifySettings(browser,width){
    await qm.getByLabel("quartermaster additional notes").fill("Scribe notes survive refresh");
    await page.evaluate(()=>window.setExtraReports([
     {id:"qm-fixture",position_code:"quartermaster",owner_name:"Fictional QM",submitted:true,late:false,version:2,answers:[{text:"Updated inventory note",nothingToReport:false}]},
-    {id:"aspl-fixture",position_code:"assistant-senior-patrol-leader",owner_name:"Fictional ASPL",submitted:true,late:false,version:1,answers:[{text:"Fictional ASPL update",nothingToReport:false}]}
+    {id:"aspl-fixture",position_code:"assistant-senior-patrol-leader",owner_name:"Fictional ASPL",submitted:true,late:false,version:1,answers:[{text:"Fictional ASPL update",nothingToReport:false}]},
+    {id:"patrol-fixture",position_code:"patrol-leader",owner_name:"Fictional patrol leader",patrol_id:"33333333-3333-4333-8333-333333333333",patrol_name:"Fictional Patrol",submitted:true,late:false,version:1,answers:[{text:"Fictional patrol update",nothingToReport:false}]}
    ]));
    await page.clock.fastForward(61000);
    await page.locator('[data-report-group="aspl"]').getByText("Fictional ASPL — assistant senior patrol leader",{exact:true}).waitFor();
    assert.equal(await qm.getByLabel("quartermaster additional notes").inputValue(),"Scribe notes survive refresh");
-   await page.getByRole("button",{name:"Add New Business Item"}).click();
+   await patrol.getByRole("button",{name:"View Report",exact:true}).waitFor();
+   assert.equal(await patrolNote.inputValue(),"Pending patrol notes survive submission");
+   await page.getByRole("button",{name:"+ Add New Business Item",exact:true}).click();
    assert.equal(await qm.getByLabel("quartermaster additional notes").inputValue(),"Scribe notes survive refresh");
    await page.getByLabel("New Business item").fill("Fictional topic");
    const eventNote=page.getByLabel("Event Planning / Upcoming Events notes");
    await eventNote.fill("Fictional notes");
    const source=await page.getByText("Fictional event",{exact:true}).boundingBox(),note=await eventNote.boundingBox();
-   assert.ok(width>650?note.x>source.x&&Math.abs(note.y-source.y)<10:note.y>=source.y+source.height,"responsive note placement");
+   const eventDetails=await page.getByText("Fictional event details",{exact:true}).boundingBox();
+   assert.ok(note.y>=Math.max(source.y+source.height,eventDetails.y+eventDetails.height),"Event notes appear beneath name and details");
+   if(width>700)assert.ok(eventDetails.x>source.x&&Math.abs(eventDetails.y-source.y)<12,"Event name and details share a row");
+   const guest=await page.getByLabel("Special guests (optional)").boundingBox(),scoutmaster=await page.getByLabel("Scoutmaster Minute",{exact:true}).boundingBox();
+   if(width>700)assert.ok(scoutmaster.width>guest.width*2,"Compact guest field and full-width Scoutmaster Minute");
    for(const mode of ["light","dark"]){
     await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;document.documentElement.dataset.basecampTheme="blue-ridge";},mode);
     const palette=await eventNote.evaluate(e=>{
@@ -178,7 +193,7 @@ async function verifySettings(browser,width){
    assert.equal(await page.locator(".plc-structured-section").count(),9);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}px horizontal fit`);
    if(process.env.PLC_SCREENSHOT_DIR){fs.mkdirSync(process.env.PLC_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:`${process.env.PLC_SCREENSHOT_DIR}/plc-${width}.png`,fullPage:true});}
-   await page.getByRole("button",{name:"Back",exact:true}).click();
+   await page.getByRole("button",{name:"Minutes List",exact:true}).click();
    await page.getByRole("button",{name:"My Leadership Reports"}).click();
    await page.getByText("Overdue report:",{exact:false}).waitFor();
    assert.ok(await page.locator(".plc-picker").getByLabel("PLC meeting").isVisible());
@@ -197,6 +212,8 @@ async function verifySettings(browser,width){
    assert.equal(await page.getByLabel("Event Planning / Upcoming Events notes").isDisabled(),true);
    assert.equal(await page.getByRole("button",{name:"Add New Business Item"}).count(),0);
    assert.equal(await page.getByLabel("quartermaster additional notes").isDisabled(),true);
+   assert.equal(await patrolNote.inputValue(),"Pending patrol notes survive submission");
+   assert.equal(await patrolNote.isDisabled(),true);
    await page.close();
    await verifySettings(browser,width);
   }
