@@ -6,6 +6,7 @@ function formatDay(s){
   return new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}).format(new Date(s+"T12:00:00Z"));
 }
 function lanePercent(count,max){return max>0?7+85*Math.max(0,Math.min(1,count/max)):7;}
+function historyNote(data){const start=data.tracking_start;if(!start)return "One count per new authenticated session. Eastern Time.";return data.start<=start?"Historical totals are incomplete (retained sessions only before tracking began "+formatDay(start)+"). Eastern Time.":"One count per new authenticated session. Eastern Time.";}
 function create({client,el,getUnit,getActor,getGeneration}){
   const card=el("dashboard-login-race"),dialog=el("login-race-dialog"),week=el("login-race-week"),month=el("login-race-month"),day=el("login-race-day"),lanes=el("login-race-lanes"),personal=el("login-race-personal");
   let mode="week",weekSerial=0,raceSerial=0,recording=null,active=false;
@@ -15,7 +16,7 @@ function create({client,el,getUnit,getActor,getGeneration}){
   function close(){raceSerial++;if(dialog.open)dialog.close();clearRace();}
   function reset(){active=false;weekSerial++;close();recording=null;card.hidden=true;el("login-race-week-rank").textContent="—";el("login-race-card-label").textContent="View race →";day.value="";day.removeAttribute("max");day.removeAttribute("min");mode="week";}
   function setFilters(){week.setAttribute("aria-pressed",String(mode==="week"));month.setAttribute("aria-pressed",String(mode==="month"));day.parentElement.classList.toggle("selected",mode==="day");el("login-race-date-label").textContent=mode==="day"?formatDay(day.value):"Pick a day";}
-  function configureDate(data){if(data?.today)day.max=data.today;if(data?.tracking_start)day.min=data.tracking_start;}
+  function configureDate(data){if(data?.today)day.max=data.today;day.removeAttribute("min");}
   function rankLabel(mine){return mine?.rank?"#"+mine.rank:"—";}
   function updateCard(data){configureDate(data);el("login-race-week-rank").textContent=rankLabel(data.mine);el("login-race-card-label").textContent=data.mine?"This week · View race →":"View scout race →";}
   async function query(s,period,date){return client.rpc("get_toolbox_login_race",{p_unit_id:s.unit,p_period:period,p_day:period==="day"?date:null});}
@@ -56,12 +57,10 @@ function create({client,el,getUnit,getActor,getGeneration}){
       track.append(progress,finish,runner);
       row.append(who,track,element("strong","login-race-count",r.count));lanes.append(row);
     }
-    if(!rows.length)lanes.append(element("p","login-race-empty","No recorded logins for this period yet."));
+    if(!rows.length)lanes.append(element("p","login-race-empty",data.tracking_start&&data.start<=data.tracking_start?"No retained login records for this period. Older history may be incomplete.":"No recorded scout logins for this period yet."));
     personal.hidden=!data.mine;
     if(data.mine){const count=Number(data.mine.count)||0;el("login-race-personal-count").textContent=count+" "+(count===1?"login":"logins")+" in this period";el("login-race-personal-rank").textContent=rankLabel(data.mine);}
-    let note="One count per new authenticated session. Eastern Time.";
-    if(data.tracking_start)note+=(data.start<data.tracking_start?" Partial history; ":" Tracking began ")+formatDay(data.tracking_start)+(data.start<data.tracking_start?" (earlier activity unavailable).":".");
-    el("login-race-status").textContent=note;
+    el("login-race-status").textContent=historyNote(data);
     if(mode==="week")updateCard(data);
   }
   async function load(){
@@ -85,6 +84,6 @@ function create({client,el,getUnit,getActor,getGeneration}){
   day.addEventListener("click",()=>{try{day.showPicker?.();}catch{/* native control remains available */}});
   return {start,refreshWeek,close,reset};
 }
-if(typeof module!=="undefined"&&module.exports)module.exports={formatDay,lanePercent};
+if(typeof module!=="undefined"&&module.exports)module.exports={formatDay,lanePercent,historyNote};
 else root.createBasecampLoginRace=create;
 })(typeof globalThis!=="undefined"?globalThis:this);
