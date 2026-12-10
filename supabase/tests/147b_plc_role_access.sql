@@ -24,7 +24,7 @@ begin
      insert into public.patrol_members(unit_id,patrol_id,member_id,patrol_position) values(u,patrol,m,'patrol-leader');
    elsif mode in ('sm','asm','parentonly') then
      insert into public.toolbox_adult_positions(unit_id,member_id,unit_position,extra_unit_positions)
-       values(u,m,'committee-member',array[case mode when 'asm' then 'assistant-scoutmaster' else 'scoutmaster' end]);
+       values(u,m,'committee-member',array[case mode when 'sm' then 'scoutmaster' else 'assistant-scoutmaster' end]);
    end if;
    perform set_config('plc.role.'||mode,actor::text,true);
  end loop;
