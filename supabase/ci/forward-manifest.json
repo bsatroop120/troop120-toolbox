@@ -5852,5 +5852,33 @@
       "function:toolbox_private.snapshot_plc_meeting_attendance()"
     ],
     "test": "supabase/tests/165b_plc_independent_leadership_data.sql"
+  },
+  {
+    "version": "20261210212000",
+    "path": "supabase/migrations/20261210212000_login_race.sql",
+    "git_blob": "2303525f94fbfef22692184988f23e9488929c45",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.user_roles"
+    ],
+    "creates": [
+      "table:toolbox_private.login_race_settings",
+      "column:toolbox_private.login_race_settings.",
+      "constraint:toolbox_private.login_race_settings.",
+      "table:toolbox_private.login_race_events",
+      "column:toolbox_private.login_race_events.",
+      "constraint:toolbox_private.login_race_events.",
+      "index:toolbox_private.login_race_",
+      "function:toolbox_private.login_race_member(",
+      "function:toolbox_private.record_login_race(",
+      "function:toolbox_private.read_login_race(",
+      "function:public.record_toolbox_login_race(",
+      "function:public.get_toolbox_login_race("
+    ],
+    "alters": [],
+    "test": "supabase/tests/171b_login_race.sql"
   }
 ]

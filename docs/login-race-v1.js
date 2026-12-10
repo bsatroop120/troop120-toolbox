@@ -13,7 +13,7 @@ function create({client,el,getUnit,getActor,getGeneration}){
   const valid=s=>active&&s.unit&&s.actor&&s.unit===getUnit()&&s.actor===getActor()&&s.generation===getGeneration();
   function clearRace(){lanes.replaceChildren();personal.hidden=true;el("login-race-period").textContent="";el("login-race-status").textContent="";}
   function close(){raceSerial++;if(dialog.open)dialog.close();clearRace();}
-  function reset(){active=false;weekSerial++;close();recording=null;card.hidden=true;el("login-race-week-rank").textContent="—";el("login-race-card-label").textContent="View race →";day.value="";day.removeAttribute("max");mode="week";}
+  function reset(){active=false;weekSerial++;close();recording=null;card.hidden=true;el("login-race-week-rank").textContent="—";el("login-race-card-label").textContent="View race →";day.value="";day.removeAttribute("max");day.removeAttribute("min");mode="week";}
   function setFilters(){week.setAttribute("aria-pressed",String(mode==="week"));month.setAttribute("aria-pressed",String(mode==="month"));day.parentElement.classList.toggle("selected",mode==="day");el("login-race-date-label").textContent=mode==="day"?formatDay(day.value):"Pick a day";}
   function configureDate(data){if(data?.today)day.max=data.today;if(data?.tracking_start)day.min=data.tracking_start;}
   function rankLabel(mine){return mine?.rank?"#"+mine.rank:"—";}

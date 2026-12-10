@@ -17,7 +17,7 @@ test("dashboard places accessible race card after Adult Leaders and uses one-cli
  assert.match(html,/id="login-race-dialog" aria-labelledby="login-race-title"/);
 });
 test("private event store, validated session identity, deduplication and unit-scoped scout ranking",()=>{
- const sql=fs.readFileSync(path.join(__dirname,"../supabase/manual/login-race-candidate.sql"),"utf8");
+ const sql=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261210212000_login_race.sql"),"utf8");
  assert.match(sql,/primary key\(unit_id,profile_id,session_id\)/);
  assert.match(sql,/auth\.sessions s where s\.id=sid and s\.user_id=actor/);
  assert.match(sql,/on conflict do nothing/);
