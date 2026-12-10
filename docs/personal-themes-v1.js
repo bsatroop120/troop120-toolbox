@@ -1,7 +1,7 @@
 "use strict";
 // Fixed allowlist; no user-supplied CSS or inline style attributes.
 window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,getGeneration}){
- const choices=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","campfire"],validTheme=key=>choices.includes(key);
+ const choices=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather"],validTheme=key=>choices.includes(key);
  let seq=0,saved="forest",draft="forest",ready=false,loading=false,busy=false;
  const visible=()=>!el("my-settings-panel").hidden;
  const buttons=()=>el("my-settings-panel").querySelectorAll("[data-theme-choice]");
@@ -36,8 +36,8 @@ window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,
   try{
    const {data,error}=await client.from("toolbox_personal_theme").select("theme").eq("unit_id",unit).eq("profile_id",actor).maybeSingle();
    if(!valid())return;
-   if(error||data&&!validTheme(data.theme))throw Error("Invalid theme response");
-   saved=data?.theme||"forest";draft=saved;ready=true;apply(saved);message("theme-status","");
+   if(error||data&&!validTheme(data.theme)&&data.theme!=="campfire")throw Error("Invalid theme response");
+   saved=data?.theme==="campfire"?"forest":(data?.theme||"forest");draft=saved;ready=true;apply(saved);message("theme-status","");
   }catch{if(valid())message("theme-status","Color settings are unavailable. Select Retry after deployment or refresh the page.",true);}
   finally{if(valid()){loading=false;render();}}
  }

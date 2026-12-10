@@ -37,8 +37,8 @@
     guide=doc.getElementById("mobile-install-guide");
     if(!panel||!button||!guide){panel=null;return;}
     guide.textContent=apple
-      ?"Open CAMPfire in Safari. Tap the Share button (or Page Menu, then Share), choose Add to Home Screen, turn on Open as Web App if shown, then tap Add."
-      :"Open CAMPfire in Chrome or your regular browser. Open the browser menu (⋮), choose Install app or Add to Home screen, then confirm. If you are in an in-app browser, open this page in Chrome first.";
+      ?"Open Basecamp in Safari. Tap the Share button (or Page Menu, then Share), choose Add to Home Screen, turn on Open as Web App if shown, then tap Add."
+      :"Open Basecamp in Chrome or your regular browser. Open the browser menu (⋮), choose Install app or Add to Home screen, then confirm. If you are in an in-app browser, open this page in Chrome first.";
     button.addEventListener("click",async()=>{
       if(busy||installed||standalone())return;
       if(!deferred){showGuide(guide.hidden);return;}

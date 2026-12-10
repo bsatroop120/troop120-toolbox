@@ -5,6 +5,7 @@ const {linkedAssets,activeAsset}=require("./active-assets.cjs");
 const html=fs.readFileSync("docs/index.html","utf8");
 const styles=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSync(path.join("docs",p),"utf8"));
 const screenshotDir=process.env.SIGNIN_SCREENSHOT_DIR;
+const landscape="data:image/jpeg;base64,"+fs.readFileSync("docs/signin-landscape-v1.jpg").toString("base64");
 if(screenshotDir)fs.mkdirSync(screenshotDir,{recursive:true});
 const header=html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
 assert.ok(header,"Expected the real header markup");
@@ -15,17 +16,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
  try{
   const page=await browser.newPage({viewport:{width:1440,height:850}});
   await page.setContent(fixture);
-  for(const content of styles)await page.addStyleTag({content});
-  const loginArt=page.locator(".login-artwork");
-  assert.equal(await loginArt.getAttribute("src"),"./campfire-signin-logo-v1.webp");
-  const embedArt=async (art,file)=>{
-   const data="data:image/webp;base64,"+fs.readFileSync("docs/"+file).toString("base64");
-   await art.evaluate(async (img,src)=>{img.src=src;await img.decode();},data);
-  };
-  assert.equal(await page.locator(".login-artwork-picture source").count(),0,"The same compact logo is used on all devices");
-  assert.equal(await loginArt.getAttribute("width"),"720");
-  assert.equal(await loginArt.getAttribute("height"),"252");
-  await embedArt(loginArt,"campfire-signin-logo-v1.webp");
+  for(const content of styles)await page.addStyleTag({content:content.replaceAll("./signin-landscape-v1.jpg",landscape)});
   // Signed-out redesign: verify real layout, keyboard-friendly account options and email
   // behavior against a fake client; never send production email during CI.
   const loginAuth=fs.readFileSync(path.join("docs",activeAsset("email-auth","js")),"utf8");
@@ -45,64 +36,33 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    window.loginTest.resetLogin();
    el("status").textContent="Ready to sign in.";
   });
-  for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[360,640],[320,568],[320,640]]){
+  for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[320,640]]){
    await page.setViewportSize({width,height});
-   await page.waitForFunction(()=>{const img=document.querySelector(".login-artwork");return img.complete&&img.naturalWidth===720&&img.naturalHeight===252;});
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
-    const card=rect("login-card"),field=rect("login-email-address"),emailButton=rect("email-auth-send-code"),googleButton=rect("google-sign-in"),unit=document.querySelector(".login-brand-unit").getBoundingClientRect(),logo=document.querySelector(".login-artwork").getBoundingClientRect(),footerUnit=document.querySelector(".login-footer > span").getBoundingClientRect();
-    return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),unit:unit.toJSON(),logo:logo.toJSON(),footerUnit:footerUnit.toJSON(),email:field.top,google:googleButton.top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
+    const card=rect("login-card"),field=rect("login-email-address"),emailButton=rect("email-auth-send-code"),googleButton=rect("google-sign-in"),brand=document.querySelector(".login-brand").getBoundingClientRect();
+    return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),brand:brand.toJSON(),email:field.top,google:googleButton.top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
    });
    assert.ok(layout.email<layout.google&&layout.google<layout.create&&layout.create<layout.mobile,"Sign-in controls and mobile entry are in order");
    assert.ok(layout.scrollWidth<=width+1,"No horizontal scrolling at "+width);
    assert.equal(layout.header,"none");
-   const center=r=>r.left+r.width/2;
-   assert.ok(layout.hero.bottom<=layout.panel.top+1&&layout.logo.bottom<=layout.email,"Logo above the login form at every width");
-   assert.ok(Math.abs(center(layout.logo)-center(layout.field))<=1,"Logo centered with the sign-in form");
-   assert.ok(layout.hero.height<=Math.min(180,height*.30),"Compact logo, not a scenic hero");
    if(width>800){
-    assert.ok(layout.footerUnit.width>0&&layout.unit.width===0,"Desktop unit identity retained in the footer");
+    assert.ok(Math.abs(layout.hero.right-layout.panel.left)<=1,"Desktop split panels");
     assert.ok(layout.footer<=height+1,width+"x"+height+" footer fits: "+JSON.stringify(layout));
     assert.ok(layout.scrollHeight<=height+1,width+"x"+height+" no vertical scrolling: "+layout.scrollHeight);
-    assert.ok(layout.card.width>=400&&layout.card.width<=510.5,"Desktop single-column card has a compact maximum width");
-    assert.ok(layout.card.top>=11&&layout.card.bottom<=height-11&&layout.card.left>=16&&layout.card.right<=width-16,"Visible cream margins on all four sides");
+    assert.ok(layout.card.width/width>=.88&&layout.card.width/width<=.90,"Desktop card is inset to 88–90% width");
+    assert.ok(layout.card.top>=16&&layout.card.bottom<=height-16&&layout.card.left>=16&&layout.card.right<=width-16,"Visible cream margins on all four sides");
     assert.ok(Math.abs(layout.card.left-(width-layout.card.right))<=1,"Balanced horizontal margins");
     assert.ok(layout.field.width<=420.5&&layout.emailButton.width<=350.5&&layout.googleButton.width<=350.5,"Shorter email and buttons");
     assert.ok(Math.abs(layout.emailButton.width-layout.googleButton.width)<=1&&Math.abs(layout.emailButton.left-layout.googleButton.left)<=1,"Equal, aligned buttons");
+    const center=r=>r.left+r.width/2;
     assert.ok(Math.abs(center(layout.emailButton)-center(layout.field))<=1,"Buttons centered beneath email");
     assert.ok(layout.emailButton.height>=48&&layout.googleButton.height>=48,"Existing accessible button height retained");
-   }else{
-    assert.ok(layout.unit.top>layout.hero.top&&layout.unit.bottom<=layout.hero.bottom&&layout.footerUnit.width===0,"Mobile unit label stays visible below the logo without duplication");
-    assert.ok(layout.hero.height<=Math.min(160,height*.27),"Mobile logo replaces the large scenic hero");
-    assert.ok(layout.footer<=height+1,width+"x"+height+" mobile help fits: "+JSON.stringify(layout));
-    assert.ok(layout.scrollHeight<=height+1,width+"x"+height+" mobile sign-in fits without scrolling: "+layout.scrollHeight);
-    assert.ok(layout.emailButton.height>=44&&layout.googleButton.height>=44,"Mobile primary controls remain touch friendly");
-   }
+    assert.ok(Math.abs((layout.hero.top+layout.hero.bottom)-(layout.brand.top+layout.brand.bottom))<=3,"Hero branding vertically centered");
+   }else assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
    if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,"signin-"+width+"x"+height+".png"),fullPage:true,animations:"disabled"});
   }
-  // Mobile browser install mode includes the persistent-session choice and install guidance.
-  await page.evaluate(()=>{
-   document.documentElement.dataset.mobilePreview="true";
-   document.getElementById("mobile-stay-signed-in-choice").hidden=false;
-   document.getElementById("mobile-install-panel").hidden=false;
-  });
-  for(const [width,height] of [[320,640],[360,640],[390,844],[430,932]]){
-   await page.setViewportSize({width,height});
-   const bounds=await page.evaluate(()=>{
-    const bottom=id=>document.getElementById(id).getBoundingClientRect().bottom;
-    return {scroll:document.documentElement.scrollHeight,wide:document.documentElement.scrollWidth,
-     stay:bottom("mobile-stay-signed-in-note"),install:bottom("mobile-install-button"),
-     help:document.querySelector(".login-help summary").getBoundingClientRect().bottom};
-   });
-   assert.ok(bounds.scroll<=height+1&&bounds.wide<=width+1,width+"x"+height+" mobile app login fits: "+JSON.stringify(bounds));
-   assert.ok(bounds.stay>0&&bounds.install<=height+1&&bounds.help<=height+1,"Session safety note, install and help remain visible");
-  }
-  await page.evaluate(()=>{
-   delete document.documentElement.dataset.mobilePreview;
-   document.getElementById("mobile-stay-signed-in-choice").hidden=true;
-   document.getElementById("mobile-install-panel").hidden=true;
-  });
   await page.setViewportSize({width:1590,height:740});
   await page.locator(".login-mobile-qr summary").click();
   await page.locator(".login-mobile-qr img").waitFor({state:"visible"});
@@ -134,13 +94,14 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   assert.ok(await page.evaluate(()=>window.loginCalls.some(x=>x.method==="password")));
   await page.evaluate(()=>{window.loginTest.resetLogin();document.documentElement.dataset.basecampAppearance="dark";});
   assert.ok(await page.locator("#title").evaluate(el=>getComputedStyle(el).color!=="rgb(9, 43, 27)"),"Dark sign-in text changes with appearance");
-  await page.evaluate(()=>{delete document.documentElement.dataset.basecampAppearance;document.getElementById("login-card").hidden=true;document.getElementById("signed-out").hidden=true;document.getElementById("workspace").hidden=false;});
+  await page.evaluate(()=>{delete document.documentElement.dataset.basecampAppearance;document.getElementById("login-card").hidden=true;document.getElementById("signed-out").hidden=true;});
   await page.setViewportSize({width:1440,height:850});
   console.log("Sign-in layout, mock email-code and password sign-in, account creation, and dark appearance verified.");
   const desktop=await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display);
-  assert.notEqual(desktop,"none","The signed-in desktop wrapper is visible");
+  assert.equal(desktop,"block","Desktop wrapper remains unchanged");
   await page.evaluate(()=>{
    document.documentElement.dataset.mobilePreview="true";
+   document.getElementById("workspace").hidden=false;
    document.getElementById("troop-sidebar").hidden=false;
    document.getElementById("dashboard-panel").hidden=false;
    const route=document.createElement("button");route.dataset.panel="dashboard-panel";route.textContent="Dashboard";document.getElementById("navigation").append(route);
@@ -207,39 +168,27 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await read.waitFor({state:"visible"});
   await page.evaluate(()=>{window.messageTest.reset();document.getElementById("account-menu").hidden=true;});
   console.log("Scout messaging shortcuts stay together in the mobile cogwheel; Scoutmaster self-send stays hidden.");
-  await noBand();
-  // Opening the desktop app starts a new document with no mobile observers.
-  await page.goto("about:blank");
+  await page.evaluate(()=>{document.body.classList.remove("mobile-basecamp");delete document.documentElement.dataset.mobilePreview;});
   await page.setViewportSize({width:1440,height:850});
-  await page.setContent(fixture);
-  for(const content of styles)await page.addStyleTag({content});
-  await page.evaluate(()=>{document.getElementById("login-card").hidden=true;document.getElementById("workspace").hidden=false;});
   assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
-  assert.equal(await page.locator("#mobile-troop-menu-toggle").count(),0);
+  assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>getComputedStyle(el).display),"none");
+  await noBand();
   console.log("Mobile header alignment and retired BAND controls verified at six mobile widths and desktop.");
-  const loadingArt=page.locator("#access-loading .access-loading-artwork");
-  assert.equal(await loadingArt.getAttribute("src"),"./campfire-loading-art-v1.webp");
-  await embedArt(loadingArt,"campfire-loading-art-v1.webp");
-  await page.locator("#access-loading").evaluate(el=>{
-   el.hidden=false;el.dataset.stage="60";el.querySelector("[role=progressbar]").setAttribute("aria-valuenow","60");
-  });
+  const loadingLogo=page.locator("#access-loading .access-loading-logo");
+  assert.equal(await loadingLogo.getAttribute("src"),await page.locator(".basecamp-banner-logo").getAttribute("src"),"Loading logo matches the current header");
+  assert.equal(await page.locator("#access-loading .unit-brand-logo,#access-loading .access-loading-brand").count(),0,"No old emblem or duplicate title");
+  const logoData="data:image/png;base64,"+fs.readFileSync("docs/base-camp-simple.png").toString("base64");
+  await loadingLogo.evaluate(async (img,src)=>{img.src=src;await img.decode();},logoData);
+  await page.locator("#access-loading").evaluate(el=>{el.hidden=false;el.dataset.stage="60";});
   for(const [width,height] of [[320,640],[390,850],[740,360],[1440,900]]){
    await page.setViewportSize({width,height});
    const layout=await page.locator("#access-loading").evaluate(el=>{
-    const art=el.querySelector(".access-loading-artwork"),r=art.getBoundingClientRect(),frame=getComputedStyle(art.parentElement);
-    const unit=el.querySelector("#access-loading-unit"),bar=el.querySelector("[role=progressbar]"),fill=bar.firstElementChild;
-    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,loaded:art.naturalWidth>0,progress:getComputedStyle(el).getPropertyValue("--loaded").trim(),color:getComputedStyle(fill).backgroundColor,unit:unit.dataset.unitBrandText,unitText:unit.textContent,frameWidth:parseFloat(frame.borderLeftWidth),frameColor:frame.borderLeftColor,unitBottom:unit.getBoundingClientRect().bottom,barTop:bar.getBoundingClientRect().top,caption:el.querySelector(".access-loading-caption")?.textContent};
+    const logo=el.querySelector(".access-loading-logo"),r=logo.getBoundingClientRect();
+    return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,loaded:logo.naturalWidth>0,progress:getComputedStyle(el).getPropertyValue("--loaded").trim(),trailer:el.querySelector(".access-loading-picture img").getAttribute("src"),unit:el.querySelector("#access-loading-unit").dataset.unitBrandText,caption:el.querySelector(".access-loading-caption").textContent};
    });
-   assert.ok(layout.loaded&&layout.left>=0&&layout.right<=width&&layout.top>=0&&layout.bottom<=height,width+"x"+height+" loading artwork fits");
-   assert.ok(layout.unitBottom<layout.top+.19*(layout.bottom-layout.top),"Unit number clears the wordmark");
-   assert.ok(layout.barTop>layout.top+.44*(layout.bottom-layout.top),"Progress bar clears the tagline");
-   assert.equal(layout.progress,"60%");assert.equal(layout.color,"rgb(21, 87, 44)");
-   assert.equal(layout.unit,"{unit}");assert.equal(layout.unitText,"Troop 120");assert.equal(layout.caption,undefined);
-   assert.ok(layout.left>layout.frameWidth&&layout.right<width-layout.frameWidth,"Frame is inset from the viewport");
-   assert.ok(layout.frameWidth>=12&&layout.frameColor==="rgb(255, 248, 234)","A thick cream border frames the artwork");
-   if(width>=1000)assert.ok(layout.right-layout.left<=850,"Artwork is capped on wide screens");
-   if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,"loading-"+width+"x"+height+".png"),animations:"disabled"});
+   assert.ok(layout.loaded&&layout.left>=0&&layout.right<=width&&layout.top>=0&&layout.bottom<=height,width+"x"+height+" loading logo fits");
+   assert.equal(layout.progress,"60%");assert.equal(layout.trailer,"./access-packed-trailer-v2.webp");assert.equal(layout.unit,"{unit}");assert.match(layout.caption,/Loading BASE C\.A\.M\.P\./);
   }
-  console.log("C.A.M.P.fire loading artwork, full unit label and progress verified at four viewport sizes.");
+  console.log("Current loading-screen logo, trailer, unit label and progress verified at four viewport sizes.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

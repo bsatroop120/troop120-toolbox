@@ -34,12 +34,6 @@
 :root[data-basecamp-theme="burgundy"]{--theme-shell:#542f3a;--theme-deep:#3d232c;--theme-primary:#754452;--theme-selected:#efdee4;--theme-surface:#f8f1f3;--theme-canvas:#f8f5f6;--theme-border:#e8d9de;--theme-landscape:url("./landscape-burgundy-v1.svg")}
 :root[data-basecamp-theme="heather"]{--theme-shell:#484157;--theme-deep:#332e43;--theme-primary:#635574;--theme-selected:#e8e1ef;--theme-surface:#f5f2f8;--theme-canvas:#f6f4f8;--theme-border:#e1dae8;--theme-landscape:url("./landscape-heather-v1.svg")}
 
-/* C.A.M.P.fire: logo-inspired forest, accessible ember and warm cream. */
-.theme-option[data-theme-choice="campfire"]{--theme-shell:#17491f;--theme-deep:#103519;--theme-primary:#a74300;--theme-selected:#fbdcc0;--theme-surface:#fff7e9;--theme-canvas:#faf3e6;--theme-border:#e0cbb5;}
-:root[data-basecamp-theme="campfire"]{--theme-shell:#17491f;--theme-deep:#103519;--theme-primary:#a74300;--theme-selected:#fbdcc0;--theme-surface:#fff7e9;--theme-canvas:#faf3e6;--theme-border:#e0cbb5;--theme-landscape:url("./toolbox-landscape.svg")}
-:root[data-basecamp-theme="campfire"] .site-header{border-bottom-color:#ef7300}
-@media screen{:root[data-basecamp-theme="campfire"][data-basecamp-appearance="dark"]{--night-accent:#ffb36f;--night-selected:#4a3529}}
-
 /* Limit the recoloring to app chrome and neutral interactive accents.
    Keep warnings, destructive controls, third-party brands and official badges intact. */
 :root[data-basecamp-theme]{background:var(--theme-canvas);accent-color:var(--theme-primary)}
