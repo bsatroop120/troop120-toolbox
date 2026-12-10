@@ -11,7 +11,7 @@
   return new Set(["troop"]);
  }
  function save(store,key,expanded){try{store.setItem(key,JSON.stringify([...expanded].filter(g=>valid.has(g)).slice(0,1)));}catch{}}
- function groupFor(panel){return groupMap[panel]||"system";}
+ function groupFor(panel,tool){if(panel==="leadership-reports-panel"&&tool==="plc")return "troop";return groupMap[panel]||"system";}
  function calendarRoute(panel){return ["band-admin-panel","google-calendar-admin-panel","scoutbook-calendar-admin-panel"].includes(panel);}
  function selected(button,id,tool,annual){
   if(button.dataset.panel==="calendar-sources-admin-panel"&&annual&&calendarRoute(id))return true;
@@ -28,7 +28,7 @@
   const key=preferenceKey(actor,unit),expanded=read(store,key),doc=nav.ownerDocument;
   nav.replaceChildren();
   for(const [group,label,symbol] of groups){
-   const children=buttons.filter(b=>groupFor(b.dataset.panel)===group);
+   const children=buttons.filter(b=>groupFor(b.dataset.panel,b.dataset.tool)===group);
    if(!children.length)continue;
    const details=doc.createElement("details"),summary=doc.createElement("summary"),caption=doc.createElement("span"),items=doc.createElement("div");
    details.setAttribute("name","basecamp-admin-category");details.className="admin-nav-group";details.dataset.adminGroup=group;summary.className="admin-nav-heading";caption.textContent=label;items.className="admin-nav-items";
