@@ -113,7 +113,15 @@ async function verifySettings(browser,width){
    await page.evaluate(()=>{window.fixtureController=window.createBasecampPlcMinutes(window.plcFixture);window.fixtureController.open();});
    await page.evaluate(()=>window.setExtraReports([{id:"qm-fixture",position_code:"quartermaster",owner_name:"Fictional QM",submitted:true,late:false,version:1,answers:[{text:"Original inventory note",nothingToReport:false}]}]));
    await page.getByRole("button",{name:"Create Minutes"}).click();
-   await page.getByRole("button",{name:"Continue"}).click();
+   const picker=page.locator(".plc-picker");
+   await picker.getByRole("heading",{name:"Create Minutes",exact:true}).waitFor();
+   const agendaBox=await picker.getByLabel("PLC agenda").boundingBox(),dateBox=await picker.getByLabel("Meeting date").boundingBox(),pickerBox=await picker.boundingBox();
+   const backBox=await picker.getByRole("button",{name:"Back",exact:true}).boundingBox(),continueBox=await picker.getByRole("button",{name:"Continue",exact:true}).boundingBox();
+   assert.ok(pickerBox.width<=761,"Create Minutes picker remains compact");
+   assert.ok(width>650?dateBox.x>agendaBox.x&&Math.abs(dateBox.y-agendaBox.y)<3:dateBox.y>agendaBox.y,"Meeting date aligns on desktop and stacks on mobile");
+   assert.ok(Math.abs(backBox.y-continueBox.y)<3,"Continue and Back share an action row");
+   assert.equal(await picker.getByLabel("PLC agenda").inputValue(),"document123456");
+   await picker.getByRole("button",{name:"Continue"}).click();
    try { await page.getByText("Fictional event").waitFor({timeout:5000}); }
    catch(e) { console.error("Workspace state:",await page.locator(".plc-workspace").innerText());throw e; }
    const qm=page.locator('[data-report-group="quartermaster"]');
@@ -157,7 +165,9 @@ async function verifySettings(browser,width){
    await page.getByRole("button",{name:"Back",exact:true}).click();
    await page.getByRole("button",{name:"My Leadership Reports"}).click();
    await page.getByText("Overdue report:",{exact:false}).waitFor();
-   await page.getByRole("button",{name:"Continue"}).click();
+   assert.ok(await page.locator(".plc-picker").getByLabel("PLC meeting").isVisible());
+   assert.ok(await page.locator(".plc-picker").getByLabel("Leadership position").isVisible());
+   await page.locator(".plc-picker").getByRole("button",{name:"Continue"}).click();
    await page.getByLabel("Custom report concern").fill("Fictional concern");
    await page.getByRole("button",{name:"Submit Report"}).click();
    await page.getByText("Submitted",{exact:true}).waitFor();
