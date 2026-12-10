@@ -70,7 +70,7 @@ insert into toolbox_private.login_race_events(unit_id,profile_id,session_id,sign
 values(current_setting('lr2.unit')::uuid,current_setting('lr2.adult')::uuid,gen_random_uuid(),
  (((now() at time zone 'America/New_York')::date-2)::timestamp at time zone 'America/New_York'));
 set local role authenticated;
-do $
+do $$
 declare u uuid:=current_setting('lr2.unit')::uuid;
  today date:=(now() at time zone 'America/New_York')::date; v jsonb; denied boolean;
 begin
@@ -94,6 +94,6 @@ begin
  if not denied then raise exception 'FAIL: missing start';end if;
  denied:=false;begin perform public.get_toolbox_login_race_v2(current_setting('lr2.other')::uuid,'since',today-2,true);exception when insufficient_privilege then denied:=true;end;
  if not denied then raise exception 'FAIL: cross-unit range access';end if;
-end;$;
+end;$$;
 reset role;
 rollback;
