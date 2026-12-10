@@ -26,7 +26,7 @@ window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurr
    el("email-auth-address").readOnly=isCode||isSetup;
    el("email-auth-heading").textContent=isSetup?"Create your password":isCode?"Check your email":isCreate?"Create an account":isPassword?"Sign in with a password":"Sign in with an email code";
    el("email-auth-submit").textContent=isSetup?"Save password and continue":isCode?(value==="create-code"?"Verify email and continue":"Verify code and sign in"):isPassword?"Sign in":"Send verification code";
-   el("email-auth-hint").textContent=isSetup?"Your email is verified. Choose a password of at least 12 characters, or continue using email codes.":isCode?"Enter the 6-digit code sent to your email address.":isCreate?"Enter your name and email address. You will verify your email before requesting troop access.":isPassword?"Enter your email and existing CAMPfire password.":"Enter the email address of your existing CAMPfire account. No password needed.";
+   el("email-auth-hint").textContent=isSetup?"Your email is verified. Choose a password of at least 12 characters, or continue using email codes.":isCode?"Enter the 6-digit code sent to your email address.":isCreate?"Enter your name and email address. You will verify your email before requesting troop access.":isPassword?"Enter your email and existing Basecamp password.":"Enter the email address of your existing Basecamp account. No password needed.";
    el("email-auth-password").value="";el("email-auth-code").value="";el("email-auth-create-confirm").value="";
  }
  function chooseMode(value){
@@ -75,7 +75,7 @@ window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurr
    try{
      const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:creating}});
      if(!currentLogin(version,generation))return;
-     if(error){status(creating?"Unable to send a code. Check your email address and try again in a minute.":"Unable to send a code. Check your email address, or use Create an account if you are new to CAMPfire.",true);return;}
+     if(error){status(creating?"Unable to send a code. Check your email address and try again in a minute.":"Unable to send a code. Check your email address, or use Create an account if you are new to Basecamp.",true);return;}
      sentEmail=email;el("email-auth-address").value=email;setMode(creating?"create-code":"code");
      status("Check your email for a verification code.");
    }catch{if(currentLogin(version,generation))status("Unable to request a code. Try again in a minute.",true);}

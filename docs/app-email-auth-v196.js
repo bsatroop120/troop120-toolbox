@@ -1386,7 +1386,7 @@ async function start() {
     const valid=()=>ticket===generation&&unit===photosUnit&&photosCanAdd&&(!!existing||photoAdminMode())&&el("photos-dialog").open&&body.contains(form);
     el("photos-dialog-title").textContent=existing?"Edit Album":"Add Album";
     const body=el("photos-dialog-body");body.replaceChildren();
-    const note=document.createElement("p");note.textContent=existing?"Edit the album details or refresh its Google Photos information. Removing an album only removes its CAMPfire listing.":"Paste a Google Photos shared album link. Look up its title, date and cover, then review the details before adding it.";
+    const note=document.createElement("p");note.textContent=existing?"Edit the album details or refresh its Google Photos information. Removing an album only removes its Basecamp listing.":"Paste a Google Photos shared album link. Look up its title, date and cover, then review the details before adding it.";
     const form=document.createElement("form");
     const field=(label,type,id,required=false)=>{
       const wrap=document.createElement("div");wrap.className="field";
@@ -1478,7 +1478,7 @@ async function start() {
     });
     remove.addEventListener("click",async()=>{
       if(!existing||busy||!valid())return;
-      if(!window.confirm("Remove \""+existing.title+"\" from CAMPfire? The original Google Photos album and photos will not be deleted."))return;
+      if(!window.confirm("Remove \""+existing.title+"\" from Basecamp? The original Google Photos album and photos will not be deleted."))return;
       setBusy(true);setStatus("Removing album…");
       try{
         const {error}=await client.rpc("remove_toolbox_album",{p_unit_id:unit,p_album_id:existing.id,p_expected_updated_at:existing.updated});
@@ -2976,7 +2976,7 @@ async function start() {
         field.append(labelEl,select);
         const checkLabel=document.createElement("label");checkLabel.className="family-verify";
         const check=document.createElement("input");check.type="checkbox";
-        checkLabel.append(check,document.createTextNode("I independently verified actual guardian permission for this Scout to use CAMPfire, including CAMPfire's current data use, withdrawal and any required parental verification."));
+        checkLabel.append(check,document.createTextNode("I independently verified actual guardian permission for this Scout to use Basecamp, including Basecamp's current data use, withdrawal and any required parental verification."));
         const save=document.createElement("button");save.type="button";save.textContent="Save Permission";
         save.addEventListener("click",()=>{
           const adult=linked.find(r=>r.adult.id===select.value)?.adult;
@@ -3378,7 +3378,7 @@ async function start() {
       const relatedName=document.createElement("input");relatedName.maxLength=100;
       const consent=document.createElement("input");consent.type="checkbox";
       const consentLabel=document.createElement("label");consentLabel.className="check onboarding-check";
-      consentLabel.append(consent,document.createTextNode("I independently verified actual parent or guardian permission for this Scout to use CAMPfire, including CAMPfire's current data use, withdrawal and any required parental verification."));
+      consentLabel.append(consent,document.createTextNode("I independently verified actual parent or guardian permission for this Scout to use Basecamp, including Basecamp's current data use, withdrawal and any required parental verification."));
       const modeField=field("Member record",memberMode,prefix+"mode"),nameField=field("Verified member name",memberName,prefix+"name"),existingField=field("Existing member",existing,prefix+"existing");
       const relatedModeField=field("Family record",relatedMode,prefix+"family-mode"),relatedField=field("Related member",related,prefix+"related"),relatedNameField=field("Verified family member name",relatedName,prefix+"related-name");
       const familyNote=document.createElement("p");familyNote.className="small onboarding-info";
@@ -4208,7 +4208,7 @@ async function start() {
       finally { if(ticket === generation) setAdminBusy(false); }
     }
     } catch {
-      if(ticket===generation)message("workspace-status","Unable to initialize CAMPfire. Refresh or sign out and try again.",true);
+      if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again.",true);
     } finally {
       if(ticket===generation)setAccessLoading(false);
     }
@@ -4301,5 +4301,5 @@ async function start() {
 start().catch(() => {
   setAccessLoading(false);
   const id = el("workspace").hidden ? "status" : "workspace-status";
-  message(id,"Unable to initialize CAMPfire. Refresh and try again.",true);
+  message(id,"Unable to initialize Basecamp. Refresh and try again.",true);
 });

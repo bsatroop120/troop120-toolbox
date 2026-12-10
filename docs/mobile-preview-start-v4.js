@@ -12,7 +12,7 @@
   if(!enabled)return;
   document.documentElement.dataset.mobilePreview="true";
   const manifest=document.createElement("link");
-  manifest.rel="manifest";manifest.href="./basecamp-preview.webmanifest?v=campfire-icon-1";
+  manifest.rel="manifest";manifest.href="./basecamp-preview.webmanifest?v=base-camp-restore-1";
   document.head.append(manifest);
   const theme=document.createElement("meta");theme.name="theme-color";theme.content="#173b32";document.head.append(theme);
 })();

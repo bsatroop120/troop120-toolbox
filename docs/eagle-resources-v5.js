@@ -78,7 +78,7 @@ window.createBasecampEagleResources=function({client,el,message,getUnit,getAdmin
     selected=row.id;el("eagle-resources-title").textContent=displayName(row);
     el("eagle-workbook-guidance").hidden=!official;
     el("eagle-resources-original").textContent=mobileWorkbook?"Open Eagle Scout Workbook (PDF)":official?"Open / Download Original":"Open Original";
-    el("eagle-workbook-guidance").textContent=mobileWorkbook?"Open the official October 2026 workbook to view or download all pages. Save a copy and use a PDF editor that supports fillable forms to complete it. CAMPfire does not save your entries.":"Preview the official October 2026 workbook here. Before entering information, open or download the original PDF and save a copy in a PDF application that supports fillable forms. CAMPfire does not save workbook entries.";
+    el("eagle-workbook-guidance").textContent=mobileWorkbook?"Open the official October 2026 workbook to view or download all pages. Save a copy and use a PDF editor that supports fillable forms to complete it. Basecamp does not save your entries.":"Preview the official October 2026 workbook here. Before entering information, open or download the original PDF and save a copy in a PDF application that supports fillable forms. Basecamp does not save workbook entries.";
     el("eagle-resources-preview-note").textContent=mobileWorkbook?"Opens outside the embedded viewer. Use your device’s Share or Download action to save the file.":official?"If your browser does not display the PDF, use Open / Download Original.":"Google Drive permissions apply. If the preview requires sign-in, use Open Original.";
     el("eagle-resources-frame").title=displayName(row)+" — read-only preview";
     if(mobileWorkbook)frame.removeAttribute("src");else frame.src=links.preview;
@@ -145,7 +145,7 @@ window.createBasecampEagleResources=function({client,el,message,getUnit,getAdmin
   }
   function pencil(row){
     const b=button("",()=>void rename(row),"secondary eagle-resource-pencil");
-    b.title="Edit CAMPfire name";b.setAttribute("aria-label","Edit name: "+displayName(row));
+    b.title="Edit Basecamp name";b.setAttribute("aria-label","Edit name: "+displayName(row));
     const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");
     svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width","16");svg.setAttribute("height","16");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.8");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("aria-hidden","true");
     p.setAttribute("d","M12 20H4v-4L16.5 3.5a2.83 2.83 0 0 1 4 4L8 20H4M15 5l4 4");svg.append(p);b.append(svg);return b;
@@ -227,7 +227,7 @@ window.createBasecampEagleResources=function({client,el,message,getUnit,getAdmin
   }
   async function rename(row){
     if(!ready||busy)return;
-    const input=window.prompt("Edit the name shown in CAMPfire. The original Drive filename will not change. Leave blank to restore the Drive name.\n\nDrive name: "+row.title,displayName(row));
+    const input=window.prompt("Edit the name shown in Basecamp. The original Drive filename will not change. Leave blank to restore the Drive name.\n\nDrive name: "+row.title,displayName(row));
     if(input===null)return;
     const title=input.trim();
     if([...title].length>240||/[\u0000-\u001f\u007f-\u009f]/.test(title)){message("eagle-resources-admin-status","Enter a name of up to 240 characters without control characters.",true);return;}
@@ -241,13 +241,13 @@ window.createBasecampEagleResources=function({client,el,message,getUnit,getAdmin
     finally{if(valid()){busy=false;controls()}}
   }
   async function remove(row){
-    if(!ready||busy||!window.confirm("Remove "+displayName(row)+" from CAMPfire? The original Drive document will not be deleted."))return;
+    if(!ready||busy||!window.confirm("Remove "+displayName(row)+" from Basecamp? The original Drive document will not be deleted."))return;
     const {u,valid}=operation();if(!valid())return;
     busy=true;controls();message("eagle-resources-admin-status","Removing document…");
     try{
       const {data,error}=await client.rpc("remove_toolbox_eagle_resource",{p_unit_id:u,p_id:row.id,p_expected_version:row.version});
       if(!valid())return;if(error||data!==true)throw Error();
-      rows=rows.filter(r=>r.id!==row.id);renderAdmin();message("eagle-resources-admin-status","Document removed from CAMPfire.");
+      rows=rows.filter(r=>r.id!==row.id);renderAdmin();message("eagle-resources-admin-status","Document removed from Basecamp.");
     }catch{if(valid())message("eagle-resources-admin-status","Unable to remove. Refresh before retrying.",true)}
     finally{if(valid()){busy=false;controls()}}
   }
@@ -255,7 +255,7 @@ window.createBasecampEagleResources=function({client,el,message,getUnit,getAdmin
   el("eagle-resources-source-form").addEventListener("submit",async event=>{
     event.preventDefault();if(!ready||busy||!dirty())return;
     const config=parseEagleFolder(el("eagle-resources-folder-url").value.trim());if(!config)return;
-    if(!window.confirm("Use this Drive folder for approved Eagle resources? Ensure completed applications and confidential files are not accessible through the service account. CAMPfire never follows subfolders."))return;
+    if(!window.confirm("Use this Drive folder for approved Eagle resources? Ensure completed applications and confidential files are not accessible through the service account. Basecamp never follows subfolders."))return;
     const {u,valid}=operation();if(!valid())return;
     busy=true;controls();message("eagle-resources-admin-status","Saving folder…");
     try{

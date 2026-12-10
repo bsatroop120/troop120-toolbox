@@ -91,7 +91,7 @@ window.createBasecampScoutbookMBUpload=function({client,el,message,getAdminUnit,
   finally{if(valid()){busy=false;sync();}}
  });
  el("scoutbook-mb-report-remove").addEventListener("click",async()=>{
-  if(!authorized()||!ready||busy||!report||!window.confirm("Remove the current stored Merit Badge In-Progress Report? This does not change Scoutbook or CAMPfire advancement records."))return;
+  if(!authorized()||!ready||busy||!report||!window.confirm("Remove the current stored Merit Badge In-Progress Report? This does not change Scoutbook or Basecamp advancement records."))return;
   const id=report.id,{unit,valid}=ticket();busy=true;sync();show("Removing report…");
   try{
    await rpc("remove_toolbox_scoutbook_mb_report",unit,{p_report_id:id});

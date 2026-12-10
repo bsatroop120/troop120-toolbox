@@ -5,7 +5,7 @@ const {chromium}=require("playwright"),{linkedAssets}=require("./active-assets.c
 const html=fs.readFileSync("docs/index.html","utf8");
 const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 const styles=linkedAssets(html).filter(file=>file.endsWith(".css")).map(file=>({file,content:fs.readFileSync(path.join("docs",file),"utf8")}));
-const schemes=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","campfire"];
+const schemes=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather"];
 const samples=[
  "#qa-panel-prose",
  "#qa-post .pc-post-identity strong","#qa-post time","#qa-post .pc-body","#qa-post .pc-post-mine","#qa-post .pc-comment-label","#qa-post .pc-comment-count",
@@ -224,7 +224,7 @@ async function platformPreferences(browser){
    await page.emulateMedia({media:"print"});await theme(page,"heather",false);
    const print=withoutRatio(await colors(page,printSamples,{visible:false}));await theme(page,"heather",true);
    sameColors(withoutRatio(await colors(page,printSamples,{visible:false})),print,label+" prints event/trip content with light colors");
-   await page.close();console.log(label+": checked dark text, 9 schemes, hover/selection, light restoration, navigation palettes and print.");
+   await page.close();console.log(label+": checked dark text, 8 schemes, hover/selection, light restoration, navigation palettes and print.");
   }
   assert.equal(failures.length,0,"Appearance regression failures (all samples reported above)");
  }finally{
