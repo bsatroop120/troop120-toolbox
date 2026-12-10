@@ -8,9 +8,11 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
    const page=await browser.newPage({viewport:{width,height:900}});
    await page.clock.install();
    await page.route("**/*",route=>route.abort());
-   await page.setContent('<div id="banner-unit-type">Troop</div><div id="banner-unit-number">120</div><section id="leadership-minutes-content"><div class="minutes-main-heading"></div><div id="minutes-archive"></div><div id="minutes-document"></div></section>');
+   await page.setContent('<main id="main"><div id="workspace"><section class="panel" id="leadership-minutes-content"><div id="banner-unit-type">Troop</div><div id="banner-unit-number">120</div><div class="minutes-main-heading"></div><div id="minutes-archive"></div><div id="minutes-document"></div></section></div></main>');
    await page.addStyleTag({content:fs.readFileSync("docs/styles-v149.css","utf8")});
    await page.addStyleTag({content:fs.readFileSync("docs/plc-workspace-v1.css","utf8")});
+   await page.addStyleTag({content:fs.readFileSync("docs/personal-themes-v2.css","utf8")});
+   await page.addStyleTag({content:fs.readFileSync("docs/personal-appearance-v2.css","utf8")});
    await page.evaluate(()=>{
     if(!crypto.randomUUID)Object.defineProperty(crypto,'randomUUID',{value:()=>"77777777-7777-4777-8777-777777777777"});
     window.createBasecampPlcMinutes=()=>({open(){},close(){},canLeave(){return true;}});
@@ -42,8 +44,10 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
    try { await page.getByText("Fictional event").waitFor({timeout:5000}); }
    catch(e) { console.error("Workspace state:",await page.locator(".plc-workspace").innerText());throw e; }
    const qm=page.locator('[data-report-group="quartermaster"]');
-   await qm.getByRole("button",{name:"View Report"}).click();
+   const toggle=qm.getByRole("button",{name:"View Report"});
+   await toggle.focus();await page.keyboard.press("Enter");
    await qm.getByText("Original inventory note").waitFor();
+   assert.equal(await qm.getByRole("button",{name:"Hide Report"}).getAttribute("aria-expanded"),"true");
    await qm.getByLabel("quartermaster additional notes").fill("Scribe notes survive refresh");
    await page.evaluate(()=>window.setExtraReports([
     {id:"qm-fixture",position_code:"quartermaster",owner_name:"Fictional QM",submitted:true,late:false,version:2,answers:[{text:"Updated inventory note",nothingToReport:false}]},
@@ -55,7 +59,23 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
    await page.getByRole("button",{name:"Add New Business Item"}).click();
    assert.equal(await qm.getByLabel("quartermaster additional notes").inputValue(),"Scribe notes survive refresh");
    await page.getByLabel("New Business item").fill("Fictional topic");
-   await page.getByLabel("Event Planning / Upcoming Events notes").fill("Fictional notes");
+   const eventNote=page.getByLabel("Event Planning / Upcoming Events notes");
+   await eventNote.fill("Fictional notes");
+   const source=await page.getByText("Fictional event",{exact:true}).boundingBox(),note=await eventNote.boundingBox();
+   assert.ok(width>650?note.x>source.x&&Math.abs(note.y-source.y)<10:note.y>=source.y+source.height,"responsive note placement");
+   for(const mode of ["light","dark"]){
+    await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;document.documentElement.dataset.basecampTheme="blue-ridge";},mode);
+    const palette=await eventNote.evaluate(e=>{
+     const cs=getComputedStyle(e),rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
+     const luminance=s=>rgb(s).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+     const a=luminance(cs.color),b=luminance(cs.backgroundColor);
+     return {contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),background:cs.backgroundColor};
+    });
+    assert.ok(palette.contrast>=4.5,`${width}px ${mode} note contrast ${palette.contrast}`);
+    if(mode==="dark")assert.equal(palette.background,"rgb(17, 24, 28)");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}px ${mode} horizontal fit`);
+    assert.equal(await eventNote.inputValue(),"Fictional notes");
+   }
    await page.getByRole("button",{name:"Submit for SPL Approval"}).click();
    await page.getByRole("button",{name:"Approve",exact:true}).waitFor();
    assert.equal(await page.locator(".plc-structured-section").count(),9);
@@ -73,8 +93,13 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
    await page.getByRole("button",{name:"Open",exact:true}).click();
    await page.locator('[data-report-group="general"]').getByRole("button",{name:"View Report"}).click();
    await page.getByText("Fictional concern").waitFor();
+   await page.getByRole("button",{name:"Approve",exact:true}).click();
+   await page.getByRole("button",{name:"Reopen",exact:true}).waitFor();
+   assert.equal(await page.getByLabel("Event Planning / Upcoming Events notes").isDisabled(),true);
+   assert.equal(await page.getByRole("button",{name:"Add New Business Item"}).count(),0);
+   assert.equal(await page.getByLabel("quartermaster additional notes").isDisabled(),true);
    await page.close();
   }
-  console.log("PLC workspace create, autosave and submit verified at desktop and mobile widths.");
+  console.log("PLC workspace create, autosave, report refresh, keyboard operation, light/dark note contrast and approved read-only state verified at desktop and mobile widths.");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

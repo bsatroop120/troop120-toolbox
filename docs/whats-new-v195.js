@@ -1023,6 +1023,7 @@ const basecampReleaseHistory=[
   ,["2026-12-09",false,"C.A.M.P.fire sign-in and loading screens","New campsite artwork greets you on sign-in. The loading screen frames the campsite in soft cream and shows your unit name and a green progress bar.",""]
   ,["2026-12-09",false,"C.A.M.P.fire on mobile","The mobile sign-in screen has portrait campsite artwork, and the campfire emblem now appears on the home-screen shortcut and browser tab.",""]
   ,["2026-12-09",false,"Simpler C.A.M.P.fire sign-in","The shared logo and tagline are centered above the existing sign-in options on desktop and mobile. The compact layout keeps the normal mobile sign-in choices on one screen, with email codes, password sign-in, Google, account approval and installation guidance unchanged.",""]
+,["2026-12-10",true,"PLC Minutes & Leadership Reports","A structured PLC workspace brings agenda items, autosaving notes, submitted leadership reports and participation together. Leadership roles have tailored reports, earned advancement is based on published Scoutbook dates, and administrators can configure report deadlines and in-app reminders. Approved records can use the private PDF archive when the troop account integration is configured.","17b5892"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

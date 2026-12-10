@@ -6,8 +6,11 @@ const PLC_ID=/^[A-Za-z0-9_-]{10,150}$/,PLC_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-
 const PLC_FIELDS="id,name,mimeType,ownedByMe,trashed,parents,properties,driveId,capabilities(canEdit)";
 const PLC_FOLDER="application/vnd.google-apps.folder",PLC_PDF="application/pdf";
 function plcFail(message){throw new Error("PLC archive: "+message);}
-function plcKey(){
+function plcOwner(){
  if(Session.getEffectiveUser().getEmail().toLowerCase()!==PLC_OWNER)plcFail("run under the troop-owned account");
+}
+function plcKey(){
+ plcOwner();
  const key=PropertiesService.getScriptProperties().getProperty("PLC_ARCHIVE_CONNECTION_KEY")||"";
  if(!/^[a-f0-9]{64}$/.test(key))plcFail("connection key is not configured");return key;
 }
@@ -81,7 +84,8 @@ function plcRender(j){
 }
 function plcName(j,collision){
  const suffix=j.kind==="minutes"?"PLC Minutes":((j.payload.owner_name||"Scout")+" - "+(j.payload.position_code||"Report")+(j.payload.late?" - Late":""));
- return (j.meeting_date+" - "+suffix+(collision?" - "+j.minutes_id.slice(0,8)+" - Revision "+j.revision:"")+".pdf").replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").slice(0,200);
+ const ending=collision?" - "+j.minutes_id.slice(0,8)+" - Revision "+j.revision+".pdf":".pdf";
+ return (j.meeting_date+" - "+suffix).replace(/[\\/:*?"<>|\x00-\x1f]/g,"_").slice(0,200-ending.length)+ending;
 }
 function plcArchive(j,root){
  if(!j||!PLC_UUID.test(j.id)||!PLC_UUID.test(j.minutes_id)||!PLC_UUID.test(j.lease_id)||!/^\d{4}-\d{2}-\d{2}$/.test(j.meeting_date)||!Number.isInteger(j.revision)||!['minutes','report'].includes(j.kind))plcFail("invalid job");
@@ -94,7 +98,14 @@ function plcArchive(j,root){
  if(file){if(file.parents?.length!==1||file.parents[0]!==target.id)plcFail("managed PDF moved outside destination");return plcPrivate(file,PLC_PDF);}
  const base=plcName(j,false),escaped=base.replace(/\\/g,"\\\\").replace(/'/g,"\\'");
  const collision=!!plcFind("'"+target.id+"' in parents and name = '"+escaped+"'");
- const name=plcName(j,collision),pdf=HtmlService.createHtmlOutput(plcRender(j)).getBlob().getAs(MimeType.PDF).setName(name);
+ let name=plcName(j,collision);
+ if(collision&&plcFind("'"+target.id+"' in parents and name = '"+name.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'")){
+  // Two different report jobs can have the same title, meeting and revision.
+  // Keep both immutable and give the later job a deterministic distinct name.
+  name=name.replace(/\.pdf$/,"").slice(0,145)+" - Job "+j.id+".pdf";
+  if(plcFind("'"+target.id+"' in parents and name = '"+name.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'"))plcFail("archive filename collision; review managed item");
+ }
+ const pdf=HtmlService.createHtmlOutput(plcRender(j)).getBlob().getAs(MimeType.PDF).setName(name);
  plcPrivate(plcMetadata(root.id),PLC_FOLDER);plcPrivate(plcMetadata(target.id),PLC_FOLDER);
  file=Drive.Files.create({name,mimeType:PLC_PDF,parents:[target.id],properties:{basecampPlcJobId:j.id}},pdf,{fields:PLC_FIELDS});
  return plcPrivate(file,PLC_PDF);
@@ -111,3 +122,38 @@ function syncPlcArchive(){
 }
 function installPlcArchiveTrigger(){plcKey();syncPlcArchive();for(const t of ScriptApp.getProjectTriggers())if(t.getHandlerFunction()==="syncPlcArchive")ScriptApp.deleteTrigger(t);ScriptApp.newTrigger("syncPlcArchive").timeBased().everyMinutes(5).create();}
 function stopPlcArchiveTrigger(){plcKey();for(const t of ScriptApp.getProjectTriggers())if(t.getHandlerFunction()==="syncPlcArchive")ScriptApp.deleteTrigger(t);}
+
+// Manual isolated live-Drive smoke test. No connection key, Supabase RPC,
+// existing archive folder, real minutes, youth identity or trigger is used.
+// Keep the generated private folder for the owner's PDF-content inspection.
+function plcSandboxOwnerOnly(file,mime){
+ plcPrivate(file,mime);
+ const p=Drive.Permissions.list(file.id,{fields:"nextPageToken,permissions(type,role,emailAddress,deleted)",pageSize:100,supportsAllDrives:false});
+ if(p.nextPageToken||p.permissions?.length!==1||p.permissions[0].type!=="user"||p.permissions[0].role!=="owner"||p.permissions[0].deleted)plcFail("sandbox must be owner-only");
+ return file;
+}
+function verifyPlcArchiveSandbox(){
+ plcOwner();
+ const root=plcSandboxOwnerOnly(Drive.Files.create({name:"PLC-Archive-Test-"+Utilities.getUuid().slice(0,8),mimeType:PLC_FOLDER},null,{fields:PLC_FIELDS}),PLC_FOLDER);
+ if(!root.name?.startsWith("PLC-Archive-Test-"))plcFail("unexpected sandbox folder");
+ const base={minutes_id:Utilities.getUuid(),lease_id:Utilities.getUuid(),meeting_date:"2000-01-15",revision:1};
+ const minutes={...base,id:Utilities.getUuid(),kind:"minutes",payload:{content:{sections:{new:{items:[{text:"FICTIONAL ARCHIVE TEST — NOT TROOP MINUTES",note:"Fictional original note."}]}}}}};
+ const report={...base,id:Utilities.getUuid(),kind:"report",payload:{owner_name:"Fictional Test Scout",position_code:"scribe",questions:["Fictional test question","Challenges & Concerns","Plans & Recommendations"],answers:[{text:"FICTIONAL TEST REPORT"}]}};
+ const corrected={...minutes,id:Utilities.getUuid(),revision:2,payload:{content:{sections:{new:{items:[{text:"FICTIONAL CORRECTION — NOT TROOP MINUTES",note:"Fictional corrected note."}]}}}}};
+ const originals=[minutes,report,corrected].map(j=>plcSandboxOwnerOnly(plcArchive(j,root),PLC_PDF));
+ for(let i=0;i<originals.length;i++){
+  const file=originals[i],job=[minutes,report,corrected][i];
+  const retry=plcArchive(job,root);
+  if(retry.id!==file.id)plcFail("sandbox retry created a duplicate");
+  const bytes=DriveApp.getFileById(file.id).getBlob().getBytes();
+  if(bytes.length<100||String.fromCharCode(...bytes.slice(0,5))!=="%PDF-")plcFail("sandbox file is not a valid PDF header");
+  const target=plcSandboxOwnerOnly(plcMetadata(file.parents[0]),PLC_FOLDER);
+  const month=job.kind==="report"?plcSandboxOwnerOnly(plcMetadata(target.parents[0]),PLC_FOLDER):target;
+  const year=plcSandboxOwnerOnly(plcMetadata(month.parents[0]),PLC_FOLDER);
+  if(month.name!=="01-Jan"||year.name!=="2000"||year.parents?.length!==1||year.parents[0]!==root.id||(job.kind==="report"&&target.name!=="Reports"))plcFail("sandbox archive path mismatch");
+ }
+ if(new Set(originals.map(f=>f.id)).size!==3||originals[0].name===originals[2].name)plcFail("sandbox revision not preserved");
+ const result={status:"PASS",folder:"https://drive.google.com/drive/folders/"+root.id,pdfs:originals.map(f=>({name:f.name,url:"https://drive.google.com/file/d/"+f.id+"/view"}))};
+ console.log(JSON.stringify(result));
+ return result;
+}
