@@ -11,7 +11,7 @@ async function run(width,dark){
   const page=await browser.newPage({viewport:{width,height:800}});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",r=>r.abort());
-  await page.setContent('<main id="main" class="workspace"><section id="dashboard-panel"><div style="margin:80px auto 0;width:'+Math.min(180,width-24)+'px">'+card+'</div>'+dialog+'</section></main>');
+  await page.setContent('<main id="main" class="workspace"><section id="dashboard-panel"><div style="margin:80px auto 0;width:'+Math.max(320,width-24)+'px">'+card+'</div>'+dialog+'</section></main>');
   for(const content of sheets)await page.addStyleTag({content});
   await page.addScriptTag({path:"docs/"+activeAsset("login-race")});
   await page.evaluate(({dark,width})=>{
@@ -20,6 +20,12 @@ async function run(width,dark){
    const client={rpc:async(name,args)=>{window.raceCalls.push({name,args});if(name==="record_toolbox_login_race")return {data:true};if(name==="get_toolbox_attendance_leaderboard"){const patrol=args.p_group==="patrols",rows=[{name:patrol?"Eagles":"Scout F.",count:patrol?75:2,rank:1,self:true}];return {data:{rows,mine:{count:rows[0].count,rank:1},start:args.p_period==="since"?args.p_day:"2026-12-07",end:"2026-12-10",today:"2026-12-10",skipped_sheets:1}};}const rows=[{name:"Scout F.",count:3,rank:1,self:true,member_type:"youth"}];if(args.p_include_adults)rows.push({name:"Adult F.",count:2,rank:2,self:false,member_type:"adult"});return {data:{rows,mine:{count:3,rank:1},start:args.p_period==="since"?args.p_day:"2026-12-07",end:args.p_period==="since"?"2026-12-10":"2026-12-13",today:"2026-12-10",tracking_start:"2026-12-10"}};}};
    window.createBasecampLoginRace({client,el,getUnit:()=>"fictional-unit",getActor:()=>"fictional-scout",getGeneration:()=>1}).start();
   },{dark,width});
+  assert.equal(await page.locator("#dashboard-login-race .login-race-card-title").textContent(),"Leaderboard");
+  assert.deepEqual(await page.locator("#dashboard-login-race .login-race-card-category").allTextContents(),["TroopActivities","Logins","TroopMeetings"]);
+  const cardLayout=await page.evaluate(()=>{const a=document.querySelector("#dashboard-login-race .login-race-card-copy").getBoundingClientRect(),b=document.querySelector("#dashboard-login-race .login-race-card-art").getBoundingClientRect(),c=document.querySelector("#dashboard-login-race").getBoundingClientRect();return{copyRight:a.right,artLeft:b.left,cardHeight:c.height,artWidth:b.width};});
+  assert.ok(cardLayout.artLeft>=cardLayout.copyRight-1,JSON.stringify(cardLayout));
+  assert.ok(cardLayout.artWidth>120,JSON.stringify(cardLayout));
+  assert.ok(cardLayout.cardHeight<130,JSON.stringify(cardLayout));
   await page.locator("#dashboard-login-race").click();
   await page.waitForFunction(()=>document.querySelectorAll(".login-race-lane").length===1);
   assert.equal(await page.locator("#login-race-adults").isChecked(),false);
