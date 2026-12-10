@@ -107,7 +107,7 @@ async function verifySettings(browser,width){
      if(name==='save_structured_plc_minutes'){row={id,unit_id:args.p_unit_id,creator_member_id:id,agenda_id:args.p_agenda_id,meeting_date:args.p_meeting_date,content:args.p_content,status:'draft',version:(row?.version||0)+1};return {data:row};}
      if(name==='transition_structured_plc_minutes'){row={...row,status:args.p_action==='submit'?'submitted':'approved',version:row.version+1};return {data:row};}
      throw Error(name);
-    },functions:{invoke:async(_name,{body})=>{if(body.action==="document"&&failAgendaOnce){failAgendaOnce=false;return {error:{context:{json:async()=>({code:"AGENDA_DOCUMENT_ACCESS"})}}};}return ({data:body.action==='years'?{configured:true,years:['2026']}:body.action==='list'?{configured:true,documents:[{id:'document123456',title:'11 PLC Agenda 2026',month:11}]}:{configured:true,document:{warnings:[]},grouped:{warnings:[],sections:[{key:'events',blocks:[{text:'Fictional event',nestingLevel:1}]}]}}});}}};
+    },functions:{invoke:async(_name,{body})=>{if(body.action==="document"&&failAgendaOnce){failAgendaOnce=false;return {error:{context:{json:async()=>({code:"AGENDA_DOCUMENT_ACCESS"})}}};}return ({data:body.action==='years'?{configured:true,years:['2026']}:body.action==='list'?{configured:true,documents:[{id:'document123456',title:'11 PLC Agenda 2026',month:11}]}:{configured:true,document:{warnings:['Unrecognized top-level item at html/0/1']},grouped:{warnings:[],sections:[{key:'opening',blocks:[{text:'Opening\u000bFictional opening detail\n',nestingLevel:0}]},{key:'events',blocks:[{text:'Fictional event',nestingLevel:1}]}]}}});}}};
     window.plcFixture={client,el:id=>document.getElementById(id),getUnit:()=>id,getGeneration:()=>1,todayKey:()=>"2026-11-01"};
    });
    for(const path of ["docs/plc-autosave-v1.js","docs/plc-report-model-v1.js","docs/plc-minutes-editor-v1.js","docs/plc-workspace-v1.js"])await page.addScriptTag({content:fs.readFileSync(path,"utf8")});
@@ -128,6 +128,18 @@ async function verifySettings(browser,width){
    await page.locator(".plc-picker").getByRole("button",{name:"Retry",exact:true}).click();
    try { await page.getByText("Fictional event").waitFor({timeout:5000}); }
    catch(e) { console.error("Workspace state:",await page.locator(".plc-workspace").innerText());throw e; }
+   const minutes=page.locator(".plc-minutes-view");
+   assert.ok((await minutes.boundingBox()).width<=1241,"Minutes document is width-constrained");
+   assert.equal(await minutes.locator('[data-section="opening"] .plc-structured-source').textContent(),"Opening\nFictional opening detail");
+   assert.equal(await minutes.getByRole("button",{name:"Retry Save",exact:true}).isVisible(),false);
+   const review=minutes.locator(".plc-import-review");
+   assert.equal(await review.locator("summary").first().innerText(),"Review imported agenda · 1 notice");
+   assert.equal(await review.getAttribute("open"),null);
+   await review.locator("summary").first().click();
+   assert.ok(await review.getByText("An agenda item did not match a known section heading.").isVisible());
+   assert.equal(await review.getByRole("link",{name:"Open original agenda"}).getAttribute("href"),"https://docs.google.com/document/d/document123456/edit");
+   await review.locator("summary").first().click();
+   assert.equal(await minutes.locator('[data-section="reports"] .plc-report-group').first().getAttribute("data-report-group"),"aspl");
    const qm=page.locator('[data-report-group="quartermaster"]');
    const toggle=qm.getByRole("button",{name:"View Report"});
    await toggle.focus();await page.keyboard.press("Enter");
