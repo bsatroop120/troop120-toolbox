@@ -13,13 +13,14 @@ begin
   insert into public.user_roles(profile_id,unit_id,role_code) values(actor,u,case when mode='parent-treasurer' then 'parent' when mode='admin-asm' then 'unit_admin' else 'leader' end);
   insert into public.toolbox_adult_positions(unit_id,member_id,unit_position,extra_unit_positions,committee_positions) values(u,m,
    case when mode in ('asm','inactive-asm','admin-asm') then 'assistant-scoutmaster' else 'committee-member' end,
-   case when mode='extra-asm' then array['assistant-scoutmaster'] else array[]::text[] end,
+   case when mode='extra-asm' then array['assistant-scoutmaster'] when mode='admin-asm' then array['scoutmaster'] else array[]::text[] end,
    case when mode in ('treasurer','parent-treasurer','unverified-treasurer') then array['treasurer'] else array[]::text[] end);
-  perform set_config('plc.creator.'||mode,actor::text,true);
+  perform set_config('plc.creator.'||replace(mode,'-','_'),actor::text,true);
  end loop;
  perform set_config('plc.creator.unit',u::text,true);
  -- Ensure the released matrix explicitly gives Troop Admin View and Adult Leader Manage.
- update toolbox_private.leadership_permission_release set matrix=jsonb_set(jsonb_set(matrix,'{adult-admin,plc-minutes}','"View"'::jsonb),'{adult-leader,plc-minutes}','"Manage"'::jsonb) where unit_id=u and 'plc-minutes'=any(enabled_features);
+ insert into toolbox_private.leadership_permission_release(unit_id,revision,matrix,enabled_features,released_by) values(u,1,$matrix${"adult-admin":{"reports":"None","plc-agendas":"None","plc-minutes":"View","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"adult-leader":{"reports":"None","plc-agendas":"None","plc-minutes":"Manage","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"parent":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"senior-patrol-leader":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"assistant-senior-patrol-leader":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"junior-assistant-scoutmaster":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"patrol-leader":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"assistant-patrol-leader":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"troop-guide":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"quartermaster":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"scribe":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"historian":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"librarian":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"instructor":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"chaplain-aide":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"den-chief":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"outdoor-ethics":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"webmaster":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"bugler":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"oa-representative":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"},"troop-member":{"reports":"None","plc-agendas":"None","plc-minutes":"None","committee-minutes":"None","attendance":"None","quartermaster":"None","meeting-plans":"None","announcements":"None"}}$matrix$::jsonb,array['plc-minutes'],current_setting('plc.creator.asm')::uuid)
+ on conflict(unit_id) do update set matrix=excluded.matrix,enabled_features=excluded.enabled_features;
 end;$$;
 set local role authenticated;
 do $$
@@ -27,7 +28,7 @@ declare u uuid:=current_setting('plc.creator.unit')::uuid; mode text; a jsonb; d
 begin
  if has_function_privilege('authenticated','toolbox_private.plc_minutes_is_treasurer(uuid,uuid)','execute') then raise exception 'FAIL: private helper exposed';end if;
  foreach mode in array array['asm','extra-asm','treasurer','other-adult','parent-treasurer','inactive-asm','unverified-treasurer','admin-asm'] loop
-  perform set_config('request.jwt.claim.sub',current_setting('plc.creator.'||mode),true);
+  perform set_config('request.jwt.claim.sub',current_setting('plc.creator.'||replace(mode,'-','_')),true);
   a:=public.get_toolbox_plc_role_access(u);
   if (a->>'can_create')::boolean is distinct from (mode in ('asm','extra-asm','treasurer','admin-asm')) or (a->>'can_edit_shared')::boolean or (a->>'can_review')::boolean or (a->>'can_reopen')::boolean then raise exception 'FAIL: wrong role scope %: %',mode,a;end if;
   if (public.get_toolbox_plc_role_access(gen_random_uuid())->>'can_create')::boolean then raise exception 'FAIL: cross-unit permission';end if;
@@ -71,15 +72,15 @@ begin
  if (public.get_toolbox_plc_role_access(u)->>'can_create')::boolean then raise exception 'FAIL: removed assignment retains create access';end if;
 end;$$;
 reset role;
-with changed as (update toolbox_private.leadership_permission_release set matrix=jsonb_set(matrix,'{adult-leader,plc-minutes}','"None"'::jsonb) where unit_id=current_setting('plc.creator.unit')::uuid and 'plc-minutes'=any(enabled_features) returning 1) select set_config('plc.creator.test_none',(exists(select 1 from changed))::text,true);
+update toolbox_private.leadership_permission_release set matrix=jsonb_set(matrix,'{adult-leader,plc-minutes}','"None"'::jsonb) where unit_id=current_setting('plc.creator.unit')::uuid;
 set local role authenticated;
-do $
+do $$
 declare u uuid:=current_setting('plc.creator.unit')::uuid;
 begin
  perform set_config('request.jwt.claim.sub',current_setting('plc.creator.asm'),true);
- if current_setting('plc.creator.test_none')::boolean and (public.get_toolbox_plc_role_access(u)->>'can_create')::boolean then
+ if (public.get_toolbox_plc_role_access(u)->>'can_create')::boolean then
   raise exception 'FAIL: explicit None not enforced';
  end if;
-end;$;
+end;$$;
 reset role;
 rollback;
