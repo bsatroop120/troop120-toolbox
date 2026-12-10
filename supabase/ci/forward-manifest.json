@@ -5827,5 +5827,30 @@
       "function:public.transition_structured_plc_minutes(p_unit_id uuid, p_id uuid, p_expected_version integer, p_action text, p_comment text)"
     ],
     "test": "supabase/tests/165b_plc_adult_creators.sql"
+  },
+  {
+    "version": "20261210204046",
+    "path": "supabase/migrations/20261210204046_plc_independent_leadership_data.sql",
+    "git_blob": "30bf7ca8dd369ea2a292ed0b155cad2113742e2e",
+    "requires": [
+      "table:public.toolbox_attendance",
+      "table:public.patrols",
+      "table:toolbox_private.plc_minutes_documents",
+      "table:toolbox_private.plc_minutes_revisions",
+      "table:toolbox_private.plc_reports",
+      "function:toolbox_private.plc_meeting_attendance_data(",
+      "function:toolbox_private.plc_earned_advancement(",
+      "function:toolbox_private.plc_equipment_data(",
+      "function:toolbox_private.plc_participation_data(p_unit_id uuid, p_minutes_id uuid, p_patrol_id uuid)",
+      "function:toolbox_private.snapshot_plc_meeting_attendance()"
+    ],
+    "creates": [
+      "function:toolbox_private.plc_attendance_sheet_eligible("
+    ],
+    "alters": [
+      "function:toolbox_private.plc_participation_data(p_unit_id uuid, p_minutes_id uuid, p_patrol_id uuid)",
+      "function:toolbox_private.snapshot_plc_meeting_attendance()"
+    ],
+    "test": "supabase/tests/165b_plc_independent_leadership_data.sql"
   }
 ]

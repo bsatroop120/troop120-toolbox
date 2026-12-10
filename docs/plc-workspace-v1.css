@@ -284,3 +284,16 @@
  #leadership-minutes-content .plc-minutes-view .plc-date-toggle{min-height:40px}
  :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view{padding:10px 8px}
 }
+
+/* Independent automatic data remains accessible before leader submission.
+   Preserve the approved report/notes columns and their mobile stacking. */
+.plc-minutes-view .plc-report-controls{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0}
+.plc-minutes-view .plc-report-controls>.plc-report-toggle{width:auto;max-width:100%;min-height:34px}
+.plc-minutes-view .plc-report-controls>.plc-report-pending{font-size:11px;text-align:center;overflow-wrap:anywhere;line-height:1.3}
+.plc-minutes-view .plc-auto-data{min-width:0;overflow-wrap:anywhere}
+.plc-minutes-view .plc-auto-data+h4{margin:12px 0 6px;border-top:1px solid var(--plc-line);padding-top:10px;font-size:13px}
+.plc-minutes-view .plc-auto-data h3{margin:8px 0 4px}
+@media screen{
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-auto-data h3{background:transparent;border:0;padding:0;margin:8px 0 4px}
+}
+@media(max-width:700px){.plc-minutes-view .plc-report-controls>.plc-report-toggle{min-height:40px}}

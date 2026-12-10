@@ -25,7 +25,7 @@ begin
  insert into public.toolbox_attendance(unit_id,event_date,event_type,title,roster,plc_roster_verified,plc_cancelled)
  values(u,date '2026-11-01','troop-meeting','Fictional Meeting',ro,true,false) returning id into aid;
  insert into public.toolbox_attendance(unit_id,event_date,event_type,title,roster,plc_roster_verified,plc_cancelled)
- values(u,date '2026-11-02','campout','Fictional Canceled',ro,true,true),(u,date '2026-11-03','campout','Fictional Unknown',ro,false,null);
+ values(u,date '2026-11-02','campout','Fictional Canceled',ro,true,true),(u,date '2026-11-03','campout','Fictional Incomplete',jsonb_set(ro,'{1,status}','"unmarked"'),false,null);
  insert into public.toolbox_attendance(unit_id,event_date,event_type,title,roster) values(u,date '2026-11-24','plc','Fictional PLC Attendance',ro);
  insert into public.toolbox_attendance(unit_id,event_date,event_type,title,roster,plc_roster_verified,plc_cancelled)
  values(u,date '2026-10-25','plc','Fictional prior held PLC',ro,true,false);
