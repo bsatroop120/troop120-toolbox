@@ -81,19 +81,24 @@ async function verifySettings(browser,width){
    const page=await browser.newPage({viewport:{width,height:900}});
    await page.clock.install();
    await page.route("**/*",route=>route.abort());
-   await page.setContent('<main id="main"><div id="workspace"><section class="panel" id="leadership-minutes-content"><div id="banner-unit-type">Troop</div><div id="banner-unit-number">120</div><div class="minutes-main-heading"></div><div id="minutes-archive"></div><div id="minutes-document"></div></section></div></main>');
+   const html=fs.readFileSync("docs/index.html","utf8"),start=html.indexOf('<section id="leadership-minutes-content"'),end=html.indexOf('<section id="leadership-committee-minutes-content"',start);
+   assert.ok(start>=0&&end>start);
+   const backMarkup=html.match(/<button[^>]*id="leadership-center-back"[\s\S]*?<\/button>/)[0].replace(" hidden> ","> ").replace(" hidden>",">");
+   await page.setContent('<main id="main"><div id="workspace"><div id="banner-unit-type">Troop</div><div id="banner-unit-number">120</div>'+backMarkup+html.slice(start,end).replace('id="leadership-minutes-content" hidden','id="leadership-minutes-content"')+'</div></main>');
    await page.addStyleTag({content:fs.readFileSync("docs/styles-v149.css","utf8")});
    await page.addStyleTag({content:fs.readFileSync("docs/plc-workspace-v1.css","utf8")});
    await page.addStyleTag({content:fs.readFileSync("docs/personal-themes-v2.css","utf8")});
    await page.addStyleTag({content:fs.readFileSync("docs/personal-appearance-v2.css","utf8")});
    await page.evaluate(()=>{
     if(!crypto.randomUUID)Object.defineProperty(crypto,'randomUUID',{value:()=>"77777777-7777-4777-8777-777777777777"});
-    window.createBasecampPlcMinutes=()=>({open(){},close(){},canLeave(){return true;}});
+    window.fixtureExits=0;window.fixtureReturns=0;
     const id="11111111-1111-4111-8111-111111111111";let row=null,report=null,extra=[];
     window.setExtraReports=reports=>{extra=reports;};
-    let failAgendaOnce=true;
-    const client={rpc:async(name,args)=>{
-     if(name==='get_toolbox_plc_role_access')return {data:{member_id:id,can_view:true,can_create:true,can_edit_shared:true,can_review:true,can_reopen:true}};
+    let failAgendaCount=2,canView=true;window.setCanView=value=>{canView=value;};
+    const previous={id:"previous-fixture",title:"Fictional previous minutes",meeting_date:"2026-10-01",body:"<p>Previous meeting notes</p>",version:1};
+    const client={from:()=>{const query={select:()=>query,eq:()=>query,order:()=>query,range:async()=>({data:[previous]}),single:async()=>({data:previous})};return query;},rpc:async(name,args)=>{
+     if(["can_read_toolbox_plc_minutes","can_edit_toolbox_plc_minutes","can_manage_toolbox_plc_minutes"].includes(name))return {data:true};
+     if(name==='get_toolbox_plc_role_access')return {data:{member_id:id,can_view:canView,can_create:true,can_edit_shared:true,can_review:true,can_reopen:true}};
      if(name==='get_structured_plc_minutes')return {data:row?[row]:[]};
      if(name==='list_plc_report_meetings')return {data:row?[{...row,due_on:"2026-10-31",reminder_days:2,missing_expected:report?.submitted?[]:["scribe"],templates:{general:["Performance & Progress","Custom report concern","Plans & Recommendations"]}}]:[]};
      if(name==='get_plc_report_checklist')return {data:{due_on:"2026-10-31",positions:[{owner_name:"Fictional Scout",position_code:"scribe",submitted:report?.submitted||false},{owner_name:"Fictional patrol leader",position_code:"patrol-leader",patrol_name:"Fictional Patrol",submitted:extra.some(r=>r.position_code==="patrol-leader"&&r.submitted)}]}};
@@ -108,14 +113,16 @@ async function verifySettings(browser,width){
      if(name==='save_structured_plc_minutes'){row={id,unit_id:args.p_unit_id,creator_member_id:id,agenda_id:args.p_agenda_id,meeting_date:args.p_meeting_date,content:args.p_content,status:'draft',version:(row?.version||0)+1};return {data:row};}
      if(name==='transition_structured_plc_minutes'){row={...row,status:args.p_action==='submit'?'submitted':'approved',version:row.version+1};return {data:row};}
      throw Error(name);
-    },functions:{invoke:async(_name,{body})=>{if(body.action==="document"&&failAgendaOnce){failAgendaOnce=false;return {error:{context:{json:async()=>({code:"AGENDA_DOCUMENT_ACCESS"})}}};}return ({data:body.action==='years'?{configured:true,years:['2026']}:body.action==='list'?{configured:true,documents:[{id:'document123456',title:'11 PLC Agenda 2026',month:11}]}:{configured:true,document:{warnings:['Unrecognized top-level item at html/0/1']},grouped:{warnings:[],sections:[{key:'opening',blocks:[{text:'Opening\u000bFictional opening detail\n',nestingLevel:0}]},{key:'events',blocks:[{text:'Fictional event\u000bFictional event details',nestingLevel:1}]}]}}});}}};
-    window.plcFixture={client,el:id=>document.getElementById(id),getUnit:()=>id,getGeneration:()=>1,todayKey:()=>"2026-11-01"};
+    },functions:{invoke:async(_name,{body})=>{if(body.action==="document"&&failAgendaCount>0){failAgendaCount--;return {error:{context:{json:async()=>({code:"AGENDA_DOCUMENT_ACCESS"})}}};}return ({data:body.action==='years'?{configured:true,years:['2026']}:body.action==='list'?{configured:true,documents:[{id:'document123456',title:'11 PLC Agenda 2026',month:11}]}:{configured:true,document:{warnings:['Unrecognized top-level item at html/0/1']},grouped:{warnings:[],sections:[{key:'opening',blocks:[{text:'Opening\u000bFictional opening detail\n',nestingLevel:0}]},{key:'events',blocks:[{text:'Fictional event\u000bFictional event details',nestingLevel:1}]}]}}});}}};
+    window.plcFixture={client,el:id=>document.getElementById(id),message:(id,text)=>{document.getElementById(id).textContent=text;},getUnit:()=>id,getGeneration:()=>1,todayKey:()=>"2026-11-01",returnToReports:()=>{window.fixtureReturns++;window.fixtureController.close();}};
    });
-   for(const path of ["docs/plc-autosave-v1.js","docs/plc-report-model-v1.js","docs/plc-minutes-editor-v1.js","docs/plc-workspace-v1.js"])await page.addScriptTag({content:fs.readFileSync(path,"utf8")});
-   await page.evaluate(()=>{window.fixtureController=window.createBasecampPlcMinutes(window.plcFixture);window.fixtureController.open();});
+   for(const path of ["docs/plc-minutes-v5.js","docs/plc-autosave-v1.js","docs/plc-report-model-v1.js","docs/plc-minutes-editor-v1.js","docs/plc-workspace-v1.js"])await page.addScriptTag({content:fs.readFileSync(path,"utf8")});
+   await page.evaluate(()=>{window.fixtureController=window.createBasecampPlcMinutes(window.plcFixture);document.getElementById("leadership-center-back").addEventListener("click",()=>{if(!window.fixtureController.handleBack()&&window.fixtureController.canLeave())window.fixtureExits++;});window.fixtureController.open();});
+   const outerBack=page.locator("#leadership-center-back"),outerLabel=page.locator("#leadership-center-back-label");
    await page.evaluate(()=>window.setExtraReports([{id:"qm-fixture",position_code:"quartermaster",owner_name:"Fictional QM",submitted:true,late:false,version:1,answers:[{text:"Original inventory note",nothingToReport:false}]}]));
    await page.getByRole("button",{name:"Create Minutes"}).click();
    const picker=page.locator(".plc-picker");
+   await picker.getByRole("heading",{name:"Create Minutes",exact:true}).waitFor();assert.equal(await outerLabel.textContent(),"Back to PLC Minutes");await outerBack.click();await page.getByRole("button",{name:"Create Minutes"}).click();
    await picker.getByRole("heading",{name:"Create Minutes",exact:true}).waitFor();
    const agendaBox=await picker.getByLabel("PLC agenda").boundingBox(),dateBox=await picker.getByLabel("Meeting date").boundingBox(),pickerBox=await picker.boundingBox();
    const backBox=await picker.getByRole("button",{name:"Back",exact:true}).boundingBox(),continueBox=await picker.getByRole("button",{name:"Continue",exact:true}).boundingBox();
@@ -123,13 +130,17 @@ async function verifySettings(browser,width){
    assert.ok(width>650?dateBox.x>agendaBox.x&&Math.abs(dateBox.y-agendaBox.y)<3:dateBox.y>agendaBox.y,"Meeting date aligns on desktop and stacks on mobile");
    assert.ok(Math.abs(backBox.y-continueBox.y)<3,"Continue and Back share an action row");
    assert.equal(await picker.getByLabel("PLC agenda").inputValue(),"document123456");
+   await picker.getByLabel("Meeting date").fill("2026-11-03");
    await picker.getByRole("button",{name:"Continue"}).click();
    await page.getByRole("alert").filter({hasText:"The configured Google account cannot read this agenda document."}).waitFor();
    assert.equal(await page.getByText("An existing draft may already use this agenda.",{exact:false}).count(),0);
+   assert.equal(await outerLabel.textContent(),"Back to Agenda Selection");await outerBack.click();await picker.getByLabel("PLC agenda").waitFor();assert.equal(await picker.getByLabel("PLC agenda").inputValue(),"document123456");assert.equal(await picker.getByLabel("Meeting date").inputValue(),"2026-11-03");
+   await picker.getByRole("button",{name:"Continue"}).click();await page.getByRole("alert").filter({hasText:"The configured Google account cannot read this agenda document."}).waitFor();
    await page.locator(".plc-picker").getByRole("button",{name:"Retry",exact:true}).click();
    try { await page.getByText("Fictional event",{exact:true}).waitFor({timeout:5000}); }
    catch(e) { console.error("Workspace state:",await page.locator(".plc-workspace").innerText());throw e; }
    const minutes=page.locator(".plc-minutes-view");
+   assert.equal(await outerLabel.textContent(),"Back to PLC Minutes");
    assert.ok((await minutes.boundingBox()).width<=1161,"Minutes document is width-constrained");
    assert.equal(await minutes.locator('[data-section="opening"] .plc-structured-source').textContent(),"Opening · Fictional opening detail");
    assert.equal(await minutes.getByRole("button",{name:"Retry Save",exact:true}).isVisible(),false);
@@ -169,6 +180,7 @@ async function verifySettings(browser,width){
    await page.getByLabel("New Business item").fill("Fictional topic");
    const eventNote=page.getByLabel("Event Planning / Upcoming Events notes");
    await eventNote.fill("Fictional notes");
+   page.once("dialog",dialog=>dialog.dismiss());await outerBack.click();assert.equal(await eventNote.inputValue(),"Fictional notes");assert.equal(await page.evaluate(()=>window.fixtureExits),0);
    const source=await page.getByText("Fictional event",{exact:true}).boundingBox(),note=await eventNote.boundingBox();
    const eventDetails=await page.getByText("Fictional event details",{exact:true}).boundingBox();
    assert.ok(note.y>=Math.max(source.y+source.height,eventDetails.y+eventDetails.height),"Event notes appear beneath name and details");
@@ -193,7 +205,7 @@ async function verifySettings(browser,width){
    assert.equal(await page.locator(".plc-structured-section").count(),9);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`${width}px horizontal fit`);
    if(process.env.PLC_SCREENSHOT_DIR){fs.mkdirSync(process.env.PLC_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:`${process.env.PLC_SCREENSHOT_DIR}/plc-${width}.png`,fullPage:true});}
-   await page.getByRole("button",{name:"Minutes List",exact:true}).click();
+   await outerBack.click();
    await page.getByRole("button",{name:"My Leadership Reports"}).click();
    await page.getByText("Overdue report:",{exact:false}).waitFor();
    assert.ok(await page.locator(".plc-picker").getByLabel("PLC meeting").isVisible());
@@ -202,8 +214,7 @@ async function verifySettings(browser,width){
    await page.getByLabel("Custom report concern").fill("Fictional concern");
    await page.getByRole("button",{name:"Submit Report"}).click();
    await page.getByText("Submitted",{exact:true}).waitFor();
-   await page.getByRole("button",{name:"Back",exact:true}).click();
-   await page.getByRole("button",{name:"Back",exact:true}).click();
+   assert.equal(await outerLabel.textContent(),"Back to Report Selection");await outerBack.click();await picker.getByLabel("Leadership position").waitFor();assert.equal(await outerLabel.textContent(),"Back to PLC Minutes");await outerBack.click();
    await page.getByRole("button",{name:"Open",exact:true}).click();
    await page.locator('[data-report-group="general"]').getByRole("button",{name:"View Report"}).click();
    await page.getByText("Fictional concern").waitFor();
@@ -214,6 +225,13 @@ async function verifySettings(browser,width){
    assert.equal(await page.getByLabel("quartermaster additional notes").isDisabled(),true);
    assert.equal(await patrolNote.inputValue(),"Pending patrol notes survive submission");
    assert.equal(await patrolNote.isDisabled(),true);
+   await outerBack.click();await page.getByRole("button",{name:"Previous Minutes Archive",exact:true}).click();
+   const past=page.locator("#minutes-archive");await past.getByText("Fictional previous minutes").waitFor();assert.equal(await outerLabel.textContent(),"Back to PLC Minutes");
+   await past.getByRole("button",{name:"Open",exact:true}).click();await page.locator("#minutes-document").waitFor();await page.waitForFunction(()=>document.getElementById("leadership-center-back-label").textContent==="Back to Past Minutes");
+   await outerBack.click();await past.getByText("Fictional previous minutes").waitFor();await outerBack.click();await page.getByRole("button",{name:"Previous Minutes Archive",exact:true}).waitFor();assert.equal(await outerLabel.textContent(),"Back to PLC & Leadership");
+   assert.equal(await page.evaluate(()=>window.fixtureExits),0);await outerBack.click();assert.equal(await page.evaluate(()=>window.fixtureExits),1);
+   await page.evaluate(()=>window.fixtureController.openReports());await picker.getByLabel("Leadership position").waitFor();assert.equal(await outerLabel.textContent(),"Back to Leadership Reports");await picker.getByRole("button",{name:"Continue"}).click();await page.getByLabel("Custom report concern").waitFor();assert.equal(await outerLabel.textContent(),"Back to Report Selection");await outerBack.click();await picker.getByLabel("Leadership position").waitFor();await outerBack.click();assert.equal(await page.evaluate(()=>window.fixtureReturns),1);
+   await page.evaluate(()=>{window.setCanView(false);return window.fixtureController.open();});await past.getByText("Fictional previous minutes").waitFor();assert.equal(await outerLabel.textContent(),"Back to PLC & Leadership");await outerBack.click();assert.equal(await page.evaluate(()=>window.fixtureExits),2);
    await page.close();
    await verifySettings(browser,width);
   }

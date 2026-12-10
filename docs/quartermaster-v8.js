@@ -32,7 +32,16 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
  function active(){return !!getUnit()&&!shell.closest("section").hidden;}
  function token(){const u=getUnit(),g=getGeneration(),t=++seq;return {u,valid:()=>t===seq&&g===getGeneration()&&u===getUnit()&&active()};}
  async function rpc(name,u,args={}){const {data:d,error}=await client.rpc(name,{p_unit_id:u,...args});if(error)throw error;return d;}
- function clearEditor(){editor.hidden=true;editor.replaceChildren();}
+ function rootTab(){return admin&&!mobileMode()?"Inventory":"Overview";}
+ function parentTab(){return mobileMode()&&["Mobile Bulk Edit","Print Reports","Inventory History"].includes(tab)?"More":rootTab();}
+ function pageLabel(t){return ({"Overview":"Quartermaster","Mobile Checkout":"Check Out","Mobile Return":"Return","Mobile Problem":"Report a Problem","Mobile Bulk Edit":"Bulk Edit","Maintenance & Repairs":"Repairs & Missing"})[t]||t;}
+ function backTarget(){return !editor.hidden?pageLabel(tab):tab!==rootTab()?pageLabel(parentTab()):null;}
+ function syncBack(){if(!admin&&!active())return;const label=backTarget();const b=admin?backButton:el("leadership-center-back-label");if(b)b.textContent="Back to "+(label||(admin?"Quartermaster":"PLC & Leadership"));}
+ // Consume the section header's Back before the app leaves Quartermaster.
+ // Closing an editor keeps the current filters and selection, just like Cancel.
+ function handleBack(){if(busy)return true;if(!data)return false;if(!editor.hidden){clearEditor();return true;}if(tab!==rootTab()){switchTab(parentTab(),{});return true;}return false;}
+ function clearEditor(){editor.hidden=true;editor.replaceChildren();syncBack();}
+ function openEditor(){clearEditor();editor.hidden=false;syncBack();}
  function reset(){seq++;busy=false;data=null;tab=admin&&!mobileMode()?"Inventory":"Overview";filters={};historyFilters={};history=[];historyLoaded=false;historyAsset="";historyOffset=0;historyMore=false;selected.clear();expanded.clear();clearEditor();content.replaceChildren();nav.replaceChildren();setStatus("");renderToolbar();}
  function renderToolbar(){
   buttons.replaceChildren();
@@ -41,6 +50,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
    if(backButton){buttons.append(backButton);backButton.disabled=busy;}else{backButton=b;buttons.append(b);}
   }
   if(!mobileMode()){if(data){if(manager()&&tab==="Inventory")buttons.append(btn("Add Equipment",()=>addEquipment(),true));buttons.append(btn("Print",()=>printCurrent()));}buttons.append(btn("Refresh",()=>void open(true)));}else if(!data)buttons.append(btn("Refresh",()=>void open(true)));
+  syncBack();
  }
  let backButton=null;
  shell.classList.add("qm2-shell");shell.replaceChildren(append(toolbar,heading,buttons),status,nav,editor,content);
@@ -48,7 +58,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
  function refreshTabs(){
   nav.replaceChildren();
   if(mobileMode()){
-   if(tab!=="Overview"){const back=btn("Back",()=>switchTab(["Mobile Bulk Edit","Print Reports","Inventory History"].includes(tab)?"More":"Overview",{}));back.classList.add("qm2-mobile-back");nav.append(back,node("h3","qm2-mobile-page-title",({"Mobile Checkout":"Check Out","Mobile Return":"Return","Mobile Problem":"Report a Problem","Mobile Bulk Edit":"Bulk Edit","Maintenance & Repairs":"Repairs & Missing","Inventory History":"Inventory History"})[tab]||tab));}
+   if(tab!=="Overview"){const back=btn("Back",()=>handleBack());back.classList.add("qm2-mobile-back");nav.append(back,node("h3","qm2-mobile-page-title",({"Mobile Checkout":"Check Out","Mobile Return":"Return","Mobile Problem":"Report a Problem","Mobile Bulk Edit":"Bulk Edit","Maintenance & Repairs":"Repairs & Missing","Inventory History":"Inventory History"})[tab]||tab));}
    return;
   }
   const tabs=["Overview","Inventory","Check In / Out","Maintenance & Repairs",...(manager()?["Inventory History"]:[])];
@@ -227,7 +237,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
   draw();
  }
  function mobileProblemChoices(a){
-  if(!manager()||!M.active(a))return;clearEditor();editor.hidden=false;
+  if(!manager()||!M.active(a))return;openEditor();
   editor.append(append(node("div","qm2-toolbar"),node("h3","","Report a Problem"),btn("Cancel",clearEditor)),node("p","",assetLabel(a)),badge(a.status));
   const list=node("div","qm2-mobile-menu");
   if(a.status==="checked-out")list.append(mobileMenuButton("Return damaged equipment","Record its condition and send it to repair",()=>transaction("return",[a],{needsRepair:true})));
@@ -299,7 +309,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
   }return row;
  }
  function form(title,fields,onSubmit,submitLabel="Save"){
-  clearEditor();editor.hidden=false;const f=node("form","qm2-form"),h=node("div","qm2-toolbar"),grid=node("div","qm2-fields"),saveBtn=node("button","",submitLabel);saveBtn.type="submit";
+  openEditor();const f=node("form","qm2-form"),h=node("div","qm2-toolbar"),grid=node("div","qm2-fields"),saveBtn=node("button","",submitLabel);saveBtn.type="submit";
   h.append(node("h3","",title),btn("Cancel",clearEditor));grid.append(...fields);f.append(h,grid,saveBtn);f.addEventListener("submit",e=>{e.preventDefault();if(!busy)onSubmit();});editor.append(f);editor.scrollIntoView({block:"nearest"});return {f,grid,saveBtn};
  }
  function groupFields(g={},suggestion=null){
@@ -326,7 +336,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
  }
  function editGroup(g){if(!manager())return;const gf=groupFields(g);form("Edit "+g.name,gf.nodes,()=>{if(window.confirm("Update the shared information for this equipment group?"))void save("save_toolbox_qm_group",{p_group:g.id,p_version:g.version,p_fields:gf.values()},"Equipment group updated.");});}
  function detail(a){
-  clearEditor();editor.hidden=false;const h=node("div","qm2-toolbar"),actions=node("div","qm2-actions");h.append(node("h3","",assetLabel(a)),btn("Close",clearEditor));editor.append(h,badge(a.status));
+  openEditor();const h=node("div","qm2-toolbar"),actions=node("div","qm2-actions");h.append(node("h3","",assetLabel(a)),btn("Close",clearEditor));editor.append(h,badge(a.status));
   const dl=node("dl","qm2-detail");const g=group(a);
   const pairs=[["Category",cat(a).name],["Brand",g.brand],["Model",g.model],["Description",g.description],["Group notes",g.notes],["Condition",conditionText(a.condition)],["Permanent assignment",patrolName(a)],["Purchase date",a.purchase_date],["Replacement value",a.replacement_value!=null?"$"+Number(a.replacement_value).toFixed(2):""],["Missing parts",a.missing_parts],["Notes",a.notes],["Last checkout",stamp(a.last_checkout_at)],["Last inspection",stamp(a.last_inspection_at)],["Last maintenance",stamp(a.last_maintenance_at)]];
   if(a.checkout)pairs.push(["Checked out to",a.checkout.recipient_name],["Associated event",a.checkout.event_title],["Checkout date",stamp(a.checkout.checkout_at)],["Expected return",a.checkout.expected_return||"Not recorded (legacy)"]);
@@ -416,12 +426,12 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
   },"Review");
  }
  function suggestions(){
-  if(!manager())return;clearEditor();editor.hidden=false;editor.append(append(node("div","qm2-toolbar"),node("h3","","Starter suggestions"),btn("Close",clearEditor)),node("p","small","These are suggestions, not confirmed troop inventory. Verify the actual quantity or dismiss the suggestion."));
+  if(!manager())return;openEditor();editor.append(append(node("div","qm2-toolbar"),node("h3","","Starter suggestions"),btn("Close",clearEditor)),node("p","small","These are suggestions, not confirmed troop inventory. Verify the actual quantity or dismiss the suggestion."));
   for(const x of data.suggestions||[])editor.append(append(node("div","qm2-line"),node("strong","",x.name),btn("Verify / Add",()=>addEquipment(null,x),true),btn("Dismiss",()=>{if(window.confirm("Dismiss "+x.name+"? No active equipment will be created."))void save("dismiss_toolbox_qm_suggestion",{p_id:x.id},"Suggestion dismissed.");})));
   editor.scrollIntoView({block:"nearest"});
  }
  function categories(){
-  if(!isAdmin())return;clearEditor();editor.hidden=false;editor.append(append(node("div","qm2-toolbar"),node("h3","","Equipment Categories"),btn("Add Category",()=>categoryForm(),true),btn("Close",clearEditor)));
+  if(!isAdmin())return;openEditor();editor.append(append(node("div","qm2-toolbar"),node("h3","","Equipment Categories"),btn("Add Category",()=>categoryForm(),true),btn("Close",clearEditor)));
   for(const c of data.categories)editor.append(append(node("div","qm2-line"),node("span","",c.name+(c.archived?" · Archived":"")),node("small","",c.sort_order),btn("Edit / Reorder",()=>categoryForm(c)),btn(c.archived?"Restore":"Archive",()=>{if(window.confirm((c.archived?"Restore ":"Archive ")+c.name+"? Associated equipment will be preserved."))void save("save_toolbox_qm_category",{p_id:c.id,p_name:c.name,p_sort:c.sort_order,p_archived:!c.archived},"Category updated.");})));
  }
  function categoryForm(c=null){const name=input("text",c?.name||"",true),order=input("number",String(c?.sort_order??((data.categories.at(-1)?.sort_order||0)+10)),true);name.maxLength=80;order.step="1";form(c?"Edit Category":"Add Category",[field("Name",name),field("Sort order (lower appears first)",order)],()=>void save("save_toolbox_qm_category",{p_id:c?.id||null,p_name:name.value,p_sort:Number(order.value),p_archived:c?.archived||false},"Category saved."));}
@@ -454,5 +464,5 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
   for(const a of rows){const row=node("tr");const vals=hist?[stamp(a.occurred_at),data.assets.find(x=>x.id===a.asset_uuid)?.asset_id||"",pretty(a.action),a.actor_name,[a.before_state?.status&&a.before_state.status!==a.after_state?.status?statusText(a.before_state.status)+" → "+statusText(a.after_state.status):"",a.before_state?.condition&&a.before_state.condition!==a.after_state?.condition?conditionText(a.before_state.condition)+" → "+conditionText(a.after_state.condition):"",a.details?.checkout?.recipient_name,a.details?.checkout?.event_title,a.details?.repair?.issue,a.details?.note].filter(Boolean).join(" · ")]:[group(a).name,a.asset_id,cat(a).name,statusText(a.status),conditionText(a.condition),patrolName(a),a.checkout?.recipient_name,a.checkout?.event_title,a.checkout?.expected_return];for(const v of vals)row.append(node("td","",v||"—"));body.append(row);}
   report.append(table);document.body.append(report);document.body.classList.add("qm2-printing");try{window.print();}finally{document.body.classList.remove("qm2-printing");report.remove();}
  }
- return {open,reset,canLeave:()=>!busy,canManageCatalog:()=>manager()&&!busy&&active()};
+ return {open,reset,handleBack,canLeave:()=>!busy,canManageCatalog:()=>manager()&&!busy&&active()};
 };

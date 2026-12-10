@@ -6,6 +6,7 @@
   const host=document.createElement("div");host.className="plc-workspace";host.hidden=true;
   const panel=el("leadership-minutes-content"),heading=panel.querySelector(".minutes-main-heading");panel.insertBefore(host,heading);
   let active=false,showLegacy=false,reportOnly=false,role=null,rows=[],record=null,model=null,writer=null,seq=0,statusNode=null,editorNode=null,refreshTimer=null,reportTimer=null,reportRequest=0;
+  let backStep=null,navigationBusy=false;
   const n=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
   const button=(text,fn)=>{const b=n("button",text);b.type="button";b.addEventListener("click",fn);return b;};
   function pickerField(label,input){
@@ -21,18 +22,34 @@
    if(reminders&&reminders.childNodes.length)card.append(reminders);
    card.append(grid,buttons);host.replaceChildren(n("h2",heading),card);
   }
-  function pickerBack(fn){const back=button("Back",fn);back.className="secondary";return back;}
+  function pickerBack(){const back=button("Back",handleBack);back.className="secondary";return back;}
   const valid=(ticket,unit,generation)=>active&&ticket===seq&&unit===getUnit()&&generation===getGeneration();
   const hideLegacy=()=>{heading.hidden=true;el("minutes-archive").hidden=true;el("minutes-document").hidden=true;};
   const mayEdit=()=>!!record&&((['draft','returned'].includes(record.status)&&((record.creator_member_id===role.member_id&&role.can_create)||role.can_edit_shared))||(record.status==='submitted'&&role.can_review));
   function stopRefresh(){clearInterval(refreshTimer);refreshTimer=null;clearInterval(reportTimer);reportTimer=null;reportRequest++;}
-  function reset(){seq++;active=false;showLegacy=false;reportOnly=false;stopRefresh();if(writer)writer.close();writer=null;record=null;model=null;host.replaceChildren();host.hidden=true;legacy.close();}
-  function canLeave(){return showLegacy?legacy.canLeave():!writer||!writer.isDirty()||window.confirm("Some minutes changes are not saved. Copy them before leaving. Discard unsaved changes?");}
-  function legacyView(){if(!canLeave())return;seq++;stopRefresh();if(writer)writer.close();writer=null;record=null;host.hidden=true;heading.hidden=false;showLegacy=true;legacy.open();}
+  function syncBack(){
+   if(!active||panel.hidden)return;
+   const label=el("leadership-center-back-label");
+   if(label)label.textContent="Back to "+((showLegacy&&legacy.getBackTarget())||backStep?.label||"PLC & Leadership");
+  }
+  function setBack(label=null,run=null){backStep=label?{label,run}:null;syncBack();}
+  function handleBack(){
+   if(!active)return false;
+   if(navigationBusy)return true;
+   if(showLegacy&&legacy.handleBack())return true;
+   if(!backStep)return false;
+   if(canLeave())backStep.run();
+   return true;
+  }
+  // The legacy document and archive have their own parent destinations.
+  new MutationObserver(syncBack).observe(el("minutes-document"),{attributes:true,attributeFilter:["hidden"]});
+  function reset(){seq++;active=false;showLegacy=false;reportOnly=false;backStep=null;navigationBusy=false;stopRefresh();if(writer)writer.close();writer=null;record=null;model=null;host.replaceChildren();host.hidden=true;legacy.close();}
+  function canLeave(){return !navigationBusy&&(showLegacy?legacy.canLeave():!writer||!writer.isDirty()||window.confirm("Some minutes changes are not saved. Copy them before leaving. Discard unsaved changes?"));}
+  function legacyView(fromMinutes=false){if(!canLeave())return;seq++;stopRefresh();if(writer)writer.close();writer=null;record=null;host.hidden=true;heading.hidden=false;showLegacy=true;setBack(fromMinutes?"PLC Minutes":null,()=>void open());legacy.open();}
   async function rpc(name,args){const result=await client.rpc(name,args);if(result.error)throw result.error;return result.data;}
   function title(){return ((el("banner-unit-type")?.textContent||"Troop")+" "+(el("banner-unit-number")?.textContent||"120")+" PLC Minutes").trim();}
   async function open(){
-   reset();active=true;hideLegacy();host.hidden=false;const unit=getUnit(),generation=getGeneration(),ticket=++seq;
+   reset();active=true;hideLegacy();host.hidden=false;setBack();const unit=getUnit(),generation=getGeneration(),ticket=++seq;
    host.textContent="Loading PLC minutes…";
    try{
     role=await rpc("get_toolbox_plc_role_access",{p_unit_id:unit});
@@ -41,30 +58,31 @@
     rows=await rpc("get_structured_plc_minutes",{p_unit_id:unit,p_id:null});
     if(!valid(ticket,unit,generation))return;
     if(!Array.isArray(rows))throw Error("Invalid minutes list");archive();
-   }catch{if(valid(ticket,unit,generation)){host.replaceChildren(n("p","Minutes could not be loaded. Check your connection and try again."),button("Retry",open),button("Open previous minutes",legacyView));}}
+   }catch{if(valid(ticket,unit,generation)){host.replaceChildren(n("p","Minutes could not be loaded. Check your connection and try again."),button("Retry",open),button("Open previous minutes",()=>legacyView(true)));}}
   }
   async function openReports(){
-   reset();active=true;reportOnly=true;hideLegacy();host.hidden=false;const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading leadership reports…";
+   reset();active=true;reportOnly=true;hideLegacy();host.hidden=false;setBack("Leadership Reports",returnToReports);const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading leadership reports…";
    try{
     role=await rpc("get_toolbox_plc_role_access",{p_unit_id:unit});
     rows=await rpc("list_plc_report_meetings",{p_unit_id:unit});
     if(!valid(ticket,unit,generation))return;
-    if(!Array.isArray(rows)||!rows.length){host.replaceChildren(n("p","No PLC meetings are available for reports."),button("Back",returnToReports));return;}
+    if(!Array.isArray(rows)||!rows.length){host.replaceChildren(n("p","No PLC meetings are available for reports."),button("Back",handleBack));return;}
     await chooseReport();
-   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","No current leadership report assignment is available."),button("Back",returnToReports));}
+   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","No current leadership report assignment is available."),button("Back",handleBack));}
   }
   function archive(){
-   stopRefresh();record=null;model=null;if(writer)writer.close();writer=null;
+   seq++;stopRefresh();record=null;model=null;if(writer)writer.close();writer=null;setBack();
    const h=n("h2",title()),bar=n("div");bar.className="plc-workspace-actions";
-   if(role.can_create)bar.append(button("Create Minutes",chooseAgenda));
+   if(role.can_create)bar.append(button("Create Minutes",()=>void chooseAgenda()));
    if(rows.length)bar.append(button("My Leadership Reports",()=>void chooseReport()));
-   bar.append(button("Previous Minutes Archive",legacyView));
+   bar.append(button("Previous Minutes Archive",()=>legacyView(true)));
    const list=n("div");
    for(const row of rows){const line=n("div");line.className="plc-workspace-list-row";line.append(n("span",`${row.meeting_date} · ${row.status}`),button("Open",()=>show(row)));list.append(line);}
    if(!rows.length)list.append(n("p","No structured minutes yet."));
    host.replaceChildren(h,bar,list);
   }
-  async function chooseReport(){
+  async function chooseReport(selection={}){
+   if(writer)writer.close();writer=null;setBack(reportOnly?"Leadership Reports":"PLC Minutes",()=>reportOnly?returnToReports():archive());
    const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading report assignments…";
    try{
     const [access,meetings]=await Promise.all([rpc("get_toolbox_leadership_report_access",{p_unit_id:unit}),rpc("list_plc_report_meetings",{p_unit_id:unit})]);
@@ -74,8 +92,9 @@
     for(const row of meetings){const option=n("option",`${row.meeting_date} · ${row.status}${row.due_on?" · due "+row.due_on:""}`);option.value=row.id;meeting.append(option);}
     const position=n("select");position.setAttribute("aria-label","Leadership position");
     for(const [index,a] of assignments.entries()){const option=n("option",a.position_code.replaceAll("-"," ")+(a.patrol_name?` — ${a.patrol_name}`:""));option.value=String(index);position.append(option);}
-    const back=()=>reportOnly?returnToReports():archive();
-    if(!assignments.length){host.replaceChildren(n("p","No current leadership report is assigned to your account."),button("Back",back));return;}
+    if(meetings.some(m=>m.id===selection.meetingId))meeting.value=selection.meetingId;
+    const selected=assignments.findIndex(a=>a.position_code===selection.positionCode&&(a.patrol_id||null)===(selection.patrolId||null));if(selected>=0)position.value=String(selected);
+    if(!assignments.length){host.replaceChildren(n("p","No current leadership report is assigned to your account."),button("Back",handleBack));return;}
     const reminders=n("div");reminders.setAttribute("role","status");
     for(const row of meetings){if(row.status==='approved'||!row.due_on||!row.missing_expected?.length)continue;
      const days=(Date.parse(row.due_on)-Date.parse(todayKey()))/86400000;
@@ -83,11 +102,11 @@
     }
     renderPicker({heading:"Leadership Report",description:"Choose your PLC meeting and leadership position.",reminders,
      fields:[pickerField("PLC meeting",meeting),pickerField("Leadership position",position)],
-     actions:[pickerBack(back),button("Continue",()=>void openReport(meetings.find(r=>r.id===meeting.value),assignments[Number(position.value)]))]});
-   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Report assignments could not be loaded."),button("Retry",()=>void chooseReport()),button("Back",()=>reportOnly?returnToReports():archive()));}
+     actions:[pickerBack(),button("Continue",()=>void openReport(meetings.find(r=>r.id===meeting.value),assignments[Number(position.value)]))]});
+   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Report assignments could not be loaded."),button("Retry",()=>void chooseReport()),button("Back",handleBack));}
   }
   async function openReport(meeting,assignment){
-   if(!meeting||!assignment)return;const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading report…";
+   if(!meeting||!assignment)return;setReportBack(meeting,assignment);const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading report…";
    try{
     let reports=await rpc("get_structured_plc_reports",{p_unit_id:unit,p_minutes_id:meeting.id});
     if(meeting.status==='approved'){
@@ -97,10 +116,11 @@
     if(!valid(ticket,unit,generation))return;
     const report=reports.find(r=>r.owner_member_id===role.member_id&&r.position_code===assignment.position_code&&r.patrol_id===(assignment.patrol_id||null));
     reportEditor(meeting,assignment,report||null);
-   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Report could not be loaded."),button("Back",()=>void chooseReport()));}
+   }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Report could not be loaded."),button("Back",handleBack));}
   }
+  function setReportBack(meeting,assignment){setBack("Report Selection",()=>void chooseReport({meetingId:meeting.id,positionCode:assignment.position_code,patrolId:assignment.patrol_id}));}
   function reportEditor(meeting,assignment,initial){
-   if(writer)writer.close();writer=null;let report=initial;
+   if(writer)writer.close();writer=null;setReportBack(meeting,assignment);let report=initial;
    const answers=structuredClone(report?.answers||Array.from({length:3},()=>({text:"",nothingToReport:false})));
    const editable=!(meeting.status==='approved'&&report?.submitted);
    const heading=n("h2",`${title().replace(/ PLC Minutes$/,"")} ${assignment.position_code.replaceAll("-"," ")} Report`);
@@ -129,12 +149,13 @@
     nothing.addEventListener("change",()=>{answers[i].nothingToReport=nothing.checked;writer?.edit(answers);});
     labelEl.prepend(nothing);section.append(heading,text,labelEl);form.append(section);
    });
-   const back=button("Back",()=>{if(canLeave()){if(writer)writer.close();writer=null;void chooseReport();}}),actions=n("div");actions.className="plc-workspace-submit";
+   const back=button("Back",handleBack),actions=n("div");actions.className="plc-workspace-submit";
    if(editable&&!report?.submitted)actions.append(button("Submit Report",async()=>{
     if(!root.BasecampPlcReportModel.canSubmit(answers)){status.textContent="Enter a response or select Nothing to Report.";return;}
-    if(writer&&!await writer.flush())return;
-    try{report=await rpc("save_structured_plc_report",{p_unit_id:getUnit(),p_minutes_id:meeting.id,p_position_code:assignment.position_code,p_patrol_id:assignment.patrol_id||null,p_answers:answers,p_expected_version:report?.version||0,p_submit:true});reportEditor(meeting,assignment,report);}
+    if(navigationBusy)return;navigationBusy=true;
+    try{if(writer&&!await writer.flush())return;report=await rpc("save_structured_plc_report",{p_unit_id:getUnit(),p_minutes_id:meeting.id,p_position_code:assignment.position_code,p_patrol_id:assignment.patrol_id||null,p_answers:answers,p_expected_version:report?.version||0,p_submit:true});reportEditor(meeting,assignment,report);}
     catch{status.textContent="Report could not be submitted. Your answers remain here.";}
+    finally{navigationBusy=false;}
    }));
    if(editable)actions.append(button("Retry Save",()=>void writer.retry()));
    host.replaceChildren(heading,n("p",meeting.meeting_date+(meeting.due_on?" · Report due "+meeting.due_on:"")),state,status,back,form,actions);
@@ -191,7 +212,8 @@
    }
    container.append(n("p",data?.advancement_note||"Earned advancement dates are unavailable."));
   }
-  async function chooseAgenda(){
+  async function chooseAgenda(selection={}){
+   setBack("PLC Minutes",archive);
    const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading agendas…";
    try{
     const first=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"years"}});if(first.error||!first.data?.configured)throw Error();
@@ -201,17 +223,17 @@
     if(!valid(ticket,unit,generation))return;
     const available=lists.flat(),select=n("select"),special=n("option","Special meeting — no agenda");special.value="";select.append(special);
     for(const agenda of available){const existing=rows.find(r=>r.agenda_id===agenda.id);const option=n("option",agenda.title+(existing?" · "+existing.status:""));option.value=agenda.id;option.disabled=existing?.status==='approved';select.append(option);}
-    const unused=available.find(a=>!rows.some(r=>r.agenda_id===a.id));select.value=unused?.id||"";
-    const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
+    const unused=available.find(a=>!rows.some(r=>r.agenda_id===a.id));select.value=selection.agendaId===""||available.some(a=>a.id===selection.agendaId)?selection.agendaId:unused?.id||"";
+    const date=n("input");date.type="date";date.value=selection.date||todayKey();date.setAttribute("aria-label","Meeting date");
     const start=button("Continue",()=>{const agenda=available.find(a=>a.id===select.value),existing=rows.find(r=>r.agenda_id===agenda?.id);if(existing){show(existing);return;}void create(agenda,date.value);});
     renderPicker({heading:title(),subheading:"Create Minutes",description:"Choose an agenda or a special meeting.",dateLayout:true,
      fields:[pickerField("PLC agenda",select),pickerField("Meeting date",date)],
-     actions:[pickerBack(archive),start]});
+     actions:[pickerBack(),start]});
    }catch{if(valid(ticket,unit,generation)){
-    const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
-    const retry=button("Retry",chooseAgenda);retry.className="secondary";
+    const date=n("input");date.type="date";date.value=selection.date||todayKey();date.setAttribute("aria-label","Meeting date");
+    const retry=button("Retry",()=>void chooseAgenda(selection));retry.className="secondary";
     renderPicker({heading:title(),subheading:"Create Minutes",description:"Agendas could not be loaded. You can retry or create a special meeting without an agenda.",dateLayout:true,
-     fields:[pickerField("Meeting date",date)],actions:[pickerBack(archive),retry,button("Create Special Meeting",()=>void create(null,date.value))]});
+     fields:[pickerField("Meeting date",date)],actions:[pickerBack(),retry,button("Create Special Meeting",()=>void create(null,date.value))]});
    }}
   }
   async function agendaFailure(result){
@@ -221,11 +243,12 @@
   }
   function createFailure(message,retry){
    const actions=n("div");actions.className="plc-picker-actions";
-   actions.append(pickerBack(archive),button("Retry",retry));
+   actions.append(pickerBack(),button("Retry",retry));
    const card=n("section");card.className="plc-picker";const note=n("p",message);note.setAttribute("role","alert");card.append(note,actions);host.replaceChildren(n("h2",title()),card);
   }
   async function create(agenda,date){
    if(!date){window.alert("Choose a meeting date.");return;}
+   if(navigationBusy)return;navigationBusy=true;setBack("Agenda Selection",()=>void chooseAgenda({agendaId:agenda?.id||"",date}));
    const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Preparing minutes…";
    let stage="agenda";
    try{
@@ -247,7 +270,7 @@
     if(stage==="agenda")createFailure("The selected agenda could not be imported. No minutes were created.",()=>void create(agenda,date));
     else if(error?.code==="23505")createFailure("A minutes record already exists for this agenda or meeting. Refresh the minutes list.",open);
     else createFailure("Minutes could not be saved. Refresh the minutes list to check whether the record was created.",open);
-   }}
+   }}finally{if(valid(ticket,unit,generation))navigationBusy=false;}
   }
   function agendaReview(row){
    const issues=model.warnings||[],other=model.unclassified||[];
@@ -262,12 +285,12 @@
    return review;
   }
   function show(row){
-   stopRefresh();if(writer)writer.close();writer=null;record=row;model=structuredClone(row.content);const editable=mayEdit();
+   stopRefresh();if(writer)writer.close();writer=null;record=row;model=structuredClone(row.content);setBack("PLC Minutes",()=>void open());const editable=mayEdit();
    const head=n("header"),h=n("h2",title()),meta=n("span",row.meeting_date),state=n("span",row.status.charAt(0).toUpperCase()+row.status.slice(1));head.className="plc-minutes-head";state.className="plc-minutes-state";state.dataset.state=row.status;meta.className="plc-minutes-date";
    const identity=n("div");identity.className="plc-minutes-identity";const metadata=n("div");metadata.className="plc-minutes-metadata";metadata.append(meta,state);identity.append(h,metadata);head.append(identity);
    statusNode=n("span");statusNode.className="plc-save-status";statusNode.setAttribute("role","status");
    const actions=n("div");actions.className="plc-workspace-actions plc-minutes-actions";
-   const back=button("Minutes List",()=>{if(canLeave())void open();});back.className="secondary";actions.append(back,statusNode);
+   const back=button("Minutes List",handleBack);back.className="secondary";actions.append(back,statusNode);
    let retry=null;
    if(editable){
     retry=button("Retry Save",()=>void writer.retry());retry.className="secondary";retry.hidden=true;actions.append(retry);
@@ -507,17 +530,20 @@
    finally{refreshing=false;}
   }
   async function transition(action){
+   if(navigationBusy)return;navigationBusy=true;
+   try{
    if(action==='submit'&&record.agenda_id&&model.agendaYear)await refreshAgenda();
    if(writer&&!await writer.flush())return;
    const comment=['return','reopen'].includes(action)?window.prompt("Comments (optional):",""):null;if(comment===null&&['return','reopen'].includes(action))return;
-   try{const updated=await rpc("transition_structured_plc_minutes",{p_unit_id:getUnit(),p_id:record.id,p_expected_version:record.version,p_action:action,p_comment:comment});show(updated);}
+   const updated=await rpc("transition_structured_plc_minutes",{p_unit_id:getUnit(),p_id:record.id,p_expected_version:record.version,p_action:action,p_comment:comment});show(updated);}
    catch{window.alert("The action could not be completed. Refresh and try again.");}
+   finally{navigationBusy=false;}
   }
   async function viewReport(id,target){
    try{const reports=await rpc("get_structured_plc_reports",{p_unit_id:getUnit(),p_minutes_id:record.id});const report=reports.find(r=>r.id===id);if(!report)throw Error();const text=n("pre",report.answers.map(a=>a.nothingToReport?"Nothing to Report":a.text).join("\n\n"));target.append(text);}
    catch{target.append(n("span","Report unavailable."));}
   }
   window.addEventListener("beforeunload",event=>{if(active&&!showLegacy&&writer?.isDirty()){event.preventDefault();event.returnValue="";}});
-  return {open,openReports,close:reset,reset,canLeave};
+  return {open,openReports,close:reset,reset,canLeave,handleBack};
  };
 })(window);

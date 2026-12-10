@@ -68,12 +68,12 @@
 <script defer src="./meeting-plans-v5.js?v=base-camp-restore-1"></script>
 <script defer src="./submission-attribution-v1.js"></script>
 <script defer src="./leadership-reports-v9.js"></script>
-<script defer src="./plc-minutes-v5.js"></script>
+<script defer src="./plc-minutes-v5.js?v=back-navigation-1"></script>
 <link rel="stylesheet" href="./plc-workspace-v1.css?v=minutes-mockup-2">
 <script defer src="./plc-autosave-v1.js"></script>
 <script defer src="./plc-report-model-v1.js?v=report-settings-1"></script>
 <script defer src="./plc-minutes-editor-v1.js?v=minutes-mockup-2"></script>
-<script defer src="./plc-workspace-v1.js?v=minutes-mockup-2"></script>
+<script defer src="./plc-workspace-v1.js?v=back-navigation-1"></script>
 <script defer src="./scoutbook-overlay-v9.js?v=base-camp-restore-1"></script>
 <script defer src="./merit-badge-editions-v1.js"></script>
 <script defer src="./advancement-v38.js?v=base-camp-restore-1"></script>
@@ -109,7 +109,7 @@
 <script defer src="./attendance-admin-v3.js?v=attribution-1"></script>
 <script defer src="./attendance-plc-verify-v1.js"></script>
 <script defer src="./quartermaster-model-v1.js"></script>
-<script defer src="./quartermaster-v8.js"></script>
+<script defer src="./quartermaster-v8.js?v=back-navigation-2"></script>
 <script defer src="./troop-branding-v5.js?v=base-camp-restore-1"></script>
 <script defer src="./basecamp-logo-tooltip-v1.js"></script>
 <link rel="stylesheet" href="./trip-planner-v8.css">
@@ -145,7 +145,7 @@
 <script defer src="./leadership-permissions-v5.js"></script>
 <script defer src="./unit-admin-roles-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./merit-badge-library-v2.js"></script>
-<script defer src="./app-email-auth-v196.js?v=plc-settings-nav-1"></script>
+<script defer src="./app-email-auth-v196.js?v=leadership-back-2"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -401,7 +401,7 @@
 <button type="button" class="resource-center-card" data-leadership-card="committee-minutes"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l3 3v15H4zM17 3v4h3M8 10h8m-8 4h8m-8 4h5"/></svg><span class="resource-center-name">Troop Committee Minutes</span></button></div></div>
 <div class="troop-desk-group" role="group" aria-labelledby="leadership-group-2"><h3 id="leadership-group-2" class="troop-desk-group-title">Program Planning</h3><div class="resource-center-grid"><button type="button" class="resource-center-card" data-leadership-card="meetings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3zM7 2v6m10-6v6M3 10h18m-13 4h2m4 0h2"/></svg><span class="resource-center-name">Meeting Plans</span></button>
 <a class="resource-center-card" href="https://troopleader.scouting.org/program-features/" target="_blank" rel="noopener noreferrer" aria-label="Themed Modules (opens in a new tab)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C8 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-6-1-10 2zm0 0v15"/></svg><span class="resource-center-name">Themed Modules</span></a></div></div></div>
-<button type="button" id="leadership-center-back" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to PLC &amp; Leadership</button>
+<button type="button" id="leadership-center-back" class="resource-back-button" hidden><span aria-hidden="true">←</span> <span id="leadership-center-back-label">Back to PLC &amp; Leadership</span></button>
 <div id="leadership-report-content">
 <div class="leadership-report-toolbar"><div class="leadership-report-heading"><h2>Leadership Reports</h2><span class="leadership-purpose">Monthly PLC Report</span></div><div class="leadership-report-tools"><button id="leadership-new" type="button" hidden>Submit New Report</button><button id="leadership-back" type="button" class="secondary" hidden>Back to Reports</button><span id="leadership-summary" class="small" role="status" aria-live="polite"></span><button id="leadership-refresh" type="button" class="secondary leadership-refresh-icon" title="Refresh reports" aria-label="Refresh reports"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button></div></div>
 <p id="leadership-status" class="status" role="status" aria-live="polite"></p>

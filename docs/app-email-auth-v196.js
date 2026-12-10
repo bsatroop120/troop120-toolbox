@@ -215,7 +215,7 @@ async function start() {
   const attendanceAdmin=window.createBasecampAttendanceAdmin({client,el,message,getUnit:()=>canDelegate("attendance")?adminUnit:null,getGeneration:()=>generation});
   const quartermaster=window.createBasecampQuartermaster({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,admin:false,manage:()=>openPanel("quartermaster-admin-panel")});
   const quartermasterAdmin=window.createBasecampQuartermaster({client,el,message,getUnit:()=>adminUnit||leadershipUnit,getGeneration:()=>generation,admin:true});
-  el("qma-back").addEventListener("click",()=>openPanel("leadership-reports-panel","quartermaster","troop"));
+  el("qma-back").addEventListener("click",()=>{if(!quartermasterAdmin.handleBack())openPanel("leadership-reports-panel","quartermaster","troop");});
   const advancement=window.createBasecampAdvancement({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,getActor:()=>currentUser,getOwnScoutId:()=>ownScoutId});
   let eagleUnit=null,eagleLoad=0,eagleRows=[];
   let eagleCanManage=false,eagleAdminLoad=0,eagleAdminRows=[],eagleAdminReady=false,eagleAdminBusy=false,eagleEditing=null;
@@ -754,6 +754,7 @@ async function start() {
     resetWorkspaceContentScroll();
     el("leadership-center").hidden=section!=="home";
     el("leadership-center-back").hidden=section==="home"||adminMode;
+    el("leadership-center-back-label").textContent="Back to PLC & Leadership";
     el("leadership-report-content").hidden=section!=="reports";
     el("leadership-attendance-content").hidden=section!=="attendance";
     el("leadership-quartermaster-content").hidden=section!=="quartermaster";
@@ -777,7 +778,11 @@ async function start() {
   }
   for(const b of el("leadership-navigation").querySelectorAll("button"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.section));
   for(const b of el("leadership-center").querySelectorAll("[data-leadership-card]"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.leadershipCard));
-  el("leadership-center-back").addEventListener("click",()=>showLeadershipSection("home"));
+  el("leadership-center-back").addEventListener("click",()=>{
+    if(!el("leadership-quartermaster-content").hidden&&quartermaster.handleBack())return;
+    if(!el("leadership-minutes-content").hidden&&plcMinutes.handleBack())return;
+    showLeadershipSection("home");
+  });
   function addNav(id,title,destination="navigation",iconName="list",tool=null,mode=null){
     allowedPanels.add(id);
     const b=document.createElement("button");b.type="button";b.dataset.panel=id;
