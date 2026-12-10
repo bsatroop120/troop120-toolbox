@@ -368,6 +368,7 @@ async function start() {
     if(!el("event-details-panel").hidden)eventDetails.open(e,back,{annualYear,sourceName,summaryOnly});
   }
   const dashboard=window.createBasecampDashboard({client,el,icon,getUnit:()=>mealUnit,getGeneration:()=>generation,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool=null)=>openPanel(panel,tool,panel==="scoutbook-admin-panel"?"admin":"troop"),dateKey:bandLocalDateKey,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvpButton:rsvp.button,eventOpen:e=>showEventDetails(e,"dashboard-panel")});
+  const loginRace=window.createBasecampLoginRace({client,el,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation});
   const personalDashboard=window.createBasecampPersonalDashboard({client,el,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,getOwnScoutId:()=>ownScoutId,getOwnAdultId:()=>ownAdultId,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool,scoutId)=>{openPanel(panel,tool,"troop",null,null,null,scoutId);if(!el(panel).hidden&&document.documentElement.dataset.mobilePreview==="true")document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel,tool}}));},openEvent:showEventDetails,openPacking:(category,id)=>{openPanel("packing-panel",category,"troop",null,null,id);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));},eventWhen:bandEventWhen,dateKey:bandLocalDateKey,readResponsibility,responsibilityText,positionName:code=>responsibilityPositions.get(code)||patrolResponsibilityPositions.get(code)||code});
   const annualCalendar=window.createBasecampAnnualCalendar({client,el,getUnit:()=>calendarUnit,getActor:()=>currentUser,getGeneration:()=>generation,canAdmin:()=>canDelegate("events")&&!!adminUnit&&adminUnit===calendarUnit,openEvent:(e,year,sourceName)=>showEventDetails(e,"annual-calendar-panel",year,sourceName)});
   const calendarSourcesAdmin=window.createBasecampCalendarSourcesAdmin({client,el,getUnit:siteAdminUnit,getActor:()=>currentUser,getGeneration:()=>generation,navigate:panel=>openPanel(panel,null,"admin")});
@@ -472,7 +473,7 @@ async function start() {
     resetPhotos();
     resetBylaws();
     calendarUnit=null;annualCalendar.reset();calendarSourcesAdmin.reset();
-    dashboard.reset();personalDashboard.reset();presence.reset();
+    dashboard.reset();personalDashboard.reset();presence.reset();loginRace.reset();
     resetBand();
     resetAnnouncements();
     resetEagles();
@@ -583,7 +584,7 @@ async function start() {
     if(id==="backups-panel")void backups.open();else backups.close();
     if(id!=="event-details-panel")eventDetails.reset();
     resetWorkspaceContentScroll();
-    if(id!=="dashboard-panel")dashboard.reset();
+    if(id!=="dashboard-panel"){dashboard.reset();loginRace.close();}
     el("my-settings-navigation").hidden=id!=="my-settings-panel"||mode==="admin";
     el("advancement-navigation").hidden=id!=="advancement-panel";
     if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview","study-guide"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
@@ -655,7 +656,7 @@ async function start() {
     if(id==="trip-drive-admin-panel")void tripPlanner.openAdmin();
     if(id==="annual-calendar-panel")void annualCalendar.open(true,Number.isInteger(tool)?tool:null);else annualCalendar.reset();
     if(id==="calendar-sources-admin-panel")void calendarSourcesAdmin.open();else calendarSourcesAdmin.reset();
-    if(id==="dashboard-panel"){quickAccess.renderDashboard();dashboard.open();personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit);void presence.heartbeat();void refreshPlcReminders();if(announcementReady)syncAnnouncementExpiry();}else clearPlcReminders();
+    if(id==="dashboard-panel"){quickAccess.renderDashboard();dashboard.open();loginRace.refreshWeek();personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit);void presence.heartbeat();void refreshPlcReminders();if(announcementReady)syncAnnouncementExpiry();}else clearPlcReminders();
     if(id!=="dashboard-panel"&&id!=="overview-panel"){
       if(bandHomeSnapshot)bandHomeSnapshot={...bandHomeSnapshot,events:bandHomeSnapshot.events.filter(e=>!window.BasecampSupplementalEvents.isEvent(e))};
       for(const view of ["band-home-events","dashboard-events"])for(const row of el(view).querySelectorAll("[data-supplemental-event]"))row.remove();
@@ -4133,6 +4134,7 @@ async function start() {
     scoutmasterMessages.start();
     issueMessages.start();
     presence.start();
+    loginRace.start();
     leadershipUnit=unit.id;
     await refreshLeadershipSectionAccess(unit.id,ticket);
     if(ticket!==generation||currentUser!==user.id)return;

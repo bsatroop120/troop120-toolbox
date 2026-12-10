@@ -1,0 +1,54 @@
+/* Login Race: match current personal theme, with a restrained trophy accent. */
+#dashboard-panel #dashboard-login-race{width:100%;text-align:left;color:inherit;font:inherit;justify-content:flex-start;gap:8px;cursor:pointer;border-color:#b99b5c;background:color-mix(in srgb,#d4b66b 13%,white);box-shadow:0 2px 5px #16382908}
+#dashboard-panel #dashboard-login-race:hover:not(:disabled){background:color-mix(in srgb,#d4b66b 23%,white);border-color:#a78945}
+#dashboard-panel #dashboard-login-race .dashboard-stat-icon{color:#8b682d;background:#efe0b6}
+#dashboard-panel .login-race-card-copy{min-width:0;display:block}
+#dashboard-panel .login-race-card-title{display:block;font-size:13px;font-weight:700;color:var(--theme-primary,#304d66);margin-bottom:3px}
+#dashboard-panel #dashboard-login-race[hidden]{display:none!important}
+#dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:1001px){body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):has(>.dashboard-personal-stat:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.75fr)}}
+@media(max-width:1000px){#dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.mobile-basecamp #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])){display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px}
+body.mobile-basecamp #dashboard-panel #dashboard-login-race{grid-column:1/-1}
+#login-race-dialog{position:fixed;inset:76px 20px auto auto;margin:0;width:min(480px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 96px);padding:0;border:1px solid var(--theme-border,#b8c5cd);border-radius:11px;box-shadow:0 12px 34px #263e5550;overflow:auto;background:#fffdf8;color:#2e4354}
+#login-race-dialog::backdrop{background:#172c3d20}
+#login-race-dialog .login-race-heading{display:flex;align-items:center;gap:10px;background:var(--theme-primary,#304d66);color:white;padding:14px 16px;position:sticky;top:0;z-index:2}
+#login-race-dialog .login-race-heading h2{font-size:17px;margin:0;color:inherit}
+#login-race-dialog .login-race-heading p{margin:4px 0 0;font-size:11px;color:inherit}
+#login-race-dialog .login-race-heading-icon{display:grid;place-items:center;color:#e9cf91}
+#login-race-dialog #login-race-close{margin-left:auto;border:0;background:transparent;color:white;font-size:24px;line-height:1;padding:5px 8px;min-height:36px;box-shadow:none}
+#login-race-dialog .login-race-body{padding:15px}
+#login-race-dialog .login-race-filters{display:flex;align-items:center;gap:7px}
+#login-race-dialog .login-race-filters button,#login-race-dialog .login-race-date{border:1px solid var(--theme-border,#bbc6cc);border-radius:6px;background:var(--theme-surface,#fffdf8);color:inherit;font-weight:700;min-height:40px;padding:8px 13px;margin:0;box-shadow:none}
+#login-race-dialog .login-race-filters button[aria-pressed=true],#login-race-dialog .login-race-date.selected{background:var(--theme-primary,#3d5b73);border-color:var(--theme-primary,#3d5b73);color:white}
+#login-race-dialog .login-race-date{position:relative;display:flex;align-items:center;gap:8px;min-width:120px;padding-right:32px;cursor:pointer;white-space:nowrap;font-size:12px}
+#login-race-dialog .login-race-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+#login-race-dialog .login-race-date::after{content:"";position:absolute;right:10px;top:12px;border:1.5px solid currentColor;border-top-width:4px;border-radius:2px;width:14px;height:13px;pointer-events:none}
+#login-race-dialog .login-race-date:focus-within{outline:2px solid var(--theme-primary,#304d66);outline-offset:2px}
+#login-race-dialog .login-race-period{font-size:12px;font-weight:600;margin:14px 0}
+#login-race-dialog .login-race-columns,#login-race-dialog .login-race-lane{display:grid;grid-template-columns:minmax(86px,110px) minmax(0,1fr) 46px;gap:8px;align-items:center}
+#login-race-dialog .login-race-columns{font-size:10px;letter-spacing:.3px;border-bottom:1px solid var(--theme-border,#e8e4db);padding-bottom:8px}
+#login-race-dialog .login-race-columns>span:last-child{text-align:right}
+#login-race-dialog .login-race-track-label{display:flex;justify-content:space-between}
+#login-race-dialog .login-race-lane{padding:11px 0;border-bottom:1px solid var(--theme-border,#e8e4db)}
+#login-race-dialog .login-race-lane.is-self{background:var(--theme-selected,#e9eff3);border-radius:6px;padding-left:4px;padding-right:4px}
+#login-race-dialog .login-race-who{display:flex;align-items:center;gap:6px;min-width:0}
+#login-race-dialog .login-race-name{font-size:11px;font-weight:700;overflow-wrap:anywhere}
+#login-race-dialog .login-race-name small{display:block;font-size:10px;font-weight:400;margin-top:2px}
+#login-race-dialog .login-race-rank{display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:50%;background:var(--theme-surface,#e1e8ec);font-weight:700;font-size:12px}
+#login-race-dialog .login-race-rank.first{background:#e9cf91;color:#74551b}
+#login-race-dialog .login-race-track{position:relative;height:29px;background:var(--theme-surface,#efebe0);border:1px solid var(--theme-border,#e2dccf);border-radius:5px;margin:0 4px}
+#login-race-dialog .login-race-track::before{content:"";position:absolute;top:13px;left:0;width:100%;border-top:2px dashed #b3b6ae}
+#login-race-dialog .login-race-progress{position:absolute;top:12px;height:4px;left:0;border-radius:3px;background:var(--theme-primary,#547a98)}
+#login-race-dialog .login-race-finish{position:absolute;right:0;top:0;bottom:0;width:8px;background:conic-gradient(#75888f 25%,#f8f8ef 0 50%,#75888f 0 75%,#f8f8ef 0) 0 0/8px 8px}
+#login-race-dialog .login-race-runner{position:absolute;top:0;width:27px;height:27px;transform:translateX(-50%);border-radius:50%;border:2px solid white;box-shadow:0 1px 4px #0003;background:var(--theme-primary,#547a98);color:white;display:grid;place-items:center}
+#login-race-dialog .login-race-lane:has(.login-race-rank.first) .login-race-runner{background:#9b7836}
+#login-race-dialog .login-race-count{text-align:right;font-size:16px;font-variant-numeric:tabular-nums}
+#login-race-dialog .login-race-personal{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:15px;background:var(--theme-selected,#e8eef2);border-left:3px solid var(--theme-primary,#54768e);border-radius:6px;padding:12px}
+#login-race-dialog .login-race-personal[hidden]{display:none}
+#login-race-dialog .login-race-personal small{display:block;margin-top:5px}
+#login-race-dialog #login-race-personal-rank{font-size:23px}
+#login-race-dialog .login-race-status,#login-race-dialog .login-race-empty{font-size:11px;text-align:center;margin:14px 0 0;line-height:1.4}
+:root[data-basecamp-appearance=dark] #dashboard-panel #dashboard-login-race{background:color-mix(in srgb,#d4b66b 10%,var(--night-surface,#28343b));border-color:#9b804b;color:var(--night-text,#eef3f5)}
+:root[data-basecamp-appearance=dark] #login-race-dialog{background:var(--night-surface,#28343b);color:var(--night-text,#eef3f5)}
+@media(max-width:650px){#login-race-dialog{inset:12px 8px auto auto;width:calc(100vw - 16px);max-height:calc(100dvh - 24px)}#login-race-dialog .login-race-body{padding:12px}#login-race-dialog .login-race-columns,#login-race-dialog .login-race-lane{grid-template-columns:minmax(75px,88px) minmax(0,1fr) 39px;gap:5px}#login-race-dialog .login-race-filters button{padding:8px 10px}#login-race-dialog .login-race-date{min-width:105px;padding-left:9px}}
