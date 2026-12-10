@@ -141,3 +141,10 @@ Numbers cite archive lines. Check later evidence before acting on historical rel
 - 567–574 Leadership Permissions draft / defaults — Verify CI/deploy for draft/defaults and scope, Drive sharing, revocation and rollback before enforcement.
 - 577–590 Leadership Permissions resolver — Review scoped document/Minutes/Reports/Attendance/Quartermaster gates. Verify Drive grants, Attendance UI and system-account exclusion before release.
 - 594–601 Leadership Permissions final / simplified — Check committee placeholder/announcement scope and #108 reconciliation. Verify CI/DB/Pages, Site Admin activation/rollback, member access and simplified Save Changes.
+
+
+### PLC minutes and leadership reports — PR #173 (2026-12-10, draft checkpoint)
+- Owner authorized production publication only after all release gates pass. PR targets main and was reconciled with main b09eb3391b8dfe30d48afca9a0b078c2e7ee96a3; 142 preexisting manifest entries retained.
+- Current structured role enforcement uses verified leadership resolver and consent; approved access excludes PL except their own submitted reports, archive worker remains disabled/unpaired in production. Current QM hybrid assets, verified attendance and published Scoutbook BIAR earned dates feed the structured reports. No personal Scout data or production credentials committed.
+- GitHub run 48478948248 passed complete PostgreSQL migration replay, catalog projection and five PLC SQL permission/workflow fixtures. All 24 other workflows passed; browser locator was ambiguous and is corrected here. New browser result still required. Agenda changes now preserve notes on removed topics, and refresh stops after the meeting date.
+- Remaining gates: complete administrator-configurable report templates/expected positions, deadlines/reminder delivery, comprehensive browser and accessibility verification, hosted migration preflight, actual private Apps Script authorization and Drive PDF archive tests, What's New entry and final deployment verification. Do not merge or claim production release yet. No hosted database changes, Google Drive uploads, or extra paid services performed.

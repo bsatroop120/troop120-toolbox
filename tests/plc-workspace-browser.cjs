@@ -47,7 +47,7 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
     {id:"aspl-fixture",position_code:"assistant-senior-patrol-leader",owner_name:"Fictional ASPL",submitted:true,late:false,version:1,answers:[{text:"Fictional ASPL update",nothingToReport:false}]}
    ]));
    await page.clock.fastForward(61000);
-   await page.locator('[data-report-group="aspl"]').getByText("Fictional ASPL",{exact:false}).waitFor();
+   await page.locator('[data-report-group="aspl"]').getByText("Fictional ASPL — assistant senior patrol leader",{exact:true}).waitFor();
    assert.equal(await qm.getByLabel("quartermaster additional notes").inputValue(),"Scribe notes survive refresh");
    await page.getByRole("button",{name:"Add New Business Item"}).click();
    assert.equal(await qm.getByLabel("quartermaster additional notes").inputValue(),"Scribe notes survive refresh");

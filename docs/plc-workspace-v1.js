@@ -178,7 +178,7 @@
     }));
     if(!valid(ticket,unit,generation))return;
     const available=lists.flat(),select=n("select"),special=n("option","Special meeting — no agenda");special.value="";select.append(special);
-    for(const agenda of available){const option=n("option",agenda.title);option.value=agenda.id;select.append(option);}
+    for(const agenda of available){const existing=rows.find(r=>r.agenda_id===agenda.id);const option=n("option",agenda.title+(existing?" · "+existing.status:""));option.value=agenda.id;option.disabled=existing?.status==='approved';select.append(option);}
     const unused=available.find(a=>!rows.some(r=>r.agenda_id===a.id));select.value=unused?.id||"";
     const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
     const start=button("Continue",()=>{const agenda=available.find(a=>a.id===select.value),existing=rows.find(r=>r.agenda_id===agenda?.id);if(existing){show(existing);return;}void create(agenda,date.value);});
@@ -208,7 +208,7 @@
    }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Minutes could not be created. An existing draft may already use this agenda."),button("Refresh",open),button("Back",archive));}
   }
   function show(row){
-   stopRefresh();if(writer)writer.close();record=row;model=structuredClone(row.content);const editable=mayEdit();
+   stopRefresh();if(writer)writer.close();writer=null;record=row;model=structuredClone(row.content);const editable=mayEdit();
    const head=n("header"),h=n("h2",title()),meta=n("span",`${row.meeting_date} · ${row.status}`);statusNode=n("span");statusNode.setAttribute("role","status");head.append(h,meta,statusNode);
    const actions=n("div");actions.className="plc-workspace-actions";
    actions.append(button("Back",()=>{if(canLeave())void open();}));
@@ -328,7 +328,8 @@
   }
   let refreshing=false;
   async function refreshAgenda(){
-   if(refreshing||!record?.agenda_id||!writer||!model?.agendaYear)return false;
+   if(refreshing||!record?.agenda_id||!writer||!model?.agendaYear||todayKey()>record.meeting_date||!['draft','returned'].includes(record.status))return false;
+   if(editorNode?.contains(document.activeElement)&&['TEXTAREA','INPUT'].includes(document.activeElement.tagName))return false;
    const id=record.id,unit=getUnit();refreshing=true;
    try{
     const result=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"document",year:model.agendaYear,document_id:record.agenda_id}});
@@ -345,7 +346,7 @@
     const reordered=JSON.stringify(old.map(x=>identity(x.key,x.item.text)))!==JSON.stringify(incoming.map(x=>identity(x.key,x.block.text)));
     const unclassified=result.data.grouped.sections.filter(s=>s.key==="unclassified").flatMap(s=>s.blocks);
     if(!removed.length&&!newItems.length&&!reordered&&JSON.stringify(unclassified)===JSON.stringify(model.unclassified||[]))return true;
-    if(removed.length&&!window.confirm(`${removed.length} agenda item(s) were removed or changed. Remove their attached notes from this draft?`)){statusNode.textContent="Agenda update postponed; review the original.";return false;}
+    for(const entry of removed)if(String(entry.item.note||"").trim()){entry.item.source="retained-agenda";entry.item.text="[Original agenda item — removed or changed] "+entry.item.text;}
     const grouped={};for(const entry of incoming){
      const existing=old.find(x=>identity(x.key,x.item.text)===identity(entry.key,entry.block.text));
      (grouped[entry.key]??=[]).push(existing?existing.item:{id:crypto.randomUUID(),text:entry.block.text,note:"",source:"agenda",nestingLevel:entry.block.nestingLevel});
