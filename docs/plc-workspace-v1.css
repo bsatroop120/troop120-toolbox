@@ -231,3 +231,56 @@
  .plc-minutes-view .plc-report-inline>textarea,.plc-minutes-view .plc-report-inline>.plc-legacy-report-note{grid-column:1/-1}
  .plc-minutes-view .plc-report-note-placeholder{display:none}
 }
+
+
+/* Denim & Linen: a dedicated minutes document palette, not a global theme.
+   The chosen application color scheme and existing dark-mode tokens are
+   intentionally preserved outside this workspace. Print retains its existing
+   paper styles. */
+@media screen{
+ .plc-minutes-view .plc-minutes-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 14px;margin:0 0 14px;padding:0;border:0}
+ .plc-minutes-view .plc-minutes-head h2{font-size:21px;font-weight:650;line-height:1.25;margin:0 0 7px;color:var(--plc-heading);overflow-wrap:anywhere}
+ .plc-minutes-view .plc-minutes-metadata{align-items:center;gap:6px 9px}
+ .plc-minutes-view .plc-minutes-actions{display:flex;flex-direction:column;align-items:flex-end;gap:5px;justify-self:end;min-width:0}
+ .plc-minutes-view .plc-save-status{text-align:right;overflow-wrap:anywhere;max-width:220px}
+ #leadership-minutes-content .plc-minutes-view .plc-date-toggle{font-size:11px;min-height:28px;padding:3px 8px}
+ .plc-minutes-view .plc-minutes-date-panel{grid-column:1/-1;display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--plc-line);border-radius:6px;background:var(--plc-surface)}
+ .plc-minutes-view .plc-minutes-date-panel .plc-picker-field{width:min(200px,100%);max-width:100%}
+ .plc-minutes-view .plc-minutes-date-panel input{min-height:36px}
+ .plc-minutes-view .plc-add-item{display:block;margin:10px auto 2px}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view{
+  --plc-paper:#fff;--plc-surface:#e5edf3;--plc-line:#bdc9d0;--plc-muted:#526875;--plc-ink:#283e50;--plc-heading:#283e50;
+  --plc-linen:#f1eee7;--plc-denim:#4f708a;--plc-accent:#365c7a;--plc-field:#f7f9fb;
+  background:var(--plc-linen);border-radius:7px;padding:15px 12px;
+ }
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-structured-sections{gap:10px}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-structured-section{background:var(--plc-paper);border-color:var(--plc-line);border-radius:6px;padding-bottom:12px}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-structured-section:not([open]){padding-bottom:0}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-structured-section>summary{background:var(--plc-denim);color:#fff;border-bottom:1px solid var(--plc-denim);padding-top:10px;padding-bottom:10px}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-minutes-state{background:#e0e9ef;color:var(--plc-heading)}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-minutes-state[data-state="approved"]{background:#e5ede6;color:#335b40}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-minutes-state[data-state="submitted"]{background:#f1e6ce;color:#73551e}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-save-status[data-state="saved"]{color:var(--plc-accent)}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-save-status[data-state="error"]{color:#912f30}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-attendance-cards>div{background:var(--plc-field);border-color:var(--plc-line)}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-attendance-cards strong{color:var(--plc-accent)}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-attendance-summary>details>summary{color:var(--plc-accent)}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view :is(textarea,input:not([type="checkbox"])){background:var(--plc-field);color:var(--plc-ink);border-color:#8499a8}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view :is(textarea,input):disabled{background:var(--plc-surface)}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-report-group{border:1px solid var(--plc-line);border-radius:6px;padding:0 10px 7px;margin:9px 0;background:var(--plc-paper)}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-report-group h3{background:var(--plc-surface);border-bottom:1px solid var(--plc-line);border-radius:5px 5px 0 0;padding:8px 10px;margin:0 -10px 4px}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-report-empty{display:block}
+ :root:not([data-basecamp-appearance="dark"]) #leadership-minutes-content .plc-minutes-view :is(button.secondary,.plc-report-toggle,.plc-add-item){background:#fff;color:var(--plc-accent);border:1px solid #8499a8;box-shadow:none}
+ :root:not([data-basecamp-appearance="dark"]) #leadership-minutes-content .plc-minutes-view :is(button.secondary,.plc-report-toggle,.plc-add-item):not(:disabled):hover{background:var(--plc-surface);color:var(--plc-heading)}
+ :root:not([data-basecamp-appearance="dark"]) #leadership-minutes-content .plc-minutes-view .plc-workspace-submit>button{background:var(--plc-accent);color:#fff;border-color:var(--plc-accent)}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view :is(button,summary,input,textarea):focus-visible{outline:3px solid var(--plc-accent);outline-offset:2px}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view .plc-structured-section>summary:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+}
+@media screen and (max-width:700px){
+ .plc-minutes-view .plc-minutes-head{grid-template-columns:minmax(0,1fr);gap:8px}
+ .plc-minutes-view .plc-minutes-head h2{font-size:19px}
+ .plc-minutes-view .plc-minutes-actions{flex-direction:row;align-items:center;justify-self:stretch;justify-content:space-between;flex-wrap:wrap}
+ .plc-minutes-view .plc-save-status{max-width:100%;text-align:left}
+ #leadership-minutes-content .plc-minutes-view .plc-date-toggle{min-height:40px}
+ :root:not([data-basecamp-appearance="dark"]) .plc-minutes-view{padding:10px 8px}
+}
