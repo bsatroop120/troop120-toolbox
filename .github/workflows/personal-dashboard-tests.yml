@@ -9,6 +9,10 @@ on:
       - 'docs/index.html'
       - 'docs/event-information-v*.js'
       - 'tests/personal-dashboard.test.cjs'
+      - 'tests/login-race.test.cjs'
+      - 'docs/login-race-v*.js'
+      - 'docs/login-race-v*.css'
+      - 'supabase/migrations/*_login_race.sql'
       - 'tests/active-assets.cjs'
       - '.github/workflows/personal-dashboard-tests.yml'
   pull_request:
@@ -19,6 +23,10 @@ on:
       - 'docs/index.html'
       - 'docs/event-information-v*.js'
       - 'tests/personal-dashboard.test.cjs'
+      - 'tests/login-race.test.cjs'
+      - 'docs/login-race-v*.js'
+      - 'docs/login-race-v*.css'
+      - 'supabase/migrations/*_login_race.sql'
       - 'tests/active-assets.cjs'
       - '.github/workflows/personal-dashboard-tests.yml'
   workflow_dispatch:
@@ -38,4 +46,5 @@ jobs:
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("event-information","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
-          node --test tests/personal-dashboard.test.cjs
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("login-race","js")')"
+          node --test tests/personal-dashboard.test.cjs tests/login-race.test.cjs
