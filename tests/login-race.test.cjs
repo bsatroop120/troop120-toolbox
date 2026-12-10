@@ -65,3 +65,15 @@ test("adults checkbox is off by default, immediately after date picker",()=>{
  assert.match(js,/p_include_adults:includeAdults/);
  assert.match(js,/if\(mode==="week"&&!adults\.checked\)updateCard/);
 });
+
+test("leaderboard title and Since filter describe a start-to-today range",()=>{
+ const html=fs.readFileSync(path.join(__dirname,"../docs/index.html"),"utf8");
+ const js=fs.readFileSync(path.join(__dirname,"../docs/login-race-v1.js"),"utf8");
+ assert.match(html,/class="login-race-card-title">Leaderboard</);
+ assert.match(html,/id="login-race-title">Leaderboard</);
+ assert.match(html,/id="login-race-date-label">Since</);
+ assert.match(js,/p_day:period==="since"\?date:null/);
+ assert.match(js,/period!=="since"&&!includeAdults/);
+ const sql=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261210221700_leaderboard_since.sql"),"utf8");
+ assert.match(sql,/p_period='since' and p_day is not null and p_day<=today then first_day:=p_day;last_day:=today/);
+});

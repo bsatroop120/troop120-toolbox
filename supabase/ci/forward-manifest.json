@@ -5906,5 +5906,21 @@
       "function:toolbox_private.record_login_race(p_unit_id uuid)"
     ],
     "test": "supabase/tests/172b_login_race_adults.sql"
+  },
+  {
+    "version": "20261210221700",
+    "path": "supabase/migrations/20261210221700_leaderboard_since.sql",
+    "git_blob": "a28de903239fc358101ce815c36accf933c0c623",
+    "requires": [
+      "function:toolbox_private.read_login_race_v2(p_unit_id uuid, p_period text, p_day date, p_include_adults boolean)",
+      "function:public.get_toolbox_login_race_v2(",
+      "table:toolbox_private.login_race_events",
+      "table:toolbox_private.login_race_settings"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.read_login_race_v2(p_unit_id uuid, p_period text, p_day date, p_include_adults boolean)"
+    ],
+    "test": "supabase/tests/173b_leaderboard_since.sql"
   }
 ]

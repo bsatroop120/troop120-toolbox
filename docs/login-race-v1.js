@@ -21,15 +21,15 @@ function create({client,el,getUnit,getActor,getGeneration}){
   function clearRace(){lanes.replaceChildren();personal.hidden=true;el("login-race-period").textContent="";el("login-race-status").textContent="";}
   function positionDialog(){const r=racePosition(card.getBoundingClientRect(),window.innerWidth,window.innerHeight);Object.assign(dialog.style,{left:r.left+"px",top:r.top+"px",right:"auto",bottom:"auto",width:r.width+"px",maxHeight:r.maxHeight+"px"});}
   function close(){raceSerial++;if(dialog.open)dialog.close();clearRace();}
-  function reset(){active=false;weekSerial++;close();recording=null;card.hidden=true;el("login-race-week-rank").textContent="—";el("login-race-card-label").textContent="View race →";day.value="";day.removeAttribute("max");day.removeAttribute("min");adults.checked=false;mode="week";}
-  function setFilters(){week.setAttribute("aria-pressed",String(mode==="week"));month.setAttribute("aria-pressed",String(mode==="month"));day.parentElement.classList.toggle("selected",mode==="day");el("login-race-date-label").textContent=mode==="day"?formatDay(day.value):"Pick a day";el("login-race-subtitle").textContent=adults.checked?"Scout & Adult Leaderboard":"Scout Leaderboard";el("login-race-column-name").textContent=adults.checked?"MEMBER":"SCOUT";}
+  function reset(){active=false;weekSerial++;close();recording=null;card.hidden=true;el("login-race-week-rank").textContent="—";el("login-race-card-label").textContent="View leaderboard →";day.value="";day.removeAttribute("max");day.removeAttribute("min");adults.checked=false;mode="week";}
+  function setFilters(){week.setAttribute("aria-pressed",String(mode==="week"));month.setAttribute("aria-pressed",String(mode==="month"));day.parentElement.classList.toggle("selected",mode==="since");el("login-race-date-label").textContent=mode==="since"?"Since "+formatDay(day.value):"Since";el("login-race-subtitle").textContent=adults.checked?"Scout & Adult Logins":"Scout Logins";el("login-race-column-name").textContent=adults.checked?"MEMBER":"SCOUT";}
   function configureDate(data){if(data?.today)day.max=data.today;day.removeAttribute("min");}
   function rankLabel(mine){return mine?.rank?"#"+mine.rank:"—";}
-  function updateCard(data){configureDate(data);el("login-race-week-rank").textContent=rankLabel(data.mine);el("login-race-card-label").textContent=data.mine?"This week · View race →":"View scout race →";}
+  function updateCard(data){configureDate(data);el("login-race-week-rank").textContent=rankLabel(data.mine);el("login-race-card-label").textContent=data.mine?"Logins · This week":"View leaderboard →";}
   async function query(s,period,date,includeAdults=false){
-    const args={p_unit_id:s.unit,p_period:period,p_day:period==="day"?date:null};
+    const args={p_unit_id:s.unit,p_period:period,p_day:period==="since"?date:null};
     const result=await client.rpc("get_toolbox_login_race_v2",{...args,p_include_adults:includeAdults});
-    if(!includeAdults&&["PGRST202","42883"].includes(result.error?.code))return client.rpc("get_toolbox_login_race",args);
+    if(period!=="since"&&!includeAdults&&["PGRST202","42883"].includes(result.error?.code))return client.rpc("get_toolbox_login_race",args);
     return result;
   }
   async function refreshWeek(){
@@ -40,7 +40,7 @@ function create({client,el,getUnit,getActor,getGeneration}){
       if(!valid(s)||request!==weekSerial)return;
       const {data,error}=await query(s,"week",null);
       if(!valid(s)||request!==weekSerial)return;
-      if(error||!data){el("login-race-card-label").textContent="View race →";return;}
+      if(error||!data){el("login-race-card-label").textContent="View leaderboard →";return;}
       updateCard(data);
     }catch{/* Optional dashboard feature must not disrupt sign-in. */}
   }
@@ -85,16 +85,16 @@ function create({client,el,getUnit,getActor,getGeneration}){
       if(!valid(s)||request!==raceSerial||!dialog.open)return;
       if(error||!data)throw Error("unavailable");
       render(data);
-    }catch{if(valid(s)&&request===raceSerial&&dialog.open)el("login-race-status").textContent="Login Race is not available yet. Try again later.";}
+    }catch{if(valid(s)&&request===raceSerial&&dialog.open)el("login-race-status").textContent="Leaderboard is not available yet. Try again later.";}
   }
-  function select(p){mode=p;if(p!=="day")day.value="";void load();}
+  function select(p){mode=p;if(p!=="since")day.value="";void load();}
   card.addEventListener("click",()=>{if(!active)return;if(dialog.open){close();return;}mode="week";day.value="";adults.checked=false;if(card.getBoundingClientRect().bottom>window.innerHeight-200)card.scrollIntoView({block:"start",inline:"nearest",behavior:"instant"});positionDialog();dialog.showModal();positionDialog();void load();});
   el("login-race-close").addEventListener("click",close);
   dialog.addEventListener("close",()=>{raceSerial++;clearRace();if(!card.hidden&&!el("dashboard-panel").hidden)card.focus();});
   adults.addEventListener("change",()=>void load());
   window.addEventListener("resize",()=>{if(dialog.open)positionDialog();});
   week.addEventListener("click",()=>select("week"));month.addEventListener("click",()=>select("month"));
-  day.addEventListener("change",()=>select(day.value?"day":"week"));
+  day.addEventListener("change",()=>select(day.value?"since":"week"));
   day.addEventListener("click",()=>{try{day.showPicker?.();}catch{/* native control remains available */}});
   return {start,refreshWeek,close,reset};
 }
