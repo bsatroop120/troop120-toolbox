@@ -31,17 +31,18 @@ const read=p=>fs.readFileSync(p,"utf8");
     assert.deepEqual(rows,[{mode:"dark",mobile_mode:"dark"}],"Legacy preference must be preserved in both versions");
     await db.exec("delete from auth.users where id='"+uid+"'");
     console.log("PASS legacy preference backfill and forward manifest projection");
-   }else if(file==="20261209000200_campfire_personal_theme.sql"){
-    const themeEntry=manifest.find(x=>x.version==="20261209000200");
+   }else if(["20261209000200_campfire_personal_theme.sql","20261210204044_denim_linen_personal_theme.sql"].includes(file)){
+    const themeEntry=manifest.find(x=>x.path==="supabase/migrations/"+file);
     const themeBytes=fs.readFileSync(themeEntry.path);
     assert.equal(themeEntry.git_blob,crypto.createHash("sha1").update("blob "+themeBytes.length+"\0").update(themeBytes).digest("hex"));
     const before=await catalog();await db.exec(read(path.join("supabase/migrations",file)));const after=await catalog();
     const changed=Object.keys({...before,...after}).filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k])).sort();
-    assert.deepEqual(changed,themeEntry.alters.slice().sort(),"C.A.M.P.fire migration only alters the existing constraint and save function");
+    assert.deepEqual(changed,themeEntry.alters.slice().sort(),"Color scheme migration only alters the existing constraint and save function");
    }else await db.exec(read(path.join("supabase/migrations",file)));
   }catch(e){console.error("MIGRATION FAILED",file,e.message);throw e;}
  }
  await db.exec(read("supabase/tests/152b_platform_appearance.sql"));
  await db.exec(read("supabase/tests/169b_campfire_personal_theme.sql"));
+ await db.exec(read("supabase/tests/170b_denim_linen_personal_theme.sql"));
  console.log("PASS all migrations and platform appearance SQL: independent writes, legacy compatibility, invalid values, account isolation and grants");
  }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1});

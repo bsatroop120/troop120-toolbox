@@ -5776,5 +5776,23 @@
     ],
     "alters": [],
     "test": "supabase/tests/164b_admin_plc_minutes_cleanup.sql"
+  },
+  {
+    "version": "20261210204044",
+    "path": "supabase/migrations/20261210204044_denim_linen_personal_theme.sql",
+    "git_blob": "520f68f5ac733c634614b9a3ef64ddb6160777f5",
+    "requires": [
+      "table:public.toolbox_personal_theme",
+      "column:public.toolbox_personal_theme.",
+      "constraint:public.toolbox_personal_theme.toolbox_personal_theme_theme_check",
+      "function:public.save_toolbox_personal_theme(p_unit_id uuid, p_theme text)",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [],
+    "alters": [
+      "constraint:public.toolbox_personal_theme.toolbox_personal_theme_theme_check",
+      "function:public.save_toolbox_personal_theme(p_unit_id uuid, p_theme text)"
+    ],
+    "test": "supabase/tests/170b_denim_linen_personal_theme.sql"
   }
 ]
