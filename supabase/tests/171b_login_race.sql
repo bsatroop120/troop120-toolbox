@@ -60,7 +60,10 @@ begin
  foreach who in array array['adult','inactive','outsider'] loop
   perform set_config('request.jwt.claim.sub',current_setting('lr.'||who),true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('lr.'||who),'session_id',current_setting('lr.session_'||who))::text,true);
-  if public.record_toolbox_login_race(u) then raise exception 'FAIL: ineligible scorer %',who;end if;
+  -- Preserve the Scout-only read contract after adult recording is introduced.
+  if who='adult' and to_regprocedure('public.get_toolbox_login_race_v2(uuid,text,date,boolean)') is not null then
+   if not public.record_toolbox_login_race(u) then raise exception 'FAIL: eligible adult login not recorded';end if;
+  elsif public.record_toolbox_login_race(u) then raise exception 'FAIL: ineligible scorer %',who;end if;
   if who='adult' then
    v:=public.get_toolbox_login_race(u,'day',today);
    if v->'mine' is distinct from 'null'::jsonb or jsonb_array_length(v->'rows') is distinct from 1 or v->'rows'->0->>'name' is distinct from 'First F.' then raise exception 'FAIL: adult participation or display';end if;
