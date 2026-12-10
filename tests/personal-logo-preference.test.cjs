@@ -24,19 +24,19 @@ test("Campfire uses the transparent white and orange wordmark in signed-in heade
  const document={querySelectorAll(selector){return selector===".basecamp-banner-logo"?[header,secondHeader]:selector.includes(".access-loading-logo")?[header,secondHeader,loadingLogo]:[];}};
  vm.runInNewContext(logo,{window,document});
  const preference=window.createBasecampPersonalLogo({client:{},el,message(){},getUnit:()=>null,getActor:()=>null,getGeneration:()=>0});
- preference.apply("campfire");for(const image of [header,secondHeader]){assert.equal(image.src,"./campfire-header-wordmark-v3.png");assert.equal(image.alt,"CAMPfire");}
+ preference.apply("campfire");for(const image of [header,secondHeader]){assert.equal(image.src,"./campfire-header-wordmark-v4.png");assert.equal(image.alt,"CAMPfire");}
  assert.equal(loadingLogo.src,"./campfire-loading-art-v1.webp");
- assert.match(html,/data-logo-choice="campfire"[^>]*><img src="\.\/campfire-header-wordmark-v3\.png"/);
- const png=fs.readFileSync("docs/campfire-header-wordmark-v3.png");assert.equal(png.readUInt32BE(16),480);assert.equal(png.readUInt32BE(20),94);assert.ok(png.includes(Buffer.from("tRNS")),"PNG contains palette transparency");assert.equal(require("node:crypto").createHash("sha1").update("blob "+png.length+"\0").update(png).digest("hex"),"ec51a24313ad6ec9125c5ce82ff1fa5219066d58","verified transparent text-only wordmark");assert.match(html,/rel="icon"[^>]*href="\.\/campfire-favicon-v1\.png"/);
+ assert.match(html,/data-logo-choice="campfire"[^>]*><img src="\.\/campfire-header-wordmark-v4\.png"/);
+ const png=fs.readFileSync("docs/campfire-header-wordmark-v4.png");assert.equal(png.readUInt32BE(16),480);assert.equal(png.readUInt32BE(20),108);assert.ok(png.includes(Buffer.from("tRNS")),"PNG contains palette transparency");assert.equal(require("node:crypto").createHash("sha1").update("blob "+png.length+"\0").update(png).digest("hex"),"0d5cb8835c6b541d5eb394ffc558497513cb7cb3","verified transparent text-only wordmark");assert.match(html,/rel="icon"[^>]*href="\.\/campfire-favicon-v1\.png"/);
  preference.apply("base-camp");for(const image of [header,secondHeader])assert.equal(image.src,"./basecamp-header-logo-v1.webp");
 });
 
 
 test("wordmark sizing adapts to desktop and mobile, keeping installed icons unchanged",()=>{
  const css=fs.readFileSync("docs/troop-brand-v6.css","utf8"),manifest=fs.readFileSync("docs/basecamp.webmanifest","utf8");
- assert.match(css,/\.site-header \.basecamp-banner-logo\[src\$="\/campfire-header-wordmark-v3\.png"\]\{width:176px\}/);
- assert.match(css,/body\.mobile-basecamp \.site-header \.basecamp-banner-logo\[src\$="\/campfire-header-wordmark-v3\.png"\]\{width:120px\}/);
+ assert.match(css,/\.site-header \.basecamp-banner-logo\[src\$="\/campfire-header-wordmark-v4\.png"\]\{width:176px\}/);
+ assert.match(css,/body\.mobile-basecamp \.site-header \.basecamp-banner-logo\[src\$="\/campfire-header-wordmark-v4\.png"\]\{width:120px\}/);
  assert.match(html,/rel="apple-touch-icon"[^>]*href="\.\/campfire-icon-180-v1\.png"/);
  for(const name of ["campfire-icon-192-v1.png","campfire-icon-512-v1.png","campfire-icon-maskable-v1.png"])assert.ok(manifest.includes(name));
- assert.ok(!manifest.includes("campfire-header-wordmark-v3.png"));
+ assert.ok(!manifest.includes("campfire-header-wordmark-v4.png"));
 });
