@@ -49,6 +49,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
    assert.equal(await nav.locator("button[data-panel]").count(),30);
+   assert.equal(await nav.locator('details[data-admin-group="troop"] button[data-tool="color-scheme"] + button[data-tool="plc"]').count(),1,"PLC Settings directly follows Color Scheme");
    assert.equal(await nav.locator("details[open]").count(),1);
    // Verify actual computed colors for all eight palettes and both appearances.
    // Convert CSS colors (including color-mix) through a canvas before contrast math.
@@ -87,7 +88,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    for(const [label,group,target,panel,tool] of [
     ["Activities & Outings","activities","Trip Planner","trip-drive-admin-panel",null],
     ["Advancement","advancement","Scoutbook Advancement","scoutbook-admin-panel",null],
-    ["Resource Management","resources","PLC Agendas","leadership-reports-panel","plc"],
+    ["Troop Management","troop","PLC Settings","leadership-reports-panel","plc"],
+    ["Resource Management","resources","Meeting Plans","leadership-reports-panel","meetings"],
     ["Resource Management","resources","Camping Gear","resource-admin-panel","camping-gear"],
     ["System Administration","system","Leadership Permissions","leadership-permissions-panel",null],
     ["System Administration","system","System Accounts","system-accounts-panel",null],
@@ -122,6 +124,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    await page.evaluate(()=>window.__renderAdminRoutes(false));
    for(const id of ["admin-panel","patrol-admin-panel","roles-permissions-panel","appearance-panel","scoutbook-admin-panel"])assert.ok(await nav.locator('button[data-panel="'+id+'"]').count(),id+" delegated");
    for(const id of ["merit-badge-library-panel","leadership-permissions-panel","system-accounts-panel","backups-panel","calendar-sources-admin-panel","trip-drive-admin-panel","chat-admin-panel","issue-admin-panel"])assert.equal(await nav.locator('button[data-panel="'+id+'"]').count(),0,id+" not delegated");
+   assert.equal(await nav.getByRole("button",{name:"PLC Settings",exact:true}).count(),0,"PLC settings remain Site Admin only");
    await page.evaluate(()=>window.__renderAdminRoutes(false,false));
    assert.equal(await nav.locator('button[data-panel="announcements-admin-panel"]').count(),0,"Denied announcement view must not expose the route");
    await page.close();
