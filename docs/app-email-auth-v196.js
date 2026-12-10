@@ -754,6 +754,7 @@ async function start() {
     resetWorkspaceContentScroll();
     el("leadership-center").hidden=section!=="home";
     el("leadership-center-back").hidden=section==="home"||adminMode;
+    el("leadership-center-back-label").textContent="Back to PLC & Leadership";
     el("leadership-report-content").hidden=section!=="reports";
     el("leadership-attendance-content").hidden=section!=="attendance";
     el("leadership-quartermaster-content").hidden=section!=="quartermaster";
@@ -777,7 +778,11 @@ async function start() {
   }
   for(const b of el("leadership-navigation").querySelectorAll("button"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.section));
   for(const b of el("leadership-center").querySelectorAll("[data-leadership-card]"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.leadershipCard));
-  el("leadership-center-back").addEventListener("click",()=>{if(!el("leadership-quartermaster-content").hidden&&quartermaster.handleBack())return;showLeadershipSection("home");});
+  el("leadership-center-back").addEventListener("click",()=>{
+    if(!el("leadership-quartermaster-content").hidden&&quartermaster.handleBack())return;
+    if(!el("leadership-minutes-content").hidden&&plcMinutes.handleBack())return;
+    showLeadershipSection("home");
+  });
   function addNav(id,title,destination="navigation",iconName="list",tool=null,mode=null){
     allowedPanels.add(id);
     const b=document.createElement("button");b.type="button";b.dataset.panel=id;

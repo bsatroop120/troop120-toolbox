@@ -110,7 +110,9 @@ window.createBasecampPlcMinutes=function({client,el,message,getUnit,getGeneratio
     finally{if(valid(call,unit,ticket)){busy=false;controls();}}
   }
   el("minutes-new").addEventListener("click",()=>{if(active&&ready&&editable&&!loading&&!busy&&canLeave()){show(null);name.focus();}});
-  el("minutes-back").addEventListener("click",()=>{if(!canLeave())return;clearDoc();el("minutes-archive").hidden=false;controls();void loadPage();});
+  function getBackTarget(){return active&&!el("minutes-document").hidden?"Past Minutes":null;}
+  function handleBack(){if(!getBackTarget())return false;if(canLeave()){clearDoc();el("minutes-archive").hidden=false;controls();void loadPage();}return true;}
+  el("minutes-back").addEventListener("click",handleBack);
   el("minutes-refresh").addEventListener("click",()=>{if(canLeave())void open();});
   el("minutes-more").addEventListener("click",()=>void loadPage(true));
   el("minutes-save").addEventListener("click",()=>void save());
@@ -139,5 +141,5 @@ window.createBasecampPlcMinutes=function({client,el,message,getUnit,getGeneratio
   body.addEventListener("drop",e=>e.preventDefault());
   window.addEventListener("beforeunload",e=>{if(busy||dirty()){e.preventDefault();e.returnValue="";}});
   reset();
-  return {open,close:reset,reset,canLeave};
+  return {open,close:reset,reset,canLeave,getBackTarget,handleBack};
 };

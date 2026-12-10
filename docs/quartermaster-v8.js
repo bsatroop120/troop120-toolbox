@@ -36,7 +36,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
  function parentTab(){return mobileMode()&&["Mobile Bulk Edit","Print Reports","Inventory History"].includes(tab)?"More":rootTab();}
  function pageLabel(t){return ({"Overview":"Quartermaster","Mobile Checkout":"Check Out","Mobile Return":"Return","Mobile Problem":"Report a Problem","Mobile Bulk Edit":"Bulk Edit","Maintenance & Repairs":"Repairs & Missing"})[t]||t;}
  function backTarget(){return !editor.hidden?pageLabel(tab):tab!==rootTab()?pageLabel(parentTab()):null;}
- function syncBack(){const label=backTarget();const b=admin?backButton:el("leadership-center-back-label");if(b)b.textContent="Back to "+(label||(admin?"Quartermaster":"PLC & Leadership"));}
+ function syncBack(){if(!admin&&!active())return;const label=backTarget();const b=admin?backButton:el("leadership-center-back-label");if(b)b.textContent="Back to "+(label||(admin?"Quartermaster":"PLC & Leadership"));}
  // Consume the section header's Back before the app leaves Quartermaster.
  // Closing an editor keeps the current filters and selection, just like Cancel.
  function handleBack(){if(busy)return true;if(!data)return false;if(!editor.hidden){clearEditor();return true;}if(tab!==rootTab()){switchTab(parentTab(),{});return true;}return false;}
