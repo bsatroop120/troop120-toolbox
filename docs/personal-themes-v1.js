@@ -1,7 +1,7 @@
 "use strict";
 // Fixed allowlist; no user-supplied CSS or inline style attributes.
 window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,getGeneration}){
- const choices=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather"],validTheme=key=>choices.includes(key);
+ const choices=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","denim-linen"],validTheme=key=>choices.includes(key);
  let seq=0,saved="forest",draft="forest",ready=false,loading=false,busy=false;
  const visible=()=>!el("my-settings-panel").hidden;
  const buttons=()=>el("my-settings-panel").querySelectorAll("[data-theme-choice]");

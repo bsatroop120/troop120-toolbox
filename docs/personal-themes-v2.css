@@ -83,3 +83,11 @@
 [data-basecamp-theme] #dashboard-panel .dashboard-quick-tile:hover:not(:disabled){background:var(--theme-selected);border-color:var(--theme-primary)}
 [data-basecamp-theme] #troop-sidebar .scoutbook-quick-link,[data-basecamp-theme] #troop-sidebar .scoutbook-quick-link:hover{color:var(--theme-deep)}
 @media print{[data-basecamp-theme] .packing-body,[data-basecamp-theme] .packing-document{color:#111;background:white}}
+
+/* Denim & Linen uses the approved PLC Minutes palette as a personal app scheme. */
+.theme-option[data-theme-choice="denim-linen"]{--theme-shell:#4f708a;--theme-deep:#283e50;--theme-primary:#365c7a;--theme-selected:#e5edf3;--theme-surface:#f7f9fb;--theme-canvas:#f1eee7;--theme-border:#bdc9d0;}
+:root[data-basecamp-theme="denim-linen"]{--theme-shell:#4f708a;--theme-deep:#283e50;--theme-primary:#365c7a;--theme-selected:#e5edf3;--theme-surface:#f7f9fb;--theme-canvas:#f1eee7;--theme-border:#bdc9d0;--theme-landscape:url("./landscape-denim-linen-v1.svg")}
+@media screen{
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) body{background:var(--theme-canvas)}
+ :root[data-basecamp-theme="denim-linen"] .site-header{border-bottom-color:#bdc9d0}
+}

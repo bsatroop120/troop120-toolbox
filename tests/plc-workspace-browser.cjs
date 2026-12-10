@@ -181,7 +181,7 @@ async function verifySettings(browser,width){
    await page.locator('[data-patrol-id="44444444-4444-4444-8444-444444444444"]').getByText("No report expected",{exact:true}).waitFor();
    const patrolNote=patrol.getByLabel("Fictional Patrol patrol discussion notes");
    await patrolNote.fill("Pending patrol notes survive submission");
-   const patrolName=await patrol.getByText("Fictional Patrol",{exact:true}).boundingBox(),pendingStatus=await patrol.getByText("Not Submitted",{exact:true}).boundingBox(),patrolNoteBox=await patrolNote.boundingBox();
+   const patrolName=await patrol.locator(":scope > span").filter({hasText:/^Fictional Patrol$/}).boundingBox(),pendingStatus=await patrol.getByText("Not Submitted",{exact:true}).boundingBox(),patrolNoteBox=await patrolNote.boundingBox();
    assert.ok(width>700?patrolName.x<pendingStatus.x&&pendingStatus.x<patrolNoteBox.x:patrolNoteBox.y>=patrolName.y+patrolName.height,"Patrol name, centered report status and notes follow mockup");
    await patrol.getByRole("button",{name:"View Data",exact:true}).click();
    await patrol.getByText("Fictional leader",{exact:true}).waitFor();
