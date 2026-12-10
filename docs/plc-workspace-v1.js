@@ -10,7 +10,7 @@
   const button=(text,fn)=>{const b=n("button",text);b.type="button";b.addEventListener("click",fn);return b;};
   const valid=(ticket,unit,generation)=>active&&ticket===seq&&unit===getUnit()&&generation===getGeneration();
   const hideLegacy=()=>{heading.hidden=true;el("minutes-archive").hidden=true;el("minutes-document").hidden=true;};
-  const mayEdit=()=>!!record&&((['draft','returned'].includes(record.status)&&(record.creator_member_id===role.member_id||role.can_edit_shared))||(record.status==='submitted'&&role.can_review));
+  const mayEdit=()=>!!record&&((['draft','returned'].includes(record.status)&&((record.creator_member_id===role.member_id&&role.can_create)||role.can_edit_shared))||(record.status==='submitted'&&role.can_review));
   function stopRefresh(){clearInterval(refreshTimer);refreshTimer=null;clearInterval(reportTimer);reportTimer=null;reportRequest++;}
   function reset(){seq++;active=false;showLegacy=false;reportOnly=false;stopRefresh();if(writer)writer.close();writer=null;record=null;model=null;host.replaceChildren();host.hidden=true;legacy.close();}
   function canLeave(){return showLegacy?legacy.canLeave():!writer||!writer.isDirty()||window.confirm("Some minutes changes are not saved. Copy them before leaving. Discard unsaved changes?");}

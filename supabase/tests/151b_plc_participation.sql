@@ -1,15 +1,20 @@
 begin;
 do $$
-declare u uuid; p1 uuid; p2 uuid; actor uuid; m uuid; other uuid; mode text; ro jsonb; aid uuid;
+declare u uuid; guardian uuid; p1 uuid; p2 uuid; actor uuid; m uuid; other uuid; mode text; ro jsonb; aid uuid;
 begin
  select id into strict u from public.units where slug='troop-120';
+ insert into public.members(unit_id,display_name,member_type) values(u,'Fictional PLC Guardian','adult') returning id into guardian;
  insert into public.patrols(unit_id,name) values(u,'Fictional Participation One') returning id into p1;
  insert into public.patrols(unit_id,name) values(u,'Fictional Participation Two') returning id into p2;
  foreach mode in array array['scribe','spl','pl','other'] loop
-  actor:=gen_random_uuid();insert into auth.users(id,email) values(actor,actor::text||'@example.invalid');
+  actor:=gen_random_uuid();insert into auth.users(id,email,email_confirmed_at) values(actor,actor::text||'@example.invalid',now());
   insert into public.profiles(id,display_name) values(actor,'Fictional Participation '||mode);
   insert into public.members(unit_id,display_name,member_type) values(u,'Fictional Participation '||mode,'youth') returning id into m;
   insert into public.member_accounts(profile_id,unit_id,member_id) values(actor,u,m);
+  if exists(select 1 from public.members where unit_id=u and id=m and active and member_type='youth') then
+   insert into public.family_relationships(unit_id,adult_member_id,scout_member_id,relationship_type) values(u,guardian,m,'guardian');
+   insert into toolbox_private.scout_account_consent_events(unit_id,adult_member_id,scout_member_id,decision,notice_version) values(u,guardian,m,'confirmed','scout-account-pilot-v1');
+  end if;
   insert into public.user_roles(profile_id,unit_id,role_code) values(actor,u,'scout');
   if mode in ('scribe','spl') then insert into public.toolbox_scout_responsibilities(unit_id,member_id,position_code) values(u,m,case when mode='spl' then 'senior-patrol-leader' else 'scribe' end);end if;
   if mode='pl' then insert into public.patrol_members(unit_id,patrol_id,member_id,patrol_position) values(u,p1,m,'patrol-leader');perform set_config('plc.part.pl_member',m::text,true);end if;
@@ -36,6 +41,9 @@ begin
  if jsonb_array_length(result->'individuals')<>1 or (result->'individuals'->0->>'meeting_since_present')::integer<>1 or (result->'individuals'->0->>'event_ytd_eligible')::integer<>0 or (result->>'unverified_sheet_count')::integer<>1 then raise exception 'FAIL: participation filtering: %',result;end if;
  begin perform public.get_plc_participation_data(u,mid,current_setting('plc.part.p2')::uuid);exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: cross-patrol access';end if;
+ denied:=false;
+ begin perform public.verify_plc_attendance(u,current_setting('plc.part.attendance')::uuid,1,true,false);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: Patrol Leader can verify entire attendance sheet';end if;
  perform set_config('request.jwt.claim.sub',current_setting('plc.part.other'),true);denied:=false;
  begin perform public.get_plc_participation_data(u,mid,null);exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: unrelated troop access';end if;

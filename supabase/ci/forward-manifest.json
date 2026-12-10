@@ -5557,7 +5557,7 @@
   {
     "version": "20261209014700",
     "path": "supabase/migrations/20261209014700_plc_role_access.sql",
-    "git_blob": "c5e7a4a74b0a85819dfc6c891a999def703a5a0c",
+    "git_blob": "e53c037b15e052eb0b5e311883a75a62be5ed18e",
     "requires": [
       "table:public.member_accounts",
       "table:public.members",
@@ -5567,11 +5567,15 @@
       "table:public.toolbox_adult_positions",
       "column:public.toolbox_adult_positions.extra_unit_positions",
       "table:public.patrol_members",
-      "table:public.patrols"
+      "table:public.patrols",
+      "function:toolbox_private.lp_actor_rows(p_unit_id uuid)",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "table:toolbox_private.leadership_permission_release"
     ],
     "creates": [
       "function:toolbox_private.plc_role_access(",
-      "function:public.get_toolbox_plc_role_access("
+      "function:public.get_toolbox_plc_role_access(",
+      "function:toolbox_private.plc_minutes_allowed("
     ],
     "alters": [],
     "test": "supabase/tests/147b_plc_role_access.sql"
@@ -5579,12 +5583,13 @@
   {
     "version": "20261209014800",
     "path": "supabase/migrations/20261209014800_plc_minutes_workflow.sql",
-    "git_blob": "f7be84c4dcee5d08d437c069b56fdd36b76804eb",
+    "git_blob": "97827ce2d12d3eba67a34ea93ca78bc2080a0092",
     "requires": [
       "function:toolbox_private.plc_role_access(",
       "table:public.units",
       "table:public.members",
-      "table:public.audit_logs"
+      "table:public.audit_logs",
+      "function:toolbox_private.plc_minutes_allowed("
     ],
     "creates": [
       "table:toolbox_private.plc_minutes_documents",
@@ -5605,19 +5610,24 @@
   {
     "version": "20261209014900",
     "path": "supabase/migrations/20261209014900_plc_leadership_reports.sql",
-    "git_blob": "bc8d962ae169634dff0e714aaed76219b06012c8",
+    "git_blob": "8203a1ceae4a743078d9dd9da0c4d8339e03bb3e",
     "requires": [
       "function:toolbox_private.plc_role_access(",
       "table:toolbox_private.plc_minutes_documents",
       "table:toolbox_private.plc_minutes_revisions",
       "table:public.toolbox_scout_responsibilities",
-      "table:toolbox_private.quartermaster_items",
-      "table:toolbox_private.quartermaster_history",
       "function:toolbox_private.leadership_report_assignments(",
       "table:public.patrol_members",
       "table:public.patrols",
       "table:public.units",
-      "table:public.members"
+      "table:public.members",
+      "function:toolbox_private.plc_minutes_allowed(",
+      "function:toolbox_private.lp_report_can_submit(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid)",
+      "function:toolbox_private.can_read_leadership_report_entry(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid, p_is_submitted boolean)",
+      "table:toolbox_private.qm_assets",
+      "table:toolbox_private.qm_groups",
+      "table:toolbox_private.qm_checkouts",
+      "table:toolbox_private.qm_history"
     ],
     "creates": [
       "table:toolbox_private.plc_reports",
@@ -5643,7 +5653,7 @@
   {
     "version": "20261209015000",
     "path": "supabase/migrations/20261209015000_plc_drive_archive.sql",
-    "git_blob": "2479e11d925f46e2708822237ac9dc1f6bb4d4d5",
+    "git_blob": "114f1dc3b8952165a4b82c1703b8e14ca55eb57e",
     "requires": [
       "table:public.units",
       "table:public.members",
@@ -5653,7 +5663,8 @@
       "table:toolbox_private.plc_minutes_revisions",
       "table:toolbox_private.plc_reports",
       "table:toolbox_private.plc_report_snapshots",
-      "function:toolbox_private.plc_equipment_data("
+      "function:toolbox_private.plc_equipment_data(",
+      "function:toolbox_private.plc_minutes_allowed("
     ],
     "creates": [
       "table:toolbox_private.plc_drive_settings",
@@ -5683,7 +5694,7 @@
   {
     "version": "20261209015100",
     "path": "supabase/migrations/20261209015100_plc_participation.sql",
-    "git_blob": "9e6603edbab7213f1d7cdb58a1d52c707f29bec7",
+    "git_blob": "8c5fa172eb838669711fd7b49273055abb300523",
     "requires": [
       "table:public.toolbox_attendance",
       "table:toolbox_private.plc_minutes_documents",
@@ -5691,10 +5702,12 @@
       "table:toolbox_private.plc_report_snapshots",
       "table:toolbox_private.plc_drive_jobs",
       "function:toolbox_private.plc_role_access(",
-      "function:public.can_edit_toolbox_plc_minutes(",
       "function:toolbox_private.plc_equipment_data(",
       "function:toolbox_private.snapshot_plc_reports_on_approval()",
-      "function:toolbox_private.enqueue_late_plc_report_archive()"
+      "function:toolbox_private.enqueue_late_plc_report_archive()",
+      "function:toolbox_private.plc_minutes_allowed(",
+      "function:toolbox_private.lp_report_can_submit(p_unit_id uuid, p_owner_member_id uuid, p_position_code text, p_patrol_id uuid)",
+      "function:toolbox_private.lp_attendance_manage(p_unit_id uuid)"
     ],
     "creates": [
       "column:public.toolbox_attendance.plc_roster_verified",

@@ -1,14 +1,19 @@
 begin;
 do $$
-declare u uuid; actor uuid; m uuid; mode text;
+declare u uuid; guardian uuid; actor uuid; m uuid; mode text;
 begin
  select id into strict u from public.units where slug='troop-120';
+ insert into public.members(unit_id,display_name,member_type) values(u,'Fictional PLC Guardian','adult') returning id into guardian;
  foreach mode in array array['admin','scribe','spl'] loop
   actor:=gen_random_uuid();
-  insert into auth.users(id,email) values(actor,actor::text||'@example.invalid');
+  insert into auth.users(id,email,email_confirmed_at) values(actor,actor::text||'@example.invalid',now());
   insert into public.profiles(id,display_name) values(actor,'Fictional Archive '||mode);
   insert into public.members(unit_id,display_name,member_type) values(u,'Fictional Archive '||mode,case when mode='admin' then 'adult' else 'youth' end) returning id into m;
   insert into public.member_accounts(profile_id,unit_id,member_id) values(actor,u,m);
+  if exists(select 1 from public.members where unit_id=u and id=m and active and member_type='youth') then
+   insert into public.family_relationships(unit_id,adult_member_id,scout_member_id,relationship_type) values(u,guardian,m,'guardian');
+   insert into toolbox_private.scout_account_consent_events(unit_id,adult_member_id,scout_member_id,decision,notice_version) values(u,guardian,m,'confirmed','scout-account-pilot-v1');
+  end if;
   insert into public.user_roles(profile_id,unit_id,role_code) values(actor,u,case when mode='admin' then 'admin' else 'scout' end);
   if mode<>'admin' then insert into public.toolbox_scout_responsibilities(unit_id,member_id,position_code,extra_position_codes) values(u,m,case when mode='spl' then 'senior-patrol-leader' else 'scribe' end,case when mode='scribe' then array['historian'] else array[]::text[] end);end if;
   perform set_config('plc.archive.'||mode,actor::text,true);

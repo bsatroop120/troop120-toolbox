@@ -1,14 +1,19 @@
 begin;
 do $$
-declare u uuid; actor uuid; m uuid; mode text;
+declare u uuid; guardian uuid; actor uuid; m uuid; mode text; category uuid; grp uuid;
 begin
  select id into strict u from public.units where slug='troop-120';
+ insert into public.members(unit_id,display_name,member_type) values(u,'Fictional PLC Guardian','adult') returning id into guardian;
  foreach mode in array array['scribe','spl','historian','other'] loop
   actor:=gen_random_uuid();
-  insert into auth.users(id,email) values(actor,actor::text||'@example.invalid');
+  insert into auth.users(id,email,email_confirmed_at) values(actor,actor::text||'@example.invalid',now());
   insert into public.profiles(id,display_name) values(actor,'Fictional Report '||mode);
   insert into public.members(unit_id,display_name,member_type) values(u,'Fictional Report '||mode,'youth') returning id into m;
   insert into public.member_accounts(profile_id,unit_id,member_id) values(actor,u,m);
+  if exists(select 1 from public.members where unit_id=u and id=m and active and member_type='youth') then
+   insert into public.family_relationships(unit_id,adult_member_id,scout_member_id,relationship_type) values(u,guardian,m,'guardian');
+   insert into toolbox_private.scout_account_consent_events(unit_id,adult_member_id,scout_member_id,decision,notice_version) values(u,guardian,m,'confirmed','scout-account-pilot-v1');
+  end if;
   insert into public.user_roles(profile_id,unit_id,role_code) values(actor,u,'scout');
   if mode<>'other' then
    insert into public.toolbox_scout_responsibilities(unit_id,member_id,position_code,extra_position_codes)
@@ -16,7 +21,9 @@ begin
   end if;
   perform set_config('plc.report.'||mode,actor::text,true);
  end loop;
- insert into toolbox_private.quartermaster_items(unit_id,name,category,status) values(u,'Fictional missing tent','Fictional','missing');
+ select id into strict category from toolbox_private.qm_categories where unit_id=u and name='Tents';
+ insert into toolbox_private.qm_groups(unit_id,category_id,name) values(u,category,'Fictional missing tent') returning id into grp;
+ insert into toolbox_private.qm_assets(unit_id,group_id,asset_id,status,condition) values(u,grp,'PLC-FIXTURE-001','missing','good');
  perform set_config('plc.report.unit',u::text,true);
 end;$$;
 set local role authenticated;

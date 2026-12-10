@@ -135,7 +135,7 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare a record;
 begin
  select * into a from toolbox_private.plc_role_access(p_unit_id);
- if not found or not(a.is_spl or a.is_aspl or a.is_scribe or a.is_pl or a.is_sm or a.is_asm) then raise exception 'PLC minutes access required';end if;
+ if not found or not toolbox_private.plc_minutes_allowed(p_unit_id,'approved',false) then raise exception 'PLC minutes access required';end if;
  return coalesce((select jsonb_agg(jsonb_build_object('id',j.id,'kind',j.kind,'report_id',j.report_id,'revision',j.revision,'state',j.state,'file_id',j.file_id,'attempt_at',j.attempt_at) order by j.created_at desc)
   from toolbox_private.plc_drive_jobs j join toolbox_private.plc_minutes_documents d on d.id=j.minutes_id and d.unit_id=j.unit_id
   where j.unit_id=p_unit_id and j.minutes_id=p_minutes_id and d.deleted_at is null),'[]'::jsonb);

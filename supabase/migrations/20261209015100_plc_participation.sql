@@ -17,9 +17,9 @@ create function public.verify_plc_attendance(p_unit_id uuid,p_id uuid,p_expected
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare r public.toolbox_attendance%rowtype;
 begin
- if not coalesce(public.can_edit_toolbox_plc_minutes(p_unit_id),false) then raise exception 'Attendance management access required';end if;
+ if not coalesce(toolbox_private.lp_attendance_manage(p_unit_id),false) then raise exception 'Attendance management access required';end if;
  perform 1 from public.units where id=p_unit_id for no key update;
- if not coalesce(public.can_edit_toolbox_plc_minutes(p_unit_id),false) then raise exception 'Attendance management access required';end if;
+ if not coalesce(toolbox_private.lp_attendance_manage(p_unit_id),false) then raise exception 'Attendance management access required';end if;
  if p_roster_verified is null or p_cancelled is null then raise exception 'Attendance verification required';end if;
  update public.toolbox_attendance set plc_roster_verified=p_roster_verified,plc_cancelled=p_cancelled,version=version+1,updated_at=clock_timestamp()
   where unit_id=p_unit_id and id=p_id and version=p_expected_version returning * into r;
@@ -51,7 +51,7 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare a record;
 begin
  select * into a from toolbox_private.plc_role_access(p_unit_id);
- if not found or not(a.is_spl or a.is_aspl or a.is_scribe or a.is_pl or a.is_sm or a.is_asm) then raise exception 'PLC minutes access required';end if;
+ if not found or not exists(select 1 from toolbox_private.plc_minutes_documents d where d.unit_id=p_unit_id and d.id=p_minutes_id and d.deleted_at is null and toolbox_private.plc_minutes_allowed(p_unit_id,d.status,false)) then raise exception 'PLC minutes access required';end if;
  return toolbox_private.plc_meeting_attendance_data(p_unit_id,p_minutes_id);
 end;$$;
 revoke all on function public.get_plc_meeting_attendance_data(uuid,uuid) from public,anon,authenticated,service_role;
@@ -102,10 +102,16 @@ revoke all on function toolbox_private.plc_participation_data(uuid,uuid,uuid) fr
 
 create function public.get_plc_participation_data(p_unit_id uuid,p_minutes_id uuid,p_patrol_id uuid default null)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
-declare a record; own_patrol uuid;
+declare a record; own_patrol uuid; meeting_status text;
 begin
  select * into a from toolbox_private.plc_role_access(p_unit_id);
  if not found then raise exception 'PLC report access required';end if;
+ select d.status into meeting_status from toolbox_private.plc_minutes_documents d where d.unit_id=p_unit_id and d.id=p_minutes_id and d.deleted_at is null;
+ if not found then raise exception 'PLC report access required';end if;
+ if not toolbox_private.plc_minutes_allowed(p_unit_id,meeting_status,false) and not (meeting_status<>'approved' and (
+  (a.is_spl and toolbox_private.lp_report_can_submit(p_unit_id,a.member_id,'senior-patrol-leader',null)) or
+  (a.is_aspl and toolbox_private.lp_report_can_submit(p_unit_id,a.member_id,'assistant-senior-patrol-leader',null)) or
+  (a.is_pl and p_patrol_id is not null and toolbox_private.lp_report_can_submit(p_unit_id,a.member_id,'patrol-leader',p_patrol_id)))) then raise exception 'PLC report access required';end if;
  if not(a.is_spl or a.is_aspl or a.is_scribe or a.is_sm or a.is_asm) then
   if not a.is_pl or p_patrol_id is null then raise exception 'Patrol report access required';end if;
   select pm.patrol_id into own_patrol from public.patrol_members pm join public.patrols p on p.unit_id=pm.unit_id and p.id=pm.patrol_id and p.active

@@ -36,7 +36,7 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare a record;
 begin
  select * into a from toolbox_private.plc_role_access(p_unit_id);
- if not found or not exists(select 1 from toolbox_private.leadership_report_assignments(p_unit_id) x where x.owner_member_id=a.member_id) then raise exception 'Current leadership assignment required';end if;
+ if not found or not exists(select 1 from toolbox_private.leadership_report_assignments(p_unit_id) x where x.owner_member_id=a.member_id and toolbox_private.lp_report_can_submit(p_unit_id,x.owner_member_id,x.position_code,x.patrol_id)) then raise exception 'Current leadership assignment required';end if;
  return coalesce((select jsonb_agg(jsonb_build_object('id',d.id,'meeting_date',d.meeting_date,'status',d.status,'version',d.version) order by d.meeting_date desc,d.created_at desc)
   from toolbox_private.plc_minutes_documents d where d.unit_id=p_unit_id and d.deleted_at is null),'[]'::jsonb);
 end;$$;
@@ -53,7 +53,7 @@ begin
   from toolbox_private.plc_reports r join toolbox_private.plc_minutes_documents d on d.id=r.minutes_id and d.unit_id=r.unit_id
   join public.members m on m.unit_id=r.unit_id and m.id=r.owner_member_id
   where r.unit_id=p_unit_id and r.minutes_id=p_minutes_id and d.deleted_at is null
-    and (r.owner_member_id=a.member_id or (r.submitted and (a.is_spl or a.is_aspl or a.is_scribe or a.is_pl or a.is_sm or a.is_asm)))),'[]'::jsonb);
+    and ((r.owner_member_id=a.member_id and toolbox_private.can_read_leadership_report_entry(p_unit_id,r.owner_member_id,r.position_code,r.patrol_id,r.submitted)) or (r.submitted and toolbox_private.plc_minutes_allowed(p_unit_id,d.status,false)))),'[]'::jsonb);
 end;$$;
 
 create function public.save_structured_plc_report(p_unit_id uuid,p_minutes_id uuid,p_position_code text,p_patrol_id uuid,p_answers jsonb,p_expected_version integer,p_submit boolean)
@@ -76,7 +76,7 @@ begin
   select exists(select 1 from public.patrol_members pm join public.patrols p on p.unit_id=pm.unit_id and p.id=pm.patrol_id and p.active
    where pm.unit_id=p_unit_id and pm.member_id=a.member_id and pm.patrol_id=p_patrol_id and pm.patrol_position='patrol-leader') into allowed;
  elsif p_patrol_id is not null then allowed:=false;end if;
- if not allowed then raise exception 'Current position assignment required';end if;
+ if not allowed or not toolbox_private.lp_report_can_submit(p_unit_id,a.member_id,p_position_code,p_patrol_id) then raise exception 'Current position assignment required';end if;
  select * into r from toolbox_private.plc_reports where unit_id=p_unit_id and minutes_id=p_minutes_id and owner_member_id=a.member_id
    and position_code=p_position_code and patrol_id is not distinct from p_patrol_id for update;
  if found then
@@ -108,12 +108,19 @@ begin
  if not found then raise exception 'PLC minutes unavailable';end if;
  select max(d.meeting_date) into prior_date from toolbox_private.plc_minutes_documents d
   where d.unit_id=p_unit_id and d.deleted_at is null and d.meeting_date<v_meeting_date;
- select coalesce(jsonb_agg(jsonb_build_object('id',i.id,'name',i.name,'asset_tag',i.asset_tag,'condition',i.condition,'status',i.status,'assigned_to',i.assigned_to,'checked_out_at',i.checked_out_at) order by lower(i.name),i.id),'[]'::jsonb)
- into exceptions from toolbox_private.quartermaster_items i where i.unit_id=p_unit_id and i.active and (i.condition in ('repair','unusable') or i.status in ('missing','checked-out'));
- select coalesce(jsonb_agg(jsonb_build_object('item_id',h.item_id,'name',h.after_state->>'name','action',h.action,'date',h.occurred_at,'reason',nullif(h.note,'')) order by h.occurred_at,h.id),'[]'::jsonb)
- into changes from toolbox_private.quartermaster_history h where h.unit_id=p_unit_id and prior_date is not null
+ -- Use current hybrid assets; individual checkout identities stay private.
+ select coalesce(jsonb_agg(jsonb_build_object('id',i.id,'name',g.name,'asset_tag',i.asset_id,'condition',i.condition,'status',i.status,
+   'assigned_to',case when c.recipient_type in ('patrol','event') then c.recipient_name when c.id is not null then 'Individual checkout' end,
+   'checked_out_at',c.checkout_at) order by lower(g.name),i.asset_id),'[]'::jsonb)
+ into exceptions from toolbox_private.qm_assets i join toolbox_private.qm_groups g on g.unit_id=i.unit_id and g.id=i.group_id
+ left join toolbox_private.qm_checkouts c on c.unit_id=i.unit_id and c.asset_uuid=i.id and c.closed_at is null
+ where i.unit_id=p_unit_id and i.status<>'retired' and (i.condition in ('poor','broken') or i.status in ('needs-repair','missing','checked-out'));
+ select coalesce(jsonb_agg(jsonb_build_object('item_id',h.asset_uuid,'name',g.name,'action',h.action,'date',h.occurred_at,'asset_tag',i.asset_id) order by h.occurred_at,h.id),'[]'::jsonb)
+ into changes from toolbox_private.qm_history h join toolbox_private.qm_assets i on i.unit_id=h.unit_id and i.id=h.asset_uuid
+ join toolbox_private.qm_groups g on g.unit_id=i.unit_id and g.id=i.group_id
+ where h.unit_id=p_unit_id and prior_date is not null
   and (h.occurred_at at time zone 'America/New_York')::date>prior_date and (h.occurred_at at time zone 'America/New_York')::date<=v_meeting_date
-  and h.action in ('added','archived','restored');
+  and h.action in ('added','retire','restored');
  return jsonb_build_object('as_of',clock_timestamp(),'prior_meeting_date',prior_date,'current_exceptions',exceptions,'changes',changes,
    'changes_available',prior_date is not null);
 end;$$;
@@ -126,7 +133,7 @@ begin
  if not found then raise exception 'PLC report access required';end if;
  select exists(select 1 from public.toolbox_scout_responsibilities s where s.unit_id=p_unit_id and s.member_id=a.member_id
   and (s.position_code='quartermaster' or 'quartermaster'=any(s.extra_position_codes))) into qm;
- if not(qm or a.is_spl or a.is_aspl or a.is_scribe or a.is_pl or a.is_sm or a.is_asm) then raise exception 'PLC report access required';end if;
+ if not exists(select 1 from toolbox_private.plc_minutes_documents d where d.unit_id=p_unit_id and d.id=p_minutes_id and d.deleted_at is null and (toolbox_private.plc_minutes_allowed(p_unit_id,d.status,false) or (d.status<>'approved' and qm and toolbox_private.lp_report_can_submit(p_unit_id,a.member_id,'quartermaster',null)))) then raise exception 'PLC report access required';end if;
  return toolbox_private.plc_equipment_data(p_unit_id,p_minutes_id);
 end;$$;
 revoke all on function public.get_plc_equipment_data(uuid,uuid) from public,anon,authenticated,service_role;
@@ -155,7 +162,7 @@ begin
  if not found then raise exception 'PLC report access required';end if;
  return coalesce((select jsonb_agg(s.snapshot order by s.report_id) from toolbox_private.plc_report_snapshots s
   where s.unit_id=p_unit_id and s.minutes_id=p_minutes_id and s.minutes_version=p_minutes_version
-   and (s.snapshot->>'owner_member_id'=a.member_id::text or a.is_spl or a.is_aspl or a.is_scribe or a.is_pl or a.is_sm or a.is_asm)),'[]'::jsonb);
+   and ((s.snapshot->>'owner_member_id'=a.member_id::text and toolbox_private.can_read_leadership_report_entry(p_unit_id,a.member_id,s.snapshot->>'position_code',nullif(s.snapshot->>'patrol_id','')::uuid,true)) or toolbox_private.plc_minutes_allowed(p_unit_id,'approved',false))),'[]'::jsonb);
 end;$$;
 revoke all on function public.get_structured_plc_reports(uuid,uuid),public.save_structured_plc_report(uuid,uuid,text,uuid,jsonb,integer,boolean),public.get_structured_plc_report_snapshots(uuid,uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function public.get_structured_plc_reports(uuid,uuid),public.save_structured_plc_report(uuid,uuid,text,uuid,jsonb,integer,boolean),public.get_structured_plc_report_snapshots(uuid,uuid,integer) to authenticated;
