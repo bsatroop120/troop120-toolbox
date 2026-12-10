@@ -156,24 +156,28 @@ body.mobile-basecamp #dashboard-panel #dashboard-login-race{grid-column:1/-1}
 :root[data-basecamp-appearance=dark] #dashboard-panel #dashboard-login-race .login-race-card-title,
 :root[data-basecamp-appearance=dark] #dashboard-panel #dashboard-login-race .login-race-card-category{color:var(--night-text,#eef3f5)}
 :root[data-basecamp-appearance=dark] #dashboard-panel #dashboard-login-race .login-race-card-track{background:linear-gradient(to bottom,#52616a,#3a4b55);border-color:#71808a}
-/* Reserve track width within the existing desktop dashboard metrics row.
-   At narrower desktop widths only, let the two wider cards use the next row. */
-@media(min-width:1200px){
-  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])){
-    grid-template-columns:repeat(3,minmax(0,1fr)) minmax(248px,1.8fr)
-  }
-  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):has(>.dashboard-personal-stat:not([hidden])){
-    grid-template-columns:repeat(3,minmax(0,1fr)) minmax(248px,1.8fr) minmax(220px,1.75fr)
-  }
-}
-@media(min-width:1001px) and (max-width:1199px){
+/* Keep the normal desktop row when the actual dashboard has enough room.
+   Use a second row for the two wider cards when the sidebar leaves less space. */
+#dashboard-panel{container-name:leaderboard-dashboard;container-type:inline-size}
+@media(min-width:651px){
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))}
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden]))>.dashboard-troop-stat{grid-column:span 2}
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden]))>#dashboard-login-race{grid-column:1/-1}
+  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden]))>.dashboard-personal-stat{grid-column:1/-1}
+}
+@container leaderboard-dashboard (min-width:760px){
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):has(>.dashboard-personal-stat:not([hidden]))>#dashboard-login-race,
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden]))>.dashboard-personal-stat{grid-column:span 3}
 }
-@media(max-width:850px){
+@container leaderboard-dashboard (min-width:850px){
+  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):not(:has(>.dashboard-personal-stat:not([hidden]))){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(270px,1.8fr)}
+  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):not(:has(>.dashboard-personal-stat:not([hidden])))>:is(.dashboard-troop-stat,#dashboard-login-race){grid-column:auto}
+}
+@container leaderboard-dashboard (min-width:1080px){
+  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):has(>.dashboard-personal-stat:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(270px,1.65fr) minmax(360px,2.1fr)}
+  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):has(>.dashboard-personal-stat:not([hidden]))>:is(.dashboard-troop-stat,#dashboard-login-race,.dashboard-personal-stat){grid-column:auto}
+}
+@media(max-width:650px){
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden]))>#dashboard-login-race,
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden]))>.dashboard-personal-stat{grid-column:1/-1}
 }

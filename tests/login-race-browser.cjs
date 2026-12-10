@@ -11,7 +11,7 @@ async function run(width,dark){
   const page=await browser.newPage({viewport:{width,height:800}});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",r=>r.abort());
-  await page.setContent('<main id="main"><section id="workspace" class="workspace-grid"><aside id="troop-sidebar" class="sidebar"></aside><div class="panel"><section id="dashboard-panel">'+dashboard+dialog+'</section></div></section></main>');
+  await page.setContent('<main id="main" class="workspace"><section id="workspace" class="workspace-grid"><aside id="troop-sidebar" class="sidebar"></aside><div class="panel"><section id="dashboard-panel">'+dashboard+dialog+'</section></div></section></main>');
   for(const content of sheets)await page.addStyleTag({content});
   await page.addScriptTag({path:"docs/"+activeAsset("login-race")});
   await page.evaluate(({dark,width})=>{
