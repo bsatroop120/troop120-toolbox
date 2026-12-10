@@ -1,0 +1,36 @@
+/* Functional administration groups: same navigation on phone and desktop. */
+#admin-navigation:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;overflow:visible}
+#admin-navigation .admin-nav-group{min-width:0;border:1px solid #ffffff30;border-radius:8px}
+#admin-navigation .admin-nav-heading{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 9px;color:#f1f5ec;font-size:13px;font-weight:750;cursor:pointer;line-height:1.25}
+#admin-navigation .admin-nav-heading::-webkit-details-marker{display:none}
+#admin-navigation .admin-nav-heading>svg{width:18px;height:18px;flex:none}
+#admin-navigation .admin-nav-heading>span:first-of-type{flex:1;min-width:0}
+#admin-navigation .admin-nav-heading::after{content:"›";font-size:20px;line-height:1;flex:none}
+#admin-navigation .admin-nav-group[open]>.admin-nav-heading::after{transform:rotate(90deg)}
+#admin-navigation .admin-nav-heading:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+#admin-navigation .admin-nav-items{display:grid;gap:2px;padding:0 4px 5px 8px;min-width:0}
+#admin-navigation .admin-nav-items>button{min-height:40px;width:100%;min-width:0;white-space:normal;text-align:left;justify-content:flex-start;gap:8px;padding:8px;font-size:13px;overflow-wrap:anywhere}
+/* Submenu rows use a separate tonal surface; the current destination remains
+   the brightest highlight. Follow the member's selected navigation palette. */
+#admin-navigation .admin-nav-items>button{background:#345648;background:color-mix(in srgb,var(--theme-shell,#173f2d) 84%,white);color:#f4f5f6;border-radius:6px}
+#admin-navigation .admin-nav-items>button:hover:not(:disabled){background:#476958;background:color-mix(in srgb,var(--theme-shell,#173f2d) 78%,white);color:#fff}
+#admin-navigation .admin-nav-items>button[aria-current="page"],#admin-navigation .admin-nav-items>button[aria-current="page"]:hover:not(:disabled){background:var(--theme-selected,#dbe8d5);color:var(--theme-deep,#173b32);font-weight:650}
+#admin-navigation .admin-nav-items>button:focus-visible{outline:2px solid #e7c66d;outline-offset:-2px}
+#admin-navigation .admin-nav-items>button>svg{width:17px;height:17px;flex:none}
+#admin-navigation .admin-nav-group:not([open])>.admin-nav-items{display:none}
+.admin-calendar-back{display:flex;width:auto;min-height:36px;margin:0 0 12px;padding:7px 12px;align-items:center;justify-content:center}
+.admin-calendar-back[hidden]{display:none!important}
+@media screen{
+ body.mobile-basecamp #workspace>#mobile-admin-navigation.mobile-expanded>#admin-navigation:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);gap:7px;max-height:55dvh;overflow-y:auto;overflow-x:hidden;padding:2px 1px 5px}
+ body.mobile-basecamp #admin-navigation .admin-nav-group{background:var(--theme-surface,#f0f5ed);border-color:var(--theme-border,#d5dfd5)}
+ body.mobile-basecamp #admin-navigation .admin-nav-heading{color:var(--theme-deep,#173b32);min-height:44px;font-size:14px;padding:9px 12px}
+ body.mobile-basecamp #admin-navigation .admin-nav-items>button{background:#e3ebde;background:color-mix(in srgb,var(--theme-selected,#dbe8d5) 72%,var(--theme-surface,#f1f5ef));color:var(--theme-deep,#173b32);border:1px solid transparent;border-radius:6px;min-height:44px;display:flex;align-items:center;justify-content:flex-start;padding:9px 12px}
+ body.mobile-basecamp #admin-navigation .admin-nav-items>button:hover:not(:disabled){background:var(--theme-selected,#dbe8d5);color:var(--theme-deep,#173b32)}
+ body.mobile-basecamp #admin-navigation .admin-nav-items>button[aria-current="page"],body.mobile-basecamp #admin-navigation .admin-nav-items>button[aria-current="page"]:hover:not(:disabled){background:var(--theme-selected,#dbe8d5);color:var(--theme-deep,#173b32);border-color:var(--theme-primary,#245b45);box-shadow:inset 3px 0 var(--theme-primary,#245b45)}
+ :root[data-basecamp-appearance="dark"] body.mobile-basecamp #admin-navigation .admin-nav-group{background:var(--theme-deep,#0e3022);border-color:var(--night-border,#627782)}
+ :root[data-basecamp-appearance="dark"] body.mobile-basecamp #admin-navigation .admin-nav-heading{color:#f1f5ec}
+ :root[data-basecamp-appearance="dark"] body.mobile-basecamp #admin-navigation .admin-nav-items>button{background:#345648;background:color-mix(in srgb,var(--theme-shell,#173f2d) 84%,white);color:#f4f5f6}
+ :root[data-basecamp-appearance="dark"] body.mobile-basecamp #admin-navigation .admin-nav-items>button:hover:not(:disabled){background:#476958;background:color-mix(in srgb,var(--theme-shell,#173f2d) 78%,white);color:#fff}
+ :root[data-basecamp-appearance="dark"] body.mobile-basecamp #admin-navigation .admin-nav-items>button[aria-current="page"],:root[data-basecamp-appearance="dark"] body.mobile-basecamp #admin-navigation .admin-nav-items>button[aria-current="page"]:hover:not(:disabled){background:var(--theme-selected,#dbe8d5);color:var(--theme-deep,#173b32)}
+
+}

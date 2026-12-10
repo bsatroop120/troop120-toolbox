@@ -1,0 +1,83 @@
+name: Post and chat edit-delete checks
+on:
+  pull_request:
+    paths:
+      - 'docs/communication-actions-v*'
+      - 'docs/posts-chats-v*.js'
+      - 'docs/managed-chat-v*.js'
+      - 'docs/posts-feed-v*.css'
+      - 'docs/mobile-chat-feed-v*'
+      - 'docs/mobile-fullscreen-chat-v*.css'
+      - 'docs/index.html'
+      - 'tests/communication-actions*.cjs'
+      - '.github/workflows/communication-actions-tests.yml'
+      - 'tests/managed-chat*.cjs'
+      - 'tests/mobile-communications.test.cjs'
+      - 'docs/mobile-communications-v*.js'
+      - 'docs/mobile-communications-v*.css'
+      - 'tests/mobile-troop-menu.test.cjs'
+      - 'docs/issue-messages-v*.js'
+      - 'docs/issue-reports-v*.js'
+      - 'tests/active-assets.cjs'
+      - 'tests/communication-realtime.test.cjs'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/communication-actions-v*'
+      - 'docs/posts-chats-v*.js'
+      - 'docs/managed-chat-v*.js'
+      - 'docs/posts-feed-v*.css'
+      - 'docs/mobile-chat-feed-v*'
+      - 'docs/mobile-fullscreen-chat-v*.css'
+      - 'docs/index.html'
+      - 'tests/communication-actions*.cjs'
+      - '.github/workflows/communication-actions-tests.yml'
+      - 'tests/managed-chat*.cjs'
+      - 'tests/mobile-communications.test.cjs'
+      - 'docs/mobile-communications-v*.js'
+      - 'docs/mobile-communications-v*.css'
+      - 'tests/mobile-troop-menu.test.cjs'
+      - 'docs/issue-messages-v*.js'
+      - 'docs/issue-reports-v*.js'
+      - 'tests/active-assets.cjs'
+      - 'tests/communication-realtime.test.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+# Only superseded pull-request tests may be cancelled; main pushes and manual runs stay independent.
+concurrency:
+  group: ci-communication-actions-tests-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    # Match the npm Playwright version to the image's preinstalled browsers and OS dependencies.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check active communication assets
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("communication-actions","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("posts-chats","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("managed-chat","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("mobile-communications","js")')"
+          node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs tests/communication-realtime.test.cjs tests/mobile-troop-menu.test.cjs
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-verify-${{ hashFiles('.github/workflows/communication-actions-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Verify author and administrator actions on desktop and phones
+        run: |
+          npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/communication-actions-qa" --no-save --package-lock=false playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/communication-actions-qa/node_modules" node tests/communication-actions-browser.cjs

@@ -273,23 +273,28 @@ const server=http.createServer((req,res)=>{
     assert.equal(await feed.locator(".pc-feed-heading p").textContent(),"News, updates & conversations");
     const polish=await feed.evaluate(root=>{
      const cs=e=>getComputedStyle(e),header=root.querySelector(".pc-feed-header"),card=root.querySelector(".pc-post"),button=root.querySelector("#pc-new-post"),actions=card.querySelector(".pc-post-actions");
-     return {header:cs(header).backgroundImage,radius:parseFloat(cs(card).borderTopLeftRadius),border:parseFloat(cs(card).borderTopWidth),gold:cs(button).backgroundColor,footer:cs(actions).backgroundColor};
+     return {header:cs(header).backgroundImage,radius:parseFloat(cs(card).borderTopLeftRadius),border:parseFloat(cs(card).borderTopWidth),bottomBorder:parseFloat(cs(card).borderBottomWidth),gold:cs(button).backgroundColor,footer:cs(actions).backgroundColor};
     });
-    assert.ok(polish.radius>=12&&polish.border>=1&&polish.gold==="rgb(231, 198, 109)"&&polish.footer!=="rgba(0, 0, 0, 0)","Polished post cards and gold composer action must remain");
+    assert.equal(polish.gold,"rgb(231, 198, 109)","Gold composer action must remain");
+    if(mobile){
+     assert.ok(polish.radius===0&&polish.border===0&&polish.bottomBorder>=1,"Full-screen feed has flat posts with visible separators: "+JSON.stringify(polish));
+     assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),false);
+    }else assert.ok(polish.radius>=12&&polish.border>=1&&polish.footer!=="rgba(0, 0, 0, 0)","Polished desktop post cards must remain");
     assert.equal(await newPost.getAttribute("aria-label"),"New post");
     if(mobile){
      const fabLayout=async()=>newPost.evaluate(el=>{
-      const r=el.getBoundingClientRect(),nav=document.getElementById("mobile-bottom-nav").getBoundingClientRect(),h=el.closest(".pc-feed-header"),icon=el.querySelector("svg").getBoundingClientRect(),cs=getComputedStyle(el);
-      return {x:r.x,y:r.y,w:r.width,h:r.height,position:cs.position,radius:cs.borderRadius,gap:nav.top-r.bottom,rightGap:innerWidth-r.right,heading:getComputedStyle(h.querySelector(".pc-feed-heading")).display,headerHeight:h.getBoundingClientRect().height,label:getComputedStyle(el.querySelector("span")).display,icon:icon.width};
+      const r=el.getBoundingClientRect(),h=el.closest(".pc-feed-header"),icon=el.querySelector("svg").getBoundingClientRect(),cs=getComputedStyle(el);
+      return {x:r.x,y:r.y,w:r.width,h:r.height,position:cs.position,radius:cs.borderRadius,gap:innerHeight-r.bottom,rightGap:innerWidth-r.right,heading:getComputedStyle(h.querySelector(".pc-feed-heading")).display,headerHeight:h.getBoundingClientRect().height,label:getComputedStyle(el.querySelector("span")).display,icon:icon.width};
      });
      const first=await fabLayout();
      assert.equal(first.heading,"none");assert.equal(first.headerHeight,0);assert.equal(first.label,"none");
      assert.ok(first.position==="fixed"&&first.w===56&&first.h===56&&first.radius==="50%"&&first.icon>=24,"Mobile compose action must be a round pencil button");
-     assert.ok(first.gap>=6&&first.gap<=32&&first.rightGap>=12&&first.rightGap<=32,"Button must sit just above the bottom toolbar at the right edge: "+JSON.stringify(first));
+     assert.ok(first.gap>=6&&first.gap<=32&&first.rightGap>=12&&first.rightGap<=32,"Button must sit near the bottom-right of the full-screen viewport: "+JSON.stringify(first));
      const body=posts.last().locator(".pc-body"),original=await body.textContent();
      await body.evaluate(el=>{el.textContent+="\n"+("Fictional scroll test line.\n").repeat(60);});
-     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-     await page.waitForFunction(()=>scrollY>100);
+     await feed.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+     await page.waitForFunction(()=>document.getElementById("pc-feed").scrollTop>100);
+     assert.equal(await page.evaluate(()=>scrollY),0,"Full-screen feed scrolls without scrolling the document");
      const scrolled=await fabLayout();
      assert.ok(Math.abs(scrolled.x-first.x)<=1&&Math.abs(scrolled.y-first.y)<=1,"The pencil stays fixed as Posts scroll");
      await newPost.click();
@@ -298,7 +303,7 @@ const server=http.createServer((req,res)=>{
      await composer.locator("#pc-cancel-post").click();
      assert.equal(await newPost.isVisible(),true);
      await body.evaluate((el,value)=>{el.textContent=value;},original);
-     await page.evaluate(()=>window.scrollTo(0,0));
+     await feed.evaluate(el=>{el.scrollTop=0;});
      console.log("PASS mobile floating pencil, no redundant feed heading, fixed placement, and compose from scrolled feed");
     }else{
      assert.ok(polish.header.includes("linear-gradient"),"Desktop Posts header retains its gradient");
@@ -435,8 +440,12 @@ const server=http.createServer((req,res)=>{
     await page.locator("#pc-feed").waitFor({state:"visible"});
     if(mobile){
      await page.waitForFunction(()=>!document.body.classList.contains("pc-fullscreen-chat"));
-     assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),true);
+     assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),false,"Full-screen Posts also hide the bottom navigation");
      assert.equal(await page.locator("#pc-new-post").isVisible(),true);
+     await page.evaluate(()=>document.querySelector('#navigation button[data-panel="dashboard-panel"]').click());
+     await page.locator("#dashboard-panel").waitFor({state:"visible"});
+     await page.waitForFunction(()=>!document.body.classList.contains("pc-fullscreen-communications"));
+     await page.locator("#mobile-bottom-nav").waitFor({state:"visible"});
     }
     console.log("PASS "+profile+" chat layout, scrolling, safety details, send, locked room, switching and normal navigation restored");
    };
@@ -479,8 +488,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator("#dashboard-panel .dashboard-metrics .dashboard-stat").count(),4);
    await checkPartials();
    await checkDesktopPersonalHover();
-   await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.trim()==="Fictional (2)",null,{timeout:10000});
-   console.log("PASS "+profile+" shortened patrol navigation label and Scout count");
+   await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.trim()==="Fictional Patrol (2)",null,{timeout:10000});
+   console.log("PASS "+profile+" parent patrol navigation label and Scout count");
    await page.locator("#view-as-menu").click();
    await page.locator('#view-as-role option').nth(1).waitFor({state:"attached"});
    assert.deepEqual(await page.locator("#view-as-role option").allTextContents(),["Choose a view","Fictional Linked Scout — linked Scout"]);

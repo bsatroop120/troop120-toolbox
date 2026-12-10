@@ -7,6 +7,13 @@ on:
       - 'docs/attendance-v*.css'
       - 'tests/attendance-confirmation.test.cjs'
       - '.github/workflows/attendance-confirmation-tests.yml'
+  pull_request:
+    paths:
+      - 'docs/attendance-v*.js'
+      - 'docs/attendance-v*.css'
+      - 'tests/attendance-confirmation.test.cjs'
+      - '.github/workflows/attendance-confirmation-tests.yml'
+      - 'tests/active-assets.cjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +26,6 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/attendance-v5.js
-          node --check docs/whats-new-v139.js
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("attendance","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
           node --test tests/attendance-confirmation.test.cjs

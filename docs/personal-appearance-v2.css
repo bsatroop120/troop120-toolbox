@@ -1,0 +1,413 @@
+/* Appearance is a screen-only layer, loaded after the component styles. Keep
+   foregrounds and their surfaces together; the theme's brand/button palette
+   and document printing remain independent of the member's display mode. */
+@media screen {
+  :root[data-basecamp-appearance="dark"] {
+    color-scheme: dark;
+    --night-canvas: #11181c;
+    --night-panel: #1b252b;
+    --night-surface: #26343c;
+    --night-border: #627782;
+    --night-text: #edf3f5;
+    --night-muted: #bacbd3;
+    --night-accent: color-mix(in srgb, var(--theme-primary, #245b45) 38%, #cbf2ea);
+    --night-selected: color-mix(in srgb, var(--theme-shell, #173f2d) 67%, #5a7583);
+    --night-success: #ade4bb;
+    --night-warning: #f5d695;
+    --night-error: #ffb5b0;
+    background: var(--night-canvas);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] body {
+    background: var(--night-canvas);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] body > footer {
+    color: var(--night-muted);
+  }
+
+  /* Neutral theme tokens are local to content. Sidebar selection, brand
+     colors and the actual color-scheme samples keep their own palettes. */
+  :root[data-basecamp-appearance="dark"] :is(.panel, dialog, .account-menu, .leadership-navigation, .pc-entry-menu) {
+    --theme-canvas: var(--night-canvas);
+    --theme-surface: var(--night-surface);
+    --theme-selected: var(--night-selected);
+    --theme-border: var(--night-border);
+    --theme-muted: var(--night-muted);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#workspace > .panel, #login-card, dialog,
+    .pc-entry-dialog, #account-menu, .pc-entry-menu, #mobile-troop-menu[open],
+    .mobile-bottom-nav, .mobile-utility-bar, .mobile-app-bar, .mobile-profile-menu, .mobile-drawer) {
+    background: var(--night-panel);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  /* Inherit the color of the containing surface, including colored banners
+     and semantic notices. Plain paragraphs previously kept .panel p's dark
+     foreground even when the surrounding panel had switched to dark. */
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu)
+    :is(h1, h2, h3, h4, h5, h6, p, label, legend, summary, strong, dd) {
+    color: inherit;
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu) :is(
+    .dashboard-card, .dashboard-stat, .personal-dashboard-card, .theme-settings,
+    .appearance-row, .family-section, .family-directory-card, .directory-filters,
+    .member-tools, .review-controls, .create-member, .manage-card, .manage-tabs,
+    #manage-message, .account, .stat, .module, .notice, .dashboard-banner,
+    .band-upcoming, .band-event, .band-default-settings,
+    .photos-preview, .photos-filters, .album-card, .category-create,
+    .announcement-list-box, .announcement-list-item, .announcement-expired-box,
+    .eagle-honor-entry, .eagle-admin-box, .eagle-admin-row,
+    .leadership-report-card, .leadership-fixed-position, .leadership-report-intro,
+    .patrol-row, .patrol-admin-group, .patrol-assignment-row, .patrol-name-row,
+    #patrol-directory, #patrol-archive-list, #meal-plan-list, .meal-plan-row,
+    .meal-list-head, .meal-card, .meal-menu-row, .shopping-grid, .shopping-grid-header,
+    .resource-library-item, .resource-editor, .issue-mailer-settings, .issue-admin-item,
+    .plc-agenda-icon, .meeting-plan-icon, .eagle-resource-icon,
+    #issue-token-box, .minutes-toolbar, .minutes-body, .notification-preference-row,
+    .meeting-plan-word-preview, .meeting-word-paper,
+    .message-recipient-summary, .message-bubble, .scoutbook-match-row,
+    .scoutbook-report-details > div, .attendance-patrol, .attendance-day, .attendance-card,
+    .attendance-editor-top, .attendance-editor-footer, .qm-sticky-controls, .qm-menu-panel,
+    .qm-more-toggle, .qm-group-heading, .venmo-payment-card, .venmo-instructions,
+    .welcome-tool, .welcome-action, .whats-new-milestone, .whats-new-footer,
+    .login-announcement-message, .report-card, .report-section,
+    .trip-metrics > div, .trip-filter-bar, .trip-source, .trip-list-row,
+    .trip-section, .trip-help, .trip-calculation, .trip-preview,
+    .event-detail-header, .event-document-card, .event-info-toolbar, #event-detail-document,
+    .layout-toolbar, .layout-scroll, .layout-field, .layout-slot, #trip-layout-transfer,
+    .annual-sheet, .annual-month, .annual-type-editor, .annual-pick-row
+  ) {
+    background: var(--night-surface);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
+    table th, table td, .directory-table tbody tr:nth-child(even), .directory-table tr.family-child td,
+    .annual-sheet .annual-agenda-heading, .annual-sheet .annual-days th, .annual-sheet .annual-days td
+  ) {
+    background: var(--night-surface);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu) :is(
+    .small, .eyebrow, small, dt, .status, .intro, .pc-subtitle, .pc-meta, .pc-empty,
+    .dashboard-muted, .dashboard-document-body, .dashboard-event-detail small,
+    .personal-dashboard-muted, .family-state, .family-caption, .request-list li > span,
+    .family-directory-meta, .family-directory-empty, .sb-muted, .sb-progress-label,
+    .leadership-report-identity dt, .leadership-field-required, .leadership-field-optional,
+    .leadership-filter-note, .leadership-submit-note, .leadership-archive-patrol, .ticker-switch-state,
+    .family-access-status, .notification-future,
+    .whats-new-summary span, .whats-new-footnote,
+    .leadership-purpose, .leadership-guidance, .qm-group-count, .ca-expiry,
+    .advancement-field-status, .advancement-edit-mode, .layout-drop-end,
+    #my-settings-mode, #event-detail-synced, #event-detail-source,
+    #policy-version, #handbook-version, #leadership-summary
+  ) {
+    color: var(--night-muted);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu) :is(
+    .dashboard-number, .dashboard-personal-title, .dashboard-personal-metric-count,
+    .dashboard-personal-progress-ratio, .dashboard-event-row, .personal-dashboard-emphasis,
+    .request-list .request-email, .review-controls .check, .shopping-grid-header,
+    .family-directory-parent-name, .family-directory-roles, .rank-overview-percent,
+    .quick-access-selected-tile, .message-recipient-summary, .packing-section-heading,
+    #event-detail-description, #event-detail-description-text,
+    #my-settings-panel button.theme-option, #trip-layout-dialog .layout-field label
+  ) {
+    color: var(--night-text);
+  }
+
+  /* Native form fields, including read-only previews, use the same readable
+     foreground. Match the report editor's nested IDs where necessary. */
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu) :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"]),
+    select, textarea,
+    button.secondary:not(.danger), button.theme-option
+  ),
+  :root[data-basecamp-appearance="dark"] #leadership-report-content #leadership-form textarea {
+    background-color: var(--night-canvas);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(input, textarea)::placeholder,
+  :root[data-basecamp-appearance="dark"] #event-detail-document:empty::before {
+    color: var(--night-muted);
+    opacity: 1;
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu) :is(
+    button.secondary:not(.danger):hover:not(:disabled),
+    button.theme-option[aria-pressed="true"],
+    button.secondary:is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"]),
+    .layout-field.layout-selected,
+    .layout-field.layout-drop-target, .layout-slot:hover
+  ) {
+    background-color: var(--night-selected);
+    border-color: var(--night-accent);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] #rsvp-dialog button.secondary.rsvp-choice[aria-pressed="true"][data-choice="going"] {
+    background: #284733;
+    border-color: var(--night-success);
+    color: var(--night-success);
+  }
+  :root[data-basecamp-appearance="dark"] #rsvp-dialog button.secondary.rsvp-choice[aria-pressed="true"][data-choice="not-going"] {
+    background: #4b2c2c;
+    border-color: var(--night-error);
+    color: var(--night-error);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu) :is(
+    a:not(.button-link, .venmo-pay-link, .scoutbook-quick-link, .resource-center-card,
+      .welcome-action, .mobile-band-link, #login-mobile-app-link, #eagle-resources-original),
+    button.dashboard-link, .annual-reset-link, .band-meeting-toggle,
+    .dashboard-personal-arrows button, .dashboard-ticker-controls button,
+    .layout-grip, .layout-resize, #annual-calendar-reset-filters
+  ) {
+    color: var(--night-accent);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
+    .dashboard-stat-icon, .dashboard-event-date, .band-event-date,
+    .dashboard-quick-tile, .dashboard-personal-stat,
+    .dashboard-ticker-controls button:hover, .dashboard-personal-arrows button:hover
+  ) {
+    background: var(--night-selected);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] #dashboard-panel :is(
+    .dashboard-quick-tile .nav-icon, .dashboard-card-heading h3 > span,
+    .dashboard-announcement-item .nav-icon, #dashboard-ticker-message,
+    #dashboard-ticker-message .nav-icon
+  ) {
+    color: var(--night-accent);
+  }
+
+  /* Keep announcement links aligned with the notice's body color; the
+     rich-text renderer preserves underlining for link identification. */
+  :root[data-basecamp-appearance="dark"] #main #dashboard-panel #dashboard-announcements .announcement-rich-content a {
+    color: inherit;
+  }
+
+  /* Calendar event colors have their own contrast-aware foregrounds. The
+     fixed pale meeting strip also needs an explicit foreground in dark mode. */
+  :root[data-basecamp-appearance="dark"] #annual-calendar-panel .annual-meetings {
+    background: #92cddc;
+    color: #162d35;
+  }
+
+  :root[data-basecamp-appearance="dark"] #annual-calendar-panel .annual-month-heading {
+    color: #fff;
+  }
+
+  :root[data-basecamp-appearance="dark"] #advancement-navigation #advancement-imported-badges .mb-eagle-name {
+    color: var(--night-warning);
+  }
+
+  :root[data-basecamp-appearance="dark"] #my-settings-panel #ticker-preference-show:checked ~ .ticker-switch-state .ticker-switch-on {
+    color: var(--night-success);
+  }
+
+  :root[data-basecamp-appearance="dark"] #eagle-resources-preview:not([data-mobile-workbook="true"]) #eagle-resources-original {
+    color: var(--night-accent);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(#plc-agenda-print:hover, #meeting-plan-print:hover, .eagle-resource-icon:hover) {
+    background: var(--night-selected);
+    color: var(--night-text);
+  }
+
+  /* Secondary navigation and account menus can have a personal theme's
+     foreground applied by ID, so style their normal and selected states. */
+  :root[data-basecamp-appearance="dark"] :is(#main, #account-menu) :is(
+    .leadership-navigation, .family-navigation, .account-menu nav button,
+    #account-navigation button, .leadership-navigation nav button,
+    .resource-external-link, #packing-list-navigation, #plc-agenda-navigation,
+    #meeting-plan-navigation, .manage-tabs button, .meal-tabs button,
+    #eagle-resources-documents button
+  ) {
+    background: var(--night-surface);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, #account-menu) :is(
+    .leadership-navigation nav button, #account-navigation button,
+    .manage-tabs button, .meal-tabs button, #eagle-resources-documents button
+  ):is(:hover:not(:disabled), [aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) {
+    background: var(--night-selected);
+    border-color: var(--night-accent);
+    color: var(--night-text);
+  }
+
+  /* Posts use nested IDs and mobile chat has its own high-specificity rules.
+     Pair every post/message surface with its text instead of relying on the
+     generic panel color to cascade through those older component rules. */
+  :root[data-basecamp-appearance="dark"] #posts-chats-panel :is(
+    #pc-post-list > .pc-post, #pc-post-list .pc-comments, #pc-post-list .pc-post-actions,
+    #pc-post-list .pc-empty, .pc-bubble, .pc-compose, .pc-submenu,
+    #pc-tabs, #pc-room-list, #pc-chat-list, #cr-messages, #pc-chat-form, #cr-form,
+    .pc-mobile-chat-details
+  ) {
+    background: var(--night-surface);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] body.mobile-basecamp #posts-chats-panel:has(#pc-feed:not([hidden])) #pc-tabs > button {
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] #posts-chats-panel :is(
+    #pc-post-list .pc-body, #pc-post-list .pc-post-identity strong,
+    #pc-post-list .pc-comment-toggle, #pc-post-list .pc-comment-count,
+    #pc-post-list .pc-post-mine, #pc-tabs > button, #pc-room-list .pc-room-link,
+    .pc-bubble .pc-body, .pc-bubble .pc-entry-head strong,
+    .pc-chat-label, .pc-submenu button, .pc-compose label
+  ) {
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] #posts-chats-panel :is(
+    #pc-post-list .pc-post-identity time, .pc-entry-head time, .pc-edited,
+    .pc-room-locked, .pc-empty, #cr-members
+  ) {
+    color: var(--night-muted);
+  }
+
+  :root[data-basecamp-appearance="dark"] #posts-chats-panel :is(
+    #pc-room-list .pc-room-link[aria-current="page"],
+    #pc-tabs > button[aria-current="page"], #pc-tabs > button[aria-pressed="true"],
+    .pc-bubble[data-mine="true"], .pc-submenu button:hover,
+    #pc-post-list .pc-comment-count, #pc-post-list .pc-post-mine
+  ) {
+    background: var(--night-selected);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] body.mobile-basecamp :is(
+    .mobile-bottom-nav:not([hidden]), .mobile-section-toggle:not([hidden]),
+    #mobile-troop-menu[open], .mobile-troop-menu-item, .mobile-tab
+  ) {
+    background: var(--night-panel);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] body.mobile-basecamp #workspace .mobile-card-heading:not([hidden]) {
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] body.mobile-basecamp :is(
+    .mobile-tab[aria-current="page"], .mobile-troop-menu-item[aria-current="page"]
+  ) {
+    background: var(--night-selected);
+    color: var(--night-text);
+  }
+
+  /* Keep warning/success/error meaning, with a paired dark surface. These
+     follow muted text so status selectors cannot accidentally hide errors. */
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
+    .trip-calculation[data-warning="true"], .cr-safety, .ca-safety,
+    .scoutbook-report-warning, .leadership-preview-note, #view-as-status
+  ) {
+    background: #3b3324;
+    border-color: #a58d57;
+    color: var(--night-warning);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
+    .qm-ready, .dashboard-report-status[data-state="published"],
+    .family-directory-state, .family-access-status[data-ready="true"],
+    .rank-overview-complete, .leadership-autosave-status,
+    #trip-save-status, #trip-layout-notice, #venmo-copy-status
+  ) {
+    color: var(--night-success);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
+    .qm-warning, .dashboard-report-status[data-state="pending"], .annual-sheet-warning,
+    .family-directory-state[data-state="inactive"], .sb-caution:not(.sb-completion),
+    .mb-eagle-name, .mb-eagle-total, .mb-eagle-inline-label,
+    .welcome-kicker, .welcome-num, .whats-new-milestone-label, .announcement-login-marker
+  ) {
+    color: var(--night-warning);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu) :is(
+    .status[data-error="true"], .status.error, p[data-error="true"],
+    .leadership-autosave-status[data-state="error"],
+    .advancement-field-status[data-error="true"],
+    #trip-save-status[data-error="true"], #trip-layout-notice[data-error="true"],
+    #venmo-copy-status[data-error="true"]
+  ) {
+    color: var(--night-error);
+  }
+
+  :root[data-basecamp-appearance="dark"] #trip-layout-dialog #trip-layout-notice {
+    background: var(--night-panel);
+    border-color: var(--night-border);
+  }
+
+  :root[data-basecamp-appearance="dark"] #main #admin-panel .family-directory-state[data-state="inactive"] {
+    color: var(--night-warning);
+  }
+
+  :root[data-basecamp-appearance="dark"] #trip-layout-dialog #trip-layout-canvas :is(
+    .layout-field.layout-selected, .layout-field.layout-drop-target,
+    .layout-drop-end.layout-drop-target, .layout-slot:hover
+  ) {
+    background: var(--night-selected);
+    border-color: var(--night-accent);
+    color: var(--night-text);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
+    button.danger, .meal-remove-icon, .resource-trash, .mb-trash,
+    .quick-access-remove, .annual-archive-remove
+  ) {
+    background: var(--night-canvas);
+    border-color: #b97571;
+    color: var(--night-error);
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
+    button.danger, .meal-remove-icon, .resource-trash, .mb-trash,
+    .quick-access-remove, .annual-archive-remove
+  ):hover:not(:disabled) {
+    background: #4b2c2c;
+    color: var(--night-error);
+  }
+
+  /* Existing component !important declarations need equally scoped overrides. */
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) .duty-name {
+    color: var(--night-text) !important;
+  }
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(.ca-delete, .eagle-resource-warning) {
+    color: var(--night-error) !important;
+  }
+
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) mark {
+    background: #6b5423;
+    color: #fff2cb;
+  }
+
+  :root[data-basecamp-appearance="dark"] :focus-visible {
+    outline: 2px solid var(--night-accent);
+    outline-offset: 2px;
+  }
+}

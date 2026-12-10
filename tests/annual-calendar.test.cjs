@@ -45,7 +45,7 @@ test("Federal holidays honor year boundaries, dates of adoption, and the existin
  assert.ok(!model.federalHolidays(1985).some(e=>e.title.includes("Luther King")));
  assert.equal(model.federalHolidays(2027).find(e=>e.title==="Independence Day (observed)").starts_at.slice(0,10),"2027-07-05");
  assert.equal(agenda(model.buildYear(2021,[],{[source]:false})).length,0);
- assert.equal(agenda(model.buildYear(2021,[],{[source]:true},{holiday:false})).length,0);
+ assert.equal(agenda(model.buildYear(2021,[],{[source]:true},{holiday:false,other:false})).length,holidays.length,"old event-type flags cannot hide the holiday source");
  const duplicate={source:supplemental,title:"Presidents' Day",starts_at:"2022-02-21T05:00:00Z",ends_at:"2022-02-22T05:00:00Z",all_day:true};
  const separate={...duplicate,source:"scoutbook",title:"Scout outing"};
  const mixed=agenda(model.buildYear(2021,[duplicate,separate],{[supplemental]:true,scoutbook:true},{},model.types,supplemental));
@@ -102,8 +102,8 @@ test("supplemental event overrides use the full source-scoped key and permission
  assert.equal(model.canManageEventType({source:"band",event_key:"band:"+"a".repeat(64)},{band:{can_manage_types:true}}),false);
  assert.equal(model.classify(event),"school");
  const override={...event,override_type:"holiday"};
- assert.equal(model.buildYear(2026,[override],{[source]:true})[0].agenda[0].type,"holiday");
- assert.equal(model.classify({...override,starts_at:"2027-08-05T04:00:00Z"}),"holiday");
+ assert.equal(model.buildYear(2026,[override],{[source]:true})[0].agenda[0].type,"other","legacy retired type remains as an event");
+ assert.equal(model.classify({...override,starts_at:"2027-08-05T04:00:00Z"}),"other");
  assert.equal(model.classify({...override,override_type:null}),"school");
  assert.equal(model.classify({...override,title:"No Meeting",override_type:"meeting"}),"noMeeting");
 });
@@ -135,7 +135,7 @@ test("untagged real-world calendar titles receive conservative category suggesti
   ["Troop Court of Honor","outing"],["Troop Christmas Party","outing"],["Museum Overnight Adventure","outing"],
   ["First Aid with Example EMS","outing"],["University of Scouting (Adult Training)","leadership"],
   ["District Camporee","district"],["Council Training","council"],["Troop Fundraiser","fundraising"],
-  ["School closed","school"],["Christmas Day","holiday"],["Troop Meeting","meeting"],
+  ["School closed","school"],["Christmas Day","other"],["Troop Meeting","meeting"],
   ["No Meeting - school holiday","noMeeting"],["Fictional unclassified activity","other"],["Meeting","other"]
  ];
  for(const [title,expected] of cases)assert.equal(model.classify({source:"scoutbook",title}),expected,title);
@@ -177,3 +177,14 @@ test("Unit-defined types support stable custom IDs, colors, fallback and cancell
  assert.throws(()=>model.parseCatalog({...c,types:c.types.filter(t=>t.key!=="other")}));
  assert.throws(()=>model.parseCatalog({...c,types:[...c.types,c.types[0]]}));
 });
+
+ test("Holiday is absent from new and legacy catalogs, but source events retain their display style",()=>{
+  const catalog=model.defaultCatalog();assert.ok(!catalog.types.some(t=>t.key==="holiday"));
+  const custom={key:"custom_"+"a".repeat(32),label:"Special event",color:"#123456",filter:true};
+  const saved={version:7,types:[...catalog.types,{key:"holiday",label:"Holiday",color:"#fabf8f",filter:true},custom]};
+  const parsed=model.parseCatalog(saved);assert.equal(parsed.version,7);assert.deepEqual(parsed.types,[...catalog.types,custom]);assert.ok(!Object.hasOwn(model.catalogMap(saved),"holiday"));
+  const holidayFeed="supplemental:11111111-1111-4111-8111-111111111111",event={title:"Example observance",source:holidayFeed,starts_at:"2026-08-15T12:00:00Z",ends_at:"2026-08-15T12:00:00Z",all_day:true,default_type:"holiday"};
+  const agenda=visible=>model.buildYear(2026,[event],{[holidayFeed]:visible},{holiday:false,other:false},model.catalogMap(parsed),holidayFeed).flatMap(m=>m.agenda);
+  assert.equal(agenda(true).find(e=>e.title===event.title).type,"holiday");assert.equal(agenda(false).length,0);assert.equal(model.holidayStyle.color,"#fabf8f");
+  assert.ok(model.holidayFeedName("US Holiday"));
+ });

@@ -1,0 +1,47 @@
+name: Patrol navigation checks
+on:
+  pull_request:
+    paths:
+      - 'docs/patrol-navigation-v*.js'
+      - 'docs/patrol-navigation-v*.css'
+      - 'docs/app-email-auth-v*.js'
+      - 'docs/mobile-shell-v*.js'
+      - 'docs/index.html'
+      - 'tests/patrol-*.cjs'
+      - 'supabase/tests/151b_patrol_quick_access.sql'
+      - '.github/workflows/patrol-navigation-tests.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ci-patrol-navigation-tests-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-tests:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-isolated-tests-${{ hashFiles('.github/workflows/patrol-navigation-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install test-only dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/patrol-tests" playwright@1.56.1 @electric-sql/pglite@0.6.1
+      - name: Test fictional accounts and in-memory database without external networking
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- env -i PATH="$2" HOME="$3" NODE_PATH="$4" BASECAMP_CHROME="$5" CHROME_PATH="$5" bash -se' _ "$(id -un)" "$PATH" "$RUNNER_TEMP" "$RUNNER_TEMP/patrol-tests/node_modules" "$CHROME" <<'SCRIPT'
+          node --test tests/patrol-navigation-model.test.cjs
+          node tests/patrol-navigation-browser.cjs
+          node tests/patrol-signed-in-browser.cjs
+          node tests/patrol-theme-role-browser.cjs
+          node tests/patrol-database.cjs
+          SCRIPT

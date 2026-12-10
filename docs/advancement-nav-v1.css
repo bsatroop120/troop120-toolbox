@@ -1,4 +1,0 @@
-/* Clearly separate rank advancement from merit badge workbooks. */
-#advancement-navigation .advancement-nav-divider{border:0;border-top:2px solid var(--theme-border,#d4dfd3);margin:26px 0 16px}
-#advancement-navigation .advancement-badge-heading{font-size:14px;font-weight:750;letter-spacing:.035em;line-height:1.35;color:var(--theme-deep,#173b32);background:var(--theme-selected,#dbe8d5);padding:8px 10px;border-radius:6px;margin:0 0 8px}
-@media(max-width:900px){#advancement-navigation .advancement-nav-divider{margin:20px 0 12px}}

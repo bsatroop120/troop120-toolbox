@@ -9,6 +9,6 @@ test("per-calendar settings are loaded and saved independently",async()=>{
  await api.open("band-admin-panel");assert.equal(el("band-calendar-visible").checked,true);
  el("band-calendar-visible").checked=false;el("band-calendar-visible").change();await new Promise(setImmediate);
  assert.equal(stored.band,false);assert.equal(stored.google,false);assert.equal(stored.scoutbook,true);assert.equal(updated,1);
- await api.open("scoutbook-admin-panel");assert.equal(el("scoutbook-calendar-visible").checked,true);assert.equal(el("band-calendar-visible").disabled,true);
+ await api.open("scoutbook-calendar-admin-panel");assert.equal(el("scoutbook-calendar-visible").checked,true);assert.equal(el("band-calendar-visible").disabled,true);
  api.reset();assert.equal(el("scoutbook-calendar-visible").disabled,true);
 });

@@ -1,0 +1,9 @@
+/* Read-only system identity card; inherit desktop/mobile personal appearance. */
+.system-account-card{max-width:48rem;min-width:0;box-sizing:border-box;padding:18px;border:1px solid var(--theme-border,#dde3dc);border-radius:10px;background:var(--theme-surface,#f8faf7)}
+.system-account-card h3{margin:0 0 12px}
+.system-account-details{display:grid;grid-template-columns:minmax(8rem,0.55fr) minmax(0,1.45fr);gap:0;margin:0}
+.system-account-details dt,.system-account-details dd{margin:0;padding:10px 0;border-bottom:1px solid var(--theme-border,#dde3dc);min-width:0;overflow-wrap:anywhere}
+.system-account-details dt{font-weight:650;padding-right:12px}
+.system-account-details dd{font-weight:500}
+.system-account-card p{margin:14px 0 0}
+@media(max-width:540px){.system-account-card{padding:14px}.system-account-details{grid-template-columns:minmax(0,1fr)}.system-account-details dt{padding:10px 0 2px;border:0}.system-account-details dd{padding:0 0 10px}}

@@ -36,5 +36,5 @@ test("Sidebar patrol labels omit only the trailing Patrol word without changing 
  }
  assert.equal(ctx.sidebar({name:"Before Bacon Patrol",active:false}),"Before Bacon (Archived)");
  assert.equal(ctx.full({name:"Before Bacon Patrol",active:true}),"Before Bacon Patrol");
- assert.ok(app.includes('caption.textContent=patrolSidebarLabel(p)+" ("+r.data.members.length+")"'));
+ assert.ok(app.includes('caption.textContent=itemLabel()+" ("+r.data.members.length+")"'));
 });

@@ -4,6 +4,9 @@ const {chromium}=require("playwright");
 const {linkedAssets,activeAsset}=require("./active-assets.cjs");
 const html=fs.readFileSync("docs/index.html","utf8");
 const styles=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSync(path.join("docs",p),"utf8"));
+const screenshotDir=process.env.SIGNIN_SCREENSHOT_DIR;
+const landscape="data:image/jpeg;base64,"+fs.readFileSync("docs/signin-landscape-v1.jpg").toString("base64");
+if(screenshotDir)fs.mkdirSync(screenshotDir,{recursive:true});
 const header=html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
 assert.ok(header,"Expected the real header markup");
 const shell=fs.readFileSync(path.join("docs",activeAsset("mobile-shell","js")),"utf8");
@@ -13,7 +16,87 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
  try{
   const page=await browser.newPage({viewport:{width:1440,height:850}});
   await page.setContent(fixture);
-  for(const content of styles)await page.addStyleTag({content});
+  for(const content of styles)await page.addStyleTag({content:content.replaceAll("./signin-landscape-v1.jpg",landscape)});
+  // Signed-out redesign: verify real layout, keyboard-friendly account options and email
+  // behavior against a fake client; never send production email during CI.
+  const loginAuth=fs.readFileSync(path.join("docs",activeAsset("email-auth","js")),"utf8");
+  await page.addScriptTag({content:loginAuth});
+  await page.evaluate(()=>{
+   document.getElementById("signed-out").hidden=false;
+   window.BASECAMP_EMAIL_AUTH_ENABLED=true;
+   window.loginCalls=[];
+   const session={user:{id:"fake"}};
+   const client={auth:{
+    async signInWithOtp(args){window.loginCalls.push({method:"otp",...args});return {error:null};},
+    async verifyOtp(args){window.loginCalls.push({method:"verify",...args});return {data:{session},error:null};},
+    async signInWithPassword(args){window.loginCalls.push({method:"password",...args});return {data:{session},error:null};}
+   }};
+   const el=id=>document.getElementById(id);
+   window.loginTest=window.createBasecampEmailAuth({client,el,message:(id,msg)=>el(id).textContent=msg,getGeneration:()=>1,getCurrentUser:()=>null,onSignedIn:async()=>{window.loginCalls.push({method:"signed-in"});}});
+   window.loginTest.resetLogin();
+   el("status").textContent="Ready to sign in.";
+  });
+  for(const [width,height] of [[1920,1080],[1590,740],[1366,768],[1440,900],[1024,768],[390,844],[320,640]]){
+   await page.setViewportSize({width,height});
+   const layout=await page.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
+    const card=rect("login-card"),field=rect("login-email-address"),emailButton=rect("email-auth-send-code"),googleButton=rect("google-sign-in"),brand=document.querySelector(".login-brand").getBoundingClientRect();
+    return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),brand:brand.toJSON(),email:field.top,google:googleButton.top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
+   });
+   assert.ok(layout.email<layout.google&&layout.google<layout.create&&layout.create<layout.mobile,"Sign-in controls and mobile entry are in order");
+   assert.ok(layout.scrollWidth<=width+1,"No horizontal scrolling at "+width);
+   assert.equal(layout.header,"none");
+   if(width>800){
+    assert.ok(Math.abs(layout.hero.right-layout.panel.left)<=1,"Desktop split panels");
+    assert.ok(layout.footer<=height+1,width+"x"+height+" footer fits: "+JSON.stringify(layout));
+    assert.ok(layout.scrollHeight<=height+1,width+"x"+height+" no vertical scrolling: "+layout.scrollHeight);
+    assert.ok(layout.card.width/width>=.88&&layout.card.width/width<=.90,"Desktop card is inset to 88–90% width");
+    assert.ok(layout.card.top>=16&&layout.card.bottom<=height-16&&layout.card.left>=16&&layout.card.right<=width-16,"Visible cream margins on all four sides");
+    assert.ok(Math.abs(layout.card.left-(width-layout.card.right))<=1,"Balanced horizontal margins");
+    assert.ok(layout.field.width<=420.5&&layout.emailButton.width<=350.5&&layout.googleButton.width<=350.5,"Shorter email and buttons");
+    assert.ok(Math.abs(layout.emailButton.width-layout.googleButton.width)<=1&&Math.abs(layout.emailButton.left-layout.googleButton.left)<=1,"Equal, aligned buttons");
+    const center=r=>r.left+r.width/2;
+    assert.ok(Math.abs(center(layout.emailButton)-center(layout.field))<=1,"Buttons centered beneath email");
+    assert.ok(layout.emailButton.height>=48&&layout.googleButton.height>=48,"Existing accessible button height retained");
+    assert.ok(Math.abs((layout.hero.top+layout.hero.bottom)-(layout.brand.top+layout.brand.bottom))<=3,"Hero branding vertically centered");
+   }else assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
+   if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,"signin-"+width+"x"+height+".png"),fullPage:true,animations:"disabled"});
+  }
+  await page.setViewportSize({width:1590,height:740});
+  await page.locator(".login-mobile-qr summary").click();
+  await page.locator(".login-mobile-qr img").waitFor({state:"visible"});
+  await page.locator(".login-mobile-qr summary").click();
+  await page.locator(".login-help summary").click();
+  await page.locator(".login-beta-notice").waitFor({state:"visible"});
+  await page.locator(".login-help summary").click();
+  await page.setViewportSize({width:320,height:640});
+  await page.locator("#login-email-address").fill("member@example.com");
+  await page.locator("#email-auth-send-code").click();
+  await page.locator("#email-auth-code").waitFor({state:"visible"});
+  assert.equal(await page.evaluate(()=>window.loginCalls[0].options.shouldCreateUser),false,"Existing sign-in cannot create an account");
+  await page.locator("#email-auth-code").fill("123456");
+  await page.locator("#email-auth-submit").click();
+  assert.ok(await page.evaluate(()=>window.loginCalls.some(x=>x.method==="signed-in")));
+  await page.evaluate(()=>window.loginTest.resetLogin());
+  await page.locator("#email-auth-create-choice").click();
+  await page.locator("#email-auth-name").fill("Test Member");
+  await page.locator("#email-auth-address").fill("new@example.com");
+  await page.locator("#email-auth-submit").click();
+  await page.locator("#email-auth-code").waitFor({state:"visible"});
+  assert.equal(await page.evaluate(()=>window.loginCalls.filter(x=>x.method==="otp").at(-1).options.shouldCreateUser),true,"Registration remains explicit");
+  await page.locator("#email-auth-cancel-code").click();
+  await page.locator("#email-auth-password-choice").click();
+  await page.locator("#email-auth-password").waitFor({state:"visible"});
+  await page.locator("#email-auth-address").fill("member@example.com");
+  await page.locator("#email-auth-password").fill("test-only-password");
+  await page.locator("#email-auth-submit").click();
+  assert.ok(await page.evaluate(()=>window.loginCalls.some(x=>x.method==="password")));
+  await page.evaluate(()=>{window.loginTest.resetLogin();document.documentElement.dataset.basecampAppearance="dark";});
+  assert.ok(await page.locator("#title").evaluate(el=>getComputedStyle(el).color!=="rgb(9, 43, 27)"),"Dark sign-in text changes with appearance");
+  await page.evaluate(()=>{delete document.documentElement.dataset.basecampAppearance;document.getElementById("login-card").hidden=true;document.getElementById("signed-out").hidden=true;});
+  await page.setViewportSize({width:1440,height:850});
+  console.log("Sign-in layout, mock email-code and password sign-in, account creation, and dark appearance verified.");
   const desktop=await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display);
   assert.equal(desktop,"block","Desktop wrapper remains unchanged");
   await page.evaluate(()=>{
@@ -52,18 +135,58 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.ok(a.menu.right<=a.logo.left+1&&a.logo.right<=a.chat.left+1&&a.chat.right<=a.gear.left+1,width+"px: no overlapping controls");
    assert.ok(a.gear.right<=a.header+1,width+"px: header fits");
   }
-  await page.evaluate(()=>{document.body.classList.remove("mobile-basecamp");delete document.documentElement.dataset.mobilePreview;});
-  await page.setViewportSize({width:1440,height:850});
-  assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
-  assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>getComputedStyle(el).display),"none");
+  // Exercise the real messaging module with a fake context, without production traffic.
+  await page.setViewportSize({width:390,height:844});
+  await page.addScriptTag({content:fs.readFileSync(path.join("docs",activeAsset("scoutmaster-messages","js")),"utf8")});
+  await page.evaluate(()=>{
+   const el=id=>document.getElementById(id);
+   window.mockScoutmaster=false;
+   window.messageTest=window.createBasecampScoutmasterMessages({
+    client:{rpc:async()=>({data:{recipients:[],can_send:!window.mockScoutmaster,is_scoutmaster:window.mockScoutmaster,unread:2},error:null})},
+    el,icon:()=>document.createElement("span"),closeAccount:()=>{el("account-menu").hidden=true;},
+    getUnit:()=>"test-unit",getActor:()=>"test-member",getGeneration:()=>1
+   });
+   window.messageTest.start();
+   el("account-menu").hidden=false;
+  });
+  const send=page.locator("#scoutmaster-message-menu-send"),read=page.locator("#scoutmaster-message-menu-read");
+  await send.waitFor({state:"visible"});
+  await read.waitFor({state:"visible"});
+  assert.equal(await send.textContent(),"Send Scoutmaster a Msg");
+  assert.match(await read.textContent(),/Read Messages/);
+  await page.evaluate(()=>{document.getElementById("account-menu").hidden=true;});
+  await page.locator("#mobile-troop-menu-toggle").click();
+  assert.equal(await page.locator("#mobile-troop-menu").getByRole("button",{name:"Send Scoutmaster a Msg",exact:true}).count(),0);
+  assert.equal(await page.locator("#mobile-troop-menu").getByRole("button",{name:/Read Messages/}).count(),0);
+  await page.locator("#mobile-troop-menu").getByRole("button",{name:"Close troop menu"}).click();
+  await page.evaluate(async()=>{
+   document.getElementById("account-menu").hidden=false;
+   window.mockScoutmaster=true;
+   await window.messageTest.refreshCount();
+  });
+  await send.waitFor({state:"hidden"});
+  await read.waitFor({state:"visible"});
+  await page.evaluate(()=>{window.messageTest.reset();document.getElementById("account-menu").hidden=true;});
+  console.log("Scout messaging shortcuts stay together in the mobile cogwheel; Scoutmaster self-send stays hidden.");
   await noBand();
+  // Desktop entry opens a new document without the mobile shell's active observers.
+  await page.goto("about:blank");
+  await page.setViewportSize({width:1440,height:850});
+  await page.setContent(fixture);
+  for(const content of styles)await page.addStyleTag({content:content.replaceAll("./signin-landscape-v1.jpg",landscape)});
+  await page.evaluate(()=>{document.getElementById("login-card").hidden=true;document.getElementById("workspace").hidden=false;});
+  assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
+  assert.equal(await page.locator("#mobile-troop-menu-toggle").count(),0);
   console.log("Mobile header alignment and retired BAND controls verified at six mobile widths and desktop.");
   const loadingLogo=page.locator("#access-loading .access-loading-logo");
-  assert.equal(await loadingLogo.getAttribute("src"),await page.locator(".basecamp-banner-logo").getAttribute("src"),"Loading logo matches the current header");
+  assert.equal(await loadingLogo.getAttribute("src"),"./base-camp-simple.png","Original loading logo");
+  assert.equal(await page.locator(".basecamp-banner-logo").getAttribute("src"),"./basecamp-header-logo-v1.webp","Optimized original header logo");
+  assert.equal(await loadingLogo.getAttribute("alt"),"BASE C.A.M.P.");
+  assert.equal(await page.locator(".basecamp-banner-logo").getAttribute("alt"),"BASE C.A.M.P.");
   assert.equal(await page.locator("#access-loading .unit-brand-logo,#access-loading .access-loading-brand").count(),0,"No old emblem or duplicate title");
   const logoData="data:image/png;base64,"+fs.readFileSync("docs/base-camp-simple.png").toString("base64");
   await loadingLogo.evaluate(async (img,src)=>{img.src=src;await img.decode();},logoData);
-  await page.locator("#access-loading").evaluate(el=>{el.hidden=false;el.dataset.stage="60";});
+  await page.locator("#access-loading").evaluate(el=>{el.hidden=false;el.dataset.stage="60";el.querySelector("[role=progressbar]").setAttribute("aria-valuenow","60");});
   for(const [width,height] of [[320,640],[390,850],[740,360],[1440,900]]){
    await page.setViewportSize({width,height});
    const layout=await page.locator("#access-loading").evaluate(el=>{

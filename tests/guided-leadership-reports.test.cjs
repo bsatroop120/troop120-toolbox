@@ -85,6 +85,17 @@ async function regression(source,assert){
  el("leadership-filter-position").value="quartermaster";el("leadership-filter-name").value="Quartermaster";el("leadership-archive-filters").listeners.submit({preventDefault(){}});await settle();assert(rows().length===1,"position and name filters");
  const apl={...scout,position_code:"assistant-patrol-leader"};access={member_id:uid,supervisor:true,assignments:[apl,quartermaster]};records=[row(apl,rid,"2026-11"),row(quartermaster,rid2,"2026-10")];queries=[];await open();
  assert(rows().length===1&&queries.some(q=>q[0]==="owner_member_id"&&q[1]===uid),"old APL oversight fails closed");
+ // Released matrix explicitly overrides the old APL compatibility heuristic.
+ access={member_id:uid,supervisor:true,matrix_enforced:true,assignments:[{...apl,can_submit:true,can_read:true},{...quartermaster,can_read:false}]};
+ queries=[];await click("leadership-filter-clear");await open();
+ assert(rows().length===2&&!queries.some(q=>q[0]==="owner_member_id"),"configured APL supervisor grant is respected");
+ let index=rows().findIndex(r=>r.children[2].textContent==="Fictional Quartermaster");await openRow(index);
+ assert(el("leadership-completed").disabled&&el("leadership-editor-note").textContent.includes("Read-only"),"reviewer is read-only");
+ const count=writes.length;type("leadership-planned","Forbidden update");await flush();
+ assert(writes.length===count,"read-only report never autosaves");
+ form.close();access={member_id:other,supervisor:false,matrix_enforced:true,assignments:[{...apl,can_submit:false,can_read:true}]};
+ await open();assert(rows().length===1&&el("leadership-new").hidden,"linked read-only report is visible without create");
+ await openRow(0);assert(el("leadership-planned").disabled,"linked read-only grant cannot edit");
  form.close();assert(!rows().length&&el("leadership-target-title").textContent==="","close clears private state");
 }
 test("Leadership report archive, filters, editor, and access scope",async()=>{const source=fs.readFileSync(path.join(__dirname,"../docs/"+activeAsset("leadership-reports","js")),"utf8");await regression(source,assert.ok);});

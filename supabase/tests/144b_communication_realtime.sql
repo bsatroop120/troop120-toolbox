@@ -55,7 +55,11 @@ begin
     raise exception 'FAIL: private room activity leaked to a nonparticipant';
   end if;
   perform set_config('request.jwt.claim.sub',current_setting('pc_test.pilot1'),true);
+  if public.get_toolbox_communication_access(u)->>'pilot_chat'='true' then
   perform public.send_toolbox_posts_chat(u,'chat','Fictional pilot message',gen_random_uuid());
+ else
+  perform public.send_toolbox_posts_chat(u,'post','Fictional historical private post',gen_random_uuid());
+ end if;
   perform set_config('request.jwt.claim.sub',current_setting('pc_test.youth'),true);
   select revision into started from public.toolbox_communication_signal where unit_id=u;
   if started is distinct from 2 then raise exception 'FAIL: pilot activity leaked or room signal absent'; end if;

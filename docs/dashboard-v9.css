@@ -40,11 +40,17 @@
 .dashboard-event-arrow{color:#60766a;font-size:19px}
 #dashboard-panel .dashboard-muted{font-size:12px;line-height:1.45;color:#52615a;margin:4px 0 0}
 .dashboard-announcement-list{max-height:280px;overflow:auto;padding-right:2px}
-.dashboard-announcement-item{display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid #edf0eb}
-.dashboard-announcement-item:first-child{background:#edf4e8;border-radius:6px;padding:10px 8px;border:0}
-.dashboard-announcement-item:last-child{border-bottom:0}
-.dashboard-announcement-item .nav-icon{flex:0 0 17px;width:17px;height:17px;color:#245b45;margin-top:2px}
-#dashboard-panel .dashboard-announcement-item p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5;color:#223c2e}
+/* Plain and formatted announcements share the same base typography and row geometry.
+   Only explicitly important login announcements have a tinted surface. */
+#dashboard-panel #dashboard-announcements .dashboard-announcement-item{display:flex;align-items:flex-start;gap:8px;padding:10px 8px;background:transparent;border-bottom:1px solid var(--theme-border,#edf0eb)}
+#dashboard-panel #dashboard-announcements .dashboard-announcement-item[data-important="true"]{background:var(--theme-selected,#edf4e8);border-radius:6px}
+#dashboard-panel #dashboard-announcements .dashboard-announcement-item:last-child{border-bottom:0}
+.dashboard-announcement-item .nav-icon{flex:0 0 17px;width:17px;height:17px;color:var(--theme-primary,#245b45);margin-top:2px}
+#dashboard-panel #dashboard-announcements .announcement-rich-content{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5;color:var(--night-text,var(--theme-deep,#173b32))}
+#dashboard-panel #dashboard-announcements .announcement-rich-content :is(p,ul,ol,li,a,strong,em,u,s){font-size:inherit;line-height:inherit;color:inherit}
+#dashboard-panel #dashboard-announcements .announcement-rich-content p{margin:0 0 .4em}
+#dashboard-panel #dashboard-announcements .announcement-rich-content h3{font-size:1.12em;line-height:1.35;color:inherit;margin:0 0 .35em}
+#dashboard-panel #dashboard-announcements .announcement-rich-content :last-child{margin-bottom:0}
 .dashboard-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #dashboard-panel .dashboard-quick-tile{box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;min-height:68px;min-width:0;width:100%;background:#f3f7f0;color:#234739;border:1px solid #e0e8db;border-radius:7px;text-decoration:none;padding:7px 5px;font-size:12px;text-align:center;font-weight:650}
 #dashboard-panel .dashboard-quick-tile .nav-icon{width:22px;height:22px;color:#245b45}

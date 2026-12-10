@@ -1,0 +1,26 @@
+/* Compact Accounts & Members role editor; inherits personal theme and appearance. */
+#manage-dialog .member-role-panel{display:grid;gap:15px;min-width:0}
+#manage-dialog .member-role-actions{display:grid;grid-template-columns:minmax(0,15rem) auto minmax(84px,1fr);align-items:end;gap:8px;margin:0 0 6px}
+#manage-dialog .member-role-actions>.field{grid-column:1;width:100%;min-width:0;margin:0}
+#manage-dialog .member-role-actions select{width:100%;min-width:0}
+#manage-dialog .member-role-actions>button{width:auto;min-height:32px;min-width:0;margin:0}
+#manage-dialog .member-role-actions>.member-role-assign{grid-column:2}
+#manage-dialog .member-role-actions>.member-role-save{grid-column:3;justify-self:end;min-width:84px}
+#manage-dialog .member-role-pending{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 7px}
+#manage-dialog .member-role-pending .member-role-status{margin:0;flex:1 1 210px}
+#manage-dialog .member-role-pending .member-role-discard{width:auto;flex:none}
+#manage-dialog .member-role-editor[data-role-change-pending="true"] .member-role-status{font-weight:650}
+#manage-dialog .member-role-reference{padding:0 10px 8px;min-width:0}
+#manage-dialog .member-role-reference h3{margin:0 0 8px}
+#manage-dialog .member-role-reference dl{margin:0}
+#manage-dialog .member-role-reference dt{font-weight:700;font-size:13px;line-height:1.35;margin:0 0 2px}
+#manage-dialog .member-role-reference dd{font-size:12px;line-height:1.45;margin:0 0 9px}
+#manage-dialog .member-role-reference-note{font-size:11px;line-height:1.45;margin:9px 0 0;padding-top:7px;border-top:1px solid currentColor;opacity:.85}
+@media(max-width:540px){
+ #manage-dialog .member-role-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+ #manage-dialog .member-role-actions>.field{grid-column:1/-1;width:min(15rem,100%);max-width:100%}
+ #manage-dialog .member-role-actions>.member-role-assign{grid-column:1;justify-self:start;max-width:100%;white-space:normal}
+ #manage-dialog .member-role-actions>.member-role-save{grid-column:2;justify-self:end;min-width:72px}
+ #manage-dialog .member-role-actions>button{min-height:40px}
+ #manage-dialog .member-role-reference{padding:0 3px 8px}
+}

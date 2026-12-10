@@ -3,6 +3,14 @@ on:
   pull_request:
     paths:
       - 'docs/index.html'
+      - 'docs/dashboard-v*.js'
+      - 'docs/dashboard-v*.css'
+      - 'docs/personal-themes-v*.css'
+      - 'docs/personal-appearance-v*.css'
+      - 'tests/dashboard-announcements-browser.cjs'
+      - 'docs/announcement-rich-text-v*.js'
+      - 'docs/announcement-rich-text-v*.css'
+      - 'tests/announcement-rich-text.test.cjs'
       - 'docs/announcement-expiration-v*.js'
       - 'docs/announcement-expiration-v*.css'
       - 'docs/login-announcements-v*.js'
@@ -11,10 +19,22 @@ on:
       - 'tests/announcement-expiration.test.cjs'
       - 'tests/login-announcements.test.cjs'
       - '.github/workflows/announcement-expiration-tests.yml'
+      - 'docs/my-settings-v*.js'
+      - 'docs/my-settings-v*.css'
+      - 'tests/personal-announcement-ticker.test.cjs'
+      - 'tests/active-assets.cjs'
   push:
     branches: [main]
     paths:
       - 'docs/index.html'
+      - 'docs/dashboard-v*.js'
+      - 'docs/dashboard-v*.css'
+      - 'docs/personal-themes-v*.css'
+      - 'docs/personal-appearance-v*.css'
+      - 'tests/dashboard-announcements-browser.cjs'
+      - 'docs/announcement-rich-text-v*.js'
+      - 'docs/announcement-rich-text-v*.css'
+      - 'tests/announcement-rich-text.test.cjs'
       - 'docs/announcement-expiration-v*.js'
       - 'docs/announcement-expiration-v*.css'
       - 'docs/login-announcements-v*.js'
@@ -23,9 +43,17 @@ on:
       - 'tests/announcement-expiration.test.cjs'
       - 'tests/login-announcements.test.cjs'
       - '.github/workflows/announcement-expiration-tests.yml'
+      - 'docs/my-settings-v*.js'
+      - 'docs/my-settings-v*.css'
+      - 'tests/personal-announcement-ticker.test.cjs'
+      - 'tests/active-assets.cjs'
   workflow_dispatch:
 permissions:
   contents: read
+# Only superseded pull-request tests may be cancelled; main pushes and manual runs stay independent.
+concurrency:
+  group: ci-announcement-expiration-tests-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -35,8 +63,35 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          node --check docs/app-email-auth-v70.js
-          node --check docs/login-announcements-v2.js
-          node --check docs/announcement-expiration-v1.js
-          node --check docs/whats-new-v150.js
-          node --test tests/announcement-expiration.test.cjs tests/login-announcements.test.cjs tests/personal-announcement-ticker.test.cjs
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("dashboard","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("announcement-rich-text","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("login-announcements","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("announcement-expiration","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("my-settings","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
+          node --test tests/announcement-expiration.test.cjs tests/login-announcements.test.cjs tests/personal-announcement-ticker.test.cjs tests/announcement-rich-text.test.cjs
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Cache npm downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.npm/_cacache
+          key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-browser-${{ hashFiles('.github/workflows/announcement-expiration-tests.yml') }}
+          restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Cache Playwright browser downloads
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: ~/.cache/ms-playwright
+          key: basecamp-playwright-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-1.58.2-chromium-webkit
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/announcement-qa" --no-save --package-lock=false playwright@1.58.2
+          "$RUNNER_TEMP/announcement-qa/node_modules/.bin/playwright" install --with-deps chromium webkit
+          NODE_PATH="$RUNNER_TEMP/announcement-qa/node_modules" node tests/dashboard-announcements-browser.cjs
