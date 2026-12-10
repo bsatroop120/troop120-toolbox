@@ -49,7 +49,7 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
   assert.equal(await group.count(),1);
   assertAccentRows(await readAccentRows(group),2);
   const initialTheme=await page.evaluate(()=>document.documentElement.dataset.basecampTheme);
-  for(const theme of ["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather"]){
+  for(const theme of ["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","denim-linen"]){
    await page.evaluate(theme=>{document.documentElement.dataset.basecampTheme=theme;},theme);
    await toggle.hover();
    for(const row of await group.locator(":scope>button").all()){

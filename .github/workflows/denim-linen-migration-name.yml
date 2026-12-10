@@ -1,0 +1,24 @@
+name: Generate Denim Linen migration filename (temporary)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/denim-linen-migration-name.yml'
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Generate the migration name using the pinned CLI
+        run: |
+          supabase --version
+          supabase migration new denim_linen_personal_theme
+          find supabase/migrations -name '*_denim_linen_personal_theme.sql' -print
