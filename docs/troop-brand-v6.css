@@ -44,8 +44,8 @@
 #appearance-panel .unit-name-edit-row .field select,#appearance-panel .unit-name-edit-row .field input{width:100%;min-width:0;box-sizing:border-box}
 
 /* Transparent text-only wordmark: keep the existing header height and responsive navigation. */
-.site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v1.png"]{width:176px}
-body.mobile-basecamp .site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v1.png"]{width:120px}
-@media(max-width:600px){.site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v1.png"]{width:120px}}
-@media(max-width:360px){.site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v1.png"],body.mobile-basecamp .site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v1.png"]{width:100px}}
+.site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v2.png"]{width:176px}
+body.mobile-basecamp .site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v2.png"]{width:120px}
+@media(max-width:600px){.site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v2.png"]{width:120px}}
+@media(max-width:360px){.site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v2.png"],body.mobile-basecamp .site-header .basecamp-banner-logo[src$="/campfire-header-wordmark-v2.png"]{width:100px}}
 
