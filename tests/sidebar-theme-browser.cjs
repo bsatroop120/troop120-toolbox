@@ -12,7 +12,8 @@ const palettes={
  "olive-trail":[[66,74,48],[48,57,33],[229,232,214]],
  "cedar":[[82,64,51],[62,46,36],[238,228,217]],
  "burgundy":[[84,47,58],[61,35,44],[239,222,228]],
- "heather":[[72,65,87],[51,46,67],[232,225,239]]
+ "heather":[[72,65,87],[51,46,67],[232,225,239]],
+ "denim-linen":[[79,112,138],[40,62,80],[229,237,243]]
 };
 const rgb=a=>"rgb("+a.join(", ")+")";
 (async()=>{
@@ -40,6 +41,6 @@ const rgb=a=>"rgb("+a.join(", ")+")";
     assert.equal(a.shortcut,original,key+" preserves gold Scoutbook shortcut");
    }
   }
-  console.log("All eight schemes and default restoration verified at both desktop widths.");
+  console.log("All nine schemes and default restoration verified at both desktop widths.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

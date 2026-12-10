@@ -49,3 +49,10 @@ body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mo
  outline:2px solid var(--patrol-row-accent,#b5f5df);outline-offset:-2px;
 }
 body.mobile-basecamp #mobile-troop-menu[open] .mobile-patrol-nav-items>button.mobile-troop-menu-item{min-height:44px}
+
+/* Keep white patrol link text readable on all three Denim & Linen row states. */
+:root[data-basecamp-theme="denim-linen"]{
+ --patrol-row-fill:#283e50;
+ --patrol-row-hover:#365c7a;
+ --patrol-row-active:#4f708a;
+}
