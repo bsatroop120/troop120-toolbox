@@ -63,8 +63,8 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
    if(process.env.PLC_SCREENSHOT_DIR){fs.mkdirSync(process.env.PLC_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:`${process.env.PLC_SCREENSHOT_DIR}/plc-${width}.png`,fullPage:true});}
    await page.getByRole("button",{name:"Back",exact:true}).click();
    await page.getByRole("button",{name:"My Leadership Reports"}).click();
-   await page.getByRole("button",{name:"Continue"}).click();
    await page.getByText("Overdue report:",{exact:false}).waitFor();
+   await page.getByRole("button",{name:"Continue"}).click();
    await page.getByLabel("Custom report concern").fill("Fictional concern");
    await page.getByRole("button",{name:"Submit Report"}).click();
    await page.getByText("Submitted",{exact:true}).waitFor();

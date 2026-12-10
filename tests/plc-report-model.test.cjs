@@ -28,3 +28,9 @@ test("special leadership positions remain separate from the general ASPL report 
  assert.deepEqual(Object.keys(groups),["aspl","general","patrol","quartermaster","spl"]);
  assert.deepEqual(Object.values(groups).map(x=>x.map(r=>r.id)),[["a"],["g"],["p"],["q"],["s"]]);
 });
+
+test("configured troop questions remain identical for SPL and ASPL and are copied",()=>{
+ const settings={troop:["Custom progress","Custom concerns","Custom plans"]};
+ const spl=templateFor("senior-patrol-leader",settings),aspl=templateFor("assistant-senior-patrol-leader",settings);
+ assert.deepEqual(spl,aspl);assert.deepEqual(spl.questions,settings.troop);spl.questions[0]="Changed";assert.equal(settings.troop[0],"Custom progress");assert.equal(aspl.questions[0],"Custom progress");
+});

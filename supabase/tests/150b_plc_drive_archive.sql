@@ -22,7 +22,7 @@ begin
 end;$$;
 set local role authenticated;
 do $$
-declare u uuid:=current_setting('plc.archive.unit')::uuid; d jsonb; s jsonb; mid uuid; cfg jsonb; rep jsonb; denied boolean:=false;
+declare u uuid:=current_setting('plc.archive.unit')::uuid; d jsonb; s jsonb; mid uuid; cfg jsonb; rep jsonb; denied boolean:=false; future_id uuid; future_date date:=(now() at time zone 'America/New_York')::date+7;
 begin
  perform set_config('request.jwt.claim.sub',current_setting('plc.archive.admin'),true);
  cfg:=public.get_plc_report_settings(u);
@@ -43,6 +43,15 @@ begin
  d:=public.transition_structured_plc_minutes(u,mid,2,'approve',null);
  perform set_config('request.jwt.claim.sub',current_setting('plc.archive.scribe'),true);
  perform public.save_structured_plc_report(u,mid,'historian',null,'[{"text":"Late","nothingToReport":false},{"text":"","nothingToReport":false},{"text":"","nothingToReport":false}]',0,true);
+ d:=public.save_structured_plc_minutes(u,null,null,future_date,'{}',0);future_id:=(d->>'id')::uuid;
+ perform set_config('request.jwt.claim.sub',current_setting('plc.archive.admin'),true);
+ cfg:=public.get_plc_report_settings(u);
+ cfg:=public.save_plc_report_deadline(u,future_id,(cfg->'meetings'->0->>'version')::integer,future_date-3);
+ if cfg->'meetings'->0->>'due_on'<>(future_date-3)::text then raise exception 'FAIL: deadline override';end if;
+ cfg:=public.save_plc_report_settings(u,(cfg->>'version')::integer,jsonb_set(cfg->'config','{templates,general,0}','"New future question"'));
+ perform set_config('request.jwt.claim.sub',current_setting('plc.archive.scribe'),true);
+ rep:=public.save_structured_plc_report(u,future_id,'scribe',null,'[{"text":"Fictional","nothingToReport":false},{"text":"","nothingToReport":false},{"text":"","nothingToReport":false}]',0,false);
+ if rep->'questions'->>0<>'Fictional custom question' then raise exception 'FAIL: meeting template changed after creation';end if;
 end;$$;
 reset role;
 set local role anon;

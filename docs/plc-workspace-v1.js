@@ -53,7 +53,7 @@
   async function chooseReport(){
    const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Loading report assignments…";
    try{
-    const [access,meetings]=await Promise.all([rpc("get_toolbox_leadership_report_access",{p_unit_id:unit}),reportOnly?Promise.resolve(rows):rpc("list_plc_report_meetings",{p_unit_id:unit})]);
+    const [access,meetings]=await Promise.all([rpc("get_toolbox_leadership_report_access",{p_unit_id:unit}),rpc("list_plc_report_meetings",{p_unit_id:unit})]);
     if(!valid(ticket,unit,generation))return;
     const assignments=(access.assignments||[]).filter(a=>a.can_submit&&a.owner_member_id===role.member_id);
     const meeting=n("select");meeting.setAttribute("aria-label","PLC meeting");
@@ -84,7 +84,7 @@
    }catch{if(valid(ticket,unit,generation))host.replaceChildren(n("p","Report could not be loaded."),button("Back",()=>void chooseReport()));}
   }
   function reportEditor(meeting,assignment,initial){
-   if(writer)writer.close();let report=initial;
+   if(writer)writer.close();writer=null;let report=initial;
    const answers=structuredClone(report?.answers||Array.from({length:3},()=>({text:"",nothingToReport:false})));
    const editable=!(meeting.status==='approved'&&report?.submitted);
    const heading=n("h2",`${title().replace(/ PLC Minutes$/,"")} ${assignment.position_code.replaceAll("-"," ")} Report`);
@@ -354,7 +354,8 @@
    const id=record.id,unit=getUnit();refreshing=true;
    try{
     const result=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"document",year:model.agendaYear,document_id:record.agenda_id}});
-    if(result.error||!result.data?.grouped||!active||record?.id!==id)return false;
+    if(result.error||!result.data?.grouped||!active||record?.id!==id||getUnit()!==unit||todayKey()>record.meeting_date||!['draft','returned'].includes(record.status))return false;
+    if(editorNode?.contains(document.activeElement)&&['TEXTAREA','INPUT'].includes(document.activeElement.tagName))return false;
     const incoming=[];
     for(const section of result.data.grouped.sections)if(section.key!=="unclassified")for(const block of section.blocks)incoming.push({key:section.key,block});
     const old=[];for(const [key,section] of Object.entries(model.sections||{}))for(const item of section.items||[])if(item.source==="agenda")old.push({key,item});

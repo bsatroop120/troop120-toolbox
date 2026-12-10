@@ -6,3 +6,5 @@
 .plc-report-inline>textarea{width:100%;min-width:0;resize:vertical}.plc-report-detail{grid-column:1/-1;min-width:0;overflow-wrap:anywhere;padding:.5rem 0}
 .plc-report-detail[hidden]{display:none}
 @media(max-width:650px){.plc-report-inline{grid-template-columns:minmax(0,1fr) auto}.plc-report-inline>textarea{grid-column:1/-1}}
+
+.plc-dashboard-reminders{border:1px solid var(--border,#888);border-radius:.55rem;padding:.75rem 1rem;margin:.75rem 0;background:var(--surface,transparent);color:inherit}.plc-dashboard-reminders h3{font-size:1rem;margin:0 0 .4rem}.plc-dashboard-reminders ul{margin:.25rem 0 .6rem;padding-left:1.3rem}.plc-dashboard-reminders button{max-width:100%}.plc-report-checklist{margin:.55rem 0;padding:.4rem .6rem;border:1px solid var(--border,#888);border-radius:.3rem}
