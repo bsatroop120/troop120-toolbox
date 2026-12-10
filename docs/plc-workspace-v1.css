@@ -202,7 +202,8 @@
 .plc-minutes-view .plc-attendance-cards span{font-size:12px;color:var(--plc-muted)}
 .plc-minutes-view .plc-attendance-summary>details{font-size:12px}
 .plc-minutes-view .plc-section-field{max-width:340px}
-.plc-minutes-view .plc-structured-section[data-section="attendance"] .plc-section-field{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;max-width:420px}
+.plc-minutes-view .plc-structured-section[data-section="attendance"] .plc-section-field{display:grid;grid-template-columns:auto minmax(0,180px);align-items:center;gap:8px;max-width:100%;width:max-content}
+.plc-minutes-view .plc-structured-section[data-section="attendance"] .plc-section-field>input{width:100%;min-width:0}
 .plc-minutes-view .plc-structured-section[data-section="scoutmaster"]>textarea{max-width:none;min-height:86px}
 .plc-minutes-view .plc-structured-section[data-section="events"] .plc-structured-column-head,
 .plc-minutes-view .plc-structured-item[data-section="events"]{grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:6px 14px}
@@ -223,7 +224,7 @@
  .plc-minutes-view .plc-minutes-head h2{font-size:19px}
  .plc-minutes-view .plc-attendance-cards>div{padding:7px 5px}
  .plc-minutes-view .plc-attendance-cards strong{font-size:19px}
- .plc-minutes-view .plc-structured-section[data-section="attendance"] .plc-section-field{grid-template-columns:minmax(0,1fr)}
+ .plc-minutes-view .plc-structured-section[data-section="attendance"] .plc-section-field{grid-template-columns:minmax(0,1fr);width:100%}
  .plc-minutes-view .plc-structured-item:is([data-section="events"],[data-section="old"]){grid-template-columns:minmax(0,1fr);gap:5px}
  .plc-minutes-view .plc-structured-item:is([data-section="events"],[data-section="old"])>textarea{grid-column:auto;grid-row:auto}
  .plc-minutes-view .plc-report-inline{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}
