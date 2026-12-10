@@ -72,9 +72,11 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
   assert.equal(await button("Bulk Edit").count(),access==="reader"?0:1);
   await button("Print Reports").click();await button("Active Inventory").click();
   assert((await page.evaluate(()=>window.printText)).includes("TENT-005"));
+  if(access!=="reader"){await button("Inventory History").click();await page.waitForFunction(()=>!document.querySelector(".qm2-mobile-back").disabled);assert.equal(await outerLabel.textContent(),"Back to Print Reports");await outerBack.click();await button("Active Inventory").waitFor();}
   await back();await back();await home();
   if(access==="reader"){assert((await root.locator(".qm2-status,[role=status]").allTextContents()).join(" ").includes("Read-only inventory summary"));assert.equal(await button("Check Out").count(),0);assert.equal(await button("Return").count(),0);assert.equal(await button("Report a Problem").count(),0);assert.equal((await rpc()).length,0);assert.deepEqual(errors,[]);console.log("PASS mobile read-only access",dark?"dark":"light");await page.close();return;}
   if(adminPanel){assert.equal(await root.locator("#qma-back").count(),1);assert.equal(await button("More").count(),1);await button("Check Out").click();assert.equal(await outerLabel.textContent(),"Back to Quartermaster");await outerBack.click();await home();assert.equal(await page.evaluate(()=>window.qmExits),0);await outerBack.click();assert.equal(await page.evaluate(()=>window.qmExits),1);assert.deepEqual(errors,[]);console.log("PASS mobile admin panel and category access");await page.close();return;}
+  await button("View Inventory").click();await root.getByLabel("Search").fill("TENT-001");await button("TENT-001 · Fictional Coleman Tent").click();await root.locator(".qm2-editor").getByRole("button",{name:"Check Out",exact:true}).click();assert.equal(await outerLabel.textContent(),"Back to TENT-001 Details");await outerBack.click();await root.locator(".qm2-editor").getByRole("heading",{name:"TENT-001 · Fictional Coleman Tent"}).waitFor();await root.getByText("Equipment details & more",{exact:true}).click();await root.locator(".qm2-editor").getByRole("button",{name:"History",exact:true}).click();await page.waitForFunction(()=>!document.querySelector(".qm2-mobile-back").disabled);assert.equal(await outerLabel.textContent(),"Back to TENT-001 Details");await outerBack.click();await root.locator(".qm2-editor").getByRole("heading",{name:"TENT-001 · Fictional Coleman Tent"}).waitFor();await outerBack.click();assert.equal(await root.getByLabel("Search").inputValue(),"TENT-001");await back();await home();assert.equal((await rpc()).length,0);
   await button("Check Out").click();assert.equal(await outerLabel.textContent(),"Back to Quartermaster");await outerBack.click();await home();assert.equal(await page.evaluate(()=>window.qmExits),0);
   await button("Check Out").click();
   assert.equal(await root.getByRole("checkbox").count(),2);
@@ -101,8 +103,8 @@ async function run(browser,mobile,dark,access="manager",adminPanel=false,width=3
   await root.getByText("Return completed.",{exact:true}).waitFor();await home();
   const ret=(await rpc())[1];assert.equal(ret.args.p_action,"return");assert.equal(ret.args.p_items[0].id,"a");assert.equal(ret.args.p_items[0].needs_repair,true);
   await button("Report a Problem").click();await button("TENT-005 · Fictional Coleman Tent").click();
-  await button("Return damaged equipment").click();assert(await root.getByLabel("Needs repair",{exact:true}).isChecked());await button("Cancel").click();
-  await button("TENT-005 · Fictional Coleman Tent").click();await button("Mark Missing").click();
+  await button("Return damaged equipment").click();assert(await root.getByLabel("Needs repair",{exact:true}).isChecked());assert.equal(await outerLabel.textContent(),"Back to Problem Options");await button("Cancel").click();
+  await button("Mark Missing").click();
   await root.getByLabel("Transaction notes",{exact:true}).fill("Fictional missing item");
   await root.locator("form").getByRole("button",{name:"Mark Missing",exact:true}).click();
   await root.getByText("Mark Missing completed.",{exact:true}).waitFor();await home();

@@ -157,6 +157,7 @@ window.createBasecampLeadershipReports=function({client,el,message,getUnit,getGe
     el("leadership-month").disabled=busy||!ready||!!editorReportId;
     el("leadership-new").hidden=view!=="archive"||!archiveCanSubmit;
     el("leadership-new").disabled=busy||!ready;
+    if(visible())el("leadership-center-back-label").textContent=view==="editor"?"Back to Reports":"Back to PLC & Leadership";
     el("leadership-back").hidden=view!=="editor";
     el("leadership-back").disabled=saving;
     for(const id of filterIds)el(id).disabled=busy||!ready;
@@ -371,7 +372,8 @@ window.createBasecampLeadershipReports=function({client,el,message,getUnit,getGe
     if(view!=="archive"||!ready||loading||saving||!archiveCanSubmit)return;
     const date=reportMonth(todayKey());if(validMonth(date))void load(date);
   });
-  el("leadership-back").addEventListener("click",()=>{if(view==="editor"&&canLeave())void loadArchive(archivePage);});
+  function handleBack(){if(!visible()||view!=="editor")return false;if(canLeave())void loadArchive(archivePage);return true;}
+  el("leadership-back").addEventListener("click",handleBack);
   el("leadership-archive-filters").addEventListener("submit",event=>{
     event.preventDefault();if(view!=="archive"||!ready||loading||saving)return;
     const requested=el("leadership-filter-month").value,position=el("leadership-filter-position").value;
@@ -443,5 +445,5 @@ window.createBasecampLeadershipReports=function({client,el,message,getUnit,getGe
     finally{if(valid()){saving=false;submitting=false;controls();if(!autosaveError&&dirty())scheduleAutosave();}}
   }
   el("leadership-form").addEventListener("submit",event=>{event.preventDefault();void saveReport(true);});
-  return {open,close,reset:close,canLeave};
+  return {open,close,reset:close,canLeave,handleBack};
 };

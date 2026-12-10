@@ -51,3 +51,8 @@ test("Saved attendance names bypass calendar defaults; calendar lookup occurs on
  assert.ok(js.includes('showEditor(null,data,events)'));
  assert.equal((js.match(/BasecampAttendanceRules.readCalendarEvents\(/g)||[]).length,1);
 });
+
+test("Attendance shared Back uses the same guarded history return as the local control",()=>{
+ const js=fs.readFileSync("docs/"+activeAsset("attendance","js"),"utf8"),app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8");
+ assert.ok(js.includes('el("attendance-back").addEventListener("click",handleBack)'));assert.ok(js.includes('if(!active||form.hidden)return false;if(canLeave())'));assert.ok(js.includes('"Back to Attendance History":"Back to PLC & Leadership"'));assert.ok(app.includes('if(!el("leadership-attendance-content").hidden&&attendance.handleBack())return;'));
+});
