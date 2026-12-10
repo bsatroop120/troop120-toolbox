@@ -5,7 +5,7 @@
   const {client,el,getUnit,getGeneration,todayKey,returnToReports=()=>{}}=options,legacy=legacyFactory(options);
   const host=document.createElement("div");host.className="plc-workspace";host.hidden=true;
   const panel=el("leadership-minutes-content"),heading=panel.querySelector(".minutes-main-heading");panel.insertBefore(host,heading);
-  let active=false,showLegacy=false,reportOnly=false,role=null,rows=[],record=null,model=null,writer=null,seq=0,statusNode=null,editorNode=null,refreshTimer=null,reportTimer=null,reportRequest=0;
+  let active=false,showLegacy=false,reportOnly=false,role=null,rows=[],record=null,model=null,writer=null,seq=0,statusNode=null,editorNode=null,refreshTimer=null,reportTimer=null,reportRequest=0,attendanceRequest=0,meetingDate=null;
   const n=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
   const button=(text,fn)=>{const b=n("button",text);b.type="button";b.addEventListener("click",fn);return b;};
   function pickerField(label,input){
@@ -25,7 +25,7 @@
   const valid=(ticket,unit,generation)=>active&&ticket===seq&&unit===getUnit()&&generation===getGeneration();
   const hideLegacy=()=>{heading.hidden=true;el("minutes-archive").hidden=true;el("minutes-document").hidden=true;};
   const mayEdit=()=>!!record&&((['draft','returned'].includes(record.status)&&((record.creator_member_id===role.member_id&&role.can_create)||role.can_edit_shared))||(record.status==='submitted'&&role.can_review));
-  function stopRefresh(){clearInterval(refreshTimer);refreshTimer=null;clearInterval(reportTimer);reportTimer=null;reportRequest++;}
+  function stopRefresh(){clearInterval(refreshTimer);refreshTimer=null;clearInterval(reportTimer);reportTimer=null;reportRequest++;attendanceRequest++;}
   function reset(){seq++;active=false;showLegacy=false;reportOnly=false;stopRefresh();if(writer)writer.close();writer=null;record=null;model=null;host.replaceChildren();host.hidden=true;legacy.close();}
   function canLeave(){return showLegacy?legacy.canLeave():!writer||!writer.isDirty()||window.confirm("Some minutes changes are not saved. Copy them before leaving. Discard unsaved changes?");}
   function legacyView(){if(!canLeave())return;seq++;stopRefresh();if(writer)writer.close();writer=null;record=null;host.hidden=true;heading.hidden=false;showLegacy=true;legacy.open();}
@@ -202,13 +202,13 @@
     const available=lists.flat(),select=n("select"),special=n("option","Special meeting — no agenda");special.value="";select.append(special);
     for(const agenda of available){const existing=rows.find(r=>r.agenda_id===agenda.id);const option=n("option",agenda.title+(existing?" · "+existing.status:""));option.value=agenda.id;option.disabled=existing?.status==='approved';select.append(option);}
     const unused=available.find(a=>!rows.some(r=>r.agenda_id===a.id));select.value=unused?.id||"";
-    const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
+    const date=n("input");date.type="date";date.required=true;date.setAttribute("aria-label","Meeting date");
     const start=button("Continue",()=>{const agenda=available.find(a=>a.id===select.value),existing=rows.find(r=>r.agenda_id===agenda?.id);if(existing){show(existing);return;}void create(agenda,date.value);});
-    renderPicker({heading:title(),subheading:"Create Minutes",description:"Choose an agenda or a special meeting.",dateLayout:true,
+    renderPicker({heading:title(),subheading:"Create Minutes",description:"Choose an agenda or a special meeting, then enter the actual PLC meeting date (not the day you are creating the minutes).",dateLayout:true,
      fields:[pickerField("PLC agenda",select),pickerField("Meeting date",date)],
      actions:[pickerBack(archive),start]});
    }catch{if(valid(ticket,unit,generation)){
-    const date=n("input");date.type="date";date.value=todayKey();date.setAttribute("aria-label","Meeting date");
+    const date=n("input");date.type="date";date.required=true;date.setAttribute("aria-label","Meeting date");
     const retry=button("Retry",chooseAgenda);retry.className="secondary";
     renderPicker({heading:title(),subheading:"Create Minutes",description:"Agendas could not be loaded. You can retry or create a special meeting without an agenda.",dateLayout:true,
      fields:[pickerField("Meeting date",date)],actions:[pickerBack(archive),retry,button("Create Special Meeting",()=>void create(null,date.value))]});
@@ -225,7 +225,7 @@
    const card=n("section");card.className="plc-picker";const note=n("p",message);note.setAttribute("role","alert");card.append(note,actions);host.replaceChildren(n("h2",title()),card);
   }
   async function create(agenda,date){
-   if(!date){window.alert("Choose a meeting date.");return;}
+   if(!date||date<"2000-01-01"||date>"2100-12-31"){window.alert("Choose the actual PLC meeting date (2000–2100).");return;}
    const unit=getUnit(),generation=getGeneration(),ticket=++seq;host.textContent="Preparing minutes…";
    let stage="agenda";
    try{
@@ -261,22 +261,43 @@
    if(other.length){review.append(n("h3","Other agenda content"));for(const block of other){const item=n("div",root.BasecampPlcMinutesEditor.displayText(block.text)||"Unsupported content");item.className="plc-structured-source";review.append(item);}}
    return review;
   }
+  function queueMinutesEdit(){writer?.edit({content:model,meetingDate});}
   function show(row){
-   stopRefresh();if(writer)writer.close();writer=null;record=row;model=structuredClone(row.content);const editable=mayEdit();
+   stopRefresh();if(writer)writer.close();writer=null;record=row;meetingDate=row.meeting_date;model=structuredClone(row.content);const editable=mayEdit();
    const head=n("header"),h=n("h2",title()),meta=n("span",row.meeting_date),state=n("span",row.status.charAt(0).toUpperCase()+row.status.slice(1));head.className="plc-minutes-head";state.className="plc-minutes-state";state.dataset.state=row.status;meta.className="plc-minutes-date";
    const identity=n("div");identity.className="plc-minutes-identity";const metadata=n("div");metadata.className="plc-minutes-metadata";metadata.append(meta,state);identity.append(h,metadata);head.append(identity);
    statusNode=n("span");statusNode.className="plc-save-status";statusNode.setAttribute("role","status");
    const actions=n("div");actions.className="plc-workspace-actions plc-minutes-actions";
    const back=button("Minutes List",()=>{if(canLeave())void open();});back.className="secondary";actions.append(back,statusNode);
-   let retry=null;
+   let retry=null,dateInput=null,applyDate=null;
    if(editable){
+    const unit=getUnit(),generation=getGeneration(),viewStatus=statusNode;
     retry=button("Retry Save",()=>void writer.retry());retry.className="secondary";retry.hidden=true;actions.append(retry);
-    writer=root.BasecampPlcAutosave.create({onStatus:(text,state)=>{statusNode.textContent=text;statusNode.dataset.state=state;retry.hidden=state!=="error";},save:async(content,version)=>{
-     const data=await rpc("save_structured_plc_minutes",{p_unit_id:getUnit(),p_id:record.id,p_agenda_id:record.agenda_id,p_meeting_date:record.meeting_date,p_content:content,p_expected_version:version});record=data;return data;
-    }});writer.initialize(model,row.version);
+    if(['draft','returned'].includes(row.status)){
+     const dateField=n("label");dateField.className="plc-picker-field";dateField.append(n("span","Correct meeting date"));
+     dateInput=n("input");dateInput.type="date";dateInput.min="2000-01-01";dateInput.max="2100-12-31";dateInput.value=meetingDate;dateInput.required=true;dateInput.setAttribute("aria-label","Correct meeting date");dateField.append(dateInput);
+     applyDate=button("Update date",()=>{
+      if(!dateInput.checkValidity()||dateInput.value===meetingDate)return;
+      meetingDate=dateInput.value;dateInput.disabled=true;applyDate.disabled=true;queueMinutesEdit();
+      void loadAttendance(row.id,record.status,record.version);
+      void writer.flush();
+     });applyDate.className="secondary";applyDate.disabled=true;
+     dateInput.addEventListener("input",()=>{applyDate.disabled=!dateInput.checkValidity()||dateInput.value===meetingDate;});
+     metadata.append(dateField,applyDate);
+    }
+    const ownWriter=root.BasecampPlcAutosave.create({onStatus:(text,state)=>{viewStatus.textContent=text;viewStatus.dataset.state=state;retry.hidden=state!=="error";},save:async(payload,version)=>{
+     const previousDate=record?.meeting_date;
+     const data=await rpc("save_structured_plc_minutes",{p_unit_id:unit,p_id:row.id,p_agenda_id:row.agenda_id,p_meeting_date:payload.meetingDate,p_content:payload.content,p_expected_version:version});
+     if(active&&writer===ownWriter&&record?.id===row.id&&getUnit()===unit&&getGeneration()===generation){
+      record=data;meta.textContent=data.meeting_date;
+      if(dateInput&&meetingDate===data.meeting_date){dateInput.disabled=false;applyDate.disabled=!dateInput.checkValidity()||dateInput.value===meetingDate;}
+      if(previousDate!==data.meeting_date){void loadAttendance(data.id,data.status,data.version);void loadReports(data.id,data.status,data.version);void loadChecklist(data.id);}
+     }
+     return data;
+    }});writer=ownWriter;writer.initialize({content:model,meetingDate},row.version);
    }
    head.append(actions);const warnings=agendaReview(row);
-   editorNode=n("div");editorNode.className="plc-minutes-editor";root.BasecampPlcMinutesEditor.render(editorNode,model,{editable,onChange:()=>writer?.edit(model),onViewReport:(id,target)=>void viewReport(id,target)});
+   editorNode=n("div");editorNode.className="plc-minutes-editor";root.BasecampPlcMinutesEditor.render(editorNode,model,{editable,onChange:queueMinutesEdit,onViewReport:(id,target)=>void viewReport(id,target)});
    const bottom=n("div");bottom.className="plc-workspace-submit";
    if(editable&&['draft','returned'].includes(row.status))bottom.append(button("Submit for SPL Approval",()=>void transition("submit")));
    if(role.can_review&&row.status==='submitted'){bottom.append(button("Approve",()=>void transition("approve")),button("Return",()=>void transition("return")));}
@@ -287,31 +308,46 @@
    void loadChecklist(row.id);
    if(row.status==='approved')void loadArchiveStatus(row.id,bottom);
    else reportTimer=setInterval(()=>{
-    if(active&&record?.id===row.id&&record.status!=='approved'&&!document.hidden){void loadReports(record.id,record.status,record.version);void loadChecklist(record.id);}
+    if(active&&record?.id===row.id&&record.status!=='approved'&&!document.hidden){if(['draft','returned'].includes(record.status))void loadAttendance(record.id,record.status,record.version);void loadReports(record.id,record.status,record.version);void loadChecklist(record.id);}
    },60000);
    if(editable&&record.agenda_id&&['draft','returned'].includes(record.status)){
     void refreshAgenda();refreshTimer=setInterval(()=>void refreshAgenda(),300000);
    }
   }
   async function loadAttendance(id,state,version){
+   const request=++attendanceRequest,unit=getUnit(),generation=getGeneration(),editor=editorNode,date=record?.meeting_date;
+   const current=()=>request===attendanceRequest&&active&&record?.id===id&&record.status===state&&record.meeting_date===date&&editorNode===editor&&unit===getUnit()&&generation===getGeneration();
+   const live=['draft','returned'].includes(state);
+   function paint(data){
+    if(!current())return;
+    const target=editor.querySelector('.plc-structured-section[data-section="attendance"]');if(!target)return;
+    const previous=target.querySelector(".plc-attendance-summary"),open=previous?.querySelector("details")?.open;
+    const display=n("div");display.className="plc-attendance-summary";
+    if(!data?.available){
+     display.append(n("p",data?.reason||"Attendance snapshot is unavailable."));
+     if(live&&data?.reason==="No PLC attendance sheet is recorded.")display.append(n("p","Check that the actual meeting date is "+date+" and that a saved Attendance sheet uses the PLC activity type."));
+    }else{
+     const cards=n("div");cards.className="plc-attendance-cards";
+     for(const [label,value] of [["Present",data.present],["Absent",data.absent],["Attendance",data.percentage===null?"—":`${data.percentage}%`]]){const card=n("div");card.append(n("strong",String(value)),n("span",label));cards.append(card);}display.append(cards);
+     const detail=n("details");detail.open=!!open;detail.append(n("summary",`View attendance${data.unmarked?` · ${data.unmarked} unmarked`:""}`));
+     for(const person of data.roster||[])detail.append(n("p",`${person.display_name||"Scout"} · ${person.patrol_name||"Unassigned"} · ${person.status||"unmarked"}`));display.append(detail);
+    }
+    if(live&&meetingDate===date){const refresh=button("Refresh attendance",()=>void loadAttendance(record.id,record.status,record.version));refresh.className="secondary";display.append(refresh);}
+    if(previous)previous.replaceWith(display);else target.insertBefore(display,target.children[1]||null);
+   }
+   if(live&&meetingDate!==date){paint({available:false,reason:"Saving the corrected meeting date before loading attendance…"});return;}
    try{
     let data;
     if(['submitted','approved'].includes(state)){
-     const history=await rpc("get_structured_plc_minutes_history",{p_unit_id:getUnit(),p_id:id});
+     const history=await rpc("get_structured_plc_minutes_history",{p_unit_id:unit,p_id:id});
      data=history.find(r=>r.version===version)?.snapshot?.attendance_data;
-    }else data=await rpc("get_plc_meeting_attendance_data",{p_unit_id:getUnit(),p_minutes_id:id});
-    if(!active||record?.id!==id)return;
-    const target=editorNode.querySelectorAll(".plc-structured-section")[1];if(!target)return;
-    const display=n("div");display.className="plc-attendance-summary";
-    if(!data?.available)display.append(n("p",data?.reason||"Attendance snapshot is unavailable."));
-    else{
-     const cards=n("div");cards.className="plc-attendance-cards";
-     for(const [label,value] of [["Present",data.present],["Absent",data.absent],["Attendance",data.percentage===null?"—":`${data.percentage}%`]]){const card=n("div");card.append(n("strong",String(value)),n("span",label));cards.append(card);}display.append(cards);
-     const detail=n("details");detail.append(n("summary",`View attendance${data.unmarked?` · ${data.unmarked} unmarked`:""}`));
-     for(const person of data.roster||[])detail.append(n("p",`${person.display_name||"Scout"} · ${person.patrol_name||"Unassigned"} · ${person.status||"unmarked"}`));display.append(detail);
-    }
-    target.insertBefore(display,target.children[1]||null);
-   }catch{if(active&&record?.id===id)statusNode.textContent="Attendance could not be refreshed.";}
+    }else data=await rpc("get_plc_meeting_attendance_data",{p_unit_id:unit,p_minutes_id:id});
+    if(live&&meetingDate!==date)return;
+    paint(data);
+   }catch{
+    if(live&&meetingDate!==date)return;
+    paint({available:false,reason:"Attendance could not be loaded. Refresh attendance or reopen these minutes to try again."});
+   }
   }
   async function loadChecklist(id){
    const editor=editorNode,unit=getUnit(),generation=getGeneration();
@@ -417,7 +453,7 @@
        field.addEventListener("input",()=>{
         let item=items.find(x=>x.kind==="patrol-discussion"&&x.patrolId===patrolId);
         if(!item){if(!field.value.trim())return;item={id:crypto.randomUUID(),text:"Patrol discussion — "+name,note:"",source:"manual",kind:"patrol-discussion",patrolId,patrolName:name};items.push(item);}
-        item.note=field.value;writer?.edit(model);
+        item.note=field.value;queueMinutesEdit();
        });
        line.append(field);return true;
       }
@@ -452,7 +488,7 @@
       const hasPatrolNotes=report.position_code==="patrol-leader"&&appendPatrolNotes();
       if(report.position_code==="quartermaster"||(report.position_code==="patrol-leader"&&(!hasPatrolNotes||Object.hasOwn(model.reportNotes||{},report.id)))){
        model.reportNotes??={};const notes=n("textarea");notes.value=model.reportNotes[report.id]||"";notes.rows=2;notes.disabled=!mayEdit();notes.placeholder=mayEdit()?"Additional notes…":"";notes.setAttribute("aria-label",`${report.position_code.replaceAll('-',' ')} additional notes`);
-       notes.addEventListener("input",()=>{model.reportNotes[report.id]=notes.value;writer?.edit(model);});if(hasPatrolNotes)notes.className="plc-legacy-report-note";line.append(notes);
+       notes.addEventListener("input",()=>{model.reportNotes[report.id]=notes.value;queueMinutesEdit();});if(hasPatrolNotes)notes.className="plc-legacy-report-note";line.append(notes);
       }
       line.append(detail);group.append(line);
      }
@@ -467,12 +503,12 @@
   }
   let refreshing=false;
   async function refreshAgenda(){
-   if(refreshing||!record?.agenda_id||!writer||!model?.agendaYear||todayKey()>record.meeting_date||!['draft','returned'].includes(record.status))return false;
+   if(refreshing||!record?.agenda_id||!writer||meetingDate!==record.meeting_date||!model?.agendaYear||todayKey()>record.meeting_date||!['draft','returned'].includes(record.status))return false;
    if(editorNode?.contains(document.activeElement)&&['TEXTAREA','INPUT'].includes(document.activeElement.tagName))return false;
    const id=record.id,unit=getUnit();refreshing=true;
    try{
     const result=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"document",year:model.agendaYear,document_id:record.agenda_id}});
-    if(result.error||!result.data?.grouped||!active||record?.id!==id||getUnit()!==unit||todayKey()>record.meeting_date||!['draft','returned'].includes(record.status))return false;
+    if(result.error||!result.data?.grouped||!active||record?.id!==id||getUnit()!==unit||meetingDate!==record.meeting_date||todayKey()>record.meeting_date||!['draft','returned'].includes(record.status))return false;
     if(editorNode?.contains(document.activeElement)&&['TEXTAREA','INPUT'].includes(document.activeElement.tagName))return false;
     const incoming=[];
     for(const section of result.data.grouped.sections)if(section.key!=="unclassified")for(const block of section.blocks)incoming.push({key:section.key,block});
@@ -498,7 +534,7 @@
     model.unclassified=unclassified;
     const review=host.querySelector(".plc-import-review");if(review){const nextReview=agendaReview(record);nextReview.open=review.open;review.replaceWith(nextReview);}
     const expanded=new Map(Array.from(editorNode.querySelectorAll(".plc-structured-section"),section=>[section.dataset.section,section.open]));const contextOpen=editorNode.querySelector(".plc-agenda-context")?.open;
-    writer.edit(model);root.BasecampPlcMinutesEditor.render(editorNode,model,{editable:true,onChange:()=>writer.edit(model),onViewReport:(reportId,target)=>void viewReport(reportId,target)});
+    queueMinutesEdit();root.BasecampPlcMinutesEditor.render(editorNode,model,{editable:true,onChange:queueMinutesEdit,onViewReport:(reportId,target)=>void viewReport(reportId,target)});
     for(const section of editorNode.querySelectorAll(".plc-structured-section"))if(expanded.has(section.dataset.section))section.open=expanded.get(section.dataset.section);const context=editorNode.querySelector(".plc-agenda-context");if(context&&contextOpen!==undefined)context.open=contextOpen;
     void loadAttendance(record.id,record.status,record.version);
     void loadReports(record.id,record.status,record.version);void loadChecklist(record.id);
