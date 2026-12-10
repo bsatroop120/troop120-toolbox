@@ -19,6 +19,9 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
     const client={rpc:async(name,args)=>{
      if(name==='get_toolbox_plc_role_access')return {data:{member_id:id,can_view:true,can_create:true,can_edit_shared:true,can_review:true,can_reopen:true}};
      if(name==='get_structured_plc_minutes')return {data:row?[row]:[]};
+     if(name==='list_plc_report_meetings')return {data:row?[{...row,due_on:"2026-10-31",reminder_days:2,missing_expected:report?.submitted?[]:["scribe"],templates:{general:["Performance & Progress","Custom report concern","Plans & Recommendations"]}}]:[]};
+     if(name==='get_plc_report_checklist')return {data:{due_on:"2026-10-31",positions:[{owner_name:"Fictional Scout",position_code:"scribe",submitted:report?.submitted||false}]}};
+
      if(name==='get_toolbox_leadership_report_access')return {data:{assignments:[{owner_member_id:id,owner_name:'Fictional Scout',position_code:'scribe',patrol_id:null,can_submit:true}]}};
      if(name==='get_structured_plc_reports'||name==='get_structured_plc_report_snapshots')return {data:[...(report?[report]:[]),...extra]};
      if(name==='get_plc_meeting_attendance_data')return {data:{available:true,present:1,absent:0,percentage:100,roster:[]}};
@@ -61,7 +64,8 @@ const {chromium}=require(process.env.BASECAMP_PLAYWRIGHT||"playwright");
    await page.getByRole("button",{name:"Back",exact:true}).click();
    await page.getByRole("button",{name:"My Leadership Reports"}).click();
    await page.getByRole("button",{name:"Continue"}).click();
-   await page.getByLabel("Challenges & Concerns").fill("Fictional concern");
+   await page.getByText("Overdue report:",{exact:false}).waitFor();
+   await page.getByLabel("Custom report concern").fill("Fictional concern");
    await page.getByRole("button",{name:"Submit Report"}).click();
    await page.getByText("Submitted",{exact:true}).waitFor();
    await page.getByRole("button",{name:"Back",exact:true}).click();

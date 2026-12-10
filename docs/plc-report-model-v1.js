@@ -4,11 +4,12 @@
  const troop=["Leadership Performance & Progress","Challenges & Concerns","Plans & Recommendations"];
  const patrol=["Challenges & Concerns","Additional Achievements","Plans & Recommendations"];
  const equipment=["Equipment & Supply Needs","Additional Concerns","Plans & Recommendations"];
- function templateFor(position){
-  if(position==="senior-patrol-leader"||position==="assistant-senior-patrol-leader")return {type:"troop",questions:[...troop]};
-  if(position==="patrol-leader")return {type:"patrol",questions:[...patrol]};
-  if(position==="quartermaster")return {type:"equipment",questions:[...equipment]};
-  return {type:"general",questions:[...common]};
+ function templateFor(position,templates){
+  const configured=(type,questions)=>({type,questions:Array.isArray(templates?.[type])&&templates[type].length===3?[...templates[type]]:[...questions]});
+  if(position==="senior-patrol-leader"||position==="assistant-senior-patrol-leader")return configured("troop",troop);
+  if(position==="patrol-leader")return configured("patrol",patrol);
+  if(position==="quartermaster")return configured("equipment",equipment);
+  return configured("general",common);
  }
  function canSubmit(answers){
   return Array.isArray(answers)&&answers.some(a=>a&&((typeof a.text==="string"&&a.text.trim().length>0)||a.nothingToReport===true));

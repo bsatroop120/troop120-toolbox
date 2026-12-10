@@ -22,14 +22,22 @@ begin
 end;$$;
 set local role authenticated;
 do $$
-declare u uuid:=current_setting('plc.archive.unit')::uuid; d jsonb; s jsonb; mid uuid;
+declare u uuid:=current_setting('plc.archive.unit')::uuid; d jsonb; s jsonb; mid uuid; cfg jsonb; rep jsonb; denied boolean:=false;
 begin
  perform set_config('request.jwt.claim.sub',current_setting('plc.archive.admin'),true);
+ cfg:=public.get_plc_report_settings(u);
+ if (cfg->'config'->>'deadline_days')::integer<>1 then raise exception 'FAIL: default deadline';end if;
+ cfg:=public.save_plc_report_settings(u,(cfg->>'version')::integer,jsonb_set(cfg->'config','{templates,general,0}','"Fictional custom question"'));
  s:=public.save_plc_drive_settings(u,0,'folder123456789',true,true);
  perform set_config('plc.archive.token',s->>'connection_key',true);
  perform set_config('request.jwt.claim.sub',current_setting('plc.archive.scribe'),true);
  d:=public.save_structured_plc_minutes(u,null,null,date '2026-11-01','{"note":"Fictional"}',0);mid:=(d->>'id')::uuid;
- perform public.save_structured_plc_report(u,mid,'scribe',null,'[{"text":"Fictional","nothingToReport":false},{"text":"","nothingToReport":false},{"text":"","nothingToReport":false}]',0,true);
+ begin perform public.get_plc_report_settings(u);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: non-admin settings access';end if;
+ if public.list_plc_report_meetings(u)->0->>'due_on'<>'2026-10-31' then raise exception 'FAIL: report deadline';end if;
+ rep:=public.save_structured_plc_report(u,mid,'scribe',null,'[{"text":"Fictional","nothingToReport":false},{"text":"","nothingToReport":false},{"text":"","nothingToReport":false}]',0,true);
+ if rep->'questions'->>0<>'Fictional custom question' then raise exception 'FAIL: custom question snapshot';end if;
+ if (rep->>'first_submitted_at') is null then raise exception 'FAIL: first submission timestamp';end if;
  d:=public.transition_structured_plc_minutes(u,mid,1,'submit',null);
  perform set_config('request.jwt.claim.sub',current_setting('plc.archive.spl'),true);
  d:=public.transition_structured_plc_minutes(u,mid,2,'approve',null);
