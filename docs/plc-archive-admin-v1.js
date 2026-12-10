@@ -3,7 +3,7 @@
  const original=root.createBasecampPlcAgendas;
  root.createBasecampPlcAgendas=function(options){
   const {client,el,getUnit,getAdminUnit,getGeneration}=options,legacy=original(options);
-  let seq=0,box=null,reportBox=null,heading=null;
+  let seq=0,box=null,reportBox=null,cleanupBox=null,heading=null;
   const n=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x;};
   const b=(text,fn,secondary=false)=>{const x=n("button",text,secondary?"secondary":undefined);x.type="button";x.addEventListener("click",fn);return x;};
   const field=(label,input)=>{const l=n("label",undefined,"plc-settings-field");l.append(n("span",label),input);return l;};
@@ -12,7 +12,7 @@
   const validFolder=value=>{try{const u=new URL(value),m=u.pathname.match(/^\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,150})\/?$/);return u.origin==="https://drive.google.com"&&!u.username&&!u.password&&m?m[1]:null;}catch{return null;}};
   async function rpc(name,args){const r=await client.rpc(name,args);if(r.error)throw r.error;return r.data;}
   function close(){
-   seq++;box?.remove();reportBox?.remove();heading?.remove();box=null;reportBox=null;heading=null;
+   seq++;box?.remove();reportBox?.remove();cleanupBox?.remove();heading?.remove();box=null;reportBox=null;cleanupBox=null;heading=null;
    el("leadership-plc-content").classList.remove("plc-settings-mode");
    legacy.close();
   }
@@ -31,11 +31,59 @@
    box.append(n("summary","Google Drive PLC Minute Folder"),n("p","Loading archive settings…","small"));source.after(box);
    reportBox=n("details",undefined,"plc-settings-card plc-settings-reports");reportBox.open=true;
    reportBox.append(n("summary","PLC Report Settings"),n("p","Loading report settings…","small"));box.after(reportBox);
+   cleanupBox=n("details",undefined,"plc-settings-card plc-settings-cleanup");reportBox.after(cleanupBox);
    legacy.open(true,true);
    const current=()=>ticket===seq&&unit===getAdminUnit()&&unit===getUnit()&&generation===getGeneration()&&box?.isConnected;
+   drawCleanup(unit,current);
    void rpc("get_plc_report_settings",{p_unit_id:unit}).then(data=>{if(current())drawReports(data,unit,current);}).catch(()=>{if(current())reportBox.replaceChildren(n("summary","PLC Report Settings"),n("p","Report settings unavailable.","small"));});
    try{const settings=await rpc("get_plc_drive_settings",{p_unit_id:unit});if(current())draw(settings,unit,current);}
    catch{if(current())box.replaceChildren(n("summary","Google Drive PLC Minute Folder"),n("p","Archive settings are unavailable.","small"));}
+  }
+  function drawCleanup(unit,current){
+   const card=cleanupBox,summary=n("summary","Delete PLC Minutes"),intro=n("p","For cleanup after testing. Deletes one structured minutes record and its linked reports, revisions and archive jobs. Original agendas, attendance and Google Drive PDFs are not deleted. This cannot be undone.","small"),status=n("p","","small status"),list=n("div"),actions=n("div",undefined,"plc-settings-actions");
+   status.setAttribute("role","status");
+   let offset=0,loading=false,loaded=false;
+   const refresh=b("Refresh Minutes",()=>void load(offset),true),prev=b("Previous",()=>void load(Math.max(0,offset-50)),true),next=b("Next",()=>void load(offset+50),true);
+   prev.hidden=next.hidden=true;actions.append(refresh,prev,next);card.append(summary,intro,actions,status,list);
+   const valid=()=>current()&&card.isConnected;
+   function disable(on){loading=on;for(const x of card.querySelectorAll("button"))x.disabled=on||x.dataset.archiveBusy==="true";}
+   async function load(page=0,notice=""){
+    if(!valid()||loading)return;disable(true);status.textContent="Loading PLC minutes…";
+    try{
+     const rows=await rpc("list_admin_plc_minutes",{p_unit_id:unit,p_offset:page});if(!valid())return;
+     if(!Array.isArray(rows))throw Error("Invalid list");
+     offset=page;loaded=true;list.replaceChildren();prev.hidden=offset===0;next.hidden=rows.length<=50;
+     if(!rows.length)list.append(n("p","No PLC minutes on this page.","small"));
+     for(const row of rows.slice(0,50)){
+      const line=n("div",undefined,"plc-settings-deadlines"),label=n("p",row.meeting_date+" · "+titleCase(row.status)+" · "+row.report_count+" linked report(s)","small");
+      line.append(label,n("p","Created "+new Date(row.created_at).toLocaleString(),"small"));
+      if(row.archive_count){
+       line.append(n("p","Check the PLC archive folder for test PDFs before deleting. Existing Google Drive files are not removed here.","small"));
+       for(const id of row.archive_files||[])if(typeof id==="string"&&/^[A-Za-z0-9_-]{10,150}$/.test(id)){const link=n("a","Open archived PDF");link.href="https://drive.google.com/file/d/"+id+"/view";link.target="_blank";link.rel="noopener noreferrer";const p=n("p",undefined,"small");p.append(link);line.append(p);}
+      }
+      const remove=b("Delete Minutes",async()=>{
+       if(!valid()||loading||row.archive_busy)return;
+       const confirmation="DELETE "+row.meeting_date;
+       const entered=window.prompt("Permanently delete PLC minutes dated "+row.meeting_date+" ("+row.status+") and "+row.report_count+" linked report(s)? This cannot be undone. "+(row.archive_count?"Confirm you checked the Google Drive archive for any test PDFs. They must be removed separately. ":"")+"Type "+confirmation+" to confirm.");
+       if(entered!==confirmation)return;
+       disable(true);status.textContent="Deleting minutes…";
+       try{
+        if(await rpc("delete_admin_plc_minutes",{p_unit_id:unit,p_id:row.id,p_expected_version:row.version,p_confirmation:entered,p_archive_ack:row.archive_count>0})!==true)throw Error("Deletion not confirmed");
+        if(!valid())return;
+        loading=false;await load(offset,"PLC minutes deleted.");
+        if(valid())void rpc("get_plc_report_settings",{p_unit_id:unit}).then(data=>{if(valid())drawReports(data,unit,current);}).catch(()=>{});
+       }catch(error){if(valid()){status.textContent="Minutes could not be deleted. Refresh the list and check for changes or an active archive job.";}}
+       finally{if(valid())disable(false);}
+      },true);
+      remove.setAttribute("aria-label","Delete PLC minutes "+row.meeting_date+" "+row.status);
+      if(row.archive_busy){remove.dataset.archiveBusy="true";line.append(n("p","An archive job is claimed. Resolve the job before deleting this meeting.","small"));}
+      line.append(remove);list.append(line);
+     }
+     status.textContent=notice;
+    }catch{if(valid())status.textContent="Minutes list unavailable. The database update may not be installed. Refresh to try again.";}
+    finally{if(valid())disable(false);}
+   }
+   card.addEventListener("toggle",()=>{if(card.open&&!loaded&&!loading)void load();});
   }
   function drawReports(data,unit,current){
    const summary=n("summary","PLC Report Settings"),form=n("form"),status=n("p",undefined,"small status"),config=structuredClone(data.config);
