@@ -19,7 +19,7 @@ test("adding topics preserves the loaded attendance and report DOM and notes",()
  const groups=container.children[0].children,attendance=element("div"),report=element("div");
  groups[1].append(attendance);groups[2].append(report);groups[2].children.find(x=>x.tag==="textarea").value="Existing notes";
  for(const [index,label,key] of [[3,"Add Upcoming Event","events"],[5,"Add Old Business Item","old"],[6,"Add New Business Item","new"]]){
-  const group=groups[index],add=group.children.find(x=>x.textContent===label);add.listeners.click();
+  const group=groups[index],add=group.children.find(x=>x.textContent==="+ "+label);add.listeners.click();
   const row=group.children[group.children.indexOf(add)-1];
   assert.equal(row.firstChild.tag,"input");assert.equal(row.firstChild.focused,true);
   row.firstChild.value="New topic";row.firstChild.listeners.input();
@@ -44,7 +44,7 @@ test("soft breaks render as readable lines without changing source or saved note
  const groups=container.children[0].children;
  const opening=groups[0].children.find(x=>x.className?.includes("plc-structured-item"));
  const event=groups[3].children.find(x=>x.className==="plc-structured-item");
- assert.equal(opening.children[0].textContent,"Opening\nPledge\nScout Oath");
+ assert.equal(opening.children[0].textContent,"Opening · Pledge · Scout Oath");
  assert.equal(event.children[0].textContent,"Campout");
  assert.equal(event.children[1].textContent,"Bring gear\nCheck dates");
  assert.equal(event.children[2].value,"Keep me");
