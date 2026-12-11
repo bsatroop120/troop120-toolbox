@@ -7,7 +7,7 @@
   const workspace=$("workspace"),bar=$("mobile-bottom-nav");
   if(!workspace||!bar)return;
   const defs=[
-    ["advancement-navigation","advancement","My Advancement"],
+    ...($("advancement-section-buttons")?[]:[["advancement-navigation","advancement","My Advancement"]]),
     ["packing-navigation","packing","Packing Lists"]
   ];
   const paths={
