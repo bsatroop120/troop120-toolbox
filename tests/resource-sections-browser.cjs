@@ -18,7 +18,14 @@ async function run(engine,mobile){
    if(!$("mobile-bottom-nav")){const b=document.createElement("nav");b.id="mobile-bottom-nav";document.body.append(b);}
    const sections=[{id:"11111111-1111-1111-1111-111111111111",area:"advancement",title:"Skills Practice"},{id:"22222222-2222-2222-2222-222222222222",area:"troop-desk",title:"Forms"}];
    const rows=[{id:"p",category:"advancement-resources",title:"Saved Playbook",url:"https://example.invalid/playbook",body:"",version:1},{id:"s",category:"troop-services",title:"Saved Service",url:"https://example.invalid/service",body:"",version:1},{id:"c",category:"custom-"+sections[0].id,title:"Saved Skill",url:"https://example.invalid/skill",body:"",version:1},{id:"d",category:"custom-"+sections[1].id,title:"Saved Form",url:"https://example.invalid/form",body:"",version:1}];
-   window.sectionTest={client:{from(table){let result=table==="toolbox_resource_sections"?sections.slice():rows.slice();return {select(){return this;},eq(k,v){if(k!=="unit_id")result=result.filter(x=>x[k]===v);return this;},in(k,v){result=result.filter(x=>v.includes(x[k]));return this;},order(){return this;},limit(){return Promise.resolve({data:result,error:null});}};},rpc(name,p){if(name==="add_toolbox_resource_section"){const row={id:"33333333-3333-3333-3333-333333333333",area:p.p_area,title:p.p_title};sections.push(row);return Promise.resolve({data:row,error:null});}if(name==="remove_toolbox_resource_section"){sections.splice(sections.findIndex(x=>x.id===p.p_section_id),1);return Promise.resolve({data:true,error:null});}throw Error(name);}},el:$,message:(id,value)=>{$(id).textContent=value;},icon:()=>document.createElement("span"),getUnit:()=>"fixture-unit",getAdminUnit:()=>"fixture-unit",getGeneration:()=>1};
+   window.sectionTest={client:{from(table){let result=table==="toolbox_resource_sections"?sections.slice():rows.slice();return {select(){return this;},eq(k,v){if(k!=="unit_id")result=result.filter(x=>x[k]===v);return this;},in(k,v){result=result.filter(x=>v.includes(x[k]));return this;},order(){return this;},limit(){return Promise.resolve({data:result,error:null});}};},rpc(name,p){if(name==="save_toolbox_resource"){
+    if(p.p_unit_id!=="fixture-unit")return Promise.resolve({data:null,error:{message:"Wrong unit"}});
+    const original=rows.find(r=>r.id===p.p_resource_id);
+    if(p.p_resource_id&&(!original||original.version!==p.p_expected_version))return Promise.resolve({data:null,error:{message:"Resource changed"}});
+    const record={id:original?.id||"copy-"+(rows.length+1),category:p.p_category,title:p.p_title,url:p.p_url,body:p.p_body,version:original?original.version+1:1};
+    if(original)rows.splice(rows.indexOf(original),1,record);else rows.push(record);
+    return Promise.resolve({data:record,error:null});
+   }if(name==="add_toolbox_resource_section"){const row={id:"33333333-3333-3333-3333-333333333333",area:p.p_area,title:p.p_title};sections.push(row);return Promise.resolve({data:row,error:null});}if(name==="remove_toolbox_resource_section"){sections.splice(sections.findIndex(x=>x.id===p.p_section_id),1);return Promise.resolve({data:true,error:null});}throw Error(name);}},el:$,message:(id,value)=>{$(id).textContent=value;},icon:()=>document.createElement("span"),getUnit:()=>"fixture-unit",getAdminUnit:()=>"fixture-unit",getGeneration:()=>1};
    window.confirm=()=>true;
   },mobile);
   await page.addStyleTag({path:"docs/"+activeAsset("mobile-section-cards","css")});
@@ -63,6 +70,28 @@ async function run(engine,mobile){
   const newRow=page.locator("#resource-section-list .resource-admin-row").filter({hasText:"New Section"});
   await newRow.getByRole("button",{name:"Remove"}).evaluate(b=>b.click());
   await page.waitForFunction(()=>!Array.from(document.querySelectorAll("#resource-category option")).some(o=>o.textContent==="My Advancement - New Section"));
+  // Copy a resource across areas without changing the original; then move the copy.
+  await page.locator('[data-resource-section="playbook"]').click();
+  let original=page.locator("#resource-admin-list .resource-admin-row").filter({hasText:"Saved Playbook"});
+  await original.getByRole("button",{name:"Move / Copy",exact:true}).click();
+  await original.getByRole("combobox").selectOption("troop-services");
+  await original.getByRole("button",{name:"Copy",exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent.includes("Resource copied"));
+  assert.equal(await original.count(),1);
+  await page.locator('[data-resource-area="troop-desk"]').click();
+  await page.locator('[data-resource-section="troop-services"]').click();
+  let copied=page.locator("#resource-admin-list .resource-admin-row").filter({hasText:"Saved Playbook"});
+  assert.equal(await copied.count(),1);
+  await copied.getByRole("button",{name:"Move / Copy",exact:true}).click();
+  await copied.getByRole("combobox").selectOption("custom-11111111-1111-1111-1111-111111111111");
+  await copied.getByRole("button",{name:"Move",exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent.includes("Resource moved"));
+  assert.equal(await copied.count(),0);
+  await page.locator('[data-resource-area="advancement"]').click();
+  await page.locator('[data-resource-section="custom-11111111-1111-1111-1111-111111111111"]').click();
+  assert.equal(await page.locator("#resource-admin-list .resource-admin-row").filter({hasText:"Saved Playbook"}).count(),1);
+  await page.locator('[data-resource-section="playbook"]').click();
+  assert.equal(await page.locator("#resource-admin-list .resource-admin-row").filter({hasText:"Saved Playbook"}).count(),1);
   const populated=page.locator("#resource-section-list .resource-admin-row").filter({hasText:"Skills Practice"});
   await populated.getByRole("button",{name:"Remove"}).evaluate(b=>b.click());
   assert.match(await page.locator("#resource-section-status").textContent(),/Move or remove/);
