@@ -17,7 +17,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   const versionedSection=row=>Number.isInteger(row.version)&&row.version>0&&Number.isInteger(row.sort_order)&&row.sort_order>=0;
   const sortSections=items=>items.slice().sort((a,b)=>a.area.localeCompare(b.area)||(versionedSection(a)&&versionedSection(b)?a.sort_order-b.sort_order:0)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
   let draggedSection=null;
-  const areaLabel=area=>area==="advancement"?"My Advancement":"Troop Desk";
+  const areaLabel=area=>area==="advancement"?"My Advancement":(areaCatalog.find(a=>a.id===area)?.title||"Resources");
   const scopeKeys=()=>adminScope?[adminScope]:[...placementLabels.keys()].filter(k=>sectionReady||k!=="troop-services").concat(sections.map(sectionKey));
   const placementLabel=key=>placementLabels.get(key)||categories.get(key)||sections.filter(row=>sectionKey(row)===key).map(row=>areaLabel(row.area)+" - "+row.title)[0];
 
@@ -46,7 +46,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       {id:"program-planning",title:"Program Planning",builtins:["Meeting Plans","Themed Modules"]}]}
   ];
   let selectedArea="advancement",selectedSection="playbook";
-  const supportsCustomSections=area=>["advancement","troop-desk"].includes(area);
+  const supportsCustomSections=area=>["advancement","troop-desk"].includes(area)||(sectionAudienceReady&&areaCatalog.some(a=>a.id===area));
   const areaSections=()=>[...(areaCatalog.find(a=>a.id===selectedArea)?.sections||[]),...sections.filter(s=>s.area===selectedArea).map(s=>({id:sectionKey(s),title:s.title,keys:[sectionKey(s)],custom:true}))];
   function currentSection(){
     const available=areaSections();
@@ -93,7 +93,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     el("resource-section-manager").hidden=!supportsCustomSections(selectedArea);
     el("resource-section-area").value=supportsCustomSections(selectedArea)?selectedArea:"advancement";
     el("resource-section-availability").hidden=supportsCustomSections(selectedArea);
-    el("resource-section-availability").textContent="Custom sections in this area require the next database and reader update. Existing resources remain available.";
+    el("resource-section-availability").textContent="Custom sections in this area require the resource foundation migration. Existing resources remain available.";
     const keys=visibleKeys();
     for(const option of el("resource-category").options){option.hidden=!keys.includes(option.value);option.disabled=option.hidden;}
     if(!keys.includes(el("resource-category").value))el("resource-category").value=keys[0]||"";
@@ -196,7 +196,8 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     return {preview:base+"/preview"+suffix,original:base+"/edit"+suffix,print:base+"/export?"+printQuery.toString()};
   }
   let active=null,rows=[],editing=null,loaded=false,busy=false,readSeq=0,adminSeq=0,baseline=null;
-  let campingSheets=[],selectedSheet=null,playbookSeq=0;
+  let campingSheets=[],selectedSheet=null,playbookSeq=0,additionalSeq=0;
+  const additionalAreas=new Map([["new-scouts-parents","welcome-panel"],["packing-lists","packing-panel"],["plc-leadership","leadership-center"]]);
   function closePlaybook(){
     playbookSeq++;
     const nav=el("advancement-playbook-links");
@@ -272,6 +273,40 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
         group.append(heading,grid);panel.append(group);
       }
     }catch{if(valid()){const status=node("p","small","Saved Troop Desk resources could not be loaded. Reopen Troop Desk to retry.");status.dataset.savedDeskResource="true";panel.append(status);}}
+  }
+  function closeAdditionalArea(){
+    additionalSeq++;
+    for(const id of additionalAreas.values()){
+      const panel=el(id);if(panel)for(const group of panel.querySelectorAll("[data-saved-area-resource]"))group.remove();
+    }
+  }
+  async function openAdditionalArea(area){
+    closeAdditionalArea();
+    const panelId=additionalAreas.get(area),panel=panelId?el(panelId):null,u=getUnit(),g=getGeneration(),seq=additionalSeq;
+    if(!panel||!u||panel.closest("[hidden]"))return;
+    const valid=()=>seq===additionalSeq&&u===getUnit()&&g===getGeneration()&&!panel.closest("[hidden]");
+    try{
+      const available=await readSections(u);
+      if(!valid())return;
+      const placements=available.filter(s=>s.area===area);
+      if(!placements.length)return;
+      const {data,error}=await client.from("toolbox_resources").select("id,category,title,url,body").eq("unit_id",u).in("category",placements.map(sectionKey)).order("title").order("id").limit(200);
+      if(!valid())return;
+      if(error||!Array.isArray(data))throw error||Error();
+      // These are unit-owned resource groups, never new grants to protected tool routes.
+      for(const section of placements){
+        const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
+        group.dataset.savedAreaResource=sectionKey(section);
+        group.setAttribute("role","group");heading.id="area-resource-"+section.id;group.setAttribute("aria-labelledby",heading.id);
+        for(const row of data.filter(r=>r.category===sectionKey(section))){
+          const card=deskResource(row);delete card.dataset.savedDeskResource;grid.append(card);
+        }
+        if(!grid.children.length)grid.append(node("p","small","No resources have been added to this section yet."));
+        group.append(heading,grid);panel.append(group);
+      }
+    }catch{
+      if(valid()){const status=node("p","small","Additional resources could not be loaded. Reopen this area to retry.");status.dataset.savedAreaResource="error";panel.append(status);}
+    }
   }
   function clearCampingPreview(){
     el("camping-sheet-panel").hidden=true;el("camping-sheet-actions").hidden=true;
@@ -353,7 +388,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     baseline=JSON.stringify(payload());sync();
   }
   function reset(){
-    closeReader();closePlaybook();closeDesk();adminSeq++;sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;rows=[];editing=null;loaded=false;busy=false;baseline=null;
+    closeReader();closePlaybook();closeDesk();closeAdditionalArea();adminSeq++;sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;rows=[];editing=null;loaded=false;busy=false;baseline=null;
     el("resource-library-title").textContent="Troop Desk";
     el("resource-library-list").replaceChildren();el("resource-admin-list").replaceChildren();
     selectedArea="advancement";selectedSection="playbook";configureScope(null);renderSections();el("resource-filter").value="";el("resource-library-refresh").disabled=false;
@@ -552,7 +587,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(section){
       if(rows.some(row=>row.category===sectionKey(section))){message("resource-section-status","Move or remove all resources in this section before removing it.",true);return;}
       if(!window.confirm("Remove section "+section.title+"?"))return;
-    }else if(!title||title.length>80||!["advancement","troop-desk"].includes(area)){message("resource-section-status","Enter a section name and choose its location.",true);return;}
+    }else if(!title||title.length>80||!supportsCustomSections(area)){message("resource-section-status","Enter a section name and choose its location.",true);return;}
     const visibility=sectionAudience.value();
     if(!section&&sectionAudienceReady&&!validAudience(visibility.visible_roles)){message("resource-section-status","Select at least one visibility role.",true);return;}
     busy=true;sync();message("resource-section-status",section?"Removing section…":"Adding section…");
@@ -663,5 +698,5 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     }catch(err){if(valid())message("resource-admin-status",err?.message==="Resource changed or unavailable; refresh before saving"?"This resource has changed. Copy your changes before refreshing.":"Unable to save resource. Verify the link, text and administrator access.",true)}
     finally{if(valid()){busy=false;sync()}}
   });
-  return {reset,canLeave,closeReader,open,openPlaybook,closePlaybook,openDesk,closeDesk,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
+  return {reset,canLeave,closeReader,open,openPlaybook,closePlaybook,openDesk,closeDesk,openAdditionalArea,closeAdditionalArea,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
 };

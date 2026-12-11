@@ -18,6 +18,11 @@ async function run(engine,mobile){
    if(!$("mobile-bottom-nav")){const b=document.createElement("nav");b.id="mobile-bottom-nav";document.body.append(b);}
    const sections=[{id:"11111111-1111-1111-1111-111111111111",area:"advancement",title:"Skills Practice",sort_order:0,version:1},{id:"22222222-2222-2222-2222-222222222222",area:"troop-desk",title:"Forms",sort_order:0,version:1}];
    const rows=[{id:"p",category:"advancement-resources",title:"Saved Playbook",url:"https://example.invalid/playbook",body:"",version:1},{id:"s",category:"troop-services",title:"Saved Service",url:"https://example.invalid/service",body:"",version:1},{id:"c",category:"custom-"+sections[0].id,title:"Saved Skill",url:"https://example.invalid/skill",body:"",version:1},{id:"d",category:"custom-"+sections[1].id,title:"Saved Form",url:"https://example.invalid/form",body:"",version:1}];
+   for(const [n,area,title,link] of [["4","new-scouts-parents","Family Tips","family"],["5","packing-lists","Packing Tips","packing"],["6","plc-leadership","Leadership Tips","leadership"]]){
+    const id=n.repeat(8)+"-"+n.repeat(4)+"-"+n.repeat(4)+"-"+n.repeat(4)+"-"+n.repeat(12);
+    sections.push({id,area,title,sort_order:0,version:1});
+    rows.push({id:"extra-"+n,category:"custom-"+id,title:"Saved "+title,url:"https://example.invalid/"+link,body:"Fictional resource",version:1});
+   }
    rows.forEach(r=>{r.visible_roles=r.id==="p"?["parent"]:["everyone"];r.hidden=false;});
    sections.forEach(s=>{s.visible_roles=["everyone"];s.hidden=false;});
    function assertTransferPayload(p){
@@ -80,7 +85,15 @@ async function run(engine,mobile){
   await page.evaluate(async()=>{resources.closePlaybook();document.getElementById("advancement-navigation").hidden=true;document.getElementById("resource-center-panel").hidden=false;await resources.openDesk();});
   assert.equal(await page.locator('#troop-desk-services-grid a[href="https://example.invalid/service"]').count(),1);
   assert.equal(await page.locator('#resource-center-panel a[href="https://example.invalid/form"]').count(),1);
-  await page.evaluate(async()=>{resources.closeDesk();document.getElementById("resource-center-panel").hidden=true;document.getElementById("resource-admin-panel").hidden=false;await resources.openAdmin();});
+  await page.evaluate(async()=>{resources.closeDesk();document.getElementById("resource-center-panel").hidden=true;document.getElementById("welcome-panel").hidden=false;await resources.openAdditionalArea("new-scouts-parents");});
+  assert.equal(await page.locator('#welcome-panel [data-saved-area-resource] a[href="https://example.invalid/family"]').count(),1);
+  await page.evaluate(async()=>{document.getElementById("welcome-panel").hidden=true;document.getElementById("packing-panel").hidden=false;await resources.openAdditionalArea("packing-lists");});
+  assert.equal(await page.locator('#welcome-panel [data-saved-area-resource]').count(),0);
+  assert.equal(await page.locator('#packing-panel [data-saved-area-resource] a[href="https://example.invalid/packing"]').count(),1);
+  await page.evaluate(async()=>{document.getElementById("packing-panel").hidden=true;document.getElementById("leadership-reports-panel").hidden=false;document.getElementById("leadership-center").hidden=false;await resources.openAdditionalArea("plc-leadership");});
+  assert.equal(await page.locator('#packing-panel [data-saved-area-resource]').count(),0);
+  assert.equal(await page.locator('#leadership-center [data-saved-area-resource] a[href="https://example.invalid/leadership"]').count(),1);
+  await page.evaluate(async()=>{resources.closeAdditionalArea();document.getElementById("leadership-reports-panel").hidden=true;document.getElementById("resource-admin-panel").hidden=false;await resources.openAdmin();});
   assert.deepEqual(await page.locator("#resource-area-tabs button").allTextContents(),["Advancement","Troop Desk","New Scouts & Parents","Packing Lists","PLC & Leadership"]);
   await page.locator('[data-resource-section="rank"]').click();
   assert.equal(await page.locator("#resource-admin-form").getAttribute("hidden"),"");
@@ -88,11 +101,17 @@ async function run(engine,mobile){
   assert.equal(await page.locator("#resource-admin-form").getAttribute("hidden"),"");
   await page.locator('[data-resource-area="packing-lists"]').click();
   assert.equal(await page.locator("#resource-packing-open").getAttribute("hidden"),null);
-  assert.equal(await page.locator("#resource-section-picker button").count(),6);
+  assert.equal(await page.locator("#resource-section-picker button").count(),7);
   await page.locator('[data-resource-area="plc-leadership"]').click();
-  assert.equal(await page.locator("#resource-section-picker button").count(),3);
-  await page.locator('[data-resource-area="new-scouts-parents"]').click();
   assert.equal(await page.locator("#resource-section-picker button").count(),4);
+  await page.locator('[data-resource-area="new-scouts-parents"]').click();
+  assert.equal(await page.locator("#resource-section-picker button").count(),5);
+  assert.equal(await page.locator("#resource-section-manager").getAttribute("hidden"),null);
+  await page.evaluate(()=>{document.getElementById("resource-section-title").value="New Family Section";document.getElementById("resource-section-form").requestSubmit();});
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll("#resource-category option")).some(o=>o.textContent==="New Scouts & Parents - New Family Section"));
+  assert.equal(await page.evaluate(()=>window.lastSectionSave.area),"new-scouts-parents");
+  await page.locator('#resource-section-list .resource-admin-row').filter({hasText:"New Family Section"}).getByRole("button",{name:"Remove",exact:true}).evaluate(b=>b.click());
+  await page.waitForFunction(()=>document.getElementById("resource-section-status").textContent==="Section removed.");
   await page.locator('[data-resource-area="troop-desk"]').click();
   assert.equal(await page.locator("#resource-section-picker button").count(),4);
   await page.locator('[data-resource-area="advancement"]').click();

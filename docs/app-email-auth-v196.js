@@ -589,6 +589,9 @@ async function start() {
     el("advancement-navigation").hidden=id!=="advancement-panel";
     if(id==="advancement-panel")void resources.openPlaybook();else resources.closePlaybook();
     if(id==="resource-center-panel")void resources.openDesk();else resources.closeDesk();
+    resources.closeAdditionalArea();
+    if(newParentsPanel&&id==="welcome-panel")void resources.openAdditionalArea("new-scouts-parents");
+    if(packingPanel&&!patrolChecklist)void resources.openAdditionalArea("packing-lists");
     if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview","study-guide"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
     el("leadership-navigation").hidden=true;
     if(id!=="trip-planner-panel"&&id!=="trip-drive-admin-panel")tripPlanner.close();
@@ -758,6 +761,7 @@ async function start() {
     syncLeadershipSectionAccess();
     resetWorkspaceContentScroll();
     el("leadership-center").hidden=section!=="home";
+    if(section==="home"&&!adminMode)void resources.openAdditionalArea("plc-leadership");else resources.closeAdditionalArea();
     el("leadership-center-back").hidden=section==="home"||adminMode;
     el("leadership-center-back-label").textContent="Back to PLC & Leadership";
     el("leadership-report-content").hidden=section!=="reports";
