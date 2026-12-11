@@ -18,5 +18,14 @@ test("patch editor and both patrol surfaces use the linked assets",()=>{
   const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),meal=fs.readFileSync("docs/"+activeAsset("meal-planning"),"utf8");
   assert.match(app,/paintOverview\(client,unit,grid,valid\)/);
   assert.match(app,/paintCenter\(client,unit,patrolId,panel,/);
-  assert.match(meal,/save_toolbox_patrol_with_patch/);
+  assert.match(meal,/save_toolbox_patrol_with_patch_crop/);
+  for(const id of ["patrol-patch-round","patrol-patch-zoom","patrol-patch-reset-crop"])assert.ok(html.includes('id="'+id+'"'));
+});
+test("crop defaults, bounds and aspect-ratio geometry",()=>{
+  assert.deepEqual(patches.cropSettings(),{shape:"circle",x:0.5,y:0.5,scale:1});
+  assert.deepEqual(patches.cropSettings({crop_shape:"original",crop_x:"0.2",crop_y:2,crop_scale:8}),{shape:"original",x:0.2,y:1,scale:3});
+  assert.deepEqual(patches.cropRect(400,200,{}),{x:100,y:0,side:200});
+  assert.deepEqual(patches.cropRect(400,200,{scale:2,x:0.25,y:0.75}),{x:75,y:75,side:100});
+  assert.deepEqual(patches.cropRect(200,400,{scale:1,x:1,y:1}),{x:0,y:200,side:200});
+  assert.deepEqual(patches.cropSettings({crop_shape:"invalid",crop_x:NaN,crop_y:-2,crop_scale:null}),{shape:"circle",x:0.5,y:0,scale:1});
 });

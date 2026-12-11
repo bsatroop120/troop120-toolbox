@@ -45,6 +45,45 @@
       throw Error("This patch is too large after resizing. Choose a simpler image.");
     }finally{URL.revokeObjectURL(url);}
   }
+  const defaults=Object.freeze({shape:"circle",x:0.5,y:0.5,scale:1});
+  const bound=(v,min,max,fallback)=>v===null||v===""||v===undefined||!Number.isFinite(Number(v))?fallback:Math.min(max,Math.max(min,Number(v)));
+  function cropSettings(row={}){
+    return {shape:(row.crop_shape??row.shape)==="original"?"original":"circle",x:bound(row.crop_x??row.x,0,1,0.5),y:bound(row.crop_y??row.y,0,1,0.5),scale:bound(row.crop_scale??row.scale,1,3,1)};
+  }
+  function cropRect(w,h,crop){
+    const c=cropSettings(crop),side=Math.min(w,h)/c.scale;
+    return {x:(w-side)*c.x,y:(h-side)*c.y,side};
+  }
+  const sameCrop=(a,b)=>a.shape===b.shape&&a.x===b.x&&a.y===b.y&&a.scale===b.scale;
+  async function loadRaster(data){
+    if(!validDataUrl(data))throw Error("Invalid patch image");
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error("Patch image could not be opened"));image.src=data;});
+    if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>MAX_PIXELS)throw Error("Invalid patch dimensions");
+    return image;
+  }
+  function renderCrop(image,crop){
+    const canvas=document.createElement("canvas");canvas.width=320;canvas.height=320;
+    const ctx=canvas.getContext("2d");if(!ctx)throw Error("Image processing unavailable");
+    const r=cropRect(image.naturalWidth,image.naturalHeight,crop);
+    ctx.beginPath();ctx.arc(160,160,160,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(image,r.x,r.y,r.side,r.side,0,0,320,320);
+    return canvas.toDataURL("image/png");
+  }
+  async function croppedData(row){
+    if(!row||!validDataUrl(row.patch_data))return null;
+    const crop=cropSettings(row);
+    if(crop.shape==="original")return row.patch_data;
+    try{return renderCrop(await loadRaster(row.patch_data),crop);}catch{return null;}
+  }
+  // A Pages release may briefly precede the migration. Read old records using
+  // the same default crop, but never discard crop settings on a failed write.
+  const cropColumns="crop_shape,crop_x,crop_y,crop_scale";
+  async function readPatches(query,columns){
+    const result=await query(columns+","+cropColumns);
+    if(result.error?.code==="42703"||result.error?.code==="PGRST204")return query(columns);
+    return result;
+  }
   const requests=new WeakMap();
   function clear(container){
     if(!container)return;
@@ -53,7 +92,8 @@
   }
   function display(container,data,alt=""){
     clear(container);
-    if(!container||!validDataUrl(data))return;
+    if(!container||!data)return;
+    // Only called with validated stored raster data or our own canvas output.
     const image=document.createElement("img");image.className="patrol-patch-image";
     image.alt=alt;image.decoding="async";image.draggable=false;
     image.addEventListener("error",()=>{if(image.parentNode===container)clear(container);},{once:true});
@@ -64,10 +104,13 @@
     const current=begin(grid),cards=[...grid.querySelectorAll("[data-patrol-patch-id]")];
     if(!unit||!cards.length)return;
     try{
-      const {data,error}=await client.from("toolbox_patrol_patches").select("patrol_id,patch_data").eq("unit_id",unit).in("patrol_id",cards.map(c=>c.dataset.patrolPatchId));
+      const {data,error}=await readPatches(columns=>client.from("toolbox_patrol_patches").select(columns).eq("unit_id",unit).in("patrol_id",cards.map(c=>c.dataset.patrolPatchId)),"patrol_id,patch_data");
       if(!current()||!stillValid())return;
-      const byId=new Map(!error&&Array.isArray(data)?data.map(p=>[p.patrol_id,p.patch_data]):[]);
-      for(const card of cards)if(card.parentNode===grid)display(card,byId.get(card.dataset.patrolPatchId));
+      const byId=new Map(!error&&Array.isArray(data)?data.map(p=>[p.patrol_id,p]):[]);
+      await Promise.all(cards.map(async card=>{
+        const source=await croppedData(byId.get(card.dataset.patrolPatchId));
+        if(current()&&stillValid()&&card.parentNode===grid)display(card,source);
+      }));
     }catch{/* Patch loading must never break patrol navigation. */}
   }
   async function paintCenter(client,unit,patrolId,panel,stillValid){
@@ -75,33 +118,74 @@
     if(panel.dataset.patchPatrol!==patrolId){clear(panel);panel.dataset.patchPatrol=patrolId||"";}
     if(!unit||!patrolId)return;
     try{
-      const {data,error}=await client.from("toolbox_patrol_patches").select("patch_data").eq("unit_id",unit).eq("patrol_id",patrolId).maybeSingle();
+      const {data,error}=await readPatches(columns=>client.from("toolbox_patrol_patches").select(columns).eq("unit_id",unit).eq("patrol_id",patrolId).maybeSingle(),"patch_data");
       if(!current()||!stillValid())return;
-      display(panel,error?null:data?.patch_data,"Patrol patch");
+      const source=await croppedData(error?null:data);
+      if(current()&&stillValid())display(panel,source,"Patrol patch");
     }catch{if(current()&&stillValid())clear(panel);}
   }
   function createEditor({client,el,getUnit,getGeneration,onState}){
     const input=el("patrol-patch-file"),preview=el("patrol-patch-preview"),remove=el("patrol-patch-remove"),status=el("patrol-patch-status");
     if(!input||!preview||!remove||!status)return null;
+    const controls=el("patrol-patch-crop-controls"),round=el("patrol-patch-round"),zoom=el("patrol-patch-zoom"),zoomLabel=el("patrol-patch-zoom-value"),resetCrop=el("patrol-patch-reset-crop");
     let seq=0,original=null,draft=null,pending=false,ready=false,enabled=false,unit=null,generation=null;
+    let crop={...defaults},originalCrop={...defaults},decoded=null,decodedFor=null,decodePromise=null,previewSeq=0,previewKey=null,drag=null;
     const current=t=>t===seq&&unit===getUnit()&&generation===getGeneration()&&!el("patrol-form").hidden;
+    const editable=()=>enabled&&ready&&!pending&&!!draft;
+    const hasDraft=()=>draft!==original||!!draft&&!sameCrop(crop,originalCrop);
+    function setCrop(next){
+      crop=cropSettings(next);render();
+    }
+    function forgetRaster(){
+      decoded=null;decodedFor=null;decodePromise=null;previewKey=null;previewSeq++;drag=null;
+      preview.removeAttribute("src");
+    }
+    async function updatePreview(){
+      if(!draft){forgetRaster();return;}
+      const key=JSON.stringify([draft,crop]);
+      if(key===previewKey)return;
+      previewKey=key;const ticket=++previewSeq,source=draft,settings={...crop};
+      if(settings.shape==="original"){
+        preview.src=source;return;
+      }
+      try{
+        if(decodedFor!==source){
+          decodedFor=source;decoded=null;preview.removeAttribute("src");decodePromise=loadRaster(source);
+        }
+        const image=decoded||await decodePromise;
+        if(ticket!==previewSeq||source!==draft)return;
+        decoded=image;preview.src=renderCrop(image,settings);
+      }catch{
+        if(ticket===previewSeq){preview.removeAttribute("src");previewKey=null;status.textContent="Patch preview unavailable. Choose another image or keep its original shape.";}
+      }
+    }
     function render(){
-      input.disabled=!enabled||!ready||pending;remove.disabled=input.disabled||!draft;remove.hidden=!draft;
-      preview.hidden=!draft;if(draft&&preview.getAttribute("src")!==draft)preview.src=draft;else if(!draft)preview.removeAttribute("src");
+      const available=editable(),circle=crop.shape==="circle";
+      input.disabled=!enabled||!ready||pending;remove.disabled=!available;remove.hidden=!draft;
+      preview.hidden=!draft;preview.classList.toggle("patrol-patch-draggable",available&&circle);
+      if(controls)controls.hidden=!draft;
+      if(round){round.checked=circle;round.disabled=!available;}
+      if(zoom){zoom.value=String(crop.scale);zoom.disabled=!available||!circle;}
+      if(zoomLabel)zoomLabel.textContent=Math.round(crop.scale*100)+"%";
+      if(resetCrop)resetCrop.disabled=!available||!circle;
+      preview.tabIndex=available&&circle?0:-1;
+      void updatePreview();
       onState?.();
     }
     function reset(){
-      seq++;unit=null;generation=null;original=draft=null;pending=false;ready=false;input.value="";status.textContent="";render();
+      seq++;unit=null;generation=null;original=draft=null;pending=false;ready=false;crop={...defaults};originalCrop={...defaults};
+      forgetRaster();input.value="";status.textContent="";render();
     }
     async function open(p){
       reset();unit=getUnit();generation=getGeneration();const ticket=seq;
       if(!p){ready=true;render();return;}
       pending=true;status.textContent="Loading patch…";render();
       try{
-        const {data,error}=await client.from("toolbox_patrol_patches").select("patch_data").eq("unit_id",unit).eq("patrol_id",p.id).maybeSingle();
+        const {data,error}=await readPatches(columns=>client.from("toolbox_patrol_patches").select(columns).eq("unit_id",unit).eq("patrol_id",p.id).maybeSingle(),"patch_data");
         if(!current(ticket))return;
         if(error)throw error;
         original=draft=validDataUrl(data?.patch_data)?data.patch_data:null;
+        originalCrop=crop=cropSettings(data||{});
         ready=true;status.textContent="";
       }catch{if(current(ticket))status.textContent="Patch unavailable. You can still save the patrol name.";}
       finally{if(current(ticket)){pending=false;render();}}
@@ -112,13 +196,36 @@
       const ticket=seq;pending=true;status.textContent="Preparing patch…";render();
       try{
         const value=await normalize(file);if(!current(ticket))return;
-        draft=value;status.textContent="Patch ready. Select Save Patrol to apply.";
+        draft=value;crop={...defaults};forgetRaster();status.textContent="Patch ready. Adjust the crop and select Save Patrol.";
       }catch(err){if(current(ticket))status.textContent=err.message||"Unable to prepare the patch.";}
       finally{if(current(ticket)){pending=false;render();}}
     });
-    remove.addEventListener("click",()=>{if(!enabled||!ready||pending)return;draft=null;input.value="";status.textContent="Patch will be removed when you save.";render();});
-    return {open,reset,setEnabled(value){enabled=!!value;render();},isPending:()=>pending,hasDraft:()=>draft!==original,change:()=>draft!==original?{data:draft}:null};
+    remove.addEventListener("click",()=>{if(!editable())return;draft=null;crop={...defaults};forgetRaster();input.value="";status.textContent="Patch will be removed when you save.";render();});
+    round?.addEventListener("change",()=>{if(editable())setCrop({...crop,shape:round.checked?"circle":"original"});});
+    zoom?.addEventListener("input",()=>{if(editable()&&crop.shape==="circle")setCrop({...crop,scale:Number(zoom.value)});});
+    resetCrop?.addEventListener("click",()=>{if(editable()&&crop.shape==="circle")setCrop({...defaults});});
+    preview.addEventListener("dragstart",e=>e.preventDefault());
+    preview.addEventListener("pointerdown",e=>{
+      if(!editable()||crop.shape!=="circle"||!decoded||e.button!==0)return;
+      const r=preview.getBoundingClientRect(),source=cropRect(decoded.naturalWidth,decoded.naturalHeight,crop);
+      if(!r.width||!r.height)return;
+      drag={id:e.pointerId,px:e.clientX,py:e.clientY,x:crop.x,y:crop.y,dx:decoded.naturalWidth-source.side,dy:decoded.naturalHeight-source.side,side:source.side,w:r.width,h:r.height};
+      preview.setPointerCapture?.(e.pointerId);e.preventDefault();
+    });
+    preview.addEventListener("pointermove",e=>{
+      if(!drag||e.pointerId!==drag.id||!editable()||crop.shape!=="circle")return;
+      const x=drag.dx>0?drag.x-(e.clientX-drag.px)*drag.side/(drag.w*drag.dx):drag.x;
+      const y=drag.dy>0?drag.y-(e.clientY-drag.py)*drag.side/(drag.h*drag.dy):drag.y;
+      setCrop({...crop,x,y});
+    });
+    for(const event of ["pointerup","pointercancel","lostpointercapture"])preview.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null;});
+    preview.addEventListener("keydown",e=>{
+      if(!editable()||crop.shape!=="circle")return;
+      const steps={ArrowLeft:[0.05,0],ArrowRight:[-0.05,0],ArrowUp:[0,0.05],ArrowDown:[0,-0.05]},step=steps[e.key];
+      if(!step)return;e.preventDefault();setCrop({...crop,x:crop.x+step[0],y:crop.y+step[1]});
+    });
+    return {open,reset,setEnabled(value){enabled=!!value;render();},isPending:()=>pending,hasDraft,change:()=>hasDraft()?draft?{data:draft,crop:{...crop}}:{data:null}:null};
   }
-  const api={MAX_DATA,validDataUrl,sourceFormat,normalize,clear,display,paintCenter,paintOverview,createEditor};
+  const api={MAX_DATA,validDataUrl,sourceFormat,normalize,cropSettings,cropRect,croppedData,clear,display,paintCenter,paintOverview,createEditor};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BasecampPatrolPatches=api;
 })(typeof window!=="undefined"?window:globalThis);
