@@ -3,13 +3,17 @@
  const positions=Object.freeze([["scoutmaster","Scoutmaster"],["assistant-scoutmaster","Assistant Scoutmaster"],["chartered-organization-representative","Chartered Organization Representative"],["executive-officer","Principal / Executive Officer"],["committee-chair","Troop Committee Chair"],["committee-member","Troop Committee Member"],["new-member-coordinator","New Member Coordinator"],["unit-chaplain","Unit Chaplain"],["unit-religious-emblems-coordinator","Unit Religious Emblems Coordinator"],["unit-scouter-reserve","Unit Scouter Reserve"],["unit-college-scouter-reserve","Unit College Scouter Reserve"],["secretary","Secretary"],["treasurer","Treasurer"],["advancement","Advancement Coordinator"],["outdoor-activities","Outdoor / Activities Coordinator"],["equipment","Equipment Coordinator"],["training","Training Coordinator"],["membership","Membership Coordinator"],["fundraising","Fundraising Coordinator"],["communications","Communications / Publicity Coordinator"],["merit-badge-coordinator","Merit Badge Coordinator"],["life-to-eagle","Life to Eagle Coordinator"],["youth-protection","Safeguarding Youth / Youth Protection Coordinator"],["transportation","Transportation Coordinator"],["key-3-delegate","Key 3 Delegate"],["cor-delegate","Chartered Organization Representative Delegate"]]);
  const features=Object.freeze([["plc-minutes","PLC Minutes"],["plc-agendas","PLC Agendas"],["reports","Leadership Reports"],["committee-minutes","Committee Minutes"],["attendance","Attendance"],["quartermaster","Quartermaster"],["advancement","Advancement"],["events","Events"],["meeting-plans","Meeting Plans"],["announcements","Announcements"]]);
  const values=["None","View","Create","Edit","Manage"],codes=new Set(positions.map(p=>p[0]));
- const defaults=code=>code==="scoutmaster"?"Scoutmaster access":code==="assistant-scoutmaster"||code==="treasurer"?"Create":"None";
+ const documents=["plc-agendas","committee-minutes","meeting-plans"],enforced=["plc-minutes",...documents];
+ const cellKey=(code,feature)=>feature==="plc-minutes"?code:feature+":"+code;
+ const choices=feature=>feature==="plc-minutes"?values:documents.includes(feature)?["None","View"]:[];
+ const allowed=new Map(positions.flatMap(([code])=>enforced.map(feature=>[cellKey(code,feature),choices(feature)])));
+ const defaults=(code,feature)=>feature!=="plc-minutes"?"Existing access":code==="scoutmaster"?"Scoutmaster access":code==="assistant-scoutmaster"||code==="treasurer"?"Create":"None";
  function normalize(data){
-  if(!data||!Number.isSafeInteger(data.revision)||data.revision<0||!data.overrides||Array.isArray(data.overrides)||typeof data.overrides!=="object"||!Array.isArray(data.enforced_features)||data.enforced_features.length!==1||data.enforced_features[0]!=="plc-minutes")return null;
-  if(Object.entries(data.overrides).some(([k,v])=>!codes.has(k)||!values.includes(v)))return null;
+  if(!data||!Number.isSafeInteger(data.revision)||data.revision<0||!data.overrides||Array.isArray(data.overrides)||typeof data.overrides!=="object"||!Array.isArray(data.enforced_features)||data.enforced_features.length!==enforced.length||!enforced.every(f=>data.enforced_features.includes(f)))return null;
+  if(Object.entries(data.overrides).some(([k,v])=>!allowed.get(k)?.includes(v)))return null;
   return {revision:data.revision,overrides:{...data.overrides}};
  }
- const equal=(a,b)=>positions.every(([code])=>a[code]===b[code]);
+ const equal=(a,b)=>[...allowed.keys()].every(key=>a[key]===b[key]);
  function create({el,client,getScope}){
   const panel=el("adult-position-permissions"),head=el("adult-permission-head"),body=el("adult-permission-body"),save=el("adult-permission-save"),resetButton=el("adult-permission-reset"),cancel=el("adult-permission-cancel"),status=el("adult-permission-status"),summary=el("adult-permission-summary");
   let generation=0,scope=null,record=null,draft={},fields=[],busy=false,writing=false;
@@ -19,7 +23,7 @@
   function sync(){
    const enabled=!!active()&&!!record&&!busy;
    save.disabled=!enabled||!dirty();cancel.disabled=!enabled||!dirty();resetButton.disabled=!enabled||Object.keys(draft).length===0;
-   for(const [code,input] of fields){input.disabled=!enabled;input.value=draft[code]||"Default";}
+   for(const [key,input] of fields){input.disabled=!enabled;input.value=draft[key]||"Default";}
    summary.textContent=busy?(writing?"Saving…":"Loading…"):record?(dirty()?"Unsaved changes":"No unsaved changes"):"";
   }
   function reset(){generation++;scope=null;record=null;draft={};fields=[];busy=false;writing=false;head.replaceChildren();body.replaceChildren();message("");sync();}
@@ -33,10 +37,11 @@
     const tr=doc.createElement("tr"),row=doc.createElement("th");row.scope="row";row.textContent=label;tr.append(row);
     for(const [feature,name] of features){
      const td=doc.createElement("td");
-     if(feature==="plc-minutes"){
+     if(enforced.includes(feature)){
+      const key=cellKey(code,feature),options=choices(feature);
       const input=doc.createElement("select");input.dataset.position=code;input.dataset.feature=feature;input.setAttribute("aria-label",label+" – "+name);
-      for(const value of ["Default",...values]){const option=doc.createElement("option");option.value=value;option.textContent=value==="Default"?"Use existing ("+defaults(code)+")":value;input.append(option);}
-      fields.push([code,input]);input.addEventListener("change",()=>{if(!active()||busy||!record){sync();return;}if(input.value==="Default")delete draft[code];else if(values.includes(input.value))draft[code]=input.value;message("");sync();});td.append(input);
+      for(const value of ["Default",...options]){const option=doc.createElement("option");option.value=value;option.textContent=value==="Default"?"Use existing ("+defaults(code,feature)+")":value;input.append(option);}
+      fields.push([key,input]);input.addEventListener("change",()=>{if(!active()||busy||!record){sync();return;}if(input.value==="Default")delete draft[key];else if(options.includes(input.value))draft[key]=input.value;message("");sync();});td.append(input);
      }else{const note=doc.createElement("span");note.className="adult-permission-unavailable";note.textContent="Not configured here";note.setAttribute("aria-label",name+" — existing permissions unchanged");td.append(note);}
      tr.append(td);
     }
@@ -51,13 +56,13 @@
   cancel.addEventListener("click",()=>{if(!active()||busy||!record)return;draft={...record.overrides};message("Unsaved changes discarded.");sync();});
   save.addEventListener("click",async()=>{
    if(!active()||busy||!dirty())return;const ticket=++generation,prior=record.revision,snapshot={...draft},unit=scope.unit;busy=true;writing=true;message("");sync();
-   try{const response=await client.rpc("save_toolbox_adult_position_permissions",{p_unit_id:unit,p_expected_revision:prior,p_overrides:snapshot});if(ticket!==generation||!active())return;const next=response.error?null:normalize(response.data);if(!next||next.revision!==prior+1||!equal(next.overrides,snapshot))throw Error("Unverified save");record=next;draft={...next.overrides};message("Changes saved. Structured PLC Minutes permissions are in effect.");}
+   try{const response=await client.rpc("save_toolbox_adult_position_permissions",{p_unit_id:unit,p_expected_revision:prior,p_overrides:snapshot});if(ticket!==generation||!active())return;const next=response.error?null:normalize(response.data);if(!next||next.revision!==prior+1||!equal(next.overrides,snapshot))throw Error("Unverified save");record=next;draft={...next.overrides};message("Changes saved. Configured feature permissions are in effect.");}
    catch{if(ticket===generation&&active()){record=null;message("Save could not be verified. Reopen settings before retrying.",true);}}
    finally{if(ticket===generation&&active()){busy=false;writing=false;sync();}}
   });
   function canLeave(remaining){if(remaining||!active())return true;if(writing){message("Permission changes are being saved.",true);return false;}return !dirty()||root.confirm("Discard unsaved Adult Leader Position Permissions changes?");}
   reset();return {open,reset,canLeave};
  }
- if(typeof module!=="undefined"&&module.exports)module.exports={positions,features,normalize};
+ if(typeof module!=="undefined"&&module.exports)module.exports={positions,features,enforced,normalize};
  else root.createBasecampAdultPositionPermissions=create;
 })(typeof window!=="undefined"?window:globalThis);
