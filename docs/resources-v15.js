@@ -1,10 +1,10 @@
 "use strict";
-window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration}){
+window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration,getLegacyUnit=()=>true}){
   const categories=new Map([["electronic-use-policy","Electronic Use Policy"],["eagle-source","Trail to Eagle"],["leadership-resources","Position of Responsibility"],["advancement-resources","Playbook"],["camping-gear","Camping Gear"],["new-scouts-parents","New Scouts & Parents"]]);
   const dedicated=new Set(["leadership-resources","electronic-use-policy","camping-gear","new-scouts-parents","eagle-source"]);
   const placementLabels=new Map([["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"],["troop-services","Troop Desk - Troop Services"],["electronic-use-policy","Troop Desk - Electronic Use Policy"],["new-scouts-parents","New Scouts & Parents - Parent & Scout Handbook"],["leadership-resources","PLC & Leadership - Position of Responsibility"]]);
   const isAdminScope=key=>key===null||dedicated.has(key);
-  let adminScope=null;
+  let adminScope=null,builtinConfig=null;
   let sections=[],sectionReady=false,deskSeq=0,sectionAudienceReady=false,resourceAudienceReady=false;
   const roleLabels=new Map([["everyone","Everyone"],["scout","Scouts"],["parent","Parents / Guardians"],["leader","Adult Leaders"],["youth-leadership","Youth Leadership"],["admin","Administrators"]]);
   const validAudience=roles=>Array.isArray(roles)&&roles.length>0&&roles.length<=5&&roles.every(r=>roleLabels.has(r))&&new Set(roles).size===roles.length&&(!roles.includes("everyone")||roles.length===1);
@@ -18,8 +18,12 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   const sortSections=items=>items.slice().sort((a,b)=>a.area.localeCompare(b.area)||(versionedSection(a)&&versionedSection(b)?a.sort_order-b.sort_order:0)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
   let draggedSection=null;
   const areaLabel=area=>area==="advancement"?"My Advancement":(areaCatalog.find(a=>a.id===area)?.title||"Resources");
-  const scopeKeys=()=>adminScope?[adminScope]:[...placementLabels.keys()].filter(k=>sectionReady||k!=="troop-services").concat(sections.map(sectionKey));
-  const placementLabel=key=>placementLabels.get(key)||categories.get(key)||sections.filter(row=>sectionKey(row)===key).map(row=>areaLabel(row.area)+" - "+row.title)[0];
+  const scopeKeys=()=>adminScope?[adminScope]:[...placementLabels.keys()].filter(k=>sectionReady||k!=="troop-services").concat(builtinConfig?extraBuiltinKeys:[],sections.map(sectionKey));
+  const placementLabel=key=>{
+    const def=builtinDefinitions.find(s=>s.keys.includes(key)),configured=def&&builtinConfig?.sections.find(s=>s.key===def.id);
+    if(def&&configured?.title&&configured.title!==def.title)return areaLabel(def.area)+" - "+configured.title;
+    return placementLabels.get(key)||categories.get(key)||(def?areaLabel(def.area)+" - "+def.title:null)||sections.filter(row=>sectionKey(row)===key).map(row=>areaLabel(row.area)+" - "+row.title)[0];
+  };
 
   // The catalog is a presentation layer only: stable IDs preserve existing tool routes.
   // Content and permissions remain in the existing unit-scoped stores.
@@ -45,9 +49,32 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       {id:"troop-operations",title:"Troop Operations",keys:["leadership-resources"],builtins:["Attendance","Quartermaster","Troop Committee Minutes","Position of Responsibility"]},
       {id:"program-planning",title:"Program Planning",builtins:["Meeting Plans","Themed Modules"]}]}
   ];
+  const builtinDefinitions=areaCatalog.flatMap(a=>a.sections.map(s=>({...s,area:a.id,keys:s.keys||(["rank","merit-badges"].includes(s.id)?[]:["builtin-"+s.id])})));
+  const extraBuiltinKeys=builtinDefinitions.flatMap(s=>s.keys).filter(k=>k.startsWith("builtin-"));
+  const builtinDefinition=key=>builtinDefinitions.find(s=>s.id===key);
+  const modeFor=key=>["rank","merit-badges"].includes(key)?"fixed":key==="playbook"?"rename":"configurable";
+  function validBuiltinConfig(data,admin){
+    if(!data||typeof data.legacy_unit!=="boolean"||typeof data.can_initialize!=="boolean"||!Array.isArray(data.sections)||data.sections.length!==builtinDefinitions.length)return false;
+    return builtinDefinitions.every(def=>{
+      const rows=data.sections.filter(s=>s.key===def.id),r=rows[0];
+      return rows.length===1&&r.area===def.area&&r.mode===modeFor(def.id)&&typeof r.allowed==="boolean"&&
+        (!r.allowed&&!admin||typeof r.title==="string"&&r.title.length>0&&r.title.length<=80)&&
+        (!admin||audienceRow(r)&&Number.isInteger(r.version)&&r.version>=0);
+    });
+  }
+  async function readBuiltinConfig(unit,admin=false){
+    try{
+      const {data,error}=await client.rpc("get_toolbox_resource_builtin_sections",{p_unit_id:unit});
+      return !error&&validBuiltinConfig(data,admin)?data:null;
+    }catch{return null;}
+  }
+  const builtinFor=(config,key)=>config?.sections.find(s=>s.key===key);
   let selectedArea="advancement",selectedSection="playbook";
   const supportsCustomSections=area=>["advancement","troop-desk"].includes(area)||(sectionAudienceReady&&areaCatalog.some(a=>a.id===area));
-  const areaSections=()=>[...(areaCatalog.find(a=>a.id===selectedArea)?.sections||[]),...sections.filter(s=>s.area===selectedArea).map(s=>({id:sectionKey(s),title:s.title,keys:[sectionKey(s)],custom:true}))];
+  const areaSections=()=>[...builtinDefinitions.filter(s=>s.area===selectedArea).map(s=>{
+    const config=builtinFor(builtinConfig,s.id);
+    return {...s,title:config?.title||s.title,keys:builtinConfig?s.keys:s.keys.filter(k=>!k.startsWith("builtin-")),config};
+  }),...sections.filter(s=>s.area===selectedArea).map(s=>({id:sectionKey(s),title:s.title,keys:[sectionKey(s)],custom:true}))];
   function currentSection(){
     const available=areaSections();
     const found=available.find(s=>s.id===selectedSection)||available[0];
@@ -61,7 +88,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     tabs.hidden=!central;el("resource-management-sidebar").hidden=!central;
     workspace.classList.toggle("resource-management-dedicated",!central);
     el("resource-section-context").hidden=!central;
-    if(!central){el("resource-admin-form").hidden=false;el("resource-admin-list").hidden=false;el("resource-saved-heading").hidden=false;return;}
+    if(!central){el("resource-admin-form").hidden=false;el("resource-admin-list").hidden=false;el("resource-saved-heading").hidden=false;el("resource-builtin-settings").replaceChildren();el("resource-starter-button").hidden=true;return;}
     const change=(area,section)=>{
       if(busy||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
       selectedArea=area;selectedSection=section;
@@ -76,10 +103,13 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const b=button(section.title,()=>change(selectedArea,section.id),"resource-section-choice");
       b.dataset.resourceSection=section.id;b.setAttribute("aria-pressed",String(section.id===current?.id));
       if(section.id==="rank"||section.id==="merit-badges")b.append(node("span","resource-section-flag","Fixed"));
+      else if(section.config?.hidden)b.append(node("span","resource-section-flag","Hidden"));
       return b;
     }));
     el("resource-section-display-title").textContent=current?.title||"Sections";
     el("resource-section-description").textContent=current?.note||"Existing built-in tools are preserved. Add saved content where supported.";
+    renderBuiltinSettings(current);
+    el("resource-starter-button").hidden=!builtinConfig?.can_initialize;
     const builtins=el("resource-section-builtins");
     builtins.replaceChildren(...(current?.builtins||[]).map(title=>{
       const card=node("div","resource-existing-card");card.append(node("strong","",title),node("small","","Existing tool or resource"));return card;
@@ -100,6 +130,61 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     el("resource-category-field").hidden=keys.length<2;
     el("resource-filter-field").hidden=true;
   }
+  function renderBuiltinSettings(section){
+    const box=el("resource-builtin-settings");box.replaceChildren();
+    const config=section?.config;
+    if(!config||config.mode==="fixed")return;
+    const editor=node("div","resource-builtin-editor");editor.hidden=true;
+    const toggle=button("Configure Section",()=>{
+      if(busy||!loaded||dirty())return;
+      editor.hidden=!editor.hidden;toggle.setAttribute("aria-expanded",String(!editor.hidden));
+    });
+    toggle.setAttribute("aria-expanded","false");
+    box.append(toggle,node("p","small",config.mode==="rename"?"Playbook is required and can be renamed.":("Visibility: "+audienceLabel(config))),editor);
+    const label=node("label","meal-field","Section title"),title=node("input");
+    title.maxLength=80;title.value=config.title;title.dataset.builtinTitle="true";label.append(title);editor.append(label);
+    let audience=null;
+    if(config.mode==="configurable"){
+      audience=makeAudienceEditor(null,"Section visibility");audience.set(config);audience.field.hidden=false;editor.append(audience.field);
+      editor.append(node("p","small","This controls saved resources and the section's landing-page display. Existing functional tools retain their independent permissions."));
+    }
+    const actions=node("div","resource-row-actions");
+    const cancel=button("Cancel",()=>{title.value=config.title;if(audience)audience.set(config);editor.hidden=true;toggle.setAttribute("aria-expanded","false");});
+    const save=button("Save Section Settings",()=>void saveBuiltinSettings(config,title.value.trim(),audience?audience.value():{visible_roles:["everyone"],hidden:false}));
+    actions.append(cancel,save);editor.append(actions);
+  }
+  async function saveBuiltinSettings(config,title,value){
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
+    if(!u||!loaded||busy||dirty()||adminScope!==null||builtinFor(builtinConfig,config.key)?.version!==config.version||config.mode==="fixed")return;
+    if(!title||title.length>80||!validAudience(value.visible_roles)){message("resource-admin-status","Enter a section title and at least one visibility role.",true);return;}
+    if(title===config.title&&audienceEqual(config,value))return;
+    if(!audienceEqual(config,value)&&!window.confirm("Change this section's visibility and its saved resources?"))return;
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    busy=true;sync();message("resource-admin-status","Saving section settings…");
+    try{
+      const {data,error}=await client.rpc("save_toolbox_resource_builtin_section",{p_unit_id:u,p_section_key:config.key,p_expected_version:config.version,p_title:title,p_visible_roles:value.visible_roles,p_hidden:value.hidden});
+      if(!valid())return;
+      if(error||data?.key!==config.key||data.version!==config.version+1||data.title!==title||!audienceEqual(data,value))throw error||Error();
+      builtinConfig={...builtinConfig,sections:builtinConfig.sections.map(s=>s.key===config.key?data:s)};
+      configureScope(null);form();renderAdmin();renderSections();message("resource-admin-status","Section settings saved.");
+    }catch{if(valid())message("resource-admin-status","Unable to save section settings. Check the title, visibility and current version.",true);}
+    finally{if(valid()){busy=false;sync();}}
+  }
+  async function initializeStarters(){
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
+    if(!u||!loaded||busy||dirty()||adminScope!==null||!builtinConfig?.can_initialize||!window.confirm("Add editable generic starter resources to this unit? Existing resources will not be overwritten."))return;
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    busy=true;sync();message("resource-admin-status","Adding starter resources…");
+    try{
+      const {data,error}=await client.rpc("initialize_toolbox_resource_starters",{p_unit_id:u});
+      if(!valid())return;
+      if(error||!Number.isInteger(data)||data<0)throw error||Error();
+      busy=false;await openAdmin(null,true);
+      if(u===getAdminUnit()&&g===getGeneration()&&adminVisible())message("resource-admin-status","Starter resources added: "+data+".");
+    }catch{if(valid())message("resource-admin-status","Unable to add starter resources. Refresh and check available space and access.",true);}
+    finally{if(valid()){busy=false;sync();}}
+  }
+  el("resource-starter-button").addEventListener("click",()=>void initializeStarters());
   async function readSections(unit,admin=false){
     const query=columns=>client.from("toolbox_resource_sections").select(columns).eq("unit_id",unit).order("area").order("sort_order").order("id").limit(30);
     let hasAudience=admin;
@@ -201,6 +286,8 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   function closePlaybook(){
     playbookSeq++;
     const nav=el("advancement-playbook-links");
+    if(nav){nav.setAttribute("aria-label","Playbook");if(nav.previousElementSibling?.matches("h3"))nav.previousElementSibling.textContent="Playbook";
+      for(const item of nav.querySelectorAll("[data-resource-legacy-only]"))item.removeAttribute("data-resource-suppressed");}
     if(nav)for(const item of nav.querySelectorAll("[data-saved-playbook-resource]"))item.remove();
     for(const item of el("advancement-navigation").querySelectorAll("[data-custom-advancement-section]"))item.remove();
   }
@@ -216,7 +303,13 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(!nav||!u)return;
     const valid=()=>seq===playbookSeq&&u===getUnit()&&g===getGeneration()&&!el("advancement-navigation").hidden;
     const append=item=>{item.dataset.savedPlaybookResource="true";nav.append(item);};
+    for(const item of nav.querySelectorAll("[data-resource-legacy-only]"))item.toggleAttribute("data-resource-suppressed",getLegacyUnit()===false);
     try{
+      const config=await readBuiltinConfig(u);
+      if(!valid())return;
+      const playbook=builtinFor(config,"playbook");
+      if(playbook?.title){nav.setAttribute("aria-label",playbook.title);if(nav.previousElementSibling?.matches("h3"))nav.previousElementSibling.textContent=playbook.title;}
+      for(const item of nav.querySelectorAll("[data-resource-legacy-only]"))item.toggleAttribute("data-resource-suppressed",config?.legacy_unit===false||getLegacyUnit()===false);
       const {data,error}=await client.from("toolbox_resources").select("id,title,url,body").eq("unit_id",u).eq("category","advancement-resources").order("title").order("id").limit(200);
       if(!valid())return;
       if(error||!Array.isArray(data))throw Error();
@@ -239,9 +332,31 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       }
     }catch{if(valid())append(node("p","small","Saved Playbook resources could not be loaded. Reopen My Advancement to retry."));}
   }
+  function resetBuiltinDisplay(panel){
+    if(!panel)return;
+    for(const group of panel.querySelectorAll("[data-resource-suppressed]"))group.removeAttribute("data-resource-suppressed");
+    for(const heading of panel.querySelectorAll("[data-resource-original-title]")){
+      if(heading.matches("button")){
+        const textNode=[...heading.childNodes].find(n=>n.nodeType===3);
+        if(textNode)textNode.nodeValue=heading.dataset.resourceOriginalTitle;
+      }else heading.textContent=heading.dataset.resourceOriginalTitle;
+      delete heading.dataset.resourceOriginalTitle;
+    }
+  }
+  function applyBuiltinDisplay(panel,config){
+    if(!panel)return;
+    for(const group of panel.querySelectorAll("[data-resource-builtin-section]")){
+      const entry=builtinFor(config,group.dataset.resourceBuiltinSection);
+      group.toggleAttribute("data-resource-suppressed",entry?.allowed===false);
+      const heading=group.querySelector(".troop-desk-group-title");
+      if(heading&&entry?.title){heading.dataset.resourceOriginalTitle??=heading.textContent;heading.textContent=entry.title;}
+    }
+    for(const item of panel.querySelectorAll("[data-resource-legacy-only]"))item.toggleAttribute("data-resource-suppressed",item.hasAttribute("data-resource-suppressed")||config?.legacy_unit===false||getLegacyUnit()===false);
+  }
   function closeDesk(){
     deskSeq++;
-    for(const item of el("resource-center-panel").querySelectorAll("[data-saved-desk-resource]"))item.remove();
+    const panel=el("resource-center-panel");resetBuiltinDisplay(panel);
+    for(const item of panel.querySelectorAll("[data-saved-desk-resource]"))item.remove();
   }
   function deskResource(row){
     const url=safeUrl(row.url),card=node(url?"a":"article","resource-center-card");
@@ -256,9 +371,11 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     const u=getUnit(),g=getGeneration(),seq=deskSeq,panel=el("resource-center-panel");
     if(!u)return;
     const valid=()=>seq===deskSeq&&u===getUnit()&&g===getGeneration()&&!panel.hidden;
+    applyBuiltinDisplay(panel,null);
     try{
-      const custom=await readSections(u).catch(()=>null);
+      const [custom,config]=await Promise.all([readSections(u).catch(()=>null),readBuiltinConfig(u)]);
       if(!custom||!valid())return;
+      applyBuiltinDisplay(panel,config);
       const placements=custom.filter(row=>row.area==="troop-desk"),keys=["troop-services",...placements.map(sectionKey)];
       const {data,error}=await client.from("toolbox_resources").select("id,category,title,url,body").eq("unit_id",u).in("category",keys).order("title").order("id").limit(200);
       if(!valid())return;
@@ -276,32 +393,47 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   }
   function closeAdditionalArea(){
     additionalSeq++;
-    for(const id of additionalAreas.values()){
-      const panel=el(id);if(panel)for(const group of panel.querySelectorAll("[data-saved-area-resource]"))group.remove();
+    for(const id of [...additionalAreas.values(),"parent-handbook-panel","orientation-panel","first-campout-panel"]){
+      const panel=el(id);if(panel){resetBuiltinDisplay(panel);for(const group of panel.querySelectorAll("[data-saved-area-resource]"))group.remove();}
     }
+    resetBuiltinDisplay(el("new-parents-navigation"));resetBuiltinDisplay(el("packing-navigation"));
   }
-  async function openAdditionalArea(area){
+  async function openAdditionalArea(area,parentPanel=null){
     closeAdditionalArea();
-    const panelId=additionalAreas.get(area),panel=panelId?el(panelId):null,u=getUnit(),g=getGeneration(),seq=additionalSeq;
+    const parentSections={"parent-handbook-panel":"handbook","orientation-panel":"orientation","first-campout-panel":"first-campout"};
+    const section=area==="new-scouts-parents"?parentSections[parentPanel]:null;
+    const panelId=section?parentPanel:additionalAreas.get(area),panel=panelId?el(panelId):null,u=getUnit(),g=getGeneration(),seq=additionalSeq;
     if(!panel||!u||panel.closest("[hidden]"))return;
     const valid=()=>seq===additionalSeq&&u===getUnit()&&g===getGeneration()&&!panel.closest("[hidden]");
+    const nav=area==="new-scouts-parents"?el("new-parents-navigation"):area==="packing-lists"?el("packing-navigation"):null;
+    applyBuiltinDisplay(panel,null);
     try{
-      const available=await readSections(u);
+      const [available,config]=await Promise.all([readSections(u),readBuiltinConfig(u)]);
       if(!valid())return;
-      const placements=available.filter(s=>s.area===area);
-      if(!placements.length)return;
-      const {data,error}=await client.from("toolbox_resources").select("id,category,title,url,body").eq("unit_id",u).in("category",placements.map(sectionKey)).order("title").order("id").limit(200);
+      applyBuiltinDisplay(panel,config);applyBuiltinDisplay(nav,config);
+      if(area==="new-scouts-parents"&&nav){
+        for(const [id,key] of [["welcome-nav","welcome"],["parent-handbook-nav","handbook"],["orientation-nav","orientation"],["first-campout-nav","first-campout"]]){
+          const target=el(id),entry=builtinFor(config,key);
+          if(target&&entry?.title){const textNode=[...target.childNodes].find(n=>n.nodeType===3);if(textNode){target.dataset.resourceOriginalTitle??=textNode.nodeValue;textNode.nodeValue=entry.title;}}
+        }
+      }
+      const placements=section?[]:available.filter(s=>s.area===area);
+      const builtinPlacements=config?builtinDefinitions.filter(s=>s.area===area&&(!section||s.id===section)&&builtinFor(config,s.id)?.allowed===true&&s.keys.some(k=>k.startsWith("builtin-"))).map(s=>({id:s.id,title:builtinFor(config,s.id).title,keys:s.keys.filter(k=>k.startsWith("builtin-"))})):[];
+      const groups=[...builtinPlacements,...placements.map(s=>({...s,keys:[sectionKey(s)]}))];
+      const keys=groups.flatMap(s=>s.keys);
+      if(!keys.length)return;
+      const {data,error}=await client.from("toolbox_resources").select("id,category,title,url,body").eq("unit_id",u).in("category",keys).order("title").order("id").limit(200);
       if(!valid())return;
       if(error||!Array.isArray(data))throw error||Error();
       // These are unit-owned resource groups, never new grants to protected tool routes.
-      for(const section of placements){
+      for(const section of groups){
         const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
-        group.dataset.savedAreaResource=sectionKey(section);
+        group.dataset.savedAreaResource=section.id;
         group.setAttribute("role","group");heading.id="area-resource-"+section.id;group.setAttribute("aria-labelledby",heading.id);
-        for(const row of data.filter(r=>r.category===sectionKey(section))){
+        for(const row of data.filter(r=>section.keys.includes(r.category))){
           const card=deskResource(row);delete card.dataset.savedDeskResource;grid.append(card);
         }
-        if(!grid.children.length)grid.append(node("p","small","No resources have been added to this section yet."));
+        if(!grid.children.length){if(builtinDefinition(section.id))continue;grid.append(node("p","small","No resources have been added to this section yet."));}
         group.append(heading,grid);panel.append(group);
       }
     }catch{
@@ -374,6 +506,8 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     for(const b of el("resource-area-tabs").querySelectorAll("button"))b.disabled=busy;
     for(const b of el("resource-section-picker").querySelectorAll("button"))b.disabled=busy;
     for(const b of el("resource-section-manager").querySelectorAll("button,input,select"))b.disabled=busy||!loaded||!sectionReady||dirty();
+    for(const b of el("resource-builtin-settings").querySelectorAll("button,input"))b.disabled=busy||!loaded||!builtinConfig||dirty();
+    el("resource-starter-button").disabled=busy||!loaded||!builtinConfig?.can_initialize||dirty();
   }
   function form(row=null,category=null){
     editing=row;
@@ -388,7 +522,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     baseline=JSON.stringify(payload());sync();
   }
   function reset(){
-    closeReader();closePlaybook();closeDesk();closeAdditionalArea();adminSeq++;sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;rows=[];editing=null;loaded=false;busy=false;baseline=null;
+    closeReader();closePlaybook();closeDesk();closeAdditionalArea();adminSeq++;builtinConfig=null;sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;rows=[];editing=null;loaded=false;busy=false;baseline=null;
     el("resource-library-title").textContent="Troop Desk";
     el("resource-library-list").replaceChildren();el("resource-admin-list").replaceChildren();
     selectedArea="advancement";selectedSection="playbook";configureScope(null);renderSections();el("resource-filter").value="";el("resource-library-refresh").disabled=false;
@@ -609,12 +743,12 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     configureScope(scope);
     const u=getAdminUnit(),g=getGeneration(),seq=++adminSeq;
     const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
-    loaded=false;rows=[];sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;configureScope(scope);form();renderAdmin();renderSections();message("resource-section-status","");el("resource-admin-refresh").disabled=true;
+    loaded=false;rows=[];builtinConfig=null;sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;configureScope(scope);form();renderAdmin();renderSections();message("resource-section-status","");el("resource-admin-refresh").disabled=true;
     message("resource-admin-status","Loading resources…");
     try{
       if(scope===null){
-        const custom=await readSections(u,true).catch(()=>null);if(!valid())return;
-        sections=custom?.rows||[];sectionReady=custom!==null;sectionAudienceReady=custom?.audience===true;
+        const [custom,config]=await Promise.all([readSections(u,true).catch(()=>null),readBuiltinConfig(u,true)]);if(!valid())return;
+        builtinConfig=config;sections=custom?.rows||[];sectionReady=custom!==null;sectionAudienceReady=custom?.audience===true;
         sectionAudience.field.hidden=!sectionAudienceReady;configureScope(scope);renderSections();
       }
       const query=columns=>client.from("toolbox_resources").select(columns).eq("unit_id",u).in("category",scopeKeys()).order("category").order("title").order("id").limit(200);

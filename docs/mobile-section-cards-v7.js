@@ -33,7 +33,7 @@
   }
   const groups=[["rank","Rank Advancement","rank"],["badges","Merit Badges","badge"],["playbook","Playbook","book"]];
   const states=new Map();
-  const groupTitle=k=>groups.find(g=>g[0]===k)?.[1]||Array.from($("advancement-navigation").querySelectorAll("nav[data-custom-advancement-section]")).find(n=>n.dataset.customAdvancementSection===k)?.getAttribute("aria-label")||"My Advancement";
+  const groupTitle=k=>(k==="playbook"?$("advancement-playbook-links")?.getAttribute("aria-label"):null)||groups.find(g=>g[0]===k)?.[1]||Array.from($("advancement-navigation").querySelectorAll("nav[data-custom-advancement-section]")).find(n=>n.dataset.customAdvancementSection===k)?.getAttribute("aria-label")||"My Advancement";
   const packingLists=$("packing-list-navigation");
   function packingListTitle(){return $("packing-list-navigation-title")?.textContent.trim()||"Packing Lists";}
   function packingStageBack(s){
@@ -110,7 +110,7 @@
       const reviewChoice=$("advancement-review-choice");
       if(reviewChoice){reviewChoice.querySelector("label").textContent="Select Scout";heading.after(reviewChoice);}
       for(const [key,label,symbol] of groups){
-        const b=make("button","mobile-card-group");b.type="button";b.append(advancementGroupIcon(symbol),make("span","",label));
+        const b=make("button","mobile-card-group");b.type="button";b.dataset.mobileBuiltinGroup=key;b.append(advancementGroupIcon(symbol),make("span","",key==="playbook"?groupTitle(key):label));
         if(key!=="playbook")b.dataset.mobileScoutRequired="true";
         b.addEventListener("click",()=>{if(!b.disabled)setStage(s,key,true);});grid.append(b);
       }
@@ -199,7 +199,16 @@
     new MutationObserver(syncCustomGroups).observe(s.aside,{childList:true});syncCustomGroups();
   }
   const playbook=$("advancement-playbook-links");
-  if(playbook&&states.has("advancement"))new MutationObserver(()=>decorate(states.get("advancement"))).observe(playbook,{childList:true,subtree:true});
+  if(playbook&&states.has("advancement")){
+    new MutationObserver(()=>decorate(states.get("advancement"))).observe(playbook,{childList:true,subtree:true});
+    const syncPlaybookTitle=()=>{
+      const s=states.get("advancement"),title=groupTitle("playbook"),label=s.aside.querySelector('[data-mobile-builtin-group="playbook"] span');
+      if(label)label.textContent=title;
+      if(s.stage==="playbook")s.heading.textContent=title;
+      if(s.stage==="detail"&&s.group==="playbook")s.backLabel.textContent="Back to "+title;
+    };
+    new MutationObserver(syncPlaybookTitle).observe(playbook,{attributes:true,attributeFilter:["aria-label"]});syncPlaybookTitle();
+  }
   const badges=$("advancement-imported-badges");
   if(badges&&states.has("advancement"))new MutationObserver(()=>decorate(states.get("advancement"))).observe(badges,{childList:true,subtree:true});
   // Re-tapping an already-open bottom tab returns to its menu without resetting

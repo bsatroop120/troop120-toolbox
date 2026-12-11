@@ -30,3 +30,9 @@
 #resource-admin-panel .resource-audience-summary{overflow-wrap:anywhere}
 #resource-admin-panel .resource-admin-row>.resource-audience{flex:1 0 100%;margin:4px 0}
 #resource-admin-panel .resource-audience p{margin:10px 0 0}
+
+/* Built-in configuration changes display, never underlying feature authorization. */
+[data-resource-suppressed]{display:none!important}
+#resource-admin-panel .resource-builtin-editor{margin:8px 0;padding:12px;border:1px solid color-mix(in srgb,var(--theme-deep,#30475a) 25%,transparent);border-radius:8px}
+#resource-admin-panel #resource-builtin-settings{margin:8px 0}
+#resource-admin-panel #resource-starter-button{margin:4px 0 10px}

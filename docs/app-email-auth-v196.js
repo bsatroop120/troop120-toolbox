@@ -163,12 +163,13 @@ async function start() {
   }
   const responsibilityPositions=new Map([["senior-patrol-leader","Senior Patrol Leader"],["assistant-senior-patrol-leader","Assistant Senior Patrol Leader"],["troop-guide","Troop Guide"],["quartermaster","Quartermaster"],["scribe","Scribe"],["historian","Historian"],["librarian","Librarian"],["chaplain-aide","Chaplain's Aide"],["instructor","Instructor"],["den-chief","Den Chief"],["outdoor-ethics","Outdoor Ethics Guide"],["webmaster","Webmaster"],["bugler","Bugler"],["oa-representative","Order of the Arrow Representative"],["junior-assistant-scoutmaster","Junior Assistant Scoutmaster"]]);
   const patrolResponsibilityPositions=new Map([["patrol-leader","Patrol Leader"],["assistant-patrol-leader","Assistant Patrol Leader"]]);
-  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation});
+  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation,getLegacyUnit:()=>resourceLegacyUnit});
   const electronicPolicy=window.createBasecampElectronicPolicy({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const orientation=window.createBasecampOrientation();
   const parentHandbook=window.createBasecampParentHandbook({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const venmo=window.createBasecampVenmo({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const eagleResources=window.createBasecampEagleResources({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
+  let resourceLegacyUnit=false;
   let mealUnit = null, patrolNavRows=[],activePatrolId=null,patrolNavLoad=0,patrolNavRoles=[],patrolNavMemberType=null,ownPatrolId=null;
   const packing=window.createBasecampPacking({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const scoutbookUpload=window.createBasecampScoutbookUpload({client,el,message,getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
@@ -251,7 +252,7 @@ async function start() {
     clearMyScouts(true);
     busy = false;
     adminUnit = null;siteAdminMode=false;rolePermissionState=null;unitAdminLabel="Troop Admin";
-    mealUnit = null;
+    mealUnit = null;resourceLegacyUnit=false;
     adminBusy = false;
     adminLoaded = false;
     el("member-form").reset();
@@ -590,7 +591,7 @@ async function start() {
     if(id==="advancement-panel")void resources.openPlaybook();else resources.closePlaybook();
     if(id==="resource-center-panel")void resources.openDesk();else resources.closeDesk();
     resources.closeAdditionalArea();
-    if(newParentsPanel&&id==="welcome-panel")void resources.openAdditionalArea("new-scouts-parents");
+    if(newParentsPanel)void resources.openAdditionalArea("new-scouts-parents",id);
     if(packingPanel&&!patrolChecklist)void resources.openAdditionalArea("packing-lists");
     if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview","study-guide"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
     el("leadership-navigation").hidden=true;
@@ -4149,7 +4150,7 @@ async function start() {
     rolePreview.configure(unit.id,member,ownRoles);
     message("workspace-status","");
     el("troop-sidebar").hidden=false;
-    mealUnit=unit.id;
+    mealUnit=unit.id;resourceLegacyUnit=unit.slug==="troop-120";
     el("profile-member-uid").textContent=member.id;
     ownScoutId=member.member_type==="youth"?member.id:null;
     // Keep the linked authorization anchor, but do not expose personal adult positions for the system account.
