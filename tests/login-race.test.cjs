@@ -75,7 +75,7 @@ test("leaderboard title and Since filter describe a start-to-today range",()=>{
  assert.match(html,/class="login-race-card-title">Leaderboard</);
  assert.match(html,/id="login-race-title">Leaderboard</);
  assert.match(html,/id="login-race-date-label">Since</);
- assert.match(js,/p_day:period==="since"\?date:null/);
+ assert.match(js,/p_day:period==="since"\|\|period==="month"\?date:null/);
  assert.match(js,/period!=="since"&&!includeAdults/);
  const sql=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261210221700_leaderboard_since.sql"),"utf8");
  assert.match(sql,/p_period='since' and p_day is not null and p_day<=today then first_day:=p_day;last_day:=today/);
@@ -124,4 +124,17 @@ test("patrol activities describe the full saved roster participation denominator
  assert.match(attendanceNote(data,true),/1 sheet had no present or absent entries/);
  assert.match(attendanceNote(data,false),/One point per activity marked present/);
  assert.match(attendanceNote({eligibility_rule:"complete-sheet"},true),/Excused and unmarked entries are excluded/);
+});
+
+test("calendar month picker passes a first-of-month date across boards",()=>{
+ const {monthKey,monthLabel}=require("../docs/login-race-v1.js");
+ assert.equal(monthKey(2026,1),"2026-02-01");
+ assert.equal(monthLabel("2026-02-01"),"Feb 2026");
+ assert.equal(monthKey(2025,11),"2025-12-01");
+ const html=fs.readFileSync(path.join(__dirname,"../docs/index.html"),"utf8");
+ assert.match(html,/aria-controls="login-race-month-picker"/);
+ assert.match(html,/id="login-race-month-grid"/);
+ const sql=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261211214500_leaderboard_historical_months.sql"),"utf8");
+ assert.match(sql,/coalesce\(p_day,today\)::timestamp/);
+ assert.match(sql,/snapshot_login_race_identity/);
 });

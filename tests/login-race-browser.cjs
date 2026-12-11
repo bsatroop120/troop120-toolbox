@@ -17,7 +17,7 @@ async function run(width,dark){
   await page.evaluate(({dark,width})=>{
    const el=id=>document.getElementById(id);document.documentElement.dataset.basecampAppearance=dark?"dark":"light";document.body.classList.toggle("mobile-basecamp",width<650);document.documentElement.dataset.basecampTheme="denim-linen";el("troop-sidebar").hidden=width<650;el("home-family-dashboard").hidden=false;el("dashboard-personal-summary").innerHTML='<span class="dashboard-personal-entry"><span class="dashboard-personal-identity"><strong class="dashboard-personal-name">Sample Scout</strong><span class="dashboard-personal-rank">First Class · Next: Star</span><span class="dashboard-personal-progress-row"><progress class="dashboard-personal-progress" value="43" max="100"></progress><strong class="dashboard-personal-progress-ratio">43%</strong></span></span><span class="dashboard-personal-badges"><span class="dashboard-personal-metric"><strong class="dashboard-personal-metric-count">13</strong><span class="dashboard-personal-metric-label">Merit Badges Earned</span></span><span class="dashboard-personal-metric"><strong class="dashboard-personal-metric-count">7</strong><span class="dashboard-personal-metric-label">Merit Badge Partials</span></span><span class="dashboard-personal-metric"><strong class="dashboard-personal-metric-count">4/13</strong><span class="dashboard-personal-metric-label">Eagle Required</span></span></span></span>';
    window.raceCalls=[];
-   const client={rpc:async(name,args)=>{window.raceCalls.push({name,args});if(name==="record_toolbox_login_race")return {data:true};if(name==="get_toolbox_attendance_leaderboard"){const patrol=args.p_group==="patrols",rows=[{name:patrol?"Eagles":"Scout F.",count:patrol?75:2,rank:1,self:true}];return {data:{rows,mine:{count:rows[0].count,rank:1},start:args.p_period==="since"?args.p_day:"2026-12-07",end:"2026-12-10",today:"2026-12-10",skipped_sheets:1}};}const rows=[{name:"Scout F.",count:3,rank:1,self:true,member_type:"youth"}];if(args.p_include_adults)rows.push({name:"Adult F.",count:2,rank:2,self:false,member_type:"adult"});return {data:{rows,mine:{count:3,rank:1},start:args.p_period==="since"?args.p_day:"2026-12-07",end:args.p_period==="since"?"2026-12-10":"2026-12-13",today:"2026-12-10",tracking_start:"2026-12-10"}};}};
+   const client={rpc:async(name,args)=>{window.raceCalls.push({name,args});if(name==="record_toolbox_login_race")return {data:true};if(name==="get_toolbox_attendance_leaderboard"){const patrol=args.p_group==="patrols",rows=[{name:patrol?"Eagles":"Scout F.",count:patrol?75:2,rank:1,self:true}];return {data:{rows,mine:{count:rows[0].count,rank:1},start:["since","month"].includes(args.p_period)?args.p_day:"2026-12-07",end:"2026-12-10",today:"2026-12-10",skipped_sheets:1}};}const rows=[{name:"Scout F.",count:3,rank:1,self:true,member_type:"youth"}];if(args.p_include_adults)rows.push({name:"Adult F.",count:2,rank:2,self:false,member_type:"adult"});return {data:{rows,mine:{count:3,rank:1},start:["since","month"].includes(args.p_period)?args.p_day:"2026-12-07",end:args.p_period==="since"?"2026-12-10":"2026-12-13",today:"2026-12-10",tracking_start:"2026-12-10"}};}};
    window.createBasecampLoginRace({client,el,getUnit:()=>"fictional-unit",getActor:()=>"fictional-scout",getGeneration:()=>1}).start();
   },{dark,width});
   assert.equal(await page.locator("#dashboard-login-race .login-race-card-title").textContent(),"Leaderboard");
@@ -80,7 +80,22 @@ async function run(width,dark){
   await page.waitForFunction(()=>document.querySelectorAll(".login-race-lane").length===2);
   assert.match(await page.locator("#login-race-subtitle").textContent(),/Scout & Adult/);
   await page.locator("#login-race-month").click();
-  await page.waitForFunction(()=>window.raceCalls.some(x=>x.args.p_period==="month"&&x.args.p_include_adults));
+  await page.locator("#login-race-month-picker").waitFor({state:"visible"});
+  assert.equal(await page.locator("#login-race-month-grid button").count(),12);
+  await page.locator("#login-race-prev-year").click();
+  assert.equal(await page.locator("#login-race-month-year").textContent(),"2025");
+  await page.locator("#login-race-next-year").click();
+  await page.locator('#login-race-month-grid button[data-month="2026-02-01"]').click();
+  await page.waitForFunction(()=>window.raceCalls.some(x=>x.args.p_period==="month"&&x.args.p_day==="2026-02-01"&&x.args.p_include_adults));
+  assert.equal(await page.locator("#login-race-month-picker").isVisible(),false);
+  assert.equal(await page.locator("#login-race-month").textContent(),"Feb 2026");
+  await page.locator("#login-race-metric").selectOption("activities");
+  await page.waitForFunction(()=>window.raceCalls.some(x=>x.name==="get_toolbox_attendance_leaderboard"&&x.args.p_period==="month"&&x.args.p_day==="2026-02-01"));
+  await page.locator("#login-race-metric").selectOption("logins");
+  await page.locator("#login-race-month").click();
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#login-race-month-picker").isVisible(),false);
+  assert.equal(await page.locator("#login-race-dialog").isVisible(),true);
   await page.locator("#login-race-day").fill("2026-12-01");
   await page.waitForFunction(()=>window.raceCalls.some(x=>x.args.p_period==="since"&&x.args.p_day==="2026-12-01"&&x.args.p_include_adults));
   await page.waitForFunction(()=>document.getElementById("login-race-period").textContent==="Dec 1, 2026 – Dec 10, 2026");
