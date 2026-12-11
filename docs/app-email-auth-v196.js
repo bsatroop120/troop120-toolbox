@@ -140,6 +140,10 @@ async function start() {
   const siteAdminUnit=()=>siteAdminMode?adminUnit:null;
   const unitAdminRoute=panel=>roleModel.allows(rolePermissionState,siteAdminMode?"admin":"unit_admin",panel);
   const leadershipPermissionsDraft=window.createBasecampLeadershipPermissionsDraft({el,getUnitAdminLabel:()=>unitAdminLabel,client,getScope:()=>siteAdminMode&&rolePermissionState?.can_edit===true&&adminUnit&&currentUser?{unit:adminUnit,actor:currentUser}:null});
+  const adultPositionPermissions=window.createBasecampAdultPositionPermissions({el,client,getScope:()=>siteAdminMode&&rolePermissionState?.can_edit===true&&adminUnit&&currentUser?{unit:adminUnit,actor:currentUser}:null});
+  el("permission-existing-tab").addEventListener("click",()=>openPanel("leadership-permissions-panel",null,"admin"));
+  el("permission-adult-tab").addEventListener("click",()=>openPanel("leadership-permissions-panel","adult-positions","admin"));
+  el("adult-position-permissions-link").addEventListener("click",()=>openPanel("leadership-permissions-panel","adult-positions","admin"));
   const mbLibrary=window.createBasecampMeritLibrary({client,el,getScope:()=>siteAdminMode&&rolePermissionState?.can_edit===true&&adminUnit&&currentUser?{unit:adminUnit,actor:currentUser,generation}:null});
   const backups = window.createBasecampBackups({client, el, getUnit:siteAdminUnit});
   let ownScoutId=null,ownAdultId=null;
@@ -460,7 +464,7 @@ async function start() {
   el("admin-back").addEventListener("click",()=>openPanel("dashboard-panel"));
   el("brand-home").addEventListener("click",()=>openPanel("dashboard-panel"));
   function clearNavigation(){
-    leadershipPermissionsDraft.reset();
+    leadershipPermissionsDraft.reset();adultPositionPermissions.reset();
     resetSystemAccounts();
     setAnnualReleaseAvailable(false);
     rolePreview.reset();
@@ -565,7 +569,8 @@ async function start() {
     if(id==="resource-admin-panel"&&!resources.isAdminScope(tool))return;
     if(patrolPanel&&!patrolNavRows.some(p=>p.id===patrolId))return;
     if(!calendarSourcesAdmin.canLeave(id)||!tripPlanner.canLeave(id)||!branding.canLeave(id)||!quickAccess.canLeave(id)||!mySettings.canLeave(id)||!issues.canLeave(id)||!packing.canLeave(id)||!resources.canLeave(id,tool)||!eagleResources.canLeave(id)||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView(id,patrolId)||!mealPlanning.canLeave(id,patrolId)||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
-    if(!leadershipPermissionsDraft.canLeave(id))return;
+    const adultPermissionView=id==="leadership-permissions-panel"&&tool==="adult-positions";
+    if(!leadershipPermissionsDraft.canLeave(adultPermissionView?"adult-position-permissions":id)||!adultPositionPermissions.canLeave(adultPermissionView))return;
     if(id==="annual-calendar-panel"){
       annualCalendarBackPanel=annualCalendarReturnTarget(tool,annualCalendarBackPanel,!el("event-details-panel").hidden||!el("annual-calendar-panel").hidden,!el("dashboard-panel").hidden);
       el("annual-calendar-back-label").textContent="Back to "+annualCalendarBackLabels[annualCalendarBackPanel];
@@ -578,8 +583,12 @@ async function start() {
     personalDashboard.reset();
     if(id==="posts-chats-panel"){if(communicationTab===null)showCommunicationTab(postsChatsAvailable?"post":"chat");}else closeCommunication();
     if(id==="chat-admin-panel")void chatAdmin.open();else chatAdmin.reset();
-    if(id==="roles-permissions-panel")void loadRolePermissions();
-    if(id==="leadership-permissions-panel")leadershipPermissionsDraft.open();else leadershipPermissionsDraft.reset();
+    if(id==="roles-permissions-panel"){el("adult-position-permissions-link").hidden=!(siteAdminMode&&rolePermissionState?.can_edit===true);void loadRolePermissions();}
+    if(id==="leadership-permissions-panel"){
+      el("permission-existing-view").hidden=adultPermissionView;el("adult-position-permissions").hidden=!adultPermissionView;
+      el("permission-existing-tab").setAttribute("aria-pressed",String(!adultPermissionView));el("permission-adult-tab").setAttribute("aria-pressed",String(adultPermissionView));
+      if(adultPermissionView){leadershipPermissionsDraft.reset();void adultPositionPermissions.open();}else{adultPositionPermissions.reset();leadershipPermissionsDraft.open();}
+    }else{leadershipPermissionsDraft.reset();adultPositionPermissions.reset();}
     if(id==="system-accounts-panel")void loadSystemAccounts();else resetSystemAccounts();
     if(id==="merit-badge-library-panel")void mbLibrary.open();else mbLibrary.reset();
     if(id==="backups-panel")void backups.open();else backups.close();

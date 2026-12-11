@@ -6266,5 +6266,49 @@
       "function:toolbox_private.read_login_race_v2(p_unit_id uuid, p_period text, p_day date, p_include_adults boolean)"
     ],
     "test": "supabase/tests/182b_leaderboard_historical_months.sql"
+  },
+  {
+    "version": "20261211214501",
+    "path": "supabase/migrations/20261211214501_adult_position_permissions.sql",
+    "git_blob": "0ca00b5040ee5e35b26eef3509f4342f387bd6e0",
+    "requires": [
+      "table:public.units",
+      "table:public.profiles",
+      "table:public.audit_logs",
+      "table:public.toolbox_adult_positions",
+      "table:toolbox_private.leadership_permission_release",
+      "table:toolbox_private.plc_minutes_documents",
+      "table:toolbox_private.plc_minutes_revisions",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.lp_actor_rows(p_unit_id uuid)",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.plc_role_access(",
+      "function:toolbox_private.plc_minutes_is_treasurer(p_unit_id uuid, p_member_id uuid)",
+      "function:toolbox_private.plc_minutes_allowed(p_unit_id uuid, p_status text, p_write boolean)",
+      "function:toolbox_private.plc_adult_creator_allowed(p_unit_id uuid)",
+      "function:public.get_toolbox_plc_role_access(p_unit_id uuid)",
+      "function:public.save_structured_plc_minutes(p_unit_id uuid, p_id uuid, p_agenda_id text, p_meeting_date date, p_content jsonb, p_expected_version integer)",
+      "function:public.transition_structured_plc_minutes(p_unit_id uuid, p_id uuid, p_expected_version integer, p_action text, p_comment text)",
+      "function:public.get_plc_participation_data(p_unit_id uuid, p_minutes_id uuid, p_patrol_id uuid)"
+    ],
+    "creates": [
+      "table:toolbox_private.adult_position_permission_settings",
+      "column:toolbox_private.adult_position_permission_settings.",
+      "constraint:toolbox_private.adult_position_permission_settings.",
+      "index:toolbox_private.adult_position_permission_settings_pkey",
+      "function:toolbox_private.valid_adult_position_permissions(",
+      "function:toolbox_private.adult_plc_minutes_level(",
+      "function:public.get_toolbox_adult_position_permissions(",
+      "function:public.save_toolbox_adult_position_permissions("
+    ],
+    "alters": [
+      "function:toolbox_private.plc_minutes_allowed(p_unit_id uuid, p_status text, p_write boolean)",
+      "function:toolbox_private.plc_adult_creator_allowed(p_unit_id uuid)",
+      "function:public.get_toolbox_plc_role_access(p_unit_id uuid)",
+      "function:public.save_structured_plc_minutes(p_unit_id uuid, p_id uuid, p_agenda_id text, p_meeting_date date, p_content jsonb, p_expected_version integer)",
+      "function:public.transition_structured_plc_minutes(p_unit_id uuid, p_id uuid, p_expected_version integer, p_action text, p_comment text)",
+      "function:public.get_plc_participation_data(p_unit_id uuid, p_minutes_id uuid, p_patrol_id uuid)"
+    ],
+    "test": "supabase/tests/190b_adult_position_permissions.sql"
   }
 ]
