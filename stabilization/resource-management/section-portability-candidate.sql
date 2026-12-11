@@ -3,8 +3,8 @@
 -- full reference-schema validation, authorization tests, forward manifest registration,
 -- and review of later overrides before this becomes a deployable migration.
 -- Resource records, category keys, links and section IDs remain unchanged.
--- This slice covers custom sections and existing resource mutation portability only.
--- Playbook overrides, visibility, typed cards and packing snapshots are separate gates.
+-- This slice covers custom section portability, ordering, and saved-resource visibility.
+-- Built-in overrides, typed cards, copy metadata and packing snapshots are separate gates.
 
 alter table public.toolbox_resource_sections
   drop constraint toolbox_resource_sections_area_check,
@@ -81,6 +81,7 @@ declare v_row public.toolbox_resources%rowtype;
   v_url text:=nullif(btrim(p_url),'');
   v_body text:=btrim(coalesce(p_body,''));
 begin
+  if auth.uid() is null then raise exception 'Administrator access required'; end if;
   perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
   if p_resource_id is null then
     if p_expected_version is distinct from 0 then raise exception 'Invalid resource version';end if;
@@ -104,6 +105,7 @@ create or replace function public.remove_toolbox_resource(p_unit_id uuid,p_resou
 returns boolean language plpgsql security definer set search_path=''
 as $$
 begin
+  if auth.uid() is null then raise exception 'Administrator access required'; end if;
   perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
   delete from public.toolbox_resources where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version;
   if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
@@ -191,3 +193,147 @@ grant execute on function toolbox_private.reorder_resource_sections(uuid,text,uu
 --    and invoker wrapper permission, audit records, and full migration suite.
 -- 7. Do not expose this functionality in production before visibility,
 --    template isolation, packing lists, UI and end-to-end gates are complete.
+
+
+-- Keep legacy content and visibility intact. Everyone means an eligible member,
+-- never anonymous. Explicit roles are resolved from live unit assignments.
+create function toolbox_private.valid_resource_audience(p_roles text[])
+returns boolean language sql immutable security invoker set search_path='' as $$
+  select coalesce(array_ndims(p_roles)=1 and cardinality(p_roles) between 1 and 5
+    and array_position(p_roles,null) is null
+    and p_roles <@ array['everyone','scout','parent','leader','youth-leadership','admin']::text[]
+    and ('everyone'<>all(p_roles) or p_roles=array['everyone']::text[])
+    and cardinality(p_roles)=(select count(distinct r) from unnest(p_roles) r),false);
+$$;
+revoke all on function toolbox_private.valid_resource_audience(text[]) from public,anon,authenticated,service_role;
+
+alter table public.toolbox_resource_sections
+  add column visible_roles text[] not null default array['everyone']::text[],
+  add column hidden boolean not null default false,
+  add constraint toolbox_resource_sections_visible_roles_check check(toolbox_private.valid_resource_audience(visible_roles));
+alter table public.toolbox_resources
+  add column visible_roles text[] not null default array['everyone']::text[],
+  add column hidden boolean not null default false,
+  add constraint toolbox_resources_visible_roles_check check(toolbox_private.valid_resource_audience(visible_roles));
+
+create function toolbox_private.resource_audience_matches(p_unit_id uuid,p_roles text[])
+returns boolean language sql stable security definer set search_path='' as $$
+  select coalesce(auth.uid() is not null and toolbox_private.valid_resource_audience(p_roles) and (
+    ('everyone'=any(p_roles) and (
+      toolbox_private.can_read_album_archive(p_unit_id) or toolbox_private.has_unit_admin_access(p_unit_id)
+    ))
+    or ('admin'=any(p_roles) and toolbox_private.has_unit_admin_access(p_unit_id))
+    or exists (
+      select 1 from public.member_accounts ma
+      join public.members m on m.unit_id=ma.unit_id and m.id=ma.member_id and m.active
+      join public.user_roles ur on ur.unit_id=ma.unit_id and ur.profile_id=ma.profile_id
+      join auth.users a on a.id=ma.profile_id and a.email_confirmed_at is not null and nullif(btrim(a.email),'') is not null
+      where ma.unit_id=p_unit_id and ma.profile_id=auth.uid()
+        and not toolbox_private.is_system_profile(p_unit_id,ma.profile_id)
+        and (
+          (m.member_type='adult' and (
+            (ur.role_code='parent' and 'parent'=any(p_roles))
+            or (ur.role_code='leader' and 'leader'=any(p_roles))
+          ))
+          or (m.member_type='youth' and ur.role_code='scout'
+            and toolbox_private.scout_account_consent_valid(p_unit_id,m.id)
+            and ('scout'=any(p_roles)
+              or ('youth-leadership'=any(p_roles) and exists(
+                select 1 from toolbox_private.lp_scout_positions(p_unit_id,m.id) sp
+                where sp.position_code<>'troop-member'
+              ))
+            )
+          )
+        )
+    )
+  ),false);
+$$;
+revoke all on function toolbox_private.resource_audience_matches(uuid,text[]) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.resource_audience_matches(uuid,text[]) to authenticated;
+
+-- Managers may read restricted metadata for administration. For other readers
+-- both the card AND its custom section must be visible. Protected built-in
+-- routes and other source integrations retain their existing authorization.
+alter policy resource_sections_member_read on public.toolbox_resource_sections
+  using (
+    toolbox_private.can_manage_unit_permission(unit_id,'resources')
+    or (not hidden and toolbox_private.resource_audience_matches(unit_id,visible_roles))
+  );
+alter policy resources_read_member on public.toolbox_resources
+  using (
+    toolbox_private.can_manage_unit_permission(unit_id,'resources')
+    or (not hidden and toolbox_private.resource_audience_matches(unit_id,visible_roles)
+      and (custom_section_id is null or exists(
+        select 1 from public.toolbox_resource_sections s
+        where s.unit_id=toolbox_resources.unit_id and s.id=toolbox_resources.custom_section_id
+      )))
+  );
+
+-- Atomic create/edit with visibility. A newly restricted record is never
+-- committed in an intermediate Everyone state. Legacy edits keep the audience.
+create function toolbox_private.save_resource_audience(
+  p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_category text,
+  p_title text,p_url text,p_body text,p_visible_roles text[],p_hidden boolean
+)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare saved jsonb; result public.toolbox_resources%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Administrator access required';end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if not toolbox_private.valid_resource_audience(p_visible_roles) or p_hidden is null then
+    raise exception 'Invalid resource visibility';end if;
+  saved:=public.save_toolbox_resource(p_unit_id,p_resource_id,p_expected_version,p_category,p_title,p_url,p_body);
+  update public.toolbox_resources set visible_roles=p_visible_roles,hidden=p_hidden
+    where unit_id=p_unit_id and id=(saved->>'id')::uuid and version=(saved->>'version')::integer
+    returning * into result;
+  if not found then raise exception 'Resource changed or unavailable';end if;
+  return to_jsonb(result);
+end;$$;
+create function public.save_toolbox_resource_with_visibility(
+  p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_category text,
+  p_title text,p_url text,p_body text,p_visible_roles text[],p_hidden boolean
+)
+returns jsonb language sql security invoker set search_path='' as $$
+  select toolbox_private.save_resource_audience(p_unit_id,p_resource_id,p_expected_version,p_category,p_title,p_url,p_body,p_visible_roles,p_hidden);
+$$;
+revoke all on function toolbox_private.save_resource_audience(uuid,uuid,integer,text,text,text,text,text[],boolean),public.save_toolbox_resource_with_visibility(uuid,uuid,integer,text,text,text,text,text[],boolean) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.save_resource_audience(uuid,uuid,integer,text,text,text,text,text[],boolean),public.save_toolbox_resource_with_visibility(uuid,uuid,integer,text,text,text,text,text[],boolean) to authenticated;
+
+create function toolbox_private.save_resource_section_audience(
+  p_unit_id uuid,p_section_id uuid,p_expected_version integer,p_area text,
+  p_title text,p_visible_roles text[],p_hidden boolean
+)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare saved jsonb; result public.toolbox_resource_sections%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Administrator access required';end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if not toolbox_private.valid_resource_audience(p_visible_roles) or p_hidden is null then
+    raise exception 'Invalid section visibility';end if;
+  if p_section_id is null then
+    if p_expected_version is distinct from 0 then raise exception 'Invalid section version';end if;
+    saved:=public.add_toolbox_resource_section(p_unit_id,p_area,p_title);
+  else
+    if not exists(select 1 from public.toolbox_resource_sections
+       where unit_id=p_unit_id and id=p_section_id and area=p_area and version=p_expected_version) then
+      raise exception 'Section changed or unavailable';end if;
+    saved:=toolbox_private.rename_resource_section(p_unit_id,p_section_id,p_expected_version,p_title);
+  end if;
+  update public.toolbox_resource_sections set visible_roles=p_visible_roles,hidden=p_hidden
+    where unit_id=p_unit_id and id=(saved->>'id')::uuid and version=(saved->>'version')::integer
+    returning * into result;
+  if not found then raise exception 'Section changed or unavailable';end if;
+  return to_jsonb(result);
+end;$$;
+create function public.save_toolbox_resource_section_with_visibility(
+  p_unit_id uuid,p_section_id uuid,p_expected_version integer,p_area text,
+  p_title text,p_visible_roles text[],p_hidden boolean
+)
+returns jsonb language sql security invoker set search_path='' as $$
+  select toolbox_private.save_resource_section_audience(p_unit_id,p_section_id,p_expected_version,p_area,p_title,p_visible_roles,p_hidden);
+$$;
+revoke all on function toolbox_private.save_resource_section_audience(uuid,uuid,integer,text,text,text[],boolean),public.save_toolbox_resource_section_with_visibility(uuid,uuid,integer,text,text,text[],boolean) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.save_resource_section_audience(uuid,uuid,integer,text,text,text[],boolean),public.save_toolbox_resource_section_with_visibility(uuid,uuid,integer,text,text,text[],boolean) to authenticated;
+
+-- Before release, the card-copy UI must use an atomic metadata-preserving
+-- endpoint. Visibility must also be implemented for configurable built-ins.

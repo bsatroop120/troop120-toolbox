@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'stabilization/unit-admin/**'
+      - 'stabilization/resource-management/**'
       - 'supabase/migrations/*unit_admin_permissions*'
       - 'supabase/tests/*unit_admin_permissions*'
       - 'supabase/ci/forward-manifest.json'
@@ -64,6 +65,19 @@ jobs:
                       forward.advance_projected_catalog(before,after,before,row)
                       run(row['test'])
                   else: run(row['path'])
+              candidate=pathlib.Path('stabilization/resource-management/section-portability-candidate.sql')
+              if candidate.is_file():
+                  run('supabase/tests/176b_resource_sections.sql')
+                  catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
+                  before=json.loads(sql(catalog))
+                  run(str(candidate))
+                  after=json.loads(sql(catalog))
+                  run('stabilization/resource-management/section-portability-test.sql')
+                  print('PASS: five-area unit isolation, role visibility, stale versions and legacy resource compatibility')
+                  removed=sorted(set(before)-set(after))
+                  if removed: raise RuntimeError('Unexpected removed schema objects: '+str(removed))
+                  print('Candidate creates:',json.dumps(sorted(set(after)-set(before))))
+                  print('Candidate alters:',json.dumps(sorted(k for k in set(before)&set(after) if before[k]!=after[k])))
           except subprocess.CalledProcessError as exc:
               print(exc.stderr)
               raise
