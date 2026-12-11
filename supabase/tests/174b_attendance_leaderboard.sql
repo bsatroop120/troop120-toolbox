@@ -1,4 +1,7 @@
 -- Isolated fixture: activity classification, dates, fairness, privacy, and membership.
+-- Replayed both at the original migration boundary and against the final schema.
+-- The recorded-status migration has its own strict fixture (180b); retain the
+-- original checks before that migration and assert the corrected totals after it.
 begin;
 do $$
 declare u uuid; other_u uuid; a uuid:=gen_random_uuid(); sid uuid:=gen_random_uuid(); m1 uuid;m2 uuid;m3 uuid;p1 uuid;p2 uuid;guardian uuid;
@@ -35,7 +38,7 @@ begin
 end;$$;
 set local role authenticated;
 do $$
-declare u uuid:=current_setting('al.unit')::uuid; today date:=(now() at time zone 'America/New_York')::date; v jsonb; denied boolean;
+declare u uuid:=current_setting('al.unit')::uuid; today date:=(now() at time zone 'America/New_York')::date; v jsonb; denied boolean; recorded_status boolean;
 begin
  perform set_config('request.jwt.claim.sub',current_setting('al.actor'),true);
  perform set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('al.actor'),'session_id',current_setting('al.session'))::text,true);
@@ -43,14 +46,24 @@ begin
  v:=public.get_toolbox_attendance_leaderboard(u,'meetings','scouts','since',today-2);
  if jsonb_array_length(v->'rows')<>2 or (v->'mine'->>'count')::int<>1 or (v->'rows'->1->>'rank')::int<>1 then raise exception 'FAIL: meeting count and ties %',v;end if;
  v:=public.get_toolbox_attendance_leaderboard(u,'activities','scouts','since',today-2);
- if (v->'mine'->>'count')::int<>2 or jsonb_array_length(v->'rows')<>2 or (v->>'skipped_sheets')::int<>1 or v->>'end'<>today::text then raise exception 'FAIL: activity classification and dates %',v;end if;
+ recorded_status:=coalesce(v->>'eligibility_rule'='recorded-status',false);
+ if v->>'eligibility_rule' is not null and not recorded_status then raise exception 'FAIL: unexpected activity eligibility rule %',v;end if;
+ if (v->'mine'->>'count')::int<>(case when recorded_status then 3 else 2 end)
+  or jsonb_array_length(v->'rows')<>2
+  or (v->'rows'->1->>'count')::int<>(case when recorded_status then 2 else 1 end)
+  or (v->>'skipped_sheets')::int<>(case when recorded_status then 0 else 1 end)
+  or v->>'end'<>today::text then raise exception 'FAIL: activity classification and dates %',v;end if;
  if v::text like '%member_id%' or v::text like '%roster%' or v::text like '%Beta Fixture%' or v::text like '%Alpha Fixture%' then raise exception 'FAIL: raw data or full names exposed';end if;
  v:=public.get_toolbox_attendance_leaderboard(u,'activities','patrols','since',today-2);
- if (v->'rows'->0->>'name')<>'Large Patrol' or (v->'rows'->0->>'count')::numeric<>66.7 or (v->'rows'->1->>'count')::numeric<>50 or (v->'mine'->>'rank')::int<>1 then raise exception 'FAIL: opportunity-weighted patrol rate %',v;end if;
+ if coalesce(v->>'eligibility_rule'='recorded-status',false) is distinct from recorded_status
+  or (v->'rows'->0->>'name')<>'Large Patrol'
+  or (v->'rows'->0->>'count')::numeric<>(case when recorded_status then 75 else 66.7 end)
+  or (v->'rows'->1->>'count')::numeric<>(case when recorded_status then 66.7 else 50 end)
+  or (v->'mine'->>'rank')::int<>1 then raise exception 'FAIL: opportunity-weighted patrol rate %',v;end if;
  v:=public.get_toolbox_attendance_leaderboard(u,'meetings','patrols','since',today-2);
  if (v->'rows'->0->>'name')<>'Small Patrol' or (v->'rows'->0->>'count')::numeric<>100 then raise exception 'FAIL: patrol size fairness %',v;end if;
  v:=public.get_toolbox_attendance_leaderboard(u,'activities','scouts','since',today);
- if (v->'mine'->>'count')::int<>1 then raise exception 'FAIL: inclusive date start %',v;end if;
+ if (v->'mine'->>'count')::int<>(case when recorded_status then 2 else 1 end) then raise exception 'FAIL: inclusive date start %',v;end if;
  denied:=false;begin perform public.get_toolbox_attendance_leaderboard(current_setting('al.other')::uuid,'activities','scouts','week');exception when insufficient_privilege then denied:=true;end;
  if not denied then raise exception 'FAIL: cross-unit access';end if;
  denied:=false;begin perform public.get_toolbox_attendance_leaderboard(u,'activities','scouts','since',today+1);exception when invalid_parameter_value then denied:=true;end;
