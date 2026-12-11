@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-basecamp-theme="denim-linen" data-basecamp-button-colors="navy-cream">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -78,8 +78,8 @@
 <script defer src="./merit-badge-editions-v1.js"></script>
 <script defer src="./advancement-v38.js?v=base-camp-restore-1"></script>
 <script defer src="./venmo-v3.js"></script>
-<script defer src="./personal-themes-v1.js?v=denim-linen-1"></script>
-<script defer src="./personal-button-colors-v2.js"></script>
+<script defer src="./personal-themes-v1.js?v=denim-default-1"></script>
+<script defer src="./personal-button-colors-v2.js?v=denim-default-1"></script>
 <script defer src="./personal-logo-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./notification-preferences-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./my-settings-v7.js?v=base-camp-restore-1"></script>
@@ -179,6 +179,7 @@
 <link rel="stylesheet" href="./member-role-editor-v1.css">
 <link rel="stylesheet" href="./system-accounts-v1.css">
 <link rel="stylesheet" href="./roles-permissions-v1.css">
+<link rel="stylesheet" href="./denim-linen-default-v1.css">
 <script defer src="./advancement-note-sizing-v1.js"></script>
 </head>
 <body>
@@ -1285,7 +1286,7 @@
 <h4 id="theme-settings-heading">Color Scheme</h4>
 <p class="small theme-intro">Choose a color scheme to preview. Save Color Scheme to keep it on your account across devices.</p>
 <div class="theme-options" role="group" aria-label="Personal color scheme">
-<button type="button" class="theme-option" data-theme-choice="forest" aria-pressed="true" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Forest Green</span><small>Original Basecamp</small></button>
+<button type="button" class="theme-option" data-theme-choice="forest" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Forest Green</span><small>Original Basecamp</small></button>
 <button type="button" class="theme-option" data-theme-choice="blue-ridge" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Blue Ridge</span><small>Muted navy</small></button>
 <button type="button" class="theme-option" data-theme-choice="riverstone" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Riverstone</span><small>Soft deep teal</small></button>
 <button type="button" class="theme-option" data-theme-choice="mountain-slate" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Mountain Slate</span><small>Cool charcoal</small></button>
@@ -1293,7 +1294,7 @@
 <button type="button" class="theme-option" data-theme-choice="cedar" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Cedar</span><small>Warm earth tones</small></button>
 <button type="button" class="theme-option" data-theme-choice="burgundy" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Burgundy</span><small>Muted wine</small></button>
 <button type="button" class="theme-option" data-theme-choice="heather" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Heather</span><small>Dusty plum</small></button>
-<button type="button" class="theme-option" data-theme-choice="denim-linen" aria-pressed="false" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Denim &amp; Linen</span><small>Denim blue &amp; warm linen</small></button>
+<button type="button" class="theme-option" data-theme-choice="denim-linen" aria-pressed="true" disabled><span class="theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="theme-option-name">Denim &amp; Linen</span><small>Troop default · denim blue &amp; warm linen</small></button>
 </div>
 <div class="theme-settings-actions"><button id="theme-reload" class="secondary" type="button" hidden>Retry</button><button id="theme-save" type="button" disabled>Save Color Scheme</button></div>
 <p id="theme-status" class="status small" role="status" aria-live="polite"></p>
@@ -1302,9 +1303,9 @@
 <h4 id="button-colors-heading">Button Colors</h4>
 <p class="small theme-intro">Choose the colors for Basecamp navigation cards and buttons on desktop and mobile. Save to use the same style on your account.</p>
 <div class="theme-options button-color-options" role="group" aria-label="Personal button colors">
-<button type="button" class="theme-option button-color-option" data-button-color-choice="green-gold" aria-pressed="true" disabled><span class="button-color-sample green-gold" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Green with Gold</span><small>Default</small></button>
+<button type="button" class="theme-option button-color-option" data-button-color-choice="green-gold" aria-pressed="false" disabled><span class="button-color-sample green-gold" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Green with Gold</span></button>
 <button type="button" class="theme-option button-color-option" data-button-color-choice="gold-green" aria-pressed="false" disabled><span class="button-color-sample gold-green" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Gold with Green</span></button>
-<button type="button" class="theme-option button-color-option" data-button-color-choice="navy-cream" aria-pressed="false" disabled><span class="button-color-sample navy-cream" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Navy with Cream</span></button>
+<button type="button" class="theme-option button-color-option" data-button-color-choice="navy-cream" aria-pressed="true" disabled><span class="button-color-sample navy-cream" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Navy with Cream</span><small>Troop default · matches Denim &amp; Linen</small></button>
 <button type="button" class="theme-option button-color-option" data-button-color-choice="sage-forest" aria-pressed="false" disabled><span class="button-color-sample sage-forest" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Sage with Forest</span></button>
 <button type="button" class="theme-option button-color-option" data-button-color-choice="slate-white" aria-pressed="false" disabled><span class="button-color-sample slate-white" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Slate with White</span></button>
 <button type="button" class="theme-option button-color-option" data-button-color-choice="burgundy-cream" aria-pressed="false" disabled><span class="button-color-sample burgundy-cream" aria-hidden="true">Troop Desk</span><span class="theme-option-name">Burgundy with Cream</span></button>

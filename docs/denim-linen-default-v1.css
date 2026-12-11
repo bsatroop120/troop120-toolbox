@@ -1,0 +1,64 @@
+/* App-wide Denim & Linen presentation. Keep semantic status colors, rank
+   insignia, account overrides, and print layouts independent of the brand. */
+@media screen {
+ :root[data-basecamp-theme="denim-linen"][data-basecamp-button-colors="navy-cream"] {
+  --button-card-bg:var(--theme-deep);
+  --button-card-fg:#f1eee7;
+  --button-card-hover:var(--theme-primary);
+  --button-card-border:#bdc9d0;
+ }
+ :root[data-basecamp-theme="denim-linen"] #my-settings-panel .button-color-sample.navy-cream {
+  background:#283e50;color:#f1eee7;border-color:#bdc9d0;
+ }
+ /* Default controls; more specific semantic, icon and navigation styles
+    remain authoritative. */
+ :where(:root[data-basecamp-theme="denim-linen"]) button {
+  background:var(--theme-primary);border-color:var(--theme-deep);
+ }
+ :where(:root[data-basecamp-theme="denim-linen"]) button:hover:not(:disabled) {
+  background:var(--theme-shell);
+ }
+ :where(:root[data-basecamp-theme="denim-linen"]) :is(button,input,select,textarea):focus-visible {
+  outline-color:var(--theme-primary);
+ }
+ :root[data-basecamp-theme="denim-linen"] .site-header {
+  border-bottom-color:#bdc9d0;
+ }
+ :root[data-basecamp-theme="denim-linen"] #login-card {
+  --login-green:#365c7a;--login-link:#365c7a;
+ }
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) #login-card {
+  --login-paper:#f1eee7;--login-ink:#283e50;--login-border:#bdc9d0;--login-input:#fffdf9;
+ }
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) :is(.workspace-grid>.panel,.card,.dashboard-card,.dashboard-stat) {
+  border-color:var(--theme-border);
+ }
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) :is(.stat,.module,.theme-settings,.create-member,.review-controls) {
+  background:var(--theme-surface);border-color:var(--theme-border);
+ }
+ :root[data-basecamp-theme="denim-linen"] body.mobile-basecamp #dashboard-panel .dashboard-card {
+  border-top-color:var(--theme-shell);
+ }
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) body.mobile-basecamp :is(.mobile-bottom-nav,.mobile-app-bar,.mobile-utility-bar) {
+  background:var(--theme-surface);border-color:var(--theme-border);
+ }
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) body.mobile-basecamp :is(.mobile-tab,.mobile-section-toggle,.mobile-troop-menu-item) {
+  color:var(--theme-deep);border-color:var(--theme-border);
+ }
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) body.mobile-basecamp :is(.mobile-tab,.mobile-troop-menu-item)[aria-current="page"] {
+  background:var(--theme-selected);color:var(--theme-deep);
+ }
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) body.mobile-basecamp #mobile-troop-menu[open] {
+  color:var(--theme-deep);background:var(--theme-surface);
+ }
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) body.mobile-basecamp #dashboard-panel .mobile-band-link {
+  background:var(--theme-selected);border-color:var(--theme-border);color:var(--theme-deep);
+ }
+ :root[data-basecamp-theme="denim-linen"] .qm2-shell {
+  --qm2-band:#e5edf3;--qm2-band-text:#283e50;--qm2-accent:#4f708a;
+  --qm2-row-hover:#f7f9fb;
+ }
+ :root[data-basecamp-theme="denim-linen"][data-basecamp-appearance="dark"] .qm2-shell {
+  --qm2-row-hover:var(--night-surface,#26343c);
+ }
+}
