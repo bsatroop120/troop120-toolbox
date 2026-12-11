@@ -36,3 +36,16 @@
 #resource-admin-panel .resource-builtin-editor{margin:8px 0;padding:12px;border:1px solid color-mix(in srgb,var(--theme-deep,#30475a) 25%,transparent);border-radius:8px}
 #resource-admin-panel #resource-builtin-settings{margin:8px 0}
 #resource-admin-panel #resource-starter-button{margin:4px 0 10px}
+
+/* Native resource cards and checklist editing inherit the current theme. */
+.resource-checklist-edit-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:5px;align-items:center;margin:6px 0}
+.resource-checklist-edit-row button{padding:5px 8px}
+.resource-native-checklist{display:grid;gap:8px;width:100%;text-align:left;font-weight:400}
+.resource-native-checklist .resource-checklist-items{display:grid;gap:6px}
+.resource-check-item{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.resource-check-item input{width:18px;height:18px;flex:0 0 auto;margin:2px 0;accent-color:var(--theme-deep,#30475a)}
+.resource-check-item.is-checked span{text-decoration:line-through;opacity:.7}
+.resource-written p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.resource-written h4{margin:10px 0 4px}
+#resource-checklist-print{display:none}
+@media print{body.resource-checklist-print-mode>*:not(#resource-checklist-print){display:none!important}body.resource-checklist-print-mode #resource-checklist-print{display:block!important;color:#000;background:#fff;font:12pt sans-serif}#resource-checklist-print p{margin:6pt 0}}

@@ -55,8 +55,8 @@
 <script defer src="./calendar-visibility-v2.js"></script>
 <script defer src="./patrol-patches-v1.js?v=crop-1"></script>
 <script defer src="./meal-planning-v26.js?v=patrol-patches-all-areas-1"></script>
-<link rel="stylesheet" href="./resource-management-v1.css?v=visibility-2">
-<script defer src="./resources-v15.js?v=area-workspace-7"></script>
+<link rel="stylesheet" href="./resource-management-v1.css?v=typed-cards-1">
+<script defer src="./resources-v15.js?v=area-workspace-8"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
@@ -1134,6 +1134,8 @@
 <form id="resource-admin-form" class="resource-editor">
 <h3 id="resource-form-title">Add Resource</h3>
 <div class="resource-fields"><label id="resource-category-field" class="meal-field">Section<select id="resource-category" required><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option><option value="troop-services">Troop Desk - Troop Services</option></select></label><label class="meal-field">Title<input id="resource-title" maxlength="160" required></label></div>
+<fieldset id="resource-card-metadata" class="resource-audience" hidden><legend>Resource details</legend><div class="resource-fields"><label class="meal-field">Card type<select id="resource-card-type"><option value="auto">Automatic (link or written)</option></select></label><label class="meal-field">Icon<select id="resource-card-icon"><option value="">Default</option></select></label></div><label class="meal-field">Short description<input id="resource-card-description" maxlength="500"></label></fieldset>
+<div id="resource-checklist-editor" hidden><h4>Checklist items</h4><div id="resource-checklist-rows"></div><button type="button" class="secondary" id="resource-add-checklist-item">Add Item</button></div>
 <label class="meal-field">Document or website link (optional)<input id="resource-url" type="url" maxlength="2048" placeholder="https://…" autocomplete="off"></label>
 <label class="meal-field">Description or written guidance (optional)<textarea id="resource-body" rows="4" maxlength="30000" placeholder="Add context, instructions or the approved policy text"></textarea></label>
 <p class="small">Provide a link, written guidance, or both. Linked documents keep their original sharing permissions.</p>

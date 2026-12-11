@@ -36,6 +36,8 @@ async function run(engine,mobile){
    window.useNewResourceUnit=()=>{legacy=false;};
    window.useLegacyResourceUnit=()=>{legacy=true;};
    rows.push({id:"starter-preview",category:"builtin-welcome",title:"Generic welcome card",url:null,body:"Fictional generic content",version:1,visible_roles:["everyone"],hidden:false});
+   rows.forEach((r,i)=>Object.assign(r,{card_type:null,description:"",card_icon:null,checklist_items:[],sort_order:i}));
+   const checks=new Map();
    function assertTransferPayload(p){
     if(Object.keys(p).sort().join(",")!=="p_copy,p_destination,p_expected_version,p_resource_id,p_unit_id")throw Error("Transfer must not accept client-supplied content or permissions");
    }
@@ -51,22 +53,34 @@ async function run(engine,mobile){
     if(name==="initialize_toolbox_resource_starters"){
       if(legacy)return Promise.resolve({data:null,error:{message:"Not new unit"}});
       const inserted=initialized?0:1;initialized=true;window.startersInitialized=true;
-      if(inserted)rows.push({id:"seeded",category:"builtin-welcome",title:"Seeded generic welcome",body:"Fictional",url:null,version:1,visible_roles:["everyone"],hidden:false});
+      if(inserted)rows.push({id:"seeded",category:"builtin-welcome",title:"Seeded generic welcome",body:"Fictional",url:null,version:1,visible_roles:["everyone"],hidden:false,card_type:"written",description:"",card_icon:null,checklist_items:[],sort_order:rows.length});
       return Promise.resolve({data:inserted,error:null});
+    }
+    if(name==="get_toolbox_resource_master_checks")return Promise.resolve({data:[...(checks.get(p.p_card_id)||[])],error:null});
+    if(name==="set_toolbox_resource_master_check"){
+      const checked=new Set(checks.get(p.p_card_id)||[]);
+      if(p.p_item_id===null)checked.clear();else if(p.p_checked)checked.add(p.p_item_id);else checked.delete(p.p_item_id);
+      checks.set(p.p_card_id,checked);return Promise.resolve({data:[...checked],error:null});
+    }
+    if(name==="reorder_toolbox_resource_cards"){
+      const ordered=p.p_order.map((id,i)=>rows.find(r=>r.id===id&&r.version===p.p_versions[i]&&r.category===p.p_category));
+      if(ordered.some(r=>!r))return Promise.resolve({data:null,error:{message:"Stale"}});
+      const result=ordered.map((r,i)=>({...r,sort_order:i,version:r.version+1}));
+      result.forEach((r,i)=>rows.splice(rows.indexOf(ordered[i]),1,r));return Promise.resolve({data:result,error:null});
     }
     if(name==="transfer_toolbox_resource"){
     const original=rows.find(r=>r.id===p.p_resource_id&&r.version===p.p_expected_version);
     if(!original||p.p_unit_id!=="fixture-unit")return Promise.resolve({data:null,error:{message:"Resource changed"}});
     assertTransferPayload(p);
-    const record={...original,id:p.p_copy?"copy-"+(rows.length+1):original.id,category:p.p_destination,version:p.p_copy?1:original.version+1};
+    const record={...original,id:p.p_copy?"copy-"+(rows.length+1):original.id,category:p.p_destination,version:p.p_copy?1:original.version+1,sort_order:rows.length};
     if(p.p_copy)rows.push(record);else rows.splice(rows.indexOf(original),1,record);
     window.lastResourceTransfer=record;
     return Promise.resolve({data:{...record},error:null});
-   }if(name==="save_toolbox_resource"||name==="save_toolbox_resource_with_visibility"){
+   }if(name==="save_toolbox_resource"||name==="save_toolbox_resource_with_visibility"||name==="save_toolbox_resource_card"){
     if(p.p_unit_id!=="fixture-unit")return Promise.resolve({data:null,error:{message:"Wrong unit"}});
     const original=rows.find(r=>r.id===p.p_resource_id);
     if(p.p_resource_id&&(!original||original.version!==p.p_expected_version))return Promise.resolve({data:null,error:{message:"Resource changed"}});
-    const record={id:original?.id||"copy-"+(rows.length+1),category:p.p_category,title:p.p_title,url:p.p_url,body:p.p_body,version:original?original.version+1:1,visible_roles:p.p_visible_roles||original?.visible_roles||["everyone"],hidden:p.p_hidden??original?.hidden??false};
+    const record={id:original?.id||"copy-"+(rows.length+1),category:p.p_category,title:p.p_title,url:p.p_url,body:p.p_body,version:original?original.version+1:1,visible_roles:p.p_visible_roles||original?.visible_roles||["everyone"],hidden:p.p_hidden??original?.hidden??false,card_type:p.p_card_type??null,description:p.p_description||"",card_icon:p.p_card_icon||null,checklist_items:p.p_checklist_items||[],sort_order:original?.sort_order??rows.length};
     window.lastResourceSave=record;
     if(original)rows.splice(rows.indexOf(original),1,record);else rows.push(record);
     return Promise.resolve({data:record,error:null});
@@ -238,6 +252,39 @@ async function run(engine,mobile){
   const populated=page.locator("#resource-section-list .resource-admin-row").filter({hasText:"Skills Practice"});
   await populated.getByRole("button",{name:"Remove"}).evaluate(b=>b.click());
   assert.match(await page.locator("#resource-section-status").textContent(),/Move or remove/);
+  // Native master checklist creation and personal progress on desktop/mobile.
+  await page.locator('[data-resource-area="packing-lists"]').click();
+  await page.locator('[data-resource-section="backpacking"]').click();
+  await page.locator("#resource-card-type").selectOption("checklist");
+  await page.locator("#resource-title").fill("Weekend Checklist");
+  await page.locator("#resource-card-description").fill("Fictional outing");
+  await page.locator("#resource-card-icon").selectOption("pack");
+  await page.locator("#resource-add-checklist-item").click();
+  await page.getByRole("textbox",{name:"Checklist item 1",exact:true}).fill("Water bottle");
+  await page.locator("#resource-add-checklist-item").click();
+  await page.getByRole("textbox",{name:"Checklist item 2",exact:true}).fill("Rain jacket");
+  await page.locator("#resource-save").click();
+  await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent==="Resource saved.");
+  const master=await page.evaluate(()=>window.lastResourceSave);
+  assert.equal(master.card_type,"checklist");assert.equal(master.checklist_items.length,2);assert.equal(master.card_icon,"pack");
+  assert.notEqual(master.checklist_items[0].id,master.checklist_items[1].id);
+  const masterRow=page.locator('[data-resource-card-id="'+master.id+'"]');
+  await masterRow.getByRole("button",{name:"Edit",exact:true}).click();
+  await page.getByRole("textbox",{name:"Checklist item 1",exact:true}).fill("Filled water bottle");
+  await page.locator("#resource-save").click();
+  await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent==="Resource saved.");
+  assert.equal(await page.evaluate(()=>window.lastResourceSave.checklist_items[0].id),master.checklist_items[0].id);
+  await page.evaluate(async()=>{document.getElementById("resource-admin-panel").hidden=true;document.getElementById("packing-panel").hidden=false;await resources.openAdditionalArea("packing-lists");});
+  const checklist=page.locator('[data-native-checklist="'+master.id+'"]');
+  const item=checklist.locator('[data-checklist-item="'+master.checklist_items[0].id+'"]');
+  await item.check();await page.waitForFunction(id=>document.querySelector('[data-native-checklist="'+id+'"] [role="status"]')?.textContent==="1 of 2 packed",master.id);
+  await page.evaluate(()=>resources.openAdditionalArea("packing-lists"));
+  await page.waitForFunction(id=>document.querySelector('[data-native-checklist="'+id+'"] [role="status"]')?.textContent==="1 of 2 packed",master.id);
+  assert.equal(await item.isChecked(),true);
+  await checklist.getByRole("button",{name:"Reset Checklist"}).click();
+  await page.waitForFunction(id=>document.querySelector('[data-native-checklist="'+id+'"] [role="status"]')?.textContent==="0 of 2 packed",master.id);
+  assert.equal(await item.isChecked(),false);
+  await page.evaluate(async()=>{resources.closeAdditionalArea();document.getElementById("packing-panel").hidden=true;document.getElementById("resource-admin-panel").hidden=false;await resources.openAdmin(null,true);});
   await page.locator('[data-resource-area="troop-desk"]').click();
   await page.locator('[data-resource-section="troop-services"]').click();
   await page.getByRole("button",{name:"Configure Section",exact:true}).click();
