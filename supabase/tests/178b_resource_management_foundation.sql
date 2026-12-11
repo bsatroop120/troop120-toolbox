@@ -52,6 +52,9 @@ begin
     or has_function_privilege('anon','public.initialize_toolbox_resource_starters(uuid)','EXECUTE')
     or has_function_privilege('anon','public.save_toolbox_resource_card(uuid,uuid,integer,text,text,text,text,text[],boolean,text,text,text,jsonb)','EXECUTE')
     or has_function_privilege('anon','public.reorder_toolbox_resource_cards(uuid,text,uuid[],integer[])','EXECUTE')
+    or has_table_privilege('authenticated','toolbox_private.resource_master_checks','SELECT,INSERT,UPDATE,DELETE')
+    or has_function_privilege('anon','public.get_toolbox_resource_master_checks(uuid,uuid)','EXECUTE')
+    or has_function_privilege('anon','public.set_toolbox_resource_master_check(uuid,uuid,uuid,boolean)','EXECUTE')
  then raise exception 'FAIL: direct access grants';end if;
  perform set_config('request.jwt.claim.sub',current_setting('rm.otheradmin'),true);
  foreach area in array array['advancement','troop-desk','new-scouts-parents','packing-lists','plc-leadership'] loop
@@ -114,6 +117,14 @@ begin
  if not denied then raise exception 'FAIL: duplicate checklist item IDs';end if;
  denied:=false;begin perform public.save_toolbox_resource_card(u,null,0,'custom-'||typed_section::text,'Invalid Doc','https://example.invalid/document/d/fictional','',array['everyone'],false,'google-doc','','document','[]'::jsonb);exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: invalid Google Doc URL';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('rm.parent'),true);
+ if public.get_toolbox_resource_master_checks(u,typed_card)<>'[]'::jsonb then raise exception 'FAIL: new master progress';end if;
+ r:=public.set_toolbox_resource_master_check(u,typed_card,'11111111-1111-1111-1111-111111111111',true);
+ if r<>'["11111111-1111-1111-1111-111111111111"]'::jsonb or public.get_toolbox_resource_master_checks(u,typed_copy)<>'[]'::jsonb then raise exception 'FAIL: master progress copy isolation';end if;
+ denied:=false;begin perform public.set_toolbox_resource_master_check(u,typed_card,gen_random_uuid(),true);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: unknown checklist item';end if;
+ if public.set_toolbox_resource_master_check(u,typed_card,null,false)<>'[]'::jsonb then raise exception 'FAIL: manual master reset';end if;
+ perform set_config('request.jwt.claim.sub',current_setting('rm.site'),true);
  a:=public.add_toolbox_resource_section(u,'advancement','Fictional Everyone');
  b:=public.add_toolbox_resource_section(u,'advancement','Fictional Second');
  s1:=(a->>'id')::uuid;s2:=(b->>'id')::uuid;
@@ -179,6 +190,12 @@ begin
    perform set_config('request.jwt.claim.sub',current_setting('rm.'||k),true);
    if (exists(select 1 from public.toolbox_resources where id=builtin_card)) is distinct from (k='parent') then raise exception 'FAIL: built-in section visibility %',k;end if;
    if (exists(select 1 from public.toolbox_resources where id=typed_card)) is distinct from (k='parent') or (exists(select 1 from public.toolbox_resources where id=typed_copy)) is distinct from (k='parent') then raise exception 'FAIL: typed card visibility %',k;end if;
+   if k<>'parent' then
+     denied:=false;begin perform public.get_toolbox_resource_master_checks(u,typed_card);exception when raise_exception then denied:=true;end;
+     if not denied then raise exception 'FAIL: unauthorized master progress read %',k;end if;
+     denied:=false;begin perform public.set_toolbox_resource_master_check(u,typed_card,'11111111-1111-1111-1111-111111111111',true);exception when raise_exception then denied:=true;end;
+     if not denied then raise exception 'FAIL: unauthorized master progress update %',k;end if;
+   end if;
    denied:=false;begin perform public.save_toolbox_resource_card(u,typed_card,2,'custom-'||typed_section::text,'Forbidden',null,'Forbidden',array['everyone'],false,'written','',null,'[]'::jsonb);exception when raise_exception then denied:=true;end;
    if not denied then raise exception 'FAIL: unauthorized typed edit %',k;end if;
    denied:=false;begin perform public.reorder_toolbox_resource_cards(u,'custom-'||typed_section::text,array[typed_second,typed_card],array[2,2]);exception when raise_exception then denied:=true;end;

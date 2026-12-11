@@ -728,10 +728,11 @@ begin
   if p_card_type is null or not toolbox_private.valid_resource_audience(p_visible_roles) or p_hidden is null
     or not toolbox_private.valid_resource_card(p_card_type,v_url,v_body,v_description,v_icon,p_checklist_items)
   then raise exception 'Invalid resource card';end if;
-  if p_card_type='checklist' and v_body='' then
+  if p_card_type='checklist' then
     -- Keep old readers useful without letting them overwrite stable checklist items.
     select string_agg('- '||(item->>'label'),chr(10) order by ord) into v_body
       from jsonb_array_elements(p_checklist_items) with ordinality x(item,ord);
+    if char_length(v_body)>30000 then v_body:='Interactive checklist. Open the current resource editor to view all items.';end if;
   end if;
   if p_resource_id is null then
     if p_expected_version is distinct from 0 then raise exception 'Invalid resource version';end if;
@@ -745,6 +746,9 @@ begin
       where unit_id=p_unit_id and id=p_resource_id and category=p_category and version=p_expected_version returning * into result;
     if not found then raise exception 'Resource changed or unavailable; use Move or refresh';end if;
   end if;
+  -- Discard removed checklist items rather than retaining old progress.
+  delete from toolbox_private.resource_master_checks c where c.card_id=result.id
+    and not exists(select 1 from jsonb_array_elements(result.checklist_items) item where item->>'id'=c.item_id::text);
   insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
     values(p_unit_id,auth.uid(),case when p_resource_id is null then 'resource.created' else 'resource.updated' end,'resource',result.id);
   return to_jsonb(result);
@@ -792,6 +796,93 @@ $$;
 revoke all on function toolbox_private.reorder_resource_cards(uuid,text,uuid[],integer[]),public.reorder_toolbox_resource_cards(uuid,text,uuid[],integer[]) from public,anon,authenticated,service_role;
 grant execute on function toolbox_private.reorder_resource_cards(uuid,text,uuid[],integer[]),public.reorder_toolbox_resource_cards(uuid,text,uuid[],integer[]) to authenticated;
 
--- Native checklist items are stable within each master card. Event snapshots
--- and personal progress have separate authorization and retention rules.
+
+-- Native master progress is private per verified account. A manager can
+-- administer templates but cannot read another member's personal checks.
+create table toolbox_private.resource_master_checks(
+  card_id uuid not null references public.toolbox_resources(id) on delete cascade,
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  item_id uuid not null,
+  primary key(card_id,profile_id,item_id)
+);
+alter table toolbox_private.resource_master_checks enable row level security;
+revoke all on toolbox_private.resource_master_checks from public,anon,authenticated,service_role;
+
+create function toolbox_private.resource_verified_reader(p_unit_id uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select coalesce(auth.uid() is not null and exists(
+    select 1 from public.member_accounts ma
+    join public.members m on m.unit_id=ma.unit_id and m.id=ma.member_id and m.active
+    join public.user_roles ur on ur.unit_id=ma.unit_id and ur.profile_id=ma.profile_id
+    join auth.users a on a.id=ma.profile_id and a.email_confirmed_at is not null and nullif(btrim(a.email),'') is not null
+    where ma.unit_id=p_unit_id and ma.profile_id=auth.uid()
+      and not toolbox_private.is_system_profile(p_unit_id,ma.profile_id)
+      and ((m.member_type='adult' and ur.role_code in ('admin','unit_admin','leader','parent'))
+        or (m.member_type='youth' and ur.role_code='scout' and toolbox_private.scout_account_consent_valid(p_unit_id,m.id)))
+  ),false);
+$$;
+revoke all on function toolbox_private.resource_verified_reader(uuid) from public,anon,authenticated,service_role;
+
+create function toolbox_private.require_resource_checklist(p_unit_id uuid,p_card_id uuid)
+returns public.toolbox_resources language plpgsql stable security definer set search_path='' as $$
+declare r public.toolbox_resources%rowtype;
+begin
+  if not toolbox_private.resource_verified_reader(p_unit_id) then raise exception 'Verified membership required';end if;
+  select * into r from public.toolbox_resources where unit_id=p_unit_id and id=p_card_id and card_type='checklist';
+  if not found or r.hidden or not toolbox_private.resource_audience_matches(p_unit_id,r.visible_roles)
+    or (r.custom_section_id is null and not toolbox_private.resource_builtin_visible(p_unit_id,r.category))
+    or (r.custom_section_id is not null and not exists(
+      select 1 from public.toolbox_resource_sections s where s.unit_id=p_unit_id and s.id=r.custom_section_id
+        and not s.hidden and toolbox_private.resource_audience_matches(p_unit_id,s.visible_roles)))
+  then raise exception 'Checklist unavailable';end if;
+  return r;
+end;$$;
+revoke all on function toolbox_private.require_resource_checklist(uuid,uuid) from public,anon,authenticated,service_role;
+
+create function toolbox_private.get_resource_master_checks(p_unit_id uuid,p_card_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare r public.toolbox_resources%rowtype; result jsonb;
+begin
+  r:=toolbox_private.require_resource_checklist(p_unit_id,p_card_id);
+  select coalesce(jsonb_agg(c.item_id order by c.item_id),'[]'::jsonb) into result
+    from toolbox_private.resource_master_checks c where c.card_id=r.id and c.profile_id=auth.uid()
+      and exists(select 1 from jsonb_array_elements(r.checklist_items) item where item->>'id'=c.item_id::text);
+  return result;
+end;$$;
+create function public.get_toolbox_resource_master_checks(p_unit_id uuid,p_card_id uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+  select toolbox_private.get_resource_master_checks(p_unit_id,p_card_id);
+$$;
+revoke all on function toolbox_private.get_resource_master_checks(uuid,uuid),public.get_toolbox_resource_master_checks(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.get_resource_master_checks(uuid,uuid),public.get_toolbox_resource_master_checks(uuid,uuid) to authenticated;
+
+create function toolbox_private.set_resource_master_check(p_unit_id uuid,p_card_id uuid,p_item_id uuid,p_checked boolean)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare r public.toolbox_resources%rowtype;
+begin
+  if not toolbox_private.resource_verified_reader(p_unit_id) then raise exception 'Verified membership required';end if;
+  perform 1 from public.units where id=p_unit_id for no key update;
+  r:=toolbox_private.require_resource_checklist(p_unit_id,p_card_id);
+  if p_checked is null or (p_item_id is null and p_checked) or (p_item_id is not null and not exists(
+    select 1 from jsonb_array_elements(r.checklist_items) item where item->>'id'=p_item_id::text
+  )) then raise exception 'Checklist item unavailable';end if;
+  delete from toolbox_private.resource_master_checks c where c.card_id=r.id and c.profile_id=auth.uid()
+    and not exists(select 1 from jsonb_array_elements(r.checklist_items) item where item->>'id'=c.item_id::text);
+  if p_item_id is null then
+    delete from toolbox_private.resource_master_checks where card_id=r.id and profile_id=auth.uid();
+  elsif p_checked then
+    insert into toolbox_private.resource_master_checks(card_id,profile_id,item_id) values(r.id,auth.uid(),p_item_id) on conflict do nothing;
+  else
+    delete from toolbox_private.resource_master_checks where card_id=r.id and profile_id=auth.uid() and item_id=p_item_id;
+  end if;
+  return toolbox_private.get_resource_master_checks(p_unit_id,p_card_id);
+end;$$;
+create function public.set_toolbox_resource_master_check(p_unit_id uuid,p_card_id uuid,p_item_id uuid,p_checked boolean)
+returns jsonb language sql security invoker set search_path='' as $$
+  select toolbox_private.set_resource_master_check(p_unit_id,p_card_id,p_item_id,p_checked);
+$$;
+revoke all on function toolbox_private.set_resource_master_check(uuid,uuid,uuid,boolean),public.set_toolbox_resource_master_check(uuid,uuid,uuid,boolean) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.set_resource_master_check(uuid,uuid,uuid,boolean),public.set_toolbox_resource_master_check(uuid,uuid,uuid,boolean) to authenticated;
+
+-- Event snapshots and shared Scout/family progress use separate authorization and expiry.
 
