@@ -182,6 +182,8 @@
       }else window.scrollTo(0,0);
     });
   });
+  const playbook=$("advancement-playbook-links");
+  if(playbook&&states.has("advancement"))new MutationObserver(()=>decorate(states.get("advancement"))).observe(playbook,{childList:true,subtree:true});
   const badges=$("advancement-imported-badges");
   if(badges&&states.has("advancement"))new MutationObserver(()=>decorate(states.get("advancement"))).observe(badges,{childList:true,subtree:true});
   // Re-tapping an already-open bottom tab returns to its menu without resetting
