@@ -7,10 +7,12 @@ function formatDay(s){
 }
 function lanePercent(count,max){return max>0?7+85*Math.max(0,Math.min(1,count/max)):7;}
 function historyNote(data){const start=data.tracking_start;if(!start)return "One count per new authenticated session. Eastern Time.";return data.start<=start?"Historical totals are incomplete (retained sessions only before tracking began "+formatDay(start)+"). Eastern Time.":"One count per new authenticated session. Eastern Time.";}
-function racePosition(rect,viewportWidth,viewportHeight){
+function racePosition(rect,viewportWidth,viewportHeight,mobile=viewportWidth<=650){
   const width=Math.min(520,Math.max(0,viewportWidth-16));
   const left=Math.max(8,Math.min(rect.left+rect.width/2-width/2,viewportWidth-width-8));
-  const top=Math.max(8,Math.min(rect.bottom+8,viewportHeight-180));
+  // Desktop opens near the announcement row; installed/mobile layouts stay below the card.
+  const anchor=mobile?rect.bottom+8:rect.top-56;
+  const top=Math.max(8,Math.min(anchor,viewportHeight-180));
   return {left,top,width,maxHeight:Math.max(0,viewportHeight-top-8)};
 }
 function create({client,el,getUnit,getActor,getGeneration}){
@@ -24,7 +26,7 @@ function create({client,el,getUnit,getActor,getGeneration}){
   const scoreLabel=n=>isPatrol()?String(Number(n))+"%":String(n);
   function resetBoard(){metric.value="logins";group.value="scouts";group.hidden=true;adults.closest("label").hidden=false;}
   function clearRace(){lanes.replaceChildren();personal.hidden=true;el("login-race-period").textContent="";el("login-race-status").textContent="";}
-  function positionDialog(){const r=racePosition(card.getBoundingClientRect(),window.innerWidth,window.innerHeight);Object.assign(dialog.style,{left:r.left+"px",top:r.top+"px",right:"auto",bottom:"auto",width:r.width+"px",maxHeight:r.maxHeight+"px"});}
+  function positionDialog(){const r=racePosition(card.getBoundingClientRect(),window.innerWidth,window.innerHeight,document.body.classList.contains("mobile-basecamp")||window.innerWidth<=650);Object.assign(dialog.style,{left:r.left+"px",top:r.top+"px",right:"auto",bottom:"auto",width:r.width+"px",maxHeight:r.maxHeight+"px"});}
   function close(){raceSerial++;if(dialog.open)dialog.close();clearRace();}
   function reset(){active=false;weekSerial++;close();recording=null;card.hidden=true;el("login-race-week-rank").textContent="—";el("login-race-card-label").textContent="View leaderboard →";day.value="";day.removeAttribute("max");day.removeAttribute("min");adults.checked=false;mode="week";resetBoard();}
   function setFilters(){week.setAttribute("aria-pressed",String(mode==="week"));month.setAttribute("aria-pressed",String(mode==="month"));day.parentElement.classList.toggle("selected",mode==="since");el("login-race-date-label").textContent=mode==="since"?"Since "+formatDay(day.value):"Since";group.hidden=isLogin();adults.closest("label").hidden=!isLogin();el("login-race-subtitle").textContent=isLogin()?(adults.checked?"Scout & Adult Logins":"Scout Logins"):(isPatrol()?"Patrol · ":"Scout · ")+boardLabel();el("login-race-column-name").textContent=isLogin()?(adults.checked?"MEMBER":"SCOUT"):isPatrol()?"PATROL":"SCOUT";el("login-race-column-count").textContent=isLogin()?"LOGINS":isPatrol()?"RATE":"COUNT";el("login-race-personal-title").textContent=isPatrol()?"Your patrol’s position":"Your position";}
