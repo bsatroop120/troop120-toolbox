@@ -634,11 +634,11 @@ const basecampReleaseHistory=[
     "mobile-quick-access-four"
   ],
   [
-    "2026-12-01",
-    true,
-    "Basecamp Mobile Web App",
-    "Basecamp reaches a major milestone with a dedicated mobile web app preview. Scouts, parents and leaders can access troop tools through a phone-friendly interface, with personalized mobile Quick Access and home-screen installation support on compatible devices. The mobile experience shares Basecamp's existing accounts and permissions while preserving the desktop layout. Mobile remains in Alpha testing.",
-    "mobile-web-app-milestone"
+      "2026-12-01",
+      true,
+      "Basecamp Mobile Web App",
+      "Basecamp reaches a major milestone with a dedicated mobile web app preview. Scouts, parents and leaders can access troop tools through a phone-friendly interface, with personalized mobile Quick Access and home-screen installation support on compatible devices. The mobile experience shares Basecamp's existing accounts and permissions while preserving the desktop layout. Mobile remains in Alpha testing.",
+      "mobile-web-app-milestone"
   ],
   [
     "2026-12-01",
@@ -857,1196 +857,183 @@ const basecampReleaseHistory=[
     "New Meal Plan reserves the patrol for one editor. Other members can view saved plans but cannot create, change or remove them until the editor saves and finishes, cancels, or leaves. The disabled button identifies the editor on hover; the name is also shown on mobile. An abandoned editing session expires after five minutes.",
     "patrol-meal-edit-lock"
   ],
-  [
-    "2026-12-02",
-    false,
-    "Troop Desk and simplified navigation",
-    "Resources is now Troop Desk. Troop Desk, PLC & Leadership and patrol pages use green navigation cards with clear back buttons instead of desktop submenus.",
-    "bbeef48"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Personal button colors",
-    "Choose green with gold lettering (default) or gold with green lettering in My Settings on desktop and mobile.",
-    "4c29220"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Administrator trip plan cleanup",
-    "Administrators can delete incorrect or test trip plans under Google Integrations > Trip Planner. Existing Google Docs are retained for manual cleanup.",
-    "4b400d7"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Meeting Plans document viewer",
-    "Meeting Plans now uses a PLC Agenda-style Google document preview with a secure fallback reader.",
-    "d49fa08"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Expanded mobile Quick Access",
-    "Mobile Quick Access now supports six shortcuts while retaining personal choices. Packing Lists moves from the bottom navigation to the account menu and remains available as a shortcut.",
-    "8681c9e"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Older merit badge requirement editions",
-    "My Advancement supports archived merit badge requirement editions and notes for unfinished reported requirement codes, helping Scouts continue their original badge work.",
-    "9178340"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Account access email notifications",
-    "Basecamp queues administrator notifications for new access requests and welcome emails for approved applicants. Email delivery depends on mailer configuration and has not yet been verified.",
-    "6f5e3dd"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Install the mobile app from the desktop login",
-    "The regular login screen now offers an Install Mobile App link and a QR code for computer users. Open the mobile version and follow the home-screen installation instructions before signing in. No app store is needed.",
-    "8f01f47"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Organized Troop Desk",
-    "Troop Desk now groups its cards into Troop Information, Planning & Preparation and Troop Services. Troop Calendar, Eagles Nest and Trip Planner are available there. Compact cards also make PLC & Leadership and patrol menus easier to scan.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Organized PLC & Leadership",
-    "PLC & Leadership now groups compact cards into Patrol Leaders’ Council, Troop Operations and Program Planning on desktop and mobile.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Ten personal button color choices",
-    "My Settings now offers ten coordinated button and text palettes with previews, saved across desktop and mobile. Desktop Quick Access and Eagle-required badge styling are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Desktop announcement ticker",
-    "The desktop dashboard welcome header now rotates announcements from right to left, with a reading pause between messages. The existing announcement card and mobile layout remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Desktop announcement controls",
-    "The desktop welcome-header announcements now slide in and out in two seconds, with pause/play and previous/next controls. The dashboard announcement card and mobile view remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Mobile navigation and Meeting Plans",
-    "Packing Lists is removed from the mobile account menu but remains available in Quick Access. Meeting Plans can now be selected as a mobile Quick Access shortcut. Desktop navigation and saved preferences are unchanged.",
-    "mobile-meeting-plans-shortcut"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Rearrange mobile Quick Access by touch",
-    "In My Settings, drag any selected Quick Access button with your finger, release it over another button, and save your new order. A floating preview and drop highlight show the new position. Desktop ordering is unchanged.",
-    "mobile-quick-access-touch-reorder"
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Improved section spacing",
-    "Troop Desk and PLC & Leadership now have more space between categories, without changing the compact buttons or color choices.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Rank patches and advancement progress labels",
-    "My Advancement now displays all seven rank patches beside the rank names. Star, Life and Eagle percentages are labeled as dated-requirement progress because the Individual Advancement Record does not export Scoutbook’s overall rank percentages.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "PLC & Leadership back navigation",
-    "The Back to PLC & Leadership button now returns to the correct leadership home rather than Troop Desk, including after opening a leadership page from Quick Access on desktop or mobile.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Personalized Basecamp header",
-    "The desktop header now displays the signed-in member’s roster name and assigned leadership or adult position, when available, instead of the troop location.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Google Calendar event integration",
-    "A dedicated troop Google Calendar can be configured in Google Integrations. It works alongside BAND in upcoming events, Next Outing and meal planning once the database and Edge Function are deployed. Private feed addresses stay server-side.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    true,
-    "Scoutbook Calendar",
-    "Scoutbook Integration includes a separate read-only calendar source. When configured and synced, events join BAND and Google Calendar in upcoming events, Next Outing and patrol menu planning. Exact cross-source duplicates are suppressed.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Trip Planner calendar sources",
-    "Trip Planner now offers upcoming events from BAND, Google Calendar and Scoutbook Calendar. Exact cross-source duplicates are suppressed, and each option identifies its source.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    true,
-    "Event RSVP",
-    "Adult leaders can enable RSVP for a calendar event. Scouts and parents respond in Basecamp with Going or Not Going. Approved members can see the compact attendee roster and parents can respond for each linked Scout and themselves. RSVP is separate from actual attendance.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Calendar visibility",
-    "Administrators can independently show or hide the entire BAND, Google Calendar or Scoutbook event feed in Basecamp, including Upcoming Events, Next Outing, RSVP and new patrol and trip plans. Calendar synchronization and saved records are retained.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Compact RSVP names",
-    "RSVP rosters now show the member name and role together on one line, such as Name - Scout or Name - Adult Leader.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    true,
-    "Event details and information editor",
-    "Click an event date or name to view its details and RSVP in Basecamp. Administrators and adult leaders can edit a large rich-text Event Information area with headings, lists, formatting and hyperlinks. Everyone else can read the saved information. No Google Docs setup is required.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Compact event editing",
-    "Moved the smaller Event Information Edit button to the top of the event detail screen, beside Back to Upcoming Events.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Compact event editor controls",
-    "Save Changes and Cancel now use the same compact button size as Edit on the Event Information screen.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Next Outing appearance",
-    "The Next Outing event name and date remain clickable without underlined text.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    true,
-    "Supervised chat rooms and post moderation",
-    "Administrators can remove posts, create and pause assigned group chat rooms, verify eligible adult supervisors and review retained room history. New rooms are locked unless the verified two-leader and applicable female leadership requirements are satisfied. The original adult-only pilot remains separate.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Desktop communication shortcut",
-    "The desktop header now uses the same two-bubble Posts & Chats icon and existing unread indicators as the mobile app, just before the mobile QR code. It appears only for authorized accounts.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Desktop chat icon spacing",
-    "Moved the desktop Posts & Chats shortcut farther left from the mobile app QR code.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Grouped RSVP rosters",
-    "Going and Not Going now list adults first, then Scouts, with underlined group headings and spacing between groups.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "External RSVP members",
-    "Removed role suffixes from RSVP names. Administrators can add, change and remove event-specific external attendees under External Members; their Going or Not Going responses appear separately in the roster and count toward event totals.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Announcement expiration",
-    "Announcements can now have an optional Eastern Time expiration date and time. Expired announcements automatically disappear from the Dashboard but remain editable in the announcement manager.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Compact RSVP name lists",
-    "Going and Not Going rosters now display comma-separated names under their existing Adults, Scouts and External Members headings.",
-    ""
-  ],
-  [
-    "2026-12-02",
-    false,
-    "Attendance save confirmation",
-    "The attendance editor now displays a green Attendance Recorded button after a successful save. Editing the activity or Scout responses restores Save Attendance; repeated unchanged saves are disabled.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Refined mobile Posts & Chats",
-    "A compact Posts and Chats selector, clearer post author headers, cleaner message bubbles and inline send controls give phone users more room to read and participate. Existing room access, supervision, unread indicators and moderation stay in place.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Separate expired announcement archive",
-    "Announcement management now has distinct Active Announcements and Expired Announcements lists. Expiring notices automatically move to the lower archive, where authorized managers can edit or remove them.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Scoutbook event descriptions",
-    "Scoutbook event descriptions are imported with the calendar feed and displayed in the Event Details header when available. The separate editable Event Information area is unchanged.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Scoutbook event location maps",
-    "When a map URL is available from Scoutbook, Event Details displays a Location Map link directly below the description. If Scoutbook does not supply a map URL, a Google Maps search link is built from the imported location instead. The description aligns closer to the top of the event header.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Compact Scoutbook event dates",
-    "Scoutbook event dates now use abbreviated month names in the event details and upcoming event listings, with the original dates and Eastern Time unchanged.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Multiple member positions",
-    "Administrators can select multiple troop positions for a Scout or adult. Scout patrol assignments remain separate, and each current Scout position has its own PLC reporting assignment. Existing member positions and account roles are preserved.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Stay Signed In on Mobile",
-    "Mobile users can choose to stay signed in on their device. The choice is optional and does not change desktop sign-in sessions.",
-    "524f44ad"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Mobile Communication Notifications",
-    "The mobile Posts & Chats shortcut displays separate unread notification indicators for posts and chats, so authorized members can see where new activity is waiting.",
-    "7c774a70"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Streamlined Desktop Posts & Chats",
-    "Posts and individual chat rooms are organized in a compact communication menu. Improved alignment and removal of the unnecessary Refresh button make conversations easier to navigate.",
-    "9618cf17"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Accounts & Members Navigation",
-    "Clicking Manage for a Scout or adult opens Member Details by default, including from the Family Directory. Accounts without a linked member continue to open Requests.",
-    "5737bb6f"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Improved Event Information Editor",
-    "The Event Information document scrolls inside its own editing box on desktop and mobile, keeping formatting tools and Save Changes, Cancel and Refresh outside the document's scrolling area.",
-    "51602a14"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Print Event Information",
-    "Use the printer icon to print the full Event Information document with its formatting, including content below the scrolling area. Navigation, RSVP information and editing controls are excluded. Editors can also print unsaved changes.",
-    "dac6ca6b"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Custom unit name",
-    "Administrators can enter and save the shared public unit display name under Troop Settings. The Basecamp header, dashboard, welcome branding and browser title reflect it on desktop and mobile. Existing troop identity, member data, logo and integrations remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Personal scrolling announcements preference",
-    "My Settings now lets members turn the desktop dashboard's scrolling announcement ticker on or off. The choice saves automatically to their own account; the regular Announcements card and other members' preferences remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Organized My Settings",
-    "My Settings now has a submenu for Scrolling Announcements, Color Scheme, Button Colors, Quick Access and Navigation Order. Each section opens independently, with a fixed desktop submenu and a mobile section selector. Dashboard shortcut customization opens Quick Access directly.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Easier mobile navigation and settings",
-    "The mobile account menu now provides direct access to Packing Lists, Troop Desk, New Scouts & Parents and My Scouts when authorized. All five My Settings sections are available on mobile, and the account menu scrolls without the bottom navigation obstructing Sign out. Existing permissions and sign-in methods are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Administrator backup controls",
-    "Administration includes Backups, with manual encrypted backup controls and recent backup history. Weekly scheduling and retention cleanup remain off until the isolated restore is verified.",
-    "1cbbec6"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Event packing lists",
-    "Adult leaders can select an existing packing list when editing Event Information. The selected list appears as a direct link for members; events with no selection show no link.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Posts & Chats for approved members",
-    "All approved Scouts, parents and leaders can open Posts & Chats and participate in the shared troop feed. Chat rooms remain restricted to their assigned participants and required supervision. The closed adult pilot history remains separate.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Notification preferences",
-    "My Settings includes Notifications on desktop and mobile. Members can select individual phone notification categories; email checkboxes are disabled and marked Future Feature. Saving preferences is available, but phone notification delivery and device enrollment are not enabled yet.",
-    "9209af3"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Mobile Administration dropdown",
-    "Authorized administrators can select existing Administration sections from a mobile dropdown matching My Settings. Desktop navigation and account permissions are unchanged.",
-    "dfc18f0"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Mobile troop navigation",
-    "A three-line menu in the upper-left opens authorized troop tools. The five bottom tabs and Posts & Chats header shortcut remain available.",
-    "f14c5bc"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Refined mobile menus",
-    "The three-line menu opens troop tools. What's New, Read Messages and authorized Administration are available under the cogwheel. Issue-reporting shortcuts have been removed from the mobile header menus; existing records and desktop access are unchanged.",
-    "mobile-menu-refinement"
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Simplified issue-reporting navigation",
-    "Report Issues to Admins and Issue Messages have been removed from the account menu and My Profile on desktop and mobile. Existing issue history remains available to authorized administrators under Administration > Issue Reports. Scoutmaster messages and Posts & Chats are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "One Scoutmaster per troop",
-    "The database permits one active adult Scoutmaster at a time, including additional positions. New Scoutmaster messages route to the current eligible account; earlier private conversations are not transferred. Multiple Assistant Scoutmasters are still allowed. Changes require the corresponding database migration.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Parent Dashboard and My Next Steps",
-    "My Scouts now provides a personal dashboard for each linked Scout, with a Scout selector for families. Scout Home includes My Next Steps: published rank progress, outstanding merit badge information, current leadership report status and preparation for the next three visible activities, including personal RSVP and linked packing lists. Existing access checks remain in place; Scoutbook is the official record. Attendance and payment summaries are not included in this version.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "My Scouting Trail",
-    "Scouts now have a dedicated My Scouting Trail section in desktop navigation and the mobile troop menu, with a shortcut from Home. It uses the same personal dashboard and information as My Scouts for parents, but Scouts can view only their own records. Parent navigation and linked-Scout selection remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "View As — Role Preview",
-    "Parents and guardians can preview the interface for their verified linked Scouts; administrators can explore example roles. The preview uses fictional information and cannot post, chat, edit real records or change account permissions. Exit Preview returns to your own account.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Personal dashboard cards and patrol counts",
-    "The dashboard now shows Patrols, Active Scouts and Adult Leaders, plus My Scout for parents or My Trail for Scouts with authorized rank progress. Open the card to see the full personal dashboard. Patrol navigation includes the count of active Scouts in each authorized patrol. Upcoming Events remain in the events panel.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Merit Badge Partials on the dashboard",
-    "My Scout and My Trail now show the number of in-progress merit badges from the latest available Scoutbook report. Completed badges and personal-only workbooks are excluded. A dash indicates unavailable information rather than zero.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Personal advancement snapshot",
-    "My Scout and My Trail now include a rank progress bar, total merit badges earned, merit badge partials and Eagle-required category progress. The entire card remains a shortcut to the detailed dashboard.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Compact personal dashboard cards",
-    "The Scout name, current and next rank, and recorded next-rank requirement percentage appear together. Smaller numbers and reduced spacing make the dashboard overview row shorter.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Automatic attendance activity name",
-    "New attendance sheets default to Troop Meeting and use the name of a visible scheduled event beginning within 30 minutes or already in progress. All-day activities qualify while active. Existing records and manually edited names are preserved.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Shorter patrol navigation names",
-    "The patrol navigation shows each patrol’s name without the trailing word Patrol, followed by its authorized Scout count. Official names and patrol records remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-03",
-    false,
-    "Corrected Star, Life and Eagle progress",
-    "Rank percentages now divide completed requirements by the full rank list: Star 9, Life 8, Eagle 7. Duplicate or extra export rows do not inflate progress; earned ranks are 100%. My Advancement and the personal dashboard use the same calculation.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Merit badge credit in senior rank progress",
-    "Star, Life and Eagle progress estimates now count individual earned merit badges toward the appropriate Eagle-required and additional badge slots, along with other dated rank requirements. Alternative groups count once for Eagle. All advancement and personal dashboard views share the calculation.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    true,
-    "Live Annual Calendar",
-    "The Troop Calendar now links to a live annual view with color-coded events, personal calendar filters, and letter-size portrait printing. Administrators can manage additional Google-hosted calendar subscriptions, event classifications, and retained history. Members see only calendars authorized for their account, and the original troop calendar and RSVP tools remain available.",
-    "43556b9"
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Annual Calendar replaces the old Troop Calendar",
-    "Troop Desk and administration no longer include the spreadsheet-based Troop Calendar. Existing saved calendar shortcuts now open the Annual Calendar. Calendar Sources, Upcoming Events, event details, RSVP, and printing remain available.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Refined Annual Calendar controls",
-    "The Annual Calendar now has a more compact toolbar and event filters, a single Print button, and a shortcut from Upcoming Events. Administrators can switch into edit mode and open event details while members retain the read-only calendar view.",
-    "89be26ed"
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Easier-to-read personal rank progress",
-    "The rank progress display on My Scout and My Trail dashboard cards is larger and vertically centered for easier reading.",
-    "5043b94c"
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Unread Posts & Chats badges",
-    "Navigation and banner badges include unread messages from your assigned, available chat rooms as well as new troop posts. Reading a conversation clears only its own unread activity.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Upload Photos",
-    "Approved troop members can open the configured Google Photos contribution album from the upload icon in Pictures & Albums. Administrators can change the destination without changing the website.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Unread counts by chat room",
-    "Each assigned chat now has its own unread message circle. The total in Posts & Chats and the banner matches the sum of unread messages in your rooms.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    true,
-    "Important announcements at login",
-    "Announcement managers can mark messages Important — Show at login. Approved members see active, unacknowledged important messages together in a welcome window. Proceed without saving a preference, or dismiss the displayed versions until a new or changed important notice is published.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Permanent chat room deletion",
-    "Administrators can permanently delete a managed chat room and its messages, rather than pause it. Deleted rooms disappear from assigned chats and unread counts. Pause remains available to retain history.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Important announcement reminders",
-    "When dismissing important login announcements, members may optionally show the same active notices again after 1, 2 or 5 days, or 1 week. The choice is saved to their account; new or updated important notices are never suppressed by it.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Mobile rank emblems",
-    "The mobile Rank Advancement buttons now show their matching Scout, Tenderfoot, Second Class, First Class, Star, Life and Eagle rank patches, with existing progress percentages retained.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Mobile Eagle Scout Workbook",
-    "The official Eagle Scout Workbook now opens directly in your mobile browser or PDF viewer rather than using the embedded preview. Desktop previews and other Trail to Eagle documents are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Cleaner Posts feed",
-    "Posts now use a shared mobile and desktop feed with author initials, readable timestamps, clearer separators, a dedicated Comment action and a compact New post composer. Existing text-only communication and safeguarding controls remain in place.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Full-screen mobile chats",
-    "Open group chats now fill the space beneath the Basecamp header. Messages scroll independently, the composer stays at the bottom, and the normal bottom navigation returns when you leave Chats. Group safety instructions and participants are accessible in the conversation header.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Mobile chat room picker",
-    "Opening the Chats menu temporarily hides the Posts feed so you can focus on choosing a room. Close the menu or tap Posts to return to the feed without losing your draft.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Posts feed visual refresh",
-    "A richer theme-aware header, gold New post button, rounded individual post cards, consistent author accent colors, and a clearer comment footer give the feed more Basecamp character on mobile and desktop. Chat layout and communication controls remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Mobile Posts and Chats navigation",
-    "The Posts and Chats tabs now sit immediately beneath the Basecamp header. The redundant page heading has been removed from the mobile layout, while the Posts styling and full-screen chat remain intact.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Troop Committee Minutes",
-    "A placeholder for Troop Committee Minutes is now available under PLC & Leadership, in Troop Operations. No minutes or editing tools have been added yet.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Simpler mobile dashboard",
-    "The Patrols, Active Scouts and Adult Leaders count cards are hidden in the mobile dashboard. My Scout and My Trail use the full available width when shown, and the remaining content moves up without an empty row. Desktop troop counts are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Floating New post button on mobile",
-    "The extra Posts heading has been removed from the mobile feed. Tap the round gold pencil button above the bottom navigation to create a post. It stays in place while scrolling and is hidden while composing or in Chats. Desktop posting and existing safeguards are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Compact mobile Comment button",
-    "Mobile posts now have a smaller Comment action with a compact icon, label and count instead of a full-width button. Desktop posts and existing comment controls are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Scout trailer loading screen",
-    "A fully packed Scout trailer replaces the plain access-check message on desktop and mobile. The progress bar advances with verification steps, and the unit name and logo come from Troop Settings. The screen starts during session restoration and remains visible for at least 1.2 seconds on successful access checks. Sign-in, approval and access requirements remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-04",
-    false,
-    "Mobile Leadership Reports layout",
-    "The report count is visually hidden, Refresh sits at the upper right, and Submit New Report is right-aligned on its own row. The title remains readable; desktop layout and report permissions are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Trip Planner layout field removal",
-    "Administrators can remove optional fields and restore them from the Layout Editor, then publish the revised layout. Existing trip values remain saved; title, departure date, return date and planning status remain required.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    true,
-    "Introducing BASE C.A.M.P.",
-    "Basecamp has a new Scout-inspired logo and identity: Connect • Advancement • Management • Plan. The header, dashboard and Scout trailer loading screen reflect the updated branding, with the configured unit name retained.",
-    "cb5cbad1"
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Unit type and number",
-    "Troop Settings now lets administrators choose Pack, Troop, Crew or Ship and enter a compact numeric unit number. Basecamp assembles the public name automatically; existing membership, roles and data are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Matching navigation color schemes",
-    "The left navigation background now follows your personal Color Scheme, including during previews. Selected items, icons, the Scoutbook Plus shortcut and navigation behavior are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Manage Annual Calendar event types",
-    "Administrators can customize event type names, colors and filter availability under Admin → Annual Calendar, add categories and remove optional types without deleting events. Event editing now uses compact Save and Cancel buttons.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Mobile header logo alignment",
-    "The BASE C.A.M.P. logo and three-line troop menu sit side by side again in the mobile header. The desktop header and existing menu actions remain unchanged.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Removed Open BAND shortcuts",
-    "Desktop and mobile no longer display Open BAND shortcuts on the dashboard, upcoming events, outing header, event details or welcome pages. Calendar synchronization, event details and Basecamp RSVP remain available.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Completed BAND shortcut removal",
-    "Retired the saved BAND Quick Access tile and corrected mobile stylesheet precedence so old Open BAND buttons remain hidden. Other saved shortcuts, calendar synchronization and RSVP are preserved.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Loading screen branding",
-    "The trailer loading screen now uses the current BASE C.A.M.P. logo, while retaining the existing trailer artwork, progress animation and configured unit name.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Keep current chat verification",
-    "Editing a room keeps existing adult verification when it is still current. Administrators review expired or invalidated verification before relying on that adult for supervision.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Light and dark appearance",
-    "Choose Light Mode, Dark Mode or System Default in My Settings. Your preference is saved to your account and follows you across devices.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Trip Plans from Event Details",
-    "Use the View Trip Plan icon when an event has a linked plan you can access. The plan opens in a read-only view with an Edit Trip Plan option for authorized editors.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Live Posts & Chats",
-    "Open conversations, the Posts feed and unread badges refresh while Basecamp is open. Reading on one device updates unread totals on your other open sessions.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Search and select chat members",
-    "Administrators can search eligible members, filter by role and add several people in one edit. The picker identifies people who are already assigned.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "US federal holidays",
-    "The Annual Calendar calculates federal holidays and their observed dates for the selected year. Use the US Holidays source filter to show or hide them.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Submitted by",
-    "Newly submitted leadership reports and attendance sheets show who submitted them. The original name stays on the record when an authorized member edits it.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "My Advancement section emblems",
-    "The mobile Rank Advancement and Merit Badges landing buttons now display the gold Be Prepared emblem and Citizenship in the Community badge. Individual rank patches, progress, Playbook and desktop navigation are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Simpler holiday filtering",
-    "Removed the duplicate Holiday event type from the Annual Calendar and Manage Event Types. US Holidays are controlled by their calendar source, retaining their orange color. Existing events, other event types and source settings are preserved.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Simplified Administration",
-    "Administration is organized into six expandable groups on desktop and mobile. Calendar connections are under Annual Calendar; Scoutbook Advancement handles reports only. Trip Planner and resource document controls are grouped by purpose. Expanded groups are remembered on this device for each administrator.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Cleaner Administration menu",
-    "Opening an Administration category now collapses the others on desktop and mobile. The active group is remembered on each device.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Footer branding",
-    "The beta notice and footer now display the BASE C.A.M.P. name, including the configured unit name in the footer.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Testing chat retired",
-    "The original built-in testing conversation has been retired. Only administrator-managed, assigned chat rooms remain. Troop posts, other chats and their unread counts are preserved.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Edit or delete your posts and messages",
-    "A small three-dot menu at the lower right of posts, comments and chat messages lets the author or an administrator edit or delete them. Changes appear in open conversations, editing keeps your draft safe, and deletion asks for confirmation.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Post menu placement",
-    "The three-dot Edit/Delete menu now sits at the bottom right of the post content, just above the Comment bar, on desktop and mobile.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "More compact chat messages",
-    "The three-dot menu now fits beside each chat message instead of adding a separate row, reducing extra height while keeping Edit and Delete easy to tap.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Trip Planner beside Packing List",
-    "Linked trip plans now open from the Trip Planner button beside Packing List in Event Information. Authorized editors can also link an existing trip plan to an upcoming event without replacing its trip details.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Reliable event trip links",
-    "Linked trip plans remain available when event information or a packing list is saved while the plan link is still loading.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Edit calendar events where you click",
-    "In Annual Calendar edit mode, the event type selector and compact actions now open in a small window above the selected month. No jump to the top of the calendar; the window stays within the visible screen.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Readable text in Dark Mode",
-    "Dark Mode now keeps text, form fields, menus and message details readable across desktop and mobile, including Posts & Chats, Event Information and Trip Planner.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Full-screen Meeting Plans and PLC Agendas",
-    "Expand an open plan or agenda to fill the screen on desktop or mobile. Exit full screen to return to the same document; printing and Open Original still work as before.",
-    ""
-  ],
-  [
-    "2026-12-05",
-    false,
-    "Full-screen mobile Posts and Chats",
-    "Posts and Chats now use the full mobile reading area under the app header, with the two tabs always at the top. Posts fill the width without surrounding cards; messages scroll above the composer. The normal navigation returns when leaving communications.",
-    ""
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Persistent chat leader verification",
-    "Adult chat leader verification no longer expires automatically. Eligible verified leaders retain their verification until it is revoked or their eligibility changes. Previously expired verifications require a one-time review. Existing youth protection and room supervision safeguards remain in place.",
-    "9c99e9c5"
-  ],
-  [
-    "2026-12-06",
-    true,
-    "Redesigned BASE C.A.M.P. sign-in",
-    "A new mountain-inspired sign-in screen offers a cleaner email-first experience, Google sign-in, account creation and mobile app instructions. Existing account access and approval rules are unchanged.",
-    "cba3995c"
-  ],
-  [
-    "2026-12-06",
-    false,
-    "More compact desktop sign-in",
-    "The sign-in screen now fits more comfortably within typical desktop browser windows, keeping account creation and mobile app instructions visible without unnecessary scrolling. Mobile retains natural scrolling.",
-    "610036b8"
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Refreshed My Scout and My Scouting Trail",
-    "Rank progress stands out with larger headings and a wider progress bar. Merit badges, leadership reports and upcoming activities have distinct accents, clearer spacing and separate entries. Desktop uses a two-column layout and mobile stacks the sections. Existing advancement data, percentages and account permissions are unchanged.",
-    "31e64f67"
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Refined desktop sign-in layout",
-    "The sign-in screen has more breathing room, rounded corners, and shorter, centered sign-in buttons. Account creation, mobile app instructions, QR access, and help remain available. Existing sign-in and approval rules are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Rich text announcements",
-    "Announcement managers can format messages with bold, italic, underline, headings, lists and links. Formatting appears on the Dashboard and important login announcements; the scrolling ticker stays plain text. Existing announcements and access rules are preserved.",
-    ""
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Quartermaster inventory management",
-    "Organize identical gear in groups, track permanent equipment IDs, issue and return equipment, record repairs, inspect inventory, and review or print inventory history. Unverified starter suggestions remain separate from owned equipment.",
-    ""
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Clearer Quartermaster overview",
-    "Distinct equipment section headers, compact item links and improved spacing make checked-out equipment, overdue returns, repairs and missing equipment easier to distinguish in light and dark mode.",
-    ""
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Simpler mobile Quartermaster",
-    "Mobile now focuses on browsing inventory, checking equipment out, returning it and reporting problems. Select multiple items in a focused workflow; advanced inventory tools remain under More. Desktop inventory management and permissions are unchanged.",
-    ""
-  ],
-  [
-    "2026-12-06",
-    true,
-    "Easier patrol navigation",
-    "Patrols can be expanded or collapsed, with a patrol overview for adult leaders and new Quick Access options. Existing patrol permissions continue to apply.",
-    ""
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Separate desktop and mobile appearance",
-    "Choose Light Mode, Dark Mode or System Default separately for desktop Basecamp and the mobile app in My Settings. Each preference is saved to your account without changing the other.",
-    ""
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Cleaner Annual Calendar links",
-    "Event names are displayed without underlines for a cleaner calendar. Select an event to open its details as before; administrator editing and personal filters are unchanged.",
-    "7fd2f7f2"
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Clearer Administration and patrol menus",
-    "Administration submenu links stand out more clearly from their category headings. Expanded patrols have separate accent rows that match your color scheme, with readable text, counts and selected states on desktop and mobile.",
-    "d733da97"
-  ],
-  [
-    "2026-12-06",
-    true,
-    "Site Admin and Troop Admin roles",
-    "Administration now distinguishes Site Admin from Troop Admin. Site Admins can configure which unit administration tools Troop Admins may use. Troop Admin permissions are limited to the unit; Adult Leader, Parent/Guardian and Scout access remain separate.",
-    "46a45b65"
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Easier role assignments",
-    "Accounts & Members has a more compact role selector, clear descriptions of the available roles, and a Save action for reviewing changes before they take effect.",
-    "70cfcb78"
-  ],
-  [
-    "2026-12-06",
-    false,
-    "Protected System Accounts",
-    "The permanent Site Admin is a system account, not a troop participant. It is excluded from troop counts, RSVP lists, equipment assignments and other member selections. Site Admins can review its account information under System Administration → System Accounts.",
-    "2419fb65"
-  ],
-  [
-    "2026-12-07",
-    false,
-    "Advancement notes expand as you type",
-    "Rank and merit badge note boxes grow automatically as you add text, up to three times their original height, and shrink when text is removed. Longer notes scroll inside the box. Saved notes and read-only viewing are preserved.",
-    "e76d8d7d"
-  ],
-  [
-    "2026-12-07",
-    false,
-    "Refined Roles & Permissions",
-    "The role reference and Troop Admin permission controls have a clearer, more compact layout with aligned checkboxes and improved readability on phones and desktops.",
-    "eb6d3036"
-  ],
-  [
-    "2026-12-07",
-    true,
-    "Versioned Merit Badge Library",
-    "The Merit Badge Library brings current and historical requirements together in one shared reference, with 140 current badges and 228 historical editions at launch. Site Admins can review and apply available catalog updates under Administration → Advancement → Merit Badge Library. Existing workbook notes and official Scoutbook records are preserved.",
-    "a6f5debf"
-  ],
-  [
-    "2026-12-07",
-    true,
-    "Leadership Permissions",
-    "Site Admins can manage access by leadership position and member role across Leadership Reports, PLC Agendas, PLC Minutes, Committee Minutes, Attendance, Quartermaster, Meeting Plans and announcement administration. Access follows current assignments and authorized family links, with appropriate read-only and management limits. Committee Minutes remains a placeholder, and troop-wide announcements remain available to authorized members.",
-    "0aa3a458"
-  ],
-  [
-    "2026-12-07",
-    false,
-    "Simpler Leadership Permissions settings",
-    "Manage all 168 permission settings in a single grid under System Administration → Leadership Permissions. Save Changes applies the selected permissions immediately. Reset to Defaults restores the approved unit baseline for review before saving; Cancel discards unsaved edits. All dropdowns use the same colors.",
-    "7a5f6d4f"
-  ],
-  [
-    "2026-12-07",
-    true,
-    "Complete merit badge partial workbooks",
-    "My Advancement now uses the matching Merit Badge Library edition to show the full requirement list for in-progress badges where an exact edition is available. Existing answers and notes are preserved. If a workbook cannot be safely matched, it remains available with a warning for review rather than silently switching editions or discarding work. Scoutbook continues to be the official advancement record.",
-    "457843c4"
-  ],
-  [
-    "2026-12-08",
-    false,
-    "Dashboard announcements restored",
-    "Corrected an issue that prevented troop announcements from loading. Existing announcement access and expiration rules remain in place.",
-    "95428fcd"
-  ],
-  [
-    "2026-12-08",
-    false,
-    "Consistent announcement formatting",
-    "Dashboard announcements now use consistent text sizing, spacing and alignment. Important notices remain highlighted, and intentional rich text formatting is preserved.",
-    "71bacde9"
-  ],
-  [
-    "2026-12-08",
-    false,
-    "Merit Badge Library foundation for full descriptions",
-    "Added support for authorized full requirement descriptions matched to exact merit badge editions. Official wording has not been imported through this feature yet; existing Scout notes and advancement records are preserved.",
-    "04cbde7d"
-  ],
-  [
-    "2026-12-08",
-    true,
-    "Event Chat",
-    "Open a supervised group discussion directly from Upcoming Events or Event Information. Approved active members can participate without separate invitations or RSVP requirements, using the troop's existing verified adult supervisors. Discussions include replies, reactions and unread counts, with existing safeguarding requirements retained.",
-    "527dd4ca"
-  ],
-  [
-    "2026-12-08",
-    false,
-    "Annual Calendar shortcut and Back navigation",
-    "Upcoming Events now has a compact Annual Calendar shortcut. The calendar Back button returns you to the page you came from, including Upcoming Events, Dashboard or Troop Desk.",
-    "17fd47c2"
-  ],
-  [
-    "2026-12-08",
-    false,
-    "Behind-the-scenes maintenance",
-    "Consolidated duplicate automated development checks and removed 478 obsolete frontend files from the current application repository. Active application files and existing access safeguards were retained.",
-    "b208468a"
-  ],
-  [
-    "2026-12-08",
-    false,
-    "PLC Minutes loading fix",
-    "Resolved an issue that prevented PLC Minutes from opening under PLC & Leadership. Existing meeting minutes and access permissions are preserved.",
-    "9752745c"
-  ],
-  [
-    "2026-12-09",
-    false,
-    "C.A.M.P.fire sign-in and loading screens",
-    "New campsite artwork greets you on sign-in. The loading screen frames the campsite in soft cream and shows your unit name and a green progress bar.",
-    ""
-  ],
-  [
-    "2026-12-09",
-    false,
-    "C.A.M.P.fire on mobile",
-    "The mobile sign-in screen has portrait campsite artwork, and the campfire emblem now appears on the home-screen shortcut and browser tab.",
-    ""
-  ],
-  [
-    "2026-12-09",
-    false,
-    "Simpler C.A.M.P.fire sign-in",
-    "The shared logo and tagline are centered above the existing sign-in options on desktop and mobile. The compact layout keeps the normal mobile sign-in choices on one screen, with email codes, password sign-in, Google, account approval and installation guidance unchanged.",
-    ""
-  ],
-  [
-    "2026-12-10",
-    false,
-    "Original BASE C.A.M.P. branding restored",
-    "The original BASE C.A.M.P. logo, mountain sign-in artwork, trailer loading screen and app icons are back. The experimental C.A.M.P.fire logo and color scheme have been retired without changing accounts or other features.",
-    "b09eb339"
-  ],
-  [
-    "2026-12-10",
-    true,
-    "PLC Minutes & Leadership Reports",
-    "A structured PLC workspace brings agenda items, autosaving notes, submitted leadership reports and participation together. Leadership roles have tailored reports, earned advancement is based on published Scoutbook dates, and administrators can configure report deadlines and in-app reminders. Approved records can use the private PDF archive when the troop account integration is configured.",
-    "d9dbc0ec"
-  ],
-  [
-    "2026-12-10",
-    false,
-    "Simpler PLC Settings and meeting setup",
-    "PLC Settings now lives under Admin → Troop Management, with more compact report configuration and meeting selection. Agenda retrieval and retry handling have also been improved.",
-    "8f3520bc"
-  ],
-  [
-    "2026-12-10",
-    false,
-    "Refined PLC Minutes layout and leadership navigation",
-    "A more compact minutes layout keeps report status, patrol discussion notes and meeting agenda items organized. Back controls now return to the preceding view throughout PLC & Leadership, including Quartermaster and Attendance.",
-    "bf1e986f"
-  ],
-  [
-    "2026-12-10",
-    false,
-    "PLC attendance and meeting date correction",
-    "Enter the actual PLC meeting date when creating minutes. Authorized editors can correct the date on draft or returned minutes. Matching PLC attendance refreshes automatically and can also be refreshed manually, without losing notes.",
-    "bae4fe1d"
-  ],
-  [
-    "2026-12-10",
-    false,
-    "Administrator PLC Minutes cleanup",
-    "Site administrators can delete an incorrect structured PLC minutes record from PLC Settings after confirming its meeting date. Original agendas, attendance and unrelated meetings are preserved; previously archived Drive PDFs must be reviewed separately.",
-    "82a234f5"
-  ],
-  [
-    "2026-12-10",
-    true,
-    "Denim & Linen color scheme",
-    "PLC Minutes has a warm linen background, denim section headers and clearer separation between reports and notes. Denim & Linen is also available as a personal color scheme in My Settings. Existing preferences and light/dark settings remain intact.",
-    "b729cf79"
-  ],
-  [
-    "2026-12-10",
-    false,
-    "More adult leaders can prepare PLC Minutes",
-    "Verified Assistant Scoutmasters and the Treasurer can create, edit and submit their own draft minutes when permitted. SPL approval and existing shared-edit and review permissions remain in place.",
-    "c88d02de"
-  ],
-  [
-    "2026-12-10",
-    true,
-    "Automatic PLC participation and Quartermaster data",
-    "Patrol Leaders, SPL, ASPL and Quartermaster report sections now offer View Data even before a report is submitted. Complete saved attendance sheets count automatically. Cancelled sheets are excluded, and incomplete sheets require explicit verification of eligibility. Submitted responses and discussion notes remain separate. Newly approved minutes preserve the automatic data, including when reports are missing. The existing PDF archive template does not yet display all of this additional data.",
-    "01ce7604"
-  ],
-  [
-    "2026-12-10",
-    true,
-    "Dashboard Leaderboard",
-    "The dashboard now includes a Leaderboard for Logins, Troop Meetings and Troop Activities. Choose Week, Month or a starting date (Since) to view standings through today. Logins can optionally include adults; attendance boards can show individual Scout counts or patrol participation rates. Login history may be incomplete for earlier periods.",
-    "04046396"
-  ],
-  [
-    "2026-12-10",
-    false,
-    "Leaderboard racetrack and mobile layout",
-    "The compact dashboard card shows the three leaderboard categories on a horizontal racetrack. Refined desktop and mobile layouts keep the category markers readable and provide one-tap access to the standings.",
-    "cbc9733f"
-  ]
+  ["2026-12-02",false,"Troop Desk and simplified navigation","Resources is now Troop Desk. Troop Desk, PLC & Leadership and patrol pages use green navigation cards with clear back buttons instead of desktop submenus.","bbeef48"],
+  ["2026-12-02",false,"Personal button colors","Choose green with gold lettering (default) or gold with green lettering in My Settings on desktop and mobile.","4c29220"],
+  ["2026-12-02",false,"Administrator trip plan cleanup","Administrators can delete incorrect or test trip plans under Google Integrations > Trip Planner. Existing Google Docs are retained for manual cleanup.","4b400d7"],
+  ["2026-12-02",false,"Meeting Plans document viewer","Meeting Plans now uses a PLC Agenda-style Google document preview with a secure fallback reader.","d49fa08"],
+  ["2026-12-02",false,"Expanded mobile Quick Access","Mobile Quick Access now supports six shortcuts while retaining personal choices. Packing Lists moves from the bottom navigation to the account menu and remains available as a shortcut.","8681c9e"],
+  ["2026-12-02",false,"Older merit badge requirement editions","My Advancement supports archived merit badge requirement editions and notes for unfinished reported requirement codes, helping Scouts continue their original badge work.","9178340"],
+  ["2026-12-02",false,"Account access email notifications","Basecamp queues administrator notifications for new access requests and welcome emails for approved applicants. Email delivery depends on mailer configuration and has not yet been verified.","6f5e3dd"],
+  ["2026-12-02",false,"Install the mobile app from the desktop login","The regular login screen now offers an Install Mobile App link and a QR code for computer users. Open the mobile version and follow the home-screen installation instructions before signing in. No app store is needed.","8f01f47"],
+  ["2026-12-02",false,"Organized Troop Desk","Troop Desk now groups its cards into Troop Information, Planning & Preparation and Troop Services. Troop Calendar, Eagles Nest and Trip Planner are available there. Compact cards also make PLC & Leadership and patrol menus easier to scan.",""],
+  ["2026-12-02",false,"Organized PLC & Leadership","PLC & Leadership now groups compact cards into Patrol Leaders’ Council, Troop Operations and Program Planning on desktop and mobile.",""],
+  ["2026-12-02",false,"Ten personal button color choices","My Settings now offers ten coordinated button and text palettes with previews, saved across desktop and mobile. Desktop Quick Access and Eagle-required badge styling are unchanged.",""],
+  ["2026-12-02",false,"Desktop announcement ticker","The desktop dashboard welcome header now rotates announcements from right to left, with a reading pause between messages. The existing announcement card and mobile layout remain unchanged.",""],
+  ["2026-12-02",false,"Desktop announcement controls","The desktop welcome-header announcements now slide in and out in two seconds, with pause/play and previous/next controls. The dashboard announcement card and mobile view remain unchanged.",""],
+  ["2026-12-02",false,"Mobile navigation and Meeting Plans","Packing Lists is removed from the mobile account menu but remains available in Quick Access. Meeting Plans can now be selected as a mobile Quick Access shortcut. Desktop navigation and saved preferences are unchanged.","mobile-meeting-plans-shortcut"],
+  ["2026-12-02",false,"Rearrange mobile Quick Access by touch","In My Settings, drag any selected Quick Access button with your finger, release it over another button, and save your new order. A floating preview and drop highlight show the new position. Desktop ordering is unchanged.","mobile-quick-access-touch-reorder"],
+  ["2026-12-02",false,"Improved section spacing","Troop Desk and PLC & Leadership now have more space between categories, without changing the compact buttons or color choices.",""],
+  ["2026-12-02",false,"Rank patches and advancement progress labels","My Advancement now displays all seven rank patches beside the rank names. Star, Life and Eagle percentages are labeled as dated-requirement progress because the Individual Advancement Record does not export Scoutbook’s overall rank percentages.",""],
+  ["2026-12-02",false,"PLC & Leadership back navigation","The Back to PLC & Leadership button now returns to the correct leadership home rather than Troop Desk, including after opening a leadership page from Quick Access on desktop or mobile.",""],
+  ["2026-12-02",false,"Personalized Basecamp header","The desktop header now displays the signed-in member’s roster name and assigned leadership or adult position, when available, instead of the troop location.",""],
+  ["2026-12-02",false,"Google Calendar event integration","A dedicated troop Google Calendar can be configured in Google Integrations. It works alongside BAND in upcoming events, Next Outing and meal planning once the database and Edge Function are deployed. Private feed addresses stay server-side.",""],
+  ["2026-12-02",true,"Scoutbook Calendar","Scoutbook Integration includes a separate read-only calendar source. When configured and synced, events join BAND and Google Calendar in upcoming events, Next Outing and patrol menu planning. Exact cross-source duplicates are suppressed.",""],
+  ["2026-12-02",false,"Trip Planner calendar sources","Trip Planner now offers upcoming events from BAND, Google Calendar and Scoutbook Calendar. Exact cross-source duplicates are suppressed, and each option identifies its source.",""],
+  ["2026-12-02",true,"Event RSVP","Adult leaders can enable RSVP for a calendar event. Scouts and parents respond in Basecamp with Going or Not Going. Approved members can see the compact attendee roster and parents can respond for each linked Scout and themselves. RSVP is separate from actual attendance.",""],
+  ["2026-12-02",false,"Calendar visibility","Administrators can independently show or hide the entire BAND, Google Calendar or Scoutbook event feed in Basecamp, including Upcoming Events, Next Outing, RSVP and new patrol and trip plans. Calendar synchronization and saved records are retained.",""],
+  ["2026-12-02",false,"Compact RSVP names","RSVP rosters now show the member name and role together on one line, such as Name - Scout or Name - Adult Leader.",""],
+  ["2026-12-02",true,"Event details and information editor","Click an event date or name to view its details and RSVP in Basecamp. Administrators and adult leaders can edit a large rich-text Event Information area with headings, lists, formatting and hyperlinks. Everyone else can read the saved information. No Google Docs setup is required.",""],
+  ["2026-12-02",false,"Compact event editing","Moved the smaller Event Information Edit button to the top of the event detail screen, beside Back to Upcoming Events.",""],
+  ["2026-12-02",false,"Compact event editor controls","Save Changes and Cancel now use the same compact button size as Edit on the Event Information screen.",""],
+  ["2026-12-02",false,"Next Outing appearance","The Next Outing event name and date remain clickable without underlined text.",""],
+  ["2026-12-02",true,"Supervised chat rooms and post moderation","Administrators can remove posts, create and pause assigned group chat rooms, verify eligible adult supervisors and review retained room history. New rooms are locked unless the verified two-leader and applicable female leadership requirements are satisfied. The original adult-only pilot remains separate.",""],
+  ["2026-12-02",false,"Desktop communication shortcut","The desktop header now uses the same two-bubble Posts & Chats icon and existing unread indicators as the mobile app, just before the mobile QR code. It appears only for authorized accounts.",""],
+  ["2026-12-02",false,"Desktop chat icon spacing","Moved the desktop Posts & Chats shortcut farther left from the mobile app QR code.",""],
+  ["2026-12-02",false,"Grouped RSVP rosters","Going and Not Going now list adults first, then Scouts, with underlined group headings and spacing between groups.",""],
+  ["2026-12-02",false,"External RSVP members","Removed role suffixes from RSVP names. Administrators can add, change and remove event-specific external attendees under External Members; their Going or Not Going responses appear separately in the roster and count toward event totals.",""],
+  ["2026-12-02",false,"Announcement expiration","Announcements can now have an optional Eastern Time expiration date and time. Expired announcements automatically disappear from the Dashboard but remain editable in the announcement manager.",""],
+  ["2026-12-02",false,"Compact RSVP name lists","Going and Not Going rosters now display comma-separated names under their existing Adults, Scouts and External Members headings.",""],
+  ["2026-12-02",false,"Attendance save confirmation","The attendance editor now displays a green Attendance Recorded button after a successful save. Editing the activity or Scout responses restores Save Attendance; repeated unchanged saves are disabled.",""] ,
+  ["2026-12-03",false,"Refined mobile Posts & Chats","A compact Posts and Chats selector, clearer post author headers, cleaner message bubbles and inline send controls give phone users more room to read and participate. Existing room access, supervision, unread indicators and moderation stay in place.",""],
+  ["2026-12-03",false,"Separate expired announcement archive","Announcement management now has distinct Active Announcements and Expired Announcements lists. Expiring notices automatically move to the lower archive, where authorized managers can edit or remove them.",""],
+  ["2026-12-03",false,"Scoutbook event descriptions","Scoutbook event descriptions are imported with the calendar feed and displayed in the Event Details header when available. The separate editable Event Information area is unchanged.",""],
+  ["2026-12-03",false,"Scoutbook event location maps","When a map URL is available from Scoutbook, Event Details displays a Location Map link directly below the description. If Scoutbook does not supply a map URL, a Google Maps search link is built from the imported location instead. The description aligns closer to the top of the event header.",""],
+  ["2026-12-03",false,"Compact Scoutbook event dates","Scoutbook event dates now use abbreviated month names in the event details and upcoming event listings, with the original dates and Eastern Time unchanged.",""],
+  ["2026-12-03",false,"Multiple member positions","Administrators can select multiple troop positions for a Scout or adult. Scout patrol assignments remain separate, and each current Scout position has its own PLC reporting assignment. Existing member positions and account roles are preserved.",""],
+  ["2026-12-03",false,"Stay Signed In on Mobile","Mobile users can choose to stay signed in on their device. The choice is optional and does not change desktop sign-in sessions.","524f44ad"],
+  ["2026-12-03",false,"Mobile Communication Notifications","The mobile Posts & Chats shortcut displays separate unread notification indicators for posts and chats, so authorized members can see where new activity is waiting.","7c774a70"],
+  ["2026-12-03",false,"Streamlined Desktop Posts & Chats","Posts and individual chat rooms are organized in a compact communication menu. Improved alignment and removal of the unnecessary Refresh button make conversations easier to navigate.","9618cf17"],
+  ["2026-12-03",false,"Accounts & Members Navigation","Clicking Manage for a Scout or adult opens Member Details by default, including from the Family Directory. Accounts without a linked member continue to open Requests.","5737bb6f"],
+  ["2026-12-03",false,"Improved Event Information Editor","The Event Information document scrolls inside its own editing box on desktop and mobile, keeping formatting tools and Save Changes, Cancel and Refresh outside the document's scrolling area.","51602a14"],
+  ["2026-12-03",false,"Print Event Information","Use the printer icon to print the full Event Information document with its formatting, including content below the scrolling area. Navigation, RSVP information and editing controls are excluded. Editors can also print unsaved changes.","dac6ca6b"],
+  ["2026-12-03",false,"Custom unit name","Administrators can enter and save the shared public unit display name under Troop Settings. The Basecamp header, dashboard, welcome branding and browser title reflect it on desktop and mobile. Existing troop identity, member data, logo and integrations remain unchanged.",""],
+  ["2026-12-03",false,"Personal scrolling announcements preference","My Settings now lets members turn the desktop dashboard's scrolling announcement ticker on or off. The choice saves automatically to their own account; the regular Announcements card and other members' preferences remain unchanged.",""],
+  ["2026-12-03",false,"Organized My Settings","My Settings now has a submenu for Scrolling Announcements, Color Scheme, Button Colors, Quick Access and Navigation Order. Each section opens independently, with a fixed desktop submenu and a mobile section selector. Dashboard shortcut customization opens Quick Access directly.",""],
+  ["2026-12-03",false,"Easier mobile navigation and settings","The mobile account menu now provides direct access to Packing Lists, Troop Desk, New Scouts & Parents and My Scouts when authorized. All five My Settings sections are available on mobile, and the account menu scrolls without the bottom navigation obstructing Sign out. Existing permissions and sign-in methods are unchanged.",""]
+,
+  ["2026-12-03",false,"Administrator backup controls","Administration includes Backups, with manual encrypted backup controls and recent backup history. Weekly scheduling and retention cleanup remain off until the isolated restore is verified.","1cbbec6"],
+  ["2026-12-03",false,"Event packing lists","Adult leaders can select an existing packing list when editing Event Information. The selected list appears as a direct link for members; events with no selection show no link.",""]
+,
+  ["2026-12-03",false,"Posts & Chats for approved members","All approved Scouts, parents and leaders can open Posts & Chats and participate in the shared troop feed. Chat rooms remain restricted to their assigned participants and required supervision. The closed adult pilot history remains separate.",""]
+,
+  ["2026-12-03",false,"Notification preferences","My Settings includes Notifications on desktop and mobile. Members can select individual phone notification categories; email checkboxes are disabled and marked Future Feature. Saving preferences is available, but phone notification delivery and device enrollment are not enabled yet.","9209af3"],
+  ["2026-12-03",false,"Mobile Administration dropdown","Authorized administrators can select existing Administration sections from a mobile dropdown matching My Settings. Desktop navigation and account permissions are unchanged.","dfc18f0"],
+  ["2026-12-03",false,"Mobile troop navigation","A three-line menu in the upper-left opens authorized troop tools. The five bottom tabs and Posts & Chats header shortcut remain available.","f14c5bc"],
+  ["2026-12-03",false,"Refined mobile menus","The three-line menu opens troop tools. What\u0027s New, Read Messages and authorized Administration are available under the cogwheel. Issue-reporting shortcuts have been removed from the mobile header menus; existing records and desktop access are unchanged.","mobile-menu-refinement"]
+,
+  ["2026-12-03",false,"Simplified issue-reporting navigation","Report Issues to Admins and Issue Messages have been removed from the account menu and My Profile on desktop and mobile. Existing issue history remains available to authorized administrators under Administration > Issue Reports. Scoutmaster messages and Posts & Chats are unchanged.",""]
+,
+  ["2026-12-03",false,"One Scoutmaster per troop","The database permits one active adult Scoutmaster at a time, including additional positions. New Scoutmaster messages route to the current eligible account; earlier private conversations are not transferred. Multiple Assistant Scoutmasters are still allowed. Changes require the corresponding database migration.",""]
+,
+  ["2026-12-03",false,"Parent Dashboard and My Next Steps","My Scouts now provides a personal dashboard for each linked Scout, with a Scout selector for families. Scout Home includes My Next Steps: published rank progress, outstanding merit badge information, current leadership report status and preparation for the next three visible activities, including personal RSVP and linked packing lists. Existing access checks remain in place; Scoutbook is the official record. Attendance and payment summaries are not included in this version.",""]
+,
+  ["2026-12-03",false,"My Scouting Trail","Scouts now have a dedicated My Scouting Trail section in desktop navigation and the mobile troop menu, with a shortcut from Home. It uses the same personal dashboard and information as My Scouts for parents, but Scouts can view only their own records. Parent navigation and linked-Scout selection remain unchanged.",""],
+  ["2026-12-03",false,"View As — Role Preview","Parents and guardians can preview the interface for their verified linked Scouts; administrators can explore example roles. The preview uses fictional information and cannot post, chat, edit real records or change account permissions. Exit Preview returns to your own account.",""],
+  ["2026-12-03",false,"Personal dashboard cards and patrol counts","The dashboard now shows Patrols, Active Scouts and Adult Leaders, plus My Scout for parents or My Trail for Scouts with authorized rank progress. Open the card to see the full personal dashboard. Patrol navigation includes the count of active Scouts in each authorized patrol. Upcoming Events remain in the events panel.",""]
+  ,["2026-12-03",false,"Merit Badge Partials on the dashboard","My Scout and My Trail now show the number of in-progress merit badges from the latest available Scoutbook report. Completed badges and personal-only workbooks are excluded. A dash indicates unavailable information rather than zero.", ""]
+  ,["2026-12-03",false,"Personal advancement snapshot","My Scout and My Trail now include a rank progress bar, total merit badges earned, merit badge partials and Eagle-required category progress. The entire card remains a shortcut to the detailed dashboard.", ""]
+  ,["2026-12-03",false,"Compact personal dashboard cards","The Scout name, current and next rank, and recorded next-rank requirement percentage appear together. Smaller numbers and reduced spacing make the dashboard overview row shorter.", ""]
+  ,["2026-12-03",false,"Automatic attendance activity name","New attendance sheets default to Troop Meeting and use the name of a visible scheduled event beginning within 30 minutes or already in progress. All-day activities qualify while active. Existing records and manually edited names are preserved.", ""]
+  ,["2026-12-03",false,"Shorter patrol navigation names","The patrol navigation shows each patrol’s name without the trailing word Patrol, followed by its authorized Scout count. Official names and patrol records remain unchanged.", ""]
+  ,["2026-12-03",false,"Corrected Star, Life and Eagle progress","Rank percentages now divide completed requirements by the full rank list: Star 9, Life 8, Eagle 7. Duplicate or extra export rows do not inflate progress; earned ranks are 100%. My Advancement and the personal dashboard use the same calculation.", ""]
+  ,["2026-12-04",false,"Merit badge credit in senior rank progress","Star, Life and Eagle progress estimates now count individual earned merit badges toward the appropriate Eagle-required and additional badge slots, along with other dated rank requirements. Alternative groups count once for Eagle. All advancement and personal dashboard views share the calculation.", ""]
+  ,["2026-12-04",true,"Live Annual Calendar","The Troop Calendar now links to a live annual view with color-coded events, personal calendar filters, and letter-size portrait printing. Administrators can manage additional Google-hosted calendar subscriptions, event classifications, and retained history. Members see only calendars authorized for their account, and the original troop calendar and RSVP tools remain available.", "43556b9"]
+  ,["2026-12-04",false,"Annual Calendar replaces the old Troop Calendar","Troop Desk and administration no longer include the spreadsheet-based Troop Calendar. Existing saved calendar shortcuts now open the Annual Calendar. Calendar Sources, Upcoming Events, event details, RSVP, and printing remain available.", ""]
+  ,["2026-12-04",false,"Refined Annual Calendar controls","The Annual Calendar now has a more compact toolbar and event filters, a single Print button, and a shortcut from Upcoming Events. Administrators can switch into edit mode and open event details while members retain the read-only calendar view.","89be26ed"]
+  ,["2026-12-04",false,"Easier-to-read personal rank progress","The rank progress display on My Scout and My Trail dashboard cards is larger and vertically centered for easier reading.","5043b94c"]
+  ,["2026-12-04",false,"Unread Posts & Chats badges","Navigation and banner badges include unread messages from your assigned, available chat rooms as well as new troop posts. Reading a conversation clears only its own unread activity.", ""]
+  ,["2026-12-04",false,"Upload Photos","Approved troop members can open the configured Google Photos contribution album from the upload icon in Pictures & Albums. Administrators can change the destination without changing the website.", ""]
+  ,["2026-12-04",false,"Unread counts by chat room","Each assigned chat now has its own unread message circle. The total in Posts & Chats and the banner matches the sum of unread messages in your rooms.", ""]
+  ,["2026-12-04",true,"Important announcements at login","Announcement managers can mark messages Important — Show at login. Approved members see active, unacknowledged important messages together in a welcome window. Proceed without saving a preference, or dismiss the displayed versions until a new or changed important notice is published.", ""]
+  ,["2026-12-04",false,"Permanent chat room deletion","Administrators can permanently delete a managed chat room and its messages, rather than pause it. Deleted rooms disappear from assigned chats and unread counts. Pause remains available to retain history.", ""]
+  ,["2026-12-04",false,"Important announcement reminders","When dismissing important login announcements, members may optionally show the same active notices again after 1, 2 or 5 days, or 1 week. The choice is saved to their account; new or updated important notices are never suppressed by it.", ""]
+  ,["2026-12-04",false,"Mobile rank emblems","The mobile Rank Advancement buttons now show their matching Scout, Tenderfoot, Second Class, First Class, Star, Life and Eagle rank patches, with existing progress percentages retained.", ""]
+  ,["2026-12-04",false,"Mobile Eagle Scout Workbook","The official Eagle Scout Workbook now opens directly in your mobile browser or PDF viewer rather than using the embedded preview. Desktop previews and other Trail to Eagle documents are unchanged.", ""]
+  ,["2026-12-04",false,"Cleaner Posts feed","Posts now use a shared mobile and desktop feed with author initials, readable timestamps, clearer separators, a dedicated Comment action and a compact New post composer. Existing text-only communication and safeguarding controls remain in place.", ""]
+  ,["2026-12-04",false,"Full-screen mobile chats","Open group chats now fill the space beneath the Basecamp header. Messages scroll independently, the composer stays at the bottom, and the normal bottom navigation returns when you leave Chats. Group safety instructions and participants are accessible in the conversation header.", ""]
+  ,["2026-12-04",false,"Mobile chat room picker","Opening the Chats menu temporarily hides the Posts feed so you can focus on choosing a room. Close the menu or tap Posts to return to the feed without losing your draft.", ""]
+  ,["2026-12-04",false,"Posts feed visual refresh","A richer theme-aware header, gold New post button, rounded individual post cards, consistent author accent colors, and a clearer comment footer give the feed more Basecamp character on mobile and desktop. Chat layout and communication controls remain unchanged.", ""]
+  ,["2026-12-04",false,"Mobile Posts and Chats navigation","The Posts and Chats tabs now sit immediately beneath the Basecamp header. The redundant page heading has been removed from the mobile layout, while the Posts styling and full-screen chat remain intact.", ""]
+  ,["2026-12-04",false,"Troop Committee Minutes","A placeholder for Troop Committee Minutes is now available under PLC & Leadership, in Troop Operations. No minutes or editing tools have been added yet.", ""]
+  ,["2026-12-04",false,"Simpler mobile dashboard","The Patrols, Active Scouts and Adult Leaders count cards are hidden in the mobile dashboard. My Scout and My Trail use the full available width when shown, and the remaining content moves up without an empty row. Desktop troop counts are unchanged.", ""]
+  ,["2026-12-04",false,"Floating New post button on mobile","The extra Posts heading has been removed from the mobile feed. Tap the round gold pencil button above the bottom navigation to create a post. It stays in place while scrolling and is hidden while composing or in Chats. Desktop posting and existing safeguards are unchanged.", ""]
+  ,["2026-12-04",false,"Compact mobile Comment button","Mobile posts now have a smaller Comment action with a compact icon, label and count instead of a full-width button. Desktop posts and existing comment controls are unchanged.", ""]
+  ,["2026-12-04",false,"Scout trailer loading screen","A fully packed Scout trailer replaces the plain access-check message on desktop and mobile. The progress bar advances with verification steps, and the unit name and logo come from Troop Settings. The screen starts during session restoration and remains visible for at least 1.2 seconds on successful access checks. Sign-in, approval and access requirements remain unchanged.", ""]
+  ,["2026-12-04",false,"Mobile Leadership Reports layout","The report count is visually hidden, Refresh sits at the upper right, and Submit New Report is right-aligned on its own row. The title remains readable; desktop layout and report permissions are unchanged.", ""]
+  ,["2026-12-05",false,"Trip Planner layout field removal","Administrators can remove optional fields and restore them from the Layout Editor, then publish the revised layout. Existing trip values remain saved; title, departure date, return date and planning status remain required.", ""]
+  ,["2026-12-05",true,"Introducing BASE C.A.M.P.","Basecamp has a new Scout-inspired logo and identity: Connect • Advancement • Management • Plan. The header, dashboard and Scout trailer loading screen reflect the updated branding, with the configured unit name retained.","cb5cbad1"]
+  ,["2026-12-05",false,"Unit type and number","Troop Settings now lets administrators choose Pack, Troop, Crew or Ship and enter a compact numeric unit number. Basecamp assembles the public name automatically; existing membership, roles and data are unchanged.", ""]
+  ,["2026-12-05",false,"Matching navigation color schemes","The left navigation background now follows your personal Color Scheme, including during previews. Selected items, icons, the Scoutbook Plus shortcut and navigation behavior are unchanged.", ""]
+  ,["2026-12-05",false,"Manage Annual Calendar event types","Administrators can customize event type names, colors and filter availability under Admin → Annual Calendar, add categories and remove optional types without deleting events. Event editing now uses compact Save and Cancel buttons.", ""]
+  ,["2026-12-05",false,"Mobile header logo alignment","The BASE C.A.M.P. logo and three-line troop menu sit side by side again in the mobile header. The desktop header and existing menu actions remain unchanged.",""]
+  ,["2026-12-05",false,"Removed Open BAND shortcuts","Desktop and mobile no longer display Open BAND shortcuts on the dashboard, upcoming events, outing header, event details or welcome pages. Calendar synchronization, event details and Basecamp RSVP remain available.",""]
+  ,["2026-12-05",false,"Completed BAND shortcut removal","Retired the saved BAND Quick Access tile and corrected mobile stylesheet precedence so old Open BAND buttons remain hidden. Other saved shortcuts, calendar synchronization and RSVP are preserved.",""]
+  ,["2026-12-05",false,"Loading screen branding","The trailer loading screen now uses the current BASE C.A.M.P. logo, while retaining the existing trailer artwork, progress animation and configured unit name.",""]
+  ,["2026-12-05",false,"Keep current chat verification","Editing a room keeps existing adult verification when it is still current. Administrators review expired or invalidated verification before relying on that adult for supervision.",""]
+  ,["2026-12-05",false,"Light and dark appearance","Choose Light Mode, Dark Mode or System Default in My Settings. Your preference is saved to your account and follows you across devices.",""]
+  ,["2026-12-05",false,"Trip Plans from Event Details","Use the View Trip Plan icon when an event has a linked plan you can access. The plan opens in a read-only view with an Edit Trip Plan option for authorized editors.",""]
+  ,["2026-12-05",false,"Live Posts & Chats","Open conversations, the Posts feed and unread badges refresh while Basecamp is open. Reading on one device updates unread totals on your other open sessions.",""]
+  ,["2026-12-05",false,"Search and select chat members","Administrators can search eligible members, filter by role and add several people in one edit. The picker identifies people who are already assigned.",""]
+  ,["2026-12-05",false,"US federal holidays","The Annual Calendar calculates federal holidays and their observed dates for the selected year. Use the US Holidays source filter to show or hide them.",""]
+  ,["2026-12-05",false,"Submitted by","Newly submitted leadership reports and attendance sheets show who submitted them. The original name stays on the record when an authorized member edits it.",""]
+  ,["2026-12-05",false,"My Advancement section emblems","The mobile Rank Advancement and Merit Badges landing buttons now display the gold Be Prepared emblem and Citizenship in the Community badge. Individual rank patches, progress, Playbook and desktop navigation are unchanged.",""]
+  ,["2026-12-05",false,"Simpler holiday filtering","Removed the duplicate Holiday event type from the Annual Calendar and Manage Event Types. US Holidays are controlled by their calendar source, retaining their orange color. Existing events, other event types and source settings are preserved.",""]
+  ,["2026-12-05",false,"Simplified Administration","Administration is organized into six expandable groups on desktop and mobile. Calendar connections are under Annual Calendar; Scoutbook Advancement handles reports only. Trip Planner and resource document controls are grouped by purpose. Expanded groups are remembered on this device for each administrator.",""]
+  ,["2026-12-05",false,"Cleaner Administration menu","Opening an Administration category now collapses the others on desktop and mobile. The active group is remembered on each device.",""]
+  ,["2026-12-05",false,"Footer branding","The beta notice and footer now display the BASE C.A.M.P. name, including the configured unit name in the footer.",""]
+  ,["2026-12-05",false,"Testing chat retired","The original built-in testing conversation has been retired. Only administrator-managed, assigned chat rooms remain. Troop posts, other chats and their unread counts are preserved.",""]
+  ,["2026-12-05",false,"Edit or delete your posts and messages","A small three-dot menu at the lower right of posts, comments and chat messages lets the author or an administrator edit or delete them. Changes appear in open conversations, editing keeps your draft safe, and deletion asks for confirmation.",""]
+  ,["2026-12-05",false,"Post menu placement","The three-dot Edit/Delete menu now sits at the bottom right of the post content, just above the Comment bar, on desktop and mobile.",""]
+  ,["2026-12-05",false,"More compact chat messages","The three-dot menu now fits beside each chat message instead of adding a separate row, reducing extra height while keeping Edit and Delete easy to tap.",""]
+  ,["2026-12-05",false,"Trip Planner beside Packing List","Linked trip plans now open from the Trip Planner button beside Packing List in Event Information. Authorized editors can also link an existing trip plan to an upcoming event without replacing its trip details.",""]
+  ,["2026-12-05",false,"Reliable event trip links","Linked trip plans remain available when event information or a packing list is saved while the plan link is still loading.",""]
+  ,["2026-12-05",false,"Edit calendar events where you click","In Annual Calendar edit mode, the event type selector and compact actions now open in a small window above the selected month. No jump to the top of the calendar; the window stays within the visible screen.", ""]
+  ,["2026-12-05",false,"Readable text in Dark Mode","Dark Mode now keeps text, form fields, menus and message details readable across desktop and mobile, including Posts & Chats, Event Information and Trip Planner.",""]
+  ,["2026-12-05",false,"Full-screen Meeting Plans and PLC Agendas","Expand an open plan or agenda to fill the screen on desktop or mobile. Exit full screen to return to the same document; printing and Open Original still work as before.",""]
+  ,["2026-12-05",false,"Full-screen mobile Posts and Chats","Posts and Chats now use the full mobile reading area under the app header, with the two tabs always at the top. Posts fill the width without surrounding cards; messages scroll above the composer. The normal navigation returns when leaving communications.",""]
+  ,["2026-12-06",false,"Persistent chat leader verification","Adult chat leader verification no longer expires automatically. Eligible verified leaders retain their verification until it is revoked or their eligibility changes. Previously expired verifications require a one-time review. Existing youth protection and room supervision safeguards remain in place.","9c99e9c5"]
+  ,["2026-12-06",true,"Redesigned BASE C.A.M.P. sign-in","A new mountain-inspired sign-in screen offers a cleaner email-first experience, Google sign-in, account creation and mobile app instructions. Existing account access and approval rules are unchanged.","cba3995c"]
+  ,["2026-12-06",false,"More compact desktop sign-in","The sign-in screen now fits more comfortably within typical desktop browser windows, keeping account creation and mobile app instructions visible without unnecessary scrolling. Mobile retains natural scrolling.","610036b8"]
+  ,["2026-12-06",false,"Refreshed My Scout and My Scouting Trail","Rank progress stands out with larger headings and a wider progress bar. Merit badges, leadership reports and upcoming activities have distinct accents, clearer spacing and separate entries. Desktop uses a two-column layout and mobile stacks the sections. Existing advancement data, percentages and account permissions are unchanged.","31e64f67"]
+  ,["2026-12-06",false,"Refined desktop sign-in layout","The sign-in screen has more breathing room, rounded corners, and shorter, centered sign-in buttons. Account creation, mobile app instructions, QR access, and help remain available. Existing sign-in and approval rules are unchanged.",""]
+  ,["2026-12-06",false,"Rich text announcements","Announcement managers can format messages with bold, italic, underline, headings, lists and links. Formatting appears on the Dashboard and important login announcements; the scrolling ticker stays plain text. Existing announcements and access rules are preserved.",""]
+  ,["2026-12-06",false,"Quartermaster inventory management","Organize identical gear in groups, track permanent equipment IDs, issue and return equipment, record repairs, inspect inventory, and review or print inventory history. Unverified starter suggestions remain separate from owned equipment.",""]
+  ,["2026-12-06",false,"Clearer Quartermaster overview","Distinct equipment section headers, compact item links and improved spacing make checked-out equipment, overdue returns, repairs and missing equipment easier to distinguish in light and dark mode.",""]
+  ,["2026-12-06",false,"Simpler mobile Quartermaster","Mobile now focuses on browsing inventory, checking equipment out, returning it and reporting problems. Select multiple items in a focused workflow; advanced inventory tools remain under More. Desktop inventory management and permissions are unchanged.",""]
+  ,["2026-12-06",true,"Easier patrol navigation","Patrols can be expanded or collapsed, with a patrol overview for adult leaders and new Quick Access options. Existing patrol permissions continue to apply.",""]
+  ,["2026-12-06",false,"Separate desktop and mobile appearance","Choose Light Mode, Dark Mode or System Default separately for desktop Basecamp and the mobile app in My Settings. Each preference is saved to your account without changing the other.",""]
+  ,["2026-12-06",false,"Cleaner Annual Calendar links","Event names are displayed without underlines for a cleaner calendar. Select an event to open its details as before; administrator editing and personal filters are unchanged.","7fd2f7f2"]
+  ,["2026-12-06",false,"Clearer Administration and patrol menus","Administration submenu links stand out more clearly from their category headings. Expanded patrols have separate accent rows that match your color scheme, with readable text, counts and selected states on desktop and mobile.","d733da97"]
+  ,["2026-12-06",true,"Site Admin and Troop Admin roles","Administration now distinguishes Site Admin from Troop Admin. Site Admins can configure which unit administration tools Troop Admins may use. Troop Admin permissions are limited to the unit; Adult Leader, Parent/Guardian and Scout access remain separate.","46a45b65"]
+  ,["2026-12-06",false,"Easier role assignments","Accounts & Members has a more compact role selector, clear descriptions of the available roles, and a Save action for reviewing changes before they take effect.","70cfcb78"]
+  ,["2026-12-06",false,"Protected System Accounts","The permanent Site Admin is a system account, not a troop participant. It is excluded from troop counts, RSVP lists, equipment assignments and other member selections. Site Admins can review its account information under System Administration → System Accounts.","2419fb65"]
+  ,["2026-12-07",false,"Advancement notes expand as you type","Rank and merit badge note boxes grow automatically as you add text, up to three times their original height, and shrink when text is removed. Longer notes scroll inside the box. Saved notes and read-only viewing are preserved.","e76d8d7d"]
+  ,["2026-12-07",false,"Refined Roles & Permissions","The role reference and Troop Admin permission controls have a clearer, more compact layout with aligned checkboxes and improved readability on phones and desktops.","eb6d3036"]
+  ,["2026-12-07",true,"Versioned Merit Badge Library","The Merit Badge Library brings current and historical requirements together in one shared reference, with 140 current badges and 228 historical editions at launch. Site Admins can review and apply available catalog updates under Administration → Advancement → Merit Badge Library. Existing workbook notes and official Scoutbook records are preserved.","a6f5debf"]
+  ,["2026-12-07",true,"Leadership Permissions","Site Admins can manage access by leadership position and member role across Leadership Reports, PLC Agendas, PLC Minutes, Committee Minutes, Attendance, Quartermaster, Meeting Plans and announcement administration. Access follows current assignments and authorized family links, with appropriate read-only and management limits. Committee Minutes remains a placeholder, and troop-wide announcements remain available to authorized members.","0aa3a458"]
+  ,["2026-12-07",false,"Simpler Leadership Permissions settings","Manage all 168 permission settings in a single grid under System Administration → Leadership Permissions. Save Changes applies the selected permissions immediately. Reset to Defaults restores the approved unit baseline for review before saving; Cancel discards unsaved edits. All dropdowns use the same colors.","7a5f6d4f"]
+  ,["2026-12-07",true,"Complete merit badge partial workbooks","My Advancement now uses the matching Merit Badge Library edition to show the full requirement list for in-progress badges where an exact edition is available. Existing answers and notes are preserved. If a workbook cannot be safely matched, it remains available with a warning for review rather than silently switching editions or discarding work. Scoutbook continues to be the official advancement record.","457843c4"]
+  ,["2026-12-08",false,"Dashboard announcements restored","Corrected an issue that prevented troop announcements from loading. Existing announcement access and expiration rules remain in place.","95428fcd"]
+  ,["2026-12-08",false,"Consistent announcement formatting","Dashboard announcements now use consistent text sizing, spacing and alignment. Important notices remain highlighted, and intentional rich text formatting is preserved.","71bacde9"]
+  ,["2026-12-08",false,"Merit Badge Library foundation for full descriptions","Added support for authorized full requirement descriptions matched to exact merit badge editions. Official wording has not been imported through this feature yet; existing Scout notes and advancement records are preserved.","04cbde7d"]
+  ,["2026-12-08",true,"Event Chat","Open a supervised group discussion directly from Upcoming Events or Event Information. Approved active members can participate without separate invitations or RSVP requirements, using the troop's existing verified adult supervisors. Discussions include replies, reactions and unread counts, with existing safeguarding requirements retained.","527dd4ca"]
+  ,["2026-12-08",false,"Annual Calendar shortcut and Back navigation","Upcoming Events now has a compact Annual Calendar shortcut. The calendar Back button returns you to the page you came from, including Upcoming Events, Dashboard or Troop Desk.","17fd47c2"]
+  ,["2026-12-08",false,"Behind-the-scenes maintenance","Consolidated duplicate automated development checks and removed 478 obsolete frontend files from the current application repository. Active application files and existing access safeguards were retained.","b208468a"]
+  ,["2026-12-08",false,"PLC Minutes loading fix","Resolved an issue that prevented PLC Minutes from opening under PLC & Leadership. Existing meeting minutes and access permissions are preserved.","9752745c"]
+  ,["2026-12-09",false,"C.A.M.P.fire sign-in and loading screens","New campsite artwork greets you on sign-in. The loading screen frames the campsite in soft cream and shows your unit name and a green progress bar.",""]
+  ,["2026-12-09",false,"C.A.M.P.fire on mobile","The mobile sign-in screen has portrait campsite artwork, and the campfire emblem now appears on the home-screen shortcut and browser tab.",""]
+  ,["2026-12-09",false,"Simpler C.A.M.P.fire sign-in","The shared logo and tagline are centered above the existing sign-in options on desktop and mobile. The compact layout keeps the normal mobile sign-in choices on one screen, with email codes, password sign-in, Google, account approval and installation guidance unchanged.",""]
+  ,["2026-12-10",false,"Original BASE C.A.M.P. branding restored","The original BASE C.A.M.P. logo, mountain sign-in artwork, trailer loading screen and app icons are back. The experimental C.A.M.P.fire logo and color scheme have been retired without changing accounts or other features.","b09eb339"]
+  ,["2026-12-10",true,"PLC Minutes & Leadership Reports","A structured PLC workspace brings agenda items, autosaving notes, submitted leadership reports and participation together. Leadership roles have tailored reports, earned advancement is based on published Scoutbook dates, and administrators can configure report deadlines and in-app reminders. Approved records can use the private PDF archive when the troop account integration is configured.","d9dbc0ec"]
+  ,["2026-12-10",false,"Simpler PLC Settings and meeting setup","PLC Settings now lives under Admin → Troop Management, with more compact report configuration and meeting selection. Agenda retrieval and retry handling have also been improved.","8f3520bc"]
+  ,["2026-12-10",false,"Refined PLC Minutes layout and leadership navigation","A more compact minutes layout keeps report status, patrol discussion notes and meeting agenda items organized. Back controls now return to the preceding view throughout PLC & Leadership, including Quartermaster and Attendance.","bf1e986f"]
+  ,["2026-12-10",false,"PLC attendance and meeting date correction","Enter the actual PLC meeting date when creating minutes. Authorized editors can correct the date on draft or returned minutes. Matching PLC attendance refreshes automatically and can also be refreshed manually, without losing notes.","bae4fe1d"]
+  ,["2026-12-10",false,"Administrator PLC Minutes cleanup","Site administrators can delete an incorrect structured PLC minutes record from PLC Settings after confirming its meeting date. Original agendas, attendance and unrelated meetings are preserved; previously archived Drive PDFs must be reviewed separately.","82a234f5"]
+  ,["2026-12-10",true,"Denim & Linen color scheme","PLC Minutes has a warm linen background, denim section headers and clearer separation between reports and notes. Denim & Linen is also available as a personal color scheme in My Settings. Existing preferences and light/dark settings remain intact.","b729cf79"]
+  ,["2026-12-10",false,"More adult leaders can prepare PLC Minutes","Verified Assistant Scoutmasters and the Treasurer can create, edit and submit their own draft minutes when permitted. SPL approval and existing shared-edit and review permissions remain in place.","c88d02de"]
+  ,["2026-12-10",true,"Automatic PLC participation and Quartermaster data","Patrol Leaders, SPL, ASPL and Quartermaster report sections now offer View Data even before a report is submitted. Complete saved attendance sheets count automatically. Cancelled sheets are excluded, and incomplete sheets require explicit verification of eligibility. Submitted responses and discussion notes remain separate. Newly approved minutes preserve the automatic data, including when reports are missing. The existing PDF archive template does not yet display all of this additional data.","01ce7604"]
+  ,["2026-12-10",true,"Dashboard Leaderboard","The dashboard now includes a Leaderboard for Logins, Troop Meetings and Troop Activities. Choose Week, Month or a starting date (Since) to view standings through today. Logins can optionally include adults; attendance boards can show individual Scout counts or patrol participation rates. Login history may be incomplete for earlier periods.","04046396"]
+  ,["2026-12-10",false,"Leaderboard racetrack and mobile layout","The compact dashboard card shows the three leaderboard categories on a horizontal racetrack. Refined desktop and mobile layouts keep the category markers readable and provide one-tap access to the standings.","cbc9733f"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");
