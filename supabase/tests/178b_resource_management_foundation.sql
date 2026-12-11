@@ -36,7 +36,7 @@ set local role authenticated;
 do $$
 declare u uuid:=current_setting('rm.unit')::uuid; v uuid:=current_setting('rm.other')::uuid;
  a jsonb; b jsonb; r jsonb; area text; k text; denied boolean;
- s1 uuid; s2 uuid; ordinary uuid; parent_only uuid; youth_only uuid; hidden_card uuid; restricted uuid; restricted_card uuid; foreign_section uuid; foreign_card uuid; copied_parent uuid; copied_hidden uuid; hidden_section uuid; hidden_section_card uuid; narrowed uuid; narrowed_card uuid; builtin_card uuid; seed_card uuid;
+ s1 uuid; s2 uuid; ordinary uuid; parent_only uuid; youth_only uuid; hidden_card uuid; restricted uuid; restricted_card uuid; foreign_section uuid; foreign_card uuid; copied_parent uuid; copied_hidden uuid; hidden_section uuid; hidden_section_card uuid; narrowed uuid; narrowed_card uuid; builtin_card uuid; seed_card uuid; typed_section uuid; typed_card uuid; typed_copy uuid; typed_second uuid; typed_items jsonb:='[{"id":"11111111-1111-1111-1111-111111111111","label":"Water bottle"},{"id":"22222222-2222-2222-2222-222222222222","label":"Rain jacket"}]'::jsonb;
 begin
  if has_table_privilege('anon','public.toolbox_resources','SELECT')
     or has_table_privilege('authenticated','public.toolbox_resources','INSERT,UPDATE,DELETE,TRUNCATE')
@@ -50,6 +50,8 @@ begin
     or has_function_privilege('anon','public.get_toolbox_resource_builtin_sections(uuid)','EXECUTE')
     or has_function_privilege('anon','public.save_toolbox_resource_builtin_section(uuid,text,integer,text,text[],boolean)','EXECUTE')
     or has_function_privilege('anon','public.initialize_toolbox_resource_starters(uuid)','EXECUTE')
+    or has_function_privilege('anon','public.save_toolbox_resource_card(uuid,uuid,integer,text,text,text,text,text[],boolean,text,text,text,jsonb)','EXECUTE')
+    or has_function_privilege('anon','public.reorder_toolbox_resource_cards(uuid,text,uuid[],integer[])','EXECUTE')
  then raise exception 'FAIL: direct access grants';end if;
  perform set_config('request.jwt.claim.sub',current_setting('rm.otheradmin'),true);
  foreach area in array array['advancement','troop-desk','new-scouts-parents','packing-lists','plc-leadership'] loop
@@ -61,6 +63,7 @@ begin
  -- A clean second unit receives its own editable generic starter resources.
  a:=public.get_toolbox_resource_builtin_sections(v);
  if a->>'legacy_unit'<>'false' or a->>'can_initialize'<>'true' or jsonb_array_length(a->'sections')<>19 then raise exception 'FAIL: clean unit defaults';end if;
+ if not exists(select 1 from jsonb_array_elements(a->'sections') x where x->>'key'='uss-yorktown' and x->>'hidden'='true' and x->>'allowed'='false') then raise exception 'FAIL: legacy-specific packing default in new unit';end if;
  if public.initialize_toolbox_resource_starters(v)<>5 or public.initialize_toolbox_resource_starters(v)<>0 then raise exception 'FAIL: starter initialization idempotence';end if;
  select id into strict seed_card from public.toolbox_resources where unit_id=v and category='builtin-welcome' and title='Welcome to Scouting';
  perform public.remove_toolbox_resource(v,seed_card,1);
@@ -90,6 +93,27 @@ begin
  r:=public.save_toolbox_resource(u,null,0,'troop-services','Fictional services card',null,'Fictional');builtin_card:=(r->>'id')::uuid;
  denied:=false;begin perform public.transfer_toolbox_resource(u,builtin_card,1,'advancement-resources',true);exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: copied restricted built-in to public section';end if;
+ -- Typed checklist masters keep stable items, explicit visibility, and ordering.
+ a:=public.add_toolbox_resource_section(u,'packing-lists','Fictional Native Lists');typed_section:=(a->>'id')::uuid;
+ r:=public.save_toolbox_resource_card(u,null,0,'custom-'||typed_section::text,'Fictional checklist',null,'',array['parent'],false,'checklist','Weekend packing','pack',typed_items);
+ typed_card:=(r->>'id')::uuid;
+ if r->>'card_type'<>'checklist' or r->'checklist_items'<>typed_items or r->>'description'<>'Weekend packing' or r->>'card_icon'<>'pack' or r->>'body' not like '%Water bottle%' then raise exception 'FAIL: typed checklist save';end if;
+ r:=public.save_toolbox_resource_card(u,null,0,'custom-'||typed_section::text,'Fictional guide',null,'General notes',array['everyone'],false,'written','','book','[]'::jsonb);
+ typed_second:=(r->>'id')::uuid;
+ r:=public.reorder_toolbox_resource_cards(u,'custom-'||typed_section::text,array[typed_second,typed_card],array[1,1]);
+ if (r->0->>'id')::uuid<>typed_second or (r->1->>'id')::uuid<>typed_card or (r->1->>'sort_order')::int<>1 or (r->1->>'version')::int<>2 then raise exception 'FAIL: typed ordering';end if;
+ denied:=false;begin perform public.reorder_toolbox_resource_cards(u,'custom-'||typed_section::text,array[typed_card],array[2]);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: incomplete resource order';end if;
+ denied:=false;begin perform public.reorder_toolbox_resource_cards(u,'custom-'||typed_section::text,array[typed_card,typed_second],array[1,1]);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: stale resource order';end if;
+ denied:=false;begin perform public.save_toolbox_resource(u,typed_card,2,'custom-'||typed_section::text,'Old client overwrite',null,'Unsafe');exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: legacy typed edit';end if;
+ r:=public.transfer_toolbox_resource(u,typed_card,2,'builtin-backpacking',true);typed_copy:=(r->>'id')::uuid;
+ if r->'checklist_items'<>typed_items or r->>'card_type'<>'checklist' or r->>'description'<>'Weekend packing' or r->>'card_icon'<>'pack' or r->'visible_roles'<>'["parent"]'::jsonb then raise exception 'FAIL: typed metadata copy';end if;
+ denied:=false;begin perform public.save_toolbox_resource_card(u,null,0,'custom-'||typed_section::text,'Invalid checklist',null,'Notes',array['everyone'],false,'checklist','','pack',typed_items||jsonb_build_array(typed_items->0));exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: duplicate checklist item IDs';end if;
+ denied:=false;begin perform public.save_toolbox_resource_card(u,null,0,'custom-'||typed_section::text,'Invalid Doc','https://example.invalid/document/d/fictional','',array['everyone'],false,'google-doc','','document','[]'::jsonb);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: invalid Google Doc URL';end if;
  a:=public.add_toolbox_resource_section(u,'advancement','Fictional Everyone');
  b:=public.add_toolbox_resource_section(u,'advancement','Fictional Second');
  s1:=(a->>'id')::uuid;s2:=(b->>'id')::uuid;
@@ -154,6 +178,11 @@ begin
  foreach k in array array['parent','leader','scout','youthleader','inactive','outsider','otherparent','unverified'] loop
    perform set_config('request.jwt.claim.sub',current_setting('rm.'||k),true);
    if (exists(select 1 from public.toolbox_resources where id=builtin_card)) is distinct from (k='parent') then raise exception 'FAIL: built-in section visibility %',k;end if;
+   if (exists(select 1 from public.toolbox_resources where id=typed_card)) is distinct from (k='parent') or (exists(select 1 from public.toolbox_resources where id=typed_copy)) is distinct from (k='parent') then raise exception 'FAIL: typed card visibility %',k;end if;
+   denied:=false;begin perform public.save_toolbox_resource_card(u,typed_card,2,'custom-'||typed_section::text,'Forbidden',null,'Forbidden',array['everyone'],false,'written','',null,'[]'::jsonb);exception when raise_exception then denied:=true;end;
+   if not denied then raise exception 'FAIL: unauthorized typed edit %',k;end if;
+   denied:=false;begin perform public.reorder_toolbox_resource_cards(u,'custom-'||typed_section::text,array[typed_second,typed_card],array[2,2]);exception when raise_exception then denied:=true;end;
+   if not denied then raise exception 'FAIL: unauthorized resource ordering %',k;end if;
    denied:=false;begin perform public.save_toolbox_resource_builtin_section(u,'troop-services',1,'Forbidden',array['everyone'],false);exception when raise_exception then denied:=true;end;
    if not denied then raise exception 'FAIL: unauthorized built-in edit %',k;end if;
    denied:=false;begin perform public.initialize_toolbox_resource_starters(v);exception when raise_exception then denied:=true;end;

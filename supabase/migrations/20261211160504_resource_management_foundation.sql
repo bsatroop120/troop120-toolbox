@@ -192,6 +192,72 @@ alter table public.toolbox_resources
   add column hidden boolean not null default false,
   add constraint toolbox_resources_visible_roles_check check(toolbox_private.valid_resource_audience(visible_roles));
 
+-- Typed cards and native checklist master items. Existing link/text rows are
+-- left intact with NULL card_type, so legacy readers continue to work.
+create function toolbox_private.valid_resource_checklist(p_items jsonb)
+returns boolean language plpgsql immutable security invoker set search_path='' as $$
+declare item jsonb; seen text[]:='{}'; item_id text; label text;
+begin
+  if p_items is null or jsonb_typeof(p_items)<>'array' then return false;end if;
+  if jsonb_array_length(p_items)>200 then return false;end if;
+  for item in select value from jsonb_array_elements(p_items) loop
+    if jsonb_typeof(item)<>'object' or not (item ? 'id' and item ? 'label')
+      or (item-'id'-'label')<>'{}'::jsonb
+      or jsonb_typeof(item->'id')<>'string' or jsonb_typeof(item->'label')<>'string' then return false;end if;
+    item_id:=item->>'id';label:=item->>'label';
+    if item_id !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+       or item_id=any(seen) or char_length(label) not between 1 and 160 or label<>btrim(label)
+       or label ~ '[[:cntrl:]]' or label !~ '[^[:space:]]' then return false;end if;
+    seen:=array_append(seen,item_id);
+  end loop;
+  return true;
+end;$$;
+revoke all on function toolbox_private.valid_resource_checklist(jsonb) from public,anon,authenticated,service_role;
+
+create function toolbox_private.valid_resource_card(
+ p_type text,p_url text,p_body text,p_description text,p_icon text,p_items jsonb
+)
+returns boolean language plpgsql immutable security invoker set search_path='' as $$
+begin
+  if p_body is null or p_description is null or char_length(p_description)>500
+    or p_description ~ '[[:cntrl:]]' or char_length(p_body)>30000
+    or (p_icon is not null and p_icon not in ('link','book','document','video','checklist','info','pack'))
+    or not toolbox_private.valid_resource_checklist(p_items) then return false;end if;
+  if p_type is null then return p_description='' and p_icon is null and p_items='[]'::jsonb;end if;
+  if p_type not in ('link','google-doc','written','video','checklist') then return false;end if;
+  if p_type='checklist' then return p_url is null and jsonb_array_length(p_items)>0;end if;
+  if p_items<>'[]'::jsonb then return false;end if;
+  if p_type='written' then return p_url is null and p_body ~ '[^[:space:]]';end if;
+  if p_type='google-doc' then
+    return coalesce(p_url ~ '^https://docs[.]google[.]com/document/(u/[0-9]+/)?d/[A-Za-z0-9_-]{10,200}(/(edit|view|preview))?/?([?#][^[:space:]]*)?$',false);
+  end if;
+  return p_url is not null;
+end;$$;
+revoke all on function toolbox_private.valid_resource_card(text,text,text,text,text,jsonb) from public,anon,authenticated,service_role;
+
+alter table public.toolbox_resources
+  add column card_type text,
+  add column description text not null default '',
+  add column card_icon text,
+  add column checklist_items jsonb not null default '[]'::jsonb,
+  add column sort_order integer not null default 0 check(sort_order>=0),
+  add constraint toolbox_resources_typed_card_check check(
+    toolbox_private.valid_resource_card(card_type,url,body,description,card_icon,checklist_items)
+  );
+with ranked as (
+  select id,unit_id,row_number() over(partition by unit_id,category order by title,id)-1 as position
+  from public.toolbox_resources
+)
+update public.toolbox_resources r set sort_order=ranked.position::integer
+from ranked where r.unit_id=ranked.unit_id and r.id=ranked.id;
+create index toolbox_resources_order_idx on public.toolbox_resources(unit_id,category,sort_order,id);
+
+create function toolbox_private.next_resource_order(p_unit_id uuid,p_category text)
+returns integer language sql stable security invoker set search_path='' as $$
+  select coalesce(max(sort_order)+1,0) from public.toolbox_resources where unit_id=p_unit_id and category=p_category;
+$$;
+revoke all on function toolbox_private.next_resource_order(uuid,text) from public,anon,authenticated,service_role;
+
 -- Stable section identifiers are independent of presentation labels. Fixed
 -- advancement tools cannot be overridden; Playbook is rename-only.
 create function toolbox_private.resource_builtin_catalog()
@@ -292,7 +358,7 @@ begin
     if not found then raise exception 'Source section unavailable';end if;
   else
     if toolbox_private.resource_builtin_key(p_source) is null then raise exception 'Source section unavailable';end if;
-    select coalesce(o.visible_roles,array['everyone']::text[]),coalesce(o.hidden,false)
+    select coalesce(o.visible_roles,array['everyone']::text[]),coalesce(o.hidden,c.section_key='uss-yorktown' and not exists(select 1 from public.units where id=p_unit_id and slug='troop-120'))
       into source_roles,source_hidden
       from toolbox_private.resource_builtin_catalog() c left join toolbox_private.resource_builtin_overrides o
         on o.unit_id=p_unit_id and o.section_key=c.section_key
@@ -304,7 +370,7 @@ begin
     if not found then raise exception 'Destination section unavailable';end if;
   else
     if toolbox_private.resource_builtin_key(p_destination) is null then raise exception 'Destination section unavailable';end if;
-    select coalesce(o.visible_roles,array['everyone']::text[]),coalesce(o.hidden,false)
+    select coalesce(o.visible_roles,array['everyone']::text[]),coalesce(o.hidden,c.section_key='uss-yorktown' and not exists(select 1 from public.units where id=p_unit_id and slug='troop-120'))
       into destination_roles,destination_hidden
       from toolbox_private.resource_builtin_catalog() c left join toolbox_private.resource_builtin_overrides o
         on o.unit_id=p_unit_id and o.section_key=c.section_key
@@ -363,7 +429,7 @@ returns boolean language sql stable security definer set search_path='' as $$
     left join toolbox_private.resource_builtin_overrides o
       on o.unit_id=p_unit_id and o.section_key=c.section_key
     where c.section_key=toolbox_private.resource_builtin_key(p_category)
-      and not coalesce(o.hidden,false)
+      and not coalesce(o.hidden,c.section_key='uss-yorktown' and not exists(select 1 from public.units where id=p_unit_id and slug='troop-120'))
       and toolbox_private.resource_audience_matches(p_unit_id,coalesce(o.visible_roles,array['everyone']::text[]))
   ),false);
 $$;
@@ -382,10 +448,10 @@ begin
   initialized:=exists(select 1 from toolbox_private.resource_starter_state where unit_id=p_unit_id);
   select jsonb_agg(
     jsonb_build_object('key',c.section_key,'area',c.area,'sort_order',c.sort_order,'mode',c.mode,
-      'allowed',not coalesce(o.hidden,false) and toolbox_private.resource_audience_matches(p_unit_id,coalesce(o.visible_roles,array['everyone']::text[])))
-    || case when manager or (not coalesce(o.hidden,false) and toolbox_private.resource_audience_matches(p_unit_id,coalesce(o.visible_roles,array['everyone']::text[])))
+      'allowed',not coalesce(o.hidden,c.section_key='uss-yorktown' and not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')) and toolbox_private.resource_audience_matches(p_unit_id,coalesce(o.visible_roles,array['everyone']::text[])))
+    || case when manager or (not coalesce(o.hidden,c.section_key='uss-yorktown' and not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')) and toolbox_private.resource_audience_matches(p_unit_id,coalesce(o.visible_roles,array['everyone']::text[])))
       then jsonb_build_object('title',coalesce(o.title,c.title)) else '{}'::jsonb end
-    || case when manager then jsonb_build_object('visible_roles',coalesce(o.visible_roles,array['everyone']::text[]),'hidden',coalesce(o.hidden,false),'version',coalesce(o.version,0)) else '{}'::jsonb end
+    || case when manager then jsonb_build_object('visible_roles',coalesce(o.visible_roles,array['everyone']::text[]),'hidden',coalesce(o.hidden,c.section_key='uss-yorktown' and not exists(select 1 from public.units where id=p_unit_id and slug='troop-120')),'version',coalesce(o.version,0)) else '{}'::jsonb end
     order by c.area,c.sort_order) into result
   from toolbox_private.resource_builtin_catalog() c left join toolbox_private.resource_builtin_overrides o
     on o.unit_id=p_unit_id and o.section_key=c.section_key;
@@ -460,8 +526,8 @@ begin
   ) v(category,title) where not exists(select 1 from public.toolbox_resources r
     where r.unit_id=p_unit_id and r.category=v.category and lower(r.title)=lower(v.title));
   if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)+pending>200 then raise exception 'Resource capacity reached';end if;
-  insert into public.toolbox_resources(unit_id,category,title,body)
-  select p_unit_id,v.category,v.title,v.body from (values
+  insert into public.toolbox_resources(unit_id,category,title,body,card_type,sort_order)
+  select p_unit_id,v.category,v.title,v.body,'written',toolbox_private.next_resource_order(p_unit_id,v.category) from (values
     ('advancement-resources','Plan your advancement','Review the current official rank or merit badge requirements with your leader or counselor. Set a goal and plan your next steps.'),
     ('builtin-welcome','Welcome to Scouting','Ask your unit leaders about meeting schedules, youth protection, communication, uniforms and how to get involved. Your unit can customize this guide.'),
     ('builtin-first-campout','Preparing for your first outing','Review the outing details and weather with your leaders. Bring appropriate clothing, water, a light and suitable sleeping equipment for overnight trips. Ask about borrowing gear.'),
@@ -514,16 +580,18 @@ begin
   if p_resource_id is null then
     if p_expected_version is distinct from 0 then raise exception 'Invalid resource version';end if;
     if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)>=200 then raise exception 'Resource capacity reached';end if;
-    insert into public.toolbox_resources(unit_id,category,title,url,body)
-      values(p_unit_id,p_category,v_title,v_url,v_body) returning * into v_row;
+    insert into public.toolbox_resources(unit_id,category,title,url,body,sort_order)
+      values(p_unit_id,p_category,v_title,v_url,v_body,toolbox_private.next_resource_order(p_unit_id,p_category)) returning * into v_row;
   else
     select * into v_row from public.toolbox_resources
       where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version;
     if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
+    if v_row.card_type is not null then raise exception 'Use the typed resource editor';end if;
     if v_row.category is distinct from p_category then
       perform toolbox_private.require_safe_resource_transfer(p_unit_id,v_row.category,p_category,v_row.visible_roles,v_row.hidden);
     end if;
     update public.toolbox_resources set category=p_category,title=v_title,url=v_url,body=v_body,
+      sort_order=case when v_row.category is distinct from p_category then toolbox_private.next_resource_order(p_unit_id,p_category) else v_row.sort_order end,
       version=version+1,updated_at=clock_timestamp()
       where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version returning * into v_row;
     if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
@@ -621,11 +689,11 @@ begin
   perform toolbox_private.require_safe_resource_transfer(p_unit_id,source.category,p_destination,source.visible_roles,source.hidden);
   if p_copy then
     if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)>=200 then raise exception 'Resource capacity reached';end if;
-    insert into public.toolbox_resources(unit_id,category,title,url,body,visible_roles,hidden)
-      values(p_unit_id,p_destination,source.title,source.url,source.body,source.visible_roles,source.hidden)
+    insert into public.toolbox_resources(unit_id,category,title,url,body,visible_roles,hidden,card_type,description,card_icon,checklist_items,sort_order)
+      values(p_unit_id,p_destination,source.title,source.url,source.body,source.visible_roles,source.hidden,source.card_type,source.description,source.card_icon,source.checklist_items,toolbox_private.next_resource_order(p_unit_id,p_destination))
       returning * into result;
   else
-    update public.toolbox_resources set category=p_destination,version=version+1,updated_at=clock_timestamp()
+    update public.toolbox_resources set category=p_destination,sort_order=toolbox_private.next_resource_order(p_unit_id,p_destination),version=version+1,updated_at=clock_timestamp()
       where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version returning * into result;
     if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
   end if;
@@ -642,5 +710,88 @@ $$;
 revoke all on function toolbox_private.transfer_resource(uuid,uuid,integer,text,boolean),public.transfer_toolbox_resource(uuid,uuid,integer,text,boolean) from public,anon,authenticated,service_role;
 grant execute on function toolbox_private.transfer_resource(uuid,uuid,integer,text,boolean),public.transfer_toolbox_resource(uuid,uuid,integer,text,boolean) to authenticated;
 
--- Built-in and custom section visibility share the same transfer guard.
--- Typed card metadata and native packing lists remain separate release gates.
+
+-- Explicit card save: all content, audience and metadata change atomically.
+-- Type changes are permitted, but moves must use the safe transfer RPC.
+create function toolbox_private.save_resource_card(
+  p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_category text,
+  p_title text,p_url text,p_body text,p_visible_roles text[],p_hidden boolean,
+  p_card_type text,p_description text,p_card_icon text,p_checklist_items jsonb
+)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare result public.toolbox_resources%rowtype; v_title text:=btrim(p_title);
+  v_url text:=nullif(btrim(p_url),''); v_body text:=btrim(coalesce(p_body,''));
+  v_description text:=btrim(coalesce(p_description,'')); v_icon text:=nullif(btrim(p_card_icon),'');
+begin
+  if auth.uid() is null then raise exception 'Administrator access required';end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if p_card_type is null or not toolbox_private.valid_resource_audience(p_visible_roles) or p_hidden is null
+    or not toolbox_private.valid_resource_card(p_card_type,v_url,v_body,v_description,v_icon,p_checklist_items)
+  then raise exception 'Invalid resource card';end if;
+  if p_card_type='checklist' and v_body='' then
+    -- Keep old readers useful without letting them overwrite stable checklist items.
+    select string_agg('- '||(item->>'label'),chr(10) order by ord) into v_body
+      from jsonb_array_elements(p_checklist_items) with ordinality x(item,ord);
+  end if;
+  if p_resource_id is null then
+    if p_expected_version is distinct from 0 then raise exception 'Invalid resource version';end if;
+    if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)>=200 then raise exception 'Resource capacity reached';end if;
+    insert into public.toolbox_resources(unit_id,category,title,url,body,visible_roles,hidden,card_type,description,card_icon,checklist_items,sort_order)
+      values(p_unit_id,p_category,v_title,v_url,v_body,p_visible_roles,p_hidden,p_card_type,v_description,v_icon,p_checklist_items,toolbox_private.next_resource_order(p_unit_id,p_category))
+      returning * into result;
+  else
+    update public.toolbox_resources set title=v_title,url=v_url,body=v_body,visible_roles=p_visible_roles,hidden=p_hidden,
+      card_type=p_card_type,description=v_description,card_icon=v_icon,checklist_items=p_checklist_items,version=version+1,updated_at=clock_timestamp()
+      where unit_id=p_unit_id and id=p_resource_id and category=p_category and version=p_expected_version returning * into result;
+    if not found then raise exception 'Resource changed or unavailable; use Move or refresh';end if;
+  end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),case when p_resource_id is null then 'resource.created' else 'resource.updated' end,'resource',result.id);
+  return to_jsonb(result);
+end;$$;
+create function public.save_toolbox_resource_card(
+  p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_category text,
+  p_title text,p_url text,p_body text,p_visible_roles text[],p_hidden boolean,
+  p_card_type text,p_description text,p_card_icon text,p_checklist_items jsonb
+)
+returns jsonb language sql security invoker set search_path='' as $$
+  select toolbox_private.save_resource_card(p_unit_id,p_resource_id,p_expected_version,p_category,p_title,p_url,p_body,p_visible_roles,p_hidden,p_card_type,p_description,p_card_icon,p_checklist_items);
+$$;
+revoke all on function toolbox_private.save_resource_card(uuid,uuid,integer,text,text,text,text,text[],boolean,text,text,text,jsonb),public.save_toolbox_resource_card(uuid,uuid,integer,text,text,text,text,text[],boolean,text,text,text,jsonb) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.save_resource_card(uuid,uuid,integer,text,text,text,text,text[],boolean,text,text,text,jsonb),public.save_toolbox_resource_card(uuid,uuid,integer,text,text,text,text,text[],boolean,text,text,text,jsonb) to authenticated;
+
+create function toolbox_private.reorder_resource_cards(p_unit_id uuid,p_category text,p_order uuid[],p_versions integer[])
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare n integer:=cardinality(p_order); affected integer; result jsonb;
+begin
+  if auth.uid() is null then raise exception 'Administrator access required';end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if p_category is null or n is null or n not between 1 and 200
+    or cardinality(p_versions) is distinct from n
+    or array_ndims(p_order) is distinct from 1 or array_ndims(p_versions) is distinct from 1
+    or (select count(distinct id) from unnest(p_order) x(id))<>n
+    or (select count(*) from public.toolbox_resources where unit_id=p_unit_id and category=p_category)<>n
+    or (select count(*) from unnest(p_order,p_versions) x(id,version)
+      join public.toolbox_resources r on r.unit_id=p_unit_id and r.category=p_category and r.id=x.id and r.version=x.version)<>n
+  then raise exception 'Invalid or stale resource order';end if;
+  update public.toolbox_resources r set sort_order=(x.ord-1)::integer,version=r.version+1,updated_at=clock_timestamp()
+    from unnest(p_order,p_versions) with ordinality x(id,version,ord)
+    where r.unit_id=p_unit_id and r.category=p_category and r.id=x.id and r.version=x.version;
+  get diagnostics affected=row_count;
+  if affected<>n then raise exception 'Invalid or stale resource order';end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),'resource.cards_reordered','resource',p_order[array_lower(p_order,1)]);
+  select jsonb_agg(to_jsonb(r) order by sort_order,id) into result
+    from public.toolbox_resources r where r.unit_id=p_unit_id and r.category=p_category;
+  return result;
+end;$$;
+create function public.reorder_toolbox_resource_cards(p_unit_id uuid,p_category text,p_order uuid[],p_versions integer[])
+returns jsonb language sql security invoker set search_path='' as $$
+  select toolbox_private.reorder_resource_cards(p_unit_id,p_category,p_order,p_versions);
+$$;
+revoke all on function toolbox_private.reorder_resource_cards(uuid,text,uuid[],integer[]),public.reorder_toolbox_resource_cards(uuid,text,uuid[],integer[]) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.reorder_resource_cards(uuid,text,uuid[],integer[]),public.reorder_toolbox_resource_cards(uuid,text,uuid[],integer[]) to authenticated;
+
+-- Native checklist items are stable within each master card. Event snapshots
+-- and personal progress have separate authorization and retention rules.
+
