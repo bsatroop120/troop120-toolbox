@@ -468,7 +468,7 @@ async function start() {
     el("my-settings-navigation").hidden=true;
     el("advancement-navigation").hidden=true;advancement.reset();
     el("leadership-navigation").hidden=true;plcAgendas.reset();meetingPlans.reset();
-    el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];patrolNavRoles=[];patrolNavMemberType=null;ownPatrolId=null;activePatrolId=null;patrolNavLoad++;resetRosterView();window.BasecampPatrolPatches?.clear(el("patrol-center-panel"));el("all-patrols-grid").replaceChildren();
+    el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];patrolNavRoles=[];patrolNavMemberType=null;ownPatrolId=null;activePatrolId=null;patrolNavLoad++;resetRosterView();clearPatrolAreaPatches();el("all-patrols-grid").replaceChildren();
     setSidebarMode("troop");
     resetPhotos();
     resetBylaws();
@@ -599,7 +599,7 @@ async function start() {
     el("patrol-navigation").hidden=true;
     for(const back of document.querySelectorAll(".patrol-center-back")){back.hidden=!patrolPanel||id==="patrol-center-panel"||back.parentElement.id!==id;if(patrolPanel)back.querySelector(".patrol-back-label").textContent="Back to "+patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));}
     if(patrolPanel)el("patrol-center-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
-    if(id==="patrol-center-panel")refreshPatrolCenterPatch();else window.BasecampPatrolPatches?.clear(el("patrol-center-panel"));
+    refreshPatrolAreaPatch();
     if(id!=="all-patrols-panel")el("all-patrols-grid").replaceChildren();
     el("resources-navigation").hidden=true;
     for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back)"))back.hidden=!resourcesPanel||id==="resource-center-panel"||back.parentElement.id!==id;
@@ -876,7 +876,7 @@ async function start() {
     applyAppearanceOrder();
     quickAccess.setPatrols(patrolNavRows.map(p=>({id:p.id,label:patrolNavLabel(p)})));
     if(!el("all-patrols-panel").hidden&&model.staff)void renderAllPatrols();
-    if(activePatrolId&&!el("patrol-center-panel").hidden&&window.BasecampPatrolPatches)refreshPatrolCenterPatch();
+    if(window.BasecampPatrolPatches)refreshPatrolAreaPatch();
   }
   async function loadPatrolNavigation(ticket){
     const unit=mealUnit,seq=++patrolNavLoad;
@@ -898,10 +898,25 @@ async function start() {
   }
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);});
   window.setInterval(()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);},60000);
-  function refreshPatrolCenterPatch(){
-    const unit=mealUnit,ticket=generation,patrolId=activePatrolId,panel=el("patrol-center-panel");
-    if(!panel||panel.hidden||!patrolId)return;
-    void window.BasecampPatrolPatches?.paintCenter(client,unit,patrolId,panel,()=>ticket===generation&&unit===mealUnit&&patrolId===activePatrolId&&!panel.hidden&&patrolNavRows.some(p=>p.id===patrolId));
+  function patrolPatchTargets(){
+    return [["patrol-center-panel","patrol-center-panel"],["patrol-roster-panel","patrol-roster-patch-header"],["meal-planning-panel","meal-patch-header"],["packing-panel","packing-patch-header"]];
+  }
+  function clearPatrolAreaPatches(){
+    for(const [,headerId] of patrolPatchTargets()){
+      const target=el(headerId);if(target){window.BasecampPatrolPatches?.clear(target);delete target.dataset.patchPatrol;}
+    }
+  }
+  function refreshPatrolAreaPatch(){
+    const patches=window.BasecampPatrolPatches;
+    if(!patches)return;
+    const unit=mealUnit,ticket=generation,patrolId=activePatrolId;
+    const authorized=!!unit&&!!patrolId&&patrolNavRows.some(p=>p.id===patrolId);
+    for(const [panelId,headerId] of patrolPatchTargets()){
+      const panel=el(panelId),target=el(headerId);
+      if(!target)continue;
+      if(!authorized||!panel||panel.hidden){patches.clear(target);delete target.dataset.patchPatrol;continue;}
+      void patches.paintCenter(client,unit,patrolId,target,()=>ticket===generation&&unit===mealUnit&&patrolId===activePatrolId&&!panel.hidden&&patrolNavRows.some(p=>p.id===patrolId));
+    }
   }
   let allPatrolsRenderSeq=0;
   async function renderAllPatrols(){

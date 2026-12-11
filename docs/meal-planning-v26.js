@@ -812,10 +812,14 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     renderDutyTable(box,false,true);
     const shoppers=node("div","meal-card meal-shoppers");shoppers.append(dutyLabel("Shoppers",shopperDescription),node("span","",editor.plan.shoppers.map(id=>dutyDisplayName(id)||"Unassigned").join(" • ")));box.append(shoppers);
   }
-  function printPlan(section){
+  let printSeq=0;
+  async function printPlan(section){
     if(!editor)return;const attending=canEditCurrent()?readAttending():editor.plan.attending;
     if(canEditCurrent()&&attending===undefined){message("meal-status","Enter a valid attending count before printing.",true);$("meal-attending").focus();return}
-    const root=$("meal-print");root.replaceChildren();
+    const root=$("meal-print");
+    const plan=editor,u=getMealUnit(),g=getGeneration(),patrol=editor.patrol_id,ticket=++printSeq;
+    const valid=()=>ticket===printSeq&&editor===plan&&validMeal(u,g)&&selectedPatrolId===patrol&&!$("meal-planning-panel").hidden;
+    root.replaceChildren();
     const header=node("header","meal-print-header");header.append(node("h1","","Troop 120"),node("h2","",editor.event_title),node("p","",editor.patrol_name+" • "+when(editor)),node("p","meal-print-attending","Attending: "+attendingLabel(attending)));root.append(header);
     const names=dutyDisplayName;
     const addTable=(title,headings,rows,grouped=false)=>{
@@ -845,9 +849,20 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
       shopping.insertBefore(count,shopping.querySelector("table"));
     }
     if(dirty)root.append(node("p","meal-print-draft","Draft — unsaved changes"));
+    // Read the same authorized, saved crop used by the patrol headers. Do
+    // not print another patrol's image if navigation or sign-out occurred.
+    const patches=window.BasecampPatrolPatches;
+    if(patches){
+      try{
+        await patches.paintCenter(client,u,patrol,header,valid);
+        const img=header.querySelector(".patrol-patch-image");
+        if(img)await img.decode();
+      }catch{patches.clear(header);}
+    }
+    if(!valid()||header.parentNode!==root)return;
     document.body.classList.add("meal-print-mode");window.print();
   }
-  window.addEventListener("afterprint",()=>{document.body.classList.remove("meal-print-mode");$("meal-print").replaceChildren()});
+  window.addEventListener("afterprint",()=>{printSeq++;document.body.classList.remove("meal-print-mode");$("meal-print").replaceChildren()});
   for(const section of ["menu","roster","shopping"])$("meal-print-"+section).addEventListener("click",()=>{if(editor&&!busy)printPlan(section)});
   return {reset,open,openPatrol:loadPatrol,canLeave,memberControl};
 };

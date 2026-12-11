@@ -33,6 +33,12 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Use the matching official image to avoid reinstalling system browser dependencies.
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -45,15 +51,11 @@ jobs:
           path: ~/.npm/_cacache
           key: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-verify-${{ hashFiles('.github/workflows/advancement-note-sizing-tests.yml') }}
           restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: Cache Playwright browser downloads
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
-        with:
-          path: ~/.cache/ms-playwright
-          key: basecamp-playwright-v1-ubuntu-24.04-${{ runner.os }}-${{ runner.arch }}-1.58.2-chromium-webkit
-      - name: Install browser test dependencies
+      - name: Install pinned test package
+        run: npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund playwright@1.58.2
+      - name: Verify both browser engines are available
         run: |
-          npm install --no-save --no-package-lock playwright@1.58.2
-          npx playwright install --with-deps chromium webkit
+          node -e 'const {chromium,webkit}=require("playwright");(async()=>{for(const engine of [chromium,webkit]){const b=await engine.launch();await b.close();console.log(engine.name()+" ready")}})().catch(e=>{console.error(e);process.exit(1)})'
       - name: Rank and merit badge note sizing
         run: |
           node tests/advancement-note-sizing-browser.cjs

@@ -54,7 +54,7 @@
 <script defer src="./event-chat-v2.js"></script>
 <script defer src="./calendar-visibility-v2.js"></script>
 <script defer src="./patrol-patches-v1.js?v=crop-1"></script>
-<script defer src="./meal-planning-v26.js?v=patrol-crop-1"></script>
+<script defer src="./meal-planning-v26.js?v=patrol-patches-all-areas-1"></script>
 <link rel="stylesheet" href="./resource-management-v1.css?v=visibility-1">
 <script defer src="./resources-v15.js?v=area-workspace-6"></script>
 <script defer src="./electronic-policy-v2.js"></script>
@@ -148,7 +148,7 @@
 <script defer src="./unit-admin-roles-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./merit-badge-library-v2.js"></script>
 <script defer src="./login-race-v1.js?v=desktop-flyout-1"></script>
-<script defer src="./app-email-auth-v196.js?v=resource-areas-1"></script>
+<script defer src="./app-email-auth-v196.js?v=resource-areas-patrol-patches-2"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -183,7 +183,7 @@
 <link rel="stylesheet" href="./roles-permissions-v1.css">
 <link rel="stylesheet" href="./denim-linen-default-v1.css?v=denim-palette-1">
 <script defer src="./advancement-note-sizing-v1.js"></script>
-<link rel="stylesheet" href="./patrol-patches-v1.css?v=crop-2">
+<link rel="stylesheet" href="./patrol-patches-v1.css?v=all-areas-2">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -885,7 +885,7 @@
 </section>
 <section id="packing-panel" hidden>
 <button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
-<div class="packing-heading"><h2 id="packing-title">Packing Lists</h2><button type="button" id="packing-refresh" class="secondary">Refresh</button></div>
+<div id="packing-patch-header" class="packing-heading patrol-subpage-header"><h2 id="packing-title">Packing Lists</h2><button type="button" id="packing-refresh" class="secondary">Refresh</button></div>
 <p id="packing-status" class="status" role="status" aria-live="polite"></p>
 <div id="packing-documents"></div>
 </section>
@@ -1145,8 +1145,8 @@
 </section>
 <section id="patrol-roster-panel" hidden>
 <button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
-<h2>Patrol Roster</h2>
-<p class="small">Beta — approved troop members only. Use minimum necessary roster information.</p>
+<div id="patrol-roster-patch-header" class="patrol-subpage-header"><h2>Patrol Roster</h2>
+<p class="small">Beta — approved troop members only. Use minimum necessary roster information.</p></div>
 <div class="roster-view-heading"><h3 id="roster-view-name">Patrol</h3><span id="roster-view-count" class="small"></span><button id="roster-view-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="roster-view-status" class="status" role="status" aria-live="polite"></p>
 <div id="roster-view-members"></div>
@@ -1162,7 +1162,7 @@
 <button type="button" class="resource-center-card" data-patrol-target="patrol-chuck-box-nav"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 7v5h6V7"/></svg><span class="resource-center-name">Chuck Box Checklist</span></button></div></section>
 <section id="meal-planning-panel" hidden>
 <button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
-<div class="meal-panel-topline"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Beta — approved accounts only. Use minimum necessary information.</p></div>
+<div id="meal-patch-header" class="meal-panel-topline patrol-subpage-header"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Beta — approved accounts only. Use minimum necessary information.</p></div>
 <p id="meal-status" class="status" role="status" aria-live="polite"></p>
 <div id="meal-list-view">
 <div class="meal-toolbar">
