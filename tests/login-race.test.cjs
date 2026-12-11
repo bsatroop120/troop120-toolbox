@@ -106,3 +106,12 @@ test("dashboard card shows the three tracked categories on one compact horizonta
  assert.match(css,/\.login-race-card-first\{left:83%\}/);
  assert.match(css,/login-race-card-legacy\{display:none!important\}/);
 });
+
+
+test("activity leaderboard copy distinguishes recorded statuses from PLC verification",()=>{
+ const {attendanceNote}=require("../docs/login-race-v1.js");
+ assert.match(attendanceNote({eligibility_rule:"recorded-status",skipped_sheets:1},false),/One point per activity marked present.*Troop meetings and PLC meetings are excluded.*1 sheet had no present or absent entries/);
+ assert.doesNotMatch(attendanceNote({eligibility_rule:"recorded-status",skipped_sheets:2},true),/unverified/);
+ assert.match(attendanceNote({eligibility_rule:"complete-sheet",skipped_sheets:1},false),/1 incomplete or unverified sheet was excluded/);
+ assert.match(attendanceNote({skipped_sheets:1},false),/incomplete or unverified/);
+});
