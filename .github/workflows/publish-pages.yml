@@ -113,6 +113,12 @@ jobs:
             }
             return true;
 
+      - name: Require verified database release before publishing resource management
+        if: steps.compare.outputs.result == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 supabase/ci/resource_pages_gate.py
+
       - name: Upload Pages bundle
         if: steps.compare.outputs.result == 'true'
         uses: actions/upload-pages-artifact@v4

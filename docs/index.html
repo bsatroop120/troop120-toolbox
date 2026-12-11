@@ -50,13 +50,14 @@
 <script defer src="./event-rsvp-v7.js"></script>
 <link rel="stylesheet" href="./event-information-v15.css">
 <link rel="stylesheet" href="./event-chat-v1.css">
-<script defer src="./event-information-v11.js"></script>
+<script defer src="./event-resource-packing-v1.js"></script>
+<script defer src="./event-information-v11.js?v=native-packing-1"></script>
 <script defer src="./event-chat-v2.js"></script>
 <script defer src="./calendar-visibility-v2.js"></script>
 <script defer src="./patrol-patches-v1.js?v=crop-1"></script>
 <script defer src="./meal-planning-v26.js?v=patrol-patches-all-areas-1"></script>
-<link rel="stylesheet" href="./resource-management-v1.css">
-<script defer src="./resources-v15.js?v=area-workspace-1"></script>
+<link rel="stylesheet" href="./resource-management-v1.css?v=event-packing-2">
+<script defer src="./resources-v15.js?v=area-workspace-9"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
@@ -148,7 +149,7 @@
 <script defer src="./unit-admin-roles-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./merit-badge-library-v2.js"></script>
 <script defer src="./login-race-v1.js?v=desktop-flyout-1"></script>
-<script defer src="./app-email-auth-v196.js?v=patrol-patches-all-areas-1"></script>
+<script defer src="./app-email-auth-v196.js?v=resource-builtins-1"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -165,7 +166,7 @@
 <link rel="stylesheet" href="./mobile-section-cards-v13.css?v=resource-placement-2">
 <link rel="stylesheet" href="./mobile-home-colors-v2.css">
 <link rel="stylesheet" href="./personal-button-colors-v3.css?v=denim-palette-1">
-<script defer src="./mobile-section-cards-v7.js?v=resource-placement-2"></script>
+<script defer src="./mobile-section-cards-v7.js?v=resource-builtins-2"></script>
 <link rel="stylesheet" href="./mobile-chat-feed-v1.css">
 <link rel="stylesheet" href="./dashboard-personal-metrics-v5.css?v=mobile-overview-1">
 <link rel="stylesheet" href="./login-race-v1.css?v=dashboard-racetrack-2">
@@ -302,16 +303,16 @@
 <a id="scoutbook-plus-link" class="scoutbook-quick-link" href="https://advancements.scouting.org/roster" target="_blank" rel="noopener noreferrer" aria-label="Scoutbook Plus roster (opens in a new tab)"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-3-7-3-10-2v15c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 2v14M5 12l2 2 3-3"/></svg><span>Scoutbook Plus</span><svg class="scoutbook-external-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a>
 </div>
 </aside>
-<aside id="advancement-navigation" class="leadership-navigation" aria-label="My Advancement" hidden><h3 class="eyebrow advancement-section-heading">My Advancement</h3><nav aria-label="Rank advancement"><button type="button" data-rank="rank-overview" aria-current="page">Overview</button><button type="button" data-rank="Scout">Scout</button><button type="button" data-rank="Tenderfoot">Tenderfoot</button><button type="button" data-rank="Second Class">Second Class</button><button type="button" data-rank="First Class">First Class</button><button type="button" data-rank="Star">Star</button><button type="button" data-rank="Life">Life</button><button type="button" data-rank="Eagle">Eagle</button></nav><hr class="advancement-nav-divider"><h3 class="eyebrow advancement-section-heading">Merit Badges</h3><nav id="advancement-badge-navigation" aria-label="Merit badge workbooks"><button type="button" data-mb-view="mb-overview">Overview</button><div id="advancement-imported-badges" role="group" aria-label="Imported merit badges"></div></nav><hr class="advancement-nav-divider"><h3 class="eyebrow advancement-section-heading">Playbook</h3><nav id="advancement-playbook-links" aria-label="Playbook"><a class="resource-external-link" href="https://www.scouting.org/resources/guide-to-advancement/" target="_blank" rel="noopener noreferrer"><span>Guide to Advancement</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><a class="resource-external-link" href="https://www.youtube.com/channel/UC1nrhdtsFOdvHw0EfT3t9pQ/playlists" target="_blank" rel="noopener noreferrer"><span>Scouter Rob Videos</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><a class="resource-external-link" href="https://www.youtube.com/@scoutsbsa/videos" target="_blank" rel="noopener noreferrer"><span>Trail to Eagle Videos</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" id="scout-study-guide-nav">Scout Study Guide</button></nav></aside>
+<aside id="advancement-navigation" class="leadership-navigation" aria-label="My Advancement" hidden><h3 class="eyebrow advancement-section-heading">My Advancement</h3><nav aria-label="Rank advancement"><button type="button" data-rank="rank-overview" aria-current="page">Overview</button><button type="button" data-rank="Scout">Scout</button><button type="button" data-rank="Tenderfoot">Tenderfoot</button><button type="button" data-rank="Second Class">Second Class</button><button type="button" data-rank="First Class">First Class</button><button type="button" data-rank="Star">Star</button><button type="button" data-rank="Life">Life</button><button type="button" data-rank="Eagle">Eagle</button></nav><hr class="advancement-nav-divider"><h3 class="eyebrow advancement-section-heading">Merit Badges</h3><nav id="advancement-badge-navigation" aria-label="Merit badge workbooks"><button type="button" data-mb-view="mb-overview">Overview</button><div id="advancement-imported-badges" role="group" aria-label="Imported merit badges"></div></nav><hr class="advancement-nav-divider"><h3 class="eyebrow advancement-section-heading">Playbook</h3><nav id="advancement-playbook-links" aria-label="Playbook"><a class="resource-external-link" data-resource-legacy-only="true" href="https://www.scouting.org/resources/guide-to-advancement/" target="_blank" rel="noopener noreferrer"><span>Guide to Advancement</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><a class="resource-external-link" data-resource-legacy-only="true" href="https://www.youtube.com/channel/UC1nrhdtsFOdvHw0EfT3t9pQ/playlists" target="_blank" rel="noopener noreferrer"><span>Scouter Rob Videos</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><a class="resource-external-link" data-resource-legacy-only="true" href="https://www.youtube.com/@scoutsbsa/videos" target="_blank" rel="noopener noreferrer"><span>Trail to Eagle Videos</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button type="button" id="scout-study-guide-nav">Scout Study Guide</button></nav></aside>
 <aside id="google-integrations-navigation" class="leadership-navigation" aria-label="Google Integrations" hidden><p class="eyebrow">Google Integrations</p><nav><button type="button" id="google-admin-camping-nav">Camping Gear</button><button type="button" id="resource-admin-policy-nav">Electronic Use Policy</button><button type="button" id="google-admin-meetings-nav">Meeting Plans</button><button type="button" id="google-admin-packing-nav">Packing Lists</button><button type="button" id="resource-admin-handbook-nav">Parent &amp; Scout Handbook</button><button type="button" id="google-admin-plc-nav">PLC Agendas</button><button type="button" id="resource-admin-road-eagle-nav">Trail to Eagle</button><button type="button" id="resource-admin-bylaws-nav">Troop Bylaws</button><button type="button" id="google-admin-trip-nav">Trip Planner</button><button type="button" id="google-admin-calendar-nav">Google Calendar</button></nav></aside>
 <aside id="leadership-navigation" class="leadership-navigation" aria-label="PLC &amp; Leadership tools" hidden><p class="eyebrow">PLC &amp; Leadership</p><nav><button type="button" data-section="reports" aria-current="page">Reports</button><button type="button" data-section="attendance">Attendance</button><button type="button" data-section="quartermaster">Quartermaster</button><button type="button" data-section="plc">PLC Agendas</button><button type="button" data-section="minutes">PLC Minutes</button><button type="button" data-section="committee-minutes">Troop Committee Minutes</button><button type="button" data-section="meetings">Meeting Plans</button><a class="resource-external-link" href="https://troopleader.scouting.org/program-features/" target="_blank" rel="noopener noreferrer" aria-label="Themed Modules (opens in a new tab)"><span>Themed Modules</span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a></nav></aside>
 <aside id="plc-agenda-navigation" class="leadership-navigation plc-agenda-navigation" aria-label="PLC agenda years and months" hidden><p class="eyebrow">Choose Agenda</p><nav id="plc-agenda-years" aria-label="Choose a PLC agenda"></nav></aside>
 <aside id="meeting-plan-navigation" class="leadership-navigation meeting-plan-navigation" aria-label="Meeting plan years and dates" hidden><p class="eyebrow">Choose Meeting Plan</p><nav id="meeting-plan-years" aria-label="Choose a meeting plan"></nav></aside>
 <aside id="patrol-navigation" class="leadership-navigation patrol-navigation" aria-label="Patrol tools" hidden><p class="eyebrow" id="patrol-navigation-title">Patrol</p><nav><button id="patrol-menu-planning" type="button" aria-current="page">Menu Planning</button><button id="patrol-roster-nav" type="button">Patrol Roster</button><button id="patrol-chuck-box-nav" type="button">Chuck Box Checklist</button></nav></aside>
-<aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="welcome-nav" type="button" aria-current="page">Welcome</button><button id="parent-handbook-nav" type="button">Parent &amp; Scout Handbook</button><button id="orientation-nav" type="button">Orientation Slideshow</button><button id="first-campout-nav" type="button">First Campout Gear</button></nav></aside>
-<aside id="resources-navigation" class="leadership-navigation" aria-label="Troop Desk" hidden><p class="eyebrow">Troop Desk</p><nav><button type="button" id="resources-center-nav" aria-current="page">Troop Desk</button><button type="button" id="resources-camping-nav" data-resource-category="camping-gear">Camping Gear</button><button type="button" id="resources-eagles-nav">Eagles Nest</button><button type="button" id="resources-trip-nav" hidden>Trip Planner</button><button type="button" id="resources-annual-calendar-nav" data-annual-release hidden>Annual Calendar</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
+<aside id="new-parents-navigation" class="leadership-navigation" aria-label="New Scouts &amp; Parents" hidden><p class="eyebrow">New Scouts &amp; Parents</p><nav><button id="welcome-nav" type="button" data-resource-builtin-section="welcome" aria-current="page">Welcome</button><button id="parent-handbook-nav" type="button" data-resource-builtin-section="handbook">Parent &amp; Scout Handbook</button><button id="orientation-nav" type="button" data-resource-builtin-section="orientation">Orientation Slideshow</button><button id="first-campout-nav" type="button" data-resource-builtin-section="first-campout">First Campout Gear</button></nav></aside>
+<aside id="resources-navigation" class="leadership-navigation" aria-label="Troop Desk" hidden><p class="eyebrow">Troop Desk</p><nav><button type="button" id="resources-center-nav" aria-current="page">Troop Desk</button><button type="button" id="resources-camping-nav" data-resource-category="camping-gear">Camping Gear</button><button type="button" id="resources-eagles-nav">Eagles Nest</button><button type="button" id="resources-trip-nav" hidden>Trip Planner</button><button type="button" id="resources-annual-calendar-nav" data-annual-release hidden>Annual Calendar</button><button id="resources-policy-nav" type="button">Electronic Use Policy</button><button id="resources-road-eagle-nav" type="button">Trail to Eagle</button><button id="resources-bylaws-nav" type="button">Troop Bylaws</button><a id="resources-certificate-builder" class="resource-external-link" href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)" data-resource-legacy-only="true"><span>Troop Certificate Builder</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a><button id="resources-venmo-nav" type="button">Venmo</button></nav></aside>
 <aside id="resource-admin-navigation" class="leadership-navigation" aria-label="Resource Management" hidden><p class="eyebrow">Resource Management</p><nav><button id="resource-admin-library-nav" type="button" aria-current="page">Manage Resources</button><button type="button" data-admin-resource-category="leadership-resources">Position of Responsibility</button><button id="resource-admin-venmo-nav" type="button">Venmo</button></nav></aside>
-<aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown">USS Yorktown</button><button type="button" data-packing-category="chuck-box">Chuck Box</button></nav></aside>
+<aside id="packing-navigation" class="leadership-navigation" aria-label="Packing Lists" hidden><p class="eyebrow">Packing Lists</p><nav><button type="button" data-packing-category="backpacking" data-resource-builtin-section="backpacking">Backpacking</button><button type="button" data-packing-category="truck-camping" data-resource-builtin-section="truck-camping">Truck Camping</button><button type="button" data-packing-category="day-hikes" data-resource-builtin-section="day-hikes">Day Hikes</button><button type="button" data-packing-category="summer-camp" data-resource-builtin-section="summer-camp">Summer Camp</button><button type="button" data-packing-category="uss-yorktown" data-resource-builtin-section="uss-yorktown" data-resource-legacy-only="true">USS Yorktown</button><button type="button" data-packing-category="chuck-box" data-resource-builtin-section="chuck-box">Chuck Box</button></nav></aside>
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
 <aside id="my-settings-navigation" class="leadership-navigation" aria-label="My Settings" hidden><p class="eyebrow">My Settings</p><nav aria-label="My Settings sections"><button type="button" data-settings-section="scrolling-announcements" aria-controls="my-settings-scrolling-announcements" aria-current="page">Scrolling Announcements</button><button type="button" data-settings-section="appearance" aria-controls="my-settings-appearance">Appearance</button><button type="button" data-settings-section="color-scheme" aria-controls="my-settings-color-scheme">Color Scheme</button><button type="button" data-settings-section="button-colors" aria-controls="my-settings-button-colors">Button Colors</button><button type="button" data-settings-section="quick-access" aria-controls="my-settings-quick-access">Quick Access</button><button type="button" data-settings-section="navigation-order" aria-controls="my-settings-navigation-order">Navigation Order</button><button type="button" data-settings-section="notifications" aria-controls="my-settings-notifications">Notifications</button></nav></aside>
 <div class="panel">
@@ -366,7 +367,7 @@
 <section class="event-document-card" aria-labelledby="event-document-heading"><div class="event-doc-toolbar"><h3 id="event-document-heading">Event Information</h3><div class="event-detail-actions"><button id="event-detail-trip-plan" class="secondary" type="button" title="View linked trip plan" hidden>Trip Planner</button><label id="event-packing-field" hidden>Packing List <select id="event-packing-select" aria-label="Packing List"><option value="">None</option></select></label><button id="event-packing-link" class="secondary" type="button" hidden></button><button id="event-info-save" type="button" hidden>Save Changes</button><button id="event-info-cancel" class="secondary" type="button" hidden>Cancel</button><button id="event-info-print" class="secondary" type="button" title="Print Event Information" aria-label="Print Event Information" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></button><button id="event-detail-refresh" class="secondary" type="button">Refresh</button></div></div>
 <div id="event-info-toolbar" class="event-info-toolbar" role="toolbar" aria-label="Text formatting" hidden><button type="button" class="secondary" data-command="bold" title="Bold" aria-label="Bold">B</button><button type="button" class="secondary" data-command="italic" title="Italic" aria-label="Italic">I</button><button type="button" class="secondary" data-command="underline" title="Underline" aria-label="Underline">U</button><button type="button" class="secondary" data-command="strikeThrough" title="Strikethrough" aria-label="Strikethrough">S</button><button type="button" class="secondary" data-command="formatBlock" data-value="p" title="Paragraph" aria-label="Paragraph">Paragraph</button><button type="button" class="secondary" data-command="formatBlock" data-value="h2" title="Heading" aria-label="Heading">Heading</button><button type="button" class="secondary" data-command="formatBlock" data-value="h3" title="Subheading" aria-label="Subheading">Subheading</button><button type="button" class="secondary" data-command="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list">• List</button><button type="button" class="secondary" data-command="insertOrderedList" title="Numbered list" aria-label="Numbered list">1. List</button><button type="button" class="secondary" data-command="formatBlock" data-value="blockquote" title="Block quote" aria-label="Block quote">Quote</button><button type="button" class="secondary" data-command="link" title="Insert or edit hyperlink" aria-label="Insert or edit hyperlink">Link</button><button type="button" class="secondary" data-command="unlink" title="Remove hyperlink" aria-label="Remove hyperlink">Unlink</button><button type="button" class="secondary" data-command="removeFormat" title="Clear formatting" aria-label="Clear formatting">Clear format</button><button type="button" class="secondary" data-command="undo" title="Undo" aria-label="Undo">↶</button><button type="button" class="secondary" data-command="redo" title="Redo" aria-label="Redo">↷</button></div>
 <p id="event-info-hint" class="small" hidden>Visible to all approved troop members. Do not include private medical, contact or adult planning information.</p>
-<p id="event-detail-status" class="status" role="status" aria-live="polite"></p><div id="event-detail-document" aria-label="Event information" contenteditable="false" hidden></div><p id="event-detail-synced" class="small"></p></section></section>
+<p id="event-detail-status" class="status" role="status" aria-live="polite"></p><div id="event-detail-document" aria-label="Event information" contenteditable="false" hidden></div><p id="event-detail-synced" class="small"></p></section><section id="event-resource-packing" class="event-document-card event-resource-packing" aria-labelledby="event-resource-packing-heading" hidden><h3 id="event-resource-packing-heading">Event Packing Checklists</h3><p id="event-resource-packing-status" class="status" role="status" aria-live="polite"></p><div id="event-resource-packing-content"></div></section></section>
 <section id="my-scouts-panel" hidden>
 <p id="my-scouts-eyebrow" class="eyebrow">Family dashboard</p>
 <div class="directory-header"><div><h2 id="my-scouts-title">My Scouts</h2><p id="my-scouts-description">Parent Dashboard · Advancement, responsibilities and activity preparation for your linked Scouts.</p></div><button id="my-scouts-refresh" type="button" class="secondary">Refresh</button></div>
@@ -401,13 +402,13 @@
 <dialog id="photos-dialog" aria-labelledby="photos-dialog-title"><div class="photos-dialog-head"><h2 id="photos-dialog-title"></h2><button type="button" id="photos-close" class="secondary">Close</button></div><div id="photos-dialog-body"></div></dialog>
 </section>
 <section id="leadership-reports-panel" hidden>
-<div id="leadership-center" class="resource-center-layout" hidden><h2>PLC &amp; Leadership</h2><div class="troop-desk-group" role="group" aria-labelledby="leadership-group-0"><h3 id="leadership-group-0" class="troop-desk-group-title">Patrol Leaders’ Council</h3><div class="resource-center-grid"><button type="button" class="resource-center-card" data-leadership-card="plc"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v4H8zM8 5H4v16h16V5h-4M8 11h8m-8 4h8"/></svg><span class="resource-center-name">PLC Agendas</span></button>
+<div id="leadership-center" class="resource-center-layout" hidden><h2>PLC &amp; Leadership</h2><div class="troop-desk-group" role="group" aria-labelledby="leadership-group-0" data-resource-builtin-section="plc"><h3 id="leadership-group-0" class="troop-desk-group-title">Patrol Leaders’ Council</h3><div class="resource-center-grid"><button type="button" class="resource-center-card" data-leadership-card="plc"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8v4H8zM8 5H4v16h16V5h-4M8 11h8m-8 4h8"/></svg><span class="resource-center-name">PLC Agendas</span></button>
 <button type="button" class="resource-center-card" data-leadership-card="minutes"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l3 3v15H4zM8 9h8m-8 4h8m-8 4h5"/></svg><span class="resource-center-name">PLC Minutes</span></button>
 <button type="button" class="resource-center-card" data-leadership-card="reports"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h5"/></svg><span class="resource-center-name">Reports</span></button></div></div>
-<div class="troop-desk-group" role="group" aria-labelledby="leadership-group-1"><h3 id="leadership-group-1" class="troop-desk-group-title">Troop Operations</h3><div class="resource-center-grid"><button type="button" class="resource-center-card" data-leadership-card="attendance"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v15H3zM7 2v6m10-6v6M3 10h18"/></svg><span class="resource-center-name">Attendance</span></button>
+<div class="troop-desk-group" role="group" aria-labelledby="leadership-group-1" data-resource-builtin-section="troop-operations"><h3 id="leadership-group-1" class="troop-desk-group-title">Troop Operations</h3><div class="resource-center-grid"><button type="button" class="resource-center-card" data-leadership-card="attendance"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v15H3zM7 2v6m10-6v6M3 10h18"/></svg><span class="resource-center-name">Attendance</span></button>
 <button type="button" class="resource-center-card" data-leadership-card="quartermaster"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 7v5h6V7"/></svg><span class="resource-center-name">Quartermaster</span></button>
 <button type="button" class="resource-center-card" data-leadership-card="committee-minutes"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l3 3v15H4zM17 3v4h3M8 10h8m-8 4h8m-8 4h5"/></svg><span class="resource-center-name">Troop Committee Minutes</span></button></div></div>
-<div class="troop-desk-group" role="group" aria-labelledby="leadership-group-2"><h3 id="leadership-group-2" class="troop-desk-group-title">Program Planning</h3><div class="resource-center-grid"><button type="button" class="resource-center-card" data-leadership-card="meetings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3zM7 2v6m10-6v6M3 10h18m-13 4h2m4 0h2"/></svg><span class="resource-center-name">Meeting Plans</span></button>
+<div class="troop-desk-group" role="group" aria-labelledby="leadership-group-2" data-resource-builtin-section="program-planning"><h3 id="leadership-group-2" class="troop-desk-group-title">Program Planning</h3><div class="resource-center-grid"><button type="button" class="resource-center-card" data-leadership-card="meetings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3zM7 2v6m10-6v6M3 10h18m-13 4h2m4 0h2"/></svg><span class="resource-center-name">Meeting Plans</span></button>
 <a class="resource-center-card" href="https://troopleader.scouting.org/program-features/" target="_blank" rel="noopener noreferrer" aria-label="Themed Modules (opens in a new tab)"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C8 3 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-3-1-6-1-10 2zm0 0v15"/></svg><span class="resource-center-name">Themed Modules</span></a></div></div></div>
 <button type="button" id="leadership-center-back" class="resource-back-button" hidden><span aria-hidden="true">←</span> <span id="leadership-center-back-label">Back to PLC &amp; Leadership</span></button>
 <div id="leadership-report-content">
@@ -709,7 +710,7 @@
 </div>
 </section>
 <section id="welcome-panel" aria-labelledby="welcome-title" hidden>
-<header class="welcome-hero">
+<header data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-hero">
   <div class="welcome-hero-copy">
     <p class="welcome-kicker">New Scouts &amp; Parents · Start Here</p>
     <h2 id="welcome-title" data-unit-brand-text="Welcome to {unit}!">Welcome to Troop 120!</h2>
@@ -719,12 +720,12 @@
   </div>
   <img class="welcome-troop-logo" src="./troop-logo-v1.png" alt="Troop 120 emblem" width="88" height="110">
 </header>
-<div class="welcome-start-links" aria-label="Getting started resources">
+<div data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-start-links" aria-label="Getting started resources">
   <button type="button" id="welcome-orientation-link" class="secondary welcome-action"><span><strong>Orientation Slideshow</strong><small>Start with a quick introduction to our program.</small></span><span aria-hidden="true">→</span></button>
   <button type="button" id="welcome-handbook-link" class="secondary welcome-action"><span><strong>Parent &amp; Scout Handbook</strong><small>Get to know our troop policies and expectations.</small></span><span aria-hidden="true">→</span></button>
   <button type="button" id="welcome-campout-link" class="secondary welcome-action"><span><strong>First Campout Gear</strong><small>Pack the essentials without buying everything at once.</small></span><span aria-hidden="true">→</span></button>
 </div>
-<section class="welcome-section" aria-labelledby="welcome-scouting-heading">
+<section data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-scouting-heading">
   <p class="welcome-kicker">01 · The Scouting experience</p>
   <h3 id="welcome-scouting-heading">More than camping and merit badges</h3>
   <p>Scouts BSA is a youth-led, hands-on program built around the Scout Oath and Scout Law. Camping, hiking, outdoor skills, service projects, advancement and leadership are ways Scouts practice the values they will carry throughout their lives.</p>
@@ -736,7 +737,7 @@
   </div>
   <p class="welcome-inline-link">Explore the national program: <a href="https://www.scouting.org/programs/scouts-bsa/" target="_blank" rel="noopener noreferrer">Scouts BSA</a>.</p>
 </section>
-<section class="welcome-section" aria-labelledby="welcome-troop-heading">
+<section data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-troop-heading">
   <p class="welcome-kicker">02 · Your new troop</p>
   <h3 id="welcome-troop-heading" data-unit-brand-text="{unit} · Seneca, South Carolina">Troop 120 · Seneca, South Carolina</h3>
   <p>Our home is the Scout Hut on Golf Drive near Keowee Elementary School, which we share with Cub Scout Pack 162. Troop 120 is a community of Scouts, parents and volunteers working together to build an active outdoor and leadership program.</p>
@@ -747,7 +748,7 @@
   <div class="welcome-callout"><strong>Learning by doing</strong><p>We don't expect every meal, meeting or campout to go perfectly. We expect Scouts to try, reflect, improve and take ownership. Adults guide the process; Scouts gain the experience.</p></div>
   <p>Check the current troop calendar in BAND for meeting times, locations, outings and changes. Before buying expensive camping equipment, read the handbook and ask an adult leader what your Scout actually needs.</p>
 </section>
-<section class="welcome-section" aria-labelledby="welcome-tools-heading">
+<section data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-tools-heading">
   <p class="welcome-kicker">03 · Stay connected</p>
   <h3 id="welcome-tools-heading">Two tools. One troop.</h3>
   <p>Basecamp and BAND work together, but they serve different purposes. Make both part of your family's Scouting routine.</p>
@@ -767,7 +768,7 @@
   </div>
   <div class="welcome-callout"><strong>What about Scoutbook?</strong><p>Scoutbook is the official Scouting advancement record. Basecamp is a tool to help Scouts prepare, organize and track their work; it does not replace official advancement approval and recording. Ask a troop leader if you have questions about a requirement or your record.</p><a href="https://advancements.scouting.org/roster" target="_blank" rel="noopener noreferrer">Open Scoutbook Plus</a></div>
 </section>
-<section class="welcome-section" aria-labelledby="welcome-steps-heading">
+<section data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-steps-heading">
   <p class="welcome-kicker">04 · Your first few weeks</p>
   <h3 id="welcome-steps-heading">A simple starting plan for every family</h3>
   <ol class="welcome-steps">
@@ -779,10 +780,10 @@
   </ol>
   <div class="welcome-callout"><strong>Safety and communication</strong><p>We follow Scouting America's safeguarding youth policies. Routine questions should generally start with the Scout's youth leaders, with adult guidance as needed. Do not use private one-on-one adult-to-youth messages. For health, safety or safeguarding concerns, contact an appropriate adult immediately and follow <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">official reporting guidance</a>; do not rely on an app for emergencies.</p></div>
 </section>
-<div class="welcome-closing"><h3>Every Scout's journey starts with a first step.</h3><p>Show up. Try something new. Help your patrol. Ask questions. Make mistakes, learn from them, and keep moving forward. We look forward to the adventures ahead.</p><strong data-unit-brand-text="Welcome to the {unit} family!">Welcome to the Troop 120 family!</strong></div>
+<div data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-closing"><h3>Every Scout's journey starts with a first step.</h3><p>Show up. Try something new. Help your patrol. Ask questions. Make mistakes, learn from them, and keep moving forward. We look forward to the adventures ahead.</p><strong data-unit-brand-text="Welcome to the {unit} family!">Welcome to the Troop 120 family!</strong></div>
 </section>
 <section id="first-campout-panel" aria-labelledby="first-campout-title" hidden>
-<header class="welcome-hero">
+<header data-resource-legacy-only="true" data-resource-builtin-section="first-campout" class="welcome-hero">
   <div class="welcome-hero-copy">
     <p class="welcome-kicker">New Scouts &amp; Parents · Getting outdoors</p>
     <h2 id="first-campout-title">First Campout Gear</h2>
@@ -792,7 +793,7 @@
   <img class="welcome-troop-logo" src="./troop-logo-v1.png" alt="Troop 120 emblem" width="88" height="110">
 </header>
 
-<section class="welcome-section" aria-labelledby="campout-essentials-heading">
+<section data-resource-legacy-only="true" data-resource-builtin-section="first-campout" class="welcome-section" aria-labelledby="campout-essentials-heading">
   <p class="welcome-kicker">01 · Start with the basics</p>
   <h3 id="campout-essentials-heading">What to bring on your first campout</h3>
   <p>Use gear you already own whenever it is suitable for the weather and the type of outing. Check the trip-specific instructions in BAND before packing.</p>
@@ -817,7 +818,7 @@
   </div>
 </section>
 
-<section class="welcome-section" aria-labelledby="campout-spend-heading">
+<section data-resource-legacy-only="true" data-resource-builtin-section="first-campout" class="welcome-section" aria-labelledby="campout-spend-heading">
   <p class="welcome-kicker">02 · Keep the cost down</p>
   <h3 id="campout-spend-heading">Bring, borrow or buy later?</h3>
   <p>Families often discover what they actually need after one or two outings. Ask troop leaders about available shared or loaner equipment before making large purchases.</p>
@@ -829,7 +830,7 @@
   <div class="welcome-callout"><strong>Fundraising can help</strong><p>Troop 120 families can ask about current troop fundraising opportunities and whether proceeds may help with individual activity expenses under troop policy. You do not need to buy everything at once.</p></div>
 </section>
 
-<section class="welcome-section" aria-labelledby="campout-pack-heading">
+<section data-resource-legacy-only="true" data-resource-builtin-section="first-campout" class="welcome-section" aria-labelledby="campout-pack-heading">
   <p class="welcome-kicker">03 · Build independence</p>
   <h3 id="campout-pack-heading">Let your Scout do the packing</h3>
   <p>Label personal gear and organize it so your Scout can find their own items. Scouts in Troop 120 should gradually learn to pack, carry, care for and keep track of their equipment.</p>
@@ -837,7 +838,7 @@
   <div class="welcome-callout"><strong>Be prepared, not overloaded.</strong><p>Pack for the actual trip and the weather forecast. Ask a leader what the patrol will provide and what each Scout is expected to bring.</p></div>
 </section>
 
-<section class="welcome-section" aria-labelledby="campout-checklist-heading">
+<section data-resource-legacy-only="true" data-resource-builtin-section="first-campout" class="welcome-section" aria-labelledby="campout-checklist-heading">
   <p class="welcome-kicker">04 · Before you leave</p>
   <h3 id="campout-checklist-heading">Quick checklist</h3>
   <ul class="campout-checklist">
@@ -853,7 +854,7 @@
     
   </div>
 </section>
-<div class="welcome-closing"><h3>Your first adventure is about the experience, not the equipment.</h3><p>Bring the basics, ask questions and let your Scout learn by doing. The troop is here to help your family get started.</p></div>
+<div data-resource-legacy-only="true" data-resource-builtin-section="first-campout" class="welcome-closing"><h3>Your first adventure is about the experience, not the equipment.</h3><p>Bring the basics, ask questions and let your Scout learn by doing. The troop is here to help your family get started.</p></div>
 </section>
 <section id="parent-handbook-panel" hidden>
 <div class="bylaws-heading"><h2>Parent &amp; Scout Handbook</h2><div class="bylaws-actions"><button type="button" id="handbook-refresh" hidden>Sync Handbook from Google Drive</button></div></div>
@@ -870,7 +871,7 @@
 </section>
 <section id="orientation-panel" hidden>
 <h2>Orientation Slideshow</h2>
-<div id="orientation-player" class="orientation-player" tabindex="0" aria-label="Parent orientation slideshow">
+<div data-resource-legacy-only="true" data-resource-builtin-section="orientation" id="orientation-player" class="orientation-player" tabindex="0" aria-label="Parent orientation slideshow">
   <div id="orientation-stage" class="orientation-stage"></div>
   <div class="orientation-toolbar" role="group" aria-label="Slide controls">
     <button id="orientation-prev" type="button" class="secondary">Previous</button>
@@ -950,17 +951,17 @@
 </form>
 </section>
 <section id="resource-center-panel" hidden aria-labelledby="resource-center-title">
-<header class="resource-center-heading"><h2 id="resource-center-title">Troop Desk</h2><p>Troop 120 guides, policies, reference materials and Scouting tools, all in one place.</p></header>
-<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-0">
+<header class="resource-center-heading"><h2 id="resource-center-title">Troop Desk</h2><p>Unit guides, policies, reference materials and Scouting tools, all in one place.</p></header>
+<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-0" data-resource-builtin-section="troop-information">
 <h3 id="troop-desk-group-0" class="troop-desk-group-title">Troop Information</h3>
 <div class="resource-center-grid">
 <button type="button" data-resource-target="resources-annual-calendar-nav" class="resource-center-card" data-annual-release hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v16H3zM7 2v6m10-6v6M3 10h18"/></svg><span class="resource-center-name">Annual Calendar</span><span class="resource-center-description">Live August–July calendar with source filters and printing.</span><span class="resource-center-action">Open annual calendar →</span></button>
-<button type="button" data-resource-target="resources-eagles-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Eagles Nest</span><span class="resource-center-description">Recognizing Troop 120 Eagle Scouts.</span><span class="resource-center-action">Open →</span></button>
+<button type="button" data-resource-target="resources-eagles-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Eagles Nest</span><span class="resource-center-description">Recognizing the unit's Eagle Scouts.</span><span class="resource-center-action">Open →</span></button>
 <button type="button" data-resource-target="resources-bylaws-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM8 7h8M8 11h8M8 15h5"/></svg><span class="resource-center-name">Troop Bylaws</span><span class="resource-center-description">Troop policies and operating guidelines.</span><span class="resource-center-action">View resource →</span></button>
 <button type="button" data-resource-target="resources-policy-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM10 18h4"/></svg><span class="resource-center-name">Electronic Use Policy</span><span class="resource-center-description">Guidelines for electronic devices during troop activities.</span><span class="resource-center-action">View resource →</span></button>
 </div>
 </div>
-<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-1">
+<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-1" data-resource-builtin-section="planning-preparation">
 <h3 id="troop-desk-group-1" class="troop-desk-group-title">Planning &amp; Preparation</h3>
 <div class="resource-center-grid">
 <button type="button" data-resource-target="resources-trip-nav" class="resource-center-card" hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21 12 3 22 21H2ZM8 21l4-8 4 8"/></svg><span class="resource-center-name">Trip Planner</span><span class="resource-center-description">Plan troop outings, transportation and itineraries.</span><span class="resource-center-action">Open →</span></button>
@@ -968,10 +969,10 @@
 <button type="button" data-resource-target="resources-road-eagle-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Trail to Eagle</span><span class="resource-center-description">Eagle Scout resources, guidance and project workbook.</span><span class="resource-center-action">View resource →</span></button>
 </div>
 </div>
-<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-2">
+<div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-2" data-resource-builtin-section="troop-services">
 <h3 id="troop-desk-group-2" class="troop-desk-group-title">Troop Services</h3>
 <div id="troop-desk-services-grid" class="resource-center-grid">
-<a href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v14H3zM8 7h8M8 10h4M12 17v5l3-2 3 2v-5"/></svg><span class="resource-center-name">Troop Certificate Builder</span><span class="resource-center-description">Create certificates to recognize Scout achievements.</span><span class="resource-center-action">Open tool ↗</span></a>
+<a href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)" class="resource-center-card" data-resource-legacy-only="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v14H3zM8 7h8M8 10h4M12 17v5l3-2 3 2v-5"/></svg><span class="resource-center-name">Troop Certificate Builder</span><span class="resource-center-description">Create certificates to recognize Scout achievements.</span><span class="resource-center-action">Open tool ↗</span></a>
 <button type="button" data-resource-target="resources-venmo-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18M7 15h4"/></svg><span class="resource-center-name">Venmo</span><span class="resource-center-description">Troop payment information and QR code.</span><span class="resource-center-action">View resource →</span></button>
 </div>
 </div>
@@ -1119,7 +1120,7 @@
 <section id="resource-section-manager" class="resource-editor" aria-labelledby="resource-section-heading">
 <h3 id="resource-section-heading">Custom sections</h3>
 <p class="small">Move or remove saved resources before deleting an existing custom section.</p>
-<form id="resource-section-form"><div class="resource-fields"><label class="meal-field" hidden>Location<select id="resource-section-area" required><option value="advancement">My Advancement</option><option value="troop-desk">Troop Desk</option></select></label><label class="meal-field">Section name<input id="resource-section-title" maxlength="80" required></label></div><div class="resource-form-actions"><button type="submit" disabled>Add Section</button></div></form>
+<form id="resource-section-form"><div class="resource-fields"><label class="meal-field" hidden>Location<select id="resource-section-area" required><option value="advancement">My Advancement</option><option value="troop-desk">Troop Desk</option><option value="new-scouts-parents">New Scouts &amp; Parents</option><option value="packing-lists">Packing Lists</option><option value="plc-leadership">PLC &amp; Leadership</option></select></label><label class="meal-field">Section name<input id="resource-section-title" maxlength="80" required></label></div><div class="resource-form-actions"><button type="submit" disabled>Add Section</button></div></form>
 <p id="resource-section-status" class="status" role="status" aria-live="polite"></p><div id="resource-section-list"></div>
 </section>
 </aside>
@@ -1128,11 +1129,14 @@
 <h3 id="resource-section-display-title">Playbook</h3>
 <p id="resource-section-description" class="small"></p>
 <div id="resource-section-builtins" class="resource-existing-cards"></div>
+<div id="resource-builtin-settings"></div><button type="button" id="resource-starter-button" class="secondary" hidden>Add Generic Starter Resources</button>
 <button type="button" id="resource-packing-open" class="secondary" hidden>Open Packing Lists Manager</button>
 </div>
 <form id="resource-admin-form" class="resource-editor">
 <h3 id="resource-form-title">Add Resource</h3>
 <div class="resource-fields"><label id="resource-category-field" class="meal-field">Section<select id="resource-category" required><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option><option value="troop-services">Troop Desk - Troop Services</option></select></label><label class="meal-field">Title<input id="resource-title" maxlength="160" required></label></div>
+<fieldset id="resource-card-metadata" class="resource-audience" hidden><legend>Resource details</legend><div class="resource-fields"><label class="meal-field">Card type<select id="resource-card-type"><option value="auto">Automatic (link or written)</option></select></label><label class="meal-field">Icon<select id="resource-card-icon"><option value="">Default</option></select></label></div><label class="meal-field">Short description<input id="resource-card-description" maxlength="500"></label></fieldset>
+<div id="resource-checklist-editor" hidden><h4>Checklist items</h4><div id="resource-checklist-rows"></div><button type="button" class="secondary" id="resource-add-checklist-item">Add Item</button></div>
 <label class="meal-field">Document or website link (optional)<input id="resource-url" type="url" maxlength="2048" placeholder="https://…" autocomplete="off"></label>
 <label class="meal-field">Description or written guidance (optional)<textarea id="resource-body" rows="4" maxlength="30000" placeholder="Add context, instructions or the approved policy text"></textarea></label>
 <p class="small">Provide a link, written guidance, or both. Linked documents keep their original sharing permissions.</p>

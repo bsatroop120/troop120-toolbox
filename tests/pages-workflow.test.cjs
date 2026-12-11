@@ -92,3 +92,13 @@ for (const [name, scenario, expected] of [
 test('a missing docs directory fails before uploading', async () => {
   await assert.rejects(decide({ current: null }), /missing the docs/);
 });
+
+test('resource management database release gate precedes upload and cannot run in PR validation', () => {
+  const gate = prepare.steps.find(step => step.name?.startsWith('Require verified database release'));
+  assert.ok(gate);
+  assert.equal(gate.if, "steps.compare.outputs.result == 'true'");
+  assert.equal(gate.run, 'python3 supabase/ci/resource_pages_gate.py');
+  assert.equal(gate.env.SUPABASE_DB_URL, '${{ secrets.SUPABASE_DB_URL }}');
+  assert.ok(prepare.steps.indexOf(gate) < prepare.steps.indexOf(upload));
+  assert.ok(!validate.steps.some(step => step.env?.SUPABASE_DB_URL));
+});
