@@ -55,11 +55,18 @@ begin
   or v->>'end'<>today::text then raise exception 'FAIL: activity classification and dates %',v;end if;
  if v::text like '%member_id%' or v::text like '%roster%' or v::text like '%Beta Fixture%' or v::text like '%Alpha Fixture%' then raise exception 'FAIL: raw data or full names exposed';end if;
  v:=public.get_toolbox_attendance_leaderboard(u,'activities','patrols','since',today-2);
- if coalesce(v->>'eligibility_rule'='recorded-status',false) is distinct from recorded_status
-  or (v->'rows'->0->>'name')<>'Large Patrol'
-  or (v->'rows'->0->>'count')::numeric<>(case when recorded_status then 75 else 66.7 end)
-  or (v->'rows'->1->>'count')::numeric<>(case when recorded_status then 66.7 else 50 end)
-  or (v->'mine'->>'rank')::int<>1 then raise exception 'FAIL: opportunity-weighted patrol rate %',v;end if;
+ if v->>'patrol_rate_rule'='snapshot-opportunities' then
+  if not recorded_status or (v->'rows'->0->>'name')<>'Small Patrol'
+   or (v->'rows'->0->>'count')::numeric<>66.7 or (v->'rows'->1->>'name')<>'Large Patrol'
+   or (v->'rows'->1->>'count')::numeric<>60 or (v->'mine'->>'rank')::int<>2
+  then raise exception 'FAIL: final saved-roster participation rate %',v;end if;
+ else
+  if coalesce(v->>'eligibility_rule'='recorded-status',false) is distinct from recorded_status
+   or (v->'rows'->0->>'name')<>'Large Patrol'
+   or (v->'rows'->0->>'count')::numeric<>(case when recorded_status then 75 else 66.7 end)
+   or (v->'rows'->1->>'count')::numeric<>(case when recorded_status then 66.7 else 50 end)
+   or (v->'mine'->>'rank')::int<>1 then raise exception 'FAIL: historical opportunity-weighted patrol rate %',v;end if;
+ end if;
  v:=public.get_toolbox_attendance_leaderboard(u,'meetings','patrols','since',today-2);
  if (v->'rows'->0->>'name')<>'Small Patrol' or (v->'rows'->0->>'count')::numeric<>100 then raise exception 'FAIL: patrol size fairness %',v;end if;
  v:=public.get_toolbox_attendance_leaderboard(u,'activities','scouts','since',today);
