@@ -32,7 +32,7 @@ test("Troop Desk retains stable resource keys and routes on desktop and mobile",
 
 test("Manage Resources exposes supported placements and loads saved Playbook links",()=>{
  const html=read("index.html"),app=read(activeAsset("app-email-auth","js")),resources=read(activeAsset("resources","js")),mobile=read(activeAsset("mobile-section-cards","js"));
- for(const [key,label] of [["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"]]){
+ for(const [key,label] of [["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"],["troop-services","Troop Desk - Troop Services"]]){
    assert.ok(resources.includes(JSON.stringify([key,label])));
    assert.equal(html.split('<option value="'+key+'">'+label+'</option>').length-1,2);
  }
@@ -42,4 +42,24 @@ test("Manage Resources exposes supported placements and loads saved Playbook lin
  assert.match(resources,/link.rel="noopener noreferrer"/);
  assert.match(mobile,/observe\(playbook,\{childList:true,subtree:true\}\)/);
  new vm.Script(mobile);
+});
+
+test("Resource Management supports safe custom section placement in both member areas",()=>{
+ const html=read("index.html"),app=read(activeAsset("app-email-auth","js")),resources=read(activeAsset("resources","js")),mobile=read(activeAsset("mobile-section-cards","js")),css=read(activeAsset("mobile-section-cards","css"));
+ for(const id of ["resource-section-manager","resource-section-form","resource-section-area","resource-section-title","resource-section-list","troop-desk-services-grid"])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(resources,/from\("toolbox_resource_sections"\)/);
+ assert.match(resources,/rpc\("add_toolbox_resource_section"/);
+ assert.match(resources,/rpc\("remove_toolbox_resource_section"/);
+ assert.match(resources,/rows.some\(row=>row.category===sectionKey\(section\)\)/);
+ assert.match(resources,/placements=custom.filter\(row=>row.area==="advancement"\)/);
+ assert.match(resources,/placements=custom.filter\(row=>row.area==="troop-desk"\)/);
+ assert.match(resources,/row.category==="troop-services"/);
+ assert.match(app,/if\(id==="resource-center-panel"\)void resources.openDesk\(\);else resources.closeDesk\(\)/);
+ assert.match(mobile,/data-custom-mobile-group/);
+ assert.match(css,/nav\[data-custom-advancement-section\]\[data-mobile-current\]/);
+ const sql=fs.readFileSync(path.join(__dirname,"../supabase/migration-drafts/resource_sections.sql"),"utf8");
+ assert.match(sql,/enable row level security/);
+ assert.match(sql,/foreign key\(unit_id,custom_section_id\)[\s\S]*on delete restrict/);
+ assert.match(sql,/lock_unit_permission\(p_unit_id,'resources'\)/);
+ assert.match(sql,/revoke all on function public.add_toolbox_resource_section/);
 });
