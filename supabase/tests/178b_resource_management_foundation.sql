@@ -333,7 +333,7 @@ begin
 end;$$;
 reset role;
 -- Verify a future date change extends the cutoff without losing progress.
-do $
+do $$
 declare u uuid:=current_setting('rm.unit')::uuid; e jsonb; expected timestamptz;
 begin
   e:=jsonb_build_object('title','Fictional native packing campout','starts_at',now()+interval '3 days','ends_at',now()+interval '4 days','all_day',false);
@@ -343,7 +343,7 @@ begin
   if toolbox_private.purge_expired_resource_event_packing()<>0 then raise exception 'FAIL: rescheduled event progress deleted';end if;
   if not exists(select 1 from toolbox_private.resource_event_packing_sessions s join toolbox_private.resource_event_packing_lists l on l.information_id=s.information_id where l.id=current_setting('rm.event_list_1')::uuid and s.expires_at=expected)
   then raise exception 'FAIL: live rescheduled event cutoff';end if;
-end;$;
+end;$$;
 -- Test owner-only cleanup without waiting for a real outing or cron tick.
 update toolbox_private.resource_event_packing_sessions s set expires_at=clock_timestamp()-interval '1 second'
 where exists(select 1 from toolbox_private.resource_event_packing_lists l where l.information_id=s.information_id and l.id=current_setting('rm.event_list_1')::uuid);
