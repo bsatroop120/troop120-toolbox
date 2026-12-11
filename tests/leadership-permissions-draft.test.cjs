@@ -30,11 +30,14 @@ test("Only the authenticated settings read and atomic save RPCs can be called",(
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),source=fs.readFileSync("docs/"+activeAsset("leadership-permissions"),"utf8");
  assert.match(app,/if\(id==="leadership-permissions-panel"&&\(mode!=="admin"\|\|!adminUnit\|\|!siteAdminMode\|\|rolePermissionState\?\.can_edit!==true\)\)return/);
  assert.match(app,/if\(siteAdminMode&&rolePermissionState\?\.can_edit===true\)addNav\("leadership-permissions-panel","Leadership Permissions"/);
- assert.match(app,/if\(id==="leadership-permissions-panel"\)leadershipPermissionsDraft\.open\(\);else leadershipPermissionsDraft\.reset\(\)/);
+ assert.match(app,/const adultPermissionView=id==="leadership-permissions-panel"&&tool==="adult-positions";/);
+ assert.match(app,/if\(!leadershipPermissionsDraft\.canLeave\(adultPermissionView\?"adult-position-permissions":id\)\|\|!adultPositionPermissions\.canLeave\(adultPermissionView\)\)return;/);
+ assert.match(app,/if\(adultPermissionView\)\{leadershipPermissionsDraft\.reset\(\);void adultPositionPermissions\.open\(\);\}else\{adultPositionPermissions\.reset\(\);leadershipPermissionsDraft\.open\(\);\}/);
+ assert.match(app,/\}else\{leadershipPermissionsDraft\.reset\(\);adultPositionPermissions\.reset\(\);\}/);
  assert.doesNotMatch(source,/\b(?:fetch|XMLHttpRequest|supabase)\s*\(/);
  assert.deepEqual([...source.matchAll(/client\.rpc\("([^"]+)"/g)].map(m=>m[1]).sort(),["get_toolbox_leadership_permission_settings","save_toolbox_leadership_permission_settings"]);
  assert.match(app,/getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
- assert.equal((app.match(/leadershipPermissionsDraft\./g)||[]).length,4);
+ assert.equal((app.match(/leadershipPermissionsDraft\./g)||[]).length,5);
 });
 
 test("Unit Admin row uses the same dynamic display label as the role editor without changing stored permission keys",()=>{
