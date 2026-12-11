@@ -275,7 +275,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     for(const id of ["resource-category","resource-title","resource-url","resource-body","resource-filter"])el(id).disabled=busy||!loaded||(adminScope!==null&&["resource-category","resource-filter"].includes(id));
     el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty()||!visibleKeys().includes(el("resource-category").value);
     el("resource-cancel").disabled=busy;el("resource-admin-refresh").disabled=busy;
-    for(const b of el("resource-admin-list").querySelectorAll("button"))b.disabled=busy||!loaded;
+    for(const b of el("resource-admin-list").querySelectorAll("button,select"))b.disabled=busy||!loaded;
     for(const b of el("resource-area-tabs").querySelectorAll("button"))b.disabled=busy;
     for(const b of el("resource-section-picker").querySelectorAll("button"))b.disabled=busy;
     for(const b of el("resource-section-manager").querySelectorAll("button,input,select"))b.disabled=busy||!loaded||!sectionReady||dirty();
@@ -353,7 +353,27 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       });
       const remove=button("",()=>void removeRow(row),"danger resource-trash");
       remove.append(icon("trash"));remove.title="Remove resource";remove.setAttribute("aria-label","Remove "+row.title);
-      actions.append(edit,remove);item.append(title,actions);box.append(item);
+      actions.append(edit);
+      item.append(title,actions);
+      if(adminScope===null&&scopeKeys().some(key=>key!==row.category)){
+        const picker=node("div","resource-fields");
+        picker.hidden=true;
+        const label=node("label","meal-field","Destination section");
+        const select=node("select");select.setAttribute("aria-label","Destination for "+row.title);
+        select.append(...scopeKeys().filter(key=>key!==row.category).map(key=>new Option(placementLabel(key),key)));
+        label.append(select);picker.append(label);
+        const controls=node("div","resource-row-actions");
+        controls.append(button("Move",()=>void transferRow(row,select.value,false)),button("Copy",()=>void transferRow(row,select.value,true)));
+        picker.append(controls);
+        const transfer=button("Move / Copy",()=>{
+          if(busy||!loaded||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
+          form();picker.hidden=!picker.hidden;transfer.setAttribute("aria-expanded",String(!picker.hidden));
+          if(!picker.hidden)select.focus();
+        });
+        transfer.setAttribute("aria-expanded","false");
+        actions.append(transfer);item.append(picker);
+      }
+      actions.append(remove);box.append(item);
     }
     sync();
   }
@@ -410,6 +430,28 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       }
     }catch{if(valid())message("resource-admin-status","Resource Management requires migration 030 and an active administrator account.",true)}
     finally{if(valid())sync()}
+  }
+  // Reuse the server's versioned unit-scoped save RPC; never transfer between units.
+  async function transferRow(row,destination,copy){
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
+    if(!u||!loaded||busy||adminScope!==null||!rows.some(r=>r.id===row.id&&r.version===row.version)||destination===row.category||!scopeKeys().includes(destination))return;
+    if(dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
+    if(!window.confirm((copy?"Copy ":"Move ")+row.title+" to "+placementLabel(destination)+"?"))return;
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    form();busy=true;sync();message("resource-admin-status",copy?"Copying resource…":"Moving resource…");
+    try{
+      const {data,error}=await client.rpc("save_toolbox_resource",{
+        p_unit_id:u,p_resource_id:copy?null:row.id,p_expected_version:copy?0:row.version,
+        p_category:destination,p_title:row.title,p_url:row.url||null,p_body:row.body||""
+      });
+      if(!valid())return;
+      if(error||!data?.id||data.category!==destination||(!copy&&data.id!==row.id)||(copy&&data.id===row.id))throw error||Error();
+      rows=rows.filter(r=>r.id!==data.id);rows.push(data);
+      rows.sort((a,b)=>a.category.localeCompare(b.category)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
+      form();renderAdmin();
+      message("resource-admin-status",(copy?"Resource copied to ":"Resource moved to ")+placementLabel(destination)+".");
+    }catch(err){if(valid())message("resource-admin-status","Unable to "+(copy?"copy":"move")+" the resource. Refresh and verify the destination and access.",true);}
+    finally{if(valid()){busy=false;sync();}}
   }
   async function removeRow(row){
     const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
