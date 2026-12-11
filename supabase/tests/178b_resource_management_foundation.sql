@@ -235,4 +235,107 @@ begin
  if exists(select 1 from public.toolbox_resources where id=hidden_card) then raise exception 'FAIL: revoked manager hidden read';end if;
 end;$$;
 reset role;
+
+-- A fictional outing visible from two aliases. No production calendar or
+-- real member names are included in this rollback-only regression.
+do $$
+declare u uuid:=current_setting('rm.unit')::uuid; e jsonb;
+begin
+  if toolbox_private.resource_event_packing_cutoff('2026-03-07 20:00:00-05','2026-03-08 15:00:00-04',false) is distinct from '2026-03-09 00:00:00-04'::timestamptz
+    or toolbox_private.resource_event_packing_cutoff('2026-10-31 00:00:00-04','2026-11-02 00:00:00-05',true) is distinct from '2026-11-02 00:00:00-05'::timestamptz
+    then raise exception 'FAIL: event final local day / exclusive all-day end';end if;
+  e:=jsonb_build_object('title','Fictional native packing campout','starts_at',now()+interval '1 day','ends_at',now()+interval '2 days','all_day',false);
+  insert into public.toolbox_band_events(unit_id,events,refreshed_at) values(u,jsonb_build_array(e||jsonb_build_object('event_url','fixture-native-packing')),now())
+    on conflict(unit_id) do update set events=excluded.events;
+  insert into public.toolbox_google_calendar_events(unit_id,enabled,events,refreshed_at) values(u,true,jsonb_build_array(e||jsonb_build_object('event_key','google:'||repeat('d',64))),now())
+    on conflict(unit_id) do update set enabled=true,events=excluded.events;
+end;$$;
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('rm.unit')::uuid; v uuid:=current_setting('rm.other')::uuid;
+  k text:='band:fixture-native-packing'; alias text:='google:'||repeat('d',64);
+  scout uuid:=current_setting('rm.scout_member')::uuid; sibling uuid:=current_setting('rm.youthleader_member')::uuid;
+  adult uuid:=current_setting('rm.leader_member')::uuid; parent uuid:=current_setting('rm.parent_member')::uuid;
+  i1 uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; i2 uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  items jsonb; r jsonb; a uuid; b uuid; c uuid; foreign_master uuid; l1 uuid; l2 uuid; denied boolean;
+begin
+  if has_table_privilege('authenticated','toolbox_private.resource_event_packing_checks','SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+    or has_table_privilege('authenticated','toolbox_private.resource_event_packing_lists','SELECT,INSERT,UPDATE,DELETE')
+    or has_table_privilege('authenticated','toolbox_private.resource_event_packing_sessions','SELECT,INSERT,UPDATE,DELETE')
+    or has_function_privilege('anon','public.get_toolbox_event_resource_packing(uuid,text)','EXECUTE')
+    or has_function_privilege('anon','public.set_toolbox_event_resource_packing_check(uuid,text,uuid,uuid,integer,uuid,boolean)','EXECUTE')
+    or has_function_privilege('authenticated','toolbox_private.purge_expired_resource_event_packing()','EXECUTE')
+  then raise exception 'FAIL: event packing direct grants';end if;
+  items:=jsonb_build_array(jsonb_build_object('id',i1,'label','Fictional first item'),jsonb_build_object('id',i2,'label','Fictional second item'));
+  perform set_config('request.jwt.claim.sub',current_setting('rm.otheradmin'),true);
+  r:=public.save_toolbox_resource_card(v,null,0,'builtin-backpacking','Fictional other-unit checklist',null,'',array['everyone'],false,'checklist','','pack',items);foreign_master:=(r->>'id')::uuid;
+  perform set_config('request.jwt.claim.sub',current_setting('rm.site'),true);
+  r:=public.save_toolbox_resource_card(u,null,0,'builtin-backpacking','Fictional camp master A',null,'',array['everyone'],false,'checklist','','pack',items);a:=(r->>'id')::uuid;
+  r:=public.save_toolbox_resource_card(u,null,0,'builtin-day-hikes','Fictional camp master B',null,'',array['everyone'],false,'checklist','','pack',items);b:=(r->>'id')::uuid;
+  r:=public.save_toolbox_resource_card(u,null,0,'advancement-resources','Fictional not-packing checklist',null,'',array['everyone'],false,'checklist','','pack',items);c:=(r->>'id')::uuid;
+  perform set_config('request.jwt.claim.sub',current_setting('rm.parent'),true);
+  denied:=false;begin perform public.attach_toolbox_event_resource_packing(u,k,a,1);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: parent event editor';end if;
+  perform set_config('request.jwt.claim.sub',current_setting('rm.leader'),true);
+  r:=public.get_toolbox_event_resource_packing(u,k);
+  if r->>'can_manage'<>'true' or jsonb_array_length(r->'lists')<>0 or not exists(select 1 from jsonb_array_elements(r->'masters') x where x->>'id'=a::text)
+  then raise exception 'FAIL: event packing available masters';end if;
+  denied:=false;begin perform public.attach_toolbox_event_resource_packing(u,k,foreign_master,1);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: cross-unit master attachment';end if;
+  denied:=false;begin perform public.attach_toolbox_event_resource_packing(u,k,c,1);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: non-packing master attachment';end if;
+  denied:=false;begin perform public.attach_toolbox_event_resource_packing(u,k,a,99);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: stale master attachment';end if;
+  r:=public.attach_toolbox_event_resource_packing(u,k,a,1);l1:=(r#>>'{lists,0,id}')::uuid;
+  r:=public.attach_toolbox_event_resource_packing(u,alias,b,1);l2:=(r#>>'{lists,1,id}')::uuid;
+  if l1 is null or l2 is null or l1=l2 or jsonb_array_length(r->'lists')<>2 then raise exception 'FAIL: multiple alias-linked snapshots';end if;
+  perform set_config('rm.event_list_1',l1::text,true);perform set_config('rm.event_list_2',l2::text,true);
+  denied:=false;begin perform public.attach_toolbox_event_resource_packing(u,k,a,1);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: duplicate attachment';end if;
+  r:=public.save_toolbox_event_resource_packing_copy(u,k,l1,1,'Fictional event copy','',items,false);
+  if r#>>'{lists,0,title}'<>'Fictional event copy' or r#>>'{lists,0,version}'<>'2' or (select title from public.toolbox_resources where id=a)<>'Fictional camp master A'
+  then raise exception 'FAIL: event edit changed master';end if;
+  denied:=false;begin perform public.save_toolbox_event_resource_packing_copy(u,k,l1,1,'Stale event copy','',items,false);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: stale snapshot write';end if;
+  perform set_config('request.jwt.claim.sub',current_setting('rm.parent'),true);
+  r:=public.get_toolbox_event_resource_packing(u,alias);
+  if r->>'can_manage'<>'false' or jsonb_array_length(r->'subjects')<>3 or jsonb_array_length(r->'lists')<>2 then raise exception 'FAIL: linked parent subjects / lists';end if;
+  r:=public.set_toolbox_event_resource_packing_check(u,k,l1,scout,2,i1,true);
+  if r<>jsonb_build_array(i1) then raise exception 'FAIL: parent check write';end if;
+  if public.get_toolbox_event_resource_packing_checks(u,k,l2,scout)<>'[]'::jsonb
+    or public.get_toolbox_event_resource_packing_checks(u,k,l1,parent)<>'[]'::jsonb
+    or public.get_toolbox_event_resource_packing_checks(u,k,l1,sibling)<>'[]'::jsonb
+  then raise exception 'FAIL: cross-list or family progress leak';end if;
+  perform set_config('request.jwt.claim.sub',current_setting('rm.scout'),true);
+  if public.get_toolbox_event_resource_packing_checks(u,alias,l1,scout)<>jsonb_build_array(i1) then raise exception 'FAIL: scout did not share parent progress';end if;
+  r:=public.set_toolbox_event_resource_packing_check(u,alias,l1,scout,2,i2,true);
+  if jsonb_array_length(r)<>2 then raise exception 'FAIL: scout item write';end if;
+  denied:=false;begin perform public.get_toolbox_event_resource_packing_checks(u,k,l1,sibling);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: other scout progress read';end if;
+  perform set_config('request.jwt.claim.sub',current_setting('rm.leader'),true);
+  denied:=false;begin perform public.get_toolbox_event_resource_packing_checks(u,k,l1,scout);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: unrelated staff progress read';end if;
+  denied:=false;begin perform public.set_toolbox_event_resource_packing_check(u,k,l1,scout,2,i1,false);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: unrelated staff progress write';end if;
+  r:=public.set_toolbox_event_resource_packing_check(u,k,l1,adult,2,i2,true);
+  if r<>jsonb_build_array(i2) then raise exception 'FAIL: adult personal progress';end if;
+  perform set_config('request.jwt.claim.sub',current_setting('rm.parent'),true);
+  if jsonb_array_length(public.get_toolbox_event_resource_packing_checks(u,k,l1,scout))<>2 then raise exception 'FAIL: scout did not share progress with parent';end if;
+  if public.set_toolbox_event_resource_packing_check(u,k,l1,scout,2,null,false)<>'[]'::jsonb then raise exception 'FAIL: event manual reset';end if;
+  denied:=false;begin perform public.set_toolbox_event_resource_packing_check(u,k,l1,scout,2,gen_random_uuid(),true);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: unknown event checklist item';end if;
+  perform set_config('request.jwt.claim.sub',current_setting('rm.otherparent'),true);
+  denied:=false;begin perform public.get_toolbox_event_resource_packing(u,k);exception when raise_exception then denied:=true;end;
+  if not denied then raise exception 'FAIL: cross-unit event read';end if;
+end;$$;
+reset role;
+-- Test owner-only cleanup without waiting for a real outing or cron tick.
+update toolbox_private.resource_event_packing_sessions s set expires_at=clock_timestamp()-interval '1 second'
+where exists(select 1 from toolbox_private.resource_event_packing_lists l where l.information_id=s.information_id and l.id=current_setting('rm.event_list_1')::uuid);
+do $$ begin
+  if toolbox_private.purge_expired_resource_event_packing()<>1 then raise exception 'FAIL: expired checklist cleanup';end if;
+  if exists(select 1 from toolbox_private.resource_event_packing_checks where list_id in (current_setting('rm.event_list_1')::uuid,current_setting('rm.event_list_2')::uuid))
+  then raise exception 'FAIL: expired progress retained';end if;
+  if toolbox_private.purge_expired_resource_event_packing()<>0 then raise exception 'FAIL: cleanup not idempotent';end if;
+end;$$;
 rollback;
