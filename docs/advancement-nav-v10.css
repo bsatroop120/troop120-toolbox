@@ -71,3 +71,31 @@
 
 #advancement-navigation .advancement-section-heading[data-custom-advancement-section]{white-space:normal;overflow-wrap:anywhere}
 #advancement-navigation nav[data-custom-advancement-section] .resource-text{overflow-wrap:anywhere;white-space:pre-wrap}
+
+/* My Advancement uses the same compact, themed card buttons as Troop Desk.
+   The legacy workbook destinations remain hidden for compatible internal routing. */
+#advancement-workspace-title{margin:0 0 14px}
+#advancement-section-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:960px;margin:0 0 20px}
+#advancement-panel #advancement-section-buttons .resource-center-card{box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;min-width:0;width:100%;min-height:54px;padding:10px 14px;border:1px solid var(--button-card-border,#c4a96c);border-radius:8px;background:var(--button-card-bg,#173b32);color:var(--button-card-fg,#e7c66d);font-family:inherit;white-space:normal;line-height:1.3;box-shadow:none;cursor:pointer}
+#advancement-panel #advancement-section-buttons .resource-center-card:hover:not(:disabled){background:var(--button-card-hover,#245b45)}
+#advancement-panel #advancement-section-buttons .resource-center-card[aria-pressed="true"]{box-shadow:inset 0 -4px 0 var(--button-card-fg,#e7c66d)}
+#advancement-section-buttons .resource-center-card:focus-visible{outline:2px solid var(--theme-deep,#173b32);outline-offset:3px}
+#advancement-section-buttons .resource-center-name{font-size:14px;font-weight:650;min-width:0;overflow-wrap:anywhere;color:inherit}
+#advancement-section-buttons img{width:30px;height:30px;object-fit:contain;flex:none}
+#advancement-section-buttons svg{width:24px;height:24px;flex:none}
+#advancement-panel #advancement-section-buttons .resource-center-card:disabled{opacity:.6;cursor:not-allowed}
+#advancement-panel #advancement-navigation[hidden],
+#advancement-panel #advancement-navigation:not([data-advancement-view="playbook"]),
+#advancement-panel #advancement-navigation[data-guide-open],
+#advancement-panel #advancement-navigation>[hidden]{display:none!important}
+#advancement-navigation>.advancement-playbook-title{margin:0 0 10px;color:var(--theme-deep,#173b32);font-size:18px}
+#advancement-navigation>nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px;max-width:960px}
+#advancement-navigation>nav>.resource-external-link,#advancement-navigation>nav>button{box-sizing:border-box;display:flex;align-items:center;gap:8px;justify-content:flex-start;min-height:48px;width:100%;max-width:100%;padding:10px 12px;border:1px solid var(--theme-border,#d4dfd3);border-radius:8px;background:var(--theme-surface,#f0f5ed);color:var(--theme-deep,#173b32);font:inherit;font-weight:650;text-align:left;text-decoration:none;white-space:normal}
+#advancement-navigation>nav>.resource-external-link:hover,#advancement-navigation>nav>button:hover{background:var(--theme-selected,#dbe8d5)}
+#advancement-navigation>nav>details,#advancement-navigation>nav>p{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){
+ #advancement-section-buttons{gap:6px;margin-bottom:16px}
+ #advancement-panel #advancement-section-buttons .resource-center-card{flex-direction:column;justify-content:center;text-align:center;gap:5px;min-height:76px;padding:8px 3px}
+ #advancement-section-buttons .resource-center-name{font-size:12px}
+ #advancement-navigation>nav{grid-template-columns:1fr}
+}
