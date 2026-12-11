@@ -2030,7 +2030,7 @@ const basecampReleaseHistory=[
     "2026-12-10",
     true,
     "Automatic PLC participation and Quartermaster data",
-    "Patrol Leaders, SPL, ASPL and Quartermaster report sections now offer View Data even before a report is submitted. Complete saved attendance sheets count automatically; incomplete or cancelled sheets are excluded unless explicitly verified as eligible. Submitted responses and discussion notes remain separate. Newly approved minutes preserve the automatic data, including when reports are missing. The existing PDF archive template does not yet display all of this additional data.",
+    "Patrol Leaders, SPL, ASPL and Quartermaster report sections now offer View Data even before a report is submitted. Complete saved attendance sheets count automatically. Cancelled sheets are excluded, and incomplete sheets require explicit verification of eligibility. Submitted responses and discussion notes remain separate. Newly approved minutes preserve the automatic data, including when reports are missing. The existing PDF archive template does not yet display all of this additional data.",
     "01ce7604"
   ],
   [
