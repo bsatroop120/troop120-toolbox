@@ -66,8 +66,11 @@ async function run(width,dark){
   assert.equal(await page.locator("#login-race-adults").isChecked(),false);
   assert.equal(await page.locator("#login-race-title").textContent(),"Leaderboard");
   assert.equal(await page.locator("#login-race-date-label").textContent(),"Since");
-  const geometry=await page.evaluate(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),d=r("login-race-dialog"),c=r("dashboard-login-race"),x=r("login-race-close"),pick=r("login-race-day"),a=document.getElementById("login-race-adults").closest("label").getBoundingClientRect();return{top:d.top,bottom:c.bottom,left:d.left,right:d.right,viewport:innerWidth,xRight:x.right,pickRight:pick.right,adultLeft:a.left,adultRight:a.right,filtersRight:document.querySelector('.login-race-filters').getBoundingClientRect().right,overflow:document.querySelector(".login-race-filters").scrollWidth-document.querySelector(".login-race-filters").clientWidth,title:getComputedStyle(document.getElementById("login-race-title")).whiteSpace,subtitle:getComputedStyle(document.getElementById("login-race-subtitle")).whiteSpace};});
-  assert.ok(geometry.top>=geometry.bottom+6,JSON.stringify(geometry));
+  const geometry=await page.evaluate(()=>{const r=id=>document.getElementById(id).getBoundingClientRect(),d=r("login-race-dialog"),c=r("dashboard-login-race"),x=r("login-race-close"),pick=r("login-race-day"),a=document.getElementById("login-race-adults").closest("label").getBoundingClientRect();return{top:d.top,cardTop:c.top,bottom:c.bottom,left:d.left,right:d.right,viewport:innerWidth,viewportHeight:innerHeight,xRight:x.right,pickRight:pick.right,adultLeft:a.left,adultRight:a.right,filtersRight:document.querySelector('.login-race-filters').getBoundingClientRect().right,overflow:document.querySelector(".login-race-filters").scrollWidth-document.querySelector(".login-race-filters").clientWidth,title:getComputedStyle(document.getElementById("login-race-title")).whiteSpace,subtitle:getComputedStyle(document.getElementById("login-race-subtitle")).whiteSpace};});
+  const expectedTop=Math.max(8,Math.min(width<650?geometry.bottom+8:geometry.cardTop-56,geometry.viewportHeight-180));
+  assert.ok(Math.abs(geometry.top-expectedTop)<=1,JSON.stringify(geometry));
+  if(width<650)assert.ok(geometry.top>=geometry.bottom+6,JSON.stringify(geometry));
+  else assert.ok(geometry.top<geometry.cardTop,JSON.stringify(geometry));
   assert.ok(geometry.left>=0&&geometry.right<=geometry.viewport+1,JSON.stringify(geometry));
   assert.ok(geometry.xRight>=geometry.right-24,JSON.stringify(geometry));
   assert.ok(geometry.adultLeft>=geometry.pickRight-2&&geometry.overflow<=1,JSON.stringify(geometry));

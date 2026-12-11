@@ -49,13 +49,16 @@ test("historical data repair is limited to retained, verified Scout sessions aft
  assert.match(sql,/on conflict do nothing/);
 });
 
-test("flyout opens below the card and clamps horizontally to the viewport",()=>{
- const r=racePosition({left:760,width:170,bottom:160},1440,900);
- assert.equal(r.top,168);assert.equal(r.width,520);assert.ok(r.left<=760&&r.left+r.width>=930);
- const narrow=racePosition({left:10,width:320,bottom:170},340,750);
+test("desktop flyout opens near the announcement row; mobile stays below the card",()=>{
+ const r=racePosition({left:760,width:170,top:101,bottom:200},1440,900);
+ assert.equal(r.top,45);assert.equal(r.width,520);assert.ok(r.left<=760&&r.left+r.width>=930);
+ const narrow=racePosition({left:10,width:320,top:88,bottom:170},340,750);
  assert.equal(narrow.left,8);assert.equal(narrow.top,178);assert.equal(narrow.width,324);
- const low=racePosition({left:400,width:110,bottom:880},900,900);
+ const wideMobile=racePosition({left:10,width:620,top:88,bottom:170},800,750,true);
+ assert.equal(wideMobile.top,178);
+ const low=racePosition({left:400,width:110,top:790,bottom:880},900,900);
  assert.ok(low.top+low.maxHeight<=900);
+ assert.equal(racePosition({left:40,width:200,top:20,bottom:120},1440,900).top,8);
 });
 test("adults checkbox is off by default, immediately after date picker",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../docs/index.html"),"utf8");
