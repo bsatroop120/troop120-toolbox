@@ -5,25 +5,30 @@ const source=fs.readFileSync("docs/index.html","utf8").replace(/<script\b[^>]*>[
 const model=require("../docs/adult-position-permissions-v5.js");
 (async()=>{
  const browser=await chromium.launch();
- try{for(const width of [1280,390]){
+ try{for(const [width,appearance,theme] of [[1280,"light","denim-linen"],[390,"dark","blue-ridge"],[390,"light","riverstone"]]){
   const page=await browser.newPage({viewport:{width,height:800}});await page.route("**/*",r=>r.abort());
-  await page.setContent(source);await page.addStyleTag({path:"docs/leadership-permissions-v3.css"});
+  await page.setContent(source);for(const css of ["personal-themes-v2.css","denim-linen-default-v1.css","leadership-permissions-v3.css"])await page.addStyleTag({path:"docs/"+css});
+  await page.evaluate(({appearance,theme})=>{document.documentElement.dataset.basecampAppearance=appearance;document.documentElement.dataset.basecampTheme=theme;},{appearance,theme});
   await page.addScriptTag({path:"docs/adult-position-permissions-v5.js"});
   await page.evaluate(async()=>{
    const el=id=>document.getElementById(id),panel=el("adult-position-permissions");
    for(let p=panel;p&&p!==document.body;p=p.parentElement)p.hidden=false;
    el("permission-existing-view").hidden=true;el("access-loading").hidden=true;
    for(const p of el("leadership-permissions-panel").parentElement.children)if(p!==el("leadership-permissions-panel")&&p.tagName==="SECTION")p.hidden=true;
-   window.fixtureScope={unit:"unit",actor:"site"};window.fixtureState={revision:0,overrides:{},enforced_features:["plc-minutes","plc-agendas","committee-minutes","meeting-plans","reports","attendance","quartermaster","announcements","events","advancement"]};
+   window.fixtureScope={unit:"unit",actor:"site"};window.fixtureFail=false;window.fixtureState={revision:0,overrides:{},enforced_features:["plc-minutes","plc-agendas","committee-minutes","meeting-plans","reports","attendance","quartermaster","announcements","events","advancement"]};
    window.matrix=window.createBasecampAdultPositionPermissions({el,getScope:()=>window.fixtureScope,client:{rpc:async(name,args)=>{
+    if(window.fixtureFail)return {error:{message:"denied"}};
     if(name==="get_toolbox_adult_position_permissions")return {data:structuredClone(window.fixtureState)};
     if(name==="save_toolbox_adult_position_permissions"&&args.p_expected_revision===window.fixtureState.revision){window.fixtureState={...window.fixtureState,revision:window.fixtureState.revision+1,overrides:args.p_overrides};return {data:structuredClone(window.fixtureState)};}
     return {error:{message:"denied"}};
    }}});await window.matrix.open();
   });
   const grid=page.locator("#adult-position-permissions");
-  assert.equal(await grid.locator("tbody tr").count(),model.positions.length);assert.equal(await grid.locator("select").count(),model.positions.length*10);
+  assert.equal(await grid.locator("tbody tr").count(),model.positions.length);assert.equal(await grid.locator("tbody select[data-position][data-feature]").count(),model.positions.length*10);
   assert.equal(await grid.locator(".adult-permission-unavailable").count(),0);
+  assert.equal(await grid.locator("#adult-permission-feature option").count(),11);
+  const colors=await grid.locator("tbody select").first().evaluate(e=>{const s=getComputedStyle(e);return {fg:s.color,bg:s.backgroundColor,height:parseFloat(s.minHeight)}});
+  assert.notEqual(colors.fg,colors.bg);assert.ok(colors.height>=(width<=600?44:34));
   const treasurer=grid.locator('select[data-position="treasurer"][data-feature="plc-minutes"]');
   const agenda=grid.locator('select[data-position="assistant-scoutmaster"][data-feature="plc-agendas"]');
   const plans=grid.locator('select[data-position="secretary"][data-feature="meeting-plans"]');
@@ -43,12 +48,28 @@ const model=require("../docs/adult-position-permissions-v5.js");
   for(const cell of [agenda,plans,committee,reports])assert.deepEqual(await cell.locator("option").evaluateAll(els=>els.map(e=>e.value)),["Default","None","View"]);
   await agenda.selectOption("None");await plans.selectOption("View");await committee.selectOption("None");
   assert.equal(await treasurer.inputValue(),"Default");await treasurer.selectOption("Create");
+  await grid.locator("#adult-permission-search").fill("Treasurer");
+  await grid.locator("#adult-permission-feature").selectOption("plc-minutes");
+  assert.equal(await grid.locator("tbody tr:visible").count(),1);
+  assert.equal(await grid.locator("tbody select:visible").count(),1);
+  assert.equal(await treasurer.inputValue(),"Create");
   await grid.locator("#adult-permission-save").click();await page.waitForFunction(()=>window.fixtureState.revision===1);
+  await grid.locator("#adult-permission-search").fill("");
+  await grid.locator("#adult-permission-feature").selectOption("");
   assert.deepEqual(await page.evaluate(()=>window.fixtureState.overrides),{"treasurer":"Create","plc-agendas:assistant-scoutmaster":"None","meeting-plans:secretary":"View","committee-minutes:treasurer":"None","reports:assistant-scoutmaster":"None","attendance:secretary":"Edit","quartermaster:equipment":"Manage","announcements:communications":"Edit","events:outdoor-activities":"Edit","advancement:advancement":"Manage"});
   await grid.locator("#adult-permission-reset").click();await grid.locator("#adult-permission-save").click();await page.waitForFunction(()=>window.fixtureState.revision===2);
   assert.deepEqual(await page.evaluate(()=>window.fixtureState.overrides),{});
   for(const cell of [treasurer,agenda,plans,committee,reports,attendance,inventory,announcements,events,advancement])assert.equal(await cell.inputValue(),"Default");
   assert.equal(await grid.locator("thead th").first().evaluate(e=>getComputedStyle(e).position),"sticky");
+  await events.selectOption("Edit");
+  await page.evaluate(()=>{window.fixtureFail=true;});
+  await grid.locator("#adult-permission-save").click();
+  await grid.locator("#adult-permission-reload").waitFor({state:"visible"});
+  assert.equal(await events.isDisabled(),true);assert.equal(await events.inputValue(),"Edit");
+  await page.evaluate(()=>{window.fixtureFail=false;window.confirm=()=>true;});
+  await grid.locator("#adult-permission-reload").click();
+  await page.waitForFunction(()=>!document.querySelector('select[data-position="outdoor-activities"][data-feature="events"]').disabled);
+  assert.equal(await events.inputValue(),"Default");
   await page.evaluate(async()=>{window.matrix.reset();window.fixtureState.enforced_features=["plc-minutes","plc-agendas","committee-minutes","meeting-plans"];await window.matrix.open();});
   for(const cell of [reports,attendance,inventory,announcements,events,advancement])assert.equal(await cell.isDisabled(),true);assert.equal(await agenda.isEnabled(),true);
   await page.close();

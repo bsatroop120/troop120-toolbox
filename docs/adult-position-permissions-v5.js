@@ -16,50 +16,66 @@
  const equal=(a,b)=>[...allowed.keys()].every(key=>a[key]===b[key]);
  function create({el,client,getScope}){
   const panel=el("adult-position-permissions"),head=el("adult-permission-head"),body=el("adult-permission-body"),save=el("adult-permission-save"),resetButton=el("adult-permission-reset"),cancel=el("adult-permission-cancel"),status=el("adult-permission-status"),summary=el("adult-permission-summary");
-  let generation=0,scope=null,record=null,draft={},fields=[],busy=false,writing=false;
+  const search=el("adult-permission-search"),featureFilter=el("adult-permission-feature"),filterStatus=el("adult-permission-filter-status"),reload=el("adult-permission-reload");
+  let generation=0,scope=null,record=null,draft={},fields=[],busy=false,writing=false,needsReload=false;
+  function filter(){
+   const query=search.value.trim().toLowerCase(),chosen=featureFilter.value;
+   let count=0;
+   for(const row of body.children){
+    const visible=!query||row.firstElementChild.textContent.toLowerCase().includes(query);
+    row.hidden=!visible;if(visible)count++;
+    for(const cell of row.querySelectorAll("[data-column]"))cell.hidden=!!chosen&&cell.dataset.column!==chosen;
+   }
+   for(const cell of head.querySelectorAll("[data-column]"))cell.hidden=!!chosen&&cell.dataset.column!==chosen;
+   filterStatus.textContent="Showing "+count+" of "+positions.length+" positions · "+(chosen?1:features.length)+" of "+features.length+" features";
+  }
+  for(const [feature,label] of features){const option=panel.ownerDocument.createElement("option");option.value=feature;option.textContent=label;featureFilter.append(option);}
+  search.addEventListener("input",filter);featureFilter.addEventListener("change",filter);
   const active=()=>scope&&!panel.hidden&&!el("leadership-permissions-panel").hidden&&scope.unit===getScope()?.unit&&scope.actor===getScope()?.actor;
   const dirty=()=>record&&!equal(draft,record.overrides);
   function message(s,error=false){status.textContent=s;status.dataset.error=String(error);}
   function sync(){
-   const enabled=!!active()&&!!record&&!busy;
+   const enabled=!!active()&&!!record&&!busy&&!needsReload;
+   reload.hidden=!needsReload;reload.disabled=busy||!active();
    save.disabled=!enabled||!dirty();cancel.disabled=!enabled||!dirty();resetButton.disabled=!enabled||Object.keys(draft).length===0;
    for(const [key,input,feature] of fields){const available=record?.enforced_features.includes(feature);input.disabled=!enabled||!available;input.title=record&&!available?"Enable the feature in existing Leadership Permissions first":"";input.value=draft[key]||"Default";}
-   summary.textContent=busy?(writing?"Saving…":"Loading…"):record?(dirty()?"Unsaved changes":"No unsaved changes"):"";
+   summary.textContent=busy?(writing?"Saving…":"Loading…"):needsReload?"Reload required":record?(dirty()?"Unsaved changes":"No unsaved changes"):"";
   }
-  function reset(){generation++;scope=null;record=null;draft={};fields=[];busy=false;writing=false;head.replaceChildren();body.replaceChildren();message("");sync();}
+  function reset(){generation++;scope=null;record=null;draft={};fields=[];busy=false;writing=false;needsReload=false;search.value="";featureFilter.value="";head.replaceChildren();body.replaceChildren();filterStatus.textContent="";message("");sync();}
   async function open(){
    const requested=getScope();if(!requested||panel.hidden){reset();return false;}
-   if(active()){sync();return true;}
+   if(active()){sync();return !!record&&!needsReload;}
    reset();scope={...requested};const ticket=++generation,doc=panel.ownerDocument;
    const header=doc.createElement("tr");
-   for(const label of ["Adult position",...features.map(f=>f[1])]){const cell=doc.createElement("th");cell.scope="col";cell.textContent=label;header.append(cell);}head.append(header);
+   for(const [feature,label] of [["","Adult position"],...features]){const cell=doc.createElement("th");cell.scope="col";cell.textContent=label;if(feature)cell.dataset.column=feature;header.append(cell);}head.append(header);
    for(const [code,label] of positions){
     const tr=doc.createElement("tr"),row=doc.createElement("th");row.scope="row";row.textContent=label;tr.append(row);
     for(const [feature,name] of features){
-     const td=doc.createElement("td");
+     const td=doc.createElement("td");td.dataset.column=feature;
      if(enforced.includes(feature)){
       const key=cellKey(code,feature),options=choices(feature);
       const input=doc.createElement("select");input.dataset.position=code;input.dataset.feature=feature;input.setAttribute("aria-label",label+" – "+name);
-      for(const value of ["Default",...options]){const option=doc.createElement("option");option.value=value;option.textContent=value==="Default"?"Use existing ("+defaults(code,feature)+")":value;input.append(option);}
-      fields.push([key,input,feature]);input.addEventListener("change",()=>{if(!active()||busy||!record?.enforced_features.includes(feature)){sync();return;}if(input.value==="Default")delete draft[key];else if(options.includes(input.value))draft[key]=input.value;message("");sync();});td.append(input);
+      for(const value of ["Default",...options]){const option=doc.createElement("option");option.value=value;option.textContent=value==="Default"?(feature==="plc-minutes"?"Use existing ("+defaults(code,feature)+")":"Use existing"):value;input.append(option);}
+      fields.push([key,input,feature]);input.addEventListener("change",()=>{if(!active()||busy||needsReload||!record?.enforced_features.includes(feature)){sync();return;}if(input.value==="Default")delete draft[key];else if(options.includes(input.value))draft[key]=input.value;message("");sync();});td.append(input);
      }else{const note=doc.createElement("span");note.className="adult-permission-unavailable";note.textContent="Not configured here";note.setAttribute("aria-label",name+" — existing permissions unchanged");td.append(note);}
      tr.append(td);
     }
     body.append(tr);
    }
-   busy=true;sync();
+   filter();busy=true;sync();
    try{const response=await client.rpc("get_toolbox_adult_position_permissions",{p_unit_id:scope.unit});if(ticket!==generation||!active())return false;record=response.error?null:normalize(response.data);if(!record)throw Error("Invalid settings");draft={...record.overrides};}
-   catch{if(ticket===generation&&active()){record=null;message("Settings unavailable. Reopen this page to retry.",true);}}
+   catch{if(ticket===generation&&active()){record=null;needsReload=true;message("Settings unavailable. Reload settings to retry.",true);}}
    finally{if(ticket===generation&&active()){busy=false;sync();}}return !!record;
   }
   resetButton.addEventListener("click",()=>{if(!active()||busy||!record)return;draft={};message("Existing permissions restored in the grid. Save Changes to apply.");sync();});
   cancel.addEventListener("click",()=>{if(!active()||busy||!record)return;draft={...record.overrides};message("Unsaved changes discarded.");sync();});
   save.addEventListener("click",async()=>{
-   if(!active()||busy||!dirty())return;const ticket=++generation,prior=record.revision,snapshot={...draft},unit=scope.unit;busy=true;writing=true;message("");sync();
+   if(!active()||busy||needsReload||!dirty())return;const ticket=++generation,prior=record.revision,snapshot={...draft},unit=scope.unit;busy=true;writing=true;message("");sync();
    try{const response=await client.rpc("save_toolbox_adult_position_permissions",{p_unit_id:unit,p_expected_revision:prior,p_overrides:snapshot});if(ticket!==generation||!active())return;const next=response.error?null:normalize(response.data);if(!next||next.revision!==prior+1||!equal(next.overrides,snapshot))throw Error("Unverified save");record=next;draft={...next.overrides};message("Changes saved. Configured feature permissions are in effect.");}
-   catch{if(ticket===generation&&active()){record=null;message("Save could not be verified. Reopen settings before retrying.",true);}}
+   catch{if(ticket===generation&&active()){needsReload=true;message("Save could not be verified. Reload settings before making further changes.",true);}}
    finally{if(ticket===generation&&active()){busy=false;writing=false;sync();}}
   });
+  reload.addEventListener("click",()=>{if(!active()||busy||!needsReload)return;if(dirty()&&!root.confirm("Reload the saved settings and discard the local draft? The previous save may have completed."))return;reset();void open();});
   function canLeave(remaining){if(remaining||!active())return true;if(writing){message("Permission changes are being saved.",true);return false;}return !dirty()||root.confirm("Discard unsaved Adult Leader Position Permissions changes?");}
   reset();return {open,reset,canLeave};
  }

@@ -46,7 +46,7 @@ async function run(engine,width,mobile,dark){
   const panel=page.locator("#leadership-permissions-panel"),scroller=page.locator("#lp-scroll");
   const pick=(role,feature)=>panel.locator('select[data-role="'+role+'"][data-feature="'+feature+'"]');
   await page.waitForFunction(()=>document.getElementById("lp-release-label").textContent==="Enforced");
-  assert.equal(await panel.locator("select").count(),168);
+  assert.equal(await panel.locator("select[data-role][data-feature]").count(),168);
   assert.equal(await panel.locator("thead th").count(),9);
   assert.equal(await panel.locator("tbody th").count(),21);
   assert.equal(await panel.locator("tbody th").first().textContent(),"Troop Admin");
@@ -59,7 +59,7 @@ async function run(engine,width,mobile,dark){
   assert.equal(await panel.locator("#lp-save").isDisabled(),true);
   assert.equal(await panel.locator("#lp-reset").isDisabled(),true);
   for(const id of ["lp-stage","lp-load-shared","lp-activate","lp-rollback"])assert.equal(await panel.locator("#"+id).count(),0);
-  const colors=()=>panel.locator("select").evaluateAll(items=>[...new Set(items.map(e=>{const c=getComputedStyle(e);return [c.backgroundColor,c.color,c.borderColor].join("|")}))]);
+  const colors=()=>panel.locator("select[data-role][data-feature]").evaluateAll(items=>[...new Set(items.map(e=>{const c=getComputedStyle(e);return [c.backgroundColor,c.color,c.borderColor].join("|")}))]);
   assert.equal((await colors()).length,1,"All 168 saved fields use the same colors");
   await pick("adult-leader","plc-minutes").selectOption("Edit");
   assert.equal(await panel.locator("#lp-save").isEnabled(),true);
@@ -113,7 +113,7 @@ async function run(engine,width,mobile,dark){
   assert.equal(await page.evaluate(()=>window.serverState.revision),2);
   assert.equal(await panel.locator("#lp-save").isDisabled(),true);
   await page.evaluate(()=>{window.scope=null;window.lp.reset();window.lp.open();});
-  assert.equal(await panel.locator("select").count(),0);
+  assert.equal(await panel.locator("select[data-role][data-feature]").count(),0);
   assert.equal(await panel.locator("#lp-save").isDisabled(),true);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}

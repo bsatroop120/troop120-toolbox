@@ -1,7 +1,7 @@
 "use strict";
 window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGeneration}){
  const form=el("attendance-admin-form"),name=el("attendance-admin-name"),list=el("attendance-admin-list"),history=el("attendance-admin-records");
- let seq=0,active=false,busy=false,ready=false,rows=[],editing=null,original="",records=[],hasMore=false,offset=0;
+ let seq=0,active=false,busy=false,ready=false,manageAllowed=false,rows=[],editing=null,original="",records=[],hasMore=false,offset=0;
  const pageSize=50;let total=null;
  const say=(s,e=false)=>message("attendance-admin-status",s,e);
  const recordStatus=(s,e=false)=>message("attendance-admin-records-status",s,e);
@@ -9,7 +9,8 @@ window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGene
  const valid=(call,unit,ticket)=>active&&seq===call&&getUnit()===unit&&getGeneration()===ticket;
  function canLeave(){return !busy&&(name.value.trim()===original||window.confirm("Discard unsaved activity type changes?"));}
  function controls(){
-  for(const c of [...form.querySelectorAll("input,button"),...list.querySelectorAll("button"),...history.querySelectorAll("button")])c.disabled=busy||!ready;
+  for(const c of [...form.querySelectorAll("input,button"),...list.querySelectorAll("button"),...history.querySelectorAll("button")])c.disabled=busy||!ready||!manageAllowed;
+  form.hidden=!manageAllowed;el("attendance-admin-delete-help").hidden=!manageAllowed;
   el("attendance-admin-refresh").disabled=busy;
   el("attendance-admin-more").hidden=!hasMore;
   el("attendance-admin-more").disabled=busy||!ready;
@@ -18,7 +19,7 @@ window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGene
   el("attendance-admin-save").textContent=editing?"Save Changes":"Add Activity Type";
  }
  function clearForm(){editing=null;name.value="";original="";controls();}
- function reset(){seq++;active=false;busy=false;ready=false;rows=[];records=[];hasMore=false;offset=0;total=null;filters.reset();list.replaceChildren();history.replaceChildren();el("attendance-admin-workspace").hidden=true;clearForm();say("");recordStatus("");}
+ function reset(){seq++;active=false;busy=false;ready=false;manageAllowed=false;rows=[];records=[];hasMore=false;offset=0;total=null;filters.reset();list.replaceChildren();history.replaceChildren();el("attendance-admin-workspace").hidden=true;clearForm();say("");recordStatus("");}
  function render(){
   list.replaceChildren();
   for(const r of rows){
@@ -31,7 +32,7 @@ window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGene
    edit.addEventListener("click",()=>{if(!canLeave())return;editing=r;name.value=r.name;original=r.name;controls();name.focus();});
    const toggle=document.createElement("button");toggle.type="button";toggle.className="secondary";toggle.textContent=r.active?"Retire":"Restore";
    toggle.addEventListener("click",()=>{if(!canLeave())return;if(!window.confirm((r.active?"Retire ":"Restore ")+r.name+"? Existing attendance records will remain."))return;clearForm();void save(r,r.name,!r.active);});
-   const actions=document.createElement("div");actions.className="attendance-actions";actions.append(edit,toggle);line.append(info,actions);list.append(line);
+   const actions=document.createElement("div");actions.className="attendance-actions";actions.append(edit,toggle);line.append(info);if(manageAllowed)line.append(actions);list.append(line);
   }
   controls();
  }
@@ -47,7 +48,7 @@ window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGene
    const remove=document.createElement("button");remove.type="button";remove.className="danger attendance-delete";remove.textContent="Delete";
    remove.setAttribute("aria-label","Delete attendance for "+r.title+" on "+r.event_date);
    remove.addEventListener("click",()=>void deleteRecord(r));
-   row.append(info,remove);history.append(row);
+   row.append(info);if(manageAllowed)row.append(remove);history.append(row);
   }
   if(!records.length){const empty=document.createElement("p");empty.className="small";empty.textContent=filters.filtered()?"No attendance records match these filters.":"No saved attendance records.";history.append(empty);}
   controls();
@@ -74,7 +75,7 @@ window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGene
   finally{if(valid(call,unit,ticket)){busy=false;controls();}}
  }
  async function deleteRecord(row){
-  if(!active||!ready||busy)return;
+  if(!active||!ready||busy||!manageAllowed)return;
   if(!window.confirm("Permanently delete attendance for "+row.title+" on "+row.event_date+"? All attendance marks on this sheet will be removed. This cannot be undone."))return;
   const unit=getUnit(),ticket=getGeneration(),call=++seq;busy=true;controls();recordStatus("Deleting attendance record...");
   try{
@@ -94,16 +95,23 @@ window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGene
   if(!active||busy)return;
   const unit=getUnit(),ticket=getGeneration(),call=++seq;busy=true;controls();say("Loading activity types...");
   try{
+   manageAllowed=false;controls();
+   const access=await client.rpc("get_toolbox_attendance_access",{p_unit_id:unit});
+   if(!valid(call,unit,ticket))return;
+   if(access.error||access.data?.can_view!==true||typeof access.data.matrix_enforced!=="boolean")throw Error("Attendance access unavailable");
+   // The existing legacy admin route already requires the unit administration
+   // grant. Under the active matrix, use the authoritative Manage flag.
+   manageAllowed=access.data.matrix_enforced===false||access.data.can_manage===true;
    const {data,error}=await client.rpc("get_toolbox_attendance_types",{p_unit_id:unit});
    if(!valid(call,unit,ticket))return;if(error||!Array.isArray(data))throw error||Error("Invalid response");
-   rows=data;filters.setTypes(rows);ready=true;el("attendance-admin-workspace").hidden=false;render();say("");
+   rows=data;filters.setTypes(rows);ready=true;el("attendance-admin-workspace").hidden=false;render();say(manageAllowed?"":"Read-only attendance access.");
    try{if(await fetchRecords(call,unit,ticket)&&valid(call,unit,ticket))recordStatus("");}catch{if(valid(call,unit,ticket)){records=[];hasMore=false;offset=0;total=null;filters.clearCount();history.replaceChildren();recordStatus("Unable to load attendance records. Refresh to try again.",true);}}
-  }catch{if(valid(call,unit,ticket)){ready=false;rows=[];records=[];hasMore=false;offset=0;list.replaceChildren();history.replaceChildren();el("attendance-admin-workspace").hidden=true;say("Activity types are not available. Verify administrator access and database deployment, then refresh.",true);}}
+  }catch{if(valid(call,unit,ticket)){ready=false;manageAllowed=false;rows=[];records=[];hasMore=false;offset=0;list.replaceChildren();history.replaceChildren();el("attendance-admin-workspace").hidden=true;say("Activity types are not available. Verify administrator access and database deployment, then refresh.",true);}}
   finally{if(valid(call,unit,ticket)){busy=false;controls();}}
  }
  async function open(){reset();active=true;if(getUnit())await load();}
  async function save(row,value,isActive){
-  if(!active||!ready||busy)return;
+  if(!active||!ready||busy||!manageAllowed)return;
   const unit=getUnit(),ticket=getGeneration(),call=++seq;busy=true;controls();say("Saving activity type...");
   try{
    const {data,error}=await client.rpc("save_toolbox_attendance_type",{p_unit_id:unit,p_code:row?.code||null,p_name:value,p_active:isActive,p_expected_version:row?.version||0});

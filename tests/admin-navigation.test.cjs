@@ -4,7 +4,7 @@ const html=fs.readFileSync("docs/index.html","utf8"),app=fs.readFileSync("docs/"
 test("Six groups retain the approved admin routes and only expose legacy calendar links when readiness is off",()=>{
  const a=app.indexOf('      addNav("admin-panel","Accounts & Members"'),b=app.indexOf("      startPendingAccounts();",a);
  assert.ok(a>0&&b>a);assert.match(app.slice(a-450,a),/ownRoles\.includes\("unit_admin"\).*rolePermissionState\?\.permissions\.members===true/);
- const run=(annual,slug,site=true,announcementCanView=true)=>{const routes=[],allowedPanels=new Set(),ctx={siteAdminMode:site,announcementCanView,rolePermissionState:{can_edit:site},canDelegate:()=>true,annualReleaseAvailable:annual,unit:{slug},currentUser:"fictional-admin",adminUnit:"fictional-unit",icon(){},el:()=>({}),window:{localStorage:null,BasecampAdminNavigation:{mount(){}}},allowedPanels,addNav:(id,label,dest,icon,tool,mode)=>{assert.equal(mode,"admin");assert.equal(dest,"admin-navigation");routes.push({id,label,tool});allowedPanels.add(id)}};vm.runInNewContext(app.slice(a,b),ctx);return{routes,allowedPanels}};
+ const run=(annual,slug,site=true,announcementCanView=true)=>{const routes=[],allowedPanels=new Set(),ctx={siteAdminMode:site,announcementCanView,rolePermissionState:{can_edit:site},canDelegate:()=>true,annualReleaseAvailable:annual,unit:{slug},currentUser:"fictional-admin",adminUnit:"fictional-unit",icon(){},el:()=>({}),window:{localStorage:null,BasecampAdminNavigation:{mount(){}}},allowedPanels,syncLeadershipSectionAccess(){},addNav:(id,label,dest,icon,tool,mode)=>{assert.equal(mode,"admin");assert.equal(dest,"admin-navigation");routes.push({id,label,tool});allowedPanels.add(id)}};vm.runInNewContext(app.slice(a,b),ctx);return{routes,allowedPanels}};
  const {routes,allowedPanels}=run(true,"troop-120");
  assert.ok(routes.some(r=>r.id==="my-settings-panel"&&r.label==="Color Scheme"&&r.tool==="color-scheme"));assert.equal(api.groupFor("my-settings-panel"),"troop");assert.equal(api.groups.length,6);assert.equal(routes.length,30);assert.ok(routes.some(r=>r.id==="leadership-permissions-panel"&&r.label==="Leadership Permissions"));assert.ok(routes.some(r=>r.id==="system-accounts-panel"&&r.label==="System Accounts"));assert.ok(routes.some(r=>r.id==="merit-badge-library-panel"&&r.label==="Merit Badge Library"));
  for(const [panel,group] of [["admin-panel","troop"],["chat-admin-panel","communication"],["trip-drive-admin-panel","activities"],["scoutbook-admin-panel","advancement"],["packing-admin-panel","resources"],["backups-panel","system"],["system-accounts-panel","system"],["merit-badge-library-panel","advancement"],["leadership-permissions-panel","system"]])assert.equal(api.groupFor(panel),group);
@@ -31,4 +31,16 @@ test("Expansion preferences are isolated by unit and administrator and tolerate 
  assert.equal(new Set([a,b,c]).size,3);assert.deepEqual([...api.read(store,a)],["troop"]);
  api.save(store,a,new Set(["resources","system","unknown"]));assert.deepEqual([...api.read(store,a)],["resources"]);values.set(a,JSON.stringify(["system","troop","unknown"]));assert.deepEqual([...api.read(store,a)],["system"],"Legacy multiple expansions are reduced to one");assert.deepEqual([...api.read(store,b)],["troop"]);assert.deepEqual([...api.read(store,c)],["troop"]);
  assert.deepEqual([...api.read(null,a)],["troop"]);assert.doesNotThrow(()=>api.save(null,a,new Set()));
+});
+
+test("Position restrictions hide leadership and delegated administration routes without changing existing role definitions",()=>{
+ const a=app.indexOf("  const leadershipSectionKeys=Object.freeze("),b=app.indexOf("  async function refreshLeadershipSectionAccess(",a);assert.ok(a>=0&&b>a);
+ const attendance={dataset:{section:"attendance"},hidden:false},quartermaster={dataset:{section:"quartermaster"},hidden:false},card={dataset:{leadershipCard:"reports"},hidden:false},adminAttendance={hidden:false},adminEquipment={hidden:false};
+ const roots={"leadership-navigation":{querySelectorAll:()=>[attendance,quartermaster]},"leadership-center":{querySelectorAll:()=>[card]},"admin-navigation":{querySelectorAll:selector=>selector.includes("attendance-admin-panel")?[adminAttendance]:[adminEquipment]}};
+ const ctx={el:id=>roots[id],leadershipSectionAccess:{attendance:false,quartermaster:true,reports:false}};
+ vm.runInNewContext(app.slice(a,b)+"\nsyncLeadershipSectionAccess();",ctx);
+ assert.equal(attendance.hidden,true);assert.equal(quartermaster.hidden,false);assert.equal(card.hidden,true);assert.equal(adminAttendance.hidden,true);assert.equal(adminEquipment.hidden,false);
+ ctx.leadershipSectionAccess={attendance:true,quartermaster:false,reports:true};
+ vm.runInNewContext("syncLeadershipSectionAccess();",ctx);
+ assert.equal(attendance.hidden,false);assert.equal(quartermaster.hidden,true);assert.equal(card.hidden,false);assert.equal(adminAttendance.hidden,false);assert.equal(adminEquipment.hidden,true);
 });

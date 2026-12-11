@@ -79,6 +79,10 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await page.evaluate(()=>window.__roleTest.setFail(true));await save.click();await page.waitForFunction(()=>document.getElementById("manage-message").dataset.error==="true");
   assert.equal(await page.evaluate(()=>window.__roleTest.calls.length),2);assert.ok(await panel.locator(".member-role-status").textContent().then(s=>s.includes("Unsaved change: Revoke Troop Admin")));
   await cancel.click();await page.evaluate(()=>window.__roleTest.mount(["admin"],true,true));assert.equal(await panel.locator("dt").count(),5);assert.equal(await panel.getByRole("button",{name:"Save",exact:true}).count(),0);
+  await page.evaluate(()=>window.__roleTest.mount(["leader","unit_admin"],false,false));
+  assert.equal(await panel.getByRole("button",{name:"Save",exact:true}).count(),0);
+  assert.equal(await panel.locator("select").count(),0);
+  assert.ok((await panel.textContent()).includes("Site Admin must manage this administrator"));
   await page.evaluate(()=>window.__roleTest.mount(["leader"],false,false));assert.equal(await panel.locator('option[value="admin"],option[value="unit_admin"]').count(),0);
   await page.close();
  }

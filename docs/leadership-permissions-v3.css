@@ -40,3 +40,10 @@
   #leadership-permissions-panel .lp-explanation dl{grid-template-columns:minmax(105px,125px) minmax(0,1fr);gap:6px 8px}
 }
 
+
+/* Adult position matrix: filters preserve the full draft and sticky grid. */
+#adult-position-permissions .adult-permission-filters{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+#adult-position-permissions .adult-permission-filters label{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 180px;max-width:340px;font-size:13px;font-weight:600}
+#adult-position-permissions .adult-permission-filters :is(input,select){width:100%;box-sizing:border-box;min-height:40px;color:var(--lp-text);background:var(--lp-surface);border:1px solid var(--lp-border);border-radius:5px;padding:6px 8px}
+#adult-position-permissions .lp-grid [hidden],#adult-permission-reload[hidden]{display:none!important}
+@media(max-width:600px){#adult-position-permissions .adult-permission-filters label{max-width:100%}#adult-position-permissions .adult-permission-filters :is(input,select){min-height:44px;font-size:16px}}

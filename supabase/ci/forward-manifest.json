@@ -6461,5 +6461,45 @@
       "function:toolbox_private.resource_event_packing_context(p_unit_id uuid, p_event_key text, p_create boolean)"
     ],
     "test": "supabase/tests/194b_adult_events_advancement_permissions.sql"
+  },
+  {
+    "version": "20261211214506",
+    "path": "supabase/migrations/20261211214506_adult_permission_target_protection.sql",
+    "git_blob": "dd0312f6fd02119ead474a427703167e038462b1",
+    "requires": [
+      "table:public.member_accounts",
+      "table:public.user_roles",
+      "table:public.toolbox_adult_positions",
+      "table:public.family_relationships",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.is_system_member(p_unit_id uuid, p_member_id uuid)",
+      "function:toolbox_private.lock_unit_permission(p_unit_id uuid, p_permission text)",
+      "function:public.save_toolbox_adult_position_list(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_unit_positions text[], p_committee_positions text[])",
+      "function:public.save_toolbox_adult_positions(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_unit_position text, p_committee_positions text[])",
+      "function:public.grant_toolbox_member_role(p_unit_id uuid, p_member_id uuid, p_role_code text)",
+      "function:public.revoke_toolbox_member_role(p_unit_id uuid, p_member_id uuid, p_role_code text)",
+      "function:public.set_toolbox_member_active(p_unit_id uuid, p_member_id uuid, p_active boolean)",
+      "function:public.set_toolbox_family_relationship(p_unit_id uuid, p_adult_member_id uuid, p_scout_member_id uuid, p_relationship_type text)",
+      "function:public.remove_toolbox_family_relationship(p_unit_id uuid, p_adult_member_id uuid, p_scout_member_id uuid)",
+      "function:public.get_toolbox_adult_positions(p_unit_id uuid, p_member_id uuid)",
+      "function:public.approve_toolbox_member_request(p_request_id uuid, p_role text, p_member_id uuid, p_member_name text, p_related_member_id uuid, p_related_name text, p_relationship_type text, p_guardian_confirmed boolean, p_identity_verified boolean)",
+      "function:public.review_toolbox_access(p_request_id uuid, p_approve boolean, p_member_id uuid, p_assigned_role text)"
+    ],
+    "creates": [
+      "function:toolbox_private.adult_permission_target_allowed("
+    ],
+    "alters": [
+      "function:public.save_toolbox_adult_position_list(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_unit_positions text[], p_committee_positions text[])",
+      "function:public.save_toolbox_adult_positions(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_unit_position text, p_committee_positions text[])",
+      "function:public.grant_toolbox_member_role(p_unit_id uuid, p_member_id uuid, p_role_code text)",
+      "function:public.revoke_toolbox_member_role(p_unit_id uuid, p_member_id uuid, p_role_code text)",
+      "function:public.set_toolbox_member_active(p_unit_id uuid, p_member_id uuid, p_active boolean)",
+      "function:public.set_toolbox_family_relationship(p_unit_id uuid, p_adult_member_id uuid, p_scout_member_id uuid, p_relationship_type text)",
+      "function:public.remove_toolbox_family_relationship(p_unit_id uuid, p_adult_member_id uuid, p_scout_member_id uuid)",
+      "function:public.get_toolbox_adult_positions(p_unit_id uuid, p_member_id uuid)",
+      "function:public.approve_toolbox_member_request(p_request_id uuid, p_role text, p_member_id uuid, p_member_name text, p_related_member_id uuid, p_related_name text, p_relationship_type text, p_guardian_confirmed boolean, p_identity_verified boolean)",
+      "function:public.review_toolbox_access(p_request_id uuid, p_approve boolean, p_member_id uuid, p_assigned_role text)"
+    ],
+    "test": "supabase/tests/195b_adult_permission_target_protection.sql"
   }
 ]
