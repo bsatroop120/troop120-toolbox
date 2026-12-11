@@ -51,6 +51,8 @@ begin
   perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
   if (select count(*) from public.toolbox_resource_sections where unit_id=p_unit_id)>=30 then raise exception 'Section capacity reached';end if;
   perform toolbox_private.validate_resource_section_title(p_area,p_title);
+  if exists(select 1 from toolbox_private.resource_builtin_overrides o join toolbox_private.resource_builtin_catalog() c on c.section_key=o.section_key
+    where o.unit_id=p_unit_id and c.area=p_area and lower(o.title)=lower(btrim(p_title))) then raise exception 'Built-in section name';end if;
   insert into public.toolbox_resource_sections(unit_id,area,title,sort_order)
     values(p_unit_id,p_area,btrim(p_title),coalesce((select max(sort_order)+1 from public.toolbox_resource_sections where unit_id=p_unit_id and area=p_area),0)) returning * into result;
   insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
@@ -99,6 +101,8 @@ begin
     where unit_id=p_unit_id and id=p_section_id and version=p_expected_version;
   if not found then raise exception 'Section changed or unavailable; refresh before saving'; end if;
   perform toolbox_private.validate_resource_section_title(v_area,p_title);
+  if exists(select 1 from toolbox_private.resource_builtin_overrides o join toolbox_private.resource_builtin_catalog() c on c.section_key=o.section_key
+    where o.unit_id=p_unit_id and c.area=v_area and lower(o.title)=lower(btrim(p_title))) then raise exception 'Built-in section name';end if;
   update public.toolbox_resource_sections set title=btrim(p_title),version=version+1
     where unit_id=p_unit_id and id=p_section_id and version=p_expected_version
     returning * into result;
@@ -188,6 +192,87 @@ alter table public.toolbox_resources
   add column hidden boolean not null default false,
   add constraint toolbox_resources_visible_roles_check check(toolbox_private.valid_resource_audience(visible_roles));
 
+-- Stable section identifiers are independent of presentation labels. Fixed
+-- advancement tools cannot be overridden; Playbook is rename-only.
+create function toolbox_private.resource_builtin_catalog()
+returns table(section_key text,area text,title text,sort_order integer,mode text)
+language sql immutable security invoker set search_path='' as $$
+  values
+    ('rank','advancement','Rank',0,'fixed'),
+    ('merit-badges','advancement','Merit Badges',1,'fixed'),
+    ('playbook','advancement','Playbook',2,'rename'),
+    ('troop-information','troop-desk','Troop Information',0,'configurable'),
+    ('planning-preparation','troop-desk','Planning & Preparation',1,'configurable'),
+    ('troop-services','troop-desk','Troop Services',2,'configurable'),
+    ('welcome','new-scouts-parents','Welcome',0,'configurable'),
+    ('handbook','new-scouts-parents','Parent & Scout Handbook',1,'configurable'),
+    ('orientation','new-scouts-parents','Orientation Slideshow',2,'configurable'),
+    ('first-campout','new-scouts-parents','First Campout Gear',3,'configurable'),
+    ('backpacking','packing-lists','Backpacking',0,'configurable'),
+    ('truck-camping','packing-lists','Truck Camping',1,'configurable'),
+    ('day-hikes','packing-lists','Day Hikes',2,'configurable'),
+    ('summer-camp','packing-lists','Summer Camp',3,'configurable'),
+    ('uss-yorktown','packing-lists','USS Yorktown',4,'configurable'),
+    ('chuck-box','packing-lists','Chuck Box',5,'configurable'),
+    ('plc','plc-leadership','Patrol Leaders’ Council',0,'configurable'),
+    ('troop-operations','plc-leadership','Troop Operations',1,'configurable'),
+    ('program-planning','plc-leadership','Program Planning',2,'configurable');
+$$;
+revoke all on function toolbox_private.resource_builtin_catalog() from public,anon,authenticated,service_role;
+
+create function toolbox_private.resource_builtin_key(p_category text)
+returns text language sql immutable security invoker set search_path='' as $$
+  select k.section_key from (values
+    ('electronic-use-policy','troop-information'),
+    ('eagle-source','planning-preparation'),
+    ('leadership-resources','troop-operations'),
+    ('advancement-resources','playbook'),
+    ('camping-gear','planning-preparation'),
+    ('new-scouts-parents','handbook'),
+    ('troop-services','troop-services'),
+    ('builtin-welcome','welcome'),
+    ('builtin-orientation','orientation'),
+    ('builtin-first-campout','first-campout'),
+    ('builtin-backpacking','backpacking'),
+    ('builtin-truck-camping','truck-camping'),
+    ('builtin-day-hikes','day-hikes'),
+    ('builtin-summer-camp','summer-camp'),
+    ('builtin-uss-yorktown','uss-yorktown'),
+    ('builtin-chuck-box','chuck-box'),
+    ('builtin-plc','plc'),
+    ('builtin-program-planning','program-planning')
+  ) k(category,section_key) where k.category=p_category;
+$$;
+revoke all on function toolbox_private.resource_builtin_key(text) from public,anon,authenticated,service_role;
+
+create table toolbox_private.resource_builtin_overrides(
+  unit_id uuid not null references public.units(id) on delete restrict,
+  section_key text not null check(section_key in ('playbook','troop-information','planning-preparation','troop-services','welcome','handbook','orientation','first-campout','backpacking','truck-camping','day-hikes','summer-camp','uss-yorktown','chuck-box','plc','troop-operations','program-planning')),
+  title text not null check(char_length(title) between 1 and 80 and title=btrim(title) and title !~ '[[:cntrl:]]' and title ~ '[^[:space:]]'),
+  visible_roles text[] not null default array['everyone']::text[] check(toolbox_private.valid_resource_audience(visible_roles)),
+  hidden boolean not null default false,
+  version integer not null default 1 check(version>0),
+  primary key(unit_id,section_key),
+  constraint resource_builtin_playbook_protected check(section_key<>'playbook' or (not hidden and visible_roles=array['everyone']::text[]))
+);
+alter table toolbox_private.resource_builtin_overrides enable row level security;
+revoke all on toolbox_private.resource_builtin_overrides from public,anon,authenticated,service_role;
+
+-- Keep original categories intact. New non-protected sections accept their
+-- own supplemental card category; no category can target Rank/Merit Badges.
+alter table public.toolbox_resources drop constraint toolbox_resources_category_check,
+  add constraint toolbox_resources_category_check check(
+    category in ('electronic-use-policy','eagle-source','leadership-resources','advancement-resources','camping-gear','new-scouts-parents','troop-services','builtin-welcome','builtin-orientation','builtin-first-campout','builtin-backpacking','builtin-truck-camping','builtin-day-hikes','builtin-summer-camp','builtin-uss-yorktown','builtin-chuck-box','builtin-plc','builtin-program-planning')
+    or category ~ '^custom-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  );
+
+create table toolbox_private.resource_starter_state(
+  unit_id uuid primary key references public.units(id) on delete restrict,
+  initialized_at timestamptz not null default clock_timestamp()
+);
+alter table toolbox_private.resource_starter_state enable row level security;
+revoke all on toolbox_private.resource_starter_state from public,anon,authenticated,service_role;
+
 -- A transfer may narrow, but must never widen the original effective audience.
 -- Require an unchanged restrictive card OR a destination at least as restrictive
 -- as the source section. Do not infer disjointness of roles for multi-role accounts.
@@ -205,13 +290,25 @@ begin
     select visible_roles,hidden into source_roles,source_hidden
       from public.toolbox_resource_sections where unit_id=p_unit_id and 'custom-'||id::text=p_source;
     if not found then raise exception 'Source section unavailable';end if;
+  else
+    if toolbox_private.resource_builtin_key(p_source) is null then raise exception 'Source section unavailable';end if;
+    select coalesce(o.visible_roles,array['everyone']::text[]),coalesce(o.hidden,false)
+      into source_roles,source_hidden
+      from toolbox_private.resource_builtin_catalog() c left join toolbox_private.resource_builtin_overrides o
+        on o.unit_id=p_unit_id and o.section_key=c.section_key
+      where c.section_key=toolbox_private.resource_builtin_key(p_source);
   end if;
   if p_destination like 'custom-%' then
     select visible_roles,hidden into destination_roles,destination_hidden
       from public.toolbox_resource_sections where unit_id=p_unit_id and 'custom-'||id::text=p_destination;
     if not found then raise exception 'Destination section unavailable';end if;
-  elsif p_destination not in ('electronic-use-policy','eagle-source','leadership-resources','advancement-resources','camping-gear','new-scouts-parents','troop-services') then
-    raise exception 'Destination section unavailable';
+  else
+    if toolbox_private.resource_builtin_key(p_destination) is null then raise exception 'Destination section unavailable';end if;
+    select coalesce(o.visible_roles,array['everyone']::text[]),coalesce(o.hidden,false)
+      into destination_roles,destination_hidden
+      from toolbox_private.resource_builtin_catalog() c left join toolbox_private.resource_builtin_overrides o
+        on o.unit_id=p_unit_id and o.section_key=c.section_key
+      where c.section_key=toolbox_private.resource_builtin_key(p_destination);
   end if;
   if p_hidden or destination_hidden then return;end if;
   if source_hidden or (
@@ -257,6 +354,134 @@ $$;
 revoke all on function toolbox_private.resource_audience_matches(uuid,text[]) from public,anon,authenticated,service_role;
 grant execute on function toolbox_private.resource_audience_matches(uuid,text[]) to authenticated;
 
+-- Configuration read never confers access to an underlying functional route.
+-- Saved-card RLS evaluates the configured section on the server.
+create function toolbox_private.resource_builtin_visible(p_unit_id uuid,p_category text)
+returns boolean language sql stable security definer set search_path='' as $$
+  select coalesce(auth.uid() is not null and exists(
+    select 1 from toolbox_private.resource_builtin_catalog() c
+    left join toolbox_private.resource_builtin_overrides o
+      on o.unit_id=p_unit_id and o.section_key=c.section_key
+    where c.section_key=toolbox_private.resource_builtin_key(p_category)
+      and not coalesce(o.hidden,false)
+      and toolbox_private.resource_audience_matches(p_unit_id,coalesce(o.visible_roles,array['everyone']::text[]))
+  ),false);
+$$;
+revoke all on function toolbox_private.resource_builtin_visible(uuid,text) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.resource_builtin_visible(uuid,text) to authenticated;
+
+create function toolbox_private.get_resource_builtin_sections(p_unit_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare manager boolean; legacy boolean; initialized boolean; result jsonb;
+begin
+  if auth.uid() is null then raise exception 'Resource access required';end if;
+  manager:=toolbox_private.can_manage_unit_permission(p_unit_id,'resources');
+  if not manager and not toolbox_private.resource_audience_matches(p_unit_id,array['everyone']) then raise exception 'Resource access required';end if;
+  select slug='troop-120' into legacy from public.units where id=p_unit_id;
+  if not found then raise exception 'Resource access required';end if;
+  initialized:=exists(select 1 from toolbox_private.resource_starter_state where unit_id=p_unit_id);
+  select jsonb_agg(
+    jsonb_build_object('key',c.section_key,'area',c.area,'sort_order',c.sort_order,'mode',c.mode,
+      'allowed',not coalesce(o.hidden,false) and toolbox_private.resource_audience_matches(p_unit_id,coalesce(o.visible_roles,array['everyone']::text[])))
+    || case when manager or (not coalesce(o.hidden,false) and toolbox_private.resource_audience_matches(p_unit_id,coalesce(o.visible_roles,array['everyone']::text[])))
+      then jsonb_build_object('title',coalesce(o.title,c.title)) else '{}'::jsonb end
+    || case when manager then jsonb_build_object('visible_roles',coalesce(o.visible_roles,array['everyone']::text[]),'hidden',coalesce(o.hidden,false),'version',coalesce(o.version,0)) else '{}'::jsonb end
+    order by c.area,c.sort_order) into result
+  from toolbox_private.resource_builtin_catalog() c left join toolbox_private.resource_builtin_overrides o
+    on o.unit_id=p_unit_id and o.section_key=c.section_key;
+  return jsonb_build_object('sections',result,'legacy_unit',legacy,'can_initialize',manager and not legacy and not initialized);
+end;$$;
+create function public.get_toolbox_resource_builtin_sections(p_unit_id uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+  select toolbox_private.get_resource_builtin_sections(p_unit_id);
+$$;
+revoke all on function toolbox_private.get_resource_builtin_sections(uuid),public.get_toolbox_resource_builtin_sections(uuid) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.get_resource_builtin_sections(uuid),public.get_toolbox_resource_builtin_sections(uuid) to authenticated;
+
+create function toolbox_private.save_resource_builtin_section(
+  p_unit_id uuid,p_section_key text,p_expected_version integer,p_title text,p_visible_roles text[],p_hidden boolean
+)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare spec record; result toolbox_private.resource_builtin_overrides%rowtype; original integer;
+begin
+  if auth.uid() is null then raise exception 'Administrator access required';end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  select * into spec from toolbox_private.resource_builtin_catalog() c where c.section_key=p_section_key;
+  if not found or spec.mode='fixed' then raise exception 'Protected or unknown built-in section';end if;
+  if p_title is null or char_length(btrim(p_title)) not between 1 and 80 or p_title ~ '[[:cntrl:]]'
+    or btrim(p_title) !~ '[^[:space:]]' or not toolbox_private.valid_resource_audience(p_visible_roles) or p_hidden is null
+  then raise exception 'Invalid built-in section configuration';end if;
+  if spec.mode='rename' and (p_hidden or p_visible_roles<>array['everyone']::text[]) then raise exception 'Playbook is rename-only';end if;
+  if exists(select 1 from toolbox_private.resource_builtin_catalog() c
+    left join toolbox_private.resource_builtin_overrides o on o.unit_id=p_unit_id and o.section_key=c.section_key
+    where c.area=spec.area and c.section_key<>p_section_key
+      and (lower(c.title)=lower(btrim(p_title)) or lower(o.title)=lower(btrim(p_title))))
+    or exists(select 1 from public.toolbox_resource_sections s where s.unit_id=p_unit_id and s.area=spec.area and lower(s.title)=lower(btrim(p_title)))
+  then raise exception 'Section title already in use';end if;
+  select version into original from toolbox_private.resource_builtin_overrides where unit_id=p_unit_id and section_key=p_section_key;
+  if coalesce(original,0) is distinct from p_expected_version then raise exception 'Built-in section changed; refresh before saving';end if;
+  insert into toolbox_private.resource_builtin_overrides(unit_id,section_key,title,visible_roles,hidden)
+    values(p_unit_id,p_section_key,btrim(p_title),p_visible_roles,p_hidden)
+  on conflict(unit_id,section_key) do update set title=excluded.title,visible_roles=excluded.visible_roles,hidden=excluded.hidden,
+    version=toolbox_private.resource_builtin_overrides.version+1
+  returning * into result;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),'resource.builtin_configured','resource',p_unit_id);
+  return jsonb_build_object('key',result.section_key,'area',spec.area,'title',result.title,'sort_order',spec.sort_order,'mode',spec.mode,
+    'visible_roles',result.visible_roles,'hidden',result.hidden,'version',result.version,'allowed',not result.hidden and toolbox_private.resource_audience_matches(p_unit_id,result.visible_roles));
+end;$$;
+create function public.save_toolbox_resource_builtin_section(
+  p_unit_id uuid,p_section_key text,p_expected_version integer,p_title text,p_visible_roles text[],p_hidden boolean
+)
+returns jsonb language sql security invoker set search_path='' as $$
+  select toolbox_private.save_resource_builtin_section(p_unit_id,p_section_key,p_expected_version,p_title,p_visible_roles,p_hidden);
+$$;
+revoke all on function toolbox_private.save_resource_builtin_section(uuid,text,integer,text,text[],boolean),public.save_toolbox_resource_builtin_section(uuid,text,integer,text,text[],boolean) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.save_resource_builtin_section(uuid,text,integer,text,text[],boolean),public.save_toolbox_resource_builtin_section(uuid,text,integer,text,text[],boolean) to authenticated;
+
+-- Starter content is created once by the administrator of the receiving unit.
+-- No copying from any unit or source snapshot; removal/editing is permanent.
+create function toolbox_private.initialize_resource_starters(p_unit_id uuid)
+returns integer language plpgsql security definer set search_path='' as $$
+declare inserted integer; pending integer;
+begin
+  if auth.uid() is null then raise exception 'Administrator access required';end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if not exists(select 1 from public.units where id=p_unit_id and slug<>'troop-120') then raise exception 'Starter resources are only for new units';end if;
+  if exists(select 1 from toolbox_private.resource_starter_state where unit_id=p_unit_id) then return 0;end if;
+  -- Static generic content, independently owned by each unit; no Troop 120 URLs,
+  -- private details, document IDs, payment instructions, events or roster data.
+  select count(*) into pending from (values
+    ('advancement-resources','Plan your advancement'),
+    ('builtin-welcome','Welcome to Scouting'),
+    ('builtin-first-campout','Preparing for your first outing'),
+    ('builtin-plc','Prepare for the PLC'),
+    ('builtin-program-planning','Plan your next meeting')
+  ) v(category,title) where not exists(select 1 from public.toolbox_resources r
+    where r.unit_id=p_unit_id and r.category=v.category and lower(r.title)=lower(v.title));
+  if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)+pending>200 then raise exception 'Resource capacity reached';end if;
+  insert into public.toolbox_resources(unit_id,category,title,body)
+  select p_unit_id,v.category,v.title,v.body from (values
+    ('advancement-resources','Plan your advancement','Review the current official rank or merit badge requirements with your leader or counselor. Set a goal and plan your next steps.'),
+    ('builtin-welcome','Welcome to Scouting','Ask your unit leaders about meeting schedules, youth protection, communication, uniforms and how to get involved. Your unit can customize this guide.'),
+    ('builtin-first-campout','Preparing for your first outing','Review the outing details and weather with your leaders. Bring appropriate clothing, water, a light and suitable sleeping equipment for overnight trips. Ask about borrowing gear.'),
+    ('builtin-plc','Prepare for the PLC','Review upcoming activities and patrol feedback. Bring questions and ideas, agree on decisions and assign responsibilities.'),
+    ('builtin-program-planning','Plan your next meeting','Choose a goal, gather materials, plan an opening, skill activity and closing, and assign youth leaders to each part.')
+  ) v(category,title,body) where not exists(select 1 from public.toolbox_resources r
+    where r.unit_id=p_unit_id and r.category=v.category and lower(r.title)=lower(v.title));
+  get diagnostics inserted=row_count;
+  insert into toolbox_private.resource_starter_state(unit_id) values(p_unit_id);
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),'resource.starters_initialized','resource',p_unit_id);
+  return inserted;
+end;$$;
+create function public.initialize_toolbox_resource_starters(p_unit_id uuid)
+returns integer language sql security invoker set search_path='' as $$
+  select toolbox_private.initialize_resource_starters(p_unit_id);
+$$;
+revoke all on function toolbox_private.initialize_resource_starters(uuid),public.initialize_toolbox_resource_starters(uuid) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.initialize_resource_starters(uuid),public.initialize_toolbox_resource_starters(uuid) to authenticated;
+
 -- Managers may read restricted metadata for administration. For other readers
 -- both the card AND its custom section must be visible. Protected built-in
 -- routes and other source integrations retain their existing authorization.
@@ -269,10 +494,11 @@ alter policy resources_read_member on public.toolbox_resources
   using (
     toolbox_private.can_manage_unit_permission(unit_id,'resources')
     or (not hidden and toolbox_private.resource_audience_matches(unit_id,visible_roles)
-      and (custom_section_id is null or exists(
+      and ((custom_section_id is null and toolbox_private.resource_builtin_visible(unit_id,category))
+        or (custom_section_id is not null and exists(
         select 1 from public.toolbox_resource_sections s
         where s.unit_id=toolbox_resources.unit_id and s.id=toolbox_resources.custom_section_id
-      )))
+      ))))
   );
 
 create or replace function public.save_toolbox_resource(p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_category text,p_title text,p_url text,p_body text)
@@ -416,5 +642,5 @@ $$;
 revoke all on function toolbox_private.transfer_resource(uuid,uuid,integer,text,boolean),public.transfer_toolbox_resource(uuid,uuid,integer,text,boolean) from public,anon,authenticated,service_role;
 grant execute on function toolbox_private.transfer_resource(uuid,uuid,integer,text,boolean),public.transfer_toolbox_resource(uuid,uuid,integer,text,boolean) to authenticated;
 
--- Configurable built-in section visibility and typed card metadata remain
--- separate release gates; extend this transfer guard when those are added.
+-- Built-in and custom section visibility share the same transfer guard.
+-- Typed card metadata and native packing lists remain separate release gates.

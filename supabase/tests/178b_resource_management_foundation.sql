@@ -36,7 +36,7 @@ set local role authenticated;
 do $$
 declare u uuid:=current_setting('rm.unit')::uuid; v uuid:=current_setting('rm.other')::uuid;
  a jsonb; b jsonb; r jsonb; area text; k text; denied boolean;
- s1 uuid; s2 uuid; ordinary uuid; parent_only uuid; youth_only uuid; hidden_card uuid; restricted uuid; restricted_card uuid; foreign_section uuid; foreign_card uuid; copied_parent uuid; copied_hidden uuid; hidden_section uuid; hidden_section_card uuid; narrowed uuid; narrowed_card uuid;
+ s1 uuid; s2 uuid; ordinary uuid; parent_only uuid; youth_only uuid; hidden_card uuid; restricted uuid; restricted_card uuid; foreign_section uuid; foreign_card uuid; copied_parent uuid; copied_hidden uuid; hidden_section uuid; hidden_section_card uuid; narrowed uuid; narrowed_card uuid; builtin_card uuid; seed_card uuid;
 begin
  if has_table_privilege('anon','public.toolbox_resources','SELECT')
     or has_table_privilege('authenticated','public.toolbox_resources','INSERT,UPDATE,DELETE,TRUNCATE')
@@ -45,6 +45,11 @@ begin
     or has_function_privilege('anon','public.save_toolbox_resource_section_with_visibility(uuid,uuid,integer,text,text,text[],boolean)','EXECUTE')
     or has_function_privilege('anon','public.transfer_toolbox_resource(uuid,uuid,integer,text,boolean)','EXECUTE')
     or has_function_privilege('authenticated','toolbox_private.require_safe_resource_transfer(uuid,text,text,text[],boolean)','EXECUTE')
+    or has_table_privilege('authenticated','toolbox_private.resource_builtin_overrides','SELECT,INSERT,UPDATE,DELETE')
+    or has_table_privilege('authenticated','toolbox_private.resource_starter_state','SELECT,INSERT,UPDATE,DELETE')
+    or has_function_privilege('anon','public.get_toolbox_resource_builtin_sections(uuid)','EXECUTE')
+    or has_function_privilege('anon','public.save_toolbox_resource_builtin_section(uuid,text,integer,text,text[],boolean)','EXECUTE')
+    or has_function_privilege('anon','public.initialize_toolbox_resource_starters(uuid)','EXECUTE')
  then raise exception 'FAIL: direct access grants';end if;
  perform set_config('request.jwt.claim.sub',current_setting('rm.otheradmin'),true);
  foreach area in array array['advancement','troop-desk','new-scouts-parents','packing-lists','plc-leadership'] loop
@@ -53,7 +58,38 @@ begin
    r:=public.save_toolbox_resource(v,null,0,'custom-'||(a->>'id'),'Fictional other-unit card',null,'Other unit only');
    if area='advancement' then foreign_section:=(a->>'id')::uuid;foreign_card:=(r->>'id')::uuid;end if;
  end loop;
+ -- A clean second unit receives its own editable generic starter resources.
+ a:=public.get_toolbox_resource_builtin_sections(v);
+ if a->>'legacy_unit'<>'false' or a->>'can_initialize'<>'true' or jsonb_array_length(a->'sections')<>19 then raise exception 'FAIL: clean unit defaults';end if;
+ if public.initialize_toolbox_resource_starters(v)<>5 or public.initialize_toolbox_resource_starters(v)<>0 then raise exception 'FAIL: starter initialization idempotence';end if;
+ select id into strict seed_card from public.toolbox_resources where unit_id=v and category='builtin-welcome' and title='Welcome to Scouting';
+ perform public.remove_toolbox_resource(v,seed_card,1);
+ if public.initialize_toolbox_resource_starters(v)<>0 or exists(select 1 from public.toolbox_resources where id=seed_card) then raise exception 'FAIL: deleted starter reappeared';end if;
+ r:=public.save_toolbox_resource_builtin_section(v,'playbook',0,'Other Unit Playbook',array['everyone'],false);
+ if r->>'title'<>'Other Unit Playbook' or (r->>'version')::int<>1 then raise exception 'FAIL: other-unit Playbook override';end if;
+ denied:=false;begin perform public.save_toolbox_resource_builtin_section(u,'playbook',0,'Wrong unit',array['everyone'],false);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: cross-unit built-in edit';end if;
  perform set_config('request.jwt.claim.sub',current_setting('rm.site'),true);
+ a:=public.get_toolbox_resource_builtin_sections(u);
+ if a->>'legacy_unit'<>'true' or a->>'can_initialize'<>'false' or not exists(select 1 from jsonb_array_elements(a->'sections') x where x->>'key'='playbook' and x->>'title'='Playbook') then raise exception 'FAIL: Troop 120 preserved';end if;
+ denied:=false;begin perform public.initialize_toolbox_resource_starters(u);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: seeded Troop 120';end if;
+ foreach k in array array['rank','merit-badges','invalid'] loop
+   denied:=false;begin perform public.save_toolbox_resource_builtin_section(u,k,0,'Forbidden',array['everyone'],false);exception when raise_exception then denied:=true;end;
+   if not denied then raise exception 'FAIL: protected or invalid built-in %',k;end if;
+ end loop;
+ denied:=false;begin perform public.save_toolbox_resource_builtin_section(u,'playbook',0,'Trail Practice',array['parent'],false);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: restricted protected Playbook';end if;
+ r:=public.save_toolbox_resource_builtin_section(u,'playbook',0,'Trail Practice',array['everyone'],false);
+ if r->>'title'<>'Trail Practice' then raise exception 'FAIL: Playbook rename';end if;
+ denied:=false;begin perform public.save_toolbox_resource_builtin_section(u,'playbook',0,'Stale',array['everyone'],false);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: stale built-in';end if;
+ denied:=false;begin perform public.add_toolbox_resource_section(u,'advancement','Trail Practice');exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: duplicate renamed built-in';end if;
+ r:=public.save_toolbox_resource_builtin_section(u,'troop-services',0,'Family Services',array['parent'],false);
+ r:=public.save_toolbox_resource(u,null,0,'troop-services','Fictional services card',null,'Fictional');builtin_card:=(r->>'id')::uuid;
+ denied:=false;begin perform public.transfer_toolbox_resource(u,builtin_card,1,'advancement-resources',true);exception when raise_exception then denied:=true;end;
+ if not denied then raise exception 'FAIL: copied restricted built-in to public section';end if;
  a:=public.add_toolbox_resource_section(u,'advancement','Fictional Everyone');
  b:=public.add_toolbox_resource_section(u,'advancement','Fictional Second');
  s1:=(a->>'id')::uuid;s2:=(b->>'id')::uuid;
@@ -117,6 +153,16 @@ begin
  if not exists(select 1 from public.toolbox_resources where id=hidden_card) then raise exception 'FAIL: manager hidden read';end if;
  foreach k in array array['parent','leader','scout','youthleader','inactive','outsider','otherparent','unverified'] loop
    perform set_config('request.jwt.claim.sub',current_setting('rm.'||k),true);
+   if (exists(select 1 from public.toolbox_resources where id=builtin_card)) is distinct from (k='parent') then raise exception 'FAIL: built-in section visibility %',k;end if;
+   denied:=false;begin perform public.save_toolbox_resource_builtin_section(u,'troop-services',1,'Forbidden',array['everyone'],false);exception when raise_exception then denied:=true;end;
+   if not denied then raise exception 'FAIL: unauthorized built-in edit %',k;end if;
+   denied:=false;begin perform public.initialize_toolbox_resource_starters(v);exception when raise_exception then denied:=true;end;
+   if not denied then raise exception 'FAIL: unauthorized starter seed %',k;end if;
+   if k in ('parent','leader','scout','youthleader') then
+     a:=public.get_toolbox_resource_builtin_sections(u);
+     if (select (x->>'allowed')::boolean from jsonb_array_elements(a->'sections') x where x->>'key'='troop-services') is distinct from (k='parent') then raise exception 'FAIL: built-in config read %',k;end if;
+     if k<>'parent' and exists(select 1 from jsonb_array_elements(a->'sections') x where x->>'key'='troop-services' and x ? 'title') then raise exception 'FAIL: restricted title leaked';end if;
+   end if;
    if (exists(select 1 from public.toolbox_resources where id=ordinary)) is distinct from (k in ('parent','leader','scout','youthleader')) then raise exception 'FAIL: everyone visibility %',k;end if;
    if (exists(select 1 from public.toolbox_resources where id=parent_only)) is distinct from (k='parent') then raise exception 'FAIL: parent visibility %',k;end if;
    if (exists(select 1 from public.toolbox_resources where id=youth_only)) is distinct from (k='youthleader') then raise exception 'FAIL: youth leadership %',k;end if;
