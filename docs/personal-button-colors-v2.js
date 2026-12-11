@@ -2,14 +2,15 @@
 // Fixed allowlist; no user-supplied CSS or inline style attributes.
 window.createBasecampPersonalButtonColors=function({client,el,message,getUnit,getActor,getGeneration}){
  const choices=["green-gold","gold-green","navy-cream","sage-forest","slate-white","burgundy-cream","teal-white","sand-brown","plum-lavender","ice-navy"],validPalette=key=>choices.includes(key);
- let seq=0,saved="green-gold",draft="green-gold",ready=false,loading=false,busy=false;
+ const DEFAULT_PALETTE="navy-cream";
+ let seq=0,saved=DEFAULT_PALETTE,draft=DEFAULT_PALETTE,ready=false,loading=false,busy=false;
  const visible=()=>!el("my-settings-panel").hidden;
  const buttons=()=>el("my-settings-panel").querySelectorAll("[data-button-color-choice]");
  const active=()=>!!getUnit()&&!!getActor();
  const editable=()=>active()&&visible()&&ready&&!loading&&!busy;
  function apply(key){
   const root=document.documentElement;
-  root.setAttribute("data-basecamp-button-colors",validPalette(key)?key:"green-gold");
+  root.setAttribute("data-basecamp-button-colors",validPalette(key)?key:DEFAULT_PALETTE);
  }
  function render(){
   for(const button of buttons()){
@@ -21,7 +22,7 @@ window.createBasecampPersonalButtonColors=function({client,el,message,getUnit,ge
   el("button-colors-reload").disabled=!active()||loading||busy;
  }
  function reset(){
-  seq++;saved="green-gold";draft=saved;ready=false;loading=false;busy=false;apply(saved);
+  seq++;saved=DEFAULT_PALETTE;draft=saved;ready=false;loading=false;busy=false;apply(saved);
   render();message("button-colors-status","");
  }
  function ticket(){
@@ -36,7 +37,7 @@ window.createBasecampPersonalButtonColors=function({client,el,message,getUnit,ge
    const {data,error}=await client.from("toolbox_personal_button_colors").select("palette").eq("unit_id",unit).eq("profile_id",actor).maybeSingle();
    if(!valid())return;
    if(error||data&&!validPalette(data.palette))throw Error("Invalid button color response");
-   saved=data?.palette||"green-gold";draft=saved;ready=true;apply(saved);message("button-colors-status","");
+   saved=data?.palette||DEFAULT_PALETTE;draft=saved;ready=true;apply(saved);message("button-colors-status","");
   }catch{if(valid())message("button-colors-status","Button color settings are unavailable. Select Retry after deployment or refresh the page.",true);}
   finally{if(valid()){loading=false;render();}}
  }

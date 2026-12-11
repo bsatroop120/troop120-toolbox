@@ -2,15 +2,16 @@
 // Fixed allowlist; no user-supplied CSS or inline style attributes.
 window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,getGeneration}){
  const choices=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","denim-linen"],validTheme=key=>choices.includes(key);
- let seq=0,saved="forest",draft="forest",ready=false,loading=false,busy=false;
+ const DEFAULT_THEME="denim-linen";
+ let seq=0,saved=DEFAULT_THEME,draft=DEFAULT_THEME,ready=false,loading=false,busy=false;
  const visible=()=>!el("my-settings-panel").hidden;
  const buttons=()=>el("my-settings-panel").querySelectorAll("[data-theme-choice]");
  const active=()=>!!getUnit()&&!!getActor();
  const editable=()=>active()&&visible()&&ready&&!loading&&!busy;
  function apply(key){
   const root=document.documentElement;
-  if(key==="forest"||!validTheme(key))root.removeAttribute("data-basecamp-theme");
-  else root.setAttribute("data-basecamp-theme",key);
+  if(key==="forest")root.removeAttribute("data-basecamp-theme");
+  else root.setAttribute("data-basecamp-theme",validTheme(key)?key:DEFAULT_THEME);
  }
  function render(){
   for(const button of buttons()){
@@ -22,7 +23,7 @@ window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,
   el("theme-reload").disabled=!active()||loading||busy;
  }
  function reset(){
-  seq++;saved="forest";draft=saved;ready=false;loading=false;busy=false;apply(saved);
+  seq++;saved=DEFAULT_THEME;draft=saved;ready=false;loading=false;busy=false;apply(saved);
   render();message("theme-status","");
  }
  function ticket(){
@@ -37,7 +38,7 @@ window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,
    const {data,error}=await client.from("toolbox_personal_theme").select("theme").eq("unit_id",unit).eq("profile_id",actor).maybeSingle();
    if(!valid())return;
    if(error||data&&!validTheme(data.theme)&&data.theme!=="campfire")throw Error("Invalid theme response");
-   saved=data?.theme==="campfire"?"forest":(data?.theme||"forest");draft=saved;ready=true;apply(saved);message("theme-status","");
+   saved=data?.theme==="campfire"?DEFAULT_THEME:(data?.theme||DEFAULT_THEME);draft=saved;ready=true;apply(saved);message("theme-status","");
   }catch{if(valid())message("theme-status","Color settings are unavailable. Select Retry after deployment or refresh the page.",true);}
   finally{if(valid()){loading=false;render();}}
  }
