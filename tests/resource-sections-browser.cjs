@@ -52,4 +52,66 @@ async function run(engine,mobile){
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 }
-(async()=>{await run(chromium,false);await run(chromium,true);await run(webkit,true);console.log("Resource section browser regression passed.");})().catch(e=>{console.error(e);process.exitCode=1;});
+
+async function advancementWorkspace(engine,mobile){
+ const browser=await engine.launch();
+ try{
+  const page=await browser.newPage({viewport:{width:mobile?390:1200,height:900},isMobile:mobile,hasTouch:mobile});
+  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.route("**/*",r=>r.abort());await page.setContent(source);
+  for(const family of ["styles","advancement-nav","mobile-shell","mobile-section-cards"])await page.addStyleTag({path:"docs/"+activeAsset(family,"css")});
+  await page.evaluate(mobile=>{
+   const $=id=>document.getElementById(id);
+   document.documentElement.dataset.mobilePreview=String(mobile);
+   document.body.classList.toggle("mobile-basecamp",mobile);
+   $("workspace").hidden=false;$("troop-sidebar").hidden=false;
+   $("advancement-panel").hidden=false;$("advancement-navigation").hidden=false;
+   if(!$("mobile-bottom-nav")){const bar=document.createElement("nav");bar.id="mobile-bottom-nav";document.body.append(bar);}
+   const scout={scout_id:"scout-1",display_name:"Test Scout",can_edit:true};
+   const badge={id:"badge-1",scout_id:scout.scout_id,badge_key:"camping",title:"Camping",edition:"camping-2025",effective_from:"2025-01-01",version:1};
+   window.fixture={client:{async rpc(name){
+    if(name==="get_toolbox_advancement_access")return {data:{staff:false,scouts:[scout]},error:null};
+    if(name==="get_toolbox_scoutbook_advancement")return {data:null,error:null};
+    if(name==="get_toolbox_merit_badge_library")return {data:[{...badge,id:"camping"}],error:null};
+    throw Error("Unexpected RPC: "+name);
+   },from(table){let rows=table==="toolbox_merit_badge_workbooks"?[badge]:[];return {select(){return this;},eq(){return this;},limit(){return this;},then(resolve){return Promise.resolve({data:rows,error:null}).then(resolve);}};}},el:$,message:(id,value)=>{$(id).textContent=value;},getUnit:()=>"fixture-unit",getGeneration:()=>1,getOwnScoutId:()=>scout.scout_id,getActor:()=>scout.scout_id};
+  },mobile);
+  for(const family of ["scoutbook-overlay","merit-badge-editions","advancement"])await page.addScriptTag({path:"docs/"+activeAsset(family)});
+  await page.evaluate(async()=>{window.adv=window.createBasecampAdvancement(window.fixture);await adv.open("rank-overview");});
+  const header=page.locator("#advancement-desktop-header"),nav=page.locator("#advancement-navigation");
+  if(mobile){
+   assert.equal(await header.isVisible(),false);
+   assert.equal(await nav.evaluate(e=>e.parentElement.id),"workspace");
+   await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
+   assert.equal(await nav.locator(".mobile-card-groups .mobile-card-group").count(),3);
+   assert.equal(await nav.locator(".mobile-card-group img").count(),2);
+  }else{
+   assert.equal(await nav.evaluate(e=>e.parentElement.id),"advancement-panel");
+   const buttons=header.locator("button[data-advancement-view]");
+   assert.equal(await buttons.count(),3);assert.equal(await header.isVisible(),true);
+   assert.equal(await nav.isVisible(),false);
+   assert.equal(await buttons.nth(0).locator("img").getAttribute("src"),"./rank-emblems/rank-advancement.webp");
+   assert.equal(await buttons.nth(1).locator("img").getAttribute("src"),"./rank-emblems/merit-badges.webp");
+   assert.equal(await page.locator(".rank-overview-row").count(),7);
+   await buttons.nth(1).click();
+   await page.waitForFunction(()=>document.querySelector("#advancement-section-buttons button[data-advancement-view='badges']").getAttribute("aria-pressed")==="true"&&!document.querySelector("#advancement-section-buttons button[data-advancement-view='badges']").disabled);
+   assert.match(await page.locator("#advancement-rank-title").textContent(),/Merit Badges/);
+   assert.match(await page.locator("#advancement-workbooks").textContent(),/Camping/);
+   await buttons.nth(2).click();
+   assert.equal(await nav.isVisible(),true);
+   assert.equal(await page.locator("#advancement-workbook-content").isVisible(),false);
+   assert.equal(await nav.locator('nav[aria-label="Rank advancement"]').isVisible(),false);
+   assert.equal(await nav.locator("#advancement-badge-navigation").isVisible(),false);
+   await page.locator("#scout-study-guide-nav").click();
+   assert.equal(await page.locator("#scout-study-guide-content").isVisible(),true);
+   assert.equal(await nav.isVisible(),false);
+   await buttons.nth(2).click();assert.equal(await nav.isVisible(),true);
+   await buttons.nth(0).click();
+   await page.waitForFunction(()=>document.querySelectorAll(".rank-overview-row").length===7&&!document.querySelector("#advancement-section-buttons button").disabled);
+   assert.equal(await nav.isVisible(),false);
+   assert.equal(await page.locator("#scout-study-guide-content").isVisible(),false);
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+}
+(async()=>{await run(chromium,false);await run(chromium,true);await run(webkit,true);await advancementWorkspace(chromium,false);await advancementWorkspace(chromium,true);await advancementWorkspace(webkit,true);console.log("Resource section and desktop advancement regression passed.");})().catch(e=>{console.error(e);process.exitCode=1;});
