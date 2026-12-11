@@ -6409,5 +6409,57 @@
       "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)"
     ],
     "test": "supabase/tests/193b_adult_equipment_announcement_permissions.sql"
+  },
+  {
+    "version": "20261211214505",
+    "path": "supabase/migrations/20261211214505_adult_events_advancement_permissions.sql",
+    "git_blob": "1c59e403a467c24916f68cbdc4529eab7f31bef7",
+    "requires": [
+      "table:toolbox_private.adult_position_permission_settings",
+      "table:public.toolbox_adult_positions",
+      "table:public.member_accounts",
+      "table:public.members",
+      "table:public.user_roles",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.has_staff_access(p_unit_id uuid, p_admin_only boolean)",
+      "function:toolbox_private.has_unit_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.valid_adult_position_permissions(p_overrides jsonb)",
+      "function:public.get_toolbox_adult_position_permissions(p_unit_id uuid)",
+      "function:public.save_toolbox_adult_position_permissions(p_unit_id uuid, p_expected_revision integer, p_overrides jsonb)",
+      "function:toolbox_private.adult_report_attendance_level(p_unit_id uuid, p_member_id uuid, p_feature text, p_base integer)",
+      "function:toolbox_private.can_manage_unit_permission(p_unit_id uuid, p_permission text)",
+      "function:public.get_toolbox_unit_admin_permissions(p_unit_id uuid)",
+      "function:toolbox_private.advancement_is_staff(p_unit_id uuid)",
+      "function:public.get_toolbox_rsvp(p_unit_id uuid, p_event_key text)",
+      "function:public.list_toolbox_rsvp_events(p_unit_id uuid)",
+      "function:public.save_toolbox_rsvp(p_unit_id uuid, p_event_key text, p_member_id uuid, p_status text, p_expected_version integer)",
+      "function:public.configure_toolbox_rsvp(p_unit_id uuid, p_event_key text, p_enabled boolean, p_deadline_date date)",
+      "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)",
+      "function:public.save_toolbox_event_information(p_unit_id uuid, p_event_key text, p_body_html text, p_expected_version integer)",
+      "function:public.save_toolbox_event_information_with_packing(p_unit_id uuid, p_event_key text, p_body_html text, p_expected_version integer, p_packing_list_id uuid)",
+      "function:toolbox_private.resource_event_packing_context(p_unit_id uuid, p_event_key text, p_create boolean)"
+    ],
+    "creates": [
+      "function:toolbox_private.adult_position_actor_level(",
+      "function:toolbox_private.event_position_staff("
+    ],
+    "alters": [
+      "function:toolbox_private.valid_adult_position_permissions(p_overrides jsonb)",
+      "function:public.get_toolbox_adult_position_permissions(p_unit_id uuid)",
+      "function:public.save_toolbox_adult_position_permissions(p_unit_id uuid, p_expected_revision integer, p_overrides jsonb)",
+      "function:toolbox_private.adult_report_attendance_level(p_unit_id uuid, p_member_id uuid, p_feature text, p_base integer)",
+      "function:toolbox_private.can_manage_unit_permission(p_unit_id uuid, p_permission text)",
+      "function:public.get_toolbox_unit_admin_permissions(p_unit_id uuid)",
+      "function:toolbox_private.advancement_is_staff(p_unit_id uuid)",
+      "function:public.get_toolbox_rsvp(p_unit_id uuid, p_event_key text)",
+      "function:public.list_toolbox_rsvp_events(p_unit_id uuid)",
+      "function:public.save_toolbox_rsvp(p_unit_id uuid, p_event_key text, p_member_id uuid, p_status text, p_expected_version integer)",
+      "function:public.configure_toolbox_rsvp(p_unit_id uuid, p_event_key text, p_enabled boolean, p_deadline_date date)",
+      "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)",
+      "function:public.save_toolbox_event_information(p_unit_id uuid, p_event_key text, p_body_html text, p_expected_version integer)",
+      "function:public.save_toolbox_event_information_with_packing(p_unit_id uuid, p_event_key text, p_body_html text, p_expected_version integer, p_packing_list_id uuid)",
+      "function:toolbox_private.resource_event_packing_context(p_unit_id uuid, p_event_key text, p_create boolean)"
+    ],
+    "test": "supabase/tests/194b_adult_events_advancement_permissions.sql"
   }
 ]
