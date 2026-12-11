@@ -41,6 +41,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
 }
   let patrols=[],scouts=[],assignments=[],plans=[],events=[],editor=null,tab="menu",dirty=false,busy=false,loadSeq=0,patrolSeq=0,patrolBusy=false;
   let patrolEdit=null,patrolReady=false,mealReady=false,removing=false;
+  const patchEditor=window.BasecampPatrolPatches?.createEditor({client,el,getUnit,getGeneration,onState:()=>{$("patrol-save").disabled=!getUnit()||!patrolReady||patrolBusy||!!patchEditor?.isPending();}});
   let mealPatrols=[],mealRoster=[],selectedPatrolId=null;
   const validMeal=(u,g)=>!!u&&u===getMealUnit()&&g===getGeneration();
   const canEditPatrol=id=>mealPatrols.some(p=>p.id===id&&p.can_edit===true);
@@ -146,6 +147,11 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
   function canLeave(id,patrolId=null){
     const same=id==="meal-planning-panel"&&patrolId===selectedPatrolId;
     if(same)return true;
+    if(id!=="patrol-admin-panel"&&!$("patrol-form").hidden){
+      if(patrolBusy)return false;
+      if(patchEditor?.hasDraft()&&!window.confirm("Discard unsaved patrol patch changes?"))return false;
+      closePatrolEditor();
+    }
     if(removing||lockBusy||busy){message("meal-status","Wait for the current meal plan action to finish.");return false}
     if(editor&&dirty&&!window.confirm("Discard unsaved changes to this meal plan?"))return false;
     ++loadSeq;closeCreate();void releaseLock();
@@ -167,19 +173,20 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
   }
   const patrolOptions=(activeOnly=true)=>patrols.filter(p=>!activeOnly||p.active).map(p=>[p.id,p.name+(p.active?"":" (Archived)")]);
   function closePatrolEditor(){
-    patrolEdit=null;$("patrol-form").reset();$("patrol-form-title").textContent="Add Patrol";
+    patrolEdit=null;patchEditor?.reset();$("patrol-form").reset();$("patrol-form-title").textContent="Add Patrol";
     $("patrol-form").hidden=true;$("patrol-add").setAttribute("aria-expanded","false");
   }
   function editPatrol(p=null){
     if(patrolBusy||!patrolReady)return;
+    if(patchEditor?.hasDraft()&&!window.confirm("Discard unsaved patrol patch changes?"))return;
     patrolEdit=p?.id||null;$("patrol-name").value=p?.name||"";$("patrol-active").checked=p?.active??true;
     $("patrol-form-title").textContent=p?"Edit Patrol":"Add Patrol";
-    $("patrol-form").hidden=false;$("patrol-add").setAttribute("aria-expanded","true");$("patrol-name").focus();
+    $("patrol-form").hidden=false;$("patrol-add").setAttribute("aria-expanded","true");$("patrol-name").focus();patchEditor?.setEnabled(true);void patchEditor?.open(p);
   }
   function renderPatrol(){
     const box=$("patrol-directory"),archived=$("patrol-archive-list"),roster=$("patrol-roster");box.replaceChildren();archived.replaceChildren();roster.replaceChildren();$("patrol-archived").hidden=true;
     const enabled=!!getUnit()&&patrolReady&&!patrolBusy;
-    $("patrol-save").disabled=!enabled;$("patrol-add").disabled=!enabled;$("patrol-refresh").disabled=patrolBusy;$("patrol-cancel").disabled=patrolBusy;$("patrol-name").disabled=!enabled;$("patrol-active").disabled=!enabled;
+    $("patrol-save").disabled=!enabled||!!patchEditor?.isPending();patchEditor?.setEnabled(enabled);$("patrol-add").disabled=!enabled;$("patrol-refresh").disabled=patrolBusy;$("patrol-cancel").disabled=patrolBusy;$("patrol-name").disabled=!enabled;$("patrol-active").disabled=!enabled;
     if(!patrolReady)return;
     if(!patrols.some(p=>p.active))box.append(node("p","small","No active patrols. Select Add Patrol to begin."));
     for(const p of patrols){
@@ -188,7 +195,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
       const detail=node("div","patrol-row-name");detail.append(node("strong","",p.name),node("span","small",count+" Scout"+(count===1?"":"s")));
       const actions=node("div","patrol-row-actions");
       const edit=btn("Edit",()=>editPatrol(p));edit.disabled=!enabled;edit.setAttribute("aria-label","Edit "+p.name);
-      const archive=btn(p.active?"Remove":"Restore",()=>{if(window.confirm((p.active?"Remove ":"Restore ")+p.name+"? Historical meal plans and Scout assignments are retained."))void savePatrol(p.id,p.name,!p.active)},p.active?"danger":"secondary");
+      const archive=btn(p.active?"Remove":"Restore",()=>{if(patchEditor?.hasDraft()&&!window.confirm("Discard unsaved patrol patch changes?"))return;if(window.confirm((p.active?"Remove ":"Restore ")+p.name+"? Historical meal plans and Scout assignments are retained."))void savePatrol(p.id,p.name,!p.active)},p.active?"danger":"secondary");
       archive.disabled=!enabled;archive.setAttribute("aria-label",(p.active?"Remove ":"Restore ")+p.name);
       actions.append(edit,archive);row.append(detail,actions);
       (p.active?box:archived).append(row);
@@ -216,15 +223,17 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
       [patrols,scouts,assignments]=data;patrolReady=true;renderPatrol();message("patrol-status","");
     }catch{if(valid(u,g)&&seq===patrolSeq)message("patrol-status","Unable to load patrol management. Verify the database migration and permissions.",true)}
   }
-  async function savePatrol(id,name,active){
+  async function savePatrol(id,name,active,patchChange=null){
     const u=getUnit(),g=getGeneration();if(!u||patrolBusy||!patrolReady)return;
     patrolBusy=true;renderPatrol();message("patrol-status","Saving patrol…");
     try{
-      await checked(client.rpc("save_toolbox_patrol",{p_unit_id:u,p_patrol_id:id,p_name:name,p_active:active}));
+      const args={p_unit_id:u,p_patrol_id:id,p_name:name,p_active:active};
+      if(patchChange)await checked(client.rpc("save_toolbox_patrol_with_patch",{...args,p_patch_data:patchChange.data}));
+      else await checked(client.rpc("save_toolbox_patrol",args));
       if(!valid(u,g))return;
       closePatrolEditor();
       onPatrolChanged();await loadPatrol();if(valid(u,g)&&patrolReady)message("patrol-status","Patrol saved.");
-    }catch{if(valid(u,g))message("patrol-status","Unable to save patrol. Check for duplicate names and administrator access.",true)}
+    }catch{if(valid(u,g))message("patrol-status",patchChange?"Unable to save the patrol and patch. Check for duplicate names, administrator access and database availability.":"Unable to save patrol. Check for duplicate names and administrator access.",true)}
     finally{if(valid(u,g)){patrolBusy=false;renderPatrol()}}
   }
   async function assignScout(memberId,patrolId){
@@ -263,8 +272,8 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
   }
   $("patrol-add").addEventListener("click",()=>editPatrol());
   $("patrol-cancel").addEventListener("click",()=>{if(!patrolBusy){closePatrolEditor();$("patrol-add").focus();}});
-  $("patrol-refresh").addEventListener("click",()=>void loadPatrol());
-  $("patrol-form").addEventListener("submit",e=>{e.preventDefault();void savePatrol(patrolEdit,$("patrol-name").value.trim(),$("patrol-active").checked)});
+  $("patrol-refresh").addEventListener("click",()=>{if(patchEditor?.hasDraft()&&!window.confirm("Discard unsaved patrol patch changes?"))return;closePatrolEditor();void loadPatrol();});
+  $("patrol-form").addEventListener("submit",e=>{e.preventDefault();if(patchEditor?.isPending())return;void savePatrol(patrolEdit,$("patrol-name").value.trim(),$("patrol-active").checked,patchEditor?.change())});
   function applyMealAccess(access){
     if(!access||!Array.isArray(access.patrols)||!Array.isArray(access.roster))throw Error("Invalid meal access response");
     onPatrolAccess(access.patrols);

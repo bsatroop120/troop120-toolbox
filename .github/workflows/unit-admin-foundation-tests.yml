@@ -32,6 +32,29 @@ jobs:
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
           node --check docs/unit-admin-roles-v1.js
           node --test tests/unit-admin-model.test.cjs
+      - name: Install pinned Supabase CLI for migration registration
+        if: ${{ hashFiles('stabilization/resource-management/section-portability-candidate.sql') != '' }}
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Generate resource migration filename locally
+        if: ${{ hashFiles('stabilization/resource-management/section-portability-candidate.sql') != '' }}
+        run: |
+          supabase --version
+          supabase migration new --help
+          supabase migration new resource_management_foundation
+          python3 - <<'PY'
+          import pathlib, json, re
+          paths=list(pathlib.Path('supabase/migrations').glob('*_resource_management_foundation.sql'))
+          assert len(paths)==1
+          p=paths[0]
+          assert re.fullmatch(r'\d{14}_resource_management_foundation\.sql',p.name)
+          previous=json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text())[-1]['version']
+          assert p.name[:14]>previous
+          p.write_bytes(pathlib.Path('stabilization/resource-management/section-portability-candidate.sql').read_bytes())
+          print('RESOURCE_MIGRATION_PATH='+str(p))
+          p.unlink()
+          PY
       - name: Start disposable PostgreSQL
         run: |
           docker run -d --rm --name role-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
