@@ -6020,9 +6020,30 @@
     "test": "supabase/tests/177b_patrol_patches.sql"
   },
   {
+    "version": "20261211160302",
+    "path": "supabase/migrations/20261211160302_patrol_patch_crop.sql",
+    "git_blob": "179b631ab6dd4b9c1cf5b1a3005dfa0afd0556a0",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.toolbox_patrol_patches",
+      "column:public.toolbox_patrol_patches.patch_data",
+      "column:public.toolbox_patrol_patches.unit_id",
+      "column:public.toolbox_patrol_patches.patrol_id",
+      "policy:public.toolbox_patrol_patches.",
+      "function:public.save_toolbox_patrol_with_patch("
+    ],
+    "creates": [
+      "column:public.toolbox_patrol_patches.crop_",
+      "constraint:public.toolbox_patrol_patches.patrol_patch_crop_",
+      "function:public.save_toolbox_patrol_with_patch_crop("
+    ],
+    "alters": [],
+    "test": "supabase/tests/178b_patrol_patch_crop.sql"
+  },
+  {
     "version": "20261211160504",
     "path": "supabase/migrations/20261211160504_resource_management_foundation.sql",
-    "git_blob": "f32fd6fc0c498c427e2e5ea1ba348ca5f531c6f1",
+    "git_blob": "0784a73d922de23a347bb0ef6bd905f536de4438",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -6066,11 +6087,14 @@
       "function:public.reorder_toolbox_resource_sections(p_unit_id uuid, p_area text, p_order uuid[], p_versions integer[])",
       "function:public.save_toolbox_resource_section_with_visibility(p_unit_id uuid, p_section_id uuid, p_expected_version integer, p_area text, p_title text, p_visible_roles text[], p_hidden boolean)",
       "function:public.save_toolbox_resource_with_visibility(p_unit_id uuid, p_resource_id uuid, p_expected_version integer, p_category text, p_title text, p_url text, p_body text, p_visible_roles text[], p_hidden boolean)",
+      "function:public.transfer_toolbox_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer, p_destination text, p_copy boolean)",
       "function:toolbox_private.rename_resource_section(p_unit_id uuid, p_section_id uuid, p_expected_version integer, p_title text)",
       "function:toolbox_private.reorder_resource_sections(p_unit_id uuid, p_area text, p_order uuid[], p_versions integer[])",
+      "function:toolbox_private.require_safe_resource_transfer(p_unit_id uuid, p_source text, p_destination text, p_roles text[], p_hidden boolean)",
       "function:toolbox_private.resource_audience_matches(p_unit_id uuid, p_roles text[])",
       "function:toolbox_private.save_resource_audience(p_unit_id uuid, p_resource_id uuid, p_expected_version integer, p_category text, p_title text, p_url text, p_body text, p_visible_roles text[], p_hidden boolean)",
       "function:toolbox_private.save_resource_section_audience(p_unit_id uuid, p_section_id uuid, p_expected_version integer, p_area text, p_title text, p_visible_roles text[], p_hidden boolean)",
+      "function:toolbox_private.transfer_resource(p_unit_id uuid, p_resource_id uuid, p_expected_version integer, p_destination text, p_copy boolean)",
       "function:toolbox_private.valid_resource_audience(p_roles text[])",
       "function:toolbox_private.validate_resource_section_title(p_area text, p_title text)",
       "index:public.toolbox_resource_sections_order_idx"

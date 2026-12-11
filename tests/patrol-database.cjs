@@ -16,7 +16,7 @@ const {PGlite}=require("@electric-sql/pglite");
  insert into public.members(unit_id,display_name,member_type,active) values(u,'Fictional Admin','adult',true) returning id into m;
  insert into public.member_accounts(unit_id,profile_id,member_id) values(u,a,m);
  insert into public.user_roles(unit_id,profile_id,role_code) values(u,a,'admin'); end $$;`);
- for(const file of ["151b_patrol_quick_access.sql","177b_patrol_patches.sql"]){
+ for(const file of ["151b_patrol_quick_access.sql","177b_patrol_patches.sql","178b_patrol_patch_crop.sql"]){
   try{await db.exec(fs.readFileSync("supabase/tests/"+file,"utf8"));console.log("PASS "+file);}
   catch(e){console.error("FAIL "+file+": "+e.message);throw e;}
  }

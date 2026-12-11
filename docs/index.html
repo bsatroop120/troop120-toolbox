@@ -53,10 +53,10 @@
 <script defer src="./event-information-v11.js"></script>
 <script defer src="./event-chat-v2.js"></script>
 <script defer src="./calendar-visibility-v2.js"></script>
-<script defer src="./patrol-patches-v1.js"></script>
-<script defer src="./meal-planning-v26.js?v=patrol-patches-1"></script>
+<script defer src="./patrol-patches-v1.js?v=crop-1"></script>
+<script defer src="./meal-planning-v26.js?v=patrol-crop-1"></script>
 <link rel="stylesheet" href="./resource-management-v1.css">
-<script defer src="./resources-v15.js?v=area-workspace-3"></script>
+<script defer src="./resources-v15.js?v=area-workspace-4"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
@@ -183,7 +183,7 @@
 <link rel="stylesheet" href="./roles-permissions-v1.css">
 <link rel="stylesheet" href="./denim-linen-default-v1.css?v=denim-palette-1">
 <script defer src="./advancement-note-sizing-v1.js"></script>
-<link rel="stylesheet" href="./patrol-patches-v1.css?v=visibility-2">
+<link rel="stylesheet" href="./patrol-patches-v1.css?v=crop-2">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -1284,7 +1284,7 @@
 <div class="patrol-admin-group-header"><h3>Patrols</h3><button id="patrol-add" type="button" aria-controls="patrol-form" aria-expanded="false" disabled>+ Add Patrol</button></div>
 <div id="patrol-directory" class="patrol-directory"></div>
 <details id="patrol-archived" hidden><summary>Removed patrols</summary><div id="patrol-archive-list" class="patrol-directory"></div></details>
-<form id="patrol-form" class="meal-card" hidden><div class="patrol-form-heading"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label></div><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><div id="patrol-patch-editor"><label class="meal-field">Patrol Patch<input id="patrol-patch-file" type="file" accept="image/png,image/jpeg,image/webp" disabled></label><img id="patrol-patch-preview" alt="Patrol patch preview" hidden><button id="patrol-patch-remove" type="button" class="secondary" hidden>Remove Patch</button><p class="small">PNG, JPG or WebP; up to 10 MB. Images are automatically resized.</p><p id="patrol-patch-status" class="small" role="status" aria-live="polite"></p></div><div class="patrol-form-actions"><button id="patrol-cancel" type="button" class="secondary">Cancel</button><button id="patrol-save" type="submit" disabled>Save Patrol</button></div></form>
+<form id="patrol-form" class="meal-card" hidden><div class="patrol-form-heading"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label></div><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><div id="patrol-patch-editor"><label class="meal-field">Patrol Patch<input id="patrol-patch-file" type="file" accept="image/png,image/jpeg,image/webp" disabled></label><img id="patrol-patch-preview" alt="Patrol patch preview. Drag or use arrow keys to center the patch." draggable="false" hidden><div id="patrol-patch-crop-controls" hidden><label class="meal-check"><input id="patrol-patch-round" type="checkbox" checked> Round Patch</label><label class="meal-field">Zoom <span id="patrol-patch-zoom-value">100%</span><input id="patrol-patch-zoom" type="range" min="1" max="3" step="0.05" value="1"></label><p class="small">Drag the preview to center the patch. On a keyboard, use the arrow keys. Uncheck Round Patch to keep the original shape.</p><button id="patrol-patch-reset-crop" type="button" class="secondary">Reset crop</button></div><button id="patrol-patch-remove" type="button" class="secondary" hidden>Remove Patch</button><p class="small">PNG, JPG or WebP; up to 10 MB. Images are automatically resized.</p><p id="patrol-patch-status" class="small" role="status" aria-live="polite"></p></div><div class="patrol-form-actions"><button id="patrol-cancel" type="button" class="secondary">Cancel</button><button id="patrol-save" type="submit" disabled>Save Patrol</button></div></form>
 </div>
 <div class="patrol-admin-group">
 <div class="patrol-admin-group-header"><h3>Patrol Roster</h3></div>

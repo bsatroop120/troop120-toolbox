@@ -7,6 +7,8 @@ on:
       - 'docs/patrol-patches-v*'
       - 'supabase/migrations/*_patrol_patches.sql'
       - 'supabase/tests/177b_patrol_patches.sql'
+      - 'supabase/migrations/*_patrol_patch_crop.sql'
+      - 'supabase/tests/178b_patrol_patch_crop.sql'
       - 'docs/app-email-auth-v*.js'
       - 'docs/mobile-shell-v*.js'
       - 'docs/index.html'

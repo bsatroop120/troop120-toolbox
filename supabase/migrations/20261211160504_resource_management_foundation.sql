@@ -72,33 +72,6 @@ begin
   return true;
 end;$$;
 
-create or replace function public.save_toolbox_resource(p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_category text,p_title text,p_url text,p_body text)
-returns jsonb language plpgsql security definer set search_path=''
-as $$
-declare v_row public.toolbox_resources%rowtype;
-  v_title text:=btrim(p_title);
-  v_url text:=nullif(btrim(p_url),'');
-  v_body text:=btrim(coalesce(p_body,''));
-begin
-  if auth.uid() is null then raise exception 'Administrator access required'; end if;
-  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
-  if p_resource_id is null then
-    if p_expected_version is distinct from 0 then raise exception 'Invalid resource version';end if;
-    if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)>=200 then raise exception 'Resource capacity reached';end if;
-    insert into public.toolbox_resources(unit_id,category,title,url,body)
-      values(p_unit_id,p_category,v_title,v_url,v_body) returning * into v_row;
-  else
-    update public.toolbox_resources set category=p_category,title=v_title,url=v_url,body=v_body,
-      version=version+1,updated_at=clock_timestamp()
-      where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version returning * into v_row;
-    if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
-  end if;
-  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
-    values(p_unit_id,auth.uid(),case when p_resource_id is null then 'resource.created' else 'resource.updated' end,'resource',v_row.id);
-  return to_jsonb(v_row);
-end;
-$$;
-
 -- Delegate: 20261128003000_resource_management.sql / resources
 create or replace function public.remove_toolbox_resource(p_unit_id uuid,p_resource_id uuid,p_expected_version integer)
 returns boolean language plpgsql security definer set search_path=''
@@ -215,6 +188,40 @@ alter table public.toolbox_resources
   add column hidden boolean not null default false,
   add constraint toolbox_resources_visible_roles_check check(toolbox_private.valid_resource_audience(visible_roles));
 
+-- A transfer may narrow, but must never widen the original effective audience.
+-- Require an unchanged restrictive card OR a destination at least as restrictive
+-- as the source section. Do not infer disjointness of roles for multi-role accounts.
+create function toolbox_private.require_safe_resource_transfer(
+  p_unit_id uuid,p_source text,p_destination text,p_roles text[],p_hidden boolean
+)
+returns void language plpgsql stable security invoker set search_path='' as $$
+declare source_roles text[]:=array['everyone']; destination_roles text[]:=array['everyone'];
+  source_hidden boolean:=false; destination_hidden boolean:=false;
+begin
+  if p_source is null or p_destination is null or p_source=p_destination
+    or not toolbox_private.valid_resource_audience(p_roles) or p_hidden is null
+  then raise exception 'Invalid resource transfer';end if;
+  if p_source like 'custom-%' then
+    select visible_roles,hidden into source_roles,source_hidden
+      from public.toolbox_resource_sections where unit_id=p_unit_id and 'custom-'||id::text=p_source;
+    if not found then raise exception 'Source section unavailable';end if;
+  end if;
+  if p_destination like 'custom-%' then
+    select visible_roles,hidden into destination_roles,destination_hidden
+      from public.toolbox_resource_sections where unit_id=p_unit_id and 'custom-'||id::text=p_destination;
+    if not found then raise exception 'Destination section unavailable';end if;
+  elsif p_destination not in ('electronic-use-policy','eagle-source','leadership-resources','advancement-resources','camping-gear','new-scouts-parents','troop-services') then
+    raise exception 'Destination section unavailable';
+  end if;
+  if p_hidden or destination_hidden then return;end if;
+  if source_hidden or (
+    not ('everyone'=any(source_roles))
+    and not (p_roles <@ source_roles)
+    and not (destination_roles <@ source_roles)
+  ) then raise exception 'Transfer would broaden resource visibility';end if;
+end;$$;
+revoke all on function toolbox_private.require_safe_resource_transfer(uuid,text,text,text[],boolean) from public,anon,authenticated,service_role;
+
 create function toolbox_private.resource_audience_matches(p_unit_id uuid,p_roles text[])
 returns boolean language sql stable security definer set search_path='' as $$
   select coalesce(auth.uid() is not null and toolbox_private.valid_resource_audience(p_roles) and (
@@ -268,6 +275,39 @@ alter policy resources_read_member on public.toolbox_resources
       )))
   );
 
+create or replace function public.save_toolbox_resource(p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_category text,p_title text,p_url text,p_body text)
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_row public.toolbox_resources%rowtype;
+  v_title text:=btrim(p_title);
+  v_url text:=nullif(btrim(p_url),'');
+  v_body text:=btrim(coalesce(p_body,''));
+begin
+  if auth.uid() is null then raise exception 'Administrator access required'; end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if p_resource_id is null then
+    if p_expected_version is distinct from 0 then raise exception 'Invalid resource version';end if;
+    if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)>=200 then raise exception 'Resource capacity reached';end if;
+    insert into public.toolbox_resources(unit_id,category,title,url,body)
+      values(p_unit_id,p_category,v_title,v_url,v_body) returning * into v_row;
+  else
+    select * into v_row from public.toolbox_resources
+      where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version;
+    if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
+    if v_row.category is distinct from p_category then
+      perform toolbox_private.require_safe_resource_transfer(p_unit_id,v_row.category,p_category,v_row.visible_roles,v_row.hidden);
+    end if;
+    update public.toolbox_resources set category=p_category,title=v_title,url=v_url,body=v_body,
+      version=version+1,updated_at=clock_timestamp()
+      where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version returning * into v_row;
+    if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
+  end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),case when p_resource_id is null then 'resource.created' else 'resource.updated' end,'resource',v_row.id);
+  return to_jsonb(v_row);
+end;
+$$;
+
 -- Atomic create/edit with visibility. A newly restricted record is never
 -- committed in an intermediate Everyone state. Legacy edits keep the audience.
 create function toolbox_private.save_resource_audience(
@@ -281,6 +321,10 @@ begin
   perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
   if not toolbox_private.valid_resource_audience(p_visible_roles) or p_hidden is null then
     raise exception 'Invalid resource visibility';end if;
+  if p_resource_id is not null and exists(
+    select 1 from public.toolbox_resources where unit_id=p_unit_id and id=p_resource_id
+      and version=p_expected_version and category is distinct from p_category
+  ) then raise exception 'Transfer and visibility edits must be separate operations';end if;
   saved:=public.save_toolbox_resource(p_unit_id,p_resource_id,p_expected_version,p_category,p_title,p_url,p_body);
   update public.toolbox_resources set visible_roles=p_visible_roles,hidden=p_hidden
     where unit_id=p_unit_id and id=(saved->>'id')::uuid and version=(saved->>'version')::integer
@@ -334,5 +378,43 @@ $$;
 revoke all on function toolbox_private.save_resource_section_audience(uuid,uuid,integer,text,text,text[],boolean),public.save_toolbox_resource_section_with_visibility(uuid,uuid,integer,text,text,text[],boolean) from public,anon,authenticated,service_role;
 grant execute on function toolbox_private.save_resource_section_audience(uuid,uuid,integer,text,text,text[],boolean),public.save_toolbox_resource_section_with_visibility(uuid,uuid,integer,text,text,text[],boolean) to authenticated;
 
--- Before release, the card-copy UI must use an atomic metadata-preserving
--- endpoint. Visibility must also be implemented for configurable built-ins.
+-- Transfer reads source content from the database, never from caller-supplied
+-- fields. Unit lock serializes writes with section visibility changes.
+create function toolbox_private.transfer_resource(
+  p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_destination text,p_copy boolean
+)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare source public.toolbox_resources%rowtype; result public.toolbox_resources%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Administrator access required';end if;
+  perform toolbox_private.lock_unit_permission(p_unit_id,'resources');
+  if p_copy is null then raise exception 'Invalid resource transfer';end if;
+  select * into source from public.toolbox_resources
+    where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version;
+  if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
+  perform toolbox_private.require_safe_resource_transfer(p_unit_id,source.category,p_destination,source.visible_roles,source.hidden);
+  if p_copy then
+    if (select count(*) from public.toolbox_resources where unit_id=p_unit_id)>=200 then raise exception 'Resource capacity reached';end if;
+    insert into public.toolbox_resources(unit_id,category,title,url,body,visible_roles,hidden)
+      values(p_unit_id,p_destination,source.title,source.url,source.body,source.visible_roles,source.hidden)
+      returning * into result;
+  else
+    update public.toolbox_resources set category=p_destination,version=version+1,updated_at=clock_timestamp()
+      where unit_id=p_unit_id and id=p_resource_id and version=p_expected_version returning * into result;
+    if not found then raise exception 'Resource changed or unavailable; refresh before saving';end if;
+  end if;
+  insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+    values(p_unit_id,auth.uid(),case when p_copy then 'resource.copied' else 'resource.moved' end,'resource',result.id);
+  return to_jsonb(result);
+end;$$;
+create function public.transfer_toolbox_resource(
+  p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_destination text,p_copy boolean
+)
+returns jsonb language sql security invoker set search_path='' as $$
+  select toolbox_private.transfer_resource(p_unit_id,p_resource_id,p_expected_version,p_destination,p_copy);
+$$;
+revoke all on function toolbox_private.transfer_resource(uuid,uuid,integer,text,boolean),public.transfer_toolbox_resource(uuid,uuid,integer,text,boolean) from public,anon,authenticated,service_role;
+grant execute on function toolbox_private.transfer_resource(uuid,uuid,integer,text,boolean),public.transfer_toolbox_resource(uuid,uuid,integer,text,boolean) to authenticated;
+
+-- Configurable built-in section visibility and typed card metadata remain
+-- separate release gates; extend this transfer guard when those are added.

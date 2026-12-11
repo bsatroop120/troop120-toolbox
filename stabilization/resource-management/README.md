@@ -1,5 +1,5 @@
 # Resource Management and unit portability
-Status: foundation migration registered on draft PR #204. Candidate authorization tests passed; registered migration CI and full bundled release gates remain outstanding. No production migration has been applied.
+Status: foundation migration registered on draft PR #204. Registered foundation passed isolated CI before the transfer hardening changes; full bundled release gates remain outstanding. No production migration has been applied.
 
 ## Agreed scope
 - Horizontal area selection: Advancement, Troop Desk, New Scouts & Parents, Packing Lists, PLC & Leadership. Show sections, then content cards. Retain existing Troop 120 tools, data and connections. Responsive layout using the active theme, including Denim & Linen.
@@ -18,3 +18,6 @@ Status: foundation migration registered on draft PR #204. Candidate authorizatio
 - `supabase/migrations/20261211160504_resource_management_foundation.sql`: CLI-generated version, registered with the exact schema changes observed in isolated CI.
 - `supabase/tests/178b_resource_management_foundation.sql`: fictional authorization fixtures, linked from the forward manifest.
 - Before release: implement metadata-preserving copy and move controls, built-in section visibility, typed and ordered cards, clean-unit starter resources, and complete the packing and event features. The existing card-copy action must not broaden access to restricted content. Do not merge this migration alone.
+
+## Transfer security
+The draft foundation now uses a unit-locked server-side transfer RPC that retains visibility and hidden metadata. Source section restrictions cannot be weakened by move or copy; legacy category edits also enforce this guard. Changes to a card's explicit visibility must be separate from moving it. The conservative guard may reject a transfer even if overlapping membership roles happen to make it safe; choose a compatible section rather than guessing. Extend this protection when built-in section overrides and additional card metadata are introduced. Retest the registered migration and desktop/mobile transfers before release.

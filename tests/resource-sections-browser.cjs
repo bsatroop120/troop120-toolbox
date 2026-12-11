@@ -18,7 +18,19 @@ async function run(engine,mobile){
    if(!$("mobile-bottom-nav")){const b=document.createElement("nav");b.id="mobile-bottom-nav";document.body.append(b);}
    const sections=[{id:"11111111-1111-1111-1111-111111111111",area:"advancement",title:"Skills Practice",sort_order:0,version:1},{id:"22222222-2222-2222-2222-222222222222",area:"troop-desk",title:"Forms",sort_order:0,version:1}];
    const rows=[{id:"p",category:"advancement-resources",title:"Saved Playbook",url:"https://example.invalid/playbook",body:"",version:1},{id:"s",category:"troop-services",title:"Saved Service",url:"https://example.invalid/service",body:"",version:1},{id:"c",category:"custom-"+sections[0].id,title:"Saved Skill",url:"https://example.invalid/skill",body:"",version:1},{id:"d",category:"custom-"+sections[1].id,title:"Saved Form",url:"https://example.invalid/form",body:"",version:1}];
-   window.sectionTest={client:{from(table){let result=table==="toolbox_resource_sections"?sections.slice():rows.slice();return {select(){return this;},eq(k,v){if(k!=="unit_id")result=result.filter(x=>x[k]===v);return this;},in(k,v){result=result.filter(x=>v.includes(x[k]));return this;},order(){return this;},limit(){return Promise.resolve({data:result,error:null});}};},rpc(name,p){if(name==="save_toolbox_resource"){
+   rows.forEach(r=>{r.visible_roles=r.id==="p"?["parent"]:["everyone"];r.hidden=false;});
+   function assertTransferPayload(p){
+    if(Object.keys(p).sort().join(",")!=="p_copy,p_destination,p_expected_version,p_resource_id,p_unit_id")throw Error("Transfer must not accept client-supplied content or permissions");
+   }
+   window.sectionTest={client:{from(table){let result=table==="toolbox_resource_sections"?sections.slice():rows.slice();return {select(){return this;},eq(k,v){if(k!=="unit_id")result=result.filter(x=>x[k]===v);return this;},in(k,v){result=result.filter(x=>v.includes(x[k]));return this;},order(){return this;},limit(){return Promise.resolve({data:result,error:null});}};},rpc(name,p){if(name==="transfer_toolbox_resource"){
+    const original=rows.find(r=>r.id===p.p_resource_id&&r.version===p.p_expected_version);
+    if(!original||p.p_unit_id!=="fixture-unit")return Promise.resolve({data:null,error:{message:"Resource changed"}});
+    assertTransferPayload(p);
+    const record={...original,id:p.p_copy?"copy-"+(rows.length+1):original.id,category:p.p_destination,version:p.p_copy?1:original.version+1};
+    if(p.p_copy)rows.push(record);else rows.splice(rows.indexOf(original),1,record);
+    window.lastResourceTransfer=record;
+    return Promise.resolve({data:{...record},error:null});
+   }if(name==="save_toolbox_resource"){
     if(p.p_unit_id!=="fixture-unit")return Promise.resolve({data:null,error:{message:"Wrong unit"}});
     const original=rows.find(r=>r.id===p.p_resource_id);
     if(p.p_resource_id&&(!original||original.version!==p.p_expected_version))return Promise.resolve({data:null,error:{message:"Resource changed"}});
@@ -102,6 +114,7 @@ async function run(engine,mobile){
   await original.getByRole("button",{name:"Copy",exact:true}).click();
   await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent.includes("Resource copied"));
   assert.equal(await original.count(),1);
+  assert.deepEqual(await page.evaluate(()=>window.lastResourceTransfer.visible_roles),["parent"]);
   await page.locator('[data-resource-area="troop-desk"]').click();
   await page.locator('[data-resource-section="troop-services"]').click();
   let copied=page.locator("#resource-admin-list .resource-admin-row").filter({hasText:"Saved Playbook"});
@@ -111,6 +124,7 @@ async function run(engine,mobile){
   await copied.getByRole("button",{name:"Move",exact:true}).click();
   await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent.includes("Resource moved"));
   assert.equal(await copied.count(),0);
+  assert.deepEqual(await page.evaluate(()=>window.lastResourceTransfer.visible_roles),["parent"]);
   await page.locator('[data-resource-area="advancement"]').click();
   await page.locator('[data-resource-section="custom-11111111-1111-1111-1111-111111111111"]').click();
   assert.equal(await page.locator("#resource-admin-list .resource-admin-row").filter({hasText:"Saved Playbook"}).count(),1);

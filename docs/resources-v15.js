@@ -501,7 +501,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     }catch{if(valid())message("resource-admin-status","Resource Management requires migration 030 and an active administrator account.",true)}
     finally{if(valid())sync()}
   }
-  // Reuse the server's versioned unit-scoped save RPC; never transfer between units.
+  // The server reads source content and visibility under the unit lock. Never fall back to generic save on failure.
   async function transferRow(row,destination,copy){
     const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
     if(!u||!loaded||busy||adminScope!==null||!rows.some(r=>r.id===row.id&&r.version===row.version)||destination===row.category||!scopeKeys().includes(destination))return;
@@ -510,9 +510,9 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
     form();busy=true;sync();message("resource-admin-status",copy?"Copying resource…":"Moving resource…");
     try{
-      const {data,error}=await client.rpc("save_toolbox_resource",{
-        p_unit_id:u,p_resource_id:copy?null:row.id,p_expected_version:copy?0:row.version,
-        p_category:destination,p_title:row.title,p_url:row.url||null,p_body:row.body||""
+      const {data,error}=await client.rpc("transfer_toolbox_resource",{
+        p_unit_id:u,p_resource_id:row.id,p_expected_version:row.version,
+        p_destination:destination,p_copy:copy
       });
       if(!valid())return;
       if(error||!data?.id||data.category!==destination||(!copy&&data.id!==row.id)||(copy&&data.id===row.id))throw error||Error();
@@ -520,7 +520,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       rows.sort((a,b)=>a.category.localeCompare(b.category)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
       form();renderAdmin();
       message("resource-admin-status",(copy?"Resource copied to ":"Resource moved to ")+placementLabel(destination)+".");
-    }catch(err){if(valid())message("resource-admin-status","Unable to "+(copy?"copy":"move")+" the resource. Refresh and verify the destination and access.",true);}
+    }catch(err){if(valid())message("resource-admin-status",err?.message?.includes("broaden resource visibility")?"This transfer would make the resource visible to additional members. Choose a section with compatible visibility.":"Unable to "+(copy?"copy":"move")+" the resource. Refresh and verify the destination and access.",true);}
     finally{if(valid()){busy=false;sync();}}
   }
   async function removeRow(row){
