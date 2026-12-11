@@ -53,7 +53,8 @@
 <script defer src="./event-information-v11.js"></script>
 <script defer src="./event-chat-v2.js"></script>
 <script defer src="./calendar-visibility-v2.js"></script>
-<script defer src="./meal-planning-v26.js?v=base-camp-restore-1"></script>
+<script defer src="./patrol-patches-v1.js"></script>
+<script defer src="./meal-planning-v26.js?v=patrol-patches-1"></script>
 <link rel="stylesheet" href="./resource-management-v1.css">
 <script defer src="./resources-v15.js?v=area-workspace-1"></script>
 <script defer src="./electronic-policy-v2.js"></script>
@@ -147,7 +148,7 @@
 <script defer src="./unit-admin-roles-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./merit-badge-library-v2.js"></script>
 <script defer src="./login-race-v1.js?v=desktop-flyout-1"></script>
-<script defer src="./app-email-auth-v196.js?v=resource-placement-2"></script>
+<script defer src="./app-email-auth-v196.js?v=patrol-patches-1"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -182,6 +183,7 @@
 <link rel="stylesheet" href="./roles-permissions-v1.css">
 <link rel="stylesheet" href="./denim-linen-default-v1.css?v=denim-palette-1">
 <script defer src="./advancement-note-sizing-v1.js"></script>
+<link rel="stylesheet" href="./patrol-patches-v1.css?v=visibility-2">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -1282,7 +1284,7 @@
 <div class="patrol-admin-group-header"><h3>Patrols</h3><button id="patrol-add" type="button" aria-controls="patrol-form" aria-expanded="false" disabled>+ Add Patrol</button></div>
 <div id="patrol-directory" class="patrol-directory"></div>
 <details id="patrol-archived" hidden><summary>Removed patrols</summary><div id="patrol-archive-list" class="patrol-directory"></div></details>
-<form id="patrol-form" class="meal-card" hidden><div class="patrol-form-heading"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label></div><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><div class="patrol-form-actions"><button id="patrol-cancel" type="button" class="secondary">Cancel</button><button id="patrol-save" type="submit" disabled>Save Patrol</button></div></form>
+<form id="patrol-form" class="meal-card" hidden><div class="patrol-form-heading"><h3 id="patrol-form-title">Add Patrol</h3><label class="meal-check"><input id="patrol-active" type="checkbox" checked> Active</label></div><label class="meal-field">Patrol Name<input id="patrol-name" maxlength="100" required></label><div id="patrol-patch-editor"><label class="meal-field">Patrol Patch<input id="patrol-patch-file" type="file" accept="image/png,image/jpeg,image/webp" disabled></label><img id="patrol-patch-preview" alt="Patrol patch preview" hidden><button id="patrol-patch-remove" type="button" class="secondary" hidden>Remove Patch</button><p class="small">PNG, JPG or WebP; up to 10 MB. Images are automatically resized.</p><p id="patrol-patch-status" class="small" role="status" aria-live="polite"></p></div><div class="patrol-form-actions"><button id="patrol-cancel" type="button" class="secondary">Cancel</button><button id="patrol-save" type="submit" disabled>Save Patrol</button></div></form>
 </div>
 <div class="patrol-admin-group">
 <div class="patrol-admin-group-header"><h3>Patrol Roster</h3></div>

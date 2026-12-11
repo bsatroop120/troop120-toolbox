@@ -20,7 +20,7 @@ const readAccentRows=group=>group.evaluate(el=>{
 });
 
 let fixture=fs.readFileSync("stabilization/view-as-outer-fixture.cjs","utf8");
-const hook=`window.__patrolTestState={set(roles,patrols){data.set("user_roles",roles.map(role_code=>({unit_id:unit.id,profile_id:actor,role_code})));values.get_toolbox_meal_access={patrols};},refresh(){Object.defineProperty(document,"hidden",{value:false,configurable:true});document.dispatchEvent(new Event("visibilitychange"));}};\n const fixturePosts=`;
+const hook=`const patchCanvas=document.createElement("canvas");patchCanvas.width=96;patchCanvas.height=72;const patchCtx=patchCanvas.getContext("2d");patchCtx.fillStyle="#da7b34";patchCtx.fillRect(0,0,72,72);data.set("toolbox_patrol_patches",[{unit_id:unit.id,patrol_id:"00000000-0000-4000-8000-000000000009",patch_data:patchCanvas.toDataURL("image/png")}]);\n window.__patrolTestState={set(roles,patrols){data.set("user_roles",roles.map(role_code=>({unit_id:unit.id,profile_id:actor,role_code})));values.get_toolbox_meal_access={patrols};},refresh(){Object.defineProperty(document,"hidden",{value:false,configurable:true});document.dispatchEvent(new Event("visibilitychange"));}};\n const fixturePosts=`;
 assert.ok(fixture.includes("const fixturePosts="));fixture=fixture.replace("const fixturePosts=",hook);
 const html=fs.readFileSync(path.join(docs,"index.html"),"utf8").replace(/<script\b[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/g,'<script defer src="./__fixture-sdk.js"></script>');
 const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".webmanifest":"application/manifest+json"};
@@ -71,6 +71,9 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
   await toggle.click();await group.waitFor({state:"visible"});
   await overview.click();
   await page.locator("#all-patrols-panel").waitFor({state:"visible"});await page.locator(".all-patrol-card").first().waitFor({state:"visible"});
+  const patch=page.locator(".all-patrol-card .patrol-patch-image");await patch.waitFor({state:"visible"});
+  const cardLayout=await patch.evaluate(img=>{const r=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect(),t=img.parentElement.querySelector("strong").getBoundingClientRect();return {inside:r.left>=c.left&&r.right<=c.right+1&&r.top>=c.top&&r.bottom<=c.bottom+1,right:r.left>=t.right-1};});
+  assert.ok(cardLayout.inside&&cardLayout.right,"Patch fits on the right of the actual patrol card");
   const contrast=await contrastOf(page.locator(".all-patrol-card").first());
   assert.ok(contrast>=4.5,`${mobile?'mobile':'desktop'} ${mode} patrol card contrast ${contrast}`);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -83,10 +86,12 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
   if(mobile){await page.locator("#mobile-troop-menu-toggle").click();await page.locator("#mobile-troop-menu").getByRole("button",{name:/Fictional Patrol/}).click();}
   else await page.locator('#navigation button[data-patrol-id]').click();
   await page.locator("#patrol-center-panel").waitFor({state:"visible"});
+  const centerPatch=page.locator("#patrol-center-panel .patrol-patch-image");await centerPatch.waitFor({state:"visible"});
+  assert.ok(await centerPatch.evaluate(img=>{const r=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect(),t=img.parentElement.querySelector("h2").getBoundingClientRect();return r.left>=t.right-1&&r.right<=c.right+1&&r.top>=c.top&&r.bottom<=c.bottom+1;}),"Header patch fits to the right of the title");
   // Losing the last relationship removes its link and closes the patrol page.
   await page.evaluate(()=>{window.__patrolTestState.set(["parent"],[]);window.__patrolTestState.refresh();});
   await page.waitForFunction(()=>!document.querySelector('#navigation [data-patrol-id]'));
-  await page.locator("#dashboard-panel").waitFor({state:"visible"});assert.equal(await page.locator("#patrol-center-panel").isVisible(),false);
+  await page.locator("#dashboard-panel").waitFor({state:"visible"});assert.equal(await page.locator("#patrol-center-panel").isVisible(),false);assert.equal(await page.locator("#patrol-center-panel .patrol-patch-image").count(),0);
   // A combined parent/leader role restores the authorized overview without a new login.
   await page.evaluate(p=>{window.__patrolTestState.set(["parent","leader"],[p]);window.__patrolTestState.refresh();},patrol);
   await page.locator('#navigation button[data-panel="all-patrols-panel"]').waitFor({state:"attached",timeout:15000});

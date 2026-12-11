@@ -5996,5 +5996,27 @@
       "constraint:public.toolbox_resources.toolbox_resources_category_check"
     ],
     "test": "supabase/tests/176b_resource_sections.sql"
+  },
+  {
+    "version": "20261211153500",
+    "path": "supabase/migrations/20261211153500_patrol_patches.sql",
+    "git_blob": "2fb6a69befa1e10a3cf4d0e5f558cd58a7b83fef",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.patrols",
+      "function:toolbox_private.can_read_meal_patrol(",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:public.save_toolbox_patrol("
+    ],
+    "creates": [
+      "table:public.toolbox_patrol_patches",
+      "column:public.toolbox_patrol_patches.",
+      "constraint:public.toolbox_patrol_patches.",
+      "index:public.toolbox_patrol_patches_",
+      "policy:public.toolbox_patrol_patches.",
+      "function:public.save_toolbox_patrol_with_patch("
+    ],
+    "alters": [],
+    "test": "supabase/tests/177b_patrol_patches.sql"
   }
 ]
