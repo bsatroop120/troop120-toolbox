@@ -13,7 +13,9 @@
 #patrol-center-panel>.patrol-patch-image{grid-column:2;grid-row:1/span 2;align-self:center;justify-self:end}
 #patrol-patch-editor{display:grid;gap:8px;margin-block:12px;min-width:0}
 #patrol-patch-editor input{max-width:100%;min-width:0}
-#patrol-patch-preview{width:100px;height:100px;object-fit:contain;display:block}
+#patrol-patch-preview{width:100px;height:100px;object-fit:contain}
+#patrol-patch-preview:not([hidden]){display:block}
+#patrol-patch-preview[hidden],#patrol-patch-remove[hidden]{display:none!important}
 #patrol-patch-editor [hidden]{display:none!important}
 #patrol-patch-remove{justify-self:start}
 #patrol-patch-status{margin:0;overflow-wrap:anywhere}
