@@ -1,14 +1,11 @@
 /* App-wide Denim & Linen presentation. Keep semantic status colors, rank
    insignia, account overrides, and print layouts independent of the brand. */
 @media screen {
- :root[data-basecamp-theme="denim-linen"][data-basecamp-button-colors="navy-cream"] {
-  --button-card-bg:var(--theme-deep);
-  --button-card-fg:#f1eee7;
-  --button-card-hover:var(--theme-primary);
-  --button-card-border:#bdc9d0;
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) button.secondary:not(.danger) {
+  background:#f1eee7;color:#283e50;border-color:#bdc9d0;
  }
- :root[data-basecamp-theme="denim-linen"] #my-settings-panel .button-color-sample.navy-cream {
-  background:#283e50;color:#f1eee7;border-color:#bdc9d0;
+ :root[data-basecamp-theme="denim-linen"]:not([data-basecamp-appearance="dark"]) button.secondary:not(.danger):hover:not(:disabled) {
+  background:#e5edf3;
  }
  /* Default controls; more specific semantic, icon and navigation styles
     remain authoritative. */

@@ -47,3 +47,6 @@
 :root[data-basecamp-button-colors="ice-navy"]{--button-card-bg:#dceaf5;--button-card-fg:#20394f;--button-card-hover:#c8deef;--button-card-border:#20394f}
 #my-settings-panel .button-color-sample.ice-navy{background:#dceaf5;color:#20394f;border-color:#20394f}
 @media(min-width:900px){html:not([data-mobile-preview="true"]) #my-settings-panel .button-color-options{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+:root[data-basecamp-button-colors="denim-linen"]{--button-card-bg:#365c7a;--button-card-fg:#f1eee7;--button-card-hover:#283e50;--button-card-border:#bdc9d0}
+#my-settings-panel .button-color-sample.denim-linen{background:#365c7a;color:#f1eee7;border-color:#bdc9d0}

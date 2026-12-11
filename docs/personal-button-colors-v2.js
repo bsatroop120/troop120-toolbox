@@ -1,8 +1,8 @@
 "use strict";
 // Fixed allowlist; no user-supplied CSS or inline style attributes.
 window.createBasecampPersonalButtonColors=function({client,el,message,getUnit,getActor,getGeneration}){
- const choices=["green-gold","gold-green","navy-cream","sage-forest","slate-white","burgundy-cream","teal-white","sand-brown","plum-lavender","ice-navy"],validPalette=key=>choices.includes(key);
- const DEFAULT_PALETTE="navy-cream";
+ const choices=["green-gold","gold-green","navy-cream","sage-forest","slate-white","burgundy-cream","teal-white","sand-brown","plum-lavender","ice-navy","denim-linen"],validPalette=key=>choices.includes(key);
+ const DEFAULT_PALETTE="denim-linen";
  let seq=0,saved=DEFAULT_PALETTE,draft=DEFAULT_PALETTE,ready=false,loading=false,busy=false;
  const visible=()=>!el("my-settings-panel").hidden;
  const buttons=()=>el("my-settings-panel").querySelectorAll("[data-button-color-choice]");
