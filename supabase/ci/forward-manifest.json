@@ -5963,5 +5963,38 @@
       "function:public.save_toolbox_personal_button_colors(p_unit_id uuid, p_palette text)"
     ],
     "test": "supabase/tests/175b_denim_linen_button_palette.sql"
+  },
+  {
+    "version": "20261211121807",
+    "path": "supabase/migrations/20261211121807_resource_sections.sql",
+    "git_blob": "f65ecfc9be9e94502a19a9a353d6d7dbd6916848",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "table:public.toolbox_resources",
+      "constraint:public.toolbox_resources.toolbox_resources_category_check",
+      "table:public.audit_logs",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.lock_unit_permission(",
+      "function:public.save_toolbox_resource(",
+      "function:public.remove_toolbox_resource("
+    ],
+    "creates": [
+      "table:public.toolbox_resource_sections",
+      "column:public.toolbox_resource_sections.",
+      "constraint:public.toolbox_resource_sections.",
+      "index:public.toolbox_resource_sections_",
+      "policy:public.toolbox_resource_sections.",
+      "column:public.toolbox_resources.custom_section_id",
+      "constraint:public.toolbox_resources.toolbox_resources_custom_section_fkey",
+      "index:public.toolbox_resources_custom_section_idx",
+      "function:public.add_toolbox_resource_section(",
+      "function:public.remove_toolbox_resource_section("
+    ],
+    "alters": [
+      "constraint:public.toolbox_resources.toolbox_resources_category_check"
+    ],
+    "test": "supabase/tests/176b_resource_sections.sql"
   }
 ]

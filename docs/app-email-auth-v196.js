@@ -587,6 +587,8 @@ async function start() {
     if(id!=="dashboard-panel"){dashboard.reset();loginRace.close();}
     el("my-settings-navigation").hidden=id!=="my-settings-panel"||mode==="admin";
     el("advancement-navigation").hidden=id!=="advancement-panel";
+    if(id==="advancement-panel")void resources.openPlaybook();else resources.closePlaybook();
+    if(id==="resource-center-panel")void resources.openDesk();else resources.closeDesk();
     if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview","study-guide"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
     el("leadership-navigation").hidden=true;
     if(id!=="trip-planner-panel"&&id!=="trip-drive-admin-panel")tripPlanner.close();

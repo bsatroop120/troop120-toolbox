@@ -5,6 +5,9 @@ on:
       - 'docs/index.html'
       - 'docs/advancement-note-sizing-v*.js'
       - 'tests/advancement-note-sizing-browser.cjs'
+      - 'tests/resource-sections-browser.cjs'
+      - 'docs/resources-v*.js'
+      - 'docs/mobile-section-cards-v*'
       - 'docs/advancement-v*.js'
       - 'tests/merit-badge-library-browser.cjs'
       - 'tests/merit-badge-editions.test.cjs'
@@ -16,6 +19,9 @@ on:
       - 'docs/index.html'
       - 'docs/advancement-note-sizing-v*.js'
       - 'tests/advancement-note-sizing-browser.cjs'
+      - 'tests/resource-sections-browser.cjs'
+      - 'docs/resources-v*.js'
+      - 'docs/mobile-section-cards-v*'
       - 'docs/advancement-v*.js'
       - 'tests/merit-badge-library-browser.cjs'
       - 'tests/merit-badge-editions.test.cjs'
@@ -53,3 +59,5 @@ jobs:
           node tests/advancement-note-sizing-browser.cjs
           node --test tests/merit-badge-editions.test.cjs tests/scoutbook-merit-progress.test.cjs
           node tests/merit-badge-library-browser.cjs
+          node tests/resource-sections-browser.cjs
+          node --test tests/resource-center.test.cjs
