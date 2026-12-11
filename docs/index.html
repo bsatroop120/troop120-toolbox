@@ -54,7 +54,7 @@
 <script defer src="./event-chat-v2.js"></script>
 <script defer src="./calendar-visibility-v2.js"></script>
 <script defer src="./meal-planning-v26.js?v=base-camp-restore-1"></script>
-<script defer src="./resources-v14.js?v=resource-placement-1"></script>
+<script defer src="./resources-v14.js?v=resource-placement-2"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
@@ -146,7 +146,7 @@
 <script defer src="./unit-admin-roles-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./merit-badge-library-v2.js"></script>
 <script defer src="./login-race-v1.js?v=desktop-flyout-1"></script>
-<script defer src="./app-email-auth-v196.js?v=resource-placement-1"></script>
+<script defer src="./app-email-auth-v196.js?v=resource-placement-2"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -160,10 +160,10 @@
 <link rel="stylesheet" href="./leadership-reports-v3.css?v=mobile-toolbar-1">
 <script defer src="./mobile-shell-v16.js?v=base-camp-restore-1"></script>
 <script defer src="./mobile-communications-v2.js"></script>
-<link rel="stylesheet" href="./mobile-section-cards-v13.css">
+<link rel="stylesheet" href="./mobile-section-cards-v13.css?v=resource-placement-2">
 <link rel="stylesheet" href="./mobile-home-colors-v2.css">
 <link rel="stylesheet" href="./personal-button-colors-v3.css?v=denim-palette-1">
-<script defer src="./mobile-section-cards-v7.js?v=resource-placement-1"></script>
+<script defer src="./mobile-section-cards-v7.js?v=resource-placement-2"></script>
 <link rel="stylesheet" href="./mobile-chat-feed-v1.css">
 <link rel="stylesheet" href="./dashboard-personal-metrics-v5.css?v=mobile-overview-1">
 <link rel="stylesheet" href="./login-race-v1.css?v=dashboard-racetrack-2">
@@ -967,7 +967,7 @@
 </div>
 <div class="troop-desk-group" role="group" aria-labelledby="troop-desk-group-2">
 <h3 id="troop-desk-group-2" class="troop-desk-group-title">Troop Services</h3>
-<div class="resource-center-grid">
+<div id="troop-desk-services-grid" class="resource-center-grid">
 <a href="https://bsatroop120.github.io/scout-certificate/" target="_blank" rel="noopener noreferrer" aria-label="Troop Certificate Builder (opens in a new tab)" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h18v14H3zM8 7h8M8 10h4M12 17v5l3-2 3 2v-5"/></svg><span class="resource-center-name">Troop Certificate Builder</span><span class="resource-center-description">Create certificates to recognize Scout achievements.</span><span class="resource-center-action">Open tool ↗</span></a>
 <button type="button" data-resource-target="resources-venmo-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18M7 15h4"/></svg><span class="resource-center-name">Venmo</span><span class="resource-center-description">Troop payment information and QR code.</span><span class="resource-center-action">View resource →</span></button>
 </div>
@@ -1110,14 +1110,20 @@
 <p id="resource-admin-status" class="status" role="status" aria-live="polite"></p>
 <form id="resource-admin-form" class="resource-editor">
 <h3 id="resource-form-title">Add Resource</h3>
-<div class="resource-fields"><label id="resource-category-field" class="meal-field">Section<select id="resource-category" required><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option></select></label><label class="meal-field">Title<input id="resource-title" maxlength="160" required></label></div>
+<div class="resource-fields"><label id="resource-category-field" class="meal-field">Section<select id="resource-category" required><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option><option value="troop-services">Troop Desk - Troop Services</option></select></label><label class="meal-field">Title<input id="resource-title" maxlength="160" required></label></div>
 <label class="meal-field">Document or website link (optional)<input id="resource-url" type="url" maxlength="2048" placeholder="https://…" autocomplete="off"></label>
 <label class="meal-field">Description or written guidance (optional)<textarea id="resource-body" rows="4" maxlength="30000" placeholder="Add context, instructions or the approved policy text"></textarea></label>
 <p class="small">Provide a link, written guidance, or both. Linked documents keep their original sharing permissions.</p>
 <div class="resource-form-actions"><button id="resource-cancel" type="button" class="secondary" hidden>Cancel Edit</button><button id="resource-save" type="submit" disabled>Save Resource</button></div>
 </form>
-<div class="resource-heading resource-list-heading"><h3>Saved Resources</h3><label id="resource-filter-field" class="meal-field">Section<select id="resource-filter"><option value="">All sections</option><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option></select></label></div>
+<div class="resource-heading resource-list-heading"><h3>Saved Resources</h3><label id="resource-filter-field" class="meal-field">Section<select id="resource-filter"><option value="">All sections</option><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option><option value="troop-services">Troop Desk - Troop Services</option></select></label></div>
 <div id="resource-admin-list"></div>
+<section id="resource-section-manager" class="resource-editor" aria-labelledby="resource-section-heading">
+<h3 id="resource-section-heading">Manage Sections</h3>
+<p class="small">Add resource sections under My Advancement or Troop Desk. Built-in sections are protected. Move or remove saved resources before removing a custom section.</p>
+<form id="resource-section-form"><div class="resource-fields"><label class="meal-field">Location<select id="resource-section-area" required><option value="advancement">My Advancement</option><option value="troop-desk">Troop Desk</option></select></label><label class="meal-field">Section name<input id="resource-section-title" maxlength="80" required></label></div><div class="resource-form-actions"><button type="submit" disabled>Add Section</button></div></form>
+<p id="resource-section-status" class="status" role="status" aria-live="polite"></p><div id="resource-section-list"></div>
+</section>
 </section>
 <section id="patrol-roster-panel" hidden>
 <button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
