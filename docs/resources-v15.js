@@ -5,7 +5,14 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   const placementLabels=new Map([["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"],["troop-services","Troop Desk - Troop Services"],["electronic-use-policy","Troop Desk - Electronic Use Policy"],["new-scouts-parents","New Scouts & Parents - Parent & Scout Handbook"],["leadership-resources","PLC & Leadership - Position of Responsibility"]]);
   const isAdminScope=key=>key===null||dedicated.has(key);
   let adminScope=null;
-  let sections=[],sectionReady=false,deskSeq=0;
+  let sections=[],sectionReady=false,deskSeq=0,sectionAudienceReady=false,resourceAudienceReady=false;
+  const roleLabels=new Map([["everyone","Everyone"],["scout","Scouts"],["parent","Parents / Guardians"],["leader","Adult Leaders"],["youth-leadership","Youth Leadership"],["admin","Administrators"]]);
+  const validAudience=roles=>Array.isArray(roles)&&roles.length>0&&roles.length<=5&&roles.every(r=>roleLabels.has(r))&&new Set(roles).size===roles.length&&(!roles.includes("everyone")||roles.length===1);
+  const audienceRow=row=>row&&validAudience(row.visible_roles)&&typeof row.hidden==="boolean";
+  const canonicalRoles=roles=>[...roleLabels.keys()].filter(r=>roles.includes(r));
+  const audienceLabel=row=>row.hidden?"Hidden":canonicalRoles(row.visible_roles).map(r=>roleLabels.get(r)).join(", ");
+  const audienceEqual=(row,value)=>audienceRow(row)&&row.hidden===value.hidden&&JSON.stringify(canonicalRoles(row.visible_roles))===JSON.stringify(value.visible_roles);
+  const missingColumn=error=>error&&["42703","PGRST204"].includes(error.code);
   const sectionKey=row=>"custom-"+row.id;
   const versionedSection=row=>Number.isInteger(row.version)&&row.version>0&&Number.isInteger(row.sort_order)&&row.sort_order>=0;
   const sortSections=items=>items.slice().sort((a,b)=>a.area.localeCompare(b.area)||(versionedSection(a)&&versionedSection(b)?a.sort_order-b.sort_order:0)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
@@ -93,17 +100,60 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     el("resource-category-field").hidden=keys.length<2;
     el("resource-filter-field").hidden=true;
   }
-  async function readSections(unit){
-    let result=await client.from("toolbox_resource_sections").select("id,area,title,sort_order,version").eq("unit_id",unit).order("area").order("sort_order").order("id").limit(30);
-    // Old databases retain their existing read-only ordering and supported controls.
-    if(result.error&&["42703","PGRST204"].includes(result.error.code)){
+  async function readSections(unit,admin=false){
+    const query=columns=>client.from("toolbox_resource_sections").select(columns).eq("unit_id",unit).order("area").order("sort_order").order("id").limit(30);
+    let hasAudience=admin;
+    let result=await query("id,area,title,sort_order,version"+(admin?",visible_roles,hidden":""));
+    if(admin&&missingColumn(result.error)){
+      hasAudience=false;result=await query("id,area,title,sort_order,version");
+    }
+    // Old databases retain existing supported controls.
+    if(missingColumn(result.error)){
+      hasAudience=false;
       result=await client.from("toolbox_resource_sections").select("id,area,title").eq("unit_id",unit).order("area").order("title").order("id").limit(30);
     }
     if(result.error||!Array.isArray(result.data))throw result.error||Error();
-    return sortSections(result.data);
+    const sorted=sortSections(result.data);
+    return admin?{rows:sorted,audience:hasAudience&&sorted.every(audienceRow)}:sorted;
   }
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
   const button=(text,fn,cls="secondary")=>{const b=node("button",cls,text);b.type="button";b.addEventListener("click",fn);return b};
+  function makeAudienceEditor(id,legend,onChange=()=>{}){
+    const field=node("fieldset","resource-audience");if(id)field.id=id;
+    field.append(node("legend","",legend));
+    const choices=node("div","resource-audience-options"),controls=new Map();
+    for(const [role,label] of roleLabels){
+      const wrapper=node("label","resource-audience-option"),input=node("input");
+      input.type="checkbox";input.dataset.audienceRole=role;controls.set(role,input);
+      wrapper.append(input,node("span","",label));choices.append(wrapper);
+      input.addEventListener("change",()=>{
+        if(input.checked){
+          if(role==="everyone"){
+            for(const [other,control] of controls)if(other!=="everyone")control.checked=false;
+          }else controls.get("everyone").checked=false;
+        }
+        onChange();
+      });
+    }
+    field.append(choices);
+    const hiddenLabel=node("label","resource-audience-option"),hidden=node("input");
+    hidden.type="checkbox";hidden.dataset.audienceHidden="true";
+    hiddenLabel.append(hidden,node("span","","Hide from members"));field.append(hiddenLabel);
+    hidden.addEventListener("change",onChange);
+    field.append(node("p","small","Choose Everyone or one or more roles. Section restrictions also apply. Authorized resource administrators can manage hidden items."));
+    const set=row=>{
+      const value=audienceRow(row)?row:{visible_roles:["everyone"],hidden:false};
+      for(const [role,input] of controls)input.checked=value.visible_roles.includes(role);
+      hidden.checked=value.hidden;
+    };
+    const value=()=>({visible_roles:[...controls].filter(([,input])=>input.checked).map(([role])=>role),hidden:hidden.checked});
+    set(null);field.hidden=true;
+    return {field,set,value};
+  }
+  const cardAudience=makeAudienceEditor("resource-card-audience","Resource visibility",()=>sync());
+  const sectionAudience=makeAudienceEditor("resource-new-section-audience","Section visibility");
+  el("resource-admin-form").insertBefore(cardAudience.field,el("resource-admin-form").querySelector(".resource-form-actions"));
+  el("resource-section-form").insertBefore(sectionAudience.field,el("resource-section-form").querySelector(".resource-form-actions"));
   function safeUrl(value){
   if(typeof value!=="string"||!value||value.length>2048||/[\s\u0000-\u001f\u007f\\]/.test(value))return null;
   try{const u=new URL(value);return /^https:\/\//.test(value)&&u.protocol==="https:"&&u.hostname&&!u.username&&!u.password?u.href:null}catch{return null}
@@ -262,7 +312,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(other.length)renderLibrary(other);
   }
   el("camping-sheet-picker").addEventListener("change",()=>showCampingSheet(el("camping-sheet-picker").value));
-  const payload=()=>({category:el("resource-category").value,title:el("resource-title").value.trim(),url:el("resource-url").value.trim(),body:el("resource-body").value.trim()});
+  const payload=()=>({category:el("resource-category").value,title:el("resource-title").value.trim(),url:el("resource-url").value.trim(),body:el("resource-body").value.trim(),...(resourceAudienceReady?cardAudience.value():{})});
   const dirty=()=>baseline!==null&&JSON.stringify(payload())!==baseline;
   const adminVisible=()=>!el("resource-admin-panel").hidden;
   function configureScope(scope){
@@ -281,7 +331,9 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   }
   function sync(){
     for(const id of ["resource-category","resource-title","resource-url","resource-body","resource-filter"])el(id).disabled=busy||!loaded||(adminScope!==null&&["resource-category","resource-filter"].includes(id));
-    el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty()||!visibleKeys().includes(el("resource-category").value);
+    if(resourceAudienceReady&&editing)el("resource-category").disabled=true;
+    cardAudience.field.disabled=busy||!loaded;
+    el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty()||!visibleKeys().includes(el("resource-category").value)||(resourceAudienceReady&&!validAudience(cardAudience.value().visible_roles));
     el("resource-cancel").disabled=busy;el("resource-admin-refresh").disabled=busy;
     for(const b of el("resource-admin-list").querySelectorAll("button,select"))b.disabled=busy||!loaded;
     for(const b of el("resource-area-tabs").querySelectorAll("button"))b.disabled=busy;
@@ -297,10 +349,11 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     el("resource-body").value=row?.body||"";
     el("resource-form-title").textContent=row?"Edit Resource":"Add Resource";
     el("resource-cancel").hidden=!row;
+    cardAudience.field.hidden=!resourceAudienceReady;cardAudience.set(row);
     baseline=JSON.stringify(payload());sync();
   }
   function reset(){
-    closeReader();closePlaybook();closeDesk();adminSeq++;sections=[];sectionReady=false;rows=[];editing=null;loaded=false;busy=false;baseline=null;
+    closeReader();closePlaybook();closeDesk();adminSeq++;sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;rows=[];editing=null;loaded=false;busy=false;baseline=null;
     el("resource-library-title").textContent="Troop Desk";
     el("resource-library-list").replaceChildren();el("resource-admin-list").replaceChildren();
     selectedArea="advancement";selectedSection="playbook";configureScope(null);renderSections();el("resource-filter").value="";el("resource-library-refresh").disabled=false;
@@ -355,6 +408,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     for(const row of list){
       const item=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
       title.append(node("strong","",row.title),node("small","",placementLabel(row.category)||"Unknown section"));
+      if(audienceRow(row))title.append(node("small","resource-audience-summary","Visibility: "+audienceLabel(row)));
       const edit=button("Edit",()=>{
         if(busy||!loaded||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
         form(row);el("resource-title").focus();
@@ -363,7 +417,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       remove.append(icon("trash"));remove.title="Remove resource";remove.setAttribute("aria-label","Remove "+row.title);
       actions.append(edit);
       item.append(title,actions);
-      if(adminScope===null&&scopeKeys().some(key=>key!==row.category)){
+      if(resourceAudienceReady&&adminScope===null&&scopeKeys().some(key=>key!==row.category)){
         const picker=node("div","resource-fields");
         picker.hidden=true;
         const label=node("label","meal-field","Destination section");
@@ -394,7 +448,30 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     for(const [index,section] of shown.entries()){
       const row=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
       row.dataset.managedSection=section.id;
+      row.append(title,actions);
       title.append(node("strong","",section.title),node("small","",areaLabel(section.area)));
+      if(sectionAudienceReady&&audienceRow(section)){
+        title.append(node("small","resource-audience-summary","Visibility: "+audienceLabel(section)));
+        const editor=makeAudienceEditor(null,"Visibility for "+section.title);
+        editor.set(section);
+        const editVisibility=button("Visibility",()=>{
+          if(busy||!loaded||dirty())return;
+          editor.set(section);editor.field.hidden=!editor.field.hidden;
+          editVisibility.setAttribute("aria-expanded",String(!editor.field.hidden));
+        });
+        editVisibility.setAttribute("aria-expanded","false");
+        editVisibility.setAttribute("aria-label","Visibility for "+section.title);
+        const apply=button("Save visibility",()=>{
+          if(busy||!loaded||dirty())return;
+          const value=editor.value();
+          if(!validAudience(value.visible_roles)){message("resource-section-status","Select at least one visibility role.",true);return;}
+          if(audienceEqual(section,value)){editor.field.hidden=true;editVisibility.setAttribute("aria-expanded","false");return;}
+          if(window.confirm("Change visibility for "+section.title+" and its resources?"))void changeSectionAudience(section,value);
+        });
+        const cancel=button("Cancel",()=>{editor.set(section);editor.field.hidden=true;editVisibility.setAttribute("aria-expanded","false");});
+        const controls=node("div","resource-row-actions");controls.append(cancel,apply);editor.field.append(controls);
+        actions.append(editVisibility);row.append(editor.field);
+      }
       if(versionedSection(section)){
         const rename=button("Rename",()=>{
           if(busy||!loaded||dirty())return;
@@ -422,7 +499,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
         if(index>0){const up=button("Up",()=>void reorderSection(section.id,index-1));up.setAttribute("aria-label","Move "+section.title+" up");actions.append(up);}
         if(index<shown.length-1){const down=button("Down",()=>void reorderSection(section.id,index+1));down.setAttribute("aria-label","Move "+section.title+" down");actions.append(down);}
       }
-      const remove=button("Remove",()=>void changeSection(section),"danger");actions.append(remove);row.append(title,actions);list.append(row);
+      const remove=button("Remove",()=>void changeSection(section),"danger");actions.append(remove);list.append(row);
     }
   }
   async function updateSectionMetadata(name,args,apply,success){
@@ -439,6 +516,17 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       message("resource-section-status",success);
     }catch{if(valid())message("resource-section-status","Unable to save section changes. Refresh before retrying; check for duplicate names or changes by another administrator.",true);}
     finally{if(valid()){busy=false;sync();}}
+  }
+  async function changeSectionAudience(section,value){
+    const current=sections.find(s=>s.id===section.id&&s.area===selectedArea&&s.version===section.version);
+    if(!sectionAudienceReady||!current||!audienceRow(current)||!validAudience(value.visible_roles))return;
+    await updateSectionMetadata("save_toolbox_resource_section_with_visibility",{
+      p_section_id:current.id,p_expected_version:current.version,p_area:current.area,p_title:current.title,
+      p_visible_roles:value.visible_roles,p_hidden:value.hidden
+    },data=>{
+      if(!data||data.id!==current.id||data.area!==current.area||data.version!==current.version+1||!versionedSection(data)||!audienceEqual(data,value))throw Error("Unexpected section visibility");
+      return sections.map(s=>s.id===current.id?data:s);
+    },"Section visibility saved.");
   }
   async function renameSection(section,title){
     const current=sections.find(s=>s.id===section.id&&s.area===selectedArea&&s.version===section.version);
@@ -465,16 +553,18 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       if(rows.some(row=>row.category===sectionKey(section))){message("resource-section-status","Move or remove all resources in this section before removing it.",true);return;}
       if(!window.confirm("Remove section "+section.title+"?"))return;
     }else if(!title||title.length>80||!["advancement","troop-desk"].includes(area)){message("resource-section-status","Enter a section name and choose its location.",true);return;}
+    const visibility=sectionAudience.value();
+    if(!section&&sectionAudienceReady&&!validAudience(visibility.visible_roles)){message("resource-section-status","Select at least one visibility role.",true);return;}
     busy=true;sync();message("resource-section-status",section?"Removing section…":"Adding section…");
     const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
     try{
-      const {data,error}=section?await client.rpc("remove_toolbox_resource_section",{p_unit_id:u,p_section_id:section.id}):await client.rpc("add_toolbox_resource_section",{p_unit_id:u,p_area:area,p_title:title});
+      const {data,error}=section?await client.rpc("remove_toolbox_resource_section",{p_unit_id:u,p_section_id:section.id}):sectionAudienceReady?await client.rpc("save_toolbox_resource_section_with_visibility",{p_unit_id:u,p_section_id:null,p_expected_version:0,p_area:area,p_title:title,p_visible_roles:visibility.visible_roles,p_hidden:visibility.hidden}):await client.rpc("add_toolbox_resource_section",{p_unit_id:u,p_area:area,p_title:title});
       if(!valid())return;
       if(error||(section?data!==true:!data?.id))throw error||Error();
       sections=sortSections(section?sections.filter(row=>row.id!==section.id):[...sections,data]);
       if(!section){selectedArea=data.area;selectedSection=sectionKey(data);}
       configureScope(null);form();renderAdmin();renderSections();
-      el("resource-section-title").value="";message("resource-section-status",section?"Section removed.":"Section added.");
+      el("resource-section-title").value="";sectionAudience.set(null);message("resource-section-status",section?"Section removed.":"Section added.");
     }catch(err){if(valid())message("resource-section-status",err?.message?.includes("Move or remove")?"Move or remove all resources in this section first.":"Unable to update the section. Check that the name is unique and not built in.",true);}
     finally{if(valid()){busy=false;sync();}}
   }
@@ -484,14 +574,21 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     configureScope(scope);
     const u=getAdminUnit(),g=getGeneration(),seq=++adminSeq;
     const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
-    loaded=false;rows=[];sections=[];sectionReady=false;configureScope(scope);form();renderAdmin();renderSections();message("resource-section-status","");el("resource-admin-refresh").disabled=true;
+    loaded=false;rows=[];sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;configureScope(scope);form();renderAdmin();renderSections();message("resource-section-status","");el("resource-admin-refresh").disabled=true;
     message("resource-admin-status","Loading resources…");
     try{
-      if(scope===null){const custom=await readSections(u).catch(()=>null);if(!valid())return;sections=custom||[];sectionReady=custom!==null;configureScope(scope);renderSections();}
-      const {data,error}=await client.from("toolbox_resources").select("id,category,title,url,body,version").eq("unit_id",u).in("category",scopeKeys()).order("category").order("title").order("id").limit(200);
+      if(scope===null){
+        const custom=await readSections(u,true).catch(()=>null);if(!valid())return;
+        sections=custom?.rows||[];sectionReady=custom!==null;sectionAudienceReady=custom?.audience===true;
+        sectionAudience.field.hidden=!sectionAudienceReady;configureScope(scope);renderSections();
+      }
+      const query=columns=>client.from("toolbox_resources").select(columns).eq("unit_id",u).in("category",scopeKeys()).order("category").order("title").order("id").limit(200);
+      let hasAudience=true,result=await query("id,category,title,url,body,version,visible_roles,hidden");
+      if(missingColumn(result.error)){hasAudience=false;result=await query("id,category,title,url,body,version");}
       if(!valid())return;
-      if(error||!Array.isArray(data))throw Error();
-      loaded=true;rows=data;form();renderAdmin();message("resource-admin-status","");
+      if(result.error||!Array.isArray(result.data))throw Error();
+      resourceAudienceReady=hasAudience&&result.data.every(audienceRow);
+      loaded=true;rows=result.data;form();renderAdmin();message("resource-admin-status","");
       if(scope==="new-scouts-parents"&&draft&&typeof draft.title==="string"&&draft.title.trim()&&draft.title.length<=160&&handbookDocLinks(draft.url)){
         const doc=handbookDocLinks(draft.url);
         const existing=rows.find(row=>handbookDocLinks(row.url)?.original===doc.original);
@@ -549,11 +646,15 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     e.preventDefault();
     const u=getAdminUnit(),g=getGeneration(),seq=adminSeq,p=payload();
     if(!u||!loaded||busy||!dirty()||!visibleKeys().includes(p.category))return;
+    if(resourceAudienceReady&&(!validAudience(p.visible_roles)||typeof p.hidden!=="boolean")){message("resource-admin-status","Select at least one visibility role.",true);return;}
+    if(resourceAudienceReady&&editing&&p.category!==editing.category){message("resource-admin-status","Use Move / Copy to change sections without broadening visibility.",true);return;}
+    if(resourceAudienceReady&&editing&&!audienceEqual(editing,p)&&!window.confirm("Change visibility for "+editing.title+"?"))return;
     if(!p.title||p.title.length>160||p.body.length>30000||p.url&&!safeUrl(p.url)||!p.url&&!p.body){message("resource-admin-status","Enter a title and an HTTPS link or written guidance.",true);return}
     const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
     busy=true;sync();message("resource-admin-status","Saving resource…");
     try{
-      const {data,error}=await client.rpc("save_toolbox_resource",{p_unit_id:u,p_resource_id:editing?.id||null,p_expected_version:editing?.version||0,p_category:p.category,p_title:p.title,p_url:p.url||null,p_body:p.body});
+      const args={p_unit_id:u,p_resource_id:editing?.id||null,p_expected_version:editing?.version||0,p_category:p.category,p_title:p.title,p_url:p.url||null,p_body:p.body};
+      const {data,error}=resourceAudienceReady?await client.rpc("save_toolbox_resource_with_visibility",{...args,p_visible_roles:p.visible_roles,p_hidden:p.hidden}):await client.rpc("save_toolbox_resource",args);
       if(!valid())return;
       if(error||!data?.id)throw error||Error();
       rows=rows.filter(r=>r.id!==data.id);rows.push(data);

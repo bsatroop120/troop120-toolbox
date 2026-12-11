@@ -20,3 +20,13 @@
 #resource-admin-panel :is(.resource-area-tab,.resource-section-choice):focus-visible{outline:2px solid currentColor;outline-offset:3px}
 #resource-admin-panel [hidden]{display:none!important}
 @media(max-width:760px){#resource-admin-panel .resource-management-workspace{grid-template-columns:minmax(0,1fr);gap:12px}#resource-admin-panel .resource-area-tabs{flex-wrap:nowrap;overflow-x:auto;padding:8px;scroll-snap-type:x proximity}#resource-admin-panel .resource-area-tab{flex:0 0 auto;scroll-snap-align:start}#resource-admin-panel .resource-section-picker{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}#resource-admin-panel .resource-management-sidebar{padding:11px}#resource-admin-panel .resource-management-sidebar .resource-admin-row{display:flex}}
+
+/* Visibility controls use the user's current theme; no hard-coded light/dark panel. */
+#resource-admin-panel .resource-audience{min-width:0;width:100%;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--theme-deep,#30475a) 30%,transparent);border-radius:8px;padding:12px;margin:12px 0}
+#resource-admin-panel .resource-audience legend{font-weight:600;padding:0 5px}
+#resource-admin-panel .resource-audience-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:4px 0 12px}
+#resource-admin-panel .resource-audience-option{display:flex;align-items:center;gap:8px;min-width:0;font-size:.88rem;font-weight:400}
+#resource-admin-panel .resource-audience-option input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:var(--theme-deep,#30475a)}
+#resource-admin-panel .resource-audience-summary{overflow-wrap:anywhere}
+#resource-admin-panel .resource-admin-row>.resource-audience{flex:1 0 100%;margin:4px 0}
+#resource-admin-panel .resource-audience p{margin:10px 0 0}
