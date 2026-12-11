@@ -7,21 +7,47 @@ on:
 permissions:
   contents: read
 jobs:
-  generate:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
-        with:
-          version: 3.4.0
-      - name: Generate migration filename (no database connection)
-        run: |
-          supabase --version
-          supabase migration new --help
-          supabase migration new resource_sections
-          ls supabase/migrations/*_resource_sections.sql
       - name: Run resource regressions
         run: node --test tests/resource-center.test.cjs
+      - name: Validate registered migration in disposable PostgreSQL
+        working-directory: supabase/ci
+        run: |
+          python3 - <<'PY'
+          from forward import *
+          rows=json.loads(FORWARD.read_text())
+          row=rows[-1]
+          assert row['version']=='20261211121807'
+          assert blob_hash(ROOT/row['path'])==row['git_blob']
+          local,legacy=local_versions()
+          assert set(r['version'] for r in rows)==local-legacy
+          try:
+              p=run_local(["docker","run","-d","--rm","--name",CONTAINER,"-e","POSTGRES_HOST_AUTH_METHOD=trust","postgres:17"],timeout=240)
+              assert p.returncode==0
+              for _ in range(60):
+                  if run_local(["docker","exec",CONTAINER,"pg_isready","-h","127.0.0.1","-U","postgres"],timeout=5).returncode==0:
+                      time.sleep(2);break
+                  time.sleep(1)
+              else: fail("Reference database not ready.")
+              local_sql((CI/"reference-auth.sql").read_text(),"reference auth")
+              for entry in json.loads(MANIFEST.read_text())+rows[:-1]:
+                  local_sql((ROOT/entry["path"]).read_text(),entry["version"])
+              before=json.loads(local_sql(CATALOG,"reference dependencies"))
+              check_pending_prerequisites(before,before,row)
+              local_sql((ROOT/row["path"]).read_text(),row["version"])
+              result=run_local(["docker","exec","-i",CONTAINER,"psql","-X","-qAt","-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres"],(ROOT/row["test"]).read_bytes())
+              if result.returncode:
+                  print(result.stderr.decode(errors="replace"))
+                  fail("Disposable regression failed.")
+              after=json.loads(local_sql(CATALOG,"reference postconditions"))
+              advance_projected_catalog(before,after,before,row)
+              print("PASS: migration, authorization, resource moves, safe deletion and catalog verification.")
+          finally:
+              run_local(["docker","rm","-f",CONTAINER],timeout=30)
+          PY
