@@ -29,3 +29,17 @@ test("Troop Desk retains stable resource keys and routes on desktop and mobile",
  assert.doesNotMatch(html,/Back to Resources/);
  for(const file of [activeAsset("app-email-auth","js"),activeAsset("quick-access","js"),activeAsset("resources","js")])assert.ok(html.includes("./"+file));
 });
+
+test("Manage Resources exposes supported placements and loads saved Playbook links",()=>{
+ const html=read("index.html"),app=read(activeAsset("app-email-auth","js")),resources=read(activeAsset("resources","js")),mobile=read(activeAsset("mobile-section-cards","js"));
+ for(const [key,label] of [["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"]]){
+   assert.ok(resources.includes(JSON.stringify([key,label])));
+   assert.equal(html.split('<option value="'+key+'">'+label+'</option>').length-1,2);
+ }
+ assert.match(html,/<nav id="advancement-playbook-links" aria-label="Playbook">/);
+ assert.match(app,/if\(id==="advancement-panel"\)void resources.openPlaybook\(\);else resources.closePlaybook\(\)/);
+ assert.match(resources,/eq\("unit_id",u\).eq\("category","advancement-resources"\)/);
+ assert.match(resources,/link.rel="noopener noreferrer"/);
+ assert.match(mobile,/observe\(playbook,\{childList:true,subtree:true\}\)/);
+ new vm.Script(mobile);
+});
