@@ -20,7 +20,7 @@ const readAccentRows=group=>group.evaluate(el=>{
 });
 
 let fixture=fs.readFileSync("stabilization/view-as-outer-fixture.cjs","utf8");
-const hook=`const patchCanvas=document.createElement("canvas");patchCanvas.width=96;patchCanvas.height=72;const patchCtx=patchCanvas.getContext("2d");patchCtx.fillStyle="#da7b34";patchCtx.fillRect(0,0,72,72);data.set("toolbox_patrol_patches",[{unit_id:unit.id,patrol_id:"00000000-0000-4000-8000-000000000009",patch_data:patchCanvas.toDataURL("image/png")}]);\n window.__patrolTestState={set(roles,patrols){data.set("user_roles",roles.map(role_code=>({unit_id:unit.id,profile_id:actor,role_code})));values.get_toolbox_meal_access={patrols};},refresh(){Object.defineProperty(document,"hidden",{value:false,configurable:true});document.dispatchEvent(new Event("visibilitychange"));}};\n const fixturePosts=`;
+const hook=`const patchCanvas=document.createElement("canvas");patchCanvas.width=96;patchCanvas.height=72;const patchCtx=patchCanvas.getContext("2d");patchCtx.fillStyle="#da7b34";patchCtx.fillRect(0,0,72,72);data.set("toolbox_patrol_patches",[{unit_id:unit.id,patrol_id:"00000000-0000-4000-8000-000000000009",patch_data:patchCanvas.toDataURL("image/png")}]);\n data.set("toolbox_meal_plans",[{unit_id:unit.id,id:"00000000-0000-4000-8000-000000000021",patrol_id:"00000000-0000-4000-8000-000000000009",patrol_name:"Fictional Patrol",event_title:"Fictional Campout",event_key:"fictional-campout",event_start:event.starts_at,event_end:event.ends_at,version:1,attending:6,plan:{attending:6,roster_required:true,meals:[{id:"fictional-meal",day:"Saturday",kind:"Breakfast",menu:"Pancakes",duties:{}}],daily_duties:[{day:"Saturday",duties:{}}],shoppers:[null,null],shopping:[{item:"Flour",quantity:"1 bag",purchased:false}]},duty_names:{}}]);\n window.__patrolTestState={set(roles,patrols){data.set("user_roles",roles.map(role_code=>({unit_id:unit.id,profile_id:actor,role_code})));values.get_toolbox_meal_access={patrols,roster:[]};},refresh(){Object.defineProperty(document,"hidden",{value:false,configurable:true});document.dispatchEvent(new Event("visibilitychange"));}};\n const fixturePosts=`;
 assert.ok(fixture.includes("const fixturePosts="));fixture=fixture.replace("const fixturePosts=",hook);
 const html=fs.readFileSync(path.join(docs,"index.html"),"utf8").replace(/<script\b[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"[^>]*><\/script>/g,'<script defer src="./__fixture-sdk.js"></script>');
 const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".webmanifest":"application/manifest+json"};
@@ -88,10 +88,63 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
   await page.locator("#patrol-center-panel").waitFor({state:"visible"});
   const centerPatch=page.locator("#patrol-center-panel .patrol-patch-image");await centerPatch.waitFor({state:"visible"});
   assert.ok(await centerPatch.evaluate(img=>{const r=img.getBoundingClientRect(),c=img.parentElement.getBoundingClientRect(),t=img.parentElement.querySelector("h2").getBoundingClientRect();return r.left>=t.right-1&&r.right<=c.right+1&&r.top>=c.top&&r.bottom<=c.bottom+1;}),"Header patch fits to the right of the title");
+  const expectedPatch=await centerPatch.getAttribute("src");
+  async function checkHeader(id){
+   const header=page.locator("#"+id),patch=header.locator(":scope>.patrol-patch-image");
+   await patch.waitFor({state:"visible"});
+   assert.equal(await patch.getAttribute("src"),expectedPatch,"Uses the same saved crop");
+   const layout=await patch.evaluate(img=>{
+    const r=img.getBoundingClientRect(),h=img.parentElement.getBoundingClientRect();
+    const overlap=[...img.parentElement.children].filter(c=>c!==img&&!c.hidden&&getComputedStyle(c).display!=="none").some(c=>{const b=c.getBoundingClientRect();return b.width&&b.height&&b.left<r.right-1&&b.right>r.left+1&&b.top<r.bottom-1&&b.bottom>r.top+1;});
+    return {right:Math.abs(r.right-h.right)<=2,top:Math.abs(r.top-h.top)<=2,inside:r.bottom<=h.bottom+1,overlap};
+   });
+   assert.ok(layout.right&&layout.top&&layout.inside&&!layout.overlap,"Patch occupies only the top right without overlapping header content: "+id+" "+JSON.stringify(layout));
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   return patch;
+  }
+  await page.locator('#patrol-center-panel [data-patrol-target="patrol-roster-nav"]').click();
+  await checkHeader("patrol-roster-patch-header");
+  assert.equal(await centerPatch.count(),0);
+  await page.locator("#patrol-roster-panel .patrol-center-back").click();
+  await page.locator('#patrol-center-panel [data-patrol-target="patrol-chuck-box-nav"]').click();
+  await checkHeader("packing-patch-header");
+  await page.locator("#packing-panel .patrol-center-back").click();
+  await page.locator('#patrol-center-panel [data-patrol-target="patrol-menu-planning"]').click();
+  await checkHeader("meal-patch-header");
+  await page.getByRole("button",{name:"Open Fictional Campout — Fictional Patrol"}).click();
+  await page.locator("#meal-editor").waitFor({state:"visible"});
+  await checkHeader("meal-patch-header");
+  await page.evaluate(()=>{window.__patchPrintCount=0;window.print=()=>{window.__patchPrintCount++;};});
+  for(const [tab,print,heading] of [["menu","menu","Menu"],["roster","roster","Meal Duties"],["shopping","shopping","Shopping List"]]){
+   await page.locator('#meal-tabs button[data-tab="'+tab+'"]').click();
+   await checkHeader("meal-patch-header");
+   const before=await page.evaluate(()=>window.__patchPrintCount);
+   await page.locator("#meal-print-"+print).click();
+   await page.waitForFunction(n=>window.__patchPrintCount===n+1,before);
+   const printed=page.locator("#meal-print .meal-print-header>.patrol-patch-image");
+   assert.equal(await printed.getAttribute("src"),expectedPatch);
+   assert.equal(await page.locator("#meal-print .meal-print-section h2").first().textContent(),heading);
+   await page.emulateMedia({media:"print"});
+   const layout=await printed.evaluate(img=>{
+    const header=img.parentElement,r=img.getBoundingClientRect(),h=header.getBoundingClientRect();
+    const height=h.height;
+    const overlap=[...header.children].filter(el=>el!==img).some(el=>{const range=document.createRange();range.selectNodeContents(el);return [...range.getClientRects()].some(b=>b.width>0&&b.height>0&&b.left<r.right-1&&b.right>r.left+1&&b.top<r.bottom-1&&b.bottom>r.top+1);});
+    img.remove();header.classList.remove("has-patrol-patch");const normal=header.getBoundingClientRect().height;header.append(img);header.classList.add("has-patrol-patch");
+    return {right:Math.abs(r.right-h.right)<=2,top:Math.abs(r.top-h.top)<=2,inside:r.bottom<=h.bottom+1,height,normal,overlap};
+   });
+   assert.ok(layout.right&&layout.top&&layout.inside&&!layout.overlap,"Print patch stays within top-right header without covering any text: "+JSON.stringify(layout));
+   assert.ok(Math.abs(layout.height-layout.normal)<=1,"Patch adds no height to print header: "+JSON.stringify(layout));
+   await page.emulateMedia({media:"screen"});
+   await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+   assert.equal(await printed.count(),0);
+  }
+  await page.locator("#meal-planning-panel .patrol-center-back").click();
+  await centerPatch.waitFor({state:"visible"});
   // Losing the last relationship removes its link and closes the patrol page.
   await page.evaluate(()=>{window.__patrolTestState.set(["parent"],[]);window.__patrolTestState.refresh();});
   await page.waitForFunction(()=>!document.querySelector('#navigation [data-patrol-id]'));
   await page.locator("#dashboard-panel").waitFor({state:"visible"});assert.equal(await page.locator("#patrol-center-panel").isVisible(),false);assert.equal(await page.locator("#patrol-center-panel .patrol-patch-image").count(),0);
+  assert.equal(await page.locator(".patrol-subpage-header .patrol-patch-image").count(),0);
   // A combined parent/leader role restores the authorized overview without a new login.
   await page.evaluate(p=>{window.__patrolTestState.set(["parent","leader"],[p]);window.__patrolTestState.refresh();},patrol);
   await page.locator('#navigation button[data-panel="all-patrols-panel"]').waitFor({state:"attached",timeout:15000});
