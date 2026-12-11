@@ -189,3 +189,15 @@ body.mobile-basecamp #dashboard-panel #dashboard-login-race{
   #dashboard-panel #dashboard-login-race .login-race-card-title{font-size:12px}
   #dashboard-panel #dashboard-login-race .login-race-card-category{font-size:9px}
 }
+
+/* Compact month flyout within the scrollable leaderboard; no viewport overflow. */
+#login-race-dialog .login-race-month-picker{margin-top:8px;padding:9px;border:1px solid var(--theme-border,#b8c5cd);border-radius:8px;background:var(--theme-surface,#fffdf8);color:inherit;box-shadow:0 3px 10px #263e551a}
+#login-race-dialog .login-race-month-picker[hidden]{display:none!important}
+#login-race-dialog .login-race-month-header{display:grid;grid-template-columns:32px 1fr 32px;align-items:center;text-align:center;gap:5px;margin-bottom:8px}
+#login-race-dialog .login-race-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#login-race-dialog .login-race-month-picker button{width:100%;min-width:0;min-height:34px;height:auto;margin:0;padding:5px;border:1px solid var(--theme-border,#b8c5cd);border-radius:5px;color:inherit;background:transparent;box-shadow:none;font-size:12px;font-weight:650}
+#login-race-dialog .login-race-month-picker button[aria-pressed=true]{background:var(--theme-primary,#3d5b73);color:white;border-color:var(--theme-primary,#3d5b73)}
+#login-race-dialog .login-race-month-picker button:disabled{opacity:.42;cursor:default}
+#login-race-dialog .login-race-month-picker button:focus-visible{outline:2px solid var(--theme-primary,#3d5b73);outline-offset:1px}
+:root[data-basecamp-appearance=dark] #login-race-dialog .login-race-month-picker{background:var(--night-surface,#28343b);color:var(--night-text,#eef3f5)}
+#login-race-dialog #login-race-month[aria-pressed=true]{white-space:nowrap;font-size:11px;padding-inline:5px}

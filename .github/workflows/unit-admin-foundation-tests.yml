@@ -59,7 +59,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version'] in ('20261206015150','20261211160504','20261211194400','20261211210000'):
+                  if row['version'] in ('20261206015150','20261211160504','20261211194400','20261211210000','20261211214500'):
                       if row['version']=='20261211160504':
                           run('supabase/tests/176b_resource_sections.sql')
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()

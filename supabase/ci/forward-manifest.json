@@ -6237,5 +6237,34 @@
       "function:toolbox_private.read_attendance_leaderboard(p_unit_id uuid, p_metric text, p_group text, p_period text, p_day date)"
     ],
     "test": "supabase/tests/181b_patrol_activity_participation_rate.sql"
+  },
+  {
+    "version": "20261211214500",
+    "path": "supabase/migrations/20261211214500_leaderboard_historical_months.sql",
+    "git_blob": "0bf054ebbcd91b5703d29c37db11a75c4e5600e1",
+    "requires": [
+      "function:toolbox_private.read_attendance_leaderboard(p_unit_id uuid, p_metric text, p_group text, p_period text, p_day date)",
+      "function:toolbox_private.read_login_race_v2(p_unit_id uuid, p_period text, p_day date, p_include_adults boolean)",
+      "table:toolbox_private.login_race_events",
+      "table:toolbox_private.login_race_settings",
+      "table:public.toolbox_attendance",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.user_roles",
+      "function:toolbox_private.login_race_member(",
+      "function:toolbox_private.is_system_profile(",
+      "function:toolbox_private.plc_attendance_sheet_eligible("
+    ],
+    "creates": [
+      "column:toolbox_private.login_race_events.snapshot_label",
+      "column:toolbox_private.login_race_events.snapshot_member_type",
+      "function:toolbox_private.snapshot_login_race_identity()",
+      "trigger:toolbox_private.login_race_events.snapshot_login_race_identity"
+    ],
+    "alters": [
+      "function:toolbox_private.read_attendance_leaderboard(p_unit_id uuid, p_metric text, p_group text, p_period text, p_day date)",
+      "function:toolbox_private.read_login_race_v2(p_unit_id uuid, p_period text, p_day date, p_include_adults boolean)"
+    ],
+    "test": "supabase/tests/182b_leaderboard_historical_months.sql"
   }
 ]
