@@ -54,7 +54,8 @@
 <script defer src="./event-chat-v2.js"></script>
 <script defer src="./calendar-visibility-v2.js"></script>
 <script defer src="./meal-planning-v26.js?v=base-camp-restore-1"></script>
-<script defer src="./resources-v14.js?v=resource-placement-2"></script>
+<link rel="stylesheet" href="./resource-management-v1.css">
+<script defer src="./resources-v15.js?v=area-workspace-1"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
@@ -1108,6 +1109,25 @@
 <div class="resource-heading"><h2 id="resource-admin-title">Resource Management</h2><button id="resource-admin-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="resource-admin-intro" class="small">Choose where the resource will appear. Do not add personal records or private Scout information.</p>
 <p id="resource-admin-status" class="status" role="status" aria-live="polite"></p>
+<nav id="resource-area-tabs" class="resource-area-tabs" aria-label="Resource areas"></nav>
+<div id="resource-management-workspace" class="resource-management-workspace">
+<aside id="resource-management-sidebar" class="resource-management-sidebar" aria-label="Resource sections">
+<h3>Sections</h3><nav id="resource-section-picker" class="resource-section-picker" aria-label="Sections in selected area"></nav>
+<p id="resource-section-availability" class="small" role="status" hidden></p>
+<section id="resource-section-manager" class="resource-editor" aria-labelledby="resource-section-heading">
+<h3 id="resource-section-heading">Custom sections</h3>
+<p class="small">Move or remove saved resources before deleting an existing custom section.</p>
+<form id="resource-section-form"><div class="resource-fields"><label class="meal-field" hidden>Location<select id="resource-section-area" required><option value="advancement">My Advancement</option><option value="troop-desk">Troop Desk</option></select></label><label class="meal-field">Section name<input id="resource-section-title" maxlength="80" required></label></div><div class="resource-form-actions"><button type="submit" disabled>Add Section</button></div></form>
+<p id="resource-section-status" class="status" role="status" aria-live="polite"></p><div id="resource-section-list"></div>
+</section>
+</aside>
+<div class="resource-management-content">
+<div id="resource-section-context" class="resource-section-context">
+<h3 id="resource-section-display-title">Playbook</h3>
+<p id="resource-section-description" class="small"></p>
+<div id="resource-section-builtins" class="resource-existing-cards"></div>
+<button type="button" id="resource-packing-open" class="secondary" hidden>Open Packing Lists Manager</button>
+</div>
 <form id="resource-admin-form" class="resource-editor">
 <h3 id="resource-form-title">Add Resource</h3>
 <div class="resource-fields"><label id="resource-category-field" class="meal-field">Section<select id="resource-category" required><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option><option value="troop-services">Troop Desk - Troop Services</option></select></label><label class="meal-field">Title<input id="resource-title" maxlength="160" required></label></div>
@@ -1116,14 +1136,10 @@
 <p class="small">Provide a link, written guidance, or both. Linked documents keep their original sharing permissions.</p>
 <div class="resource-form-actions"><button id="resource-cancel" type="button" class="secondary" hidden>Cancel Edit</button><button id="resource-save" type="submit" disabled>Save Resource</button></div>
 </form>
-<div class="resource-heading resource-list-heading"><h3>Saved Resources</h3><label id="resource-filter-field" class="meal-field">Section<select id="resource-filter"><option value="">All sections</option><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option><option value="troop-services">Troop Desk - Troop Services</option></select></label></div>
+<div id="resource-saved-heading" class="resource-heading resource-list-heading"><h3>Saved Resources</h3><label id="resource-filter-field" class="meal-field">Section<select id="resource-filter"><option value="">All sections</option><option value="advancement-resources">My Advancement - Playbook</option><option value="camping-gear">Troop Desk - Camping Gear</option><option value="eagle-source">Troop Desk - Trail to Eagle</option><option value="troop-services">Troop Desk - Troop Services</option></select></label></div>
 <div id="resource-admin-list"></div>
-<section id="resource-section-manager" class="resource-editor" aria-labelledby="resource-section-heading">
-<h3 id="resource-section-heading">Manage Sections</h3>
-<p class="small">Add resource sections under My Advancement or Troop Desk. Built-in sections are protected. Move or remove saved resources before removing a custom section.</p>
-<form id="resource-section-form"><div class="resource-fields"><label class="meal-field">Location<select id="resource-section-area" required><option value="advancement">My Advancement</option><option value="troop-desk">Troop Desk</option></select></label><label class="meal-field">Section name<input id="resource-section-title" maxlength="80" required></label></div><div class="resource-form-actions"><button type="submit" disabled>Add Section</button></div></form>
-<p id="resource-section-status" class="status" role="status" aria-live="polite"></p><div id="resource-section-list"></div>
-</section>
+</div>
+</div>
 </section>
 <section id="patrol-roster-panel" hidden>
 <button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>

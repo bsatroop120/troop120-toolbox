@@ -2,7 +2,7 @@
 window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration}){
   const categories=new Map([["electronic-use-policy","Electronic Use Policy"],["eagle-source","Trail to Eagle"],["leadership-resources","Position of Responsibility"],["advancement-resources","Playbook"],["camping-gear","Camping Gear"],["new-scouts-parents","New Scouts & Parents"]]);
   const dedicated=new Set(["leadership-resources","electronic-use-policy","camping-gear","new-scouts-parents","eagle-source"]);
-  const placementLabels=new Map([["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"],["troop-services","Troop Desk - Troop Services"]]);
+  const placementLabels=new Map([["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"],["troop-services","Troop Desk - Troop Services"],["electronic-use-policy","Troop Desk - Electronic Use Policy"],["new-scouts-parents","New Scouts & Parents - Parent & Scout Handbook"],["leadership-resources","PLC & Leadership - Position of Responsibility"]]);
   const isAdminScope=key=>key===null||dedicated.has(key);
   let adminScope=null;
   let sections=[],sectionReady=false,deskSeq=0;
@@ -10,6 +10,86 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   const areaLabel=area=>area==="advancement"?"My Advancement":"Troop Desk";
   const scopeKeys=()=>adminScope?[adminScope]:[...placementLabels.keys()].filter(k=>sectionReady||k!=="troop-services").concat(sections.map(sectionKey));
   const placementLabel=key=>placementLabels.get(key)||categories.get(key)||sections.filter(row=>sectionKey(row)===key).map(row=>areaLabel(row.area)+" - "+row.title)[0];
+
+  // The catalog is a presentation layer only: stable IDs preserve existing tool routes.
+  // Content and permissions remain in the existing unit-scoped stores.
+  const areaCatalog=[
+    {id:"advancement",title:"Advancement",sections:[
+      {id:"rank",title:"Rank",note:"Protected advancement tool. Requirements and records are managed in My Advancement.",builtins:["Rank advancement"]},
+      {id:"merit-badges",title:"Merit Badges",note:"Protected advancement tool. Requirements and records are managed in My Advancement.",builtins:["Merit badge workbooks"]},
+      {id:"playbook",title:"Playbook",keys:["advancement-resources"],note:"Add supplemental resources to the existing Playbook.",builtins:["Guide to Advancement","Scouter Rob Videos","Trail to Eagle Videos","Scout Study Guide"]}]},
+    {id:"troop-desk",title:"Troop Desk",sections:[
+      {id:"troop-information",title:"Troop Information",keys:["electronic-use-policy"],builtins:["Annual Calendar","Eagles Nest","Troop Bylaws","Electronic Use Policy"]},
+      {id:"planning-preparation",title:"Planning & Preparation",keys:["camping-gear","eagle-source"],builtins:["Trip Planner","Camping Gear","Trail to Eagle"]},
+      {id:"troop-services",title:"Troop Services",keys:["troop-services"],builtins:["Troop Certificate Builder","Venmo"]}]},
+    {id:"new-scouts-parents",title:"New Scouts & Parents",sections:[
+      {id:"welcome",title:"Welcome",builtins:["Welcome"]},
+      {id:"handbook",title:"Parent & Scout Handbook",keys:["new-scouts-parents"],note:"Manage the existing handbook and related resources. Original document sharing permissions still apply.",builtins:["Parent & Scout Handbook"]},
+      {id:"orientation",title:"Orientation Slideshow",builtins:["Orientation Slideshow"]},
+      {id:"first-campout",title:"First Campout Gear",builtins:["First Campout Gear"]}]},
+    {id:"packing-lists",title:"Packing Lists",sections:[
+      {id:"backpacking",title:"Backpacking"},{id:"truck-camping",title:"Truck Camping"},{id:"day-hikes",title:"Day Hikes"},{id:"summer-camp",title:"Summer Camp"},{id:"uss-yorktown",title:"USS Yorktown"},{id:"chuck-box",title:"Chuck Box"}
+    ].map(section=>({...section,packing:true,note:"Use the existing Packing Lists manager to import, rename, move or remove lists. This does not change saved lists or personal checkmarks."}))},
+    {id:"plc-leadership",title:"PLC & Leadership",sections:[
+      {id:"plc",title:"Patrol Leaders’ Council",builtins:["PLC Agendas","PLC Minutes","Reports"]},
+      {id:"troop-operations",title:"Troop Operations",keys:["leadership-resources"],builtins:["Attendance","Quartermaster","Troop Committee Minutes","Position of Responsibility"]},
+      {id:"program-planning",title:"Program Planning",builtins:["Meeting Plans","Themed Modules"]}]}
+  ];
+  let selectedArea="advancement",selectedSection="playbook";
+  const supportsCustomSections=area=>["advancement","troop-desk"].includes(area);
+  const areaSections=()=>[...(areaCatalog.find(a=>a.id===selectedArea)?.sections||[]),...sections.filter(s=>s.area===selectedArea).map(s=>({id:sectionKey(s),title:s.title,keys:[sectionKey(s)],custom:true}))];
+  function currentSection(){
+    const available=areaSections();
+    const found=available.find(s=>s.id===selectedSection)||available[0];
+    if(found)selectedSection=found.id;
+    return found;
+  }
+  const visibleKeys=()=>adminScope?[adminScope]:(currentSection()?.keys||[]).filter(key=>scopeKeys().includes(key));
+  function renderAreaPicker(){
+    const central=adminScope===null;
+    const tabs=el("resource-area-tabs"),picker=el("resource-section-picker"),workspace=el("resource-management-workspace");
+    tabs.hidden=!central;el("resource-management-sidebar").hidden=!central;
+    workspace.classList.toggle("resource-management-dedicated",!central);
+    el("resource-section-context").hidden=!central;
+    if(!central){el("resource-admin-form").hidden=false;el("resource-admin-list").hidden=false;el("resource-saved-heading").hidden=false;return;}
+    const change=(area,section)=>{
+      if(busy||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
+      selectedArea=area;selectedSection=section;
+      configureScope(null);form();renderAdmin();renderSections();
+    };
+    tabs.replaceChildren(...areaCatalog.map(area=>{
+      const b=button(area.title,()=>change(area.id,area.id==="advancement"?"playbook":area.sections[0].id),"resource-area-tab");
+      b.dataset.resourceArea=area.id;b.setAttribute("aria-pressed",String(area.id===selectedArea));return b;
+    }));
+    const current=currentSection();
+    picker.replaceChildren(...areaSections().map(section=>{
+      const b=button(section.title,()=>change(selectedArea,section.id),"resource-section-choice");
+      b.dataset.resourceSection=section.id;b.setAttribute("aria-pressed",String(section.id===current?.id));
+      if(section.id==="rank"||section.id==="merit-badges")b.append(node("span","resource-section-flag","Fixed"));
+      return b;
+    }));
+    el("resource-section-display-title").textContent=current?.title||"Sections";
+    el("resource-section-description").textContent=current?.note||"Existing built-in tools are preserved. Add saved content where supported.";
+    const builtins=el("resource-section-builtins");
+    builtins.replaceChildren(...(current?.builtins||[]).map(title=>{
+      const card=node("div","resource-existing-card");card.append(node("strong","",title),node("small","","Existing tool or resource"));return card;
+    }));
+    builtins.hidden=!builtins.children.length;
+    el("resource-packing-open").hidden=!current?.packing;
+    const editable=visibleKeys().length>0;
+    el("resource-admin-form").hidden=!editable;
+    el("resource-admin-list").hidden=!editable;
+    el("resource-saved-heading").hidden=!editable;
+    el("resource-section-manager").hidden=!supportsCustomSections(selectedArea);
+    el("resource-section-area").value=supportsCustomSections(selectedArea)?selectedArea:"advancement";
+    el("resource-section-availability").hidden=supportsCustomSections(selectedArea);
+    el("resource-section-availability").textContent="Custom sections in this area require the next database and reader update. Existing resources remain available.";
+    const keys=visibleKeys();
+    for(const option of el("resource-category").options){option.hidden=!keys.includes(option.value);option.disabled=option.hidden;}
+    if(!keys.includes(el("resource-category").value))el("resource-category").value=keys[0]||"";
+    el("resource-category-field").hidden=keys.length<2;
+    el("resource-filter-field").hidden=true;
+  }
   async function readSections(unit){
     const {data,error}=await client.from("toolbox_resource_sections").select("id,area,title").eq("unit_id",unit).order("area").order("title").order("id").limit(30);
     if(error||!Array.isArray(data))throw error||Error();return data;
@@ -188,19 +268,22 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     el("resource-category-field").hidden=scope!==null;
     el("resource-filter-field").hidden=scope!==null;
     el("resource-admin-title").textContent=scope==="eagle-source"?"Trail to Eagle — Additional Links":scope?categories.get(scope):"Resource Management";
-    el("resource-admin-intro").textContent=scope==="new-scouts-parents"?"Add the handbook title and Google Docs link. Basecamp displays the original document in a read-only preview; Google Drive sharing permissions still apply.":scope==="camping-gear"?"Add or edit the title and original Google Sheets link for the gear guide. Basecamp displays the saved workbook in a read-only preview, beginning at the linked tab. Source sharing permissions still apply; changes to the original sheet do not require a new import. Other gear links and written guidance are supported.":scope?"Manage links and written guidance for this section. Do not add personal records or private Scout information.":"Choose where the resource will appear. Existing Google Integrations remain available for connected documents. Do not add personal records or private Scout information.";
+    el("resource-admin-intro").textContent=scope==="new-scouts-parents"?"Add the handbook title and Google Docs link. Basecamp displays the original document in a read-only preview; Google Drive sharing permissions still apply.":scope==="camping-gear"?"Add or edit the title and original Google Sheets link for the gear guide. Basecamp displays the saved workbook in a read-only preview, beginning at the linked tab. Source sharing permissions still apply; changes to the original sheet do not require a new import. Other gear links and written guidance are supported.":scope?"Manage links and written guidance for this section. Do not add personal records or private Scout information.":"Select an area and section to manage its resources. Existing Google Integrations remain available. Do not add personal records or private Scout information.";
+    renderAreaPicker();
   }
   function sync(){
     for(const id of ["resource-category","resource-title","resource-url","resource-body","resource-filter"])el(id).disabled=busy||!loaded||(adminScope!==null&&["resource-category","resource-filter"].includes(id));
-    el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty();
+    el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty()||!visibleKeys().includes(el("resource-category").value);
     el("resource-cancel").disabled=busy;el("resource-admin-refresh").disabled=busy;
     for(const b of el("resource-admin-list").querySelectorAll("button"))b.disabled=busy||!loaded;
+    for(const b of el("resource-area-tabs").querySelectorAll("button"))b.disabled=busy;
+    for(const b of el("resource-section-picker").querySelectorAll("button"))b.disabled=busy;
     for(const b of el("resource-section-manager").querySelectorAll("button,input,select"))b.disabled=busy||!loaded||!sectionReady||dirty();
   }
   function form(row=null,category=null){
     editing=row;
-    const keys=scopeKeys(),choice=row?.category||category||el("resource-filter").value;
-    el("resource-category").value=keys.includes(choice)?choice:keys[0];
+    const keys=visibleKeys(),choice=row?.category||category||el("resource-filter").value;
+    el("resource-category").value=keys.includes(choice)?choice:(keys[0]||"");
     el("resource-title").value=row?.title||"";
     el("resource-url").value=row?.url||"";
     el("resource-body").value=row?.body||"";
@@ -212,7 +295,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     closeReader();closePlaybook();closeDesk();adminSeq++;sections=[];sectionReady=false;rows=[];editing=null;loaded=false;busy=false;baseline=null;
     el("resource-library-title").textContent="Troop Desk";
     el("resource-library-list").replaceChildren();el("resource-admin-list").replaceChildren();
-    configureScope(null);renderSections();el("resource-filter").value="";el("resource-library-refresh").disabled=false;
+    selectedArea="advancement";selectedSection="playbook";configureScope(null);renderSections();el("resource-filter").value="";el("resource-library-refresh").disabled=false;
     message("resource-library-status","");message("resource-admin-status","");
     form();baseline=null;sync();
   }
@@ -258,8 +341,8 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   }
   function renderAdmin(){
     const box=el("resource-admin-list");box.replaceChildren();
-    const category=adminScope||el("resource-filter").value,keys=scopeKeys();
-    const list=rows.filter(r=>keys.includes(r.category)&&(!category||r.category===category));
+    const keys=visibleKeys();
+    const list=rows.filter(r=>keys.includes(r.category));
     if(!list.length)box.append(node("p","small",loaded?"No saved resources in this section.":"Resource records are not loaded."));
     for(const row of list){
       const item=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
@@ -277,8 +360,9 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   function renderSections(){
     const list=el("resource-section-list");list.replaceChildren();
     if(!sectionReady){list.append(node("p","small","Custom sections require the resource section database update."));return;}
-    if(!sections.length)list.append(node("p","small","No custom sections yet."));
-    for(const section of sections){
+    const shown=sections.filter(section=>section.area===selectedArea);
+    if(!shown.length)list.append(node("p","small","No custom sections yet."));
+    for(const section of shown){
       const row=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
       title.append(node("strong","",section.title),node("small","",areaLabel(section.area)));
       const remove=button("Remove",()=>void changeSection(section),"danger");actions.append(remove);row.append(title,actions);list.append(row);
@@ -298,6 +382,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       if(!valid())return;
       if(error||(section?data!==true:!data?.id))throw error||Error();
       sections=section?sections.filter(row=>row.id!==section.id):[...sections,data].sort((a,b)=>a.area.localeCompare(b.area)||a.title.localeCompare(b.title));
+      if(!section){selectedArea=data.area;selectedSection=sectionKey(data);}
       configureScope(null);form();renderAdmin();renderSections();
       el("resource-section-title").value="";message("resource-section-status",section?"Section removed.":"Section added.");
     }catch(err){if(valid())message("resource-section-status",err?.message?.includes("Move or remove")?"Move or remove all resources in this section first.":"Unable to update the section. Check that the name is unique and not built in.",true);}
@@ -343,6 +428,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   el("resource-library-refresh").addEventListener("click",()=>{if(active)void open(active)});
   el("resource-admin-refresh").addEventListener("click",()=>{if(!busy&&(!dirty()||window.confirm("Discard unsaved resource changes?")))void openAdmin(adminScope,true)});
   el("resource-filter").addEventListener("change",renderAdmin);
+  el("resource-packing-open").addEventListener("click",()=>{if(!busy)el("google-admin-packing-nav").click();});
   el("resource-cancel").addEventListener("click",()=>{if(!busy&&(!dirty()||window.confirm("Discard unsaved resource changes?")))form()});
   for(const id of ["resource-category","resource-title","resource-url","resource-body"]){
     el(id).addEventListener("input",sync);el(id).addEventListener("change",sync);
@@ -350,7 +436,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   el("resource-admin-form").addEventListener("submit",async e=>{
     e.preventDefault();
     const u=getAdminUnit(),g=getGeneration(),seq=adminSeq,p=payload();
-    if(!u||!loaded||busy||!dirty()||!scopeKeys().includes(p.category))return;
+    if(!u||!loaded||busy||!dirty()||!visibleKeys().includes(p.category))return;
     if(!p.title||p.title.length>160||p.body.length>30000||p.url&&!safeUrl(p.url)||!p.url&&!p.body){message("resource-admin-status","Enter a title and an HTTPS link or written guidance.",true);return}
     const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
     busy=true;sync();message("resource-admin-status","Saving resource…");
