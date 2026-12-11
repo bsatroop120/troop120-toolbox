@@ -187,10 +187,31 @@ async function run(engine,mobile){
   await page.evaluate(()=>{document.getElementById("resource-section-title").value="New Section";document.querySelector('#resource-new-section-audience [data-audience-role="leader"]').click();document.getElementById("resource-section-form").requestSubmit();});
   await page.waitForFunction(()=>Array.from(document.querySelectorAll("#resource-category option")).some(o=>o.textContent==="My Advancement - New Section"));
   assert.deepEqual(await page.evaluate(()=>window.lastSectionSave.visible_roles),["leader"]);
+  // Exercise the browser's drag/drop event path with a real DataTransfer.
+  // Touch layouts use the accessible Up/Down controls in all engines.
+  async function dragOrder(source,target,handle){
+    await page.evaluate(({source,target,handle})=>{
+      const grip=document.querySelector(source+" "+handle),row=document.querySelector(target);
+      if(!grip?.draggable||!row)throw Error("Missing reorder handle or target");
+      const dataTransfer=new DataTransfer();
+      grip.dispatchEvent(new DragEvent("dragstart",{bubbles:true,cancelable:true,dataTransfer}));
+      const over=new DragEvent("dragover",{bubbles:true,cancelable:true,dataTransfer});
+      row.dispatchEvent(over);
+      if(!over.defaultPrevented)throw Error("Reorder target did not accept the drag");
+      row.dispatchEvent(new DragEvent("drop",{bubbles:true,cancelable:true,dataTransfer}));
+      grip.dispatchEvent(new DragEvent("dragend",{bubbles:true,dataTransfer}));
+    },{source,target,handle});
+  }
   const newRow=page.locator('[data-managed-section="33333333-3333-3333-3333-333333333333"]');
   await newRow.getByRole("button",{name:"Move New Section up",exact:true}).evaluate(b=>b.click());
   await page.waitForFunction(()=>document.getElementById("resource-section-status").textContent==="Section order saved.");
   assert.deepEqual(await page.locator("#resource-section-list [data-managed-section]").evaluateAll(items=>items.map(s=>s.dataset.managedSection)),["33333333-3333-3333-3333-333333333333","11111111-1111-1111-1111-111111111111"]);
+  // The accessible controls and the desktop drag/drop event path must persist ordering.
+  await newRow.getByRole("button",{name:"Move New Section down",exact:true}).evaluate(b=>b.click());
+  await page.waitForFunction(()=>document.querySelector("#resource-section-list [data-managed-section]")?.dataset.managedSection==="11111111-1111-1111-1111-111111111111");
+  if(mobile)await newRow.getByRole("button",{name:"Move New Section up",exact:true}).evaluate(b=>b.click());
+  else await dragOrder('[data-managed-section="33333333-3333-3333-3333-333333333333"]','[data-managed-section="11111111-1111-1111-1111-111111111111"]',".resource-section-drag-handle");
+  await page.waitForFunction(()=>document.querySelector("#resource-section-list [data-managed-section]")?.dataset.managedSection==="33333333-3333-3333-3333-333333333333"&&document.getElementById("resource-section-status").textContent==="Section order saved.");
   await newRow.getByRole("button",{name:"Rename New Section",exact:true}).evaluate(b=>b.click());
   await page.waitForFunction(()=>document.getElementById("resource-section-status").textContent==="Section renamed.");
   assert.match(await newRow.textContent(),/Renamed Section/);
@@ -224,6 +245,27 @@ async function run(engine,mobile){
   await page.locator('#resource-card-audience [data-audience-role="parent"]').uncheck();
   await page.locator('#resource-card-audience [data-audience-role="leader"]').uncheck();
   assert.equal(await page.locator("#resource-save").isDisabled(),true);
+  await page.locator("#resource-cancel").click();
+  // Verify card ordering by accessible controls, desktop drag/drop and reload.
+  const cardOrder=()=>page.locator("#resource-admin-list [data-resource-card-id]").evaluateAll(items=>items.map(n=>n.dataset.resourceCardId));
+  const restrictedId=await restrictedCard.getAttribute("data-resource-card-id");
+  assert.deepEqual(await cardOrder(),["p",restrictedId]);
+  await restrictedCard.getByRole("button",{name:"Move resource Restricted test card up",exact:true}).click();
+  await page.waitForFunction(id=>document.querySelector("#resource-admin-list [data-resource-card-id]")?.dataset.resourceCardId===id&&document.getElementById("resource-admin-status").textContent==="Resource order saved.",restrictedId);
+  await page.evaluate(()=>resources.openAdmin(null,true));
+  await page.locator('[data-resource-section="playbook"]').click();
+  assert.deepEqual(await cardOrder(),[restrictedId,"p"]);
+  if(mobile)await restrictedCard.getByRole("button",{name:"Move resource Restricted test card down",exact:true}).click();
+  else await dragOrder('[data-resource-card-id="'+restrictedId+'"]','[data-resource-card-id="p"]',".resource-card-drag");
+  await page.waitForFunction(()=>document.querySelector("#resource-admin-list [data-resource-card-id]")?.dataset.resourceCardId==="p"&&document.getElementById("resource-admin-status").textContent==="Resource order saved.");
+  assert.deepEqual(await cardOrder(),["p",restrictedId]);
+  await page.evaluate(()=>resources.openAdmin(null,true));
+  await page.locator('[data-resource-section="playbook"]').click();
+  assert.deepEqual(await cardOrder(),["p",restrictedId]);
+  await restrictedCard.getByRole("button",{name:"Edit",exact:true}).click();
+  assert.equal(await page.locator('#resource-card-audience [data-audience-hidden]').isChecked(),true);
+  assert.equal(await page.locator('#resource-card-audience [data-audience-role="parent"]').isChecked(),true);
+  assert.equal(await page.locator('#resource-card-audience [data-audience-role="leader"]').isChecked(),true);
   await page.locator("#resource-cancel").click();
   // Copy a resource across areas without changing the original; then move the copy.
   await page.locator('[data-resource-section="playbook"]').click();
