@@ -1,0 +1,27 @@
+name: Resource section development validation
+on:
+  push:
+    branches: [fix/resource-placement-playbook]
+    paths:
+      - '.github/workflows/resource-section-dev.yml'
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Generate migration filename (no database connection)
+        run: |
+          supabase --version
+          supabase migration new --help
+          supabase migration new resource_sections
+          ls supabase/migrations/*_resource_sections.sql
+      - name: Run resource regressions
+        run: node --test tests/resource-center.test.cjs
