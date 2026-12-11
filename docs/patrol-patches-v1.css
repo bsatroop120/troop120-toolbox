@@ -53,6 +53,10 @@ body.mobile-basecamp .patrol-subpage-header>.patrol-patch-image{width:42px;heigh
 /* Print in the existing header: symmetric horizontal inset keeps the
    heading centered. Absolute placement does not add a line or height. */
 @media print{
-  #meal-print .meal-print-header.has-patrol-patch{position:relative;padding-inline:0.62in}
+  #meal-print .meal-print-header.has-patrol-patch{position:relative}
+  /* Only the top two title lines share space with the patch. Keep the
+     patrol/date and attendance lines full width to prevent extra wrapping. */
+  #meal-print .meal-print-header.has-patrol-patch>h1,
+  #meal-print .meal-print-header.has-patrol-patch>h2{padding-inline:0.62in;overflow-wrap:anywhere}
   #meal-print .meal-print-header>.patrol-patch-image{position:absolute;right:0;top:0;width:0.54in;height:0.54in;max-width:0.54in;object-fit:contain}
 }

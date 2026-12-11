@@ -127,10 +127,12 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
    await page.emulateMedia({media:"print"});
    const layout=await printed.evaluate(img=>{
     const header=img.parentElement,r=img.getBoundingClientRect(),h=header.getBoundingClientRect();
-    const height=h.height;img.remove();header.classList.remove("has-patrol-patch");const normal=header.getBoundingClientRect().height;header.append(img);header.classList.add("has-patrol-patch");
-    return {right:Math.abs(r.right-h.right)<=2,top:Math.abs(r.top-h.top)<=2,inside:r.bottom<=h.bottom+1,height,normal};
+    const height=h.height;
+    const overlap=[...header.children].filter(el=>el!==img).some(el=>{const range=document.createRange();range.selectNodeContents(el);return [...range.getClientRects()].some(b=>b.width>0&&b.height>0&&b.left<r.right-1&&b.right>r.left+1&&b.top<r.bottom-1&&b.bottom>r.top+1);});
+    img.remove();header.classList.remove("has-patrol-patch");const normal=header.getBoundingClientRect().height;header.append(img);header.classList.add("has-patrol-patch");
+    return {right:Math.abs(r.right-h.right)<=2,top:Math.abs(r.top-h.top)<=2,inside:r.bottom<=h.bottom+1,height,normal,overlap};
    });
-   assert.ok(layout.right&&layout.top&&layout.inside,"Print patch stays within top-right header: "+JSON.stringify(layout));
+   assert.ok(layout.right&&layout.top&&layout.inside&&!layout.overlap,"Print patch stays within top-right header without covering any text: "+JSON.stringify(layout));
    assert.ok(Math.abs(layout.height-layout.normal)<=1,"Patch adds no height to print header: "+JSON.stringify(layout));
    await page.emulateMedia({media:"screen"});
    await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
