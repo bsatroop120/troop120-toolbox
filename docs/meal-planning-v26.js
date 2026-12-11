@@ -228,7 +228,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     patrolBusy=true;renderPatrol();message("patrol-status","Saving patrol…");
     try{
       const args={p_unit_id:u,p_patrol_id:id,p_name:name,p_active:active};
-      if(patchChange)await checked(client.rpc("save_toolbox_patrol_with_patch",{...args,p_patch_data:patchChange.data}));
+      if(patchChange){const c=patchChange.crop||{shape:"circle",x:0.5,y:0.5,scale:1};await checked(client.rpc("save_toolbox_patrol_with_patch_crop",{...args,p_patch_data:patchChange.data,p_crop_shape:c.shape,p_crop_x:c.x,p_crop_y:c.y,p_crop_scale:c.scale}));}
       else await checked(client.rpc("save_toolbox_patrol",args));
       if(!valid(u,g))return;
       closePatrolEditor();
