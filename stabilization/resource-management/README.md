@@ -1,5 +1,5 @@
 # Resource Management and unit portability
-Status: first development slice. Not release-ready; no production database changes in this slice.
+Status: foundation migration registered on draft PR #204. Candidate authorization tests passed; registered migration CI and full bundled release gates remain outstanding. No production migration has been applied.
 
 ## Agreed scope
 - Horizontal area selection: Advancement, Troop Desk, New Scouts & Parents, Packing Lists, PLC & Leadership. Show sections, then content cards. Retain existing Troop 120 tools, data and connections. Responsive layout using the active theme, including Denim & Linen.
@@ -13,3 +13,8 @@ Status: first development slice. Not release-ready; no production database chang
 3. Separate reusable templates from unit-specific data. Review all static pages, links and descriptions for Troop 120-specific content before creating a clean-unit seed. No Troop 120 source URLs, member data, payments, handbook, calendars or packing lists may be seeded to a different unit. Built-in routes use stable identifiers with unit configuration; never infer authorization from the display label or selected unit in the browser.
 4. Packing lists currently use Drive-backed fixed categories; event information has one packing list link; personal progress is keyed to account and master list. Introduce native unit-owned sections/lists, stable item IDs, multiple event associations with event-local editable snapshots, and per-event progress keyed to the Scout rather than the parent account. Validate linked parent membership server-side; enforce access on every read/write/reset and prevent staff-only access. Derive expiry from the event's final local day using a server-side timestamp; reject late writes and clear expired progress without creating an archive. Preserve existing printed lists and legacy single-link event associations.
 5. Verify all five areas on desktop/mobile, existing Troop 120 content/integrations, editable defaults in a clean second unit, cross-unit read/write denials, protected section restrictions, role inheritance, optimistic concurrency, event aliases/date changes, shared parent/Scout progress, unrelated staff denial, reset on final day, manual reset and printing. No live migration or merge until these tests pass. Add a What's New entry only after the full release is ready.
+
+## Registered foundation
+- `supabase/migrations/20261211160504_resource_management_foundation.sql`: CLI-generated version, registered with the exact schema changes observed in isolated CI.
+- `supabase/tests/178b_resource_management_foundation.sql`: fictional authorization fixtures, linked from the forward manifest.
+- Before release: implement metadata-preserving copy and move controls, built-in section visibility, typed and ordered cards, clean-unit starter resources, and complete the packing and event features. The existing card-copy action must not broaden access to restricted content. Do not merge this migration alone.

@@ -5,6 +5,8 @@ on:
       - 'stabilization/unit-admin/**'
       - 'stabilization/resource-management/**'
       - 'supabase/migrations/*unit_admin_permissions*'
+      - 'supabase/migrations/*resource_management_foundation*'
+      - 'supabase/tests/*resource_management_foundation*'
       - 'supabase/tests/*unit_admin_permissions*'
       - 'supabase/ci/forward-manifest.json'
       - 'docs/index.html'
@@ -32,29 +34,6 @@ jobs:
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
           node --check docs/unit-admin-roles-v1.js
           node --test tests/unit-admin-model.test.cjs
-      - name: Install pinned Supabase CLI for migration registration
-        if: ${{ hashFiles('stabilization/resource-management/section-portability-candidate.sql') != '' }}
-        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
-        with:
-          version: 3.4.0
-      - name: Generate resource migration filename locally
-        if: ${{ hashFiles('stabilization/resource-management/section-portability-candidate.sql') != '' }}
-        run: |
-          supabase --version
-          supabase migration new --help
-          supabase migration new resource_management_foundation
-          python3 - <<'PY'
-          import pathlib, json, re
-          paths=list(pathlib.Path('supabase/migrations').glob('*_resource_management_foundation.sql'))
-          assert len(paths)==1
-          p=paths[0]
-          assert re.fullmatch(r'\d{14}_resource_management_foundation\.sql',p.name)
-          previous=json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text())[-1]['version']
-          assert p.name[:14]>previous
-          p.write_bytes(pathlib.Path('stabilization/resource-management/section-portability-candidate.sql').read_bytes())
-          print('RESOURCE_MIGRATION_PATH='+str(p))
-          p.unlink()
-          PY
       - name: Start disposable PostgreSQL
         run: |
           docker run -d --rm --name role-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
@@ -79,28 +58,21 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version']=='20261206015150':
+                  if row['version'] in ('20261206015150','20261211160504'):
+                      if row['version']=='20261211160504':
+                          run('supabase/tests/176b_resource_sections.sql')
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
+                      for required in row['requires']:
+                          assert forward.keys_for(before,[required]), 'Missing prerequisite: '+required
+                      forward.check_pending_prerequisites(before,before,row)
                       run(row['path'])
                       after=json.loads(sql(catalog))
                       forward.advance_projected_catalog(before,after,before,row)
                       run(row['test'])
+                      print('PASS: registered migration '+row['version']+' catalog and regression tests',flush=True)
                   else: run(row['path'])
-              candidate=pathlib.Path('stabilization/resource-management/section-portability-candidate.sql')
-              if candidate.is_file():
-                  run('supabase/tests/176b_resource_sections.sql')
-                  catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
-                  before=json.loads(sql(catalog))
-                  run(str(candidate))
-                  after=json.loads(sql(catalog))
-                  run('stabilization/resource-management/section-portability-test.sql')
-                  print('PASS: five-area unit isolation, role visibility, stale versions and legacy resource compatibility')
-                  removed=sorted(set(before)-set(after))
-                  if removed: raise RuntimeError('Unexpected removed schema objects: '+str(removed))
-                  print('Candidate creates:',json.dumps(sorted(set(after)-set(before))))
-                  print('Candidate alters:',json.dumps(sorted(k for k in set(before)&set(after) if before[k]!=after[k])))
           except subprocess.CalledProcessError as exc:
               print(exc.stderr)
               raise

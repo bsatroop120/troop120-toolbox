@@ -1,7 +1,6 @@
--- DRAFT ONLY. Not registered or applied. Do not execute against production.
--- Candidate for PR #204. Requires local Supabase CLI migration generation,
--- full reference-schema validation, authorization tests, forward manifest registration,
--- and review of later overrides before this becomes a deployable migration.
+-- PR #204: forward-only resource management foundation.
+-- Generated with pinned Supabase CLI; candidate passed isolated authorization tests.
+-- Deploy only through the reviewed manifest after all bundled release gates pass.
 -- Resource records, category keys, links and section IDs remain unchanged.
 -- This slice covers custom section portability, ordering, and saved-resource visibility.
 -- Built-in overrides, typed cards, copy metadata and packing snapshots are separate gates.

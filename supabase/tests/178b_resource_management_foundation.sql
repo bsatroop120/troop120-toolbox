@@ -1,4 +1,4 @@
--- Fictional data only. Run after the candidate in a disposable reference DB.
+-- Fictional data only. Run after the registered migration in a disposable reference DB.
 begin;
 do $$
 declare u uuid; v uuid; a uuid; m uuid; k text; t uuid;
