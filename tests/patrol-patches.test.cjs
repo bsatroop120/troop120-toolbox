@@ -17,8 +17,11 @@ test("patch editor and both patrol surfaces use the linked assets",()=>{
   const {activeAsset}=require("./active-assets.cjs");
   const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),meal=fs.readFileSync("docs/"+activeAsset("meal-planning"),"utf8");
   assert.match(app,/paintOverview\(client,unit,grid,valid\)/);
-  assert.match(app,/paintCenter\(client,unit,patrolId,panel,/);
+  assert.match(app,/paintCenter\(client,unit,patrolId,target,/);
   assert.match(meal,/save_toolbox_patrol_with_patch_crop/);
+  for(const id of ["patrol-roster-patch-header","meal-patch-header","packing-patch-header"])assert.ok(html.includes('id="'+id+'"'));
+  assert.match(app,/function refreshPatrolAreaPatch\(/);
+  assert.match(meal,/await patches\.paintCenter\(client,u,patrol,header,valid\)/);
   for(const id of ["patrol-patch-round","patrol-patch-zoom","patrol-patch-reset-crop"])assert.ok(html.includes('id="'+id+'"'));
 });
 test("crop defaults, bounds and aspect-ratio geometry",()=>{
