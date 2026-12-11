@@ -58,7 +58,15 @@ async function advancementWorkspace(engine,mobile){
  try{
   const page=await browser.newPage({viewport:{width:mobile?390:1200,height:900},isMobile:mobile,hasTouch:mobile});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.route("**/*",r=>r.abort());await page.setContent(source);
+  // Serve the actual checked-in emblems without allowing external network access.
+  // Otherwise their intended load-error fallback replaces the images with SVGs.
+  await page.route("**/*",async route=>{
+   const url=new URL(route.request().url());
+   const match=url.origin==="https://fixture.invalid"&&url.pathname.match(/^\/rank-emblems\/([a-z-]+\.webp)$/);
+   if(match&&fs.existsSync("docs/rank-emblems/"+match[1]))return route.fulfill({path:"docs/rank-emblems/"+match[1],contentType:"image/webp"});
+   return route.abort();
+  });
+  await page.setContent(source.replace(/<head>/i,'<head><base href="https://fixture.invalid/">'));
   for(const family of ["styles","advancement-nav","mobile-shell","mobile-section-cards"])await page.addStyleTag({path:"docs/"+activeAsset(family,"css")});
   await page.evaluate(mobile=>{
    const $=id=>document.getElementById(id);
@@ -84,7 +92,8 @@ async function advancementWorkspace(engine,mobile){
    assert.equal(await nav.evaluate(e=>e.parentElement.id),"workspace");
    await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
    assert.equal(await nav.locator(".mobile-card-groups .mobile-card-group").count(),3);
-   assert.equal(await nav.locator(".mobile-card-group img").count(),2);
+   await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll("#advancement-navigation .mobile-card-group img")];return imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth>0);});
+   assert.deepEqual(await nav.locator(".mobile-card-group img").evaluateAll(imgs=>imgs.map(img=>img.getAttribute("src"))),["./rank-emblems/rank-advancement.webp","./rank-emblems/merit-badges.webp"]);
   }else{
    assert.equal(await nav.evaluate(e=>e.parentElement.id),"advancement-panel");
    const buttons=header.locator("button[data-advancement-view]");
