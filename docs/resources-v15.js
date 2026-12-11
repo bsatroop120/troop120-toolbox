@@ -32,7 +32,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   const sectionKey=row=>"custom-"+row.id;
   const versionedSection=row=>Number.isInteger(row.version)&&row.version>0&&Number.isInteger(row.sort_order)&&row.sort_order>=0;
   const sortSections=items=>items.slice().sort((a,b)=>a.area.localeCompare(b.area)||(versionedSection(a)&&versionedSection(b)?a.sort_order-b.sort_order:0)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
-  let draggedSection=null;
+  let draggedSection=null,draggedResource=null;
   const areaLabel=area=>area==="advancement"?"My Advancement":(areaCatalog.find(a=>a.id===area)?.title||"Resources");
   const scopeKeys=()=>adminScope?[adminScope]:[...placementLabels.keys()].filter(k=>sectionReady||k!=="troop-services").concat(builtinConfig?extraBuiltinKeys:[],sections.map(sectionKey));
   const placementLabel=key=>{
@@ -59,7 +59,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       {id:"first-campout",title:"First Campout Gear",builtins:["First Campout Gear"]}]},
     {id:"packing-lists",title:"Packing Lists",sections:[
       {id:"backpacking",title:"Backpacking"},{id:"truck-camping",title:"Truck Camping"},{id:"day-hikes",title:"Day Hikes"},{id:"summer-camp",title:"Summer Camp"},{id:"uss-yorktown",title:"USS Yorktown"},{id:"chuck-box",title:"Chuck Box"}
-    ].map(section=>({...section,packing:true,note:"Use the existing Packing Lists manager to import, rename, move or remove lists. This does not change saved lists or personal checkmarks."}))},
+    ].map(section=>({...section,packing:true,note:"Create interactive checklist masters here. The existing Packing Lists manager remains available for imported Google lists."}))},
     {id:"plc-leadership",title:"PLC & Leadership",sections:[
       {id:"plc",title:"Patrol Leaders’ Council",builtins:["PLC Agendas","PLC Minutes","Reports"]},
       {id:"troop-operations",title:"Troop Operations",keys:["leadership-resources"],builtins:["Attendance","Quartermaster","Troop Committee Minutes","Position of Responsibility"]},
@@ -376,11 +376,19 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     return root;
   }
   const nativeChecklist=row=>row.card_type==="checklist"&&validItems(row.checklist_items)&&row.checklist_items.length>0;
+  function resourceGlyph(row){
+    const paths={link:"M9 15l6-6 M7 17l-2-2a4 4 0 0 1 0-6l4-4a4 4 0 0 1 6 0 M17 7l2 2a4 4 0 0 1 0 6l-4 4a4 4 0 0 1-6 0",book:"M4 5h6l2 2 2-2h6v14h-6l-2 2-2-2H4z M12 7v14",document:"M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6",video:"M4 5h16v14H4z M10 9l5 3-5 3z",checklist:"M5 6l2 2 3-4 M5 13l2 2 3-4 M5 20l2 2 3-4 M13 6h7 M13 13h7 M13 20h7",info:"M12 3a9 9 0 1 0 .01 0 M12 11v6 M12 7v1",pack:"M8 6V4h8v2 M6 6h12l2 4v11H4V10z M8 13h8v5H8z"};
+    const d=paths[row.card_icon];if(!d)return null;
+    const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");
+    svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.classList.add("resource-card-icon");
+    p.setAttribute("d",d);p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","1.7");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");svg.append(p);return svg;
+  }
+  function addResourceGlyph(target,row){const glyph=resourceGlyph(row);if(glyph)target.prepend(glyph);}
   function navResource(row){
-    if(nativeChecklist(row)){const details=node("details","resource-library-item");details.append(node("summary","",row.title));if(row.description)details.append(node("p","small",row.description));details.append(checklistCard(row));return details;}
-    if(row.card_type==="written"){const details=node("details","resource-library-item");details.append(node("summary","",row.title));if(row.description)details.append(node("p","small",row.description));details.append(writtenBody(row.body));return details;}
+    if(nativeChecklist(row)){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(checklistCard(row));return details;}
+    if(row.card_type==="written"){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(writtenBody(row.body));return details;}
     const url=safeUrl(row.url);
-    if(url){const link=node("a","resource-external-link");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.append(node("span","",row.title));link.setAttribute("aria-label",row.title+" (opens in a new tab)");if(row.description||row.body)link.title=row.description||row.body;return link;}
+    if(url){const link=node("a","resource-external-link");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.append(node("span","",row.title));addResourceGlyph(link,row);link.setAttribute("aria-label",row.title+" (opens in a new tab)");if(row.description||row.body)link.title=row.description||row.body;return link;}
     if(row.body){const details=node("details","resource-library-item");details.append(node("summary","",row.title),node("p","resource-text",row.body));return details;}
     return null;
   }
@@ -448,7 +456,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   function deskResource(row){
     const checklist=nativeChecklist(row),url=checklist?null:safeUrl(row.url),card=node(url?"a":"article","resource-center-card");
     if(url){card.href=url;card.target="_blank";card.rel="noopener noreferrer";}
-    card.append(node("span","resource-center-name",row.title));
+    card.append(node("span","resource-center-name",row.title));addResourceGlyph(card.firstElementChild,row);
     if(row.description)card.append(node("span","resource-center-description",row.description));
     if(checklist){card.classList.add("resource-checklist-card");card.append(checklistCard(row));}
     else if(row.card_type==="written")card.append(writtenBody(row.body));
@@ -684,7 +692,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(!data.length){box.append(node("p","small","No resources have been added to this section yet."));return}
     for(const row of data){
       const card=node("article","resource-library-item"),title=node("h3","",row.title);
-      card.append(title);
+      card.append(title);addResourceGlyph(title,row);
       if(row.description)card.append(node("p","small",row.description));
       if(nativeChecklist(row)){card.append(checklistCard(row));box.append(card);continue;}
       if(row.card_type==="written"){card.append(writtenBody(row.body));box.append(card);continue;}
@@ -716,13 +724,13 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     finally{if(valid())el("resource-library-refresh").disabled=false}
   }
   function renderAdmin(){
-    const box=el("resource-admin-list");box.replaceChildren();
+    const box=el("resource-admin-list");box.replaceChildren();draggedResource=null;
     const keys=visibleKeys();
     const list=rows.filter(r=>keys.includes(r.category));
     if(!list.length)box.append(node("p","small",loaded?"No saved resources in this section.":"Resource records are not loaded."));
     for(const row of list){
       const item=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
-      title.append(node("strong","",row.title),node("small","",placementLabel(row.category)||"Unknown section"));
+      title.append(node("strong","",row.title),node("small","",placementLabel(row.category)||"Unknown section"));addResourceGlyph(title.firstElementChild,row);
       if(audienceRow(row))title.append(node("small","resource-audience-summary","Visibility: "+audienceLabel(row)));
       if(typedRow(row))title.append(node("small","",row.card_type?cardTypes.get(row.card_type):"Legacy link / text"));
       item.dataset.resourceCardId=row.id;
@@ -735,6 +743,14 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       actions.append(edit);
       if(resourceTypedReady){
         const peers=rows.filter(r=>r.category===row.category),index=peers.findIndex(r=>r.id===row.id);
+        if(peers.length>1){
+          const handle=node("span","resource-card-drag","⠿");handle.draggable=true;handle.title="Drag to reorder in this section";handle.setAttribute("aria-hidden","true");
+          handle.addEventListener("dragstart",event=>{if(busy){event.preventDefault();return;}draggedResource=row;event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",row.id);});
+          handle.addEventListener("dragend",()=>{draggedResource=null;});
+          item.addEventListener("dragover",event=>{if(draggedResource&&draggedResource.id!==row.id&&draggedResource.category===row.category&&!busy){event.preventDefault();event.dataTransfer.dropEffect="move";}});
+          item.addEventListener("drop",event=>{const source=draggedResource;draggedResource=null;if(!source||source.id===row.id||source.category!==row.category||busy)return;event.preventDefault();void reorderCard(source,index);});
+          title.prepend(handle);
+        }
         if(index>0){const up=button("Up",()=>void reorderCard(row,index-1));up.setAttribute("aria-label","Move resource "+row.title+" up");actions.append(up);}
         if(index<peers.length-1){const down=button("Down",()=>void reorderCard(row,index+1));down.setAttribute("aria-label","Move resource "+row.title+" down");actions.append(down);}
       }

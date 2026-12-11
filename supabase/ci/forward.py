@@ -105,6 +105,11 @@ def cli(args,cwd):
         fail("Supabase CLI failed in "+("initialization" if args[0]=="init" else "dry run" if "--dry-run" in args else "deployment")+". Check recorded history before retry.")
     return proc
 
+def verify_packing_cron(env):
+    active=query("select count(*)=1 from cron.job where jobname='basecamp-event-packing-expiry' and active and schedule='* * * * *' and database=current_database() and username='postgres' and command like 'select toolbox_private.purge_expired_resource_event_packing();%';",env)
+    if active!="t": fail("Event packing cleanup job is missing or inactive.")
+    print("PASS: hosted event packing expiration job is active.",flush=True)
+
 def main(preflight=False):
     url,env=connection()
     local,legacy=local_versions()
@@ -128,6 +133,13 @@ def main(preflight=False):
     print("Legacy SQL files preserved, not replayed on hosted database:",len(legacy))
     print("Forward migrations already recorded:",len(remote))
     print("Forward migrations pending:",", ".join(r["version"] for r in pending) or "none",flush=True)
+    packing_version="20261211160504"
+    packing_registered=packing_version in versions
+    packing_pending=any(row["version"]==packing_version for row in pending)
+    if packing_registered:
+        cron_ready=query("select exists(select 1 from pg_available_extensions where name='pg_cron') and current_setting('cron.database_name',true)=current_database() and current_user='postgres';",env)
+        if cron_ready!="t": fail("Event packing requires the existing hosted pg_cron worker. No migration applied.")
+        if not packing_pending: verify_packing_cron(env)
     if not pending and not preflight: return
     major=query("select current_setting('server_version_num')::int / 10000;",env)
     if major not in ("15","16","17","18"): fail("Unsupported PostgreSQL version.")
@@ -201,6 +213,7 @@ def main(preflight=False):
         actual=json.loads(query(CATALOG,env))
         for row in pending:
             compare(expected_after,actual,row["creates"]+row.get("alters",[]),"Hosted postconditions for "+row["version"])
+        if packing_registered: verify_packing_cron(env)
         if any(row["version"]=="20261129004100" for row in pending):
             protected=query("select toolbox_private.permanent_administrator_ready(id) from public.units where slug='troop-120';",env)
             if protected=="t":

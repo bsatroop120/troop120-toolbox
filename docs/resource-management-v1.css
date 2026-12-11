@@ -65,3 +65,5 @@
 .event-resource-packing .resource-checklist-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem}
 .event-resource-packing .resource-checklist-edit-row input{min-width:0}
 @media(max-width:600px){.event-resource-packing-list{padding:.65rem}.event-resource-packing-list .resource-check-item{min-height:40px}.event-resource-packing-attach button{width:100%}}
+
+.resource-card-icon{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin-inline-end:.4em;color:currentColor;flex:0 0 auto}.resource-card-drag{cursor:grab;font-size:1.3rem;line-height:1;display:inline-block;padding:.2rem;color:inherit}.resource-card-drag:active{cursor:grabbing}

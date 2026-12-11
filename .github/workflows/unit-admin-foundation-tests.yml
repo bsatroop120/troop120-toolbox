@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/*unit_admin_permissions*'
       - 'supabase/migrations/*resource_management_foundation*'
       - 'supabase/tests/*resource_management_foundation*'
+      - 'supabase/tests/*resource_event_packing_cron*'
       - 'supabase/tests/*unit_admin_permissions*'
       - 'supabase/ci/forward-manifest.json'
       - 'docs/index.html'
@@ -77,6 +78,36 @@ jobs:
               print(exc.stderr)
               raise
           PY
+      - name: Verify real scheduled event packing cleanup
+        run: |
+          if ! grep -q 'install_resource_event_packing_cron' supabase/migrations/20261211160504_resource_management_foundation.sql 2>/dev/null; then exit 0; fi
+          set -euo pipefail
+          # Install only the cron extension in the existing disposable database
+          # image. No hosted credentials, services or production data are used.
+          docker build -t basecamp-cron-ci - <<'DOCKER'
+          FROM postgres:17
+          RUN apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update -qq && apt-get install -y -qq --no-install-recommends postgresql-17-cron && rm -rf /var/lib/apt/lists/*
+          DOCKER
+          docker run -d --rm --name packing-cron-ci -e POSTGRES_HOST_AUTH_METHOD=trust basecamp-cron-ci -c shared_preload_libraries=pg_cron -c cron.database_name=postgres -c cron.use_background_workers=on
+          trap 'docker rm -f packing-cron-ci >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 60); do
+            if docker exec packing-cron-ci pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          # Recreate the reference roles used in policy definitions.
+          docker exec packing-cron-ci psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d postgres -c "create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;"
+          # Copy the already-verified disposable schema, not a live database.
+          docker exec role-ci pg_dump -U postgres -d postgres --no-owner --no-privileges | docker exec -i packing-cron-ci psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d postgres
+          docker exec -i packing-cron-ci psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d postgres < supabase/tests/179b_resource_event_packing_cron.sql
+          for i in $(seq 1 90); do
+            if [ "$(docker exec packing-cron-ci psql -X -qAt -U postgres -d postgres -c "select not exists(select 1 from toolbox_private.resource_event_packing_checks c join toolbox_private.resource_event_packing_lists l on l.id=c.list_id join toolbox_private.resource_event_packing_sessions s on s.information_id=l.information_id where s.expires_at<=clock_timestamp()) and exists(select 1 from toolbox_private.resource_event_packing_checks) and exists(select 1 from cron.job_run_details d join cron.job j using(jobid) where j.jobname='basecamp-event-packing-expiry' and d.status='succeeded');")" = t ]; then
+              echo "PASS: real cron worker removed expired checks and preserved future checks."
+              exit 0
+            fi
+            sleep 1
+          done
+          docker exec packing-cron-ci psql -X -qAt -U postgres -d postgres -c "select status,return_message from cron.job_run_details order by runid desc limit 3;"
+          exit 1
       - name: Dispose of test database
         if: always()
         run: docker rm -f role-ci || true

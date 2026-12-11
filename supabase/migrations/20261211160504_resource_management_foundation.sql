@@ -1166,8 +1166,32 @@ grant execute on function toolbox_private.set_event_resource_packing_check(uuid,
 -- The scheduler must be installed and verified before the bundled release.
 create function toolbox_private.purge_expired_resource_event_packing()
 returns integer language plpgsql security invoker set search_path='' as $$
-declare session_id uuid; removed integer; total integer:=0;
+declare session_id uuid; removed integer; total integer:=0; u uuid; changed record;
 begin
+  -- The source feeds may change a future outing's end. Reconcile any
+  -- unambiguous live alias before its previous cutoff. Never extend an
+  -- already expired session, and do not trust a caller-supplied date.
+  for u in select distinct s.unit_id from toolbox_private.resource_event_packing_sessions s
+    where s.expires_at>clock_timestamp()
+      and exists(select 1 from toolbox_private.resource_event_packing_lists l join toolbox_private.resource_event_packing_checks c on c.list_id=l.id where l.information_id=s.information_id)
+  loop
+    for changed in
+      with matches as (
+        select a.information_id,min(toolbox_private.resource_event_packing_cutoff(c.starts_at,c.ends_at,(c.signature->>3)::boolean)) as cutoff
+        from toolbox_private.event_information_aliases a
+        join toolbox_private.rsvp_catalog(u) c on c.event_key=a.event_key
+        where a.unit_id=u group by a.information_id having count(distinct c.signature)=1
+      )
+      select s.information_id,m.cutoff from toolbox_private.resource_event_packing_sessions s
+      join matches m on m.information_id=s.information_id
+      where s.unit_id=u and s.expires_at>clock_timestamp() and m.cutoff is distinct from s.expires_at
+        and exists(select 1 from toolbox_private.resource_event_packing_lists l join toolbox_private.resource_event_packing_checks c on c.list_id=l.id where l.information_id=s.information_id)
+      order by s.information_id for update of s skip locked
+    loop
+      update toolbox_private.resource_event_packing_sessions s set expires_at=changed.cutoff
+        where s.information_id=changed.information_id and s.expires_at>clock_timestamp();
+    end loop;
+  end loop;
   for session_id in select s.information_id from toolbox_private.resource_event_packing_sessions s
     where s.expires_at<=clock_timestamp() and exists(select 1 from toolbox_private.resource_event_packing_lists l join toolbox_private.resource_event_packing_checks c on c.list_id=l.id where l.information_id=s.information_id)
     order by s.information_id for update skip locked
@@ -1180,3 +1204,34 @@ begin
   return total;
 end;$$;
 revoke all on function toolbox_private.purge_expired_resource_event_packing() from public,anon,authenticated,service_role;
+
+-- Supabase preloads pg_cron on the current project. The ordinary reference
+-- schema replay can run on plain PostgreSQL; a separate real scheduler test
+-- installs pg_cron, starts its worker, and checks deletion after a cron tick.
+-- Hosted deployment must fail its preflight if the extension is unavailable.
+create function toolbox_private.install_resource_event_packing_cron()
+returns bigint language plpgsql security invoker set search_path='' as $$
+declare job_id bigint; job_command text:=$command$select toolbox_private.purge_expired_resource_event_packing(); delete from cron.job_run_details where jobid=(select jobid from cron.job where jobname='basecamp-event-packing-expiry') and end_time<now()-interval '7 days';$command$;
+begin
+  if current_user<>'postgres' then raise exception 'Packing scheduler requires database owner';end if;
+  if not exists(select 1 from pg_available_extensions where name='pg_cron')
+    or current_setting('cron.database_name',true) is distinct from current_database()
+  then raise exception 'Packing scheduler is unavailable';end if;
+  execute 'create extension if not exists pg_cron with schema pg_catalog';
+  execute 'grant usage on schema cron to postgres';
+  execute 'grant all privileges on all tables in schema cron to postgres';
+  if exists(select 1 from cron.job where jobname='basecamp-event-packing-expiry' and (username<>current_user or command<>job_command))
+  then raise exception 'Conflicting event packing scheduler';end if;
+  select cron.schedule('basecamp-event-packing-expiry','* * * * *',job_command) into job_id;
+  if not exists(select 1 from cron.job where jobid=job_id and active and database=current_database() and username=current_user and schedule='* * * * *' and command=job_command)
+  then raise exception 'Unable to verify event packing scheduler';end if;
+  return job_id;
+end;$$;
+revoke all on function toolbox_private.install_resource_event_packing_cron() from public,anon,authenticated,service_role;
+
+do $$
+begin
+  if exists(select 1 from pg_available_extensions where name='pg_cron') then
+    perform toolbox_private.install_resource_event_packing_cron();
+  end if;
+end;$$;

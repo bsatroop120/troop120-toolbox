@@ -265,6 +265,9 @@ begin
     or has_function_privilege('anon','public.get_toolbox_event_resource_packing(uuid,text)','EXECUTE')
     or has_function_privilege('anon','public.set_toolbox_event_resource_packing_check(uuid,text,uuid,uuid,integer,uuid,boolean)','EXECUTE')
     or has_function_privilege('authenticated','toolbox_private.purge_expired_resource_event_packing()','EXECUTE')
+    or has_function_privilege('authenticated','toolbox_private.install_resource_event_packing_cron()','EXECUTE')
+    or has_function_privilege('anon','toolbox_private.install_resource_event_packing_cron()','EXECUTE')
+    or has_function_privilege('service_role','toolbox_private.install_resource_event_packing_cron()','EXECUTE')
   then raise exception 'FAIL: event packing direct grants';end if;
   items:=jsonb_build_array(jsonb_build_object('id',i1,'label','Fictional first item'),jsonb_build_object('id',i2,'label','Fictional second item'));
   perform set_config('request.jwt.claim.sub',current_setting('rm.otheradmin'),true);
@@ -329,6 +332,18 @@ begin
   if not denied then raise exception 'FAIL: cross-unit event read';end if;
 end;$$;
 reset role;
+-- Verify a future date change extends the cutoff without losing progress.
+do $
+declare u uuid:=current_setting('rm.unit')::uuid; e jsonb; expected timestamptz;
+begin
+  e:=jsonb_build_object('title','Fictional native packing campout','starts_at',now()+interval '3 days','ends_at',now()+interval '4 days','all_day',false);
+  update public.toolbox_band_events set events=jsonb_build_array(e||jsonb_build_object('event_url','fixture-native-packing')) where unit_id=u;
+  update public.toolbox_google_calendar_events set events=jsonb_build_array(e||jsonb_build_object('event_key','google:'||repeat('d',64))) where unit_id=u;
+  expected:=toolbox_private.resource_event_packing_cutoff((e->>'starts_at')::timestamptz,(e->>'ends_at')::timestamptz,false);
+  if toolbox_private.purge_expired_resource_event_packing()<>0 then raise exception 'FAIL: rescheduled event progress deleted';end if;
+  if not exists(select 1 from toolbox_private.resource_event_packing_sessions s join toolbox_private.resource_event_packing_lists l on l.information_id=s.information_id where l.id=current_setting('rm.event_list_1')::uuid and s.expires_at=expected)
+  then raise exception 'FAIL: live rescheduled event cutoff';end if;
+end;$;
 -- Test owner-only cleanup without waiting for a real outing or cron tick.
 update toolbox_private.resource_event_packing_sessions s set expires_at=clock_timestamp()-interval '1 second'
 where exists(select 1 from toolbox_private.resource_event_packing_lists l where l.information_id=s.information_id and l.id=current_setting('rm.event_list_1')::uuid);

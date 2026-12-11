@@ -6043,7 +6043,7 @@
   {
     "version": "20261211160504",
     "path": "supabase/migrations/20261211160504_resource_management_foundation.sql",
-    "git_blob": "c27b8bee1d5ec998e4a6466e34ee777efca6db9d",
+    "git_blob": "9367deb63349709f76381ff38c42118836a276a8",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -6137,6 +6137,7 @@
       "function:toolbox_private.get_resource_builtin_sections(p_unit_id uuid)",
       "function:toolbox_private.get_resource_master_checks(p_unit_id uuid, p_card_id uuid)",
       "function:toolbox_private.initialize_resource_starters(p_unit_id uuid)",
+      "function:toolbox_private.install_resource_event_packing_cron(",
       "function:toolbox_private.next_resource_order(p_unit_id uuid, p_category text)",
       "function:toolbox_private.purge_expired_resource_event_packing(",
       "function:toolbox_private.rename_resource_section(p_unit_id uuid, p_section_id uuid, p_expected_version integer, p_title text)",

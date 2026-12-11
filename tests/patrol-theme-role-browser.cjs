@@ -93,11 +93,17 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
    const header=page.locator("#"+id),patch=header.locator(":scope>.patrol-patch-image");
    await patch.waitFor({state:"visible"});
    assert.equal(await patch.getAttribute("src"),expectedPatch,"Uses the same saved crop");
-   const layout=await patch.evaluate(img=>{
+   // The asynchronous patrol refresh may replace the image between separate
+   // locator operations. Measure the connected current crop in one browser turn.
+   const measurement=await page.waitForFunction(({id,expectedPatch})=>{
+    const img=document.getElementById(id)?.querySelector(":scope>.patrol-patch-image");
+    if(!img?.isConnected||!img.parentElement||img.getAttribute("src")!==expectedPatch)return null;
     const r=img.getBoundingClientRect(),h=img.parentElement.getBoundingClientRect();
+    if(!r.width||!r.height)return null;
     const overlap=[...img.parentElement.children].filter(c=>c!==img&&!c.hidden&&getComputedStyle(c).display!=="none").some(c=>{const b=c.getBoundingClientRect();return b.width&&b.height&&b.left<r.right-1&&b.right>r.left+1&&b.top<r.bottom-1&&b.bottom>r.top+1;});
     return {right:Math.abs(r.right-h.right)<=2,top:Math.abs(r.top-h.top)<=2,inside:r.bottom<=h.bottom+1,overlap};
-   });
+   },{id,expectedPatch});
+   const layout=await measurement.jsonValue();await measurement.dispose();
    assert.ok(layout.right&&layout.top&&layout.inside&&!layout.overlap,"Patch occupies only the top right without overlapping header content: "+id+" "+JSON.stringify(layout));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    return patch;
