@@ -6501,5 +6501,33 @@
       "function:public.review_toolbox_access(p_request_id uuid, p_approve boolean, p_member_id uuid, p_assigned_role text)"
     ],
     "test": "supabase/tests/195b_adult_permission_target_protection.sql"
+  },
+  {
+    "version": "20261211214507",
+    "path": "supabase/migrations/20261211214507_system_health_capacity.sql",
+    "git_blob": "d08771cf18f78d8e36ae83fe3dff136e4399df5f",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "table:public.audit_logs",
+      "function:toolbox_private.has_unit_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)"
+    ],
+    "creates": [
+      "table:toolbox_private.system_health_capacity_settings",
+      "table:toolbox_private.system_health_daily",
+      "function:toolbox_private.measure_system_health_capacity(",
+      "function:toolbox_private.capture_system_health_capacity(",
+      "function:toolbox_private.install_system_health_capacity_cron(",
+      "function:public.get_toolbox_system_health(",
+      "function:public.save_toolbox_system_health_thresholds(",
+      "column:toolbox_private.system_health_capacity_settings.",
+      "constraint:toolbox_private.system_health_capacity_settings.",
+      "index:toolbox_private.system_health_capacity_settings_pkey",
+      "column:toolbox_private.system_health_daily.",
+      "constraint:toolbox_private.system_health_daily.",
+      "index:toolbox_private.system_health_daily_pkey"
+    ],
+    "test": "supabase/tests/196b_system_health_capacity.sql"
   }
 ]

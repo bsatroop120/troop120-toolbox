@@ -101,7 +101,7 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css?v=denim-linen-1">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v195.js?v=dec11-adult-permissions-6"></script>
+<script defer src="./whats-new-v195.js?v=dec11-system-health-1"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js?v=base-camp-restore-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=base-camp-restore-1"></script>
@@ -133,6 +133,8 @@
 <script defer src="./login-announcements-v3.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
+<link rel="stylesheet" href="./system-health-v1.css">
+<script defer src="./system-health-v1.js"></script>
 <link rel="stylesheet" href="./role-preview-v3.css">
 <script defer src="./role-preview-v1.js"></script>
 <link rel="stylesheet" href="./annual-calendar-v1.css?v=compact-return-2">
@@ -143,14 +145,14 @@
 <script defer src="./annual-calendar-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
-<script defer src="./admin-navigation-v6.js?v=plc-settings-nav-1"></script>
+<script defer src="./admin-navigation-v6.js?v=system-health-1"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=position-filters-1">
 <script defer src="./leadership-permissions-v5.js"></script>
 <script defer src="./adult-position-permissions-v5.js?v=permissions-review-1"></script>
-<script defer src="./unit-admin-roles-v1.js?v=base-camp-restore-1"></script>
+<script defer src="./unit-admin-roles-v1.js?v=system-health-1"></script>
 <script defer src="./merit-badge-library-v2.js"></script>
 <script defer src="./login-race-v1.js?v=historical-months-1"></script>
-<script defer src="./app-email-auth-v196.js?v=adult-position-permissions-6"></script>
+<script defer src="./app-email-auth-v196.js?v=system-health-1"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -216,7 +218,7 @@
 <span id="preview-tag" class="tag">Beta</span>
 <div id="account-control" class="account-control" hidden>
 <button id="header-whats-new" type="button" title="What's New" aria-label="Open What's New" aria-haspopup="dialog" aria-controls="whats-new-dialog" hidden><svg viewBox="0 0 38 25" width="28" height="19" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10.5h3.3M2 8.7v3.6M5.3 9.5v2" stroke-width="1.7"/><path d="M5.3 10.5H25c4.4 0 6.5 2.8 6.5 6s-2.5 5.8-6.2 6l-12.1.6c-4.6.2-7.3-2.6-7.3-6.3 0-2.7 1.3-4.9 4.3-6.5" stroke-width="2.8"/><path d="M9.7 11.1c2.8-3 10-3.9 16.5-6.1L34 1.9l1.6 12.1c-4.7-2.1-7.9-3.2-12.5-3.3l-13.4 1.5Z" fill="currentColor" stroke-width=".8"/><path d="M34 1.5l1.7 12.8" stroke-width="2"/></svg></button>
-<button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="google-name" hidden>Your account</span><span id="message-unread-badge" class="message-unread-badge" aria-hidden="true" hidden></span><span id="pending-account-badge" class="pending-account-badge" aria-hidden="true" hidden></span></button>
+<button id="account-toggle" type="button" aria-expanded="false" aria-controls="account-menu" aria-label="Account menu" title="Account menu"><span class="avatar"><img id="google-avatar" alt="" hidden><span id="avatar-initial" aria-hidden="true">?</span></span><span id="system-health-badge" aria-hidden="true" hidden></span><span id="google-name" hidden>Your account</span><span id="message-unread-badge" class="message-unread-badge" aria-hidden="true" hidden></span><span id="pending-account-badge" class="pending-account-badge" aria-hidden="true" hidden></span></button>
 <div id="account-menu" class="account-menu" hidden>
 <p class="google-provider">Signed in with Google</p>
 <div class="account"><strong id="account-email"></strong><p id="role-status"></p></div>
@@ -1401,6 +1403,19 @@
 <p id="appearance-status" class="status" role="status" aria-live="polite"></p>
 </div>
 </section>
+<section id="system-health-panel" hidden aria-labelledby="system-health-title">
+<div class="directory-header"><div><h2 id="system-health-title">System Health</h2><p>Capacity &amp; free-plan usage</p></div><button id="health-refresh" type="button" class="secondary">Refresh</button></div>
+<p id="health-status" class="status" role="status" aria-live="polite"></p>
+<div id="health-workspace" hidden>
+<p class="small" id="health-measured-at"></p>
+<div class="health-alert" id="health-alert" role="status" hidden></div>
+<div id="health-capacity-cards" class="health-capacity-grid"></div>
+<p class="small health-note">Project measurements, not billing-meter totals. The 500 MB database reference is per project; 1 GB file storage is the Free organization allowance. Other projects, file versions, provider overhead, and disk/WAL usage may differ. Google Drive and Google Photos files are not counted here.</p>
+<section class="health-card"><h3>Storage growth</h3><div class="health-history-heading"><div class="health-ranges" role="group" aria-label="Storage history period"><button type="button" data-health-days="30" aria-pressed="true">30 days</button><button type="button" data-health-days="90" aria-pressed="false">90 days</button><button type="button" data-health-days="365" aria-pressed="false">1 year</button></div><span id="health-history-count" class="small"></span></div>
+<div class="health-chart-legend"><span class="health-series-db">Database</span><span class="health-series-files">File storage</span></div><div id="health-history-chart"></div><p id="health-growth" class="small"></p></section>
+<section class="health-card"><h3>Database consumption by feature</h3><div id="health-breakdown" class="health-breakdown"></div><p class="small">Includes table data, indexes and TOAST. System/other is the estimated remainder. Categories are approximate, with each application table counted once.</p></section>
+<section class="health-card"><h3>Capacity warning thresholds</h3><p id="health-threshold-summary"></p><form id="health-threshold-form" hidden><div class="health-threshold-fields"><label for="health-warning">Warning (%)<input id="health-warning" type="number" min="1" max="99" step="1" required></label><label for="health-critical">Critical (%)<input id="health-critical" type="number" min="2" max="100" step="1" required></label></div><button id="health-save-thresholds" type="submit" disabled>Save thresholds</button><button id="health-cancel-thresholds" type="button" class="secondary" disabled>Cancel</button><p id="health-threshold-status" role="status" aria-live="polite" class="small"></p></form><p class="small">Only Site Admins can change these project-wide thresholds. Capacity warnings appear over the profile button for Site and Troop Admins. Healthy capacity has no indicator.</p></section>
+</div></section>
 <section id="backups-panel" hidden aria-labelledby="backups-title">
 <div class="directory-header"><div><h2 id="backups-title">Backups</h2>
 <p>Run a manual encrypted database backup and check recent results.</p></div>

@@ -146,6 +146,14 @@ async function start() {
   el("adult-position-permissions-link").addEventListener("click",()=>openPanel("leadership-permissions-panel","adult-positions","admin"));
   const mbLibrary=window.createBasecampMeritLibrary({client,el,getScope:()=>siteAdminMode&&rolePermissionState?.can_edit===true&&adminUnit&&currentUser?{unit:adminUnit,actor:currentUser,generation}:null});
   const backups = window.createBasecampBackups({client, el, getUnit:siteAdminUnit});
+  let systemHealthUnit=null;
+  const openSystemHealth=()=>openPanel("system-health-panel",null,adminUnit&&unitAdminRoute("system-health-panel")?"admin":"troop");
+  const systemHealth=window.createBasecampSystemHealth({client,el,getScope:()=>systemHealthUnit&&currentUser?{unit:systemHealthUnit,actor:currentUser,generation}:null,
+    onBadgeChanged:syncAccountBadgeLabel,onDenied:()=>{
+      systemHealthUnit=null;allowedPanels.delete("system-health-panel");
+      for(const root of [el("admin-navigation"),el("account-navigation")])root.querySelectorAll('button[data-panel="system-health-panel"]').forEach(b=>b.remove());
+      if(!el("system-health-panel").hidden)openPanel("dashboard-panel",null,"troop");
+    }});
   let ownScoutId=null,ownAdultId=null;
   const rolePreview=window.createBasecampRolePreview({client,el,getGeneration:()=>generation,getActor:()=>currentUser,closeAccount});
   const personalDashboardLabel=()=>ownScoutId?"My Scouting Trail":"My Scouts";
@@ -281,7 +289,7 @@ async function start() {
     emailAuth.resetLogin();authStorage.unlockChoice();
     message("status", text, error);
   }
-  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
+  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
   panelIds.push("all-patrols-panel");
   const allowedPanels=new Set();
   const annualCalendarBackLabels={"overview-panel":"Upcoming Events","resource-center-panel":"Troop Desk","dashboard-panel":"Dashboard"};
@@ -388,6 +396,7 @@ async function start() {
     const parts=["Account menu"];
     if(messages)parts.push(messages+" unread message"+(messages===1?"":"s"));
     if(pending)parts.push(pending+" pending account request"+(pending===1?"":"s"));
+    const healthBadge=el("system-health-badge");if(healthBadge&&!healthBadge.hidden)parts.push(healthBadge.title||"System health warning");
     el("account-toggle").setAttribute("aria-label",parts.join(", "));
   }
   const scoutmasterMessages=window.createBasecampScoutmasterMessages({client,el,icon,closeAccount,onCountChanged:syncAccountBadgeLabel,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation});
@@ -446,7 +455,8 @@ async function start() {
   function closeAccount(){
     el("account-menu").hidden=true;el("account-toggle").setAttribute("aria-expanded","false");
   }
-  el("account-toggle").addEventListener("click",()=>{
+  el("account-toggle").addEventListener("click",event=>{
+    if(event.target.closest("#system-health-badge")&&systemHealthUnit){openSystemHealth();return;}
     const open=el("account-menu").hidden;el("account-menu").hidden=!open;
     el("account-toggle").setAttribute("aria-expanded",String(open));
     if(open){void scoutmasterMessages.refreshCount();void issueMessages.refreshCount();void refreshPendingAccounts();}
@@ -464,6 +474,7 @@ async function start() {
   el("admin-back").addEventListener("click",()=>openPanel("dashboard-panel"));
   el("brand-home").addEventListener("click",()=>openPanel("dashboard-panel"));
   function clearNavigation(){
+    systemHealthUnit=null;systemHealth.reset();
     leadershipPermissionsDraft.reset();adultPositionPermissions.reset();
     resetSystemAccounts();
     setAnnualReleaseAvailable(false);
@@ -528,6 +539,8 @@ async function start() {
     if(panel){panel.scrollTop=0;panel.scrollLeft=0;}
   }
   function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null){
+    if(id==="system-health-panel"&&!systemHealthUnit)return;
+    if(!systemHealth.canLeave(id))return;
     if(mode==="admin"&&(!adminUnit||!unitAdminRoute(id)))return;
     if(!siteAdminMode&&mode==="admin"&&id==="resource-admin-panel"&&tool&&tool!=="leadership-resources")return;
     if(id==="roles-permissions-panel"&&(!adminUnit||!rolePermissionState))return;
@@ -592,6 +605,7 @@ async function start() {
     if(id==="system-accounts-panel")void loadSystemAccounts();else resetSystemAccounts();
     if(id==="merit-badge-library-panel")void mbLibrary.open();else mbLibrary.reset();
     if(id==="backups-panel")void backups.open();else backups.close();
+    if(id==="system-health-panel")void systemHealth.open();else systemHealth.close();
     if(id!=="event-details-panel")eventDetails.reset();
     resetWorkspaceContentScroll();
     if(id!=="dashboard-panel"){dashboard.reset();loginRace.close();}
@@ -4176,6 +4190,11 @@ async function start() {
     renderHeaderIdentity();void loadHeaderPosition(ticket);
     appearanceUnit=unit.id;
     addNav("my-settings-panel","My Settings","account-navigation","settings");
+    if(member.member_type==="adult"&&(siteAdminMode||ownRoles.includes("unit_admin"))){
+      systemHealthUnit=unit.id;
+      addNav("system-health-panel","System Health","account-navigation","settings",null,(siteAdminMode||rolePermissionState?.permissions.members===true)&&unitAdminRoute("system-health-panel")?"admin":"troop");
+      systemHealth.start();
+    }
     whatsNew.addMenu();
     scoutmasterMessages.start();
     issueMessages.start();
@@ -4238,6 +4257,7 @@ async function start() {
       adminUnit = unit.id;
       addNav("admin-panel","Administration","account-navigation","shield",null,"admin");
       addNav("admin-panel","Accounts & Members","admin-navigation","people",null,"admin");
+      if(allowedPanels.has("system-health-panel"))addNav("system-health-panel","System Health","admin-navigation","settings",null,"admin");
       if(canDelegate("patrols"))addNav("patrol-admin-panel","Patrol Management","admin-navigation","people",null,"admin");
       if(canDelegate("announcements")&&announcementCanView)addNav("announcements-admin-panel","Announcements","admin-navigation","chat",null,"admin");
       if(canDelegate("communications"))addNav("chat-admin-panel","Posts & Chats","admin-navigation","chat",null,"admin");
@@ -4333,7 +4353,7 @@ async function start() {
     } catch { signedOut("Google sign-in could not start. Try again.",true); }
   });
   el("sign-out").addEventListener("click",async () => {
-    if(!tripPlanner.canLeave("sign-out")||!branding.canLeave("sign-out")||!quickAccess.canLeave("sign-out")||!mySettings.canLeave("sign-out")||!issues.canLeave("sign-out")||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView("sign-out")||!mealPlanning.canLeave("sign-out")||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
+    if(!systemHealth.canLeave("sign-out")||!tripPlanner.canLeave("sign-out")||!branding.canLeave("sign-out")||!quickAccess.canLeave("sign-out")||!mySettings.canLeave("sign-out")||!issues.canLeave("sign-out")||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView("sign-out")||!mealPlanning.canLeave("sign-out")||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
     const leavingPresence=presence.leave();
     ++generation;
     clearMyScouts(true);

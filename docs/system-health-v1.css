@@ -1,0 +1,47 @@
+/* Phase 1 capacity dashboard. Semantic status colors do not follow personal button palettes. */
+#system-health-badge{position:absolute;z-index:2;top:-4px;left:30px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;border:2px solid var(--theme-deep,#173f2d);font-size:12px;font-weight:850;line-height:1;box-sizing:border-box;cursor:pointer;background:#646b73;color:#fff}
+#system-health-badge[data-level="warning"]{background:#e0a52d;color:#221a08}
+#system-health-badge[data-level="critical"]{background:#b83b35;color:#fff}
+#system-health-badge[hidden],#system-health-panel [hidden]{display:none!important}
+body.mobile-basecamp #system-health-badge{left:-5px;top:-4px}
+#system-health-panel{--health-surface:var(--theme-surface,#f8faf7);--health-border:var(--theme-border,#dce5da);--health-db:#426d9b;--health-files:#438368;--health-track:#dce3e5;min-width:0}
+:root[data-basecamp-appearance="dark"] #system-health-panel{--health-surface:var(--night-surface,#26343c);--health-border:var(--night-border,#627782);--health-db:#98c7fa;--health-files:#9bdcba;--health-track:#4a5e68}
+#system-health-panel .health-capacity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#system-health-panel .health-card{min-width:0;padding:15px;border:1px solid var(--health-border);border-radius:10px;background:var(--health-surface);margin:12px 0}
+#system-health-panel .health-capacity-grid>.health-card{margin:0}
+#system-health-panel .health-card h3{font-size:16px;margin:0 0 12px}
+.health-capacity-head,.health-breakdown-head,.health-history-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.health-value{font-size:clamp(20px,3vw,28px);font-variant-numeric:tabular-nums}
+.health-percent{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.health-meter{height:10px;background:var(--health-track);border-radius:6px;overflow:hidden;margin:10px 0}
+.health-meter-fill{height:100%;border-radius:6px;background:var(--health-db)}
+.health-meter-fill[data-level="healthy"]{background:var(--health-files)}
+.health-meter-fill[data-level="warning"]{background:#b47b15}
+.health-meter-fill[data-level="critical"]{background:#bd3d36}
+.health-meter-fill[data-level="unknown"]{background:#81878c}
+.health-capacity-status{font-size:12px;font-weight:650}
+.health-meta,.health-note{font-size:12px;margin:8px 0;line-height:1.45}
+.health-alert{border:1px solid var(--health-border);border-left:4px solid #81878c;border-radius:7px;padding:12px;margin:12px 0;font-size:14px}
+.health-alert[data-level="warning"]{border-left-color:#c49026}
+.health-alert[data-level="critical"]{border-left-color:#c83b37}
+.health-breakdown-item{margin:9px 0}
+.health-breakdown-head{font-size:13px;font-variant-numeric:tabular-nums}
+.health-breakdown-item .health-meter{height:8px;margin:5px 0}
+.health-ranges{display:flex;gap:5px;flex-wrap:wrap}
+#system-health-panel .health-ranges button{border:1px solid var(--health-border);background:var(--health-surface);color:inherit;min-height:36px;padding:5px 11px;font-size:13px}
+#system-health-panel .health-ranges button[aria-pressed="true"]{border-color:var(--health-db);box-shadow:inset 0 0 0 1px var(--health-db)}
+.health-chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin:12px 0 0}
+.health-chart-legend span:before{content:"";display:inline-block;height:4px;width:18px;margin-right:5px;vertical-align:middle;border-radius:2px}
+.health-series-db:before{background:var(--health-db)}
+.health-series-files:before{background:var(--health-files)}
+#health-history-chart svg{display:block;width:100%;height:auto;max-height:280px;overflow:visible}
+.health-gridline{stroke:currentColor;stroke-opacity:.17;stroke-width:1}
+.health-axis{fill:currentColor;font-size:13px}
+.health-db-line{stroke:var(--health-db);fill:var(--health-db);stroke-width:2}
+.health-files-line{stroke:var(--health-files);fill:var(--health-files);stroke-width:2;stroke-dasharray:5 3}
+.health-dot{stroke-dasharray:none}
+.health-threshold-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:360px;margin:8px 0 12px}
+.health-threshold-fields label{min-width:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.health-threshold-fields input{width:100%;box-sizing:border-box;min-height:42px}
+#health-threshold-form button{margin:0 5px 5px 0}
+@media(max-width:620px){#system-health-panel .health-capacity-grid{grid-template-columns:minmax(0,1fr);gap:9px}#system-health-panel .health-card{padding:12px}#system-health-panel .health-ranges button{min-height:44px}#health-history-chart svg{min-height:130px}.health-axis{font-size:17px}.health-threshold-fields input{min-height:44px;font-size:16px}}

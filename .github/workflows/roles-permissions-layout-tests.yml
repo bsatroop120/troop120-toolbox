@@ -12,6 +12,9 @@ on:
       - 'docs/app-email-auth-v*.js'
       - 'docs/unit-admin-roles-v*.js'
       - 'tests/roles-permissions-browser.cjs'
+      - 'tests/system-health-browser.cjs'
+      - 'docs/system-health-v*.js'
+      - 'docs/system-health-v*.css'
       - '.github/workflows/roles-permissions-layout-tests.yml'
   workflow_dispatch:
 permissions:
@@ -46,4 +49,5 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/roles-layout-qa/node_modules" node tests/roles-permissions-browser.cjs
           NODE_PATH="$RUNNER_TEMP/roles-layout-qa/node_modules" node tests/adult-position-permissions-browser.cjs
           NODE_PATH="$RUNNER_TEMP/roles-layout-qa/node_modules" node tests/attendance-admin-permission-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/roles-layout-qa/node_modules" node tests/system-health-browser.cjs
       - run: node --test tests/unit-admin-model.test.cjs
