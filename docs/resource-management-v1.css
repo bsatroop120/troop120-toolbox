@@ -49,3 +49,19 @@
 .resource-written h4{margin:10px 0 4px}
 #resource-checklist-print{display:none}
 @media print{body.resource-checklist-print-mode>*:not(#resource-checklist-print){display:none!important}body.resource-checklist-print-mode #resource-checklist-print{display:block!important;color:#000;background:#fff;font:12pt sans-serif}#resource-checklist-print p{margin:6pt 0}}
+
+/* Event checklist snapshots use the active unit's theme, not fixed palettes. */
+.event-resource-packing[hidden]{display:none!important}
+.event-resource-packing{margin-top:1rem}
+.event-resource-packing-attach{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin:.8rem 0}
+.event-resource-packing-attach .field{flex:1 1 12rem;margin:0;min-width:0}
+.event-resource-packing-list{padding:.8rem;margin:.7rem 0;border:1px solid var(--border);border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.event-resource-packing-list h4{margin:0 0 .4rem}
+.event-resource-packing-list .resource-checklist-items{display:grid;gap:.4rem;margin:.5rem 0}
+.event-resource-packing-list .resource-check-item{display:flex;align-items:center;gap:.6rem;min-height:32px;cursor:pointer}
+.event-resource-packing-list .resource-check-item input[type=checkbox]{width:1.15rem;height:1.15rem;flex:0 0 auto;accent-color:var(--accent)}
+.event-resource-packing-list .resource-check-item.is-checked span{text-decoration:line-through;opacity:.75}
+.event-resource-packing-editor{padding-top:.8rem;margin-top:.8rem;border-top:1px solid var(--border)}
+.event-resource-packing .resource-checklist-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem}
+.event-resource-packing .resource-checklist-edit-row input{min-width:0}
+@media(max-width:600px){.event-resource-packing-list{padding:.65rem}.event-resource-packing-list .resource-check-item{min-height:40px}.event-resource-packing-attach button{width:100%}}

@@ -6,6 +6,9 @@ on:
       - 'docs/advancement-note-sizing-v*.js'
       - 'tests/advancement-note-sizing-browser.cjs'
       - 'tests/resource-sections-browser.cjs'
+      - 'tests/event-resource-packing-browser.cjs'
+      - 'docs/event-resource-packing-v*.js'
+      - 'docs/event-information-v*.js'
       - 'docs/resources-v*.js'
       - 'docs/mobile-section-cards-v*'
       - 'docs/advancement-v*.js'
@@ -20,6 +23,9 @@ on:
       - 'docs/advancement-note-sizing-v*.js'
       - 'tests/advancement-note-sizing-browser.cjs'
       - 'tests/resource-sections-browser.cjs'
+      - 'tests/event-resource-packing-browser.cjs'
+      - 'docs/event-resource-packing-v*.js'
+      - 'docs/event-information-v*.js'
       - 'docs/resources-v*.js'
       - 'docs/mobile-section-cards-v*'
       - 'docs/advancement-v*.js'
@@ -62,4 +68,5 @@ jobs:
           node --test tests/merit-badge-editions.test.cjs tests/scoutbook-merit-progress.test.cjs
           node tests/merit-badge-library-browser.cjs
           node tests/resource-sections-browser.cjs
+          node tests/event-resource-packing-browser.cjs
           node --test tests/resource-center.test.cjs

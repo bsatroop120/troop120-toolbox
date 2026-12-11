@@ -67,6 +67,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  const tripLink=el("event-detail-trip-plan");
  const packingField=el("event-packing-field"),packingSelect=el("event-packing-select"),packingLink=el("event-packing-link");
  let draftPackingId=null,catalogSeq=0,catalogReady=false;
+ const nativePacking=window.createBasecampEventResourcePacking?.({client,el,getUnit,getGeneration,onAttached:()=>{if(record?.version===0&&!busy&&!editing)void load();}})||null;
  function savedPacking(){return record?.packing_list||null;}
  function supportsPacking(){return !!record&&Object.hasOwn(record,"packing_list");}
  function packingOptions(rows=[]){
@@ -96,7 +97,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  function status(text,error=false){const n=el("event-detail-status");n.textContent=text;n.dataset.error=String(error);}
  function snapshot(){const sanitized=rules.clean(body.innerHTML);return sanitized.textContent.trim()||sanitized.querySelector("hr")?sanitized.innerHTML:"";}
  function dirty(){return editing&&(snapshot()!==baseline||draftPackingId!==(savedPacking()?.id||null));}
- function canLeave(){return !busy&&(!dirty()||window.confirm("Discard unsaved event information?"));}
+ function canLeave(){return !busy&&(!dirty()||window.confirm("Discard unsaved event information?"))&&(!nativePacking||nativePacking.canLeave());}
  function controls(){
   const ready=!!record,canEdit=ready&&record.can_edit===true;
   el("event-info-edit").hidden=!canEdit||editing;
@@ -119,6 +120,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   const linked=savedPacking();packingLink.hidden=editing||!ready||!linked;
   packingLink.disabled=busy;packingLink.textContent=linked?linked.title:"";packingLink.title=linked?"Open packing list: "+linked.title:"";
   body.hidden=!ready;
+  nativePacking?.setSuspended(!ready||editing||busy||current?.summaryOnly===true);
  }
  function showDescription(value,mapURL,location){
   const section=el("event-detail-description"),target=el("event-detail-description-text");
@@ -148,7 +150,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   try{window.print();}catch{clearPrintSheet();status("Unable to open the print dialog.",true);}
  }
  function reset(){
-  eventChat(null);clearPrintSheet();
+  eventChat(null);clearPrintSheet();nativePacking?.reset();
   tripLink.hidden=true;
   showDescription(null);
   seq++;tripSeq++;catalogSeq++;current=null;record=null;baseline="";editing=false;busy=false;selection=null;draftPackingId=null;catalogReady=false;packingOptions();
@@ -182,10 +184,10 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   tripLink.hidden=true;
   busy=true;editing=false;selection=null;record=null;baseline="";catalogSeq++;catalogReady=false;draftPackingId=null;packingOptions();body.replaceChildren();el("event-detail-synced").textContent="";controls();status("Loading event information…");
   // A linked plan remains available when the separate event document cannot load.
-  void loadTripLink();
+  void loadTripLink();nativePacking?.reset();
   try{
    const {data,error}=await client.rpc("get_toolbox_event_information",{p_unit_id:unit,p_event_key:key});
-   if(!valid(ticket,unit,generation))return;if(error)throw error;show(data);status("");
+   if(!valid(ticket,unit,generation))return;if(error)throw error;show(data);status("");void nativePacking?.open(current);
   }catch(error){if(valid(ticket,unit,generation)){
    const unavailable=error?.message==="Calendar is hidden"||error?.message==="Calendar event unavailable";
    status(unavailable?"This event is no longer available in the visible calendars.":knownErrors.has(error?.message)?error.message:"Unable to load event information. Try Refresh.",true);
@@ -209,7 +211,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   el("event-detail-rsvp").append(rsvp.button(e));void rsvp.refresh();void load();
  }
  function edit(){
-  if(busy||!record?.can_edit||editing)return;
+  if(busy||!record?.can_edit||editing||(nativePacking&&!nativePacking.canLeave()))return;
   editing=true;selection=null;draftPackingId=savedPacking()?.id||null;controls();status("");body.focus();if(supportsPacking())void loadPackingOptions();
  }
  function cancel(){

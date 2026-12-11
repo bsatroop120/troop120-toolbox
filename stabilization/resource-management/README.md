@@ -33,3 +33,6 @@ The existing forward-only foundation now owns a stable 19-section built-in catal
 
 ## Typed resources and native masters
 Cards support explicit website, Google Doc, written content, video-link and checklist types, short descriptions, optional icon metadata, and versioned within-category ordering. Existing link/text records remain intact. Native checklist items have stable UUIDs; master checkmarks are private per verified account, with persisted per-item writes, manual reset and printing. Old imported Google packing lists remain untouched. Event copies, Scout/parent shared event progress and event expiry still require the event-scoped implementation before release.
+
+### Event packing checklists
+Native packing masters may be copied to an outing (up to twelve independently editable lists). Existing imported/legacy single-list links remain unchanged. Each snapshot retains both its card and section audiences. Progress is keyed by event copy and eligible member, not a staff account. The event clock is Eastern, matching all current calendar parsers; all-day events use their exclusive end date. Expired checks are never returned. Owner-only cleanup deletes checkmarks without an archive; scheduled execution and production verification remain mandatory release gates.
