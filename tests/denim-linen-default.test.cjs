@@ -11,9 +11,9 @@ function harness(file,factory,choiceAttribute,table,field){
  return {ctl,attrs,choiceAttribute,setValue(v){value=v;},setActor(v){actor=v;}};
 }
 test("Initial markup applies matching troop defaults before authentication",()=>{
- assert.match(html,/<html lang="en" data-basecamp-theme="denim-linen" data-basecamp-button-colors="navy-cream">/);
+ assert.match(html,/<html lang="en" data-basecamp-theme="denim-linen" data-basecamp-button-colors="denim-linen">/);
  assert.match(html,/data-theme-choice="denim-linen" aria-pressed="true"/);
- assert.match(html,/data-button-color-choice="navy-cream" aria-pressed="true"/);
+ assert.match(html,/data-button-color-choice="denim-linen" aria-pressed="true"/);
  assert.ok(html.includes("./denim-linen-default-v1.css"));
 });
 test("Default, account override and account reset work for the app theme",async()=>{
@@ -27,8 +27,9 @@ test("Default, account override and account reset work for the app theme",async(
 });
 test("Default card palette and explicit existing preference are preserved on all devices",async()=>{
  const h=harness("docs/personal-button-colors-v2.js","createBasecampPersonalButtonColors","data-basecamp-button-colors","toolbox_personal_button_colors","palette");
- h.ctl.reset();assert.equal(h.attrs.get(h.choiceAttribute),"navy-cream");
- await h.ctl.load();assert.equal(h.attrs.get(h.choiceAttribute),"navy-cream");
+ h.ctl.reset();assert.equal(h.attrs.get(h.choiceAttribute),"denim-linen");
+ await h.ctl.load();assert.equal(h.attrs.get(h.choiceAttribute),"denim-linen");
  h.ctl.reset();h.setValue("green-gold");await h.ctl.load();assert.equal(h.attrs.get(h.choiceAttribute),"green-gold");
- h.setActor(null);h.ctl.reset();assert.equal(h.attrs.get(h.choiceAttribute),"navy-cream");
+ h.ctl.reset();h.setValue("navy-cream");await h.ctl.load();assert.equal(h.attrs.get(h.choiceAttribute),"navy-cream");
+ h.setActor(null);h.ctl.reset();assert.equal(h.attrs.get(h.choiceAttribute),"denim-linen");
 });

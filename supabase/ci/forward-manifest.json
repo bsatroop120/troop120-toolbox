@@ -5945,5 +5945,23 @@
     ],
     "alters": [],
     "test": "supabase/tests/174b_attendance_leaderboard.sql"
+  },
+  {
+    "version": "20261211120000",
+    "path": "supabase/migrations/20261211120000_denim_linen_button_palette.sql",
+    "git_blob": "247a5491c326c55655dcce24d1b6edaa323a3984",
+    "requires": [
+      "table:public.toolbox_personal_button_colors",
+      "column:public.toolbox_personal_button_colors.",
+      "constraint:public.toolbox_personal_button_colors.toolbox_personal_button_colors_palette_check",
+      "function:public.save_toolbox_personal_button_colors(p_unit_id uuid, p_palette text)",
+      "function:toolbox_private.can_read_album_archive("
+    ],
+    "creates": [],
+    "alters": [
+      "constraint:public.toolbox_personal_button_colors.toolbox_personal_button_colors_palette_check",
+      "function:public.save_toolbox_personal_button_colors(p_unit_id uuid, p_palette text)"
+    ],
+    "test": "supabase/tests/175b_denim_linen_button_palette.sql"
   }
 ]

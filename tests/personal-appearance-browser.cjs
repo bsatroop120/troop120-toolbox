@@ -216,7 +216,7 @@ async function platformPreferences(browser){
     await theme(page,scheme,false);
     sameColors(withoutRatio(await colors(page,samples)),light,label+" "+scheme+" restores light colors");
    }
-   for(const palette of ["green-gold","gold-green"]){
+   for(const palette of ["green-gold","gold-green","navy-cream","denim-linen"]){
     await page.evaluate(palette=>document.documentElement.dataset.basecampButtonColors=palette,palette);
     await theme(page,"heather",false);const expected=withoutRatio(await colors(page,buttonSamples));
     await theme(page,"heather",true);sameColors(withoutRatio(await colors(page,buttonSamples)),expected,label+" preserves "+palette+" navigation and samples");
