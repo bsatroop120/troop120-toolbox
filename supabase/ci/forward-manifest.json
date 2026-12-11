@@ -6310,5 +6310,45 @@
       "function:public.get_plc_participation_data(p_unit_id uuid, p_minutes_id uuid, p_patrol_id uuid)"
     ],
     "test": "supabase/tests/190b_adult_position_permissions.sql"
+  },
+  {
+    "version": "20261211214502",
+    "path": "supabase/migrations/20261211214502_adult_document_position_permissions.sql",
+    "git_blob": "48495c915fdf455c64896ff78b78c56de997a89c",
+    "requires": [
+      "table:toolbox_private.adult_position_permission_settings",
+      "table:toolbox_private.leadership_permission_release",
+      "table:public.toolbox_adult_positions",
+      "table:public.member_accounts",
+      "table:public.members",
+      "table:public.user_roles",
+      "function:toolbox_private.lp_actor_rows(p_unit_id uuid)",
+      "function:toolbox_private.lp_can_read_document(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.lp_unit_allows(p_unit_id uuid, p_feature text, p_required text)",
+      "function:toolbox_private.can_read_album_archive(p_unit_id uuid)",
+      "function:toolbox_private.valid_adult_position_permissions(p_overrides jsonb)",
+      "function:public.get_toolbox_adult_position_permissions(p_unit_id uuid)",
+      "function:public.save_toolbox_adult_position_permissions(p_unit_id uuid, p_expected_revision integer, p_overrides jsonb)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
+      "function:public.can_read_toolbox_plc_agendas(p_unit_id uuid)",
+      "function:public.can_read_toolbox_meeting_plans(p_unit_id uuid)",
+      "function:public.can_read_toolbox_committee_minutes(p_unit_id uuid)",
+      "function:public.get_toolbox_my_leadership_sections(p_unit_id uuid)"
+    ],
+    "creates": [
+      "function:toolbox_private.adult_document_position_allows(",
+      "function:toolbox_private.adult_document_legacy_allows("
+    ],
+    "alters": [
+      "function:toolbox_private.valid_adult_position_permissions(p_overrides jsonb)",
+      "function:public.get_toolbox_adult_position_permissions(p_unit_id uuid)",
+      "function:public.save_toolbox_adult_position_permissions(p_unit_id uuid, p_expected_revision integer, p_overrides jsonb)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)",
+      "function:public.can_read_toolbox_plc_agendas(p_unit_id uuid)",
+      "function:public.can_read_toolbox_meeting_plans(p_unit_id uuid)",
+      "function:public.can_read_toolbox_committee_minutes(p_unit_id uuid)",
+      "function:public.get_toolbox_my_leadership_sections(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/191b_adult_document_position_permissions.sql"
   }
 ]
