@@ -6350,5 +6350,34 @@
       "function:public.get_toolbox_my_leadership_sections(p_unit_id uuid)"
     ],
     "test": "supabase/tests/191b_adult_document_position_permissions.sql"
+  },
+  {
+    "version": "20261211214503",
+    "path": "supabase/migrations/20261211214503_adult_report_attendance_permissions.sql",
+    "git_blob": "108930f22f67aa8ebac0377301c407f9d89ba501",
+    "requires": [
+      "table:toolbox_private.adult_position_permission_settings",
+      "table:toolbox_private.leadership_permission_release",
+      "table:public.toolbox_adult_positions",
+      "function:toolbox_private.lp_feature_released(p_unit_id uuid, p_feature text)",
+      "function:toolbox_private.lp_actor_rows(p_unit_id uuid)",
+      "function:toolbox_private.adult_document_position_allows(p_unit_id uuid, p_member_id uuid, p_feature text)",
+      "function:toolbox_private.valid_adult_position_permissions(p_overrides jsonb)",
+      "function:public.get_toolbox_adult_position_permissions(p_unit_id uuid)",
+      "function:public.save_toolbox_adult_position_permissions(p_unit_id uuid, p_expected_revision integer, p_overrides jsonb)",
+      "function:public.set_toolbox_leadership_permission_release(p_unit_id uuid, p_expected_defaults_revision integer, p_expected_release_revision integer, p_activate boolean)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)"
+    ],
+    "creates": [
+      "function:toolbox_private.adult_report_attendance_level("
+    ],
+    "alters": [
+      "function:toolbox_private.valid_adult_position_permissions(p_overrides jsonb)",
+      "function:public.get_toolbox_adult_position_permissions(p_unit_id uuid)",
+      "function:public.save_toolbox_adult_position_permissions(p_unit_id uuid, p_expected_revision integer, p_overrides jsonb)",
+      "function:public.set_toolbox_leadership_permission_release(p_unit_id uuid, p_expected_defaults_revision integer, p_expected_release_revision integer, p_activate boolean)",
+      "function:toolbox_private.lp_resolve(p_unit_id uuid, p_matrix jsonb)"
+    ],
+    "test": "supabase/tests/192b_adult_report_attendance_permissions.sql"
   }
 ]

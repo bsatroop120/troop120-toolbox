@@ -3,15 +3,15 @@
  const positions=Object.freeze([["scoutmaster","Scoutmaster"],["assistant-scoutmaster","Assistant Scoutmaster"],["chartered-organization-representative","Chartered Organization Representative"],["executive-officer","Principal / Executive Officer"],["committee-chair","Troop Committee Chair"],["committee-member","Troop Committee Member"],["new-member-coordinator","New Member Coordinator"],["unit-chaplain","Unit Chaplain"],["unit-religious-emblems-coordinator","Unit Religious Emblems Coordinator"],["unit-scouter-reserve","Unit Scouter Reserve"],["unit-college-scouter-reserve","Unit College Scouter Reserve"],["secretary","Secretary"],["treasurer","Treasurer"],["advancement","Advancement Coordinator"],["outdoor-activities","Outdoor / Activities Coordinator"],["equipment","Equipment Coordinator"],["training","Training Coordinator"],["membership","Membership Coordinator"],["fundraising","Fundraising Coordinator"],["communications","Communications / Publicity Coordinator"],["merit-badge-coordinator","Merit Badge Coordinator"],["life-to-eagle","Life to Eagle Coordinator"],["youth-protection","Safeguarding Youth / Youth Protection Coordinator"],["transportation","Transportation Coordinator"],["key-3-delegate","Key 3 Delegate"],["cor-delegate","Chartered Organization Representative Delegate"]]);
  const features=Object.freeze([["plc-minutes","PLC Minutes"],["plc-agendas","PLC Agendas"],["reports","Leadership Reports"],["committee-minutes","Committee Minutes"],["attendance","Attendance"],["quartermaster","Quartermaster"],["advancement","Advancement"],["events","Events"],["meeting-plans","Meeting Plans"],["announcements","Announcements"]]);
  const values=["None","View","Create","Edit","Manage"],codes=new Set(positions.map(p=>p[0]));
- const documents=["plc-agendas","committee-minutes","meeting-plans"],enforced=["plc-minutes",...documents];
+ const documents=["plc-agendas","committee-minutes","meeting-plans"],baseFeatures=["plc-minutes",...documents],enforced=[...baseFeatures,"reports","attendance"];
  const cellKey=(code,feature)=>feature==="plc-minutes"?code:feature+":"+code;
- const choices=feature=>feature==="plc-minutes"?values:documents.includes(feature)?["None","View"]:[];
+ const choices=feature=>feature==="plc-minutes"?values:feature==="attendance"?["None","View","Edit","Manage"]:documents.includes(feature)||feature==="reports"?["None","View"]:[];
  const allowed=new Map(positions.flatMap(([code])=>enforced.map(feature=>[cellKey(code,feature),choices(feature)])));
  const defaults=(code,feature)=>feature!=="plc-minutes"?"Existing access":code==="scoutmaster"?"Scoutmaster access":code==="assistant-scoutmaster"||code==="treasurer"?"Create":"None";
  function normalize(data){
-  if(!data||!Number.isSafeInteger(data.revision)||data.revision<0||!data.overrides||Array.isArray(data.overrides)||typeof data.overrides!=="object"||!Array.isArray(data.enforced_features)||data.enforced_features.length!==enforced.length||!enforced.every(f=>data.enforced_features.includes(f)))return null;
-  if(Object.entries(data.overrides).some(([k,v])=>!allowed.get(k)?.includes(v)))return null;
-  return {revision:data.revision,overrides:{...data.overrides}};
+  if(!data||!Number.isSafeInteger(data.revision)||data.revision<0||!data.overrides||Array.isArray(data.overrides)||typeof data.overrides!=="object"||!Array.isArray(data.enforced_features)||!baseFeatures.every(f=>data.enforced_features.includes(f))||data.enforced_features.some(f=>!enforced.includes(f))||new Set(data.enforced_features).size!==data.enforced_features.length)return null;
+  if(Object.entries(data.overrides).some(([k,v])=>!allowed.get(k)?.includes(v)||!data.enforced_features.includes(k.includes(":")?k.split(":")[0]:"plc-minutes")))return null;
+  return {revision:data.revision,overrides:{...data.overrides},enforced_features:[...data.enforced_features]};
  }
  const equal=(a,b)=>[...allowed.keys()].every(key=>a[key]===b[key]);
  function create({el,client,getScope}){
@@ -23,7 +23,7 @@
   function sync(){
    const enabled=!!active()&&!!record&&!busy;
    save.disabled=!enabled||!dirty();cancel.disabled=!enabled||!dirty();resetButton.disabled=!enabled||Object.keys(draft).length===0;
-   for(const [key,input] of fields){input.disabled=!enabled;input.value=draft[key]||"Default";}
+   for(const [key,input,feature] of fields){const available=record?.enforced_features.includes(feature);input.disabled=!enabled||!available;input.title=record&&!available?"Enable the feature in existing Leadership Permissions first":"";input.value=draft[key]||"Default";}
    summary.textContent=busy?(writing?"Saving…":"Loading…"):record?(dirty()?"Unsaved changes":"No unsaved changes"):"";
   }
   function reset(){generation++;scope=null;record=null;draft={};fields=[];busy=false;writing=false;head.replaceChildren();body.replaceChildren();message("");sync();}
@@ -41,7 +41,7 @@
       const key=cellKey(code,feature),options=choices(feature);
       const input=doc.createElement("select");input.dataset.position=code;input.dataset.feature=feature;input.setAttribute("aria-label",label+" – "+name);
       for(const value of ["Default",...options]){const option=doc.createElement("option");option.value=value;option.textContent=value==="Default"?"Use existing ("+defaults(code,feature)+")":value;input.append(option);}
-      fields.push([key,input]);input.addEventListener("change",()=>{if(!active()||busy||!record){sync();return;}if(input.value==="Default")delete draft[key];else if(options.includes(input.value))draft[key]=input.value;message("");sync();});td.append(input);
+      fields.push([key,input,feature]);input.addEventListener("change",()=>{if(!active()||busy||!record?.enforced_features.includes(feature)){sync();return;}if(input.value==="Default")delete draft[key];else if(options.includes(input.value))draft[key]=input.value;message("");sync();});td.append(input);
      }else{const note=doc.createElement("span");note.className="adult-permission-unavailable";note.textContent="Not configured here";note.setAttribute("aria-label",name+" — existing permissions unchanged");td.append(note);}
      tr.append(td);
     }
