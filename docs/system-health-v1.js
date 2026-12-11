@@ -115,7 +115,7 @@
   }
   function clearView(){state=null;workspace.hidden=true;el("health-capacity-cards").replaceChildren();el("health-breakdown").replaceChildren();el("health-history-chart").replaceChildren();el("health-growth").textContent="";el("health-threshold-summary").textContent="";el("health-measured-at").textContent="";el("health-alert").hidden=true;resetDraft();}
   async function refresh(force=false){
-   const scope=getScope();if(!scope||(!force&&(loading||saving)))return false;
+   const scope=getScope();if(!scope||saving||(!force&&loading))return false;
    const requested=opened?days:0,id=++sequence,valid=()=>id===sequence&&same(scope,getScope());
    loading=true;el("health-refresh").disabled=true;syncForm();
    if(opened)status.textContent="Loading capacity…";
@@ -136,7 +136,7 @@
    for(const b of panel.querySelectorAll("[data-health-days]"))b.setAttribute("aria-pressed",String(b.dataset.healthDays==="30"));
   }
   function start(){if(!getScope())return;void refresh(true);if(timer===null)timer=root.setInterval(()=>{if(!panel.ownerDocument.hidden&&getScope())void refresh();},300000);}
-  function open(){opened=true;return refresh(true);}
+  function open(){opened=true;if(saving)return Promise.resolve(false);return refresh(true);}
   function close(){if(!opened)return;opened=false;sequence++;loading=false;clearView();void refresh();}
   function canLeave(id){return id==="system-health-panel"||!saving&&(!dirty||root.confirm("Discard unsaved capacity thresholds?"));}
   panel.ownerDocument.addEventListener("visibilitychange",()=>{if(!panel.ownerDocument.hidden&&getScope())void refresh();});

@@ -6520,7 +6520,13 @@
       "function:toolbox_private.capture_system_health_capacity(",
       "function:toolbox_private.install_system_health_capacity_cron(",
       "function:public.get_toolbox_system_health(",
-      "function:public.save_toolbox_system_health_thresholds("
+      "function:public.save_toolbox_system_health_thresholds(",
+      "column:toolbox_private.system_health_capacity_settings.",
+      "constraint:toolbox_private.system_health_capacity_settings.",
+      "index:toolbox_private.system_health_capacity_settings_pkey",
+      "column:toolbox_private.system_health_daily.",
+      "constraint:toolbox_private.system_health_daily.",
+      "index:toolbox_private.system_health_daily_pkey"
     ],
     "test": "supabase/tests/196b_system_health_capacity.sql"
   }
