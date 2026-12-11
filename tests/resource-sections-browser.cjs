@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs");
 const {chromium,webkit}=require("playwright");
 const {activeAsset}=require("./active-assets.cjs");
-const source=fs.readFileSync("docs/index.html","utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"");
+const source=fs.readFileSync("docs/index.html","utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv=["\']Content-Security-Policy["\'][^>]*>/gi,"");
 async function run(engine,mobile){
  const browser=await engine.launch();
  try{
