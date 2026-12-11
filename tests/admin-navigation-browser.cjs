@@ -6,7 +6,9 @@ const styles=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFile
 const shell=fs.readFileSync("docs/"+activeAsset("mobile-shell"),"utf8"),grouping=fs.readFileSync("docs/"+activeAsset("admin-navigation"),"utf8");
 const a=app.indexOf('      addNav("admin-panel","Accounts & Members"'),b=app.indexOf("      startPendingAccounts();",a);
 assert.ok(a>0&&b>a);
-const registration=app.slice(a,b);
+const accessStart=app.indexOf('  const leadershipSectionKeys=Object.freeze('),accessEnd=app.indexOf('  async function refreshLeadershipSectionAccess(',accessStart);
+assert.ok(accessStart>=0&&accessEnd>accessStart);
+const registration=app.slice(accessStart,accessEnd)+'\n'+app.slice(a,b);
 const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 (async()=>{
  const browser=await chromium.launch({headless:true});
@@ -35,7 +37,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
      const caption=document.createElement("span");caption.textContent=title;button.append(icon(symbol),caption);el(destination).append(button);
      button.addEventListener("click",()=>{window.__selected=[id,tool];for(const n of el("admin-navigation").querySelectorAll("button")){if(window.BasecampAdminNavigation.selected(n,id,tool,true))n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");}window.BasecampAdminNavigation.reveal(el("admin-navigation"));});
     };
-    window.__renderAdminRoutes=(site,announcementCanView=true)=>{
+    window.__renderAdminRoutes=(site,announcementCanView=true,leadershipSectionAccess=null)=>{
      el("admin-navigation").replaceChildren();allowedPanels.clear();
      const siteAdminMode=site,rolePermissionState={can_edit:site},canDelegate=code=>site||code!=="communications";
      eval(registration);
@@ -127,6 +129,9 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.getByRole("button",{name:"PLC Settings",exact:true}).count(),0,"PLC settings remain Site Admin only");
    await page.evaluate(()=>window.__renderAdminRoutes(false,false));
    assert.equal(await nav.locator('button[data-panel="announcements-admin-panel"]').count(),0,"Denied announcement view must not expose the route");
+   await page.evaluate(()=>window.__renderAdminRoutes(false,true,{attendance:false,quartermaster:true}));
+   assert.equal(await nav.locator('button[data-panel="attendance-admin-panel"]').evaluate(e=>e.hidden),true,"Denied attendance route is hidden");
+   assert.equal(await nav.locator('button[data-panel="quartermaster-admin-panel"]').evaluate(e=>e.hidden),false,"Allowed equipment route remains available");
    await page.close();
   }
   console.log("PASS: six real administration groups, all 30 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
