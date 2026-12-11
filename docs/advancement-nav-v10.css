@@ -71,3 +71,38 @@
 
 #advancement-navigation .advancement-section-heading[data-custom-advancement-section]{white-space:normal;overflow-wrap:anywhere}
 #advancement-navigation nav[data-custom-advancement-section] .resource-text{overflow-wrap:anywhere;white-space:pre-wrap}
+
+/* Desktop-only My Advancement navigation. The installed mobile app retains
+   its existing landing cards, per-rank/badge cards, and back controls. */
+#advancement-desktop-header[hidden]{display:none!important}
+#advancement-panel[data-desktop-advancement] #advancement-desktop-header h2{margin:0 0 14px}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:960px;margin:0 0 20px}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-card{box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;min-width:0;width:100%;min-height:54px;padding:10px 14px;border:1px solid var(--button-card-border,#bdc9d0);border-radius:8px;background:var(--button-card-bg,#365c7a);color:var(--button-card-fg,#f1eee7);font-family:inherit;white-space:normal;line-height:1.3;box-shadow:none;cursor:pointer}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-card:hover:not(:disabled){background:var(--button-card-hover,#283e50)}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-card[aria-pressed="true"]{box-shadow:inset 0 -4px 0 var(--button-card-fg,#f1eee7)}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-card:focus-visible{outline:2px solid var(--theme-deep,#365c7a);outline-offset:3px}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-card:disabled{opacity:.6;cursor:not-allowed}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-name{font-size:14px;font-weight:650;min-width:0;overflow-wrap:anywhere;color:inherit}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons img{width:30px;height:30px;object-fit:contain;flex:none}
+#advancement-panel[data-desktop-advancement] #advancement-section-buttons svg{width:24px;height:24px;flex:none}
+#advancement-panel[data-desktop-advancement] #advancement-navigation[hidden],
+#advancement-panel[data-desktop-advancement]:not([data-desktop-view="playbook"]) #advancement-navigation,
+#advancement-panel[data-desktop-advancement][data-desktop-guide-open] #advancement-navigation,
+#advancement-panel[data-desktop-advancement] #advancement-navigation>nav[aria-label="Rank advancement"],
+#advancement-panel[data-desktop-advancement] #advancement-navigation>#advancement-badge-navigation,
+#advancement-panel[data-desktop-advancement] #advancement-navigation>.advancement-section-heading:not([data-custom-advancement-section]):not(:nth-of-type(3)),
+#advancement-panel[data-desktop-advancement] #advancement-navigation>.advancement-nav-divider:not([data-custom-advancement-section]){display:none!important}
+#advancement-panel[data-desktop-advancement] #advancement-navigation{padding:0;border:0;background:transparent;max-height:none;overflow:visible}
+#advancement-panel[data-desktop-advancement] #advancement-navigation>.advancement-section-heading{margin:0 0 10px;padding:0;border:0;background:transparent;color:var(--theme-deep,#365c7a);font-size:16px;font-weight:700;text-transform:none;letter-spacing:normal}
+#advancement-panel[data-desktop-advancement] #advancement-navigation>nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px;max-width:960px}
+#advancement-panel[data-desktop-advancement] #advancement-navigation>nav>.resource-external-link,
+#advancement-panel[data-desktop-advancement] #advancement-navigation>nav>button{box-sizing:border-box;display:flex;align-items:center;gap:8px;justify-content:flex-start;min-height:48px;width:100%;max-width:100%;padding:10px 12px;border:1px solid var(--theme-border,#bdc9d0);border-radius:8px;background:var(--theme-surface,#f1eee7);color:var(--theme-deep,#365c7a);font:inherit;font-weight:650;text-align:left;text-decoration:none;white-space:normal}
+#advancement-panel[data-desktop-advancement] #advancement-navigation>nav>.resource-external-link:hover,
+#advancement-panel[data-desktop-advancement] #advancement-navigation>nav>button:hover{background:var(--theme-selected,#e0e6eb)}
+#advancement-panel[data-desktop-advancement] #advancement-navigation>nav>details,
+#advancement-panel[data-desktop-advancement] #advancement-navigation>nav>p{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){
+ #advancement-panel[data-desktop-advancement] #advancement-section-buttons{gap:6px}
+ #advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-card{flex-direction:column;justify-content:center;text-align:center;gap:5px;min-height:76px;padding:8px 3px}
+ #advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-name{font-size:12px}
+}
