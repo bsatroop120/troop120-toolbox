@@ -17,12 +17,13 @@
 #patrol-patch-preview.patrol-patch-draggable{touch-action:none;cursor:grab}
 #patrol-patch-preview.patrol-patch-draggable:active{cursor:grabbing}
 #patrol-patch-preview:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:4px}
-#patrol-patch-crop-controls{display:grid;gap:8px;min-width:0;max-width:320px}
+#patrol-patch-crop-controls{gap:8px;min-width:0;max-width:320px}
+#patrol-patch-crop-controls:not([hidden]){display:grid}
 #patrol-patch-crop-controls .small{margin:0}
 #patrol-patch-zoom{width:100%;padding:0}
 #patrol-patch-reset-crop{justify-self:start}
 #patrol-patch-preview:not([hidden]){display:block}
-#patrol-patch-preview[hidden],#patrol-patch-remove[hidden]{display:none!important}
+#patrol-patch-preview[hidden],#patrol-patch-remove[hidden],#patrol-patch-crop-controls[hidden]{display:none!important}
 #patrol-patch-editor [hidden]{display:none!important}
 #patrol-patch-remove{justify-self:start}
 #patrol-patch-status{margin:0;overflow-wrap:anywhere}

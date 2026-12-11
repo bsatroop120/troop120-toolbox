@@ -31,6 +31,7 @@ const {chromium}=require("playwright");
    });
    for(const result of cropPixels)assert.deepEqual(result,{width:320,height:320,corner:0,inside:255},"Every patch surface uses the same circular crop");
    assert.equal(await page.locator("#patrol-patch-round").isChecked(),true);
+   assert.equal(await page.locator("#patrol-patch-crop-controls").isVisible(),true);
    assert.equal(await page.evaluate(()=>editor.change()),null,"Default crop is not an unsaved edit");
    const source=await page.evaluate(()=>rows[0].patch_data);
    await page.locator("#patrol-patch-zoom").fill("2");
@@ -78,6 +79,7 @@ const {chromium}=require("playwright");
    await page.waitForFunction(()=>!editor.isPending()&&editor.change()?.data);
    const dimensions=await page.evaluate(async()=>{const img=new Image();img.src=editor.change().data;await img.decode();const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);return {w:canvas.width,h:canvas.height,alpha:ctx.getImageData(canvas.width-1,0,1,1).data[3]};});
    assert.deepEqual(dimensions,{w:320,h:160,alpha:0});
+   assert.equal(await page.locator("#patrol-patch-crop-controls").isVisible(),true);
    assert.deepEqual(await page.evaluate(()=>editor.change().crop),{shape:"circle",x:0.5,y:0.5,scale:1});
    // Invalid content must not replace the selected image.
    const original=await page.evaluate(()=>editor.change().data);
@@ -89,6 +91,10 @@ const {chromium}=require("playwright");
    assert.equal(await page.locator("#patrol-patch-preview").isVisible(),false);
    assert.equal(await page.locator("#patrol-patch-remove").isVisible(),false);
    assert.equal(await page.locator("#patrol-patch-preview").getAttribute("src"),null);
+   assert.equal(await page.locator("#patrol-patch-crop-controls").isVisible(),false);
+   await page.evaluate(()=>editor.open(null));
+   assert.equal(await page.locator("#patrol-patch-crop-controls").isVisible(),false);
+   assert.equal(await page.locator("#patrol-patch-file").isEnabled(),true);
    // Revoked/no patch means no reserved area or broken image.
    await page.evaluate(async()=>{rows=[];const p=window.BasecampPatrolPatches;await p.paintCenter(client,"unit","b",document.getElementById("patrol-center-panel"),()=>true);await p.paintOverview(client,"unit",document.getElementById("all-patrols-grid"),()=>true);});
    assert.equal(await page.locator(".patrol-patch-image").count(),0);
