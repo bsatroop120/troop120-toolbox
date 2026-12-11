@@ -67,7 +67,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600','20261207000700','20261207000800','20261207001000','20261207001100','20261211214505'):
+                  if row['version'] in ('20261207000300','20261207000400','20261207000500','20261207000600','20261207000700','20261207000800','20261207001000','20261207001100','20261211214505','20261211214506'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
