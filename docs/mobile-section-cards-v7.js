@@ -110,7 +110,7 @@
       const reviewChoice=$("advancement-review-choice");
       if(reviewChoice){reviewChoice.querySelector("label").textContent="Select Scout";heading.after(reviewChoice);}
       for(const [key,label,symbol] of groups){
-        const b=make("button","mobile-card-group");b.type="button";b.dataset.mobileBuiltinGroup=key;b.append(advancementGroupIcon(symbol),make("span","",key==="playbook"?groupTitle(key):label));
+        const b=make("button","mobile-card-group");b.type="button";b.dataset.mobileBuiltinGroup=key;b.append(advancementGroupIcon(symbol),make("span","",label));
         if(key!=="playbook")b.dataset.mobileScoutRequired="true";
         b.addEventListener("click",()=>{if(!b.disabled)setStage(s,key,true);});grid.append(b);
       }
