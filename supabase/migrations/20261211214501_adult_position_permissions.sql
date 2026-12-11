@@ -71,7 +71,7 @@ returns integer language sql stable security invoker set search_path='' as $$
   cross join lateral unnest(array_remove(array_prepend(ap.unit_position,ap.extra_unit_positions)||ap.committee_positions,null)) c(code)
   where s.can_view
  )
- select coalesce(max(case cfg.overrides->p.code
+ select coalesce(max(case cfg.overrides->>p.code
   when 'None' then 0 when 'View' then 1 when 'Create' then 2 when 'Edit' then 3 when 'Manage' then 4
   else case when p.code='scoutmaster' then case when p.legacy_write then 4 else 1 end when p.code in ('assistant-scoutmaster','treasurer') then 2 else 0 end end),0)
  from positions p left join toolbox_private.adult_position_permission_settings cfg on cfg.unit_id=p_unit_id;

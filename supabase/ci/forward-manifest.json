@@ -6270,7 +6270,7 @@
   {
     "version": "20261211214501",
     "path": "supabase/migrations/20261211214501_adult_position_permissions.sql",
-    "git_blob": "0ca00b5040ee5e35b26eef3509f4342f387bd6e0",
+    "git_blob": "4a15fbaaf54218a7331be2325e2290a839076214",
     "requires": [
       "table:public.units",
       "table:public.profiles",
