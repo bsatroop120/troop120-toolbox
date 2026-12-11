@@ -1,0 +1,22 @@
+/* Resource Management: two-level navigation using the active platform theme. */
+#resource-admin-panel .resource-area-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 18px;padding:10px;border:1px solid color-mix(in srgb,var(--theme-deep,#30475a) 26%,transparent);border-radius:12px;background:color-mix(in srgb,var(--theme-deep,#30475a) 7%,transparent)}
+#resource-admin-panel .resource-area-tab,#resource-admin-panel .resource-section-choice{font:inherit;text-align:left;white-space:normal;border:1px solid color-mix(in srgb,var(--theme-deep,#30475a) 30%,transparent);border-radius:8px;padding:9px 12px;background:transparent;color:inherit;box-shadow:none;cursor:pointer;line-height:1.35}
+#resource-admin-panel .resource-area-tab[aria-pressed=true],#resource-admin-panel .resource-section-choice[aria-pressed=true]{background:var(--theme-deep,#45647c);color:#fff;border-color:var(--theme-deep,#45647c);font-weight:700}
+#resource-admin-panel .resource-management-workspace{display:grid;grid-template-columns:minmax(220px,29%) minmax(0,1fr);gap:18px;align-items:start}
+#resource-admin-panel .resource-management-dedicated{grid-template-columns:minmax(0,1fr)}
+#resource-admin-panel .resource-management-sidebar{padding:14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--theme-deep,#30475a) 26%,transparent);background:color-mix(in srgb,var(--theme-deep,#30475a) 7%,transparent);min-width:0}
+#resource-admin-panel .resource-management-sidebar>h3,#resource-admin-panel .resource-section-context>h3{margin:0 0 10px}
+#resource-admin-panel .resource-section-picker{display:grid;gap:7px}
+#resource-admin-panel .resource-section-choice{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%}
+#resource-admin-panel .resource-section-flag{font-size:.75rem;font-weight:400;opacity:.8}
+#resource-admin-panel .resource-management-sidebar .resource-editor{margin:14px 0 0;padding:0;border:0;background:none;box-shadow:none}
+#resource-admin-panel .resource-management-sidebar .resource-fields{display:block}
+#resource-admin-panel .resource-management-sidebar .resource-admin-row{flex-wrap:wrap;gap:5px}
+#resource-admin-panel .resource-management-content{min-width:0}
+#resource-admin-panel .resource-section-context{margin-bottom:16px}
+#resource-admin-panel .resource-existing-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}
+#resource-admin-panel .resource-existing-card{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere;border:1px solid color-mix(in srgb,var(--theme-deep,#30475a) 25%,transparent);border-radius:8px;padding:12px}
+#resource-admin-panel .resource-existing-card small{opacity:.78}
+#resource-admin-panel :is(.resource-area-tab,.resource-section-choice):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#resource-admin-panel [hidden]{display:none!important}
+@media(max-width:760px){#resource-admin-panel .resource-management-workspace{grid-template-columns:minmax(0,1fr);gap:12px}#resource-admin-panel .resource-area-tabs{flex-wrap:nowrap;overflow-x:auto;padding:8px;scroll-snap-type:x proximity}#resource-admin-panel .resource-area-tab{flex:0 0 auto;scroll-snap-align:start}#resource-admin-panel .resource-section-picker{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}#resource-admin-panel .resource-management-sidebar{padding:11px}#resource-admin-panel .resource-management-sidebar .resource-admin-row{display:flex}}

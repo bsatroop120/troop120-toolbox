@@ -1,0 +1,454 @@
+"use strict";
+window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration}){
+  const categories=new Map([["electronic-use-policy","Electronic Use Policy"],["eagle-source","Trail to Eagle"],["leadership-resources","Position of Responsibility"],["advancement-resources","Playbook"],["camping-gear","Camping Gear"],["new-scouts-parents","New Scouts & Parents"]]);
+  const dedicated=new Set(["leadership-resources","electronic-use-policy","camping-gear","new-scouts-parents","eagle-source"]);
+  const placementLabels=new Map([["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"],["troop-services","Troop Desk - Troop Services"],["electronic-use-policy","Troop Desk - Electronic Use Policy"],["new-scouts-parents","New Scouts & Parents - Parent & Scout Handbook"],["leadership-resources","PLC & Leadership - Position of Responsibility"]]);
+  const isAdminScope=key=>key===null||dedicated.has(key);
+  let adminScope=null;
+  let sections=[],sectionReady=false,deskSeq=0;
+  const sectionKey=row=>"custom-"+row.id;
+  const areaLabel=area=>area==="advancement"?"My Advancement":"Troop Desk";
+  const scopeKeys=()=>adminScope?[adminScope]:[...placementLabels.keys()].filter(k=>sectionReady||k!=="troop-services").concat(sections.map(sectionKey));
+  const placementLabel=key=>placementLabels.get(key)||categories.get(key)||sections.filter(row=>sectionKey(row)===key).map(row=>areaLabel(row.area)+" - "+row.title)[0];
+
+  // The catalog is a presentation layer only: stable IDs preserve existing tool routes.
+  // Content and permissions remain in the existing unit-scoped stores.
+  const areaCatalog=[
+    {id:"advancement",title:"Advancement",sections:[
+      {id:"rank",title:"Rank",note:"Protected advancement tool. Requirements and records are managed in My Advancement.",builtins:["Rank advancement"]},
+      {id:"merit-badges",title:"Merit Badges",note:"Protected advancement tool. Requirements and records are managed in My Advancement.",builtins:["Merit badge workbooks"]},
+      {id:"playbook",title:"Playbook",keys:["advancement-resources"],note:"Add supplemental resources to the existing Playbook.",builtins:["Guide to Advancement","Scouter Rob Videos","Trail to Eagle Videos","Scout Study Guide"]}]},
+    {id:"troop-desk",title:"Troop Desk",sections:[
+      {id:"troop-information",title:"Troop Information",keys:["electronic-use-policy"],builtins:["Annual Calendar","Eagles Nest","Troop Bylaws","Electronic Use Policy"]},
+      {id:"planning-preparation",title:"Planning & Preparation",keys:["camping-gear","eagle-source"],builtins:["Trip Planner","Camping Gear","Trail to Eagle"]},
+      {id:"troop-services",title:"Troop Services",keys:["troop-services"],builtins:["Troop Certificate Builder","Venmo"]}]},
+    {id:"new-scouts-parents",title:"New Scouts & Parents",sections:[
+      {id:"welcome",title:"Welcome",builtins:["Welcome"]},
+      {id:"handbook",title:"Parent & Scout Handbook",keys:["new-scouts-parents"],note:"Manage the existing handbook and related resources. Original document sharing permissions still apply.",builtins:["Parent & Scout Handbook"]},
+      {id:"orientation",title:"Orientation Slideshow",builtins:["Orientation Slideshow"]},
+      {id:"first-campout",title:"First Campout Gear",builtins:["First Campout Gear"]}]},
+    {id:"packing-lists",title:"Packing Lists",sections:[
+      {id:"backpacking",title:"Backpacking"},{id:"truck-camping",title:"Truck Camping"},{id:"day-hikes",title:"Day Hikes"},{id:"summer-camp",title:"Summer Camp"},{id:"uss-yorktown",title:"USS Yorktown"},{id:"chuck-box",title:"Chuck Box"}
+    ].map(section=>({...section,packing:true,note:"Use the existing Packing Lists manager to import, rename, move or remove lists. This does not change saved lists or personal checkmarks."}))},
+    {id:"plc-leadership",title:"PLC & Leadership",sections:[
+      {id:"plc",title:"Patrol Leaders’ Council",builtins:["PLC Agendas","PLC Minutes","Reports"]},
+      {id:"troop-operations",title:"Troop Operations",keys:["leadership-resources"],builtins:["Attendance","Quartermaster","Troop Committee Minutes","Position of Responsibility"]},
+      {id:"program-planning",title:"Program Planning",builtins:["Meeting Plans","Themed Modules"]}]}
+  ];
+  let selectedArea="advancement",selectedSection="playbook";
+  const supportsCustomSections=area=>["advancement","troop-desk"].includes(area);
+  const areaSections=()=>[...(areaCatalog.find(a=>a.id===selectedArea)?.sections||[]),...sections.filter(s=>s.area===selectedArea).map(s=>({id:sectionKey(s),title:s.title,keys:[sectionKey(s)],custom:true}))];
+  function currentSection(){
+    const available=areaSections();
+    const found=available.find(s=>s.id===selectedSection)||available[0];
+    if(found)selectedSection=found.id;
+    return found;
+  }
+  const visibleKeys=()=>adminScope?[adminScope]:(currentSection()?.keys||[]).filter(key=>scopeKeys().includes(key));
+  function renderAreaPicker(){
+    const central=adminScope===null;
+    const tabs=el("resource-area-tabs"),picker=el("resource-section-picker"),workspace=el("resource-management-workspace");
+    tabs.hidden=!central;el("resource-management-sidebar").hidden=!central;
+    workspace.classList.toggle("resource-management-dedicated",!central);
+    el("resource-section-context").hidden=!central;
+    if(!central){el("resource-admin-form").hidden=false;el("resource-admin-list").hidden=false;el("resource-saved-heading").hidden=false;return;}
+    const change=(area,section)=>{
+      if(busy||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
+      selectedArea=area;selectedSection=section;
+      configureScope(null);form();renderAdmin();renderSections();
+    };
+    tabs.replaceChildren(...areaCatalog.map(area=>{
+      const b=button(area.title,()=>change(area.id,area.id==="advancement"?"playbook":area.sections[0].id),"resource-area-tab");
+      b.dataset.resourceArea=area.id;b.setAttribute("aria-pressed",String(area.id===selectedArea));return b;
+    }));
+    const current=currentSection();
+    picker.replaceChildren(...areaSections().map(section=>{
+      const b=button(section.title,()=>change(selectedArea,section.id),"resource-section-choice");
+      b.dataset.resourceSection=section.id;b.setAttribute("aria-pressed",String(section.id===current?.id));
+      if(section.id==="rank"||section.id==="merit-badges")b.append(node("span","resource-section-flag","Fixed"));
+      return b;
+    }));
+    el("resource-section-display-title").textContent=current?.title||"Sections";
+    el("resource-section-description").textContent=current?.note||"Existing built-in tools are preserved. Add saved content where supported.";
+    const builtins=el("resource-section-builtins");
+    builtins.replaceChildren(...(current?.builtins||[]).map(title=>{
+      const card=node("div","resource-existing-card");card.append(node("strong","",title),node("small","","Existing tool or resource"));return card;
+    }));
+    builtins.hidden=!builtins.children.length;
+    el("resource-packing-open").hidden=!current?.packing;
+    const editable=visibleKeys().length>0;
+    el("resource-admin-form").hidden=!editable;
+    el("resource-admin-list").hidden=!editable;
+    el("resource-saved-heading").hidden=!editable;
+    el("resource-section-manager").hidden=!supportsCustomSections(selectedArea);
+    el("resource-section-area").value=supportsCustomSections(selectedArea)?selectedArea:"advancement";
+    el("resource-section-availability").hidden=supportsCustomSections(selectedArea);
+    el("resource-section-availability").textContent="Custom sections in this area require the next database and reader update. Existing resources remain available.";
+    const keys=visibleKeys();
+    for(const option of el("resource-category").options){option.hidden=!keys.includes(option.value);option.disabled=option.hidden;}
+    if(!keys.includes(el("resource-category").value))el("resource-category").value=keys[0]||"";
+    el("resource-category-field").hidden=keys.length<2;
+    el("resource-filter-field").hidden=true;
+  }
+  async function readSections(unit){
+    const {data,error}=await client.from("toolbox_resource_sections").select("id,area,title").eq("unit_id",unit).order("area").order("title").order("id").limit(30);
+    if(error||!Array.isArray(data))throw error||Error();return data;
+  }
+  const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+  const button=(text,fn,cls="secondary")=>{const b=node("button",cls,text);b.type="button";b.addEventListener("click",fn);return b};
+  function safeUrl(value){
+  if(typeof value!=="string"||!value||value.length>2048||/[\s\u0000-\u001f\u007f\\]/.test(value))return null;
+  try{const u=new URL(value);return /^https:\/\//.test(value)&&u.protocol==="https:"&&u.hostname&&!u.username&&!u.password?u.href:null}catch{return null}
+}
+  function campingSheetLinks(value){
+  if(typeof value!=="string"||value.length>2048||/[\s\u0000-\u001f\u007f\\]/.test(value))return null;
+  const m=value.match(/^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,200})(?:\/(?:edit|view|preview|htmlview))?\/?(?:\?([^#]*))?(?:#(.*))?$/);
+  if(!m)return null;
+  let gid=null,key=null;
+  try{
+    for(const part of (m[2]||"").split("&")){
+      const i=part.indexOf("="),name=decodeURIComponent(i<0?part:part.slice(0,i));
+      if(name!=="gid"&&name!=="resourcekey")continue;
+      const v=decodeURIComponent(i<0?"":part.slice(i+1));
+      if(name==="gid"){if(gid!==null||!/^\d{1,10}$/.test(v)||Number(v)>2147483647)return null;gid=v;}
+      else{if(key!==null||!/^[A-Za-z0-9_-]{1,200}$/.test(v))return null;key=v;}
+    }
+    const fragment=(m[3]||"").match(/(?:^|&)gid=([^&]*)/);
+    if(fragment){
+      const v=decodeURIComponent(fragment[1]);
+      if(!/^\d{1,10}$/.test(v)||Number(v)>2147483647||gid!==null&&gid!==v)return null;
+      gid=v;
+    }
+  }catch{return null}
+  const base="https://docs.google.com/spreadsheets/d/"+m[1];
+  const query=[gid!==null?"gid="+gid:"",key?"resourcekey="+key:""].filter(Boolean).join("&");
+  return {preview:base+"/preview"+(query?"?"+query:"")+(gid!==null?"#gid="+gid:""),original:value,print:base+"/export?format=pdf"+(query?"&"+query:"")};
+}
+  function handbookDocLinks(value){
+    const safe=safeUrl(value);if(!safe)return null;
+    const url=new URL(safe);
+    if(url.origin!=="https://docs.google.com")return null;
+    const match=url.pathname.match(/^\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,200})(?:\/(?:edit|view|preview))?\/?$/);
+    if(!match)return null;
+    const keys=url.searchParams.getAll("resourcekey"),tabs=url.searchParams.getAll("tab");
+    if(keys.length>1||tabs.length>1||keys.some(v=>!/^[A-Za-z0-9_-]{1,200}$/.test(v))||tabs.some(v=>!/^t\.[A-Za-z0-9_-]{1,100}$/.test(v)))return null;
+    const query=new URLSearchParams();if(keys.length)query.set("resourcekey",keys[0]);if(tabs.length)query.set("tab",tabs[0]);
+    const base="https://docs.google.com/document/d/"+match[1],suffix=query.toString()?"?"+query.toString():"";
+    const printQuery=new URLSearchParams(query);printQuery.set("format","pdf");
+    return {preview:base+"/preview"+suffix,original:base+"/edit"+suffix,print:base+"/export?"+printQuery.toString()};
+  }
+  let active=null,rows=[],editing=null,loaded=false,busy=false,readSeq=0,adminSeq=0,baseline=null;
+  let campingSheets=[],selectedSheet=null,playbookSeq=0;
+  function closePlaybook(){
+    playbookSeq++;
+    const nav=el("advancement-playbook-links");
+    if(nav)for(const item of nav.querySelectorAll("[data-saved-playbook-resource]"))item.remove();
+    for(const item of el("advancement-navigation").querySelectorAll("[data-custom-advancement-section]"))item.remove();
+  }
+  function navResource(row){
+    const url=safeUrl(row.url);
+    if(url){const link=node("a","resource-external-link");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.append(node("span","",row.title));link.setAttribute("aria-label",row.title+" (opens in a new tab)");if(row.body)link.title=row.body;return link;}
+    if(row.body){const details=node("details","resource-library-item");details.append(node("summary","",row.title),node("p","resource-text",row.body));return details;}
+    return null;
+  }
+  async function openPlaybook(){
+    closePlaybook();
+    const nav=el("advancement-playbook-links"),u=getUnit(),g=getGeneration(),seq=playbookSeq;
+    if(!nav||!u)return;
+    const valid=()=>seq===playbookSeq&&u===getUnit()&&g===getGeneration()&&!el("advancement-navigation").hidden;
+    const append=item=>{item.dataset.savedPlaybookResource="true";nav.append(item);};
+    try{
+      const {data,error}=await client.from("toolbox_resources").select("id,title,url,body").eq("unit_id",u).eq("category","advancement-resources").order("title").order("id").limit(200);
+      if(!valid())return;
+      if(error||!Array.isArray(data))throw Error();
+      for(const row of data){const item=navResource(row);if(item)append(item);}
+      const custom=await readSections(u).catch(()=>null);
+      if(!custom||!valid())return;
+      const placements=custom.filter(row=>row.area==="advancement");
+      if(!placements.length)return;
+      const result=await client.from("toolbox_resources").select("id,category,title,url,body").eq("unit_id",u).in("category",placements.map(sectionKey)).order("title").order("id").limit(200);
+      if(!valid())return;
+      if(result.error||!Array.isArray(result.data))throw Error();
+      for(const section of placements){
+        const key=sectionKey(section),aside=el("advancement-navigation");
+        const divider=node("hr","advancement-nav-divider"),heading=node("h3","eyebrow advancement-section-heading",section.title),group=node("nav");
+        for(const item of [divider,heading,group])item.dataset.customAdvancementSection=key;
+        group.setAttribute("aria-label",section.title);
+        for(const row of result.data.filter(row=>row.category===key)){const item=navResource(row);if(item)group.append(item);}
+        if(!group.children.length)group.append(node("p","small","No resources have been added to this section yet."));
+        aside.append(divider,heading,group);
+      }
+    }catch{if(valid())append(node("p","small","Saved Playbook resources could not be loaded. Reopen My Advancement to retry."));}
+  }
+  function closeDesk(){
+    deskSeq++;
+    for(const item of el("resource-center-panel").querySelectorAll("[data-saved-desk-resource]"))item.remove();
+  }
+  function deskResource(row){
+    const url=safeUrl(row.url),card=node(url?"a":"article","resource-center-card");
+    if(url){card.href=url;card.target="_blank";card.rel="noopener noreferrer";}
+    card.append(node("span","resource-center-name",row.title));
+    if(row.body)card.append(node("span","resource-center-description",row.body));
+    if(url)card.append(node("span","resource-center-action","Open resource ↗"));
+    card.dataset.savedDeskResource="true";return card;
+  }
+  async function openDesk(){
+    closeDesk();
+    const u=getUnit(),g=getGeneration(),seq=deskSeq,panel=el("resource-center-panel");
+    if(!u)return;
+    const valid=()=>seq===deskSeq&&u===getUnit()&&g===getGeneration()&&!panel.hidden;
+    try{
+      const custom=await readSections(u).catch(()=>null);
+      if(!custom||!valid())return;
+      const placements=custom.filter(row=>row.area==="troop-desk"),keys=["troop-services",...placements.map(sectionKey)];
+      const {data,error}=await client.from("toolbox_resources").select("id,category,title,url,body").eq("unit_id",u).in("category",keys).order("title").order("id").limit(200);
+      if(!valid())return;
+      if(error||!Array.isArray(data))throw Error();
+      const services=el("troop-desk-services-grid");
+      for(const row of data.filter(row=>row.category==="troop-services"))services.append(deskResource(row));
+      for(const section of placements){
+        const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
+        group.dataset.savedDeskResource="true";group.setAttribute("role","group");heading.id="desk-"+section.id;group.setAttribute("aria-labelledby",heading.id);
+        for(const row of data.filter(row=>row.category===sectionKey(section)))grid.append(deskResource(row));
+        if(!grid.children.length)grid.append(node("p","small","No resources have been added to this section yet."));
+        group.append(heading,grid);panel.append(group);
+      }
+    }catch{if(valid()){const status=node("p","small","Saved Troop Desk resources could not be loaded. Reopen Troop Desk to retry.");status.dataset.savedDeskResource="true";panel.append(status);}}
+  }
+  function clearCampingPreview(){
+    el("camping-sheet-panel").hidden=true;el("camping-sheet-actions").hidden=true;
+    el("camping-sheet-frame").removeAttribute("src");el("camping-sheet-frame").title="Camping Gear spreadsheet preview";
+    el("camping-sheet-original").removeAttribute("href");el("camping-sheet-print").removeAttribute("href");
+    el("camping-sheet-title").textContent="";el("camping-sheet-description").textContent="";el("camping-sheet-description").hidden=true;
+    el("camping-sheet-picker").replaceChildren();el("camping-sheet-choice").hidden=true;
+    campingSheets=[];selectedSheet=null;
+  }
+  function closeReader(){
+    readSeq++;active=null;clearCampingPreview();
+    el("resource-library-list").replaceChildren();el("resource-library-refresh").disabled=false;
+    message("resource-library-status","");
+  }
+  function showCampingSheet(id){
+    const entry=campingSheets.find(d=>d.row.id===id);
+    if(!entry||!["camping-gear","new-scouts-parents"].includes(active)||!getUnit()||el("resource-library-panel").hidden)return;
+    selectedSheet=entry.row.id;el("camping-sheet-picker").value=selectedSheet;
+    el("camping-sheet-title").textContent=entry.row.title;
+    const handbook=active==="new-scouts-parents";
+    el("camping-sheet-frame").title=entry.row.title+(handbook?" — read-only document preview":" — read-only spreadsheet preview");
+    el("camping-sheet-choice-label").textContent=handbook?"Document":"Workbook";
+    el("camping-sheet-print").setAttribute("aria-label",handbook?"Open printable document PDF":"Open printable spreadsheet PDF");
+    el("camping-sheet-note").textContent=handbook?"Use Open Original if the preview requires Google sign-in. The document’s original sharing permissions apply.":"Use the workbook tabs to browse gear categories, or Open Original for the full Google Sheets view. Original sharing permissions apply.";
+    el("camping-sheet-frame").src=entry.links.preview;
+    el("camping-sheet-original").href=entry.links.original;el("camping-sheet-print").href=entry.links.print;
+    el("camping-sheet-description").textContent=entry.row.body||"";
+    el("camping-sheet-description").hidden=!entry.row.body;
+    el("camping-sheet-panel").hidden=false;el("camping-sheet-actions").hidden=false;
+  }
+  function renderCampingGear(data,preferred){
+    campingSheets=data.flatMap(row=>{const links=active==="new-scouts-parents"?handbookDocLinks(row.url):campingSheetLinks(row.url);return links?[{row,links}]:[]});
+    if(!campingSheets.length){renderLibrary(data);return;}
+    const ids=new Set(campingSheets.map(d=>d.row.id)),other=data.filter(row=>!ids.has(row.id));
+    el("camping-sheet-picker").replaceChildren(...campingSheets.map(d=>new Option(d.row.title,d.row.id)));
+    el("camping-sheet-choice").hidden=campingSheets.length<2;
+    showCampingSheet(campingSheets.some(d=>d.row.id===preferred)?preferred:campingSheets[0].row.id);
+    if(other.length)renderLibrary(other);
+  }
+  el("camping-sheet-picker").addEventListener("change",()=>showCampingSheet(el("camping-sheet-picker").value));
+  const payload=()=>({category:el("resource-category").value,title:el("resource-title").value.trim(),url:el("resource-url").value.trim(),body:el("resource-body").value.trim()});
+  const dirty=()=>baseline!==null&&JSON.stringify(payload())!==baseline;
+  const adminVisible=()=>!el("resource-admin-panel").hidden;
+  function configureScope(scope){
+    const same=scope===adminScope,previous=el("resource-filter").value;
+    adminScope=scope;
+    const keys=scopeKeys();
+    el("resource-category").replaceChildren(...keys.map(k=>new Option(placementLabel(k),k)));
+    el("resource-filter").replaceChildren(new Option("All sections",""),...keys.map(k=>new Option(placementLabel(k),k)));
+    el("resource-filter").value=scope||(same&&keys.includes(previous)?previous:"");
+    el("resource-section-manager").hidden=scope!==null;
+    el("resource-category-field").hidden=scope!==null;
+    el("resource-filter-field").hidden=scope!==null;
+    el("resource-admin-title").textContent=scope==="eagle-source"?"Trail to Eagle — Additional Links":scope?categories.get(scope):"Resource Management";
+    el("resource-admin-intro").textContent=scope==="new-scouts-parents"?"Add the handbook title and Google Docs link. Basecamp displays the original document in a read-only preview; Google Drive sharing permissions still apply.":scope==="camping-gear"?"Add or edit the title and original Google Sheets link for the gear guide. Basecamp displays the saved workbook in a read-only preview, beginning at the linked tab. Source sharing permissions still apply; changes to the original sheet do not require a new import. Other gear links and written guidance are supported.":scope?"Manage links and written guidance for this section. Do not add personal records or private Scout information.":"Select an area and section to manage its resources. Existing Google Integrations remain available. Do not add personal records or private Scout information.";
+    renderAreaPicker();
+  }
+  function sync(){
+    for(const id of ["resource-category","resource-title","resource-url","resource-body","resource-filter"])el(id).disabled=busy||!loaded||(adminScope!==null&&["resource-category","resource-filter"].includes(id));
+    el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty()||!visibleKeys().includes(el("resource-category").value);
+    el("resource-cancel").disabled=busy;el("resource-admin-refresh").disabled=busy;
+    for(const b of el("resource-admin-list").querySelectorAll("button"))b.disabled=busy||!loaded;
+    for(const b of el("resource-area-tabs").querySelectorAll("button"))b.disabled=busy;
+    for(const b of el("resource-section-picker").querySelectorAll("button"))b.disabled=busy;
+    for(const b of el("resource-section-manager").querySelectorAll("button,input,select"))b.disabled=busy||!loaded||!sectionReady||dirty();
+  }
+  function form(row=null,category=null){
+    editing=row;
+    const keys=visibleKeys(),choice=row?.category||category||el("resource-filter").value;
+    el("resource-category").value=keys.includes(choice)?choice:(keys[0]||"");
+    el("resource-title").value=row?.title||"";
+    el("resource-url").value=row?.url||"";
+    el("resource-body").value=row?.body||"";
+    el("resource-form-title").textContent=row?"Edit Resource":"Add Resource";
+    el("resource-cancel").hidden=!row;
+    baseline=JSON.stringify(payload());sync();
+  }
+  function reset(){
+    closeReader();closePlaybook();closeDesk();adminSeq++;sections=[];sectionReady=false;rows=[];editing=null;loaded=false;busy=false;baseline=null;
+    el("resource-library-title").textContent="Troop Desk";
+    el("resource-library-list").replaceChildren();el("resource-admin-list").replaceChildren();
+    selectedArea="advancement";selectedSection="playbook";configureScope(null);renderSections();el("resource-filter").value="";el("resource-library-refresh").disabled=false;
+    message("resource-library-status","");message("resource-admin-status","");
+    form();baseline=null;sync();
+  }
+  function canLeave(id,nextScope=null){
+    if(!adminVisible())return true;
+    if(busy){message("resource-admin-status","Wait for the resource update to finish.");return false}
+    if(id==="resource-admin-panel"&&nextScope===adminScope)return true;
+    if(dirty()&&!window.confirm("Discard unsaved resource changes?"))return false;
+    form();return true;
+  }
+  function renderLibrary(data){
+    const box=el("resource-library-list");box.replaceChildren();
+    if(!data.length){box.append(node("p","small","No resources have been added to this section yet."));return}
+    for(const row of data){
+      const card=node("article","resource-library-item"),title=node("h3","",row.title);
+      card.append(title);
+      const url=safeUrl(row.url);
+      if(url){const link=node("a","","Open document or website");link.href=url;link.target="_blank";link.rel="noopener noreferrer";card.append(link)}
+      if(row.body){
+        const body=node("p","resource-text",row.body);
+        if(row.body.length>800){const details=node("details");details.append(node("summary","","Read more"),body);card.append(details)}
+        else card.append(body);
+      }
+      box.append(card);
+    }
+  }
+  async function open(category){
+    if(!categories.has(category)||!getUnit())return;
+    const preferred=active===category?selectedSheet:null;
+    closeReader();active=category;
+    const u=getUnit(),g=getGeneration(),seq=++readSeq;
+    const valid=()=>u===getUnit()&&g===getGeneration()&&seq===readSeq&&active===category&&!el("resource-library-panel").hidden;
+    el("resource-library-title").textContent=categories.get(category);el("resource-library-list").replaceChildren();
+    el("resource-library-refresh").disabled=true;message("resource-library-status","Loading resources…");
+    try{
+      const {data,error}=await client.from("toolbox_resources").select("id,title,url,body").eq("unit_id",u).eq("category",category).order("title").order("id").limit(200);
+      if(!valid())return;
+      if(error||!Array.isArray(data))throw Error();
+      if(["camping-gear","new-scouts-parents"].includes(category))renderCampingGear(data,preferred);else renderLibrary(data);
+      message("resource-library-status","");
+    }catch{if(valid())message("resource-library-status","Resources are not available yet. Check the database setup or your access.",true)}
+    finally{if(valid())el("resource-library-refresh").disabled=false}
+  }
+  function renderAdmin(){
+    const box=el("resource-admin-list");box.replaceChildren();
+    const keys=visibleKeys();
+    const list=rows.filter(r=>keys.includes(r.category));
+    if(!list.length)box.append(node("p","small",loaded?"No saved resources in this section.":"Resource records are not loaded."));
+    for(const row of list){
+      const item=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
+      title.append(node("strong","",row.title),node("small","",placementLabel(row.category)||"Unknown section"));
+      const edit=button("Edit",()=>{
+        if(busy||!loaded||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
+        form(row);el("resource-title").focus();
+      });
+      const remove=button("",()=>void removeRow(row),"danger resource-trash");
+      remove.append(icon("trash"));remove.title="Remove resource";remove.setAttribute("aria-label","Remove "+row.title);
+      actions.append(edit,remove);item.append(title,actions);box.append(item);
+    }
+    sync();
+  }
+  function renderSections(){
+    const list=el("resource-section-list");list.replaceChildren();
+    if(!sectionReady){list.append(node("p","small","Custom sections require the resource section database update."));return;}
+    const shown=sections.filter(section=>section.area===selectedArea);
+    if(!shown.length)list.append(node("p","small","No custom sections yet."));
+    for(const section of shown){
+      const row=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
+      title.append(node("strong","",section.title),node("small","",areaLabel(section.area)));
+      const remove=button("Remove",()=>void changeSection(section),"danger");actions.append(remove);row.append(title,actions);list.append(row);
+    }
+  }
+  async function changeSection(section=null){
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq,area=el("resource-section-area").value,title=el("resource-section-title").value.trim();
+    if(!u||!loaded||!sectionReady||busy||dirty()||adminScope!==null)return;
+    if(section){
+      if(rows.some(row=>row.category===sectionKey(section))){message("resource-section-status","Move or remove all resources in this section before removing it.",true);return;}
+      if(!window.confirm("Remove section "+section.title+"?"))return;
+    }else if(!title||title.length>80||!["advancement","troop-desk"].includes(area)){message("resource-section-status","Enter a section name and choose its location.",true);return;}
+    busy=true;sync();message("resource-section-status",section?"Removing section…":"Adding section…");
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    try{
+      const {data,error}=section?await client.rpc("remove_toolbox_resource_section",{p_unit_id:u,p_section_id:section.id}):await client.rpc("add_toolbox_resource_section",{p_unit_id:u,p_area:area,p_title:title});
+      if(!valid())return;
+      if(error||(section?data!==true:!data?.id))throw error||Error();
+      sections=section?sections.filter(row=>row.id!==section.id):[...sections,data].sort((a,b)=>a.area.localeCompare(b.area)||a.title.localeCompare(b.title));
+      if(!section){selectedArea=data.area;selectedSection=sectionKey(data);}
+      configureScope(null);form();renderAdmin();renderSections();
+      el("resource-section-title").value="";message("resource-section-status",section?"Section removed.":"Section added.");
+    }catch(err){if(valid())message("resource-section-status",err?.message?.includes("Move or remove")?"Move or remove all resources in this section first.":"Unable to update the section. Check that the name is unique and not built in.",true);}
+    finally{if(valid()){busy=false;sync();}}
+  }
+  el("resource-section-form").addEventListener("submit",e=>{e.preventDefault();void changeSection();});
+  async function openAdmin(scope=null,force=false,draft=null){
+    if(!isAdminScope(scope)||busy||!getAdminUnit()||!force&&dirty())return;
+    configureScope(scope);
+    const u=getAdminUnit(),g=getGeneration(),seq=++adminSeq;
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    loaded=false;rows=[];sections=[];sectionReady=false;configureScope(scope);form();renderAdmin();renderSections();message("resource-section-status","");el("resource-admin-refresh").disabled=true;
+    message("resource-admin-status","Loading resources…");
+    try{
+      if(scope===null){const custom=await readSections(u).catch(()=>null);if(!valid())return;sections=custom||[];sectionReady=custom!==null;configureScope(scope);renderSections();}
+      const {data,error}=await client.from("toolbox_resources").select("id,category,title,url,body,version").eq("unit_id",u).in("category",scopeKeys()).order("category").order("title").order("id").limit(200);
+      if(!valid())return;
+      if(error||!Array.isArray(data))throw Error();
+      loaded=true;rows=data;form();renderAdmin();message("resource-admin-status","");
+      if(scope==="new-scouts-parents"&&draft&&typeof draft.title==="string"&&draft.title.trim()&&draft.title.length<=160&&handbookDocLinks(draft.url)){
+        const doc=handbookDocLinks(draft.url);
+        const existing=rows.find(row=>handbookDocLinks(row.url)?.original===doc.original);
+        if(existing){form(existing);message("resource-admin-status","This handbook is already saved.");}
+        else{el("resource-title").value=draft.title.trim();el("resource-url").value=doc.original;sync();message("resource-admin-status","Review the handbook link and select Save Resource to publish it to Basecamp.");}
+      }
+    }catch{if(valid())message("resource-admin-status","Resource Management requires migration 030 and an active administrator account.",true)}
+    finally{if(valid())sync()}
+  }
+  async function removeRow(row){
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
+    if(!u||!loaded||busy||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
+    if(!window.confirm("Remove "+row.title+" from the resource library? The linked document itself will not be deleted."))return;
+    form();busy=true;sync();message("resource-admin-status","Removing resource…");
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    try{
+      const {data,error}=await client.rpc("remove_toolbox_resource",{p_unit_id:u,p_resource_id:row.id,p_expected_version:row.version});
+      if(!valid())return;
+      if(error||data!==true)throw Error();
+      rows=rows.filter(r=>r.id!==row.id);form();renderAdmin();message("resource-admin-status","Resource removed.");
+    }catch{if(valid())message("resource-admin-status","Unable to remove the resource. Refresh before retrying.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  }
+  el("resource-library-refresh").addEventListener("click",()=>{if(active)void open(active)});
+  el("resource-admin-refresh").addEventListener("click",()=>{if(!busy&&(!dirty()||window.confirm("Discard unsaved resource changes?")))void openAdmin(adminScope,true)});
+  el("resource-filter").addEventListener("change",renderAdmin);
+  el("resource-packing-open").addEventListener("click",()=>{if(!busy)el("google-admin-packing-nav").click();});
+  el("resource-cancel").addEventListener("click",()=>{if(!busy&&(!dirty()||window.confirm("Discard unsaved resource changes?")))form()});
+  for(const id of ["resource-category","resource-title","resource-url","resource-body"]){
+    el(id).addEventListener("input",sync);el(id).addEventListener("change",sync);
+  }
+  el("resource-admin-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const u=getAdminUnit(),g=getGeneration(),seq=adminSeq,p=payload();
+    if(!u||!loaded||busy||!dirty()||!visibleKeys().includes(p.category))return;
+    if(!p.title||p.title.length>160||p.body.length>30000||p.url&&!safeUrl(p.url)||!p.url&&!p.body){message("resource-admin-status","Enter a title and an HTTPS link or written guidance.",true);return}
+    const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    busy=true;sync();message("resource-admin-status","Saving resource…");
+    try{
+      const {data,error}=await client.rpc("save_toolbox_resource",{p_unit_id:u,p_resource_id:editing?.id||null,p_expected_version:editing?.version||0,p_category:p.category,p_title:p.title,p_url:p.url||null,p_body:p.body});
+      if(!valid())return;
+      if(error||!data?.id)throw error||Error();
+      rows=rows.filter(r=>r.id!==data.id);rows.push(data);
+      rows.sort((a,b)=>a.category.localeCompare(b.category)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
+      form(null,p.category);renderAdmin();message("resource-admin-status","Resource saved.");
+    }catch(err){if(valid())message("resource-admin-status",err?.message==="Resource changed or unavailable; refresh before saving"?"This resource has changed. Copy your changes before refreshing.":"Unable to save resource. Verify the link, text and administrator access.",true)}
+    finally{if(valid()){busy=false;sync()}}
+  });
+  return {reset,canLeave,closeReader,open,openPlaybook,closePlaybook,openDesk,closeDesk,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
+};
