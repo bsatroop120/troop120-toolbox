@@ -6018,5 +6018,26 @@
     ],
     "alters": [],
     "test": "supabase/tests/177b_patrol_patches.sql"
+  },
+  {
+    "version": "20261211160302",
+    "path": "supabase/migrations/20261211160302_patrol_patch_crop.sql",
+    "git_blob": "179b631ab6dd4b9c1cf5b1a3005dfa0afd0556a0",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.toolbox_patrol_patches",
+      "column:public.toolbox_patrol_patches.patch_data",
+      "column:public.toolbox_patrol_patches.unit_id",
+      "column:public.toolbox_patrol_patches.patrol_id",
+      "policy:public.toolbox_patrol_patches.",
+      "function:public.save_toolbox_patrol_with_patch("
+    ],
+    "creates": [
+      "column:public.toolbox_patrol_patches.crop_",
+      "constraint:public.toolbox_patrol_patches.patrol_patch_crop_",
+      "function:public.save_toolbox_patrol_with_patch_crop("
+    ],
+    "alters": [],
+    "test": "supabase/tests/178b_patrol_patch_crop.sql"
   }
 ]
