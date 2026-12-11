@@ -57,7 +57,7 @@ test("Resource Management supports safe custom section placement in both member 
  assert.match(app,/if\(id==="resource-center-panel"\)void resources.openDesk\(\);else resources.closeDesk\(\)/);
  assert.match(mobile,/data-custom-mobile-group/);
  assert.match(css,/nav\[data-custom-advancement-section\]\[data-mobile-current\]/);
- const sql=fs.readFileSync(path.join(__dirname,"../supabase/migration-drafts/resource_sections.sql"),"utf8");
+ const sql=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261211121807_resource_sections.sql"),"utf8");
  assert.match(sql,/enable row level security/);
  assert.match(sql,/foreign key\(unit_id,custom_section_id\)[\s\S]*on delete restrict/);
  assert.match(sql,/lock_unit_permission\(p_unit_id,'resources'\)/);
