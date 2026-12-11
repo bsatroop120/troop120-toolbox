@@ -115,3 +115,13 @@ test("activity leaderboard copy distinguishes recorded statuses from PLC verific
  assert.match(attendanceNote({eligibility_rule:"complete-sheet",skipped_sheets:1},false),/1 incomplete or unverified sheet was excluded/);
  assert.match(attendanceNote({skipped_sheets:1},false),/incomplete or unverified/);
 });
+
+
+test("patrol activities describe the full saved roster participation denominator",()=>{
+ const {attendanceNote}=require("../docs/login-race-v1.js");
+ const data={eligibility_rule:"recorded-status",patrol_rate_rule:"snapshot-opportunities",skipped_sheets:1};
+ assert.match(attendanceNote(data,true),/Recorded participation: present ÷ \(present \+ absent \+ unmarked\)\. Excused entries are excluded/);
+ assert.match(attendanceNote(data,true),/1 sheet had no present or absent entries/);
+ assert.match(attendanceNote(data,false),/One point per activity marked present/);
+ assert.match(attendanceNote({eligibility_rule:"complete-sheet"},true),/Excused and unmarked entries are excluded/);
+});

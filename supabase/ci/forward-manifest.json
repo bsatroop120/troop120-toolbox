@@ -6215,5 +6215,27 @@
       "function:toolbox_private.read_attendance_leaderboard(p_unit_id uuid, p_metric text, p_group text, p_period text, p_day date)"
     ],
     "test": "supabase/tests/180b_activity_leaderboard_recorded_attendance.sql"
+  },
+  {
+    "version": "20261211210000",
+    "path": "supabase/migrations/20261211210000_patrol_activity_participation_rate.sql",
+    "git_blob": "c2d72160ba63fb239d98cb86c217dc3e5606d43d",
+    "requires": [
+      "function:toolbox_private.read_attendance_leaderboard(p_unit_id uuid, p_metric text, p_group text, p_period text, p_day date)",
+      "table:public.toolbox_attendance",
+      "column:public.toolbox_attendance.plc_cancelled",
+      "column:public.toolbox_attendance.plc_roster_verified",
+      "function:toolbox_private.plc_attendance_sheet_eligible(",
+      "function:toolbox_private.login_race_member(",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.patrols",
+      "table:public.patrol_members"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.read_attendance_leaderboard(p_unit_id uuid, p_metric text, p_group text, p_period text, p_day date)"
+    ],
+    "test": "supabase/tests/181b_patrol_activity_participation_rate.sql"
   }
 ]
