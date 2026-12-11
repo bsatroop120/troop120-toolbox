@@ -40,7 +40,14 @@ begin
  if not blocked then raise exception 'FAIL: nonadmin save';end if;
  perform set_config('request.jwt.claim.sub',current_setting('docpos.site'),true);
  s:=public.get_toolbox_adult_position_permissions(u);
- if s->'enforced_features' <> '["plc-minutes","plc-agendas","committee-minutes","meeting-plans"]'::jsonb or s->>'revision'<>'0' then raise exception 'FAIL: phase 2 metadata';end if;
+ -- The fixture enables only document leadership features. Phase 5 adds two
+ -- independently available columns even without a leadership release.
+ -- Assert the exact list for both the original and final schema replay.
+ if s->'enforced_features' <> ('["plc-minutes","plc-agendas","committee-minutes","meeting-plans"]'::jsonb ||
+  case when exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace
+   where n.nspname='toolbox_private' and p.proname='adult_position_actor_level')
+   then '["events","advancement"]'::jsonb else '[]'::jsonb end)
+  or s->>'revision'<>'0' then raise exception 'FAIL: phase 2 metadata';end if;
  blocked:=false;begin perform public.save_toolbox_adult_position_permissions(u,0,'{"meeting-plans:treasurer":"Edit"}');exception when raise_exception then blocked:=true;end;
  if not blocked then raise exception 'FAIL: document edit allowed';end if;
  blocked:=false;begin perform public.save_toolbox_adult_position_permissions(u,0,'{"meeting-plans:treasurer:extra":"View"}');exception when raise_exception then blocked:=true;end;
