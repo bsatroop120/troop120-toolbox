@@ -36,7 +36,7 @@ window.createBasecampAdultPositions=function({client,el,getUnit,getAdminUnit,get
  function control(member,ticket){
   const unit=getAdminUnit(),section=node("section","responsibility-control adult-position-control");
   const heading=node("h3","","Adult Positions");
-  const note=node("p","small","Record the adult's troop positions and committee assignments. These do not grant Basecamp access or change official Scouting America registration.");
+  const note=node("p","small","Record troop positions and committee assignments. Effective Basecamp permissions combine the assigned positions with account-level access. These assignments do not change official Scouting America registration.");
   const status=node("p","status");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
   const field=node("fieldset","member-position-options"),label=node("legend","","Troop Positions");
   const primaryGrid=node("div","adult-committee-grid"),primaryChecks=new Map();
@@ -80,7 +80,7 @@ window.createBasecampAdultPositions=function({client,el,getUnit,getAdminUnit,get
    const call=++callSeq;loading=true;record=null;sync();say("Loading adult positions…");
    const row=await read(unit,member.id);
    if(!connected()||call!==callSeq)return;
-   loading=false;draw(row);say(row?(row.can_manage?(Array.isArray(row.unit_positions)?"":"Multiple-position database update is pending. Positions are read-only until it is installed."):"Inactive adult — assignments are read-only."):"Adult positions could not be loaded. Refresh after the database update.",!row);
+   loading=false;draw(row);say(row?(row.can_manage?(Array.isArray(row.unit_positions)?"":"Multiple-position database update is pending. Positions are read-only until it is installed."):(member.active?"Read-only assignments — contact the Site Admin for administrator position changes.":"Inactive adult — assignments are read-only.")):"Adult positions could not be loaded. Refresh after the database update.",!row);
   }
   for(const check of [...primaryChecks.values(),...checks.values()])check.addEventListener("change",sync);
   reload.addEventListener("click",()=>{if(!dirty()||window.confirm("Discard unsaved adult position changes?"))void load()});

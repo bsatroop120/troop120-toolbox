@@ -5,9 +5,10 @@ const source=fs.readFileSync("docs/index.html","utf8").replace(/<script\b[^>]*>[
 const model=require("../docs/adult-position-permissions-v5.js");
 (async()=>{
  const browser=await chromium.launch();
- try{for(const width of [1280,390]){
+ try{for(const [width,appearance,theme] of [[1280,"light","denim-linen"],[390,"dark","blue-ridge"],[390,"light","riverstone"]]){
   const page=await browser.newPage({viewport:{width,height:800}});await page.route("**/*",r=>r.abort());
-  await page.setContent(source);await page.addStyleTag({path:"docs/leadership-permissions-v3.css"});
+  await page.setContent(source);for(const css of ["personal-themes-v2.css","denim-linen-default-v1.css","leadership-permissions-v3.css"])await page.addStyleTag({path:"docs/"+css});
+  await page.evaluate(({appearance,theme})=>{document.documentElement.dataset.basecampAppearance=appearance;document.documentElement.dataset.basecampTheme=theme;},{appearance,theme});
   await page.addScriptTag({path:"docs/adult-position-permissions-v5.js"});
   await page.evaluate(async()=>{
    const el=id=>document.getElementById(id),panel=el("adult-position-permissions");
@@ -23,8 +24,11 @@ const model=require("../docs/adult-position-permissions-v5.js");
    }}});await window.matrix.open();
   });
   const grid=page.locator("#adult-position-permissions");
-  assert.equal(await grid.locator("tbody tr").count(),model.positions.length);assert.equal(await grid.locator("select").count(),model.positions.length*10);
+  assert.equal(await grid.locator("tbody tr").count(),model.positions.length);assert.equal(await grid.locator("tbody select[data-position][data-feature]").count(),model.positions.length*10);
   assert.equal(await grid.locator(".adult-permission-unavailable").count(),0);
+  assert.equal(await grid.locator("#adult-permission-feature option").count(),11);
+  const colors=await grid.locator("tbody select").first().evaluate(e=>{const s=getComputedStyle(e);return {fg:s.color,bg:s.backgroundColor,height:parseFloat(s.minHeight)}});
+  assert.notEqual(colors.fg,colors.bg);assert.ok(colors.height>=(width<=600?44:34));
   const treasurer=grid.locator('select[data-position="treasurer"][data-feature="plc-minutes"]');
   const agenda=grid.locator('select[data-position="assistant-scoutmaster"][data-feature="plc-agendas"]');
   const plans=grid.locator('select[data-position="secretary"][data-feature="meeting-plans"]');

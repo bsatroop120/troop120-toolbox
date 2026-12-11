@@ -67,6 +67,8 @@ begin
   if not denied then raise exception 'FAIL: privileged family link';end if;
   denied:=false;begin perform public.grant_toolbox_member_role(u,target,'parent');exception when raise_exception then if sqlerrm<>'Site Admin must manage administrator assignments and access' then raise;end if;denied:=true;end;
   if not denied then raise exception 'FAIL: privileged role grant';end if;
+  denied:=false;begin perform public.revoke_toolbox_member_role(u,target,'leader');exception when raise_exception then if sqlerrm<>'Site Admin must manage administrator assignments and access' then raise;end if;denied:=true;end;
+  if not denied then raise exception 'FAIL: privileged role revoke';end if;
   denied:=false;begin perform public.set_toolbox_member_active(u,target,false);exception when raise_exception then if sqlerrm<>'Site Admin must manage administrator assignments and access' then raise;end if;denied:=true;end;
   if not denied then raise exception 'FAIL: protected lifecycle';end if;
  end loop;
@@ -109,7 +111,7 @@ declare u uuid:=current_setting('phase6.unit')::uuid; a uuid; request_id uuid;
 begin
  a:=gen_random_uuid();insert into auth.users(id,email,email_confirmed_at) values(a,a::text||'@example.invalid',now());
  insert into public.profiles(id,display_name) values(a,'Fictional phase 6 applicant');
- insert into public.access_requests(unit_id,profile_id,applicant_name,status) values(u,a,'Fictional applicant','pending') returning id into request_id;
+ insert into public.access_requests(unit_id,profile_id,status) values(u,a,'pending') returning id into request_id;
  perform set_config('phase6.request',request_id::text,true);
 end;$$;
 set local role authenticated;

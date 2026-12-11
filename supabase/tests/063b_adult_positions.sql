@@ -7,7 +7,7 @@ begin
  perform set_config('adult_pos.unit',u::text,true);
  foreach mode in array array['admin','leader','parent','scout','outsider','inactive'] loop
   actor:=gen_random_uuid();
-  insert into auth.users(id,email) values(actor,actor::text||'@example.invalid');
+  insert into auth.users(id,email,email_confirmed_at) values(actor,actor::text||'@example.invalid',now());
   insert into public.profiles(id,display_name) values(actor,'Fictional Adult Position Account');
   if mode<>'outsider' then
    insert into public.members(unit_id,display_name,member_type,active) values(u,'Fictional Position Member',case when mode='scout' then 'youth' else 'adult' end,mode<>'inactive') returning id into member;

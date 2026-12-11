@@ -752,6 +752,9 @@ async function start() {
   function syncLeadershipSectionAccess(){
     for(const b of el("leadership-navigation").querySelectorAll("[data-section]"))b.hidden=!leadershipSectionAllowed(b.dataset.section);
     for(const b of el("leadership-center").querySelectorAll("[data-leadership-card]"))b.hidden=!leadershipSectionAllowed(b.dataset.leadershipCard);
+    for(const [panel,section] of [["attendance-admin-panel","attendance"],["quartermaster-admin-panel","quartermaster"]]){
+      for(const b of el("admin-navigation").querySelectorAll('button[data-panel="'+panel+'"]'))b.hidden=!leadershipSectionAllowed(section);
+    }
   }
   async function refreshLeadershipSectionAccess(unit,ticket){
     try{
@@ -906,7 +909,7 @@ async function start() {
       setPatrolNavigation(data.patrols);
     }catch{if(seq===patrolNavLoad&&ticket===generation&&unit===mealUnit){patrolNavRoles=[];allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");setPatrolNavigation([],true);}}
   }
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);if(!document.hidden&&leadershipUnit)void refreshLeadershipSectionAccess(leadershipUnit,generation);});
   window.setInterval(()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);},60000);
   function patrolPatchTargets(){
     return [["patrol-center-panel","patrol-center-panel"],["patrol-roster-panel","patrol-roster-patch-header"],["meal-planning-panel","meal-patch-header"],["packing-panel","packing-patch-header"]];
@@ -3118,6 +3121,7 @@ async function start() {
     intro.textContent="Link verified parents or guardians to Scouts. Scouts can have multiple linked parents or guardians; adding a relationship does not replace any existing relationship. Each adult needs their own approved account for access. A Scout does not need a login for a parent to manage their records.";
     section.append(heading,intro);
     const isAdult=member.member_type==="adult";
+    const canChangeAdult=adult=>{const account=directoryRows.find(r=>r.member?.id===adult.id);return siteAdminMode||!(adult.id===ownAdultId||account?.profileId===currentUser||account?.roles?.some(r=>r==="admin"||r==="unit_admin"));};
     const links=familyLinks(member.id);
     const linkType=code=>code==="guardian"?"Guardian":"Parent";
     const counterpart=link=>familyOther(link,member.id);
@@ -3154,6 +3158,7 @@ async function start() {
       const state=document.createElement("span");state.className="family-state";
       state.textContent=linkType(link.relationship_type)+" · "+(other.active?"Active":"Inactive");
       row.append(person,state);
+      if(!canChangeAdult(adult)){const note=document.createElement("p");note.className="small";note.textContent="Site Admin must manage administrator family relationships.";row.append(note);section.append(row);continue;}
       const actions=document.createElement("div");actions.className="actions";
       if(adult.active&&scout.active) {
         const {field,select}=labeledSelect("family-type-"+other.id,"Relationship type",[
@@ -3222,8 +3227,9 @@ async function start() {
     if(!member.active) {
       const note=document.createElement("p");note.textContent="Reactivate this member before adding new relationships.";section.append(note);return section;
     }
+    if(isAdult&&!canChangeAdult(member)){const note=document.createElement("p");note.className="small";note.textContent="Site Admin must manage this administrator's family relationships.";section.append(note);return section;}
     const already=new Set(links.map(r=>counterpart(r)?.id));
-    const eligible=directoryRoster.filter(m=>m.active&&m.member_type===(isAdult?"youth":"adult")&&!already.has(m.id));
+    const eligible=directoryRoster.filter(m=>m.active&&m.member_type===(isAdult?"youth":"adult")&&!already.has(m.id)&&(isAdult||canChangeAdult(m)));
     const add=document.createElement("div");add.className="family-add";
     const addTitle=document.createElement("h3");addTitle.textContent=isAdult?"Link a Scout":"Link a parent or guardian";
     add.append(addTitle);
@@ -3261,7 +3267,7 @@ async function start() {
       const {error}=await client.rpc(fn,args);
       if(ticket!==generation)return;
       if(error) {
-        message("lifecycle-message","Family change failed. Refresh and verify the selected members and relationship.",true);
+        message("lifecycle-message",error.message==="Site Admin must manage administrator assignments and access"?error.message+".":"Family change failed. Refresh and verify the selected members and relationship.",true);
         return;
       }
       message("lifecycle-message",success);
@@ -3467,7 +3473,7 @@ async function start() {
       const selectedMember=()=>memberMode.value==="existing"?directoryMemberMap.get(existing.value):null;
       function setModes(){
         const type=role.value==="scout"?"youth":"adult";
-        const eligible=directoryRoster.filter(m=>m.active&&m.member_type===type&&(row.linked_member_id?m.id===row.linked_member_id:!directoryLinked.has(m.id)));
+        const eligible=directoryRoster.filter(m=>m.active&&m.member_type===type&&(row.linked_member_id?m.id===row.linked_member_id:!directoryLinked.has(m.id))&&(type==="youth"||siteAdminMode||!directoryRows.some(r=>r.member?.id===m.id&&(r.profileId===currentUser||r.roles?.some(code=>code==="admin"||code==="unit_admin")))));
         options(existing,eligible,"Choose existing member");
         memberMode.replaceChildren();
         memberMode.append(new Option("Link to Existing Member","existing"));
@@ -3508,7 +3514,7 @@ async function start() {
           if(prior)relatedMode.append(new Option("Use existing verified relationship","keep"));
           if(!scout)relatedMode.append(new Option("Link Scout later","later"));
           relatedMode.append(new Option(scout?"Select existing parent":"Select existing Scout (parent)","existing-parent"),new Option(scout?"Select existing guardian":"Select existing Scout (guardian)","existing-guardian"),new Option(scout?"Add parent record":"Add Scout record (parent)","new-parent"),new Option(scout?"Add guardian record":"Add Scout record (guardian)","new-guardian"));
-          options(related,directoryRoster.filter(m=>m.active&&m.member_type===type),scout?"Choose parent / guardian":"Choose Scout");
+          options(related,directoryRoster.filter(m=>m.active&&m.member_type===type&&(!scout||siteAdminMode||member&&familyLinks(member.id).some(r=>r.adult_member_id===m.id)||!directoryRows.some(r=>r.member?.id===m.id&&(r.profileId===currentUser||r.roles?.some(code=>code==="admin"||code==="unit_admin"))))),scout?"Choose parent / guardian":"Choose Scout");
           relatedMode.value=prior?"keep":scout?"existing-parent":"later";
           renderFamily();
         }
@@ -3556,7 +3562,7 @@ async function start() {
           const {error}=await client.rpc("approve_toolbox_member_request",{p_request_id:row.request_id,p_role:code,p_member_id:member?.id||null,p_member_name:member?null:newName,p_related_member_id:relatedId||null,p_related_name:relatedNew||null,p_relationship_type:usesFamily?relationshipType:null,p_guardian_confirmed:code==="scout"&&use!=="keep"&&consent.checked,p_identity_verified:true});
           if(!requestValid())return;
           if(error){
-            const safe=["Verify identity and select a valid role","Request unavailable or access denied","Request cannot be reviewed","Applicant profile unavailable","Applicant must have a verified email","Account is already linked to a member","Select an active member matching the role","Member is already linked to a different account","Enter a verified member name","A member with this name already exists; link the existing record instead","Select the verified family relationship","Verified parent or guardian permission required","Select an active related member","Enter a verified related member name","A related member with this name already exists; select the existing record","Existing family relationship differs; verify it in Accounts and Members","Verified family relationship required"];
+            const safe=["Site Admin must manage administrator assignments and access","Verify identity and select a valid role","Request unavailable or access denied","Request cannot be reviewed","Applicant profile unavailable","Applicant must have a verified email","Account is already linked to a member","Select an active member matching the role","Member is already linked to a different account","Enter a verified member name","A member with this name already exists; link the existing record instead","Select the verified family relationship","Verified parent or guardian permission required","Select an active related member","Enter a verified related member name","A related member with this name already exists; select the existing record","Existing family relationship differs; verify it in Accounts and Members","Verified family relationship required"];
             fail(error.code==="PGRST202"?"The new account approval database migration is not deployed yet.":safe.includes(error.message)?error.message+".":"Approval failed. No partial member or role was created. Refresh and verify the details.");return;
           }
           message("admin-message","Account approved and role assigned. The approval email is queued for delivery when the mailer is enabled.");await loadAdmin(ticket);
@@ -3792,9 +3798,9 @@ async function start() {
     if(member.member_type==="youth"&&member.active&&canDelegate("patrols"))box.append(mealPlanning.memberControl(member,ticket));
     if(member.member_type==="youth"&&canDelegate("patrols"))box.append(responsibilityControl(member,ticket));
     if(member.member_type==="adult")box.append(adultPositions.control(member,ticket));
-    if (protection.self || (isAdmin&&!canManageAdminRoles)) {
+    if (protection.self || (!siteAdminMode&&(isAdmin||assigned.includes("unit_admin"))) || (isAdmin&&!canManageAdminRoles)) {
       const note=document.createElement("p");
-      note.textContent=protection.self?"Your own administrator membership is protected.":"Administrator protection could not be verified. Refresh before changing administrator roles.";
+      note.textContent=protection.self?"Your own administrator membership is protected.":!siteAdminMode?"Site Admin must manage this administrator’s access and membership.":"Administrator protection could not be verified. Refresh before changing administrator roles.";
       box.append(note);
       const roleNote=document.createElement("p");
       roleNote.textContent=isPermanent?"Permanent administrator — your Administrator role cannot be removed.":note.textContent;
@@ -4272,6 +4278,7 @@ async function start() {
       if(unit.slug==="troop-120")addNav("backups-panel","Backups","admin-navigation","folder",null,"admin");
       addNav("issue-admin-panel","Issue Reports","admin-navigation","chat",null,"admin");
       }
+      syncLeadershipSectionAccess();
       let adminNavStorage=null;try{adminNavStorage=window.localStorage;}catch{}
       window.BasecampAdminNavigation.mount(el("admin-navigation"),{actor:currentUser,unit:adminUnit,icon,store:adminNavStorage});
       startPendingAccounts();
