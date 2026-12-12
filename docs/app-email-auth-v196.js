@@ -317,7 +317,7 @@ async function start() {
     ["leadership-reports","PLC & Leadership","Leadership reports, attendance, quartermaster, PLC agendas and minutes, and troop meeting planning.","list"],
     ["advancement","My Advancement","Troop advancement tools; Scoutbook remains the official record.","award"],
     ["resources","Troop Desk","Troop bylaws, policies and useful references.","book"],
-    ["new-scouts-parents","New Scouts & Parents","Getting started with Troop 120, information and resources for new Scouts and parents.","people"]
+    ["new-scouts-parents","New Scouts & Parents","Getting started with your troop, information and resources for new Scouts and parents.","people"]
   ];
   const appearanceCatalog=[["overview-panel","Upcoming Events","calendar"],...troopTools.map(t=>[t[0],t[1],t[3]]),["my-scouts-panel","My Scouts","people"]];
   Object.defineProperty(appearanceCatalog[appearanceCatalog.length-1],"1",{get:personalDashboardLabel});

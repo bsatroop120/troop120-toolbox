@@ -39,6 +39,7 @@
 
 
 /* Compact structured unit identity; fields and buttons wrap on narrow screens. */
-#appearance-panel .unit-name-edit-row .unit-type-field{flex:0 0 120px;max-width:120px}
-#appearance-panel .unit-name-edit-row .unit-number-field{flex:0 0 100px;max-width:100px}
-#appearance-panel .unit-name-edit-row .field select,#appearance-panel .unit-name-edit-row .field input{width:100%;min-width:0;box-sizing:border-box}
+#appearance-panel .unit-name-edit-row .unit-number-field{flex:0 1 170px;max-width:170px}
+#appearance-panel .troop-number-input{display:flex;align-items:center;gap:8px;min-width:0}
+#appearance-panel .troop-number-input>span{flex:none;font-weight:650}
+#appearance-panel .unit-name-edit-row .field input{width:100%;min-width:0;box-sizing:border-box}

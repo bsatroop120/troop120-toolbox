@@ -820,7 +820,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     const plan=editor,u=getMealUnit(),g=getGeneration(),patrol=editor.patrol_id,ticket=++printSeq;
     const valid=()=>ticket===printSeq&&editor===plan&&validMeal(u,g)&&selectedPatrolId===patrol&&!$("meal-planning-panel").hidden;
     root.replaceChildren();
-    const header=node("header","meal-print-header");header.append(node("h1","","Troop 120"),node("h2","",editor.event_title),node("p","",editor.patrol_name+" • "+when(editor)),node("p","meal-print-attending","Attending: "+attendingLabel(attending)));root.append(header);
+    const header=node("header","meal-print-header");header.append(node("h1","",(document.title||"Troop 120 Basecamp").replace(/ Basecamp$/,"")),node("h2","",editor.event_title),node("p","",editor.patrol_name+" • "+when(editor)),node("p","meal-print-attending","Attending: "+attendingLabel(attending)));root.append(header);
     const names=dutyDisplayName;
     const addTable=(title,headings,rows,grouped=false)=>{
       const area=node("section","meal-print-section");area.append(node("h2","",title));
