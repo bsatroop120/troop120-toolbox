@@ -1046,6 +1046,7 @@ const basecampReleaseHistory=[
   ,["2026-12-11",true,"System Health — Capacity","Site and Troop Admins can view project database and file storage measurements, feature-level consumption, and 30-day, 90-day or one-year daily history. Capacity warnings appear on the profile button only when attention is needed. Site Admins may adjust warning thresholds. No automated operational-data cleanup or paid monitoring is enabled.","ecb4e40d"]
   ,["2026-12-12",true,"Learning Center","Open Learning Center from your profile menu for role-based learning paths, planned tours and a sample Scout event practice. Available practice progress is stored in this browser for your account. Additional interactive tours will be added separately.","learning-center-v1"]
   ,["2026-12-12",false,"Simplified Troop Settings","The troop type is fixed to Troop. Authorized administrators can change the troop number without selecting a unit type. Existing troop membership, permissions and integrations are unchanged.","troop-only-settings"]
+  ,["2026-12-12",false,"Simplified welcome pages","The old troop emblem has been removed from Welcome and First Campout so the introductory text uses the full available width. The BASE C.A.M.P. logo and patrol patches are unchanged.","retire-legacy-troop-emblem"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

@@ -37,7 +37,6 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
     }
     document.title=publicName+" Basecamp";
     el("brand-home").setAttribute("aria-label",publicName+" Basecamp Dashboard");
-    for(const img of document.querySelectorAll(".welcome-troop-logo"))img.alt=publicName+" emblem";
     renderNamePreview();
   }
   function nameControls(){

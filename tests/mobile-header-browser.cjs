@@ -253,6 +253,28 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   assert.equal(await page.locator(".basecamp-logo-wrap").evaluate(el=>getComputedStyle(el).display),desktop);
   assert.equal(await page.locator("#mobile-troop-menu-toggle").count(),0);
   console.log("Mobile header alignment and retired BAND controls verified at six mobile widths and desktop.");
+  // Both onboarding heroes use their full width after removing the old emblem.
+  for(const width of [320,390,1440]){
+   await page.setViewportSize({width,height:850});
+   for(const panel of ["welcome-panel","first-campout-panel"]){
+    const layout=await page.evaluate(panel=>{
+     const el=document.getElementById(panel),hero=el.querySelector(".welcome-hero");
+     const clone=hero.cloneNode(true),holder=document.createElement("div");
+     holder.id=panel;holder.style.cssText="position:fixed;left:12px;right:12px;top:0;width:auto;max-width:none;margin:0;z-index:9999";
+     const oldId=el.id;el.id=oldId+"-fixture";
+     holder.append(clone);document.body.append(holder);
+     try{
+      const c=clone.querySelector(".welcome-hero-copy"),r=clone.getBoundingClientRect(),cr=c.getBoundingClientRect(),style=getComputedStyle(clone);
+      return {emblems:clone.querySelectorAll("img").length,copyWidth:cr.width,innerWidth:r.width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth),display:style.display,scrollWidth:clone.scrollWidth,clientWidth:clone.clientWidth};
+     }finally{holder.remove();el.id=oldId;}
+    },panel);
+    assert.equal(layout.emblems,0,panel+" no old emblem");
+    assert.equal(layout.display,"block");
+    assert.ok(Math.abs(layout.copyWidth-layout.innerWidth)<=1,panel+" uses the full available content width at "+width);
+    assert.ok(layout.scrollWidth<=layout.clientWidth+1,panel+" no horizontal overflow at "+width);
+   }
+  }
+
   const loadingLogo=page.locator("#access-loading .access-loading-logo");
   assert.equal(await loadingLogo.getAttribute("src"),"./base-camp-simple.png","Original loading logo");
   assert.equal(await page.locator(".basecamp-banner-logo").getAttribute("src"),"./basecamp-header-logo-v1.webp","Optimized original header logo");
