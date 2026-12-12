@@ -1,0 +1,52 @@
+name: GitHub System Health daily measurement
+on:
+  schedule:
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/github-system-health.yml'
+      - 'scripts/github-health-collect.cjs'
+      - 'scripts/github-health-history.cjs'
+permissions: {}
+concurrency:
+  group: github-system-health-history
+  cancel-in-progress: false
+jobs:
+  measure:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Collect public aggregate metrics
+        run: |
+          node --test tests/github-health-collect.test.cjs tests/github-health-history.test.cjs
+          node scripts/github-health-collect.cjs > "$RUNNER_TEMP/github-health-sample.json"
+      - name: Store one daily snapshot on dedicated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/bsatroop120/troop120-toolbox --jq .private)" = false
+          gh auth setup-git
+          data="$RUNNER_TEMP/github-health-data"
+          git init -q -b system-health-history "$data"
+          git -C "$data" remote add origin https://github.com/bsatroop120/troop120-toolbox.git
+          if git -C "$data" ls-remote --exit-code origin refs/heads/system-health-history >/dev/null; then
+            git -C "$data" fetch --depth=1 origin refs/heads/system-health-history
+            git -C "$data" checkout -q -B system-health-history FETCH_HEAD
+          else
+            result=$?
+            test "$result" -eq 2
+          fi
+          node scripts/github-health-history.cjs "$data/history.json" "$RUNNER_TEMP/github-health-sample.json"
+          git -C "$data" add -- history.json
+          if git -C "$data" diff --cached --quiet; then exit 0; fi
+          git -C "$data" -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm 'Record public GitHub health snapshot'
+          git -C "$data" push origin HEAD:refs/heads/system-health-history
