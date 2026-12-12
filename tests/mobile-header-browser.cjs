@@ -140,12 +140,13 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.evaluate(()=>{
    const el=id=>document.getElementById(id);
    const scope={actor:"qa-scout",unit:"qa-unit",generation:1,memberType:"youth",roles:["scout"],features:{}};
+   window.learningMenuScope=scope;
    const nav=el("account-navigation");
    const add=(id,label,panel)=>{const b=document.createElement("button");b.id=id;b.textContent=label;if(panel)b.dataset.panel=panel;nav.append(b);};
    add("qa-profile","My Profile","profile-panel");
    add("account-whats-new","What's New");
    add("qa-settings","My Settings","my-settings-panel");
-   window.learningMenuTest=window.createBasecampLearningCenter({el,icon:()=>document.createElement("span"),closeAccount:()=>{el("account-menu").hidden=true;},getScope:()=>({...scope,resolve:async()=>scope})});
+   window.learningMenuTest=window.createBasecampLearningCenter({el,icon:()=>document.createElement("span"),closeAccount:()=>{el("account-menu").hidden=true;},getScope:()=>({...scope,resolve:async()=>({...scope})})});
    window.learningMenuTest.addMenu();
    el("account-menu").hidden=false;
   });
@@ -160,7 +161,50 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await learning.click();
   await page.locator("#learning-center-dialog").waitFor({state:"visible"});
   await page.locator("#learning-center-dialog").getByRole("heading",{name:"Your learning journey"}).waitFor({state:"visible"});
+  const learningDialog=page.locator("#learning-center-dialog");
+  assert.equal(await learningDialog.getByRole("button",{name:"Preview All Learning Paths",exact:true}).count(),0);
+  const scoutTours=await learningDialog.locator(".lc-card h4").allTextContents();
+  assert.ok(scoutTours.includes("Events & Campouts"));
   await page.locator("#learning-center-close").click();
+  await learningDialog.waitFor({state:"hidden"});
+  await page.waitForFunction(()=>!document.getElementById("learning-center-body").hasChildNodes());
+  await page.evaluate(()=>{
+   Object.assign(window.learningMenuScope,{actor:"qa-admin",generation:2,memberType:"adult",roles:["admin","parent","leader"],features:{"admin:members":true}});
+   const key="basecamp:learning:v1:qa-unit:qa-admin";
+   const data=new Map([[key,JSON.stringify({"scout:events":2})]]);
+   window.learningPreviewWrites=[];
+   window.learningPreviewStorage=Object.getOwnPropertyDescriptor(window,"localStorage");
+   Object.defineProperty(window,"localStorage",{configurable:true,value:{getItem:k=>data.get(k)||null,setItem:(k,v)=>{window.learningPreviewWrites.push([k,v]);data.set(k,v);}}});
+   document.getElementById("account-menu").hidden=false;
+  });
+  await learning.click();
+  const previewToggle=learningDialog.getByRole("button",{name:"Preview All Learning Paths",exact:true});
+  await previewToggle.waitFor({state:"visible"});
+  assert.deepEqual(await learningDialog.locator(".lc-paths button").allTextContents(),["Parent & Guardian","Adult Leadership","Administration"]);
+  for(const width of [320,390,768,1440]){
+   await page.setViewportSize({width,height:850});
+   await previewToggle.click();
+   assert.deepEqual(await learningDialog.locator(".lc-paths button").allTextContents(),["Scout","Youth Leadership","Parent & Guardian","Adult Leadership","Administration"]);
+   assert.deepEqual(await learningDialog.locator(".lc-card h4").allTextContents(),scoutTours);
+   await learningDialog.getByRole("button",{name:"Start tour: Events & Campouts",exact:true}).click();
+   await learningDialog.getByRole("button",{name:"Upcoming Events",exact:true}).click();
+   await learningDialog.getByRole("button",{name:"Winter Campout — sample event",exact:true}).click();
+   await learningDialog.getByRole("button",{name:"Going — practice RSVP",exact:true}).click();
+   await learningDialog.getByRole("button",{name:"Review sample packing list",exact:true}).click();
+   await learningDialog.getByRole("heading",{name:"Tour complete!",exact:true}).waitFor({state:"visible"});
+   await learningDialog.getByRole("button",{name:"Return to Learning Center",exact:true}).click();
+   await learningDialog.getByRole("button",{name:"Exit preview",exact:true}).click();
+   assert.deepEqual(await learningDialog.locator(".lc-paths button").allTextContents(),["Parent & Guardian","Adult Leadership","Administration"]);
+  }
+  assert.deepEqual(await page.evaluate(()=>window.learningPreviewWrites),[]);
+  await page.locator("#learning-center-close").click();
+  await learningDialog.waitFor({state:"hidden"});
+  await page.evaluate(()=>{
+   if(window.learningPreviewStorage)Object.defineProperty(window,"localStorage",window.learningPreviewStorage);
+   else delete window.localStorage;
+   delete window.learningPreviewStorage;delete window.learningPreviewWrites;delete window.learningMenuScope;
+  });
+  await page.setViewportSize({width:390,height:844});
   await page.locator("#mobile-troop-menu-toggle").click();
   assert.equal(await page.locator("#mobile-troop-menu").getByRole("button",{name:"Learning Center",exact:true}).count(),0);
   await page.locator("#mobile-troop-menu").getByRole("button",{name:"Close troop menu"}).click();
