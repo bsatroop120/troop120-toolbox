@@ -83,6 +83,17 @@ for (const value of [...invalid].sort()) fail("Invalid local reference in docs/i
 for (const file of [...references].sort()) {
   if (!existing.has(file)) fail("Missing local reference in docs/index.html: docs/" + file);
 }
+// The old custom troop-emblem feature is retired. Check current linked assets,
+// not historical migration files, unused versions, or archived release notes.
+const retiredLogo = /get_toolbox_troop_logo|save_toolbox_troop_logo|troop-logo-v1\.png|welcome-troop-logo|branding-upload/i;
+if (existing.has("troop-logo-v1.png")) fail("Retired troop emblem image restored.");
+for (const file of new Set(["index.html", ...references])) {
+  if (!existing.has(file) || !/\.(?:html|js|css)$/i.test(file)) continue;
+  if (retiredLogo.test(fs.readFileSync(path.join(docs, file), "utf8"))) {
+    fail("Retired troop emblem reference in active asset: docs/" + file);
+  }
+}
+
 for (const file of files.sort()) {
   if (references.has(file)) continue;
   const match = file.match(versioned);

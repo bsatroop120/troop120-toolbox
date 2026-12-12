@@ -6529,5 +6529,20 @@
       "index:toolbox_private.system_health_daily_pkey"
     ],
     "test": "supabase/tests/196b_system_health_capacity.sql"
+  },
+  {
+    "version": "20261212203448",
+    "path": "supabase/migrations/20261212203448_retire_legacy_troop_logo.sql",
+    "git_blob": "60b96f5c274fb27adcb0220b48c406e10a0d60db",
+    "requires": [
+      "function:public.get_toolbox_troop_logo()",
+      "function:public.save_toolbox_troop_logo(p_unit_id uuid, p_expected_version integer, p_logo_png text)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.get_toolbox_troop_logo()",
+      "function:public.save_toolbox_troop_logo(p_unit_id uuid, p_expected_version integer, p_logo_png text)"
+    ],
+    "test": "supabase/tests/197b_retired_troop_logo.sql"
   }
 ]
