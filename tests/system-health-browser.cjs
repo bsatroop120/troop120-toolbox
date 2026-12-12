@@ -37,6 +37,14 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await page.evaluate(async()=>{window.healthScope={unit:"fictional",actor:"site",generation:1};await window.health.open();});
   assert.equal(await badge.evaluate(e=>e.hidden),true);assert.equal(await panel.locator(".health-capacity").count(),2);assert.equal(await panel.locator("svg[role=img]").count(),1);
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Panel fits viewport");
+  await panel.locator('[data-health-provider="github"]').click();
+  assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),true);
+  assert.equal(await panel.locator("#health-github-workspace").evaluate(e=>e.hidden),false);
+  assert.equal(await panel.locator('[data-health-provider="github"]').getAttribute("aria-pressed"),"true");
+  assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"GitHub view fits viewport");
+  await panel.locator('[data-health-provider="supabase"]').click();
+  assert.equal(await panel.locator("#health-github-workspace").evaluate(e=>e.hidden),true);
+  assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),false);
   await panel.locator('[data-health-days="90"]').click();await page.waitForFunction(()=>window.healthCalls.at(-1).args.p_days===90);
   await page.evaluate(async()=>{window.healthData.sample.database_bytes=375000000;await window.health.refresh(true);});
   assert.equal(await badge.getAttribute("data-level"),"warning");

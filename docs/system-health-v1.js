@@ -1,5 +1,5 @@
 "use strict";
-// Capacity only: read sanitized project aggregates from the authorized RPC.
+// Provider health: read sanitized project aggregates from authorized sources.
 // Never ask the browser for privileged provider credentials.
 (function(root){
  const labels={membership:"Membership & positions",advancement:"Advancement & merit badges",leadership:"PLC & leadership",activities:"Events & planning",attendance:"Attendance & participation",equipment:"Quartermaster inventory",resources:"Resources & packing lists",communications:"Posts, chats & announcements",media:"Photo album records & media",security:"Audit & permissions",other_application:"Other application data",system_other:"System & other database data"};
@@ -32,7 +32,17 @@
  root.BasecampSystemHealth=api;
  root.createBasecampSystemHealth=function({client,el,getScope,onBadgeChanged=()=>{},onDenied=()=>{}}){
   const panel=el("system-health-panel"),badge=el("system-health-badge"),workspace=el("health-workspace"),form=el("health-threshold-form"),warning=el("health-warning"),critical=el("health-critical"),save=el("health-save-thresholds"),cancel=el("health-cancel-thresholds"),formStatus=el("health-threshold-status"),status=el("health-status");
-  let state=null,days=30,sequence=0,timer=null,loading=false,saving=false,opened=false,dirty=false,draftRevision=null;
+  let state=null,days=30,sequence=0,timer=null,loading=false,saving=false,opened=false,dirty=false,draftRevision=null,provider="supabase";
+  const providerTabs=el("health-provider-tabs"),githubWorkspace=el("health-github-workspace");
+  function showProvider(){
+   const visible=!!state&&opened;providerTabs.hidden=!visible;workspace.hidden=!visible||provider!=="supabase";githubWorkspace.hidden=!visible||provider!=="github";
+   for(const button of providerTabs.querySelectorAll("[data-health-provider]"))button.setAttribute("aria-pressed",String(button.dataset.healthProvider===provider));
+  }
+  for(const button of providerTabs.querySelectorAll("[data-health-provider]"))button.addEventListener("click",()=>{
+   if(!state||saving||button.dataset.healthProvider===provider)return;
+   if(dirty&&!root.confirm("Discard unsaved capacity thresholds?"))return;
+   if(dirty)resetDraft();provider=button.dataset.healthProvider;showProvider();
+  });
   const same=(a,b)=>!!a&&!!b&&a.unit===b.unit&&a.actor===b.actor&&a.generation===b.generation;
   const node=(tag,cls,txt)=>{const n=panel.ownerDocument.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
   const svgNode=(tag,attrs={})=>{const e=panel.ownerDocument.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));return e;};
@@ -96,7 +106,7 @@
   function resetDraft(){dirty=false;draftRevision=state?.settings.revision??null;warning.value=state?String(state.settings.warning_percent):"";critical.value=state?String(state.settings.critical_percent):"";formStatus.textContent="";syncForm();}
   function paint(){
    if(!opened)return;
-   workspace.hidden=!state;
+   showProvider();
    if(!state)return;
    const d=state,s=d.sample,l=severity(d),cards=el("health-capacity-cards"),breakdown=el("health-breakdown"),alert=el("health-alert");
    cards.replaceChildren(card("Database",s?.database_bytes??null,d.database_limit_bytes,d.settings),card("File storage",s?.storage_bytes??null,d.storage_limit_bytes,d.settings));
@@ -113,7 +123,7 @@
    el("health-threshold-summary").textContent="Warning: "+d.settings.warning_percent+"% · Critical: "+d.settings.critical_percent+"%";
    if(!dirty||!d.can_edit)resetDraft();else syncForm();
   }
-  function clearView(){state=null;workspace.hidden=true;el("health-capacity-cards").replaceChildren();el("health-breakdown").replaceChildren();el("health-history-chart").replaceChildren();el("health-growth").textContent="";el("health-threshold-summary").textContent="";el("health-measured-at").textContent="";el("health-alert").hidden=true;resetDraft();}
+  function clearView(){state=null;showProvider();el("health-capacity-cards").replaceChildren();el("health-breakdown").replaceChildren();el("health-history-chart").replaceChildren();el("health-growth").textContent="";el("health-threshold-summary").textContent="";el("health-measured-at").textContent="";el("health-alert").hidden=true;resetDraft();}
   async function refresh(force=false){
    const scope=getScope();if(!scope||saving||(!force&&loading))return false;
    const requested=opened?days:0,id=++sequence,valid=()=>id===sequence&&same(scope,getScope());
@@ -131,7 +141,7 @@
    }finally{if(valid()){loading=false;el("health-refresh").disabled=false;syncForm();}}
   }
   function reset(){
-   sequence++;if(timer!==null)root.clearInterval(timer);timer=null;loading=saving=opened=false;days=30;clearView();status.textContent="";setBadge(null);
+   sequence++;if(timer!==null)root.clearInterval(timer);timer=null;loading=saving=opened=false;days=30;provider="supabase";clearView();status.textContent="";setBadge(null);
    el("health-refresh").disabled=false;
    for(const b of panel.querySelectorAll("[data-health-days]"))b.setAttribute("aria-pressed",String(b.dataset.healthDays==="30"));
   }

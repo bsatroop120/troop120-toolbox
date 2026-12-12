@@ -45,3 +45,8 @@ body.mobile-basecamp #system-health-badge{left:-5px;top:-4px}
 .health-threshold-fields input{width:100%;box-sizing:border-box;min-height:42px}
 #health-threshold-form button{margin:0 5px 5px 0}
 @media(max-width:620px){#system-health-panel .health-capacity-grid{grid-template-columns:minmax(0,1fr);gap:9px}#system-health-panel .health-card{padding:12px}#system-health-panel .health-ranges button{min-height:44px}#health-history-chart svg{min-height:130px}.health-axis{font-size:17px}.health-threshold-fields input{min-height:44px;font-size:16px}}
+
+/* Two provider buttons remain within the existing authorized admin workspace. */
+#system-health-panel .health-provider-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+#system-health-panel .health-provider-tabs button{flex:1 1 120px;max-width:220px;min-height:44px;border:1px solid var(--health-border);background:var(--health-surface);color:inherit;font-weight:650}
+#system-health-panel .health-provider-tabs button[aria-pressed="true"]{border-color:var(--health-db);box-shadow:inset 0 0 0 2px var(--health-db)}

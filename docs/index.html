@@ -133,8 +133,8 @@
 <script defer src="./login-announcements-v3.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
-<link rel="stylesheet" href="./system-health-v1.css">
-<script defer src="./system-health-v1.js"></script>
+<link rel="stylesheet" href="./system-health-v1.css?v=github-health-draft-1">
+<script defer src="./system-health-v1.js?v=github-health-draft-1"></script>
 <link rel="stylesheet" href="./role-preview-v3.css">
 <script defer src="./role-preview-v1.js"></script>
 <link rel="stylesheet" href="./annual-calendar-v1.css?v=compact-return-2">
@@ -1404,8 +1404,9 @@
 </div>
 </section>
 <section id="system-health-panel" hidden aria-labelledby="system-health-title">
-<div class="directory-header"><div><h2 id="system-health-title">System Health</h2><p>Capacity &amp; free-plan usage</p></div><button id="health-refresh" type="button" class="secondary">Refresh</button></div>
+<div class="directory-header"><div><h2 id="system-health-title">System Health</h2><p>Provider health &amp; free-plan usage</p></div><button id="health-refresh" type="button" class="secondary">Refresh</button></div>
 <p id="health-status" class="status" role="status" aria-live="polite"></p>
+<div id="health-provider-tabs" class="health-provider-tabs" role="group" aria-label="Health provider" hidden><button type="button" data-health-provider="supabase" aria-pressed="true" aria-controls="health-workspace">Supabase</button><button type="button" data-health-provider="github" aria-pressed="false" aria-controls="health-github-workspace">GitHub</button></div>
 <div id="health-workspace" hidden>
 <p class="small" id="health-measured-at"></p>
 <div class="health-alert" id="health-alert" role="status" hidden></div>
@@ -1415,6 +1416,12 @@
 <div class="health-chart-legend"><span class="health-series-db">Database</span><span class="health-series-files">File storage</span></div><div id="health-history-chart"></div><p id="health-growth" class="small"></p></section>
 <section class="health-card"><h3>Database consumption by feature</h3><div id="health-breakdown" class="health-breakdown"></div><p class="small">Includes table data, indexes and TOAST. System/other is the estimated remainder. Categories are approximate, with each application table counted once.</p></section>
 <section class="health-card"><h3>Capacity warning thresholds</h3><p id="health-threshold-summary"></p><form id="health-threshold-form" hidden><div class="health-threshold-fields"><label for="health-warning">Warning (%)<input id="health-warning" type="number" min="1" max="99" step="1" required></label><label for="health-critical">Critical (%)<input id="health-critical" type="number" min="2" max="100" step="1" required></label></div><button id="health-save-thresholds" type="submit" disabled>Save thresholds</button><button id="health-cancel-thresholds" type="button" class="secondary" disabled>Cancel</button><p id="health-threshold-status" role="status" aria-live="polite" class="small"></p></form><p class="small">Only Site Admins can change these project-wide thresholds. Capacity warnings appear over the profile button for Site and Troop Admins. Healthy capacity has no indicator.</p></section>
+</div><div id="health-github-workspace" hidden>
+<p class="small" id="health-github-measured-at">No GitHub readings available yet.</p>
+<div id="health-github-alert" class="health-alert" role="status">GitHub telemetry is not connected yet. Unavailable data is not a healthy result.</div>
+<div id="health-github-cards" class="health-capacity-grid"></div>
+<section class="health-card"><h3>GitHub history</h3><p class="small">Historical readings will begin with the first verified measurement. No historical values are estimated.</p></section>
+<section class="health-card"><h3>Billing &amp; security</h3><p class="small">Public repository metrics are not account-wide billing data. Private security alerts and account-level costs are unavailable without separately authorized access.</p></section>
 </div></section>
 <section id="backups-panel" hidden aria-labelledby="backups-title">
 <div class="directory-header"><div><h2 id="backups-title">Backups</h2>
