@@ -54,7 +54,7 @@ jobs:
       - run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("troop-branding","js")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
-          node --test tests/unit-branding.test.cjs tests/open-band-shortcuts.test.cjs tests/mobile-quick-access.test.cjs tests/resource-center.test.cjs tests/admin-navigation.test.cjs tests/mobile-administration-navigation.test.cjs tests/rsvp-source-settings.test.cjs
+          node --test tests/learning-center.test.cjs tests/mobile-troop-menu.test.cjs tests/unit-branding.test.cjs tests/open-band-shortcuts.test.cjs tests/mobile-quick-access.test.cjs tests/resource-center.test.cjs tests/admin-navigation.test.cjs tests/mobile-administration-navigation.test.cjs tests/rsvp-source-settings.test.cjs
       - name: Cache npm downloads
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:
