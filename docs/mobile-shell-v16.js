@@ -57,7 +57,7 @@
   // Mirror authorized existing routes; no new access grants or database calls.
   const troopNav=$("navigation"),accountNav=$("account-navigation");
   const personalPanels=new Set(["profile-panel","my-settings-panel","access-panel","admin-panel"]);
-  const cogActions=new Set(["account-whats-new","scoutmaster-message-menu-send","scoutmaster-message-menu-read"]);
+  const cogActions=new Set(["account-whats-new","scoutmaster-message-menu-send","scoutmaster-message-menu-read","account-learning-center"]);
   const removedMenuActions=new Set(["issue-report-menu-item","issue-message-menu-read"]);
   const menuButton=node("button","mobile-troop-menu-toggle");menuButton.id="mobile-troop-menu-toggle";menuButton.type="button";menuButton.hidden=true;
   menuButton.setAttribute("aria-label","Troop menu");menuButton.setAttribute("aria-haspopup","dialog");menuButton.setAttribute("aria-controls","mobile-troop-menu");menuButton.setAttribute("aria-expanded","false");

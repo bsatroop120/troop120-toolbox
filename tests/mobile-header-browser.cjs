@@ -135,6 +135,37 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.ok(a.menu.right<=a.logo.left+1&&a.logo.right<=a.chat.left+1&&a.chat.right<=a.gear.left+1,width+"px: no overlapping controls");
    assert.ok(a.gear.right<=a.header+1,width+"px: header fits");
   }
+  // Exercise the real Learning Center module, with an isolated fictional Scout.
+  await page.addScriptTag({content:fs.readFileSync(path.join("docs",activeAsset("learning-center","js")),"utf8")});
+  await page.evaluate(()=>{
+   const el=id=>document.getElementById(id);
+   const scope={actor:"qa-scout",unit:"qa-unit",generation:1,memberType:"youth",roles:["scout"],features:{}};
+   const nav=el("account-navigation");
+   const add=(id,label,panel)=>{const b=document.createElement("button");b.id=id;b.textContent=label;if(panel)b.dataset.panel=panel;nav.append(b);};
+   add("qa-profile","My Profile","profile-panel");
+   add("account-whats-new","What's New");
+   add("qa-settings","My Settings","my-settings-panel");
+   window.learningMenuTest=window.createBasecampLearningCenter({el,icon:()=>document.createElement("span"),closeAccount:()=>{el("account-menu").hidden=true;},getScope:()=>({...scope,resolve:async()=>scope})});
+   window.learningMenuTest.addMenu();
+   el("account-menu").hidden=false;
+  });
+  const learning=page.locator("#account-learning-center");
+  for(const width of [320,390,430,768]){
+   await page.setViewportSize({width,height:850});
+   await learning.waitFor({state:"visible"});
+   assert.equal(await learning.evaluate(b=>b.previousElementSibling.id),"account-whats-new");
+   assert.equal(await learning.evaluate(b=>b.nextElementSibling.dataset.panel),"my-settings-panel");
+  }
+  await page.setViewportSize({width:390,height:844});
+  await learning.click();
+  await page.locator("#learning-center-dialog").waitFor({state:"visible"});
+  await page.locator("#learning-center-dialog").getByRole("heading",{name:"Your learning journey"}).waitFor({state:"visible"});
+  await page.locator("#learning-center-close").click();
+  await page.locator("#mobile-troop-menu-toggle").click();
+  assert.equal(await page.locator("#mobile-troop-menu").getByRole("button",{name:"Learning Center",exact:true}).count(),0);
+  await page.locator("#mobile-troop-menu").getByRole("button",{name:"Close troop menu"}).click();
+  await page.evaluate(()=>{window.learningMenuTest.reset();for(const id of ["qa-profile","account-whats-new","qa-settings"])document.getElementById(id)?.remove();});
+  console.log("Learning Center stays in the mobile profile menu, opens the real dialog, and is not duplicated in troop tools.");
   // Exercise the real messaging module with a fake context, without production traffic.
   await page.setViewportSize({width:390,height:844});
   await page.addScriptTag({content:fs.readFileSync(path.join("docs",activeAsset("scoutmaster-messages","js")),"utf8")});

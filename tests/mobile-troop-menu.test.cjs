@@ -9,12 +9,12 @@ test("Troop drawer mirrors role-authorized routes and keeps personal settings se
  const make=(panel,navKey,hidden=false,id="")=>({dataset:{panel,navKey},hidden,id,isConnected:true,parentElement:null});
  const root=items=>{const r={hidden:true,contains:b=>items.includes(b),querySelectorAll:()=>items};for(const b of items)b.parentElement=r;return r;};
  const nav=[make("dashboard-panel"),make("patrol-center-panel","menus"),make("patrol-center-panel","menus"),make("bylaws-panel","resources"),make("packing-panel"),make("posts-chats-panel")];
- const account=[make("resource-center-panel"),make("packing-panel"),make("posts-chats-panel"),make("profile-panel"),make("my-settings-panel"),make("access-panel"),make("admin-panel"),make("announcements-admin-panel"),make(undefined),make(undefined,null,false,"account-whats-new"),make(undefined,null,false,"scoutmaster-message-menu-send"),make(undefined,null,false,"scoutmaster-message-menu-read"),make(undefined,null,false,"issue-report-menu-item"),make(undefined,null,false,"issue-message-menu-read"),make("revoked",null,true)];
+ const account=[make("resource-center-panel"),make("packing-panel"),make("posts-chats-panel"),make("profile-panel"),make("my-settings-panel"),make("access-panel"),make("admin-panel"),make("announcements-admin-panel"),make(undefined),make(undefined,null,false,"account-learning-center"),make(undefined,null,false,"account-whats-new"),make(undefined,null,false,"scoutmaster-message-menu-send"),make(undefined,null,false,"scoutmaster-message-menu-read"),make(undefined,null,false,"issue-report-menu-item"),make(undefined,null,false,"issue-message-menu-read"),make("revoked",null,true)];
  const scoutbook={hidden:false};let signed=true;
  const cogDeclaration=source.match(/const cogActions=new Set\(\[(.*?)\]\);/);
  assert.ok(cogDeclaration,"Expected production cogwheel allowlist");
  const cogActions=new Set(JSON.parse("["+cogDeclaration[1]+"]"));
- assert.ok(cogActions.has("scoutmaster-message-menu-send")&&cogActions.has("scoutmaster-message-menu-read"));
+ assert.ok(cogActions.has("scoutmaster-message-menu-send")&&cogActions.has("scoutmaster-message-menu-read")&&cogActions.has("account-learning-center"));
  const context={troopNav:root(nav),accountNav:root(account),personalPanels:new Set(["profile-panel","my-settings-panel","access-panel","admin-panel"]),cogActions,removedMenuActions:new Set(["issue-report-menu-item","issue-message-menu-read"]),signedInForMenu:()=>signed,$:()=>scoutbook};
  vm.createContext(context);vm.runInContext(source.slice(start,end),context);
  assert.deepEqual(Array.from(context.getMenuSources()),[...nav,scoutbook,...account.slice(7,9)]);
@@ -25,7 +25,7 @@ test("Troop drawer mirrors role-authorized routes and keeps personal settings se
  assert.ok(source.includes('if(!getMenuSources().includes(source)||source.disabled)return;'));
  assert.ok(source.includes('menu.close();source.click();'));
  assert.ok(!source.includes("allowedPanels.add"));
- assert.ok(css.includes('#account-navigation>button:not([data-panel="profile-panel"]):not([data-panel="my-settings-panel"]):not([data-panel="access-panel"]):not([data-panel="admin-panel"]):not(#account-whats-new):not(#scoutmaster-message-menu-send):not(#scoutmaster-message-menu-read)'));
+ assert.ok(css.includes('#account-navigation>button:not([data-panel="profile-panel"]):not([data-panel="my-settings-panel"]):not([data-panel="access-panel"]):not([data-panel="admin-panel"]):not(#account-whats-new):not(#scoutmaster-message-menu-send):not(#scoutmaster-message-menu-read):not(#account-learning-center)'));
  assert.ok(!source.includes("menuButton.append(badge)"));
  const sm=fs.readFileSync("docs/"+activeAsset("scoutmaster-messages","js"),"utf8"),issues=fs.readFileSync("docs/"+activeAsset("issue-messages","js"),"utf8");
  assert.ok(sm.includes('menuSend.id="scoutmaster-message-menu-send"'));

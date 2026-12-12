@@ -120,7 +120,7 @@
 /* Mobile-only troop drawer. */
 .mobile-troop-menu-toggle,.mobile-troop-menu{display:none}
 @media screen{
- body.mobile-basecamp.mobile-troop-menu-ready #account-navigation>button:not([data-panel="profile-panel"]):not([data-panel="my-settings-panel"]):not([data-panel="access-panel"]):not([data-panel="admin-panel"]):not(#account-whats-new):not(#scoutmaster-message-menu-send):not(#scoutmaster-message-menu-read){display:none!important}
+ body.mobile-basecamp.mobile-troop-menu-ready #account-navigation>button:not([data-panel="profile-panel"]):not([data-panel="my-settings-panel"]):not([data-panel="access-panel"]):not([data-panel="admin-panel"]):not(#account-whats-new):not(#scoutmaster-message-menu-send):not(#scoutmaster-message-menu-read):not(#account-learning-center){display:none!important}
  body.mobile-basecamp #mobile-troop-menu-toggle:not([hidden]){display:flex;position:relative;flex:0 0 40px;width:40px;min-width:40px;min-height:44px;padding:8px;align-items:center;justify-content:center;border:0;border-radius:9px;background:transparent;color:white;overflow:visible}
  body.mobile-basecamp #mobile-troop-menu-toggle svg{width:24px;height:24px}
  body.mobile-basecamp #mobile-troop-menu-toggle:focus-visible{outline:2px solid #f5d04e;outline-offset:2px}
