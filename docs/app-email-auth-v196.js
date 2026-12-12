@@ -388,6 +388,30 @@ async function start() {
   const quickAccess=window.createBasecampQuickAccess({client,el,message,icon,personalDashboardLabel,getUnit:()=>appearanceUnit,getActor:()=>currentUser,getGeneration:()=>generation,canOpen:panel=>allowedPanels.has(panel),canAdmin:()=>siteAdminMode&&!!adminUnit&&adminUnit===appearanceUnit,canAction:id=>{const b=el(id);return !!b&&!b.hidden&&(id!=="profile-message-send"&&id!=="profile-message-read"||!el("profile-message-actions").hidden);},invokeAction:id=>el(id)?.click(),navigate:(panel,tool=null,mode="troop",patrolId=null)=>openPanel(panel,tool,mode,patrolId)});
   const presence=window.createBasecampPresence({client,el,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation});
   const whatsNew=window.createBasecampWhatsNew({el,icon,canOpen:()=>!!currentUser&&!!mealUnit&&allowedPanels.has("profile-panel"),closeAccount});
+  let learningIdentity=null;
+  const learningCenter=window.createBasecampLearningCenter({el,icon,closeAccount,getScope:()=>{
+    const identity=learningIdentity;
+    if(!identity||!currentUser||!mealUnit||identity.actor!==currentUser||identity.unit!==mealUnit||identity.generation!==generation)return null;
+    return {...identity,resolve:async()=>{
+      const responsibility=identity.memberType==="youth"?await readResponsibility(identity.unit,identity.memberId):null;
+      const positions=troopPositionCodes(responsibility),patrol=patrolResponsibilityPositions.has(responsibility?.patrol_position);
+      const youthLeadership=positions.length>0||patrol;
+      const senior=positions.includes("senior-patrol-leader")||positions.includes("assistant-senior-patrol-leader");
+      const has=section=>allowedPanels.has("leadership-reports-panel")&&leadershipSectionAllowed(section);
+      const features={
+        "youth:patrol":patrol||senior,"youth:menu":patrol||senior,
+        "youth:reports":youthLeadership&&has("reports"),"youth:plc":youthLeadership&&has("plc"),
+        "youth:equipment":(senior||positions.includes("quartermaster"))&&has("quartermaster"),
+        "adult:reports":has("reports"),"adult:plc":has("plc")||has("meetings"),"adult:attendance":has("attendance"),
+        "adult:equipment":has("quartermaster"),"adult:advancement":allowedPanels.has("advancement-panel"),
+        "admin:members":canDelegate("members"),"admin:permissions":siteAdminMode,
+        "admin:resources":canDelegate("resources"),"admin:events":canDelegate("events"),
+        "admin:communication":canDelegate("communications"),"admin:health":!!systemHealthUnit,
+        "admin:settings":canDelegate("settings")
+      };
+      return {...identity,verifiedAdmin:!!rolePermissionState,youthLeadership,features};
+    }};
+  }});
   const nextOuting=window.createBasecampNextOuting({el,getUnit:()=>bandUnit,dateKey:bandLocalDateKey,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvpButton:rsvp.button,eventOpen:e=>showEventDetails(e,el("dashboard-panel").hidden?"overview-panel":"dashboard-panel")});
   function syncAccountBadgeLabel(){
     const badge=el("message-unread-badge");
@@ -478,7 +502,7 @@ async function start() {
     leadershipPermissionsDraft.reset();adultPositionPermissions.reset();
     resetSystemAccounts();
     setAnnualReleaseAvailable(false);
-    rolePreview.reset();
+    rolePreview.reset();learningIdentity=null;learningCenter.reset();
     communicationRealtime.reset();closeCommunication();postsChats.reset();managedChat.reset();chatAdmin.reset();postsChatsAvailable=false;managedChatAvailable=false;rsvpSourceSettings.reset();eventDetails.reset();
     el("resources-navigation").hidden=true;el("new-parents-navigation").hidden=true;el("resource-admin-navigation").hidden=true;el("google-integrations-navigation").hidden=true;el("packing-navigation").hidden=true;resources.reset();electronicPolicy.reset();parentHandbook.reset();orientation.close();venmo.close();eagleResources.reset();issues.reset();scoutbookUpload.reset();scoutbookMBUpload.reset();clearScoutbookCalendarAdmin();packing.reset();
     el("my-settings-navigation").hidden=true;
@@ -4196,6 +4220,8 @@ async function start() {
       systemHealth.start();
     }
     whatsNew.addMenu();
+    learningIdentity={actor:user.id,unit:unit.id,generation:ticket,memberId:member.id,memberType:member.member_type,roles:ownRoles.slice()};
+    learningCenter.addMenu();
     scoutmasterMessages.start();
     issueMessages.start();
     presence.start();
