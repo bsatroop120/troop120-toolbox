@@ -50,3 +50,16 @@ body.mobile-basecamp #system-health-badge{left:-5px;top:-4px}
 #system-health-panel .health-provider-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
 #system-health-panel .health-provider-tabs button{flex:1 1 120px;max-width:220px;min-height:44px;border:1px solid var(--health-border);background:var(--health-surface);color:inherit;font-weight:650}
 #system-health-panel .health-provider-tabs button[aria-pressed="true"]{border-color:var(--health-db);box-shadow:inset 0 0 0 2px var(--health-db)}
+
+/* GitHub chart shares the capacity chart's responsive layout. */
+#health-github-chart svg{display:block;width:100%;height:auto;max-height:280px;overflow:visible}
+.health-artifact-line{stroke:#9b6a35;fill:#9b6a35;stroke-width:2;stroke-dasharray:2 3}
+.health-cache-line{stroke:#8764b5;fill:#8764b5;stroke-width:2;stroke-dasharray:7 3 2 3}
+.health-series-artifacts:before{background:#9b6a35}
+.health-series-cache:before{background:#8764b5}
+:root[data-basecamp-appearance="dark"] .health-artifact-line{stroke:#f4bb79;fill:#f4bb79}
+:root[data-basecamp-appearance="dark"] .health-cache-line{stroke:#c6aaf8;fill:#c6aaf8}
+:root[data-basecamp-appearance="dark"] .health-series-artifacts:before{background:#f4bb79}
+:root[data-basecamp-appearance="dark"] .health-series-cache:before{background:#c6aaf8}
+#system-health-panel .health-github-card strong{overflow-wrap:anywhere}
+@media(max-width:620px){#health-github-chart svg{min-height:130px}}

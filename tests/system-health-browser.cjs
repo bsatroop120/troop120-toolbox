@@ -20,8 +20,8 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
    for(let n=el("system-health-panel");n&&n!==document.body;n=n.parentElement)n.hidden=false;
    el("access-loading").hidden=true;el("account-control").hidden=false;el("main").classList.add("workspace");el("main").inert=false;
    for(const n of el("system-health-panel").parentElement.children)if(n.id!=="system-health-panel"&&n.tagName==="SECTION")n.hidden=true;
-   window.healthScope=null;window.healthData=structuredClone(base);window.healthCalls=[];window.healthDenied=false;window.healthDelayed=false;window.healthRelease=null;
-   window.health=window.createBasecampSystemHealth({el,getScope:()=>window.healthScope,onDenied:()=>{window.healthScope=null;},client:{rpc:async(name,args)=>{
+   window.healthScope=null;window.healthData=structuredClone(base);window.githubCalls=0;window.githubData={version:1,history:[{day:base.sample.day,measured_at:base.sample.measured_at,repository_kb:22585,pages_source_bytes:12000000,artifact_bytes:0,cache_bytes:0,github_status:"none",latest_publish_workflow:"success",latest_publish_workflow_at:base.sample.measured_at,last_deployed_at:base.sample.measured_at,pages_sync:"in_sync",site_http_status:200,workflow_counts:{successful:20,failed:0,pending:0,other:0}}]};window.healthCalls=[];window.healthDenied=false;window.healthDelayed=false;window.healthRelease=null;
+   window.health=window.createBasecampSystemHealth({el,getScope:()=>window.healthScope,onDenied:()=>{window.healthScope=null;},getGithub:async()=>{window.githubCalls++;return structuredClone(window.githubData);},client:{rpc:async(name,args)=>{
     window.healthCalls.push({name,args});
     if(window.healthDenied)return {error:{code:"42501"}};
     if(name==="get_toolbox_system_health"){
@@ -33,7 +33,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
    }}});
   },{base,width,appearance,theme});
   const panel=page.locator("#system-health-panel"),badge=page.locator("#system-health-badge");
-  await page.evaluate(()=>window.health.open());assert.equal(await page.evaluate(()=>window.healthCalls.length),0,"No anonymous health request");
+  await page.evaluate(()=>window.health.open());assert.equal(await page.evaluate(()=>window.healthCalls.length),0,"No anonymous health request");assert.equal(await page.evaluate(()=>window.githubCalls),0);
   await page.evaluate(async()=>{window.healthScope={unit:"fictional",actor:"site",generation:1};await window.health.open();});
   assert.equal(await badge.evaluate(e=>e.hidden),true);assert.equal(await panel.locator(".health-capacity").count(),2);assert.equal(await panel.locator("svg[role=img]").count(),1);
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Panel fits viewport");
@@ -42,6 +42,10 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   assert.equal(await panel.locator("#health-github-workspace").evaluate(e=>e.hidden),false);
   assert.equal(await panel.locator('[data-health-provider="github"]').getAttribute("aria-pressed"),"true");
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"GitHub view fits viewport");
+  assert.ok((await panel.locator("#health-github-cards").textContent()).includes("In sync"));
+  assert.equal(await panel.locator("#health-github-chart svg").count(),1);
+  await panel.locator('[data-github-days="365"]').click();assert.equal(await panel.locator('[data-github-days="365"]').getAttribute("aria-pressed"),"true");
+  assert.equal(await page.evaluate(()=>window.githubCalls),1,"History switch does not re-fetch");
   await panel.locator('[data-health-provider="supabase"]').click();
   assert.equal(await panel.locator("#health-github-workspace").evaluate(e=>e.hidden),true);
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),false);
@@ -57,8 +61,8 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await panel.locator("#health-warning").fill("80");await panel.locator("#health-critical").fill("70");assert.equal(await panel.locator("#health-save-thresholds").isDisabled(),true);
   await panel.locator("#health-critical").fill("95");await panel.locator("#health-save-thresholds").click();await page.waitForFunction(()=>window.healthData.settings.revision===1);
   assert.ok((await panel.locator("#health-threshold-summary").textContent()).includes("80%"));
-  await page.evaluate(async()=>{window.healthData.can_edit=false;window.healthScope={unit:"fictional",actor:"delegate",generation:2};await window.health.open();});
-  assert.equal(await panel.locator("#health-threshold-form").evaluate(e=>e.hidden),true);assert.equal(await panel.locator(".health-capacity").count(),2);
+  await page.evaluate(async()=>{window.healthData.can_edit=false;window.githubData.history[0].pages_sync="out_of_sync";window.healthScope={unit:"fictional",actor:"delegate",generation:2};await window.health.open();});
+  assert.equal(await panel.locator("#health-threshold-form").evaluate(e=>e.hidden),true);assert.equal(await panel.locator(".health-capacity").count(),2);assert.equal(await badge.getAttribute("data-level"),"warning");
   await page.evaluate(async()=>{window.healthDenied=true;await window.health.refresh(true);});
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),true);assert.equal(await badge.evaluate(e=>e.hidden),true);
   await page.evaluate(()=>{window.healthScope={unit:"fictional",actor:"site",generation:3};window.healthDenied=false;window.healthDelayed=true;void window.health.open();});
