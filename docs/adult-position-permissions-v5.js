@@ -154,7 +154,8 @@
    for(const [key,input,feature,code,caption,resetCell] of fields){
     const available=record?.enforced_features.includes(feature),custom=Object.hasOwn(draft,key);
     const defaults=available?roleLevels(code,feature,undefined,matrix,delegation):[],resolved=available?roleLevels(code,feature,custom?draft[key]:undefined,matrix,delegation):[];
-    input.firstElementChild.textContent=available?levelLabel(defaults):record?"Not active":"Loading…";
+    // Native select labels must distinguish inheritance from an explicit override, even when their levels match.
+    input.firstElementChild.textContent=available?levelLabel(defaults)+" (Default)":record?"Not active":"Loading…";
     input.disabled=!enabled||!available;
     input.title=record&&!available?"Enable the feature in existing Leadership Permissions first":"Select a position override; account-level limits still apply.";
     input.value=custom?draft[key]:"Default";
