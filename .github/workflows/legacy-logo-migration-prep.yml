@@ -1,0 +1,67 @@
+name: Prepare legacy logo retirement migration
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/legacy-logo-migration-prep.yml'
+      - 'supabase/ci/pending-logo-retirement/**'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Generate exact forward migration filename
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration --help
+          supabase migration new --help
+          supabase migration new retire_legacy_troop_logo
+          mapfile -t files < <(find supabase/migrations -maxdepth 1 -name '*_retire_legacy_troop_logo.sql')
+          test "${#files[@]}" = 1
+          cp supabase/ci/pending-logo-retirement/retire-troop-logo.sql "${files[0]}"
+          echo "MIGRATION_PATH=${files[0]}"
+          echo "MIGRATION_BLOB=$(git hash-object "${files[0]}")"
+      - name: Validate retirement in disposable PostgreSQL without hosted credentials
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, sys, time
+          sys.path.insert(0, "supabase/ci")
+          from forward import CATALOG, advance_projected_catalog, blob_hash
+          from audit_baseline import CI, CONTAINER, run_local, local_sql
+          from migrations import ROOT, MANIFEST, fail
+          try:
+              p=run_local(["docker","run","-d","--rm","--name",CONTAINER,"-e","POSTGRES_HOST_AUTH_METHOD=trust","postgres:17"],timeout=240)
+              if p.returncode: fail("Disposable database failed to start.")
+              for _ in range(60):
+                  if run_local(["docker","exec",CONTAINER,"pg_isready","-h","127.0.0.1","-U","postgres"],timeout=5).returncode==0:
+                      time.sleep(2)
+                      break
+                  time.sleep(1)
+              else: fail("Disposable database not ready.")
+              local_sql((CI/"reference-auth.sql").read_text(),"reference auth")
+              for manifest in (MANIFEST, CI/"forward-manifest.json"):
+                  for row in json.loads(manifest.read_text()):
+                      local_sql((ROOT/row["path"]).read_text(),row["version"])
+              before=json.loads(local_sql(CATALOG,"before"))
+              migration,=list((ROOT/"supabase/migrations").glob("*_retire_legacy_troop_logo.sql"))
+              keys=["function:public.get_toolbox_troop_logo()","function:public.save_toolbox_troop_logo(p_unit_id uuid, p_expected_version integer, p_logo_png text)"]
+              local_sql(migration.read_text(),migration.name[:14])
+              local_sql((CI/"pending-logo-retirement/test.sql").read_text(),"retired logo regression")
+              after=json.loads(local_sql(CATALOG,"after"))
+              advance_projected_catalog(before,after,before,{"creates":[],"alters":keys,"version":migration.name[:14]})
+              print("PASS: both retired API grants revoked; troop name retained; no unrelated catalog changes.")
+              print("VERIFIED_MIGRATION_PATH="+migration.relative_to(ROOT).as_posix())
+              print("VERIFIED_MIGRATION_BLOB="+blob_hash(migration))
+          finally:
+              run_local(["docker","rm","-f",CONTAINER],timeout=30)
+          PY
