@@ -160,7 +160,7 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
   function printRow(row){
     if(!idPattern.test(row.source_id)||!categories.has(row.category))return;
     const target=el("packing-print"),body=renderPackingBody(row.body_text,node),sections=[...body.children];
-    target.replaceChildren(node("h1","","Troop 120 Basecamp"),node("h2","",displayName(row)),node("p","",categories.get(row.category)),body);
+    target.replaceChildren(node("h1","",document.title||"Troop 120 Basecamp"),node("h2","",displayName(row)),node("p","",categories.get(row.category)),body);
     const densities=["","packing-print-tight","packing-print-extra-tight"];
     const setDensity=cls=>{
       target.classList.remove("packing-print-tight","packing-print-extra-tight");

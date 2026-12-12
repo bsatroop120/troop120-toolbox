@@ -10,9 +10,13 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
     const match=typeof value==="string"&&value.match(/^(Troop) ([0-9]{1,4})$/);
     return match&&validUnitNumber(match[2])?{type:match[1],number:match[2]}:null;
   };
+  // Read older stored names without exposing non-troop branding or rewriting data.
+  function legacyUnitNumber(value){
+    const match=typeof value==="string"&&value.match(/^(?:Pack|Troop|Crew|Ship)\s+([0-9]{1,4})(?:\s|$)/i);
+    return match&&validUnitNumber(match[1])?match[1]:null;
+  }
   function fillUnitFields(value){
-    const parts=splitUnitName(value);
-    nameField.value=parts?.number||"";
+    nameField.value=legacyUnitNumber(value)||"";
   }
   const draftName=()=>composeUnitName(nameField.value);
   let publicName="Troop 120",namePublishedVersion=-1,nameSeq=0,nameUnit=null,nameReady=false,nameLoading=false,nameBusy=false,nameSaved=null;
@@ -24,11 +28,10 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
   }
   function applyName(row){
     if(!validNameRow(row)||row.version<namePublishedVersion)return;
-    publicName=row.display_name;namePublishedVersion=row.version;
-    const parts=publicName.match(/^(.*?)[\s]+(\d+)$/);
-    el("banner-unit-type").textContent=parts?parts[1]:publicName;
-    el("banner-unit-number").textContent=parts?parts[2]:"";
-    const unitNumber=parts?.[2]||publicName.match(/^(?:Pack|Troop|Crew|Ship)\s+(\d{1,4})\b/i)?.[1]||"";
+    const unitNumber=legacyUnitNumber(row.display_name)||"120";
+    publicName=composeUnitName(unitNumber);namePublishedVersion=row.version;
+    el("banner-unit-type").textContent="Troop";
+    el("banner-unit-number").textContent=unitNumber;
     for(const target of document.querySelectorAll("[data-unit-brand-text]")){
       target.textContent=target.dataset.unitBrandText.replace(/\{(unit|number)\}/g,(_,key)=>key==="unit"?publicName:unitNumber);
     }
@@ -62,7 +65,7 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
     try{
       const row=await readName();if(!valid())return;
       nameSaved=row;fillUnitFields(row.display_name);nameReady=true;applyName(row);
-      message("unit-display-name-status",splitUnitName(row.display_name)?"":"Current public name: "+row.display_name+". Enter a troop number to replace it.");
+      message("unit-display-name-status",splitUnitName(row.display_name)?"":"Previous saved name: "+row.display_name+". Confirm the troop number and save.");
     }catch{if(valid())message("unit-display-name-status","Unable to load the unit name. Reload after the database update.",true);}
     finally{if(valid()){nameLoading=false;nameControls();}}
   }

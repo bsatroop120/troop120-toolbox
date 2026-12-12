@@ -218,7 +218,8 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    const months=model.buildYear(year,data.events,shown,typeFilter,eventDefs,data.holidayFeed);
    const defs={...eventDefs,holiday:model.holidayStyle};
    const viewKeys=Object.keys(data.labels).filter(k=>k!==model.holidaySource),viewCoverage=data.coverage;
-   const title=make("h3","annual-sheet-title",year+"–"+(year+1)+" Troop 120 Calendar of Events");
+   const title=make("h3","annual-sheet-title",year+"–"+(year+1)+" "+(document.title||"Troop 120 Basecamp").replace(/ Basecamp$/,"")+" Calendar of Events");
+   title.dataset.unitBrandText=year+"–"+(year+1)+" {unit} Calendar of Events";
    const incomplete=viewKeys.filter(k=>shown[k]&&(!viewCoverage[k]?.window_start||!viewCoverage[k]?.window_end||viewCoverage[k].window_start>year+"-08-01"||viewCoverage[k].window_end<(year+1)+"-08-01"));
    const archived=viewKeys.filter(k=>shown[k]).reduce((sum,k)=>sum+(viewCoverage[k]?.archive_count||0),0);
    const restricted=viewKeys.some(k=>shown[k]&&data.sourceAccess[k]&&data.sourceAccess[k]!=="everyone");
