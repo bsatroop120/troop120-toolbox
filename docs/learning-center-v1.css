@@ -1,0 +1,28 @@
+/* Learning Center uses the application's theme and native account dialog. */
+#learning-center-dialog{--lc-paper:#fff;--lc-surface:var(--theme-surface,#f1f5ef);--lc-ink:#26343c;--lc-muted:#54656e;--lc-border:var(--theme-border,#d4dfd8);--lc-accent:var(--theme-primary,#365c7a);width:min(940px,calc(100% - 28px));max-width:none;max-height:calc(100dvh - 30px);padding:0;border:1px solid var(--lc-border);border-radius:14px;background:var(--lc-paper);color:var(--lc-ink);overflow:hidden}
+#learning-center-dialog[open]{display:flex;flex-direction:column}
+#learning-center-dialog::backdrop{background:#12202bb0}
+#learning-center-dialog .lc-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 24px;background:var(--theme-shell,#263e55);color:white;border-bottom:1px solid var(--lc-border)}
+#learning-center-dialog .lc-header h2{color:white;margin:0;font-size:26px}
+#learning-center-dialog .lc-header p{color:#fff;margin:4px 0 0;font-size:13px}
+#learning-center-dialog #learning-center-body{padding:20px 24px;overflow:auto;min-height:0;overscroll-behavior:contain}
+#learning-center-dialog h3,#learning-center-dialog h4{color:var(--lc-ink);margin:0 0 8px}
+#learning-center-dialog p{color:var(--lc-ink);margin:0 0 12px;line-height:1.5}
+#learning-center-dialog .lc-muted{color:var(--lc-muted);font-size:13px}
+#learning-center-dialog .lc-summary,#learning-center-dialog .lc-tour{padding:18px;background:var(--lc-surface);border:1px solid var(--lc-border);border-radius:12px;margin:0 0 20px}
+#learning-center-dialog .lc-progress{width:100%;height:12px;accent-color:var(--lc-accent);margin:2px 0 12px}
+#learning-center-dialog .lc-paths{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+#learning-center-dialog button{width:auto;min-height:44px;max-width:100%;white-space:normal;justify-content:center;text-align:center}
+#learning-center-dialog .lc-paths button[aria-pressed="true"],#learning-center-dialog .lc-primary{color:white;background:var(--lc-accent);border-color:var(--lc-accent)}
+#learning-center-dialog .lc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:14px}
+#learning-center-dialog .lc-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;border:1px solid var(--lc-border);border-radius:12px;padding:16px;background:var(--lc-paper)}
+#learning-center-dialog .lc-card h4{font-size:17px;margin:0}
+#learning-center-dialog .lc-card p{margin:0;flex:1}
+#learning-center-dialog .lc-card .lc-muted{flex:0}
+#learning-center-dialog .lc-status{font-size:12px;font-weight:700;padding:4px 8px;background:var(--lc-surface);border:1px solid var(--lc-border);border-radius:20px}
+#learning-center-dialog .lc-tour{margin-top:16px}
+#learning-center-dialog .lc-kicker{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+#learning-center-dialog .lc-tour button{margin:8px 8px 0 0}
+#learning-center-dialog .lc-target{outline:2px solid #c59c46;outline-offset:3px}
+:root[data-basecamp-appearance="dark"] #learning-center-dialog{--lc-paper:var(--night-panel,#202c35);--lc-surface:var(--night-surface,#283740);--lc-ink:#eef3f6;--lc-muted:#bdcbd3;--lc-border:#4d5e68;--lc-accent:#456a86}
+@media(max-width:600px){#learning-center-dialog{width:calc(100% - 14px);max-height:calc(100dvh - 14px)}#learning-center-dialog .lc-header,#learning-center-dialog #learning-center-body{padding:14px}#learning-center-dialog .lc-header h2{font-size:22px}#learning-center-dialog .lc-paths button{flex:1 1 135px}}
