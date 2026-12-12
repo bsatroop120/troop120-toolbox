@@ -1,24 +1,22 @@
 "use strict";
 window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,getGeneration}){
   const authorized=()=>!!getAdminUnit()&&getAdminUnit()===getUnit()&&!el("appearance-panel").hidden;
-  const typeField=el("unit-type"),nameField=el("unit-display-name"),namePreview=el("branding-name-preview");
+  const nameField=el("unit-display-name"),namePreview=el("branding-name-preview");
   const validName=v=>typeof v==="string"&&v.trim().length>0&&Array.from(v.trim()).length<=60&&!/[\u0000-\u001f\u007f-\u009f]/.test(v);
   const validNameRow=r=>r&&Number.isInteger(r.version)&&r.version>=0&&validName(r.display_name)&&r.display_name===r.display_name.trim();
-  const unitTypes=["Pack","Troop","Crew","Ship"];
   const validUnitNumber=v=>typeof v==="string"&&/^[0-9]{1,4}$/.test(v)&&Number(v)>0;
-  const composeUnitName=(type,number)=>unitTypes.includes(type)&&validUnitNumber(number)?type+" "+number:null;
+  const composeUnitName=number=>validUnitNumber(number)?"Troop "+number:null;
   const splitUnitName=value=>{
-    const match=typeof value==="string"&&value.match(/^(Pack|Troop|Crew|Ship) ([0-9]{1,4})$/);
+    const match=typeof value==="string"&&value.match(/^(Troop) ([0-9]{1,4})$/);
     return match&&validUnitNumber(match[2])?{type:match[1],number:match[2]}:null;
   };
   function fillUnitFields(value){
     const parts=splitUnitName(value);
-    typeField.value=parts?.type||"";
     nameField.value=parts?.number||"";
   }
-  const draftName=()=>composeUnitName(typeField.value,nameField.value);
+  const draftName=()=>composeUnitName(nameField.value);
   let publicName="Troop 120",namePublishedVersion=-1,nameSeq=0,nameUnit=null,nameReady=false,nameLoading=false,nameBusy=false,nameSaved=null;
-  const nameDirty=()=>nameReady&&(draftName()!==null?draftName()!==nameSaved?.display_name:!!splitUnitName(nameSaved?.display_name)||typeField.value!==""||nameField.value!=="");
+  const nameDirty=()=>nameReady&&(draftName()!==null?draftName()!==nameSaved?.display_name:!!splitUnitName(nameSaved?.display_name)||nameField.value!=="");
   const nameEditable=()=>authorized()&&nameReady&&!nameLoading&&!nameBusy;
   function renderNamePreview(){
     const value=nameReady&&draftName()?draftName():publicName;
@@ -40,7 +38,7 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
     renderNamePreview();
   }
   function nameControls(){
-    typeField.disabled=nameField.disabled=!nameEditable();
+    nameField.disabled=!nameEditable();
     el("unit-display-name-save").disabled=!nameEditable()||!nameDirty()||!draftName();
     el("unit-display-name-reload").disabled=!authorized()||nameLoading||nameBusy;
     renderNamePreview();
@@ -64,11 +62,10 @@ window.createBasecampBranding=function({client,el,message,getUnit,getAdminUnit,g
     try{
       const row=await readName();if(!valid())return;
       nameSaved=row;fillUnitFields(row.display_name);nameReady=true;applyName(row);
-      message("unit-display-name-status",splitUnitName(row.display_name)?"":"Current public name: "+row.display_name+". Choose a unit type and number to replace it.");
+      message("unit-display-name-status",splitUnitName(row.display_name)?"":"Current public name: "+row.display_name+". Enter a troop number to replace it.");
     }catch{if(valid())message("unit-display-name-status","Unable to load the unit name. Reload after the database update.",true);}
     finally{if(valid()){nameLoading=false;nameControls();}}
   }
-  typeField.addEventListener("change",nameControls);
   nameField.addEventListener("input",()=>{
     nameField.value=nameField.value.replace(/[^0-9]/g,"").slice(0,4);
     nameControls();
