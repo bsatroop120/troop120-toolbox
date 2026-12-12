@@ -77,11 +77,23 @@ test("The active site uses the restored BASE C.A.M.P. brand",()=>{
 
 test("Member-facing current troop labels and generated print titles follow branding",()=>{
  for(const line of html.split("\n").filter(line=>line.includes("Troop 120"))){
-  if(line.includes('<title>')||line.includes('id="brand-home"')||line.includes('class="welcome-troop-logo"'))continue;
+  if(line.includes('<title>')||line.includes('id="brand-home"'))continue;
   assert.ok(line.includes("data-unit-brand-text"),"Hardcoded troop label: "+line.slice(0,180));
  }
  for(const family of ["packing-lists","meal-planning","annual-calendar"]){
   const source=fs.readFileSync("docs/"+activeAsset(family),"utf8");
   assert.ok(source.includes('document.title||"Troop 120 Basecamp"'),family+" must use the current public branding");
  }
+});
+
+
+test("Retired troop emblem and its upload UI are absent from active application assets",()=>{
+ assert.doesNotMatch(html,/welcome-troop-logo|troop-logo-v1\.png|branding-upload/);
+ assert.equal(fs.existsSync("docs/troop-logo-v1.png"),false);
+ for(const family of ["welcome","troop-brand"]){
+  const css=fs.readFileSync("docs/"+activeAsset(family,"css"),"utf8");
+  assert.doesNotMatch(css,/welcome-troop-logo|branding-upload/);
+ }
+ assert.doesNotMatch(js,/welcome-troop-logo|get_toolbox_troop_logo|save_toolbox_troop_logo/);
+ assert.match(html,/class="basecamp-banner-logo" src="\.\/basecamp-header-logo-v1\.webp"/);
 });

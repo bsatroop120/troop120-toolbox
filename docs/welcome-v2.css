@@ -2,16 +2,15 @@
 :is(#welcome-panel,#first-campout-panel) {--welcome-green:var(--theme-deep,#173b32);--welcome-gold:#c5a364;--welcome-border:var(--theme-border,#d9e2d8);--welcome-surface:var(--theme-surface,#f1f5ef);max-width:1120px;margin:0 auto;min-width:0;}
 :is(#welcome-panel,#first-campout-panel) h2,:is(#welcome-panel,#first-campout-panel) h3,:is(#welcome-panel,#first-campout-panel) h4,:is(#welcome-panel,#first-campout-panel) p {overflow-wrap:break-word;}
 :is(#welcome-panel,#first-campout-panel) p {margin:0 0 10px;line-height:1.65;font-size:14px;}
-:is(#welcome-panel,#first-campout-panel) .welcome-hero {position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border:1px solid #b69b62;border-radius:13px;padding:clamp(20px,3vw,36px);background:linear-gradient(125deg,var(--welcome-green),#123a2c);color:#fff;}
+:is(#welcome-panel,#first-campout-panel) .welcome-hero {position:relative;isolation:isolate;overflow:hidden;display:block;border:1px solid #b69b62;border-radius:13px;padding:clamp(20px,3vw,36px);background:linear-gradient(125deg,var(--welcome-green),#123a2c);color:#fff;}
 :is(#welcome-panel,#first-campout-panel) .welcome-hero::after {content:"";position:absolute;inset:0;z-index:-1;background:url("./toolbox-landscape.svg") right bottom/cover no-repeat;opacity:.18;pointer-events:none;}
-:is(#welcome-panel,#first-campout-panel) .welcome-hero-copy {max-width:780px;min-width:0;}
+:is(#welcome-panel,#first-campout-panel) .welcome-hero-copy {width:100%;max-width:none;min-width:0;}
 :is(#welcome-panel,#first-campout-panel) .welcome-kicker {font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:750;color:#8b6b31;margin:0 0 7px;}
 :is(#welcome-panel,#first-campout-panel) .welcome-hero .welcome-kicker {color:#eed8a3;}
 :is(#welcome-panel,#first-campout-panel) :is(#welcome-title,#first-campout-title) {font-family:Georgia,serif;color:#fff;font-size:clamp(27px,3.3vw,44px);line-height:1.13;letter-spacing:-.025em;margin:5px 0 12px;}
 :is(#welcome-panel,#first-campout-panel) .welcome-hero p {color:#edf3eb;}
 :is(#welcome-panel,#first-campout-panel) .welcome-hero .welcome-lead {font-size:clamp(16px,1.55vw,21px);font-weight:650;color:#f0dcae;margin-bottom:17px;}
 :is(#welcome-panel,#first-campout-panel) .welcome-hero p:last-child {margin-bottom:0;}
-:is(#welcome-panel,#first-campout-panel) .welcome-troop-logo {flex:none;width:clamp(48px,6vw,88px);height:auto;object-fit:contain;filter:drop-shadow(0 3px 5px #0003);}
 :is(#welcome-panel,#first-campout-panel) .welcome-start-links,:is(#welcome-panel,#first-campout-panel) .welcome-two,:is(#welcome-panel,#first-campout-panel) .welcome-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
 :is(#welcome-panel,#first-campout-panel) .welcome-start-links {margin:12px 0 0;}
 :is(#welcome-panel,#first-campout-panel) .welcome-action {display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;min-height:45px;height:auto;padding:12px 14px;border:1px solid var(--welcome-border);border-radius:8px;color:var(--welcome-green);background:var(--welcome-surface);font:inherit;font-weight:650;line-height:1.35;text-decoration:none;width:100%;}
@@ -54,7 +53,7 @@
 :is(#welcome-panel,#first-campout-panel) .welcome-closing strong {color:#f1dca9;}
 @media(max-width:1180px){:is(#welcome-panel,#first-campout-panel) .welcome-aims {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:1050px) and (min-width:901px){:is(#welcome-panel,#first-campout-panel) .welcome-tools,:is(#welcome-panel,#first-campout-panel) .welcome-two,:is(#welcome-panel,#first-campout-panel) .welcome-start-links {grid-template-columns:1fr;}}
-@media(max-width:600px){:is(#welcome-panel,#first-campout-panel) .welcome-hero {padding:18px;gap:8px;}:is(#welcome-panel,#first-campout-panel) .welcome-troop-logo {width:48px;}:is(#welcome-panel,#first-campout-panel) .welcome-tools,:is(#welcome-panel,#first-campout-panel) .welcome-two,:is(#welcome-panel,#first-campout-panel) .welcome-start-links {grid-template-columns:1fr;}:is(#welcome-panel,#first-campout-panel) .welcome-aims article {padding:11px;}:is(#welcome-panel,#first-campout-panel) .welcome-section {margin-top:20px;padding-top:17px;}}
+@media(max-width:600px){:is(#welcome-panel,#first-campout-panel) .welcome-hero {padding:18px;}:is(#welcome-panel,#first-campout-panel) .welcome-tools,:is(#welcome-panel,#first-campout-panel) .welcome-two,:is(#welcome-panel,#first-campout-panel) .welcome-start-links {grid-template-columns:1fr;}:is(#welcome-panel,#first-campout-panel) .welcome-aims article {padding:11px;}:is(#welcome-panel,#first-campout-panel) .welcome-section {margin-top:20px;padding-top:17px;}}
 
 /* First Campout Gear reuses the Welcome theme with a compact gear guide. */
 #first-campout-panel .campout-gear-grid,#first-campout-panel .campout-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 0;}
