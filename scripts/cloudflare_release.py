@@ -8,7 +8,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 REPO = "bsatroop120/troop120-toolbox"
@@ -259,28 +260,71 @@ def project(write_output=True):
     return result
 
 
+def live_deployment_matches(project_data, head):
+    deployment = project_data.get("canonical_deployment") or {}
+    trigger = deployment.get("deployment_trigger") or {}
+    metadata = trigger.get("metadata") or {}
+    stage = deployment.get("latest_stage") or {}
+    return (deployment.get("environment") == "production" and
+            stage.get("status") == "success" and stage.get("name") == "deploy" and
+            not deployment.get("is_skipped") and
+            metadata.get("branch") == "main" and metadata.get("commit_hash") == head and
+            metadata.get("commit_dirty") is not True)
+
+
+def public_asset_bytes(remote, head):
+    # Cloudflare Pages documents that its non-disableable Browser Integrity
+    # Check rejects the default Python-urllib user agent. Identify our release
+    # checker honestly; never impersonate a browser or weaken security rules.
+    label = remote or "index.html"
+    request = Request(f"https://{SITE}/{remote}?release={head}",
+                      headers={"Cache-Control": "no-cache", "Accept-Encoding": "identity",
+                               "User-Agent": "Basecamp-Release-Verification/1.0"})
+    try:
+        with urlopen(request, timeout=20) as response:
+            final = urlsplit(response.geturl())
+            require(final.scheme == "https" and final.netloc == SITE and response.status == 200,
+                    "Public asset " + label + " did not return HTTP 200 on the approved host.")
+            return response.read()
+    except HTTPError as exc:
+        code = exc.code
+        exc.close()
+        raise RuntimeError(f"Public asset {label} returned HTTP {code}.") from None
+    except (URLError, OSError, TimeoutError):
+        raise RuntimeError(f"Public asset {label} could not be reached.") from None
+
+
+def verify_asset(remote, local, head):
+    expected = hashlib.sha256((ROOT / "docs" / local).read_bytes()).digest()
+    for attempt in range(6):
+        try:
+            received = public_asset_bytes(remote, head)
+            require(hashlib.sha256(received).digest() == expected,
+                    "Public static asset differs from the uploaded release: " + local)
+            print("PASS: public asset bytes match: " + local, flush=True)
+            return
+        except RuntimeError as exc:
+            if attempt == 5:
+                raise
+            print(str(exc) + " Retrying bounded live verification.", flush=True)
+            time.sleep(5)
+
+
 def live():
     head = os.environ["GITHUB_SHA"]
     for _ in range(12):
-        deployment = project(False).get("canonical_deployment") or {}
-        if (deployment.get("environment") == "production" and
-                deployment.get("latest_stage", {}).get("status") == "success" and
-                deployment.get("deployment_trigger", {}).get("metadata", {}).get("commit_hash") == head):
+        if live_deployment_matches(project(False), head):
             break
         time.sleep(5)
     else:
         raise RuntimeError("Cloudflare did not confirm the requested production commit.")
+    print("PASS: canonical Cloudflare production deployment matches main.", flush=True)
     for remote, local in (("", "index.html"), ("app-email-auth-v196.js", "app-email-auth-v196.js"),
                           ("basecamp-sw-v1.js", "basecamp-sw-v1.js"),
                           ("basecamp-preview.webmanifest", "basecamp-preview.webmanifest"),
                           ("posts-chats-v10.js", "posts-chats-v10.js"),
                           ("mobile-communications-v4.css", "mobile-communications-v4.css")):
-        request = Request(f"https://{SITE}/{remote}?release={head}", headers={"Cache-Control": "no-cache"})
-        with urlopen(request, timeout=20) as response:
-            received = response.read()
-        require(hashlib.sha256(received).digest() ==
-                hashlib.sha256((ROOT / "docs" / local).read_bytes()).digest(),
-                "Public static asset does not match the uploaded release.")
+        verify_asset(remote, local, head)
     print("PASS: Cloudflare production commit and public static asset bytes match.")
 
 
