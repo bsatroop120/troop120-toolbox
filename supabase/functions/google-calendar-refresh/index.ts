@@ -1,9 +1,10 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // @ts-nocheck
 import {readFeed,parseFeed,parseAnnualFeed} from "./parser.ts";
 const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
 const safeFetch=(url,options={})=>fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
-Deno.serve(async req=>{
+Deno.serve(withBasecampCors(async req=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const bearer=req.headers.get("Authorization");
@@ -47,4 +48,4 @@ Deno.serve(async req=>{
     return reply({status:"updated",refreshed_at:refreshed,event_count:events.length,annual_available:annual!==null});
   }catch{return reply({error:"Google Calendar synchronization unavailable."},502);}
   finally{if(lease)try{await finish(null);}catch{/* Lease expires automatically; never expose credentials or errors. */}}
-});
+}));

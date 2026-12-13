@@ -31,3 +31,5 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p test_cloudflare_release.py -v
           node --test tests/cloudflare-auth.test.cjs
+          python3 -m unittest discover -s tests -p test_host_cors_release.py -v
+          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/_shared/basecamp_cors_test.ts

@@ -1,3 +1,4 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 import { agendaYearMonth, archiveYears } from "./archive.ts";
 import { type ParsedAgenda } from "./document_parser.ts";
 import { AgendaReadError, readAgendaDocument } from "./drive_document.ts";
@@ -74,7 +75,7 @@ async function loadArchive(folder:Folder,token:string,year?:string){
  }).sort((a,b)=>b.month-a.month||a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
  return {years:available,documents};
 }
-Deno.serve(async req=>{
+Deno.serve(withBasecampCors(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
  const bearer=req.headers.get("Authorization");if(!bearer?.startsWith("Bearer "))return reply({error:"Sign-in required"},401);
@@ -138,4 +139,4 @@ Deno.serve(async req=>{
   const messages:Record<string,string>={AGENDA_DOCUMENT_ACCESS:"The configured Google account cannot read this agenda document.",AGENDA_TOO_LARGE:"The selected agenda is too large to import safely.",AGENDA_EMPTY:"The selected agenda contains no importable text.",AGENDA_FORMAT_INVALID:"The selected agenda has an unsupported document format.",AGENDA_EXPORT_UNAVAILABLE:"Google Drive could not export this agenda.",AGENDA_DOCUMENT_UNAVAILABLE:"Google Docs could not read this agenda."};
   return reply({code,error:messages[code]||(body.action==="document"?"Unable to read the selected PLC agenda.":"Unable to list the configured PLC agenda archive.")},code==="AGENDA_DOCUMENT_ACCESS"?403:code==="AGENDA_TOO_LARGE"?413:502);
  }
-});
+}));

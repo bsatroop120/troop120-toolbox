@@ -535,7 +535,13 @@
         "scripts/cloudflare_release.py",
         "tests/test_cloudflare_release.py",
         "tests/cloudflare-auth.test.cjs",
-        "docs/app-email-auth-*.js"
+        "docs/app-email-auth-*.js",
+        "supabase/functions/**",
+        "supabase/ci/host_cors_release.py",
+        "tests/test_host_cors_release.py",
+        "docs/host-mobile-qr-*.js",
+        "docs/basecamp-mobile-qr-*.svg",
+        "docs/index.html"
       ],
       "branches": [
         "main"

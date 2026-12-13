@@ -1,3 +1,4 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // Server-side refresh from the configured Google Doc. No document contents or keys in GitHub.
 const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
@@ -61,7 +62,7 @@ async function readGoogleDocument(id:string,token:string,key:string|null,sourceU
   if(before.version!==after.version||before.modifiedTime!==after.modifiedTime)throw new SyncFailure("source_changed","The Google document changed during import. Please sync again.",409);
   return {title:after.name,body_text:text,source_modified_at:after.modifiedTime,source_url:sourceUrl};
 }
-Deno.serve(async req=>{
+Deno.serve(withBasecampCors(async req=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const bearer=req.headers.get("Authorization");
@@ -117,4 +118,4 @@ Deno.serve(async req=>{
     console.error("parent-handbook-refresh: failed stage",stage);
     return reply({error:"Handbook sync failed during "+stage+".",code:"sync_stage_failed"},502);
   }
-});
+}));

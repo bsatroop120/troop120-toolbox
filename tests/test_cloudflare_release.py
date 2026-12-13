@@ -77,8 +77,12 @@ class ReleaseChecks(unittest.TestCase):
         self.assertFalse(cr.dependency_plan(["docs/index.html"]))
         self.assertTrue(cr.dependency_plan(["supabase/migrations/20261213190500_example.sql"]))
         self.assertTrue(cr.dependency_plan(["supabase/functions/google-calendar-refresh/index.ts"]))
-        with self.assertRaises(RuntimeError):
-            cr.dependency_plan(["supabase/functions/basecamp-backups/index.ts"])
+        self.assertTrue(cr.dependency_plan(["supabase/functions/album-preview/index.ts"]))
+        self.assertTrue(cr.dependency_plan(["supabase/functions/_shared/basecamp_cors.ts"]))
+        self.assertFalse(cr.dependency_plan(["supabase/functions/_shared/basecamp_cors_test.ts"]))
+        for path in ("supabase/functions/basecamp-backups/index.ts", "supabase/functions/_shared/unknown.ts"):
+            with self.assertRaises(RuntimeError):
+                cr.dependency_plan([path])
 
     def test_canonical_deployment_must_match_exact_clean_production_commit(self):
         deployment = dict(environment="production", is_skipped=False,
