@@ -125,8 +125,10 @@ async function checkPlacement(card,label){
       if(dark)root.dataset.basecampAppearance="dark";else delete root.dataset.basecampAppearance;
       const probe=document.createElement("span");probe.style.backgroundColor="var(--theme-primary,#245b45)";document.body.append(probe);
       const accent=getComputedStyle(probe).backgroundColor;probe.remove();
-      return {accent,badges:Array.from(document.querySelectorAll("#qa-room-unread,#qa-tab-unread,#desktop-posts-chats .mobile-communication-badge,#mobile-posts-chats .mobile-communication-badge")).map(b=>({bg:getComputedStyle(b).backgroundColor,fg:getComputedStyle(b).color}))};
+      const header=document.body.classList.contains("mobile-basecamp")?"#mobile-posts-chats":"#desktop-posts-chats";
+      return {accent,badges:Array.from(document.querySelectorAll("#qa-room-unread,#qa-tab-unread,"+header+" .mobile-communication-badge")).map(b=>({bg:getComputedStyle(b).backgroundColor,fg:getComputedStyle(b).color}))};
      },{scheme,dark});
+     assert.equal(result.badges.length,4,"Room, tab and both counters of the active header");
      for(const badge of result.badges){
       assert.equal(badge.bg,result.accent,scheme+" unread badge matches the selected scheme");
       assert.equal(badge.fg,"rgb(255, 255, 255)",scheme+" unread badge has white text");
