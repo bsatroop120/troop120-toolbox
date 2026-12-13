@@ -337,8 +337,11 @@ const server=http.createServer((req,res)=>{
     await posts.first().locator("#pc-comments .pc-bubble").first().waitFor({state:"visible",timeout:10000});
     assert.match(await posts.first().locator("#pc-comments").textContent(),/Fictional comment/);
     await page.waitForFunction(()=>!document.querySelector("#pc-new-post").disabled);
-    await posts.first().locator(".pc-comment-toggle").click();
+    assert.equal(await posts.count(),1,"Opening a comment thread focuses the selected post");
+    assert.equal(await feed.locator("#pc-post-back").isVisible(),true,"Detail view provides return navigation");
+    await feed.locator("#pc-post-back").click();
     assert.equal(await feed.locator("#pc-comments").isVisible(),false);
+    assert.equal(await posts.count(),2,"Returning restores both feed cards");
     await newPost.click();assert.equal(await composer.isVisible(),true);if(mobile)assert.equal(await newPost.isVisible(),false);
     await composer.locator("#pc-post-text").fill("Draft to cancel");
     page.once("dialog",d=>d.accept());
