@@ -24,3 +24,7 @@ Before activation, convert the two generators to trusted-main runs that push uni
 ## Rollout
 
 First finish and verify PR #231 and #232, including the live cache preview and explicit activation. Then retarget this stacked draft to the resulting main, verify all suite commands and outcomes, review the direct-push conversions, and test enforcement on a disposable branch or through offline policy fixtures. Do not create or activate production protection without explicit approval. Rebenchmark actual elapsed CI on representative PRs; this all-suite CI-change pilot is not representative of ordinary application PRs.
+
+## Generated-content conversion pilot
+
+Both generators now publish only their allowlisted generated outputs to unique `generated/` branches, never `main`, and attempt to open reviewed PRs with the built-in token. Existing main-only push and manual generation triggers are retained. The pinned public catalog source and Google Photos host checks remain unchanged. If PR creation or bot-triggered CI requires administrator permission, the generated branch is retained and the workflow reports the manual review route; do not create an elevated PAT or bypass CI. Offline fixtures exercise file staging, trusted run identity, unexpected edits, deletion, symlinks, stale main, no-op updates, branch-only push and PR creation failure. The live generators have not been executed as part of testing. The production branch protection proposal remains disabled.
