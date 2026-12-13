@@ -1,3 +1,4 @@
+# CI speed pilot comparison; existing checks retained.
 name: Roles and Permissions layout checks
 on:
   pull_request:

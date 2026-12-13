@@ -1,3 +1,4 @@
+# CI speed pilot comparison; existing checks retained.
 name: Post and chat edit-delete checks
 on:
   pull_request:

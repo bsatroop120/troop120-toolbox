@@ -1,0 +1,145 @@
+# Temporary, additive benchmark. Do not replace existing checks with this pilot until reviewed.
+name: CI speed pilot (shadow)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ci-speed-pilot.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ci-speed-pilot-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  fast-regressions:
+    name: Pilot / fast regressions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        id: checkout
+        with:
+          persist-credentials: false
+      - name: Mobile Eagle workbook checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          node --test tests/mobile-eagle-workbook.test.cjs tests/resource-center.test.cjs tests/mobile-quick-access.test.cjs
+      - name: Mobile rank emblem checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          node --test tests/mobile-rank-emblems.test.cjs tests/mobile-packing-navigation.test.cjs tests/mobile-button-colors.test.cjs
+      - name: Trip Planner optional layout checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          node --check docs/trip-layout-designer-v5.js
+          node --check docs/trip-planner-v12.js
+          node --check docs/whats-new-v153.js
+          node --test tests/trip-layout-optional.test.cjs tests/trip-calendar.test.cjs tests/event-sources.test.cjs
+      - name: Personal dashboard checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("personal-dashboard","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("event-information","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("login-race","js")')"
+          node --test tests/personal-dashboard.test.cjs tests/login-race.test.cjs
+      - name: Photo upload shortcut checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          node --check docs/photo-upload-v1.js
+          node --check docs/app-email-auth-v69.js
+          node --test tests/photo-upload.test.cjs tests/mobile-photos.test.cjs
+  browser-158:
+    name: Pilot / Playwright 1.58.2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        id: checkout
+        with:
+          persist-credentials: false
+      - name: Install pinned browser driver once
+        id: deps
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --no-package-lock playwright@1.58.2
+      - name: Advancement note sizing checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
+        run: |
+          node --check docs/advancement-note-sizing-v1.js
+          node -e 'const {chromium,webkit}=require("playwright");(async()=>{for(const engine of [chromium,webkit]){const b=await engine.launch();await b.close();console.log(engine.name()+" ready")}})().catch(e=>{console.error(e);process.exit(1)})'
+          node tests/advancement-note-sizing-browser.cjs
+          node --test tests/merit-badge-editions.test.cjs tests/scoutbook-merit-progress.test.cjs
+          node tests/merit-badge-library-browser.cjs
+          node tests/resource-sections-browser.cjs
+          node tests/event-resource-packing-browser.cjs
+          node --test tests/resource-center.test.cjs
+      - name: Leadership Permissions draft checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("leadership-permissions")')"
+          node --test tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
+          node tests/leadership-permissions-browser.cjs
+          node tests/admin-navigation-browser.cjs
+      - name: Member role editor checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
+          NODE_PATH="$PWD/node_modules" node tests/member-role-editor-browser.cjs
+      - name: Roles and Permissions layout checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
+        run: |
+          NODE_PATH="$PWD/node_modules" node tests/roles-permissions-browser.cjs
+          NODE_PATH="$PWD/node_modules" node tests/adult-position-permissions-browser.cjs
+          NODE_PATH="$PWD/node_modules" node tests/attendance-admin-permission-browser.cjs
+          NODE_PATH="$PWD/node_modules" node tests/system-health-browser.cjs
+          node --test tests/unit-admin-model.test.cjs tests/github-health-collect.test.cjs tests/github-health-history.test.cjs
+  browser-156:
+    name: Pilot / Playwright 1.56.1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        id: checkout
+        with:
+          persist-credentials: false
+      - name: Install pinned browser driver once
+        id: deps
+        run: npm install --ignore-scripts --no-audit --no-fund --no-save --no-package-lock playwright@1.56.1
+      - name: Post and chat edit-delete checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("communication-actions","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("posts-chats","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("managed-chat","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("mobile-communications","js")')"
+          node --test tests/managed-chat.test.cjs tests/managed-chat-unread.test.cjs tests/mobile-communications.test.cjs tests/communication-realtime.test.cjs tests/mobile-troop-menu.test.cjs
+          NODE_PATH="$PWD/node_modules" node tests/communication-actions-browser.cjs
+      - name: Unit branding checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
+        run: |
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("troop-branding","js")')"
+          node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("whats-new","js")')"
+          node --test tests/learning-center.test.cjs tests/mobile-troop-menu.test.cjs tests/unit-branding.test.cjs tests/open-band-shortcuts.test.cjs tests/mobile-quick-access.test.cjs tests/resource-center.test.cjs tests/admin-navigation.test.cjs tests/mobile-administration-navigation.test.cjs tests/rsvp-source-settings.test.cjs
+          NODE_PATH="$PWD/node_modules" node tests/mobile-header-browser.cjs
+          NODE_PATH="$PWD/node_modules" node tests/admin-navigation-browser.cjs
