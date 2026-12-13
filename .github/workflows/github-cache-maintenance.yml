@@ -48,7 +48,7 @@ jobs:
       - name: Clean only confirmed merged PR merge-ref caches
         env:
           GH_TOKEN: ${{ github.token }}
-          CACHE_APPLY: ${{ github.event_name == 'schedule' || inputs.apply == true }}
+          CACHE_APPLY: ${{ (github.event_name == 'schedule' && vars.BASECAMP_CACHE_MAINTENANCE_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.apply == true) }}
         run: |
           if [ "$CACHE_APPLY" = "true" ]; then
             python3 scripts/cache_maintenance.py --apply

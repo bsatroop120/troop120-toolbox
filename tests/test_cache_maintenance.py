@@ -151,6 +151,39 @@ class PolicyTests(unittest.TestCase):
                 cm.main()
         constructor.assert_not_called()
 
+    def test_manual_run_on_non_main_cannot_apply(self):
+        with patch.dict(cm.os.environ, {
+            "GITHUB_REPOSITORY": cm.REPO,
+            "GITHUB_REF": "refs/heads/feature",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GH_TOKEN": "fictional-token",
+        }, clear=True), patch.object(sys, "argv", ["cache_maintenance.py", "--apply"]), patch.object(cm, "GitHubAPI") as constructor:
+            with self.assertRaises(SystemExit):
+                cm.main()
+        constructor.assert_not_called()
+
+    def test_other_repository_cannot_apply(self):
+        with patch.dict(cm.os.environ, {
+            "GITHUB_REPOSITORY": "example/other",
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "schedule",
+            "GH_TOKEN": "fictional-token",
+        }, clear=True), patch.object(sys, "argv", ["cache_maintenance.py", "--apply"]), patch.object(cm, "GitHubAPI") as constructor:
+            with self.assertRaises(SystemExit):
+                cm.main()
+        constructor.assert_not_called()
+
+    def test_trusted_manual_defaults_to_preview(self):
+        with patch.dict(cm.os.environ, {
+            "GITHUB_REPOSITORY": cm.REPO,
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GH_TOKEN": "fictional-token",
+        }, clear=True), patch.object(sys, "argv", ["cache_maintenance.py"]), patch.object(cm, "GitHubAPI") as constructor, patch.object(cm, "maintain") as maintain:
+            cm.main()
+        constructor.assert_called_once_with("fictional-token")
+        maintain.assert_called_once_with(constructor.return_value, apply=False)
+
 
 if __name__ == "__main__":
     unittest.main()
