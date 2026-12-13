@@ -1,0 +1,83 @@
+name: Publish Cloudflare Pages (guarded)
+"on":
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/ci/**"
+      - "scripts/cloudflare_release.py"
+      - ".github/workflows/publish-cloudflare.yml"
+  workflow_dispatch:
+    inputs:
+      release_run_id:
+        description: Optional exact successful Release Readiness run ID (blank = discover current merged PR)
+        required: false
+        type: string
+        default: ""
+      deploy:
+        description: Publish after all checks (false = read-only preflight)
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: basecamp-cloudflare-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact merged tree and successful release gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN_ID: ${{ inputs.release_run_id }}
+        run: python3 scripts/cloudflare_release.py verify
+      - name: Require verified database and function release where applicable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/cloudflare_release.py dependencies
+      - name: Require all forward migrations and existing resource expiration gate
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_MIGRATIONS_PAUSED: ${{ vars.SUPABASE_MIGRATIONS_PAUSED }}
+        run: python3 scripts/cloudflare_release.py database
+      - name: Verify Cloudflare project and disabled branch builds
+        id: project
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 scripts/cloudflare_release.py project
+      - name: Install pinned Wrangler without deployment credentials
+        if: github.event_name == 'push' || inputs.deploy
+        run: npm install --prefix "$RUNNER_TEMP/basecamp-wrangler" --no-audit --no-fund --no-save --package-lock=false wrangler@4.173.1
+      - name: Recheck current main immediately before upload
+        if: github.event_name == 'push' || inputs.deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/cloudflare_release.py current
+      - name: Upload only the approved docs directory
+        if: github.event_name == 'push' || inputs.deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PAGES_PROJECT: ${{ steps.project.outputs.name }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          "$RUNNER_TEMP/basecamp-wrangler/node_modules/.bin/wrangler" pages deploy docs --project-name "$PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=false
+      - name: Verify deployed release and public static assets
+        if: github.event_name == 'push' || inputs.deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 scripts/cloudflare_release.py live

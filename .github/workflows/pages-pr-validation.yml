@@ -27,3 +27,7 @@ jobs:
           PAGES_WORKFLOW_JSON: ${{ runner.temp }}/pages-workflow.json
           PAGES_RELEASE_WORKFLOW_JSON: ${{ runner.temp }}/release-workflow.json
           PAGES_VALIDATION_WORKFLOW_JSON: ${{ runner.temp }}/pages-validation-workflow.json
+      - name: Test Cloudflare release boundaries and approved OAuth origins
+        run: |
+          python3 -m unittest discover -s tests -p test_cloudflare_release.py -v
+          node --test tests/cloudflare-auth.test.cjs

@@ -1,7 +1,8 @@
 "use strict";
 const SUPABASE_URL = "https://vionsmadqxigjmygqtoe.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_JNtssN1rIQknWgW4oQhxNA_yMWPlH5Y";
-const REDIRECT_URL = "https://bsatroop120.github.io/troop120-toolbox/";
+// Only these explicitly approved hosting origins may receive the OAuth callback.
+const REDIRECT_URL = ["https://basecamp-76q.pages.dev","https://troop120b.org"].includes(globalThis.location?.origin) ? globalThis.location.origin + "/" : "https://bsatroop120.github.io/troop120-toolbox/";
 const el = id => document.getElementById(id);
 let unitAdminLabel="Troop Admin";
 const label = code => ({admin:"Site Admin",unit_admin:unitAdminLabel,leader:"Adult Leader",parent:"Parent / Guardian",scout:"Scout"}[code] || code);

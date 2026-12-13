@@ -115,7 +115,19 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Require every selected suite and every inner job to succeed
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: ruby scripts/release-readiness.rb gate
+      - name: Record the exact tested tree for a guarded Cloudflare release
+        if: github.event.pull_request.base.ref == 'main'
+        run: python3 scripts/cloudflare_release.py proof
+      - name: Retain release proof (no application or member data)
+        if: github.event.pull_request.base.ref == 'main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: basecamp-release-proof-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/basecamp-release-proof.json
+          retention-days: 7
+          if-no-files-found: error
