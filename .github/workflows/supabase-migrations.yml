@@ -22,6 +22,17 @@ on:
       - 'supabase/functions/google-calendar-refresh/**'
       - 'supabase/functions/scoutbook-calendar-refresh/**'
       - 'supabase/functions/supplemental-calendar-refresh/**'
+      - 'supabase/functions/album-preview/**'
+      - 'supabase/functions/band-events-refresh/**'
+      - 'supabase/functions/bylaws-refresh/**'
+      - 'supabase/functions/electronic-policy-refresh/**'
+      - 'supabase/functions/packing-lists-refresh/**'
+      - 'supabase/functions/meeting-plans/**'
+      - 'supabase/functions/eagle-resources-refresh/**'
+      - 'supabase/functions/parent-handbook-refresh/**'
+      - 'supabase/functions/plc-agendas/**'
+      - 'supabase/functions/_shared/basecamp_cors.ts'
+      - 'supabase/ci/host_cors_release.py'
       - 'scripts/check-calendar-release.cjs'
       - 'supabase/ci/calendar_release_smoke.py'
       - 'tests/event-sources.test.cjs'
@@ -89,13 +100,13 @@ jobs:
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           elif [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
-          elif ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- supabase/functions/google-calendar-refresh/ supabase/functions/scoutbook-calendar-refresh/ supabase/functions/supplemental-calendar-refresh/ scripts/check-calendar-release.cjs supabase/ci/calendar_release_smoke.py .github/workflows/supabase-migrations.yml supabase/migrations/20261202010200_google_calendar_events.sql supabase/migrations/20261202010300_scoutbook_calendar_events.sql tests/event-sources.test.cjs; then
+          elif ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- supabase/functions/google-calendar-refresh/ supabase/functions/scoutbook-calendar-refresh/ supabase/functions/supplemental-calendar-refresh/ supabase/functions/_shared/basecamp_cors.ts supabase/ci/host_cors_release.py scripts/check-calendar-release.cjs supabase/ci/calendar_release_smoke.py .github/workflows/supabase-migrations.yml supabase/migrations/20261202010200_google_calendar_events.sql supabase/migrations/20261202010300_scoutbook_calendar_events.sql tests/event-sources.test.cjs; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Test calendar parsers and supplemental request authentication
         if: steps.changed.outputs.deploy == 'true'
         run: |
-          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts supabase/functions/supplemental-calendar-refresh/handler_test.ts
+          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/google-calendar-refresh/parser_test.ts supabase/functions/scoutbook-calendar-refresh/parser_test.ts supabase/functions/google-calendar-refresh/annual_parser_test.ts supabase/functions/supplemental-calendar-refresh/feed_test.ts supabase/functions/supplemental-calendar-refresh/handler_test.ts supabase/functions/_shared/basecamp_cors_test.ts
           npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/supplemental-calendar-refresh/index.ts
       - name: Check combined calendar JavaScript and source priority
         if: steps.changed.outputs.deploy == 'true'
@@ -120,3 +131,47 @@ jobs:
       - name: Confirm deployed calendar functions reject anonymous requests
         if: steps.changed.outputs.deploy == 'true'
         run: python3 supabase/ci/calendar_release_smoke.py
+      - name: Confirm calendar host origins and existing JWT modes
+        if: steps.changed.outputs.deploy == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: python3 supabase/ci/host_cors_release.py verify-calendar
+
+  host-origin-functions:
+    needs: migrations
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.SUPABASE_MIGRATIONS_PAUSED != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Plan reviewed host function changes
+        id: host_plan
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 supabase/ci/host_cors_release.py plan
+      - name: Verify exact tested PR release
+        if: steps.host_plan.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/cloudflare_release.py verify
+      - name: Test request-local exact-origin response handling
+        if: steps.host_plan.outputs.deploy == 'true'
+        run: npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/_shared/basecamp_cors_test.ts
+      - name: Install pinned Supabase CLI
+        if: steps.host_plan.outputs.deploy == 'true'
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Deploy and verify reviewed host functions
+        if: steps.host_plan.outputs.deploy == 'true'
+        env:
+          HOST_FUNCTIONS: ${{ steps.host_plan.outputs.names }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: python3 supabase/ci/host_cors_release.py deploy

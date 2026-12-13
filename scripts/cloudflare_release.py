@@ -144,17 +144,19 @@ def verify():
     print("PASS: exact current main tree matches the successful reviewed PR release.")
 
 
+def function_plan(paths):
+    sys.path.insert(0, str(ROOT / "supabase" / "ci"))
+    from host_cors_release import release_plan
+    return release_plan(paths)
+
+
 def dependency_plan(paths):
-    # Only these functions have an established tested automated deployment lane.
-    # Unreviewed function releases must not be treated as verified by a frontend upload.
-    supported = {"google-calendar-refresh", "scoutbook-calendar-refresh", "supplemental-calendar-refresh"}
-    function_dirs = {p.split("/")[2] for p in paths if p.startswith("supabase/functions/") and len(p.split("/")) > 2}
-    require(function_dirs <= supported, "This release changes functions outside the verified calendar deployment lane.")
-    return bool(function_dirs or any(p.startswith("supabase/migrations/") or
+    calendar, host = function_plan(paths)
+    return bool(calendar or host or any(p.startswith("supabase/migrations/") or
                p in ("supabase/ci/forward.py", "supabase/ci/forward-manifest.json",
+                     "supabase/ci/host_cors_release.py",
                      ".github/workflows/supabase-migrations.yml")
                for p in paths))
-
 
 def dependencies():
     head = current()
@@ -162,8 +164,9 @@ def dependencies():
     if not dependency_plan(paths):
         print("PASS: no database or function deployment changes in the merged PR.")
         return
-    # The migration workflow has its own exact path triggers and verified apply/edge function checks.
-    deadline = time.monotonic() + 600
+    calendar, host = function_plan(paths)
+    # Wait for the exact merged commit, not a previously successful release.
+    deadline = time.monotonic() + 1200
     while time.monotonic() < deadline:
         result = api("actions/workflows/supabase-migrations.yml/runs?event=push&head_sha=" +
                      head + "&per_page=100")
@@ -177,14 +180,20 @@ def dependencies():
                 migration_jobs = [j for j in jobs["jobs"] if j.get("name") == "migrations"]
                 require(len(migration_jobs) == 1 and migration_jobs[0].get("conclusion") == "success",
                         "Supabase migration job did not succeed.")
-                if any(p.startswith("supabase/functions/") for p in paths):
-                    function_jobs = [j for j in jobs["jobs"] if j.get("name") == "google-calendar"]
+                for job_name, needed, step_names in (
+                    ("google-calendar", calendar, {"Deploy calendar refresh functions after verified migrations",
+                     "Confirm deployed calendar functions reject anonymous requests",
+                     "Confirm calendar host origins and existing JWT modes"}),
+                    ("host-origin-functions", host, {"Verify exact tested PR release",
+                     "Deploy and verify reviewed host functions"}),
+                ):
+                    if not needed:
+                        continue
+                    function_jobs = [j for j in jobs["jobs"] if j.get("name") == job_name]
                     require(len(function_jobs) == 1 and function_jobs[0].get("conclusion") == "success",
-                            "Supabase function deployment job did not succeed.")
-                    step_names = {"Deploy calendar refresh functions after verified migrations",
-                                  "Confirm deployed calendar functions reject anonymous requests"}
+                            "Supabase function deployment job did not succeed: " + job_name)
                     completed = {s["name"] for s in function_jobs[0].get("steps", []) if s.get("conclusion") == "success"}
-                    require(step_names <= completed, "Required hosted function checks did not succeed.")
+                    require(step_names <= completed, "Required hosted function checks did not succeed: " + job_name)
                 print("PASS: matching Supabase deployment workflow verified.")
                 return
         time.sleep(15)
@@ -323,7 +332,10 @@ def live():
                           ("basecamp-sw-v1.js", "basecamp-sw-v1.js"),
                           ("basecamp-preview.webmanifest", "basecamp-preview.webmanifest"),
                           ("posts-chats-v10.js", "posts-chats-v10.js"),
-                          ("mobile-communications-v4.css", "mobile-communications-v4.css")):
+                          ("mobile-communications-v4.css", "mobile-communications-v4.css"),
+                          ("host-mobile-qr-v1.js", "host-mobile-qr-v1.js"),
+                          ("basecamp-mobile-qr-cloudflare-v1.svg", "basecamp-mobile-qr-cloudflare-v1.svg"),
+                          ("basecamp-mobile-qr-domain-v1.svg", "basecamp-mobile-qr-domain-v1.svg")):
         verify_asset(remote, local, head)
     print("PASS: Cloudflare production commit and public static asset bytes match.")
 

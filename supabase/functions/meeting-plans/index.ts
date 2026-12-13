@@ -1,3 +1,4 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // Read-only meeting plan metadata and on-demand authenticated previews.
 // Only dated plans in the configured folder or its direct Troop Meeting Archive are served.
 // No document bodies, resource keys, or service-account credentials are persisted in Basecamp.
@@ -109,7 +110,7 @@ async function readDocument(folder:Folder,token:string,doc:{id:string;title:stri
  if(native?!pdf:!zip)throw new PreviewError("Drive returned an unexpected document format.");
  return content;
 }
-Deno.serve(async req=>{
+Deno.serve(withBasecampCors(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
  const bearer=req.headers.get("Authorization");if(!bearer?.startsWith("Bearer "))return reply({error:"Sign-in required"},401);
@@ -161,4 +162,4 @@ Deno.serve(async req=>{
   if(error instanceof PreviewError)return reply({error:error.message},error.status);
   return reply({error:body.action==="read"?"Unable to retrieve this meeting plan. Check archive access and deployment.":"Unable to list the configured meeting plan archive. Check deployment and Drive folder access."},502);
  }
-});
+}));
