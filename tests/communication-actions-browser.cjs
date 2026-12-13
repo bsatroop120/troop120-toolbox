@@ -40,6 +40,11 @@ async function mount(browser,{width=1440,mobile=false,admin=false}={}){
    if(name==="list_toolbox_post_moderation")return {data:clone(state.posts)};
    if(name==="read_toolbox_chat_room")return {data:{messages:clone(paged(state.messages,args)),members:clone(state.members)}};
    if(name==="sync_toolbox_chat_messages")return {data:clone(state.messages.filter(r=>args.p_ids.includes(r.id)))};
+   if(name==="get_toolbox_communication_unread_details_v2"){
+    if(args.p_kind==="post")state.readPosts=(state.readPosts||[]).concat(args.p_through);
+    const ids=state.posts.filter(r=>!r.mine&&!(state.readPosts||[]).includes(r.id)).map(r=>r.id);
+    return {data:{post:ids.length,post_ids:ids,chat:0,rooms:{}}};
+   }
    if(name.startsWith("get_toolbox_communication_unread"))return {data:{post:0,chat:0,rooms:{}}};
    if(["edit_toolbox_post","delete_toolbox_post","edit_toolbox_chat_message","delete_toolbox_chat_message"].includes(name)){
     state.writes.push({name,args:clone(args)});
@@ -196,6 +201,22 @@ async function checkPlacement(card,label){
     assert.equal(await page.locator("body").evaluate(n=>n.style.getPropertyValue("--pc-chat-viewport-height")),"");
    }
    assert.deepEqual(errors,[],"No browser errors");await page.close();
+  }
+  // Opening the feed or going back never acknowledges other posts.
+  for(const [width,mobile] of [[1440,false],[390,true]]){
+   const {page,errors}=await mount(browser,{width,mobile});
+   await page.evaluate(()=>{const s=window.__fixture;s.posts.push({...s.posts[1],id:99,body:"Another unread post"});window.__posts.startUnread();window.__posts.reconcile();});
+   await post(page,102).locator(".pc-post-unread-dot").waitFor({state:"visible"});
+   await post(page,99).locator(".pc-post-unread-dot").waitFor({state:"visible"});
+   assert.equal(await post(page,103).getAttribute("data-unread"),"false");
+   assert.deepEqual(await page.evaluate(()=>window.__fixture.readPosts||[]),[]);
+   await post(page,102).locator(".pc-post-preview").click();
+   await page.waitForFunction(()=>document.querySelector('[data-post-id="102"]')?.dataset.unread==="false");
+   await page.locator("#pc-post-back").click();
+   await post(page,99).locator(".pc-post-unread-dot").waitFor({state:"visible"});
+   assert.equal(await post(page,102).getAttribute("data-unread"),"false");
+   assert.deepEqual(await page.evaluate(()=>window.__fixture.readPosts),[102]);
+   assert.deepEqual(errors,[]);await page.close();
   }
   // The preview uses the existing body as plain text, exactly three visual
   // lines at both viewport widths; detail and back do not mutate the post.
