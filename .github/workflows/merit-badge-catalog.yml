@@ -6,21 +6,24 @@ on:
       - 'scripts/build_merit_badge_catalog.py'
       - '.github/workflows/merit-badge-catalog.yml'
   workflow_dispatch:
-permissions:
-  contents: write
+permissions: {}
 concurrency:
   group: merit-badge-catalog
   cancel-in-progress: false
 jobs:
   catalog:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Basecamp
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: main
+          persist-credentials: false
       - name: Checkout pinned public data source
-        uses: actions/checkout@v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           repository: sethmay/open-scout-api
           ref: 8f8585295848c49fad691f8ac42115ac6068623a
@@ -28,13 +31,7 @@ jobs:
           persist-credentials: false
       - name: Build structure-only catalog
         run: python3 scripts/build_merit_badge_catalog.py .merit-catalog-source docs/merit-badge-catalog-v1.json --history-output docs/merit-badge-history-v1.json
-      - name: Commit only the generated public catalog
-        shell: bash
-        run: |
-          set -euo pipefail
-          git add -- docs/merit-badge-catalog-v1.json docs/merit-badge-history-v1.json
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Generate pinned merit badge numbering catalog"
-          git push origin HEAD:main
+      - name: Propose generated content for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/propose_generated_content.py catalog

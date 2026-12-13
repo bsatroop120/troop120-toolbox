@@ -22,6 +22,8 @@ jobs:
           fetch-depth: 0
       - name: Test release gate against fictional success and failure results
         run: ruby tests/release-readiness.test.rb
+      - name: Test generated-content PR boundaries with local fictional Git repositories
+        run: python3 -m unittest discover -s tests -p test_propose_generated_content.py -v
       - name: Validate workflow inventory and compute full PR diff
         id: plan
         run: ruby scripts/release-readiness.rb plan
