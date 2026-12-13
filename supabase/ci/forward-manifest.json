@@ -6544,5 +6544,32 @@
       "function:public.save_toolbox_troop_logo(p_unit_id uuid, p_expected_version integer, p_logo_png text)"
     ],
     "test": "supabase/tests/197b_retired_troop_logo.sql"
+  },
+  {
+    "version": "20261213190500",
+    "path": "supabase/migrations/20261213190500_individual_post_read_receipts.sql",
+    "git_blob": "e620636cc49b534d1c99c057bd416223538fa882",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "table:public.profiles",
+      "table:toolbox_private.posts_chat_entries",
+      "table:toolbox_private.posts_chat_read_state",
+      "table:toolbox_private.post_moderation",
+      "function:toolbox_private.troop_posts_access(",
+      "function:public.get_toolbox_communication_unread_details("
+    ],
+    "creates": [
+      "table:toolbox_private.troop_post_read_baselines",
+      "column:toolbox_private.troop_post_read_baselines.",
+      "constraint:toolbox_private.troop_post_read_baselines.",
+      "index:toolbox_private.troop_post_read_baselines_",
+      "table:toolbox_private.troop_post_read_receipts",
+      "column:toolbox_private.troop_post_read_receipts.",
+      "constraint:toolbox_private.troop_post_read_receipts.",
+      "index:toolbox_private.troop_post_read_receipts_",
+      "function:public.get_toolbox_communication_unread_details_v2("
+    ],
+    "test": "supabase/tests/198b_individual_post_read_receipts.sql"
   }
 ]

@@ -23,12 +23,20 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   }
  });
  // One unread cursor per stream and signed-in account; polling continues outside this panel.
- let unreadEnabled=false,unreadEpoch=0,unreadTimer=null,unreadBusy=false,unreadCounts={post:0,chat:0,rooms:{}},pendingRead={},acknowledged={post:0,chat:0},pendingRooms=new Map(),acknowledgedRooms=new Map();
+ let unreadEnabled=false,unreadEpoch=0,unreadTimer=null,unreadBusy=false,unreadCounts={post:0,chat:0,rooms:{}},pendingRead={},acknowledged={post:0,chat:0},pendingRooms=new Map(),acknowledgedRooms=new Map(),pendingPosts=new Set(),unreadPostIds=null;
  function unreadBadge(kind,count){
   const badge=node("span","pc-unread-badge",count>99?"99+":String(count));
   badge.dataset.pcUnread=kind;badge.hidden=count===0;badge.setAttribute("aria-hidden","true");return badge;
  }
+ function paintPostUnread(){
+  for(const card of postList.querySelectorAll("article")){
+   const unread=unreadPostIds!==null&&unreadPostIds.has(Number(card.dataset.postId));
+   card.dataset.unread=String(unread);
+   const dot=card.querySelector(".pc-post-unread-dot");if(dot)dot.hidden=!unread;
+  }
+ }
  function paintUnread(){
+  paintPostUnread();
   for(const root of [el("navigation"),el("account-navigation")]){
    const b=root.querySelector('button[data-panel="posts-chats-panel"]');if(!b)continue;
    let label=b.querySelector(".pc-nav-label");
@@ -62,16 +70,24 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   clearTimeout(unreadTimer);unreadTimer=null;unreadBusy=true;unreadPending=false;
   const epoch=unreadEpoch,gen=getGeneration(),unit=getUnit();
   const current=()=>unreadEnabled&&epoch===unreadEpoch&&gen===getGeneration()&&unit===getUnit();
-  let ok=false;
+  let ok=false,individual=false;
   try{
-   const stream=["post","chat"].find(k=>pendingRead[k]>acknowledged[k])||null;
+   const stream=pendingRead.chat>acknowledged.chat?"chat":null;
    const room=stream?null:(pendingRooms.keys().next().value||null);
-   const kind=stream||(room?"room":null),through=stream?pendingRead[stream]:room?pendingRooms.get(room):null;
-   let {data:counts,error}=await client.rpc("get_toolbox_communication_unread_details",{p_unit_id:unit,p_kind:kind,p_through:through,p_room_id:room});
+   const postId=stream||room?null:(pendingPosts.values().next().value??null);
+   const kind=stream||(room?"room":postId!==null?"post":null),through=stream?pendingRead[stream]:room?pendingRooms.get(room):postId;
+   const args={p_unit_id:unit,p_kind:kind,p_through:through,p_room_id:room};
+   // Never send an individual post ID to a legacy bulk-read endpoint.
+   const legacyArgs=postId===null?args:{p_unit_id:unit,p_kind:null,p_through:null,p_room_id:null};
+   let {data:counts,error}=await client.rpc("get_toolbox_communication_unread_details_v2",args);
+   if(error?.code==="PGRST202"){
+    if(!current())return;
+    ({data:counts,error}=await client.rpc("get_toolbox_communication_unread_details",legacyArgs));
+   }
    // Preserve the aggregate and existing acknowledgments while the new migration rolls out.
    if(error?.code==="PGRST202"){
     if(!current())return;
-    ({data:counts,error}=await client.rpc("get_toolbox_communication_unread",{p_unit_id:unit,p_kind:kind,p_through:through,p_room_id:room}));
+    ({data:counts,error}=await client.rpc("get_toolbox_communication_unread",legacyArgs));
    }
    // Existing post/pilot badges remain functional during backend rollout.
    const legacyOnly=error?.code==="PGRST202";
@@ -81,6 +97,11 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    }
    if(!current())return;
    if(error||!counts||!Number.isSafeInteger(counts.post)||!Number.isSafeInteger(counts.chat)||counts.post<0||counts.chat<0)throw error||new Error("Invalid unread counts");
+   if(counts.post_ids!==undefined){
+    if(!Array.isArray(counts.post_ids)||counts.post_ids.length!==counts.post||counts.post_ids.some(id=>!Number.isSafeInteger(id)||id<=0)||new Set(counts.post_ids).size!==counts.post)throw Error("Invalid unread post IDs");
+    individual=true;unreadPostIds=new Set(counts.post_ids);
+    if(postId!==null)pendingPosts.delete(postId);
+   }
    const breakdown=counts.rooms;
    if(breakdown!==undefined&&(!breakdown||typeof breakdown!=="object"||Array.isArray(breakdown)||Object.values(breakdown).some(n=>!Number.isSafeInteger(n)||n<0)||Object.values(breakdown).reduce((sum,n)=>sum+n,0)!==counts.chat))throw Error("Invalid unread breakdown");
    if(stream){acknowledged[stream]=Math.max(acknowledged[stream],through);if(pendingRead[stream]<=through)delete pendingRead[stream];}
@@ -93,16 +114,21 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    }
    unreadCounts={post:counts.post,chat:counts.chat,rooms:breakdown||{}};paintUnread();ok=!legacyOnly;
   }catch(e){
-   if(current()&&(e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){unreadCounts={post:0,chat:0,rooms:{}};paintUnread();unreadEnabled=false;}
+   if(current()&&(e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){unreadCounts={post:0,chat:0,rooms:{}};unreadPostIds=null;pendingPosts.clear();paintUnread();unreadEnabled=false;}
   }finally{
-   if(epoch===unreadEpoch){unreadBusy=false;if(current()&&ok&&(unreadPending||["post","chat"].some(k=>pendingRead[k]>acknowledged[k])||pendingRooms.size))void syncUnread();else scheduleUnread();}
+   if(epoch===unreadEpoch){unreadBusy=false;if(current()&&ok&&(unreadPending||["post","chat"].some(k=>pendingRead[k]>acknowledged[k])||pendingRooms.size||(individual&&pendingPosts.size)))void syncUnread();else scheduleUnread();}
   }
  }
  function postFeedCovered(){return panel.dataset.pcChoosingRoom==="true";}
  function markViewed(kind,through){
-  if(kind==="post"&&(postFeedCovered()||selected!==null))return;
+  if(kind==="post")return;
   if(!unreadEnabled||!active||panel.hidden||document.hidden||tab!==kind||!Number.isSafeInteger(through)||through<=acknowledged[kind])return;
   pendingRead[kind]=Math.max(pendingRead[kind]||0,through);void syncUnread();
+ }
+ function markPostOpened(id){
+  if(!unreadEnabled||!active||panel.hidden||document.hidden||postFeedCovered()||tab!=="post"||selected!==id||!Number.isSafeInteger(id))return;
+  if(!data.post.some(row=>row.id===id&&!row.mine)||(unreadPostIds!==null&&!unreadPostIds.has(id)))return;
+  pendingPosts.add(id);void syncUnread();
  }
  // Accept only the foreground managed-room controller's displayed cursor.
  document.addEventListener("basecamp:managed-chat-viewed",event=>{
@@ -112,7 +138,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  });
  function resetUnread(){
   unreadEpoch++;unreadPending=false;unreadEnabled=false;unreadBusy=false;clearTimeout(unreadTimer);unreadTimer=null;
-  pendingRead={};acknowledged={post:0,chat:0};pendingRooms.clear();acknowledgedRooms.clear();unreadCounts={post:0,chat:0,rooms:{}};paintUnread();
+  pendingRead={};acknowledged={post:0,chat:0};pendingRooms.clear();acknowledgedRooms.clear();pendingPosts.clear();unreadPostIds=null;unreadCounts={post:0,chat:0,rooms:{}};paintUnread();
  }
  function startUnread(){resetUnread();unreadEnabled=true;void syncUnread();}
 
@@ -159,6 +185,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    avatar.dataset.tone=String(tone);
    const identity=node("div","pc-post-identity"),nameLine=node("div","pc-post-name");
    nameLine.append(name);if(row.mine)nameLine.append(node("span","pc-post-mine","You"));
+   const dot=node("span","pc-post-unread-dot");dot.hidden=true;dot.setAttribute("role","img");dot.setAttribute("aria-label","Unread post");nameLine.append(dot);
    identity.append(nameLine,time);if(row.edited_at)identity.append(node("span","pc-edited","Edited"));head.append(avatar,identity);
    const opened=selected===row.id;
    const body=node(opened?"div":"button",opened?"pc-body pc-post-full":"pc-body pc-post-preview");
@@ -198,7 +225,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    const card=messageCard(row,kind);list.append(card);
    if(kind==="post"&&row.id===selected){comments.hidden=false;card.append(comments);}
   }
-  if(kind==="post"&&!rows.some(r=>r.id===selected))comments.hidden=true;
+  if(kind==="post"){if(!rows.some(r=>r.id===selected))comments.hidden=true;paintPostUnread();}
   if(kind!=="post"){if(initial||bottom)list.scrollTop=list.scrollHeight;else list.scrollTop=Math.max(0,oldTop+list.scrollHeight-previous);}
  }
  async function read(kind,{before=null,after=null}={}){
@@ -233,9 +260,8 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   if(before!==null||!previous||previous==="[]")more[kind]=rows.length===50&&data[kind].length<1000;
   else if(data[kind].length>=1000)more[kind]=false;
   if(previous!==JSON.stringify(data[kind])||!listHasContent(kind))paint(kind,previous==="[]");
-  // Advance only through entries successfully loaded for the foreground stream.
-  // A message arriving after that cursor remains unread, even across devices.
-  if(kind!=="comment"&&before===null&&data[kind].length)markViewed(kind,data[kind][0].id);
+  // Chat retains its cursor; the post list never marks posts read.
+  if(kind==="chat"&&before===null&&data[kind].length)markViewed(kind,data[kind][0].id);
   return true;
  }
  function listHasContent(kind){return (kind==="post"?postList:kind==="chat"?chatList:commentList).childElementCount>0;}
@@ -262,7 +288,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   const id=returnPostId;clearComments();paint("post");controls();feed.scrollTop=returnScroll;
   const preview=Array.from(postList.children).find(card=>card.dataset.postId===String(id))?.querySelector(".pc-post-preview");
   if(preview){preview.focus({preventScroll:true});preview.scrollIntoView({block:"nearest"});}
-  returnPostId=null;returnScroll=0;if(data.post.length)markViewed("post",data.post[0].id);schedule();
+  returnPostId=null;returnScroll=0;schedule();
  }
  postBack.addEventListener("click",leavePost);
  async function chooseComments(id){
@@ -271,7 +297,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   if(fields.comment.value.trim()&&!window.confirm("Discard your unsent comment?"))return;
   if(selected===null){returnPostId=id;returnScroll=feed.scrollTop;}
   selected=id;data.comment=[];more.comment=false;fields.comment.value="";delete retry.comment;commentList.replaceChildren();
-  paint("post");feed.scrollTop=0;postBack.focus({preventScroll:true});postBack.scrollIntoView({block:"nearest"});
+  paint("post");markPostOpened(id);feed.scrollTop=0;postBack.focus({preventScroll:true});postBack.scrollIntoView({block:"nearest"});
   loading=true;controls();
   const ticket=seq,gen=getGeneration(),unit=getUnit();
   try{await read("comment");}catch{if(valid(ticket,gen,unit))say("Unable to load comments. Automatically retrying.",true);}

@@ -281,11 +281,11 @@ const server=http.createServer((req,res)=>{
     assert.equal(await feed.locator(".pc-feed-heading p").textContent(),"News, updates & conversations");
     const polish=await feed.evaluate(root=>{
      const cs=e=>getComputedStyle(e),header=root.querySelector(".pc-feed-header"),card=root.querySelector(".pc-post"),button=root.querySelector("#pc-new-post"),actions=card.querySelector(".pc-post-actions");
-     return {header:cs(header).backgroundImage,radius:parseFloat(cs(card).borderTopLeftRadius),border:parseFloat(cs(card).borderTopWidth),bottomBorder:parseFloat(cs(card).borderBottomWidth),gold:cs(button).backgroundColor,footer:cs(actions).backgroundColor};
+     return {header:cs(header).backgroundImage,radius:parseFloat(cs(card).borderTopLeftRadius),border:parseFloat(cs(card).borderTopWidth),bottomBorder:parseFloat(cs(card).borderBottomWidth),leftBorder:parseFloat(cs(card).borderLeftWidth),leftColor:cs(card).borderLeftColor,theme:cs(card).getPropertyValue("--theme-primary").trim(),gap:root.querySelectorAll(".pc-post")[1].getBoundingClientRect().top-card.getBoundingClientRect().bottom,gold:cs(button).backgroundColor,footer:cs(actions).backgroundColor};
     });
     assert.equal(polish.gold,"rgb(231, 198, 109)","Gold composer action must remain");
     if(mobile){
-     assert.ok(polish.radius===0&&polish.border===0&&polish.bottomBorder>=1,"Full-screen feed has flat posts with visible separators: "+JSON.stringify(polish));
+     assert.ok(polish.radius>=8&&polish.border>=1&&polish.bottomBorder>=1&&polish.leftBorder>=4&&polish.gap>=8,"Full-screen feed has distinct rounded cards, accent borders, and spacing: "+JSON.stringify(polish));
      assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),false);
     }else assert.ok(polish.radius>=12&&polish.border>=1&&polish.footer!=="rgba(0, 0, 0, 0)","Polished desktop post cards must remain");
     assert.equal(await newPost.getAttribute("aria-label"),"New post");
@@ -337,8 +337,11 @@ const server=http.createServer((req,res)=>{
     await posts.first().locator("#pc-comments .pc-bubble").first().waitFor({state:"visible",timeout:10000});
     assert.match(await posts.first().locator("#pc-comments").textContent(),/Fictional comment/);
     await page.waitForFunction(()=>!document.querySelector("#pc-new-post").disabled);
-    await posts.first().locator(".pc-comment-toggle").click();
+    assert.equal(await posts.count(),1,"Opening a comment thread focuses the selected post");
+    assert.equal(await feed.locator("#pc-post-back").isVisible(),true,"Detail view provides return navigation");
+    await feed.locator("#pc-post-back").click();
     assert.equal(await feed.locator("#pc-comments").isVisible(),false);
+    assert.equal(await posts.count(),2,"Returning restores both feed cards");
     await newPost.click();assert.equal(await composer.isVisible(),true);if(mobile)assert.equal(await newPost.isVisible(),false);
     await composer.locator("#pc-post-text").fill("Draft to cancel");
     page.once("dialog",d=>d.accept());

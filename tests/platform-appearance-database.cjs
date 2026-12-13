@@ -38,6 +38,16 @@ const read=p=>fs.readFileSync(p,"utf8");
     const before=await catalog();await db.exec(read(path.join("supabase/migrations",file)));const after=await catalog();
     const changed=Object.keys({...before,...after}).filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k])).sort();
     assert.deepEqual(changed,themeEntry.alters.slice().sort(),"Color scheme migration only alters the existing constraint and save function");
+   }else if(file==="20261213190500_individual_post_read_receipts.sql"){
+    const receiptEntry=manifest.find(x=>x.path==="supabase/migrations/"+file);
+    const receiptBytes=fs.readFileSync(receiptEntry.path);
+    assert.equal(receiptEntry.git_blob,crypto.createHash("sha1").update("blob "+receiptBytes.length+"\0").update(receiptBytes).digest("hex"));
+    const before=await catalog();await db.exec(read(path.join("supabase/migrations",file)));const after=await catalog();
+    const changed=Object.keys({...before,...after}).filter(k=>JSON.stringify(before[k])!==JSON.stringify(after[k])).sort();
+    const declared=Object.keys(after).filter(k=>receiptEntry.creates.some(p=>p.endsWith(".")||p.endsWith("(")||p.endsWith("_")?k.startsWith(p):k===p)).concat(receiptEntry.alters||[]).sort();
+    assert.deepEqual(changed,declared,"Receipt migration must change only the reviewed catalog objects");
+    await db.exec(read(receiptEntry.test));
+    console.log("PASS individual post receipts, history preservation, account isolation, authorization and forward manifest");
    }else await db.exec(read(path.join("supabase/migrations",file)));
   }catch(e){console.error("MIGRATION FAILED",file,e.message);throw e;}
  }
