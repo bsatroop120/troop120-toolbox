@@ -2,6 +2,7 @@
 // Browser and print fixture: no account credentials, private feeds or live data.
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),{execFileSync}=require("node:child_process");
 const {chromium}=require("playwright");
+const {assertPdfText}=require("./print-pdf-assertions.cjs");
 const docs=path.join(__dirname,"..","docs"),out=process.env.ANNUAL_QA_DIR||path.join(process.cwd(),"annual-calendar-qa");
 fs.mkdirSync(out,{recursive:true});
 const html=fs.readFileSync(path.join(docs,"index.html"),"utf8");
@@ -207,7 +208,10 @@ async function printCopy(page,file){
  await page.evaluate(copy=>{document.getElementById("annual-calendar-print-root").innerHTML=copy;document.body.classList.add("annual-print-mode");},copy);
  await page.emulateMedia({media:"print"});
  await verifyEventColors(page,"#annual-calendar-print-root");
- await page.pdf({path:file,preferCSSPageSize:true,printBackground:true,displayHeaderFooter:false});
+ const pdf=await page.pdf({path:file,preferCSSPageSize:true,printBackground:true,displayHeaderFooter:false});
+ const eventWords=assertPdfText(pdf,"Fictional",10);
+ assertPdfText(pdf,"Su",9);
+ assert.ok(Math.max(...eventWords.map(w=>w.x))-Math.min(...eventWords.map(w=>w.x))>230,"Calendar must use both halves of the printable width");
  await page.emulateMedia({media:"screen"});
  await page.evaluate(()=>{document.body.classList.remove("annual-print-mode");document.getElementById("annual-calendar-print-root").replaceChildren();});
  const info=execFileSync("pdfinfo",[file],{encoding:"utf8"});
@@ -319,7 +323,7 @@ async function verifyTypeManager(browser){
   await verifyEventColors(page,"#annual-calendar-sheet");
   await page.screenshot({path:path.join(out,"desktop-fixture.png"),fullPage:true});
   const normal=await printCopy(page,path.join(out,"annual-calendar-fixture.pdf"));
-  assert.equal(normal.pages,1,"typical year must print on one portrait page");
+  assert.ok(normal.pages>=2&&normal.pages<=4,"typical year should use readable portrait pages, not one compressed sheet");
   for(const month of ["August","September","October","November","December","January","February","March","April","May","June","July"])assert.ok(normal.text.includes(month),"missing month "+month);
   for(const title of ["Fictional camping","Fictional PLC","Fictional school"]){const count=normal.text.split(title).length-1;assert.equal(count,12,"missing event title: "+title);}
   assert.ok(normal.text.includes("WRAPCHECK"),"long event title clipped");
@@ -450,7 +454,10 @@ async function verifyTypeManager(browser){
   const order=await mobile.locator("#annual-calendar-sheet .annual-month").evaluateAll(es=>es.map(e=>({month:e.dataset.month,y:e.getBoundingClientRect().y})).sort((a,b)=>a.y-b.y).map(e=>e.month));
   assert.deepEqual(order,[...order].sort(),"mobile months chronological");
   assert.ok(await mobile.locator("#annual-calendar-sheet").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"mobile calendar should not overflow");
-  await mobile.screenshot({path:path.join(out,"mobile-fixture.png"),fullPage:true});await mobile.close();
+  await mobile.screenshot({path:path.join(out,"mobile-fixture.png"),fullPage:true});
+  const mobilePrint=await printCopy(mobile,path.join(out,"mobile-calendar-fixture.pdf"));
+  assert.ok(mobilePrint.pages>=2,"Mobile uses the same readable calendar pages");
+  await mobile.close();
   const narrow=await browser.newPage({viewport:{width:1024,height:900}});
   await narrow.route(/^https?:\/\//,r=>r.abort());await fixture(narrow);
   await verifyCompactControls(narrow,"narrow");
@@ -498,6 +505,6 @@ async function verifyTypeManager(browser){
   const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"));
   assert.ok(crowded.pages>1,"crowded months should paginate");
   for(let i=0;i<70;i++)assert.ok(crowded.text.includes("Dense "+String(i).padStart(3,"0")),"missing dense entry "+i);
-  console.log("PASS: reference layout, one-page letter portrait, all 12 months and normal event titles, crowded calendar pagination, mobile order, untagged event/date colors, manual override and restricted print confirmation and source filtering");
+  console.log("PASS: reference layout, readable paginated letter portrait, all 12 months and normal event titles, crowded calendar pagination, mobile order, untagged event/date colors, manual override and restricted print confirmation and source filtering");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

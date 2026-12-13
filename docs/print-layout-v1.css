@@ -1,0 +1,73 @@
+/* Print the authorized document, not the responsive application workspace.
+   This stylesheet is loaded after all component styles. Screen layout and
+   existing print authorization/cleanup remain in their respective modules. */
+#packing-print{--packing-print-font:11pt;--packing-print-leading:1.3;--packing-print-row:1.5pt;--packing-print-gap:6pt}
+@media print{
+  @page annual-letter{size:letter portrait;margin:0.5in}
+  @page basecamp-wide{size:letter landscape;margin:0.5in}
+  html:has(body:is(.annual-print-mode,.meal-print-mode,.packing-print-mode,.event-information-print-mode,.resource-checklist-print-mode,.qm2-printing,.trip-printing)),
+  body:is(.annual-print-mode,.meal-print-mode,.packing-print-mode,.event-information-print-mode,.resource-checklist-print-mode,.qm2-printing,.trip-printing){
+    display:block!important;position:static!important;width:auto!important;min-width:0!important;max-width:none!important;
+    height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+    margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;
+    transform:none!important;zoom:1!important;contain:none!important;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light;background:#fff!important;color:#111!important;
+  }
+  body:is(.annual-print-mode,.meal-print-mode,.packing-print-mode,.event-information-print-mode,.resource-checklist-print-mode,.qm2-printing)>:is(#annual-calendar-print-root,#meal-print,#packing-print,#event-information-print-sheet,#resource-checklist-print,.qm2-print-report){
+    position:static!important;width:100%!important;min-width:0!important;max-width:none!important;
+    height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+    margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;
+    transform:none!important;zoom:1!important;contain:none!important;
+    box-sizing:border-box;overflow-wrap:anywhere;
+  }
+
+  /* Retain the familiar paired months and colors, without a one-page limit.
+     Six ordinary pairs split evenly between two portrait sheets. Crowded
+     years may use more pages rather than scaling or truncating event text. */
+  #annual-calendar-print-root .annual-sheet{font-size:11pt}
+  #annual-calendar-print-root .annual-sheet-title{font-size:17pt;line-height:1.2;margin:0 0 6pt}
+  #annual-calendar-print-root .annual-sheet-warning{font-size:10pt;line-height:1.25;margin:0 0 10pt}
+  #annual-calendar-print-root .annual-month-pair{gap:9pt;margin:0 0 12pt}
+  #annual-calendar-print-root .annual-month-grid:has(>.annual-month-pair:nth-child(6):last-child)>.annual-month-pair:nth-child(4){break-before:page;page-break-before:always}
+  #annual-calendar-print-root .annual-month-body{grid-template-columns:minmax(0,0.98fr) minmax(0,1.14fr);column-gap:4pt}
+  #annual-calendar-print-root .annual-month-heading,#annual-calendar-print-root .annual-agenda-heading{font-size:12pt;line-height:1.2;padding:3pt 2pt}
+  #annual-calendar-print-root .annual-days{font-size:11pt;line-height:1.15}
+  #annual-calendar-print-root .annual-days td,#annual-calendar-print-root .annual-days th{height:18pt;padding:0;border-width:.5pt}
+  #annual-calendar-print-root .annual-agenda{font-size:12pt;line-height:1.2}
+  #annual-calendar-print-root .annual-meetings{padding:2pt;margin-bottom:2pt}
+  #annual-calendar-print-root .annual-event{grid-template-columns:3em minmax(0,1fr);gap:2pt;padding:1.5pt 1pt}
+  #annual-calendar-print-root .annual-legend{font-size:10pt;line-height:1.2;gap:3pt;margin:4pt 0 0}
+
+  /* The menu and shopping list use the full letter sheet. Fixed table
+     tracks prevent long item names or duty entries from shrinking the page. */
+  body.meal-print-mode #meal-print{font:12pt/1.35 Arial,sans-serif}
+  #meal-print table,.qm2-print-report table{width:100%;max-width:100%;min-width:0;table-layout:fixed}
+  #meal-print th,#meal-print td,.qm2-print-report th,.qm2-print-report td{min-width:0;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+  #meal-print .shopping-print-count,#meal-print .shopping-print-shoppers{font-size:11pt}
+  #meal-print .shopping-print-section th:first-child,#meal-print .shopping-print-section td:first-child{width:48pt}
+  #meal-print .shopping-print-section th:last-child,#meal-print .shopping-print-section td:last-child{width:110pt}
+
+  /* Packing is measured at the same font size before its page breaks are
+     selected. Never squeeze a longer checklist into fewer pages. */
+  body.packing-print-mode #packing-print{font-size:11pt}
+  #packing-print .packing-body{font-size:var(--packing-print-font)}
+  #packing-print>p{font-size:10pt}
+  #resource-checklist-print p{break-inside:avoid}
+  body.qm2-printing .qm2-print-report{page:basecamp-wide;font:11pt/1.3 Arial,sans-serif}
+  #event-information-print-sheet :is(p,li,td,th){overflow-wrap:anywhere}
+  #event-information-print-sheet :is(img,table){max-width:100%}
+
+  /* Unlike the isolated print roots, Trip Planner prints its live panel.
+     Remove every enclosing workspace width cap and hide the screen header. */
+  body.trip-printing>.site-header,body.trip-printing>footer{display:none!important}
+  body.trip-printing main.workspace,
+  body.trip-printing #workspace,
+  body.trip-printing #workspace>.panel,
+  body.trip-printing #trip-planner-panel{
+    display:block!important;position:static!important;width:auto!important;max-width:none!important;min-width:0!important;
+    height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;
+    margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;
+    transform:none!important;zoom:1!important;contain:none!important;
+  }
+  body.trip-printing #trip-planner-panel :is(input,textarea,select){min-width:0;max-width:100%;font-size:11pt}
+}

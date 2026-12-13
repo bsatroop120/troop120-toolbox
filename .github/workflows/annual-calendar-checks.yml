@@ -8,6 +8,8 @@ on:
       - 'tests/annual-calendar-release.test.cjs'
       - 'tests/active-assets.cjs'
       - 'tests/annual-calendar-browser.cjs'
+      - 'tests/print-pdf-assertions.cjs'
+      - 'docs/print-layout-v*.css'
       - 'docs/index.html'
       - 'supabase/migrations/*annual_calendar*'
       - 'supabase/tests/*annual_calendar*'
