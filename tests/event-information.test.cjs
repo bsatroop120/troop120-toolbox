@@ -32,6 +32,28 @@ test("Scoutbook descriptions have a separate, read-only header region",()=>{
  assert.ok(js.includes("showDescription(e.source"));assert.ok(js.includes("rules.descriptionContent(value)"));assert.ok(js.includes("showDescription(null)"));assert.ok(js.includes("doc.createTextNode(value)"));
 });
 
+test("Event location adds a bold label only when real location text exists",()=>{
+ const doc={createElement:tag=>({tagName:tag.toUpperCase(),textContent:""}),createTextNode:text=>({nodeType:3,textContent:text})};
+ const target={ownerDocument:doc,children:[],replaceChildren(...nodes){this.children=nodes;},set textContent(value){this.children=[doc.createTextNode(value)];},get textContent(){return this.children.map(n=>n.textContent).join("");}};
+ for(const value of ["Scout Hut","  Example Church  ","<img src=x onerror=alert(1)>"]){
+  rules.renderLocation(target,value);
+  assert.equal(target.children.length,2);
+  assert.equal(target.children[0].tagName,"STRONG");
+  assert.equal(target.children[0].textContent,"Location:");
+  assert.equal(target.children[1].nodeType,3);
+  assert.equal(target.textContent,"Location: "+value.trim());
+ }
+ for(const value of [undefined,null,"","   "]){
+  rules.renderLocation(target,"Scout Hut");
+  rules.renderLocation(target,value);
+  assert.equal(target.children.length,1);
+  assert.equal(target.children[0].nodeType,3);
+  assert.equal(target.textContent,"Location not specified");
+ }
+ const js=fs.readFileSync("docs/"+activeAsset("event-information","js"),"utf8");
+ assert.ok(js.includes('rules.renderLocation(el("event-detail-location"),e.location)'));
+});
+
 test("Location Map links reject private feed addresses and unsafe URLs",()=>{
  assert.equal(rules.locationMapURL("https://maps.app.goo.gl/example"),"https://maps.app.goo.gl/example");
  for(const value of ["javascript:alert(1)","https://api.scouting.org/advancements/events/calendar/123","https://calendar.google.com/calendar/ical/example/private-token/basic.ics","https://example.invalid/?url=api.scouting.org%2Fadvancements%2Fevents%2Fcalendar%2F123",null])assert.equal(rules.locationMapURL(value),null);
