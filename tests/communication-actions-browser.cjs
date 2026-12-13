@@ -167,7 +167,6 @@ async function checkPlacement(card,label){
    const fullText="First line of post\nSecond line preview\nThird line preview\nFourth line hidden\nFifth line <img src=x>";
    await page.evaluate(text=>{window.__fixture.posts[0].body=text;window.__posts.reconcile();},fullText);
    const card=post(page,103),preview=card.locator(".pc-post-preview"),body=preview.locator(".pc-post-text");
-   await body.getByText("First line of post",{exact:false}).count();
    await page.waitForFunction(text=>document.querySelector('[data-post-id="103"] .pc-post-text')?.textContent===text,fullText);
    const metrics=await body.evaluate(n=>({height:n.clientHeight,scroll:n.scrollHeight,line:parseFloat(getComputedStyle(n).lineHeight),weight:Number(getComputedStyle(n,"::first-line").fontWeight)}));
    assert.ok(metrics.height<=metrics.line*3+1&&metrics.scroll>metrics.height,"Preview clips after three lines");

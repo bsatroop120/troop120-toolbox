@@ -7,8 +7,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  const older={post:el("pc-more-posts"),chat:el("pc-more-chat"),comment:el("pc-more-comments")};
  const newPost=el("pc-new-post"),cancelPost=el("pc-cancel-post");
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- const postBack=node("button","secondary pc-post-back","← All posts");
- postBack.id="pc-post-back";postBack.type="button";postBack.hidden=true;feed.insertBefore(postBack,postList);
+ const postBack=el("pc-post-back");
  let returnPostId=null,returnScroll=0;
  let feedPending=false,unreadPending=false;
  let active=false,tab="post",seq=0,timer=null,loading=false,sending=false,ready=false,selected=null;
@@ -101,7 +100,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  }
  function postFeedCovered(){return panel.dataset.pcChoosingRoom==="true";}
  function markViewed(kind,through){
-  if(kind==="post"&&postFeedCovered())return;
+  if(kind==="post"&&(postFeedCovered()||selected!==null))return;
   if(!unreadEnabled||!active||panel.hidden||document.hidden||tab!==kind||!Number.isSafeInteger(through)||through<=acknowledged[kind])return;
   pendingRead[kind]=Math.max(pendingRead[kind]||0,through);void syncUnread();
  }
@@ -263,7 +262,7 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   const id=returnPostId;clearComments();paint("post");controls();feed.scrollTop=returnScroll;
   const preview=Array.from(postList.children).find(card=>card.dataset.postId===String(id))?.querySelector(".pc-post-preview");
   if(preview){preview.focus({preventScroll:true});preview.scrollIntoView({block:"nearest"});}
-  returnPostId=null;returnScroll=0;schedule();
+  returnPostId=null;returnScroll=0;if(data.post.length)markViewed("post",data.post[0].id);schedule();
  }
  postBack.addEventListener("click",leavePost);
  async function chooseComments(id){
