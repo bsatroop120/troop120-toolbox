@@ -1,18 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: PLC Minutes and Reports checks
 on:
-  pull_request:
-    paths:
-      - 'docs/plc-*'
-      - 'docs/attendance-plc-*'
-      - 'docs/index.html'
-      - 'docs/app-email-auth-v196.js'
-      - 'supabase/migrations/*plc_*'
-      - 'supabase/tests/*plc_*'
-      - 'supabase/ci/forward-manifest.json'
-      - 'supabase/functions/plc-agendas/**'
-      - 'integrations/plc-archive/**'
-      - 'tests/plc-*'
-      - '.github/workflows/plc-workspace-tests.yml'
+  workflow_call:
+    outputs:
+      result_verify:
+        description: Exact result of verify
+        value: ${{ jobs.verify.result }}
   workflow_dispatch:
 permissions:
   contents: read

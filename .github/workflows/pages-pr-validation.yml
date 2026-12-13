@@ -1,0 +1,29 @@
+name: Pages PR validation (read-only)
+"on":
+  workflow_call:
+    outputs:
+      result_validate:
+        description: Exact result of validate
+        value: ${{ jobs.validate.result }}
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate the workflow and test the publish decision
+        run: |
+          ruby -ryaml -rjson -e 'puts JSON.generate(YAML.safe_load_file(ARGV.fetch(0)))' \
+            .github/workflows/publish-pages.yml > "$RUNNER_TEMP/pages-workflow.json"
+          ruby -ryaml -rjson -e 'puts JSON.generate(YAML.safe_load_file(ARGV.fetch(0)))' .github/workflows/release-readiness.yml > "$RUNNER_TEMP/release-workflow.json"
+          ruby -ryaml -rjson -e 'puts JSON.generate(YAML.safe_load_file(ARGV.fetch(0)))' .github/workflows/pages-pr-validation.yml > "$RUNNER_TEMP/pages-validation-workflow.json"
+          node --test tests/pages-workflow.test.cjs
+        env:
+          PAGES_WORKFLOW_JSON: ${{ runner.temp }}/pages-workflow.json
+          PAGES_RELEASE_WORKFLOW_JSON: ${{ runner.temp }}/release-workflow.json
+          PAGES_VALIDATION_WORKFLOW_JSON: ${{ runner.temp }}/pages-validation-workflow.json

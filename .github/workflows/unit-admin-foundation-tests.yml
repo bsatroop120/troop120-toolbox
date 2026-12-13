@@ -1,20 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Unit Admin authorization and role management checks
 on:
-  pull_request:
-    paths:
-      - 'stabilization/unit-admin/**'
-      - 'stabilization/resource-management/**'
-      - 'supabase/migrations/*unit_admin_permissions*'
-      - 'supabase/migrations/*resource_management_foundation*'
-      - 'supabase/tests/*resource_management_foundation*'
-      - 'supabase/tests/*resource_event_packing_cron*'
-      - 'supabase/tests/*unit_admin_permissions*'
-      - 'supabase/ci/forward-manifest.json'
-      - 'docs/index.html'
-      - 'docs/app-email-auth-v*.js'
-      - 'docs/unit-admin-roles*'
-      - 'tests/unit-admin-*'
-      - '.github/workflows/unit-admin-foundation-tests.yml'
+  workflow_call:
+    outputs:
+      result_isolated:
+        description: Exact result of isolated
+        value: ${{ jobs.isolated.result }}
   workflow_dispatch:
 permissions:
   contents: read

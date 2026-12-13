@@ -1,30 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Leadership Permission resolver checks
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'supabase/migrations/*leadership_permissions_simple_save*'
-      - 'supabase/tests/*leadership_permissions_simple_save*'
-      - 'supabase/migrations/*leadership_final_permissions*'
-      - 'supabase/tests/*leadership_final_permissions*'
-      - 'supabase/migrations/*leadership_permission_resolver*'
-      - 'supabase/migrations/*leadership_plc_minutes_permissions*'
-      - 'supabase/tests/*leadership_plc_minutes_permissions*'
-      - 'docs/attendance-v*.js'
-      - 'supabase/migrations/*leadership_quartermaster_permissions*'
-      - 'supabase/tests/*leadership_quartermaster_permissions*'
-      - 'docs/attendance-history-filters-v*.js'
-      - 'supabase/migrations/*leadership_attendance_permissions*'
-      - 'supabase/tests/*leadership_attendance_permissions*'
-      - 'docs/plc-minutes-v*.js'
-      - 'docs/leadership-reports-v*.js'
-      - 'tests/guided-leadership-reports.test.cjs'
-      - 'tests/plc-minutes-permissions.test.cjs'
-      - 'supabase/migrations/*leadership_report_permissions*'
-      - 'supabase/tests/*leadership_report_permissions*'
-      - 'supabase/tests/*leadership_permission_resolver*'
-      - 'supabase/ci/forward-manifest.json'
-      - '.github/workflows/leadership-permission-resolver-tests.yml'
+  workflow_call:
+    outputs:
+      result_isolated:
+        description: Exact result of isolated
+        value: ${{ jobs.isolated.result }}
   push:
     branches: [release/leadership-permissions-final, feature/leadership-permissions-simple-save]
   workflow_dispatch:

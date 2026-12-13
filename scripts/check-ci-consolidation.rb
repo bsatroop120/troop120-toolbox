@@ -47,8 +47,9 @@ end
 
 combined = workflow('ci-pr-regressions')
 trigger = events(combined)
-expected_types = %w[opened synchronize reopened ready_for_review]
-abort 'Consolidated PR checks must run on every PR and update' unless trigger.fetch('pull_request') == { 'types' => expected_types }
+expected_types = %w[opened synchronize reopened ready_for_review edited]
+abort 'Consolidated PR checks must be callable and retain manual testing' unless trigger.key?('workflow_call') && trigger.key?('workflow_dispatch') && !trigger.key?('pull_request')
+abort 'Release readiness must run on every PR and update' unless events(workflow('release-readiness')).fetch('pull_request') == { 'types' => expected_types }
 abort 'Consolidated permissions must remain read-only' unless combined.fetch('permissions') == { 'contents' => 'read' }
 jobs = combined.fetch('jobs')
 abort 'Unexpected job layout' unless jobs.keys.sort == %w[browser-156 browser-158 fast-regressions]

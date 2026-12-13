@@ -1,15 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Event Chat checks
 on:
-  pull_request:
-    paths:
-      - 'docs/index.html'
-      - 'docs/event-chat-*'
-      - 'docs/app-email-auth-v196.js'
-      - 'docs/event-information-v11.js'
-      - 'supabase/migrations/*event_chat*'
-      - 'supabase/tests/*event_chat*'
-      - 'supabase/ci/forward-manifest.json'
-      - '.github/workflows/event-chat-tests.yml'
+  workflow_call:
+    outputs:
+      result_isolated:
+        description: Exact result of isolated
+        value: ${{ jobs.isolated.result }}
   workflow_dispatch:
 permissions:
   contents: read

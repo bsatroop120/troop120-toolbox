@@ -1,8 +1,18 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 # Consolidated PR checks; the original standalone workflows remain for existing push/manual runs.
 name: BASE C.A.M.P. PR regression checks
 "on":
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    outputs:
+      result_fast_regressions:
+        description: Exact result of fast-regressions
+        value: ${{ jobs.fast-regressions.result }}
+      result_browser_158:
+        description: Exact result of browser-158
+        value: ${{ jobs.browser-158.result }}
+      result_browser_156:
+        description: Exact result of browser-156
+        value: ${{ jobs.browser-156.result }}
   workflow_dispatch:
 permissions:
   contents: read

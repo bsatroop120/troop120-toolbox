@@ -1,12 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Independent appearance database checks
 on:
-  pull_request:
-    paths:
-      - 'supabase/migrations/*.sql'
-      - 'supabase/ci/forward-manifest.json'
-      - 'supabase/tests/152b_platform_appearance.sql'
-      - 'tests/platform-appearance-database.cjs'
-      - '.github/workflows/platform-appearance-database-tests.yml'
+  workflow_call:
+    outputs:
+      result_verify:
+        description: Exact result of verify
+        value: ${{ jobs.verify.result }}
 permissions:
   contents: read
 concurrency:

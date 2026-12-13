@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "suites": {
+    "announcement_expiration": {
+      "file": "announcement-expiration-tests.yml",
+      "paths": [
+        "docs/index.html",
+        "docs/dashboard-v*.js",
+        "docs/dashboard-v*.css",
+        "docs/personal-themes-v*.css",
+        "docs/personal-appearance-v*.css",
+        "tests/dashboard-announcements-browser.cjs",
+        "docs/announcement-rich-text-v*.js",
+        "docs/announcement-rich-text-v*.css",
+        "tests/announcement-rich-text.test.cjs",
+        "docs/announcement-expiration-v*.js",
+        "docs/announcement-expiration-v*.css",
+        "docs/login-announcements-v*.js",
+        "docs/login-announcements-v*.css",
+        "docs/app-email-auth-v*.js",
+        "tests/announcement-expiration.test.cjs",
+        "tests/login-announcements.test.cjs",
+        ".github/workflows/announcement-expiration-tests.yml",
+        "docs/my-settings-v*.js",
+        "docs/my-settings-v*.css",
+        "tests/personal-announcement-ticker.test.cjs",
+        "tests/active-assets.cjs"
+      ],
+      "branches": [],
+      "jobs": [
+        "verify",
+        "browser"
+      ],
+      "guards": {
+        "verify": {
+          "job": [],
+          "steps": []
+        },
+        "browser": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "annual_calendar_checks": {
+      "file": "annual-calendar-checks.yml",
+      "paths": [
+        "docs/annual-calendar*",
+        "tests/annual-calendar.test.cjs",
+        "tests/annual-calendar-preferences.test.cjs",
+        "tests/annual-calendar-release.test.cjs",
+        "tests/active-assets.cjs",
+        "tests/annual-calendar-browser.cjs",
+        "tests/print-pdf-assertions.cjs",
+        "docs/print-layout-v*.css",
+        "docs/index.html",
+        "supabase/migrations/*annual_calendar*",
+        "supabase/tests/*annual_calendar*",
+        "supabase/ci/test_annual_calendar.py",
+        "supabase/ci/forward.py",
+        "supabase/ci/test_forward_projection.py",
+        "supabase/ci/forward-manifest.json",
+        "supabase/ci/audit_baseline.py",
+        "scripts/check-calendar-release.cjs",
+        "supabase/ci/calendar_release_smoke.py",
+        ".github/workflows/supabase-migrations.yml",
+        "supabase/functions/google-calendar-refresh/**",
+        "supabase/functions/scoutbook-calendar-refresh/**",
+        "supabase/functions/supplemental-calendar-refresh/**",
+        "docs/calendar-sources-admin*",
+        "docs/supplemental-events-v1.js",
+        "tests/supplemental-events.test.cjs",
+        "docs/dashboard-v16.js",
+        "docs/app-email-auth-v68.js",
+        ".github/workflows/annual-calendar-checks.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "calendar",
+        "archive-database",
+        "print-browser"
+      ],
+      "guards": {
+        "calendar": {
+          "job": [],
+          "steps": []
+        },
+        "archive-database": {
+          "job": [],
+          "steps": []
+        },
+        "print-browser": {
+          "job": [],
+          "steps": [
+            "always()"
+          ]
+        }
+      },
+      "always": false
+    },
+    "asset_hygiene": {
+      "file": "asset-hygiene.yml",
+      "paths": [
+        "docs/**",
+        "scripts/check-orphan-assets.cjs",
+        "scripts/asset-hygiene-allowlist.txt",
+        ".github/workflows/asset-hygiene.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "check"
+      ],
+      "guards": {
+        "check": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "attendance_confirmation": {
+      "file": "attendance-confirmation-tests.yml",
+      "paths": [
+        "docs/attendance-v*.js",
+        "docs/attendance-v*.css",
+        "tests/attendance-confirmation.test.cjs",
+        ".github/workflows/attendance-confirmation-tests.yml",
+        "tests/active-assets.cjs"
+      ],
+      "branches": [],
+      "jobs": [
+        "verify"
+      ],
+      "guards": {
+        "verify": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "document_fullscreen": {
+      "file": "document-fullscreen-tests.yml",
+      "paths": [
+        "docs/document-fullscreen-v1.*",
+        "docs/index.html",
+        "tests/document-fullscreen-browser.cjs",
+        ".github/workflows/document-fullscreen-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "verify"
+      ],
+      "guards": {
+        "verify": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "event_chat": {
+      "file": "event-chat-tests.yml",
+      "paths": [
+        "docs/index.html",
+        "docs/event-chat-*",
+        "docs/app-email-auth-v196.js",
+        "docs/event-information-v11.js",
+        "supabase/migrations/*event_chat*",
+        "supabase/tests/*event_chat*",
+        "supabase/ci/forward-manifest.json",
+        ".github/workflows/event-chat-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "isolated"
+      ],
+      "guards": {
+        "isolated": {
+          "job": [],
+          "steps": [
+            "always()"
+          ]
+        }
+      },
+      "always": false
+    },
+    "leadership_permission_resolver": {
+      "file": "leadership-permission-resolver-tests.yml",
+      "paths": [
+        "supabase/migrations/*leadership_permissions_simple_save*",
+        "supabase/tests/*leadership_permissions_simple_save*",
+        "supabase/migrations/*leadership_final_permissions*",
+        "supabase/tests/*leadership_final_permissions*",
+        "supabase/migrations/*leadership_permission_resolver*",
+        "supabase/migrations/*leadership_plc_minutes_permissions*",
+        "supabase/tests/*leadership_plc_minutes_permissions*",
+        "docs/attendance-v*.js",
+        "supabase/migrations/*leadership_quartermaster_permissions*",
+        "supabase/tests/*leadership_quartermaster_permissions*",
+        "docs/attendance-history-filters-v*.js",
+        "supabase/migrations/*leadership_attendance_permissions*",
+        "supabase/tests/*leadership_attendance_permissions*",
+        "docs/plc-minutes-v*.js",
+        "docs/leadership-reports-v*.js",
+        "tests/guided-leadership-reports.test.cjs",
+        "tests/plc-minutes-permissions.test.cjs",
+        "supabase/migrations/*leadership_report_permissions*",
+        "supabase/tests/*leadership_report_permissions*",
+        "supabase/tests/*leadership_permission_resolver*",
+        "supabase/ci/forward-manifest.json",
+        ".github/workflows/leadership-permission-resolver-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "isolated"
+      ],
+      "guards": {
+        "isolated": {
+          "job": [],
+          "steps": [
+            "always()"
+          ]
+        }
+      },
+      "always": false
+    },
+    "leadership_permission_storage": {
+      "file": "leadership-permission-storage-tests.yml",
+      "paths": [
+        "supabase/migrations/*leadership_permission_defaults*",
+        "supabase/tests/*leadership_permission_defaults*",
+        "supabase/ci/forward-manifest.json",
+        ".github/workflows/leadership-permission-storage-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "isolated"
+      ],
+      "guards": {
+        "isolated": {
+          "job": [],
+          "steps": [
+            "always()"
+          ]
+        }
+      },
+      "always": false
+    },
+    "notification_preferences": {
+      "file": "notification-preferences-tests.yml",
+      "paths": [
+        "docs/notification-preferences-v*.js",
+        "docs/my-settings-v*.js",
+        "supabase/migrations/*notification_preferences.sql",
+        "tests/notification-preferences.test.cjs"
+      ],
+      "branches": [],
+      "jobs": [
+        "preferences"
+      ],
+      "guards": {
+        "preferences": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "patrol_navigation": {
+      "file": "patrol-navigation-tests.yml",
+      "paths": [
+        "docs/patrol-navigation-v*.js",
+        "docs/patrol-navigation-v*.css",
+        "docs/patrol-patches-v*",
+        "supabase/migrations/*_patrol_patches.sql",
+        "supabase/tests/177b_patrol_patches.sql",
+        "supabase/migrations/*_patrol_patch_crop.sql",
+        "supabase/tests/178b_patrol_patch_crop.sql",
+        "docs/app-email-auth-v*.js",
+        "docs/mobile-shell-v*.js",
+        "docs/index.html",
+        "tests/patrol-*.cjs",
+        "tests/print-pdf-assertions.cjs",
+        "docs/print-layout-v*.css",
+        "supabase/tests/151b_patrol_quick_access.sql",
+        ".github/workflows/patrol-navigation-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "isolated-tests"
+      ],
+      "guards": {
+        "isolated-tests": {
+          "job": [
+            "github.event.pull_request.head.repo.full_name == github.repository"
+          ],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "permanent_system_account": {
+      "file": "permanent-system-account-tests.yml",
+      "paths": [
+        "supabase/migrations/*permanent_system_account*",
+        "supabase/migrations/*system_accounts_admin*",
+        "supabase/tests/*system_accounts_admin*",
+        "tests/system-accounts-*",
+        "docs/system-accounts-*",
+        "docs/admin-navigation-v*.js",
+        "supabase/tests/*permanent_system_account*",
+        "supabase/ci/forward-manifest.json",
+        "docs/index.html",
+        "docs/app-email-auth-v*.js",
+        ".github/workflows/permanent-system-account-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "isolated"
+      ],
+      "guards": {
+        "isolated": {
+          "job": [],
+          "steps": [
+            "always()"
+          ]
+        }
+      },
+      "always": false
+    },
+    "platform_appearance_database": {
+      "file": "platform-appearance-database-tests.yml",
+      "paths": [
+        "supabase/migrations/*.sql",
+        "supabase/ci/forward-manifest.json",
+        "supabase/tests/152b_platform_appearance.sql",
+        "tests/platform-appearance-database.cjs",
+        ".github/workflows/platform-appearance-database-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "verify"
+      ],
+      "guards": {
+        "verify": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "plc_workspace": {
+      "file": "plc-workspace-tests.yml",
+      "paths": [
+        "docs/plc-*",
+        "docs/attendance-plc-*",
+        "docs/index.html",
+        "docs/app-email-auth-v196.js",
+        "supabase/migrations/*plc_*",
+        "supabase/tests/*plc_*",
+        "supabase/ci/forward-manifest.json",
+        "supabase/functions/plc-agendas/**",
+        "integrations/plc-archive/**",
+        "tests/plc-*",
+        ".github/workflows/plc-workspace-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "verify"
+      ],
+      "guards": {
+        "verify": {
+          "job": [],
+          "steps": [
+            "always()"
+          ]
+        }
+      },
+      "always": false
+    },
+    "quartermaster_hybrid": {
+      "file": "quartermaster-hybrid-tests.yml",
+      "paths": [
+        "docs/index.html",
+        "docs/quartermaster-*",
+        "supabase/migrations/*quartermaster*",
+        "supabase/tests/*quartermaster*",
+        "supabase/ci/forward-manifest.json",
+        "tests/quartermaster-*",
+        ".github/workflows/quartermaster-hybrid-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "verify"
+      ],
+      "guards": {
+        "verify": {
+          "job": [],
+          "steps": [
+            "always()"
+          ]
+        }
+      },
+      "always": false
+    },
+    "sidebar_theme": {
+      "file": "sidebar-theme-tests.yml",
+      "paths": [
+        "docs/*.css",
+        "docs/index.html",
+        "tests/sidebar-theme-browser.cjs",
+        "tests/login-race-browser.cjs",
+        "docs/login-race-v*.js",
+        "tests/personal-appearance-browser.cjs",
+        "tests/whats-next-browser.cjs",
+        "docs/whats-new-v*.js",
+        ".github/workflows/sidebar-theme-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "verify"
+      ],
+      "guards": {
+        "verify": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "unit_admin_foundation": {
+      "file": "unit-admin-foundation-tests.yml",
+      "paths": [
+        "stabilization/unit-admin/**",
+        "stabilization/resource-management/**",
+        "supabase/migrations/*unit_admin_permissions*",
+        "supabase/migrations/*resource_management_foundation*",
+        "supabase/tests/*resource_management_foundation*",
+        "supabase/tests/*resource_event_packing_cron*",
+        "supabase/tests/*unit_admin_permissions*",
+        "supabase/ci/forward-manifest.json",
+        "docs/index.html",
+        "docs/app-email-auth-v*.js",
+        "docs/unit-admin-roles*",
+        "tests/unit-admin-*",
+        ".github/workflows/unit-admin-foundation-tests.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "isolated"
+      ],
+      "guards": {
+        "isolated": {
+          "job": [],
+          "steps": [
+            "always()"
+          ]
+        }
+      },
+      "always": false
+    },
+    "view_as_checks": {
+      "file": "view-as-checks.yml",
+      "paths": [
+        "docs/personal-dashboard-v*.js",
+        "docs/dashboard-personal-metrics-v*.css",
+        "stabilization/view-as-browser.cjs",
+        "stabilization/view-as-outer-fixture.cjs",
+        ".github/workflows/view-as-checks.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "browser"
+      ],
+      "guards": {
+        "browser": {
+          "job": [
+            "github.repository == 'bsatroop120/troop120-toolbox' && (github.ref == 'refs/heads/stabilization-view-as' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))"
+          ],
+          "steps": [
+            "github.event_name != 'pull_request'"
+          ]
+        }
+      },
+      "always": false
+    },
+    "core": {
+      "file": "ci-pr-regressions.yml",
+      "paths": [],
+      "branches": [],
+      "jobs": [
+        "fast-regressions",
+        "browser-158",
+        "browser-156"
+      ],
+      "guards": {
+        "fast-regressions": {
+          "job": [],
+          "steps": [
+            "${{ !cancelled() && steps.checkout.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' }}"
+          ]
+        },
+        "browser-158": {
+          "job": [],
+          "steps": [
+            "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}"
+          ]
+        },
+        "browser-156": {
+          "job": [],
+          "steps": [
+            "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}"
+          ]
+        }
+      },
+      "always": true
+    },
+    "pages_validation": {
+      "file": "pages-pr-validation.yml",
+      "paths": [
+        ".github/workflows/publish-pages.yml",
+        "tests/pages-workflow.test.cjs",
+        ".github/workflows/pages-pr-validation.yml"
+      ],
+      "branches": [
+        "main"
+      ],
+      "jobs": [
+        "validate"
+      ],
+      "guards": {
+        "validate": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    },
+    "cache_validation": {
+      "file": "cache-pr-validation.yml",
+      "paths": [
+        ".github/workflows/github-cache-maintenance.yml",
+        "scripts/cache_maintenance.py",
+        "tests/test_cache_maintenance.py",
+        ".github/workflows/cache-pr-validation.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "safety-tests"
+      ],
+      "guards": {
+        "safety-tests": {
+          "job": [],
+          "steps": []
+        }
+      },
+      "always": false
+    }
+  },
+  "database_suites": [
+    "annual_calendar_checks",
+    "event_chat",
+    "leadership_permission_resolver",
+    "leadership_permission_storage",
+    "notification_preferences",
+    "patrol_navigation",
+    "permanent_system_account",
+    "platform_appearance_database",
+    "plc_workspace",
+    "quartermaster_hybrid",
+    "unit_admin_foundation"
+  ]
+}

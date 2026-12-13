@@ -1,10 +1,5 @@
 name: GitHub cache maintenance
 "on":
-  pull_request:
-    paths:
-      - '.github/workflows/github-cache-maintenance.yml'
-      - 'scripts/cache_maintenance.py'
-      - 'tests/test_cache_maintenance.py'
   push:
     branches: [main]
     paths:

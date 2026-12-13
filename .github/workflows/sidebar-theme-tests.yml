@@ -1,16 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Personal sidebar color scheme checks
 on:
-  pull_request:
-    paths:
-      - 'docs/*.css'
-      - 'docs/index.html'
-      - 'tests/sidebar-theme-browser.cjs'
-      - 'tests/login-race-browser.cjs'
-      - 'docs/login-race-v*.js'
-      - 'tests/personal-appearance-browser.cjs'
-      - 'tests/whats-next-browser.cjs'
-      - 'docs/whats-new-v*.js'
-      - '.github/workflows/sidebar-theme-tests.yml'
+  workflow_call:
+    outputs:
+      result_verify:
+        description: Exact result of verify
+        value: ${{ jobs.verify.result }}
   push:
     branches: [main]
     paths:

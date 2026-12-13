@@ -1,14 +1,13 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: View As isolated browser checks
 on:
   push:
     branches: [stabilization-view-as]
-  pull_request:
-    paths:
-      - 'docs/personal-dashboard-v*.js'
-      - 'docs/dashboard-personal-metrics-v*.css'
-      - 'stabilization/view-as-browser.cjs'
-      - 'stabilization/view-as-outer-fixture.cjs'
-      - '.github/workflows/view-as-checks.yml'
+  workflow_call:
+    outputs:
+      result_browser:
+        description: Exact result of browser
+        value: ${{ jobs.browser.result }}
 permissions:
   contents: read
 jobs:

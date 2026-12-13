@@ -1,22 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Patrol navigation checks
 on:
-  pull_request:
-    paths:
-      - 'docs/patrol-navigation-v*.js'
-      - 'docs/patrol-navigation-v*.css'
-      - 'docs/patrol-patches-v*'
-      - 'supabase/migrations/*_patrol_patches.sql'
-      - 'supabase/tests/177b_patrol_patches.sql'
-      - 'supabase/migrations/*_patrol_patch_crop.sql'
-      - 'supabase/tests/178b_patrol_patch_crop.sql'
-      - 'docs/app-email-auth-v*.js'
-      - 'docs/mobile-shell-v*.js'
-      - 'docs/index.html'
-      - 'tests/patrol-*.cjs'
-      - 'tests/print-pdf-assertions.cjs'
-      - 'docs/print-layout-v*.css'
-      - 'supabase/tests/151b_patrol_quick_access.sql'
-      - '.github/workflows/patrol-navigation-tests.yml'
+  workflow_call:
+    outputs:
+      result_isolated_tests:
+        description: Exact result of isolated-tests
+        value: ${{ jobs.isolated-tests.result }}
 permissions:
   contents: read
 concurrency:

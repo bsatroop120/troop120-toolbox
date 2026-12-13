@@ -1,28 +1,14 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Announcement expiration and login checks
 on:
-  pull_request:
-    paths:
-      - 'docs/index.html'
-      - 'docs/dashboard-v*.js'
-      - 'docs/dashboard-v*.css'
-      - 'docs/personal-themes-v*.css'
-      - 'docs/personal-appearance-v*.css'
-      - 'tests/dashboard-announcements-browser.cjs'
-      - 'docs/announcement-rich-text-v*.js'
-      - 'docs/announcement-rich-text-v*.css'
-      - 'tests/announcement-rich-text.test.cjs'
-      - 'docs/announcement-expiration-v*.js'
-      - 'docs/announcement-expiration-v*.css'
-      - 'docs/login-announcements-v*.js'
-      - 'docs/login-announcements-v*.css'
-      - 'docs/app-email-auth-v*.js'
-      - 'tests/announcement-expiration.test.cjs'
-      - 'tests/login-announcements.test.cjs'
-      - '.github/workflows/announcement-expiration-tests.yml'
-      - 'docs/my-settings-v*.js'
-      - 'docs/my-settings-v*.css'
-      - 'tests/personal-announcement-ticker.test.cjs'
-      - 'tests/active-assets.cjs'
+  workflow_call:
+    outputs:
+      result_verify:
+        description: Exact result of verify
+        value: ${{ jobs.verify.result }}
+      result_browser:
+        description: Exact result of browser
+        value: ${{ jobs.browser.result }}
   push:
     branches: [main]
     paths:
