@@ -1,0 +1,57 @@
+# Deliberately negative integration canary. Never merge into main.
+name: Isolated release gate negative canary
+"on":
+  pull_request:
+    branches: [ci/release-gate-canary-base]
+    paths:
+      - '.github/workflows/release-gate-negative-canary.yml'
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      plan: ${{ steps.fixture.outputs.plan }}
+    steps:
+      - id: fixture
+        run: echo 'plan={"candidate":true}' >> "$GITHUB_OUTPUT"
+  actual_success:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      result_verify: ${{ steps.fixture.outputs.result }}
+    steps:
+      - id: fixture
+        run: echo 'result=success' >> "$GITHUB_OUTPUT"
+  actual_failure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Deliberately fail an isolated test
+        run: exit 1
+  actual_skip:
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: exit 1
+  actual_missing_output:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: echo 'No inner result intentionally emitted'
+  verify_negative:
+    name: Verify real negative job results (canary only)
+    if: ${{ always() }}
+    needs: [plan, actual_success, actual_failure, actual_skip, actual_missing_output]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Exercise exact release gate with actual GitHub job results
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: ruby tests/release-gate-negative-canary.rb
