@@ -161,26 +161,11 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
     if(!idPattern.test(row.source_id)||!categories.has(row.category))return;
     const target=el("packing-print"),body=renderPackingBody(row.body_text,node),sections=[...body.children];
     target.replaceChildren(node("h1","",document.title||"Troop 120 Basecamp"),node("h2","",displayName(row)),node("p","",categories.get(row.category)),body);
-    const densities=["","packing-print-tight","packing-print-extra-tight"];
-    const setDensity=cls=>{
-      target.classList.remove("packing-print-tight","packing-print-extra-tight");
-      if(cls)target.classList.add(cls);
-    };
     target.classList.add("packing-print-measure");
     try{
       const pageHeight=9.8*96;
       const firstLimit=Math.max(100,pageHeight-(body.getBoundingClientRect().top-target.getBoundingClientRect().top));
-      let chosen="",bestScore=Infinity;
-      for(const density of densities){
-        setDensity(density);
-        const pages=layoutPackingSections(body,sections,firstLimit,pageHeight,true);
-        const wide=pages.filter(page=>page.wide).length;
-        // Prefer fewer sheets, then regular two-column blocks, then larger type.
-        const score=pages.length*10000+wide;
-        if(score<bestScore){bestScore=score;chosen=density}
-        if(pages.length<=1&&!wide)break;
-      }
-      setDensity(chosen);
+      // Preserve the readable print font; use more pages for longer lists.
       layoutPackingSections(body,sections,firstLimit,pageHeight,true);
       target.classList.remove("packing-print-measure");
       document.body.classList.add("packing-print-mode");

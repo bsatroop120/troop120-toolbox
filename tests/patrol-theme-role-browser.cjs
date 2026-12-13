@@ -2,6 +2,7 @@
 // Full application with fictional auth/data; external browser requests are blocked.
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
 const {chromium}=require("playwright"),docs=path.resolve("docs");
+const {assertPdfText}=require("./print-pdf-assertions.cjs");
 function assertAccentRows(layout,count){
  assert.equal(layout.count,count,"Every expanded patrol link has its own row");
  assert.equal(layout.containerBackground,"rgba(0, 0, 0, 0)","No shared colored panel");
@@ -140,6 +141,9 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
    });
    assert.ok(layout.right&&layout.top&&layout.inside&&!layout.overlap,"Print patch stays within top-right header without covering any text: "+JSON.stringify(layout));
    assert.ok(Math.abs(layout.height-layout.normal)<=1,"Patch adds no height to print header: "+JSON.stringify(layout));
+   const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true,displayHeaderFooter:false});
+   assertPdfText(pdf,print==="menu"?"Pancakes":print==="roster"?"Duty":"Flour",10);
+   if(print==="shopping"){const quantity=assertPdfText(pdf,"bag",10);assert.ok(quantity.some(w=>w.x>420),"Shopping quantity must reach the right-hand column of the sheet");}
    await page.emulateMedia({media:"screen"});
    await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
    assert.equal(await printed.count(),0);

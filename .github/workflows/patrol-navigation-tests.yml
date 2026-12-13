@@ -13,6 +13,8 @@ on:
       - 'docs/mobile-shell-v*.js'
       - 'docs/index.html'
       - 'tests/patrol-*.cjs'
+      - 'tests/print-pdf-assertions.cjs'
+      - 'docs/print-layout-v*.css'
       - 'supabase/tests/151b_patrol_quick_access.sql'
       - '.github/workflows/patrol-navigation-tests.yml'
 permissions:
@@ -38,6 +40,8 @@ jobs:
           restore-keys: basecamp-npm-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Install test-only dependencies
         run: npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --prefix "$RUNNER_TEMP/patrol-tests" playwright@1.56.1 @electric-sql/pglite@0.6.1
+      - name: Install PDF text measurement tool if needed
+        run: if ! command -v pdftotext >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
       - name: Test fictional accounts and in-memory database without external networking
         shell: bash
         run: |

@@ -1047,6 +1047,7 @@ const basecampReleaseHistory=[
   ,["2026-12-12",true,"Learning Center","Open Learning Center from your profile menu for role-based learning paths, planned tours and a sample Scout event practice. Available practice progress is stored in this browser for your account. Additional interactive tours will be added separately.","learning-center-v1"]
   ,["2026-12-12",false,"Simplified Troop Settings","The troop type is fixed to Troop. Authorized administrators can change the troop number without selecting a unit type. Existing troop membership, permissions and integrations are unchanged.","troop-only-settings"]
   ,["2026-12-12",false,"Simplified welcome pages","The old troop emblem has been removed from Welcome and First Campout so the introductory text uses the full available width. The BASE C.A.M.P. logo and patrol patches are unchanged.","retire-legacy-troop-emblem"]
+  ,["2026-12-12",false,"Readable print layouts","Annual Calendar uses larger dates and event text with more than one sheet when needed. Shopping lists, menus, duty rosters and other Basecamp print views use the printable page width rather than the screen layout. Packing lists retain readable type across pages; wide inventory reports use landscape Letter. Existing access rules are unchanged.","readable-print-layout"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");
