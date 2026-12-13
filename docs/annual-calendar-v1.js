@@ -92,7 +92,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    editMode=!editMode;closeEditor();render();
  }
  function canNavigate(){return loaded&&!panel().hidden&&getUnit()===unitContext&&getActor()===actorContext&&!printing&&!editBusy;}
- function clearPrint(){document.body.classList.remove("annual-print-mode");el("annual-calendar-print-root").replaceChildren();}
+ function clearPrint(){document.body.classList.remove("annual-print-mode");const root=el("annual-calendar-print-root");root.classList.remove("annual-print-measure");root.replaceChildren();}
  function printControls(disabled){el("annual-calendar-print").disabled=disabled;}
  function clearSources(){keys=[...legacyKeys];labels={...legacyLabels};sourceAccess={};supplementalAvailable=false;holidayFeed=null;}
  function preferenceMessage(text,error=false){const n=el("annual-calendar-preference-status");n.dataset.quiet=String(!error);n.textContent=text;n.dataset.error=String(error);}
@@ -225,8 +225,9 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    const restricted=viewKeys.some(k=>shown[k]&&data.sourceAccess[k]&&data.sourceAccess[k]!=="everyone");
    const warning=make("p","annual-sheet-warning","PREVIEW — history starts when feeds are captured; earlier dates may be missing."+(incomplete.length?" Incomplete source coverage: "+incomplete.map(k=>data.labels[k]).join(", ")+".":"")+(archived?" Includes "+archived+" archived event(s) no longer supplied within the current import window.":"")+(restricted?" Includes restricted calendars — do not distribute to unauthorized recipients.":"")+(!data.supplementalAvailable?" Additional calendar availability could not be verified.":""));
    const grid=make("div","annual-month-grid");
-   const pairs=model.printMonthPairs(months,!!printMode);
-   if(printMode&&pairs.length>6)warning.textContent+=" Crowded months continue in additional blocks.";
+   // The one-page print has exactly the same twelve months as the screen.
+   // Keep every event in its month; do not repeat calendars on continuation blocks.
+   const pairs=model.printMonthPairs(months,false);
    for(const pair of pairs){
      const rowPair=make("div","annual-month-pair");
      for(const month of pair){
@@ -336,6 +337,29 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      }
    }catch{if(valid(ticket,u,a,g))message("Calendar access could not be verified. Reopen or reload to retry.",true);}
  }
+ // Fit the full authorized calendar at the physical Letter width, rather
+ // than fitting to the browser viewport. Only density changes; never crop
+ // the sheet, hide events, or apply a transform to the entire application.
+ function fitPrintSheet(root,copy){
+   const availableHeight=(11-0.6)*96-6; // 0.3-inch margins and rounding reserve
+   root.classList.add("annual-print-measure");
+   try{
+     const fits=scale=>{
+       copy.style.setProperty("--annual-print-scale",String(scale));
+       const bounds=copy.getBoundingClientRect();
+       return bounds.width>0&&bounds.height>0&&Math.max(bounds.height,copy.scrollHeight)<=availableHeight&&copy.scrollWidth<=copy.clientWidth+1;
+     };
+     let low=0.15,high=1.6;
+     if(!fits(low))return null;
+     if(fits(high))return high;
+     for(let i=0;i<14;i++){
+       const middle=(low+high)/2;
+       if(fits(middle))low=middle;else high=middle;
+     }
+     fits(low);
+     return low;
+   }finally{root.classList.remove("annual-print-measure");}
+ }
  async function printCalendar(){
    if(!loaded||printing||editBusy||!supplementalAvailable||panel().hidden||getUnit()!==unitContext||getActor()!==actorContext)return;
    const restricted=keys.some(k=>visibility[k]&&selected[k]!==false&&sourceAccess[k]&&sourceAccess[k]!=="everyone");
@@ -356,8 +380,17 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      const allowedFilters=new Set(preferenceRules.groupsFor(data.catalog).flatMap(group=>group.keys));
      for(const k of Object.keys(chosenTypes))if(!allowedFilters.has(k))delete chosenTypes[k];
      buildSheet(copy,year,data,shown,chosenTypes,"current");
-     root.replaceChildren(copy);document.body.classList.add("annual-print-mode");
-     try{window.print();}finally{clearPrint();}
+     root.replaceChildren(copy);
+     try{
+       const density=fitPrintSheet(root,copy);
+       if(density===null){message("This selection is too crowded for one Letter page. Adjust calendar filters and try again.",true);return;}
+       if(density*8.5<8&&!window.confirm("This calendar has many events. All selected events will fit on one Letter page, but the text will be small. Print anyway?")){
+         message("Printing canceled. Adjust filters to make the one-page calendar easier to read.");return;
+       }
+       if(!valid(ticket,u,a,g)||year!==+yearSelect().value)return;
+       document.body.classList.add("annual-print-mode");
+       window.print();
+     }finally{clearPrint();}
      if(valid(ticket,u,a,g))message(data.status,data.hasError,true);
    }catch{if(valid(ticket,u,a,g))message("Printing canceled: calendar access could not be verified.",true);}
    finally{if(valid(ticket,u,a,g)){printing=false;syncEditMode();printControls(!supplementalAvailable);}}

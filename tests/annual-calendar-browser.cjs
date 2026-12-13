@@ -196,7 +196,7 @@ async function verifyEventColors(page,root){
   if(month===4&&day===17)assert.ok(actual.image.includes(color(model.types.meeting.color))&&actual.image.includes(want),"overlapping meeting and party colors");
  }
 }
-async function printCopy(page,file){
+async function printCopy(page,file,dense=false){
  const restricted=page.getByRole("checkbox",{name:"Private fixture calendar (Only Me)",exact:true});
  await restricted.uncheck();
  await page.evaluate(()=>{window.__printCapture=null;});
@@ -209,9 +209,11 @@ async function printCopy(page,file){
  await page.emulateMedia({media:"print"});
  await verifyEventColors(page,"#annual-calendar-print-root");
  const pdf=await page.pdf({path:file,preferCSSPageSize:true,printBackground:true,displayHeaderFooter:false});
- const eventWords=assertPdfText(pdf,"Fictional",10);
- assertPdfText(pdf,"Su",9);
+ const eventWords=assertPdfText(pdf,"Fictional",dense?2:7.4);
+ assertPdfText(pdf,"Su",dense?2:7);
  assert.ok(Math.max(...eventWords.map(w=>w.x))-Math.min(...eventWords.map(w=>w.x))>230,"Calendar must use both halves of the printable width");
+ const bottom=assertPdfText(pdf,"July",dense?2:7);
+ assert.ok(bottom.some(w=>w.y>400),"Calendar must use the lower part of the paper, not a shrunken preview");
  await page.emulateMedia({media:"screen"});
  await page.evaluate(()=>{document.body.classList.remove("annual-print-mode");document.getElementById("annual-calendar-print-root").replaceChildren();});
  const info=execFileSync("pdfinfo",[file],{encoding:"utf8"});
@@ -323,7 +325,7 @@ async function verifyTypeManager(browser){
   await verifyEventColors(page,"#annual-calendar-sheet");
   await page.screenshot({path:path.join(out,"desktop-fixture.png"),fullPage:true});
   const normal=await printCopy(page,path.join(out,"annual-calendar-fixture.pdf"));
-  assert.ok(normal.pages>=2&&normal.pages<=4,"typical year should use readable portrait pages, not one compressed sheet");
+  assert.equal(normal.pages,1,"Typical full year must fit on exactly one portrait Letter page");
   for(const month of ["August","September","October","November","December","January","February","March","April","May","June","July"])assert.ok(normal.text.includes(month),"missing month "+month);
   for(const title of ["Fictional camping","Fictional PLC","Fictional school"]){const count=normal.text.split(title).length-1;assert.equal(count,12,"missing event title: "+title);}
   assert.ok(normal.text.includes("WRAPCHECK"),"long event title clipped");
@@ -456,7 +458,7 @@ async function verifyTypeManager(browser){
   assert.ok(await mobile.locator("#annual-calendar-sheet").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"mobile calendar should not overflow");
   await mobile.screenshot({path:path.join(out,"mobile-fixture.png"),fullPage:true});
   const mobilePrint=await printCopy(mobile,path.join(out,"mobile-calendar-fixture.pdf"));
-  assert.ok(mobilePrint.pages>=2,"Mobile uses the same readable calendar pages");
+  assert.equal(mobilePrint.pages,1,"Mobile must print the same single Letter page");
   await mobile.close();
   const narrow=await browser.newPage({viewport:{width:1024,height:900}});
   await narrow.route(/^https?:\/\//,r=>r.abort());await fixture(narrow);
@@ -502,9 +504,15 @@ async function verifyTypeManager(browser){
   await verifyTypeManager(browser);
   const dense=await browser.newPage({viewport:{width:1440,height:1000}});
   await dense.route(/^https?:\/\//,r=>r.abort());await fixture(dense,true);
-  const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"));
-  assert.ok(crowded.pages>1,"crowded months should paginate");
+  await dense.getByRole("checkbox",{name:"Private fixture calendar (Only Me)",exact:true}).uncheck();
+  await dense.evaluate(()=>{window.__printCapture=null;window.__confirmAnswer=false;});
+  await dense.locator("#annual-calendar-print").click();
+  await dense.waitForFunction(()=>window.__confirmCalls.at(-1)?.includes("text will be small"));
+  assert.equal(await dense.evaluate(()=>window.__printCapture),null,"Declining small text must not open print");
+  await dense.evaluate(()=>{window.__confirmAnswer=true;});
+  const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"),true);
+  assert.equal(crowded.pages,1,"Crowded calendar still fits one sheet if the member accepts smaller text");
   for(let i=0;i<70;i++)assert.ok(crowded.text.includes("Dense "+String(i).padStart(3,"0")),"missing dense entry "+i);
-  console.log("PASS: reference layout, readable paginated letter portrait, all 12 months and normal event titles, crowded calendar pagination, mobile order, untagged event/date colors, manual override and restricted print confirmation and source filtering");
+  console.log("PASS: reference layout, one-page portrait Letter, all 12 months and normal event titles, crowded calendar fit and small-text confirmation, mobile order, untagged event/date colors, manual override and restricted print confirmation and source filtering");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
