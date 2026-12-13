@@ -1,14 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Quartermaster hybrid inventory checks
 on:
-  pull_request:
-    paths:
-      - 'docs/index.html'
-      - 'docs/quartermaster-*'
-      - 'supabase/migrations/*quartermaster*'
-      - 'supabase/tests/*quartermaster*'
-      - 'supabase/ci/forward-manifest.json'
-      - 'tests/quartermaster-*'
-      - '.github/workflows/quartermaster-hybrid-tests.yml'
+  workflow_call:
+    outputs:
+      result_verify:
+        description: Exact result of verify
+        value: ${{ jobs.verify.result }}
   workflow_dispatch:
 permissions:
   contents: read

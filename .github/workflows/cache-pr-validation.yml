@@ -1,0 +1,21 @@
+name: Cache PR validation (read-only)
+"on":
+  workflow_call:
+    outputs:
+      result_safety_tests:
+        description: Exact result of safety-tests
+        value: ${{ jobs.safety-tests.result }}
+permissions:
+  contents: read
+jobs:
+  safety-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Test cleanup with fictional GitHub API responses (no network)
+        run: python3 -m unittest discover -s tests -p test_cache_maintenance.py -v

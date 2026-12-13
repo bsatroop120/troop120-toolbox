@@ -1,11 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Leadership Permission default storage checks
 on:
-  pull_request:
-    paths:
-      - 'supabase/migrations/*leadership_permission_defaults*'
-      - 'supabase/tests/*leadership_permission_defaults*'
-      - 'supabase/ci/forward-manifest.json'
-      - '.github/workflows/leadership-permission-storage-tests.yml'
+  workflow_call:
+    outputs:
+      result_isolated:
+        description: Exact result of isolated
+        value: ${{ jobs.isolated.result }}
   workflow_dispatch:
 permissions:
   contents: read

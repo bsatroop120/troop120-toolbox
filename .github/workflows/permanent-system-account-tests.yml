@@ -1,18 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Permanent system account regression checks
 on:
-  pull_request:
-    paths:
-      - 'supabase/migrations/*permanent_system_account*'
-      - 'supabase/migrations/*system_accounts_admin*'
-      - 'supabase/tests/*system_accounts_admin*'
-      - 'tests/system-accounts-*'
-      - 'docs/system-accounts-*'
-      - 'docs/admin-navigation-v*.js'
-      - 'supabase/tests/*permanent_system_account*'
-      - 'supabase/ci/forward-manifest.json'
-      - 'docs/index.html'
-      - 'docs/app-email-auth-v*.js'
-      - '.github/workflows/permanent-system-account-tests.yml'
+  workflow_call:
+    outputs:
+      result_isolated:
+        description: Exact result of isolated
+        value: ${{ jobs.isolated.result }}
 permissions:
   contents: read
 concurrency:

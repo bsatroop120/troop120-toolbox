@@ -3,7 +3,11 @@ const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
 
 const workflow = JSON.parse(readFileSync(process.env.PAGES_WORKFLOW_JSON, 'utf8'));
-const { prepare, deploy, validate } = workflow.jobs;
+const release = JSON.parse(readFileSync(process.env.PAGES_RELEASE_WORKFLOW_JSON, 'utf8'));
+const validation = JSON.parse(readFileSync(process.env.PAGES_VALIDATION_WORKFLOW_JSON, 'utf8'));
+const plan = JSON.parse(readFileSync('.github/release-readiness.json', 'utf8'));
+const { prepare, deploy } = workflow.jobs;
+const { validate } = validation.jobs;
 const comparison = prepare.steps.find(step => step.id === 'compare');
 const upload = prepare.steps.find(step => step.uses?.startsWith('actions/upload-pages-artifact@'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -11,7 +15,14 @@ const shouldPublish = new AsyncFunction('github', 'context', 'core', 'process', 
 
 test('workflow queues deploys and keeps PR validation separate from publishing', () => {
   const triggers = workflow.on;
-  assert.deepEqual(triggers.pull_request.branches, ['main']);
+  assert.equal(triggers.pull_request, undefined);
+  assert.deepEqual(plan.suites.pages_validation.branches, ['main']);
+  assert.ok(plan.suites.pages_validation.paths.includes('.github/workflows/publish-pages.yml'));
+  assert.ok(plan.suites.pages_validation.paths.includes('tests/pages-workflow.test.cjs'));
+  assert.deepEqual(release.on.pull_request.types, ['opened', 'synchronize', 'reopened', 'ready_for_review', 'edited']);
+  assert.equal(release.on.pull_request.paths, undefined);
+  assert.equal(release.jobs.pages_validation.uses, './.github/workflows/pages-pr-validation.yml');
+  assert.deepEqual(Object.keys(validation.on), ['workflow_call']);
   assert.deepEqual(triggers.push.branches, ['main']);
   assert.equal(triggers.workflow_dispatch.inputs.force_deploy.type, 'boolean');
   assert.equal(triggers.workflow_dispatch.inputs.force_deploy.default, false);
@@ -19,7 +30,9 @@ test('workflow queues deploys and keeps PR validation separate from publishing',
   assert.equal(workflow.concurrency['cancel-in-progress'], false);
   assert.match(workflow.concurrency.group, /custom-github-pages-pr-/);
   assert.deepEqual(workflow.permissions, {});
-  assert.equal(validate.if, "github.event_name == 'pull_request'");
+  assert.equal(validate.if, undefined);
+  assert.deepEqual(validation.permissions, { contents: 'read' });
+  assert.deepEqual(Object.keys(validation.jobs), ['validate']);
   assert.deepEqual(validate.permissions, { contents: 'read' });
   assert.equal(prepare.if, "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'");
   assert.equal(prepare.outputs.publish, '${{ steps.compare.outputs.result }}');

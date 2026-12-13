@@ -1,12 +1,12 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Asset hygiene
 
 on:
-  pull_request:
-    paths:
-      - 'docs/**'
-      - 'scripts/check-orphan-assets.cjs'
-      - 'scripts/asset-hygiene-allowlist.txt'
-      - '.github/workflows/asset-hygiene.yml'
+  workflow_call:
+    outputs:
+      result_check:
+        description: Exact result of check
+        value: ${{ jobs.check.result }}
 
 permissions:
   contents: read

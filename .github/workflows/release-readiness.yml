@@ -1,0 +1,119 @@
+name: BASE C.A.M.P. release readiness
+"on":
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+permissions:
+  contents: read
+concurrency:
+  group: ci-release-readiness-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  release_plan:
+    name: CI / release test plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Test release gate against fictional success and failure results
+        run: ruby tests/release-readiness.test.rb
+      - name: Validate workflow inventory and compute full PR diff
+        id: plan
+        run: ruby scripts/release-readiness.rb plan
+  core:
+    uses: ./.github/workflows/ci-pr-regressions.yml
+  announcement_expiration:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).announcement_expiration }}
+    uses: ./.github/workflows/announcement-expiration-tests.yml
+  annual_calendar_checks:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).annual_calendar_checks }}
+    uses: ./.github/workflows/annual-calendar-checks.yml
+  asset_hygiene:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).asset_hygiene }}
+    uses: ./.github/workflows/asset-hygiene.yml
+  attendance_confirmation:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).attendance_confirmation }}
+    uses: ./.github/workflows/attendance-confirmation-tests.yml
+  document_fullscreen:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).document_fullscreen }}
+    uses: ./.github/workflows/document-fullscreen-tests.yml
+  event_chat:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).event_chat }}
+    uses: ./.github/workflows/event-chat-tests.yml
+  leadership_permission_resolver:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).leadership_permission_resolver }}
+    uses: ./.github/workflows/leadership-permission-resolver-tests.yml
+  leadership_permission_storage:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).leadership_permission_storage }}
+    uses: ./.github/workflows/leadership-permission-storage-tests.yml
+  notification_preferences:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).notification_preferences }}
+    uses: ./.github/workflows/notification-preferences-tests.yml
+  patrol_navigation:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).patrol_navigation }}
+    uses: ./.github/workflows/patrol-navigation-tests.yml
+  permanent_system_account:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).permanent_system_account }}
+    uses: ./.github/workflows/permanent-system-account-tests.yml
+  platform_appearance_database:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).platform_appearance_database }}
+    uses: ./.github/workflows/platform-appearance-database-tests.yml
+  plc_workspace:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).plc_workspace }}
+    uses: ./.github/workflows/plc-workspace-tests.yml
+  quartermaster_hybrid:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).quartermaster_hybrid }}
+    uses: ./.github/workflows/quartermaster-hybrid-tests.yml
+  sidebar_theme:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).sidebar_theme }}
+    uses: ./.github/workflows/sidebar-theme-tests.yml
+  unit_admin_foundation:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).unit_admin_foundation }}
+    uses: ./.github/workflows/unit-admin-foundation-tests.yml
+  view_as_checks:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).view_as_checks }}
+    uses: ./.github/workflows/view-as-checks.yml
+  pages_validation:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).pages_validation }}
+    uses: ./.github/workflows/pages-pr-validation.yml
+  cache_validation:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).cache_validation }}
+    uses: ./.github/workflows/cache-pr-validation.yml
+  release_readiness:
+    name: CI / Release Readiness
+    if: ${{ always() }}
+    needs: [release_plan, core, announcement_expiration, annual_calendar_checks, asset_hygiene, attendance_confirmation, document_fullscreen, event_chat, leadership_permission_resolver, leadership_permission_storage, notification_preferences, patrol_navigation, permanent_system_account, platform_appearance_database, plc_workspace, quartermaster_hybrid, sidebar_theme, unit_admin_foundation, view_as_checks, pages_validation, cache_validation]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Require every selected suite and every inner job to succeed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: ruby scripts/release-readiness.rb gate

@@ -1,11 +1,11 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Leadership document full screen
 on:
-  pull_request:
-    paths:
-      - 'docs/document-fullscreen-v1.*'
-      - 'docs/index.html'
-      - 'tests/document-fullscreen-browser.cjs'
-      - '.github/workflows/document-fullscreen-tests.yml'
+  workflow_call:
+    outputs:
+      result_verify:
+        description: Exact result of verify
+        value: ${{ jobs.verify.result }}
   push:
     branches: [main]
     paths:

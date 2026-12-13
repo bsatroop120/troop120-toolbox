@@ -1,3 +1,4 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Attendance save confirmation tests
 on:
   push:
@@ -7,13 +8,11 @@ on:
       - 'docs/attendance-v*.css'
       - 'tests/attendance-confirmation.test.cjs'
       - '.github/workflows/attendance-confirmation-tests.yml'
-  pull_request:
-    paths:
-      - 'docs/attendance-v*.js'
-      - 'docs/attendance-v*.css'
-      - 'tests/attendance-confirmation.test.cjs'
-      - '.github/workflows/attendance-confirmation-tests.yml'
-      - 'tests/active-assets.cjs'
+  workflow_call:
+    outputs:
+      result_verify:
+        description: Exact result of verify
+        value: ${{ jobs.verify.result }}
   workflow_dispatch:
 permissions:
   contents: read

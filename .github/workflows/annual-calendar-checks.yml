@@ -1,35 +1,17 @@
+# PR execution is orchestrated by release-readiness.yml; non-PR triggers and test steps are unchanged.
 name: Annual calendar development checks
 on:
-  pull_request:
-    paths:
-      - 'docs/annual-calendar*'
-      - 'tests/annual-calendar.test.cjs'
-      - 'tests/annual-calendar-preferences.test.cjs'
-      - 'tests/annual-calendar-release.test.cjs'
-      - 'tests/active-assets.cjs'
-      - 'tests/annual-calendar-browser.cjs'
-      - 'tests/print-pdf-assertions.cjs'
-      - 'docs/print-layout-v*.css'
-      - 'docs/index.html'
-      - 'supabase/migrations/*annual_calendar*'
-      - 'supabase/tests/*annual_calendar*'
-      - 'supabase/ci/test_annual_calendar.py'
-      - 'supabase/ci/forward.py'
-      - 'supabase/ci/test_forward_projection.py'
-      - 'supabase/ci/forward-manifest.json'
-      - 'supabase/ci/audit_baseline.py'
-      - 'scripts/check-calendar-release.cjs'
-      - 'supabase/ci/calendar_release_smoke.py'
-      - '.github/workflows/supabase-migrations.yml'
-      - 'supabase/functions/google-calendar-refresh/**'
-      - 'supabase/functions/scoutbook-calendar-refresh/**'
-      - 'supabase/functions/supplemental-calendar-refresh/**'
-      - 'docs/calendar-sources-admin*'
-      - 'docs/supplemental-events-v1.js'
-      - 'tests/supplemental-events.test.cjs'
-      - 'docs/dashboard-v16.js'
-      - 'docs/app-email-auth-v68.js'
-      - '.github/workflows/annual-calendar-checks.yml'
+  workflow_call:
+    outputs:
+      result_calendar:
+        description: Exact result of calendar
+        value: ${{ jobs.calendar.result }}
+      result_archive_database:
+        description: Exact result of archive-database
+        value: ${{ jobs.archive-database.result }}
+      result_print_browser:
+        description: Exact result of print-browser
+        value: ${{ jobs.print-browser.result }}
   push:
     branches: [feature/annual-troop-calendar]
 permissions:
