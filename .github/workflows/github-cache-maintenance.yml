@@ -1,0 +1,57 @@
+name: GitHub cache maintenance
+"on":
+  pull_request:
+    paths:
+      - '.github/workflows/github-cache-maintenance.yml'
+      - 'scripts/cache_maintenance.py'
+      - 'tests/test_cache_maintenance.py'
+  schedule:
+    - cron: '25 5 * * *'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Delete eligible merged-PR caches instead of previewing
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  safety-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Test cleanup with fictional GitHub API responses (no network)
+        run: python3 -m unittest discover -s tests -p test_cache_maintenance.py -v
+
+  maintain:
+    needs: safety-tests
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: basecamp-cache-maintenance
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Clean only confirmed merged PR merge-ref caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE_APPLY: ${{ github.event_name == 'schedule' || inputs.apply == true }}
+        run: |
+          if [ "$CACHE_APPLY" = "true" ]; then
+            python3 scripts/cache_maintenance.py --apply
+          else
+            python3 scripts/cache_maintenance.py
+          fi
