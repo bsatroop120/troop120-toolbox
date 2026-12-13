@@ -7,6 +7,9 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  const older={post:el("pc-more-posts"),chat:el("pc-more-chat"),comment:el("pc-more-comments")};
  const newPost=el("pc-new-post"),cancelPost=el("pc-cancel-post");
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const postBack=node("button","secondary pc-post-back","← All posts");
+ postBack.id="pc-post-back";postBack.type="button";postBack.hidden=true;feed.insertBefore(postBack,postList);
+ let returnPostId=null,returnScroll=0;
  let feedPending=false,unreadPending=false;
  let active=false,tab="post",seq=0,timer=null,loading=false,sending=false,ready=false,selected=null;
  let data={post:[],chat:[],comment:[]},more={post:false,chat:false,comment:false},retry={};
@@ -117,12 +120,16 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  const valid=(ticket,gen,unit)=>active&&ticket===seq&&gen===getGeneration()&&unit===getUnit()&&!panel.hidden;
  function say(text,error=false){status.textContent=text;status.dataset.error=String(error);}
  function setPostComposer(open){forms.post.hidden=!open;newPost.setAttribute("aria-expanded",String(open));}
+ function syncPostDetail(){
+  const open=selected!==null;feed.dataset.pcPostDetail=String(open);postBack.hidden=!open;
+ }
  function controls(){
+  postBack.disabled=sending;
   newPost.disabled=!ready||sending||loading;cancelPost.disabled=sending;
   for(const kind of Object.keys(fields)){
    fields[kind].disabled=!ready||sending;
    forms[kind].querySelector("button[type=submit]").disabled=!ready||sending;
-   older[kind].hidden=!more[kind];older[kind].disabled=loading||sending;
+   older[kind].hidden=!more[kind]||(kind==="post"&&selected!==null);older[kind].disabled=loading||sending;
   }
  }
  newPost.addEventListener("click",()=>{if(!active||tab!=="post"||!ready||loading||sending||panel.hidden)return;setPostComposer(true);fields.post.focus();});
@@ -135,10 +142,11 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   data={post:[],chat:[],comment:[]};more={post:false,chat:false,comment:false};
   for(const kind of Object.keys(fields))fields[kind].value="";
   postList.replaceChildren();chatList.replaceChildren();commentList.replaceChildren();comments.hidden=true;el("pc-comments-home").append(comments);
+  returnPostId=null;returnScroll=0;syncPostDetail();
   say("");controls();
  }
  function showTab(kind){tab=kind;}
- function clearComments(){selected=null;data.comment=[];fields.comment.value="";delete retry.comment;commentList.replaceChildren();comments.hidden=true;el("pc-comments-home").append(comments);}
+ function clearComments(){selected=null;data.comment=[];more.comment=false;fields.comment.value="";delete retry.comment;commentList.replaceChildren();comments.hidden=true;el("pc-comments-home").append(comments);syncPostDetail();}
  function dateLabel(value){try{return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));}catch{return "";}}
  function messageCard(row,kind){
   const card=node("article",kind==="post"?"pc-post":"pc-bubble");card.dataset.mine=String(!!row.mine);
@@ -153,7 +161,20 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
    const identity=node("div","pc-post-identity"),nameLine=node("div","pc-post-name");
    nameLine.append(name);if(row.mine)nameLine.append(node("span","pc-post-mine","You"));
    identity.append(nameLine,time);if(row.edited_at)identity.append(node("span","pc-edited","Edited"));head.append(avatar,identity);
-   card.append(head,node("p","pc-body",row.body||""));actions.attach(card,row,{kind});
+   const opened=selected===row.id;
+   const body=node(opened?"div":"button",opened?"pc-body pc-post-full":"pc-body pc-post-preview");
+   const text=node("span","pc-post-text",row.body||"");
+   body.append(text);
+   if(!opened){
+    body.type="button";body.setAttribute("aria-label","Read full post by "+name.textContent);
+    body.append(node("span","pc-post-read-more","Read more →"));
+    body.addEventListener("click",()=>void chooseComments(row.id));
+    card.classList.add("pc-post-clickable");
+    card.addEventListener("click",event=>{
+     if(!event.target.closest("button,a,input,textarea,select,form,label"))void chooseComments(row.id);
+    });
+   }
+   card.append(head,body);actions.attach(card,row,{kind});
    const raw=Number(row.comments),count=Number.isSafeInteger(raw)&&raw>0?raw:0;
    const footer=node("footer","pc-post-actions"),b=node("button","secondary pc-comment-toggle");
    b.type="button";b.setAttribute("aria-expanded",String(selected===row.id));b.setAttribute("aria-controls","pc-comments");
@@ -169,9 +190,9 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
  }
  function paint(kind,initial=false){
   const list=kind==="post"?postList:kind==="chat"?chatList:commentList;
-  const rows=kind==="post"?data[kind]:data[kind].slice().reverse();
+  const rows=kind==="post"?data[kind].filter(row=>selected===null||row.id===selected):data[kind].slice().reverse();
   const bottom=list.scrollHeight-list.scrollTop-list.clientHeight<90,previous=list.scrollHeight,oldTop=list.scrollTop;
-  if(kind==="post")el("pc-comments-home").append(comments);
+  if(kind==="post"){el("pc-comments-home").append(comments);syncPostDetail();older.post.hidden=!more.post||selected!==null;}
   list.replaceChildren();
   if(!rows.length)list.append(node("p","pc-empty",kind==="post"?"No posts yet. Start the conversation.":kind==="chat"?"No messages yet. Send the first message.":"No comments yet."));
   for(const row of rows){
@@ -232,16 +253,27 @@ window.createBasecampPostsChats=function({client,el,getUnit,getGeneration}){
   }catch(e){if(valid(ticket,gen,unit)){
    ready=false;
    // Clear private content on loss of authorization; retain drafts only for transient errors.
-   if((e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){actions.reset();data={post:[],chat:[],comment:[]};postList.replaceChildren();chatList.replaceChildren();commentList.replaceChildren();comments.hidden=true;for(const f of Object.values(fields))f.value="";setPostComposer(false);retry={};say("This account no longer has access to this conversation.",true);}
+   if((e?.message==="Approved member access required"||e?.message==="Posts and Chats pilot access required")){actions.reset();clearComments();data={post:[],chat:[],comment:[]};postList.replaceChildren();chatList.replaceChildren();commentList.replaceChildren();comments.hidden=true;for(const f of Object.values(fields))f.value="";setPostComposer(false);retry={};say("This account no longer has access to this conversation.",true);}
    else say("Posts & Chats could not connect. Automatically retrying.",true);
   }}finally{if(valid(ticket,gen,unit)){loading=false;controls();schedule();}}
  }
- async function chooseComments(id){
-  if(sending||loading)return;
-  if(selected===id){selected=null;comments.hidden=true;el("pc-comments-home").append(comments);paint("post");schedule();return;}
+ function leavePost(){
+  if(sending||selected===null||actions.isActive())return;
   if(fields.comment.value.trim()&&!window.confirm("Discard your unsent comment?"))return;
+  const id=returnPostId;clearComments();paint("post");controls();feed.scrollTop=returnScroll;
+  const preview=Array.from(postList.children).find(card=>card.dataset.postId===String(id))?.querySelector(".pc-post-preview");
+  if(preview){preview.focus({preventScroll:true});preview.scrollIntoView({block:"nearest"});}
+  returnPostId=null;returnScroll=0;schedule();
+ }
+ postBack.addEventListener("click",leavePost);
+ async function chooseComments(id){
+  if(sending||loading||!active||!ready||panel.hidden||!data.post.some(row=>row.id===id))return;
+  if(selected===id){comments.scrollIntoView({block:"nearest"});return;}
+  if(fields.comment.value.trim()&&!window.confirm("Discard your unsent comment?"))return;
+  if(selected===null){returnPostId=id;returnScroll=feed.scrollTop;}
   selected=id;data.comment=[];more.comment=false;fields.comment.value="";delete retry.comment;commentList.replaceChildren();
-  paint("post");loading=true;controls();
+  paint("post");feed.scrollTop=0;postBack.focus({preventScroll:true});postBack.scrollIntoView({block:"nearest"});
+  loading=true;controls();
   const ticket=seq,gen=getGeneration(),unit=getUnit();
   try{await read("comment");}catch{if(valid(ticket,gen,unit))say("Unable to load comments. Automatically retrying.",true);}
   finally{if(valid(ticket,gen,unit)){loading=false;controls();schedule();}}

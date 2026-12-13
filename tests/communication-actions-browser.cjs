@@ -113,8 +113,8 @@ async function checkPlacement(card,label){
     const frame=await page.locator("#pc-feed").boundingBox(),tabs=await page.locator("#pc-tabs").boundingBox(),card=await post(page,103).boundingBox();
     assert.equal(await page.locator("body").evaluate(n=>n.classList.contains("pc-fullscreen-communications")),true,"Posts use the full screen");
     assert.ok(frame.x<=1&&frame.width>=width-2&&frame.y>=tabs.y+tabs.height-1&&frame.y+frame.height>=898,JSON.stringify({width,frame,tabs}));
-    assert.ok(card.x<=1&&card.width>=width-2,"Post spans the viewport");
-    assert.equal(await post(page,103).evaluate(n=>getComputedStyle(n).borderRadius),"0px","No rounded outer cards");
+    assert.ok(card.x>=8&&card.width<=width-16&&card.width>=width-26,"Separated post card fits within the viewport");
+    assert.equal(await post(page,103).evaluate(n=>getComputedStyle(n).borderRadius),"11px","Separated rounded post card");
     assert.equal(await page.locator("#pc-feed").evaluate(n=>getComputedStyle(n).overflowY),"auto");
     // A long feed scrolls within its own area, without moving the Posts/Chats tabs.
     const top=await page.locator("#pc-tabs").boundingBox();
@@ -123,7 +123,7 @@ async function checkPlacement(card,label){
     assert.ok(Math.abs((await page.locator("#pc-tabs").boundingBox()).y-top.y)<1,"Tabs remain in place");
     await page.evaluate(()=>{document.getElementById("qa-tall-feed").remove();document.getElementById("pc-feed").scrollTop=0;});
     await page.evaluate(()=>document.documentElement.dataset.basecampAppearance="dark");
-    assert.equal(await post(page,103).evaluate(n=>getComputedStyle(n).borderRadius),"0px","Dark mode remains edge-to-edge");
+    assert.equal(await post(page,103).evaluate(n=>getComputedStyle(n).borderRadius),"11px","Dark mode preserves separated cards");
     await page.evaluate(()=>delete document.documentElement.dataset.basecampAppearance);
    }
    const trigger=post(page,103).locator(".pc-entry-options");
@@ -134,6 +134,7 @@ async function checkPlacement(card,label){
    await page.keyboard.press("Escape");assert.equal(await menu(page).count(),0,"Escape closes menu");
    assert.equal(await trigger.evaluate(e=>e===document.activeElement),true,"Escape restores trigger focus");
    await trigger.click();await post(page,103).locator(".pc-body").click();assert.equal(await menu(page).count(),0,"Outside click closes menu");
+   if(await page.locator("#pc-post-back").isVisible())await page.locator("#pc-post-back").click();
    await choose(page,post(page,103),"Edit");assert.equal(await dialog(page).locator("textarea").inputValue(),"Owner post body");
    await dialog(page).locator("textarea").fill("An unsaved draft");
    await page.evaluate(()=>window.__posts.reconcile());
@@ -158,6 +159,31 @@ async function checkPlacement(card,label){
     assert.equal(await page.locator("body").evaluate(n=>n.style.getPropertyValue("--pc-chat-viewport-height")),"");
    }
    assert.deepEqual(errors,[],"No browser errors");await page.close();
+  }
+  // The preview uses the existing body as plain text, exactly three visual
+  // lines at both viewport widths; detail and back do not mutate the post.
+  for(const [width,mobile] of [[1440,false],[390,true],[320,true]]){
+   const {page,errors}=await mount(browser,{width,mobile});
+   const fullText="First line of post\nSecond line preview\nThird line preview\nFourth line hidden\nFifth line <img src=x>";
+   await page.evaluate(text=>{window.__fixture.posts[0].body=text;window.__posts.reconcile();},fullText);
+   const card=post(page,103),preview=card.locator(".pc-post-preview"),body=preview.locator(".pc-post-text");
+   await body.getByText("First line of post",{exact:false}).count();
+   await page.waitForFunction(text=>document.querySelector('[data-post-id="103"] .pc-post-text')?.textContent===text,fullText);
+   const metrics=await body.evaluate(n=>({height:n.clientHeight,scroll:n.scrollHeight,line:parseFloat(getComputedStyle(n).lineHeight),weight:Number(getComputedStyle(n,"::first-line").fontWeight)}));
+   assert.ok(metrics.height<=metrics.line*3+1&&metrics.scroll>metrics.height,"Preview clips after three lines");
+   assert.ok(metrics.weight>=700,"First visual line is bold");
+   await preview.click();
+   await page.locator("#pc-post-back").waitFor({state:"visible"});
+   assert.equal(await page.locator("#pc-post-list>.pc-post").count(),1,"Only opened post is rendered in detail");
+   const detail=card.locator(".pc-post-full .pc-post-text");
+   assert.equal(await detail.textContent(),fullText,"Full text remains intact");
+   assert.equal(await detail.locator("img").count(),0,"Full post is still plain text");
+   await card.locator("#pc-comments").waitFor({state:"visible"});
+   await page.locator("#pc-post-back").click();
+   assert.equal(await page.locator("#pc-post-list>.pc-post").count(),3,"Back restores the feed");
+   assert.equal(await page.locator("#pc-post-form input").count(),0,"No subject field is introduced");
+   assert.equal((await writes(page)).length,0,"Preview navigation makes no post mutation");
+   assert.deepEqual(errors,[]);await page.close();
   }
   const {page,errors}=await mount(browser);
   await choose(page,post(page,103),"Edit");
