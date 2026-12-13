@@ -48,7 +48,7 @@ async function fixture(page,dense=false,filterFixtures=false){
  const mobile=page.viewportSize().width<=720;
  await page.setContent('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body'+(mobile?' class="mobile-basecamp"':'')+'><main id="main" class="workspace"><section id="workspace" class="workspace-grid"><aside id="troop-sidebar" class="sidebar"'+(mobile?' hidden':'')+'></aside><aside id="resources-navigation" class="leadership-navigation"'+(mobile?' hidden':'')+'></aside><div class="panel">'+panel+detailPanel+'</div></section></main><div id="annual-calendar-print-root" aria-hidden="true"></div></body></html>');
  for(const file of styles)await page.addStyleTag({path:path.join(docs,file)});
- for(const file of ["annual-calendar-model-v1.js","annual-calendar-preferences-v1.js","annual-calendar-v1.js","event-rsvp-v7.js","event-information-v8.js"])await page.addScriptTag({path:path.join(docs,file)});
+ for(const file of ["annual-calendar-model-v1.js","annual-calendar-preferences-v1.js","annual-calendar-pdf-v1.js","annual-calendar-v1.js","event-rsvp-v7.js","event-information-v8.js"])await page.addScriptTag({path:path.join(docs,file)});
  await page.evaluate(({events,year,filterFixtures})=>{
   const id="11111111-1111-4111-8111-111111111111",source="supplemental:"+id;
   const privateEvent={source,event_key:source+":"+"a".repeat(64),title:"PRIVATE FIXTURE ENTRY",starts_at:new Date(Date.UTC(year,7,8,15)).toISOString(),ends_at:new Date(Date.UTC(year,7,8,16)).toISOString(),all_day:false,default_type:"school"};
@@ -408,7 +408,7 @@ async function verifyTypeManager(browser){
   assert.equal(await page.locator("#event-detail-title").textContent(),"Fictional unclassified activity");
   assert.equal(await page.evaluate(()=>window.__typeCalls.length),1,"only explicit admin edit saved a type");
   await back.click();await page.locator("#annual-calendar-sheet .annual-month").first().waitFor({state:"visible"});
-  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
+  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true,userAgent:"Mozilla/5.0 (Linux; Android 17; Pixel 10 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36",acceptDownloads:true});
   await mobile.route(/^https?:\/\//,r=>r.abort());await fixture(mobile);
   await verifyCompactControls(mobile,"mobile");
   // Negative control: force one column and prove the geometric assertion
@@ -457,8 +457,36 @@ async function verifyTypeManager(browser){
   assert.deepEqual(order,[...order].sort(),"mobile months chronological");
   assert.ok(await mobile.locator("#annual-calendar-sheet").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"mobile calendar should not overflow");
   await mobile.screenshot({path:path.join(out,"mobile-fixture.png"),fullPage:true});
-  const mobilePrint=await printCopy(mobile,path.join(out,"mobile-calendar-fixture.pdf"));
-  assert.equal(mobilePrint.pages,1,"Mobile must print the same single Letter page");
+  // Exercise the real PDF download, not Chromium's desktop page.pdf().
+  // Capture painted text to verify the raster document retains authorized
+  // content, including Unicode and all month headings.
+  await mobile.evaluate(()=>{
+    window.__printCapture=null;window.__pdfPainted=[];
+    const original=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(text,...args){window.__pdfPainted.push(String(text));return original.call(this,text,...args);};
+    window.__confirmAnswer=false;
+  });
+  await mobile.locator("#annual-calendar-print").click();
+  assert.match(await mobile.evaluate(()=>window.__confirmCalls.at(-1)),/restricted calendars/);
+  assert.deepEqual(await mobile.evaluate(()=>window.__pdfPainted),[],"No private PDF when confirmation is declined");
+  await mobile.getByRole("checkbox",{name:"Private fixture calendar (Only Me)",exact:true}).uncheck();
+  await mobile.evaluate(()=>{window.__confirmAnswer=true;});
+  const downloadPromise=mobile.waitForEvent("download");
+  await mobile.locator("#annual-calendar-print").click();
+  const downloaded=await downloadPromise;
+  assert.match(downloaded.suggestedFilename(),/^BASE-CAMP-Annual-Calendar-\d{4}-\d{4}\.pdf$/);
+  const mobileFile=path.join(out,"mobile-calendar-fixture.pdf");await downloaded.saveAs(mobileFile);
+  const mobileInfo=execFileSync("pdfinfo",[mobileFile],{encoding:"utf8"});
+  assert.match(mobileInfo,/Pages:\s+1\b/,"The downloaded file has exactly one page");
+  assert.match(mobileInfo,/Page size:\s+612 x 792 pts/,"The downloaded file is US Letter portrait");
+  const images=execFileSync("pdfimages",["-list",mobileFile],{encoding:"utf8"});
+  assert.match(images,/\b2448\s+3168\b/,"288 dpi full-page image");
+  execFileSync("pdftoppm",["-f","1","-l","1","-r","144","-png",mobileFile,path.join(out,"mobile-native-render")]);
+  const painted=(await mobile.evaluate(()=>window.__pdfPainted)).join(" ");
+  for(const month of ["August","September","October","November","December","January","February","March","April","May","June","July"])assert.ok(painted.includes(month),"Missing painted month "+month);
+  for(const title of ["Fictional camping outing","Fictional PLC meeting","Fictional school holiday","WRAPCHECK","Museum Overnight Adventure"])assert.ok(painted.includes(title),"Missing painted event "+title);
+  assert.ok(!painted.includes("PRIVATE FIXTURE ENTRY"),"Restricted deselected event not painted");
+  assert.equal(await mobile.evaluate(()=>window.__printCapture),null,"Mobile PDF never invokes browser HTML printing");
   await mobile.close();
   const narrow=await browser.newPage({viewport:{width:1024,height:900}});
   await narrow.route(/^https?:\/\//,r=>r.abort());await fixture(narrow);
@@ -513,6 +541,6 @@ async function verifyTypeManager(browser){
   const crowded=await printCopy(dense,path.join(out,"crowded-calendar-fixture.pdf"),true);
   assert.equal(crowded.pages,1,"Crowded calendar still fits one sheet if the member accepts smaller text");
   for(let i=0;i<70;i++)assert.ok(crowded.text.includes("Dense "+String(i).padStart(3,"0")),"missing dense entry "+i);
-  console.log("PASS: reference layout, one-page portrait Letter, all 12 months and normal event titles, crowded calendar fit and small-text confirmation, mobile order, untagged event/date colors, manual override and restricted print confirmation and source filtering");
+  console.log("PASS: reference layout, one-page portrait Letter, actual mobile PDF download, all 12 months and normal event titles, crowded calendar fit and small-text confirmation, mobile order, untagged event/date colors, manual override and restricted print confirmation and source filtering");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

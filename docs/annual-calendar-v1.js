@@ -249,8 +249,9 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      }
      grid.append(rowPair);
    }
-   const legend=make("div","annual-legend");for(const [k,t] of Object.entries(defs)){if(k==="holiday"?!shown[data.holidayFeed||model.holidaySource]:typeFilter[k]===false)continue;const item=make("span","",t.label);item.style.backgroundColor=t.color;item.style.color=model.textColor(t.color);legend.append(item);}
+   const legend=make("div","annual-legend"),legendEntries=[];for(const [k,t] of Object.entries(defs)){if(k==="holiday"?!shown[data.holidayFeed||model.holidaySource]:typeFilter[k]===false)continue;const item=make("span","",t.label);item.style.backgroundColor=t.color;item.style.color=model.textColor(t.color);legend.append(item);legendEntries.push({label:t.label,color:t.color});}
    target.append(title,warning,grid,legend);
+   return {title:title.textContent,warning:warning.textContent,months,defs,legend:legendEntries};
  }
  function render(){
    syncEditMode();sheet().replaceChildren();if(!loaded||!visibility||panel().hidden)return;
@@ -379,7 +380,22 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      const root=el("annual-calendar-print-root"),copy=make("div","annual-sheet");
      const allowedFilters=new Set(preferenceRules.groupsFor(data.catalog).flatMap(group=>group.keys));
      for(const k of Object.keys(chosenTypes))if(!allowedFilters.has(k))delete chosenTypes[k];
-     buildSheet(copy,year,data,shown,chosenTypes,"current");
+     const printData=buildSheet(copy,year,data,shown,chosenTypes,"current");
+     // Mobile web print engines can disregard named page sizes and measured
+     // layout. Pass the OS a real one-page PDF instead of reflowable HTML.
+     if(window.BasecampAnnualPDF?.mobile()){
+       try{
+         const prepared=window.BasecampAnnualPDF.prepare(printData,model.textColor);
+         if(!prepared){message("This selection is too crowded for one Letter page. Adjust calendar filters and try again.",true);return;}
+         if(prepared.fontSize<8&&!window.confirm("This calendar has many events. All selected events will fit on one Letter page, but the text will be small. Download PDF anyway?")){
+           message("Printing canceled. Adjust filters to make the one-page calendar easier to read.");return;
+         }
+         if(!valid(ticket,u,a,g)||year!==+yearSelect().value)return;
+         window.BasecampAnnualPDF.download(prepared.canvas,year);
+         message("One-page Letter PDF prepared. Open the downloaded PDF and choose Print.");
+       }catch{if(valid(ticket,u,a,g))message("Unable to prepare the one-page PDF. Try again or adjust calendar filters.",true);}
+       return;
+     }
      root.replaceChildren(copy);
      try{
        const density=fitPrintSheet(root,copy);
