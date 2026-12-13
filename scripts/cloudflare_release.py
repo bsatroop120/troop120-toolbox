@@ -1,4 +1,4 @@
-"""Guarded, initially manual Cloudflare Pages release. No member data or secrets in logs."""
+"""Guarded Cloudflare Pages release from verified main. No member data or secrets in logs."""
 import hashlib
 import json
 import os
@@ -13,7 +13,6 @@ from urllib.request import Request, urlopen
 
 REPO = "bsatroop120/troop120-toolbox"
 SITE = "basecamp-76q.pages.dev"
-OLD = "https://bsatroop120.github.io/troop120-toolbox/"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -43,8 +42,8 @@ def sha(value):
 def current():
     require(os.environ.get("GITHUB_REPOSITORY") == REPO and
             os.environ.get("GITHUB_REF") == "refs/heads/main" and
-            os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch",
-            "Only trusted manual main releases are allowed.")
+            os.environ.get("GITHUB_EVENT_NAME") in ("push", "workflow_dispatch"),
+            "Only trusted main releases are allowed.")
     head = git("rev-parse", "HEAD")
     require(head == os.environ.get("GITHUB_SHA") == api("git/ref/heads/main")["object"]["sha"],
             "Main changed or checkout is stale; no release authorized.")
@@ -90,9 +89,39 @@ def validate_proof(data, run, pr, head, parent, tree):
             "Current main is not the exact reviewed and tested PR tree; no release authorized.")
 
 
+def select_merged_pr(prs, head):
+    candidates = [p for p in prs if p.get("merged_at") and
+                  p.get("merge_commit_sha") == head and p.get("base", {}).get("ref") == "main" and
+                  p["base"].get("repo", {}).get("full_name") == REPO and
+                  p.get("head", {}).get("repo", {}).get("full_name") == REPO]
+    require(len(candidates) == 1 and sha(candidates[0]["head"]["sha"]),
+            "Current main must be the unique merge of a reviewed repository PR.")
+    return candidates[0]
+
+
+def select_release_run(runs, pr_head):
+    matches = [r for r in runs if r.get("head_sha") == pr_head and
+               r.get("event") == "pull_request" and
+               r.get("path") == ".github/workflows/release-readiness.yml"]
+    require(matches, "No exact Release Readiness run for the merged PR.")
+    latest = max(matches, key=lambda r: (r.get("created_at", ""), r["id"]))
+    validate_run(latest, latest["id"])
+    return latest["id"]
+
+
+def discover_run(head):
+    pr = select_merged_pr(api(f"commits/{head}/pulls?per_page=100"), head)
+    result = api("actions/workflows/release-readiness.yml/runs?event=pull_request&head_sha=" +
+                 pr["head"]["sha"] + "&per_page=100")
+    require(result["total_count"] <= len(result["workflow_runs"]), "Incomplete PR run inventory.")
+    return str(select_release_run(result["workflow_runs"], pr["head"]["sha"]))
+
+
 def verify():
     head = current()
-    raw = os.environ.get("RELEASE_RUN_ID", "")
+    raw = os.environ.get("RELEASE_RUN_ID", "") if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" else ""
+    if not raw:
+        raw = discover_run(head)
     require(re.fullmatch(r"[1-9][0-9]{0,19}", raw) is not None, "Enter the successful PR run ID.")
     run = api("actions/runs/" + raw)
     validate_run(run, int(raw))
@@ -112,6 +141,53 @@ def verify():
     pr = api(f"pulls/{data['pr']}")
     validate_proof(data, run, pr, head, git("rev-parse", "HEAD^1"), git("rev-parse", "HEAD^{tree}"))
     print("PASS: exact current main tree matches the successful reviewed PR release.")
+
+
+def dependency_plan(paths):
+    # Only these functions have an established tested automated deployment lane.
+    # Unreviewed function releases must not be treated as verified by a frontend upload.
+    supported = {"google-calendar-refresh", "scoutbook-calendar-refresh", "supplemental-calendar-refresh"}
+    function_dirs = {p.split("/")[2] for p in paths if p.startswith("supabase/functions/") and len(p.split("/")) > 2}
+    require(function_dirs <= supported, "This release changes functions outside the verified calendar deployment lane.")
+    return bool(function_dirs or any(p.startswith("supabase/migrations/") or
+               p in ("supabase/ci/forward.py", "supabase/ci/forward-manifest.json",
+                     ".github/workflows/supabase-migrations.yml")
+               for p in paths))
+
+
+def dependencies():
+    head = current()
+    paths = git("diff", "--name-only", "HEAD^1", "HEAD").splitlines()
+    if not dependency_plan(paths):
+        print("PASS: no database or function deployment changes in the merged PR.")
+        return
+    # The migration workflow has its own exact path triggers and verified apply/edge function checks.
+    deadline = time.monotonic() + 600
+    while time.monotonic() < deadline:
+        result = api("actions/workflows/supabase-migrations.yml/runs?event=push&head_sha=" +
+                     head + "&per_page=100")
+        runs = [r for r in result["workflow_runs"] if r.get("head_sha") == head and r.get("event") == "push"]
+        if runs:
+            run = max(runs, key=lambda r: (r.get("created_at", ""), r["id"]))
+            if run.get("status") == "completed":
+                require(run.get("conclusion") == "success", "Supabase deployment workflow did not succeed.")
+                jobs = api(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100")
+                require(jobs["total_count"] <= len(jobs["jobs"]), "Incomplete Supabase job inventory.")
+                migration_jobs = [j for j in jobs["jobs"] if j.get("name") == "migrations"]
+                require(len(migration_jobs) == 1 and migration_jobs[0].get("conclusion") == "success",
+                        "Supabase migration job did not succeed.")
+                if any(p.startswith("supabase/functions/") for p in paths):
+                    function_jobs = [j for j in jobs["jobs"] if j.get("name") == "google-calendar"]
+                    require(len(function_jobs) == 1 and function_jobs[0].get("conclusion") == "success",
+                            "Supabase function deployment job did not succeed.")
+                    step_names = {"Deploy calendar refresh functions after verified migrations",
+                                  "Confirm deployed calendar functions reject anonymous requests"}
+                    completed = {s["name"] for s in function_jobs[0].get("steps", []) if s.get("conclusion") == "success"}
+                    require(step_names <= completed, "Required hosted function checks did not succeed.")
+                print("PASS: matching Supabase deployment workflow verified.")
+                return
+        time.sleep(15)
+    raise RuntimeError("Matching Supabase deployment workflow did not complete; no Cloudflare upload.")
 
 
 def validate_ledger(local, legacy, registered, remote):
@@ -171,15 +247,10 @@ def validate_project(project):
 
 
 def project(write_output=True):
-    matches = []
-    for name in ("basecamp", "basecamp-76q"):
-        result = cf_get(name)
-        if result and result.get("subdomain") == SITE:
-            matches.append(result)
-    # Some accounts may resolve both names to the same project.
-    unique = {p["id"]: p for p in matches}
-    require(len(unique) == 1, "Unable to identify the exact existing BASE C.A.M.P. Pages project.")
-    result = next(iter(unique.values()))
+    result = cf_get("basecamp")
+    if result is None:
+        result = cf_get("basecamp-76q")
+    require(result is not None, "Unable to identify the exact existing BASE C.A.M.P. Pages project.")
     name = validate_project(result)
     if write_output:
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
@@ -199,7 +270,11 @@ def live():
         time.sleep(5)
     else:
         raise RuntimeError("Cloudflare did not confirm the requested production commit.")
-    for remote, local in (("", "index.html"), ("app-email-auth-v196.js", "app-email-auth-v196.js")):
+    for remote, local in (("", "index.html"), ("app-email-auth-v196.js", "app-email-auth-v196.js"),
+                          ("basecamp-sw-v1.js", "basecamp-sw-v1.js"),
+                          ("basecamp-preview.webmanifest", "basecamp-preview.webmanifest"),
+                          ("posts-chats-v10.js", "posts-chats-v10.js"),
+                          ("mobile-communications-v4.css", "mobile-communications-v4.css")):
         request = Request(f"https://{SITE}/{remote}?release={head}", headers={"Cache-Control": "no-cache"})
         with urlopen(request, timeout=20) as response:
             received = response.read()
@@ -210,7 +285,7 @@ def live():
 
 
 if __name__ == "__main__":
-    modes = {"proof": proof, "verify": verify, "database": database, "project": project, "current": current, "live": live}
+    modes = {"proof": proof, "verify": verify, "database": database, "project": project, "current": current, "live": live, "dependencies": dependencies}
     try:
         require(len(sys.argv) == 2 and sys.argv[1] in modes, "Unknown release step.")
         modes[sys.argv[1]]()

@@ -20,7 +20,7 @@ test("Unread navigation badges share a member-scoped count and acknowledge only 
  for(const kind of ["post","chat","comment"])el("pc-"+kind+"-form").append(new Node("button"));
  const events={},document={hidden:false,createElement:t=>new Node(t),createTextNode:t=>t,addEventListener:(n,fn)=>(events[n]??=[]).push(fn),dispatchEvent:e=>{for(const fn of events[e.type]||[])fn(e)}};
  class CustomEvent{constructor(type,{detail}){this.type=type;this.detail=detail}}
- const calls=[],counts={post:2,chat:5,rooms:{"room-a":3,"room-b":2}};
+ const calls=[],counts={post:2,post_ids:[101,102],chat:5,rooms:{"room-a":3,"room-b":2}};
  const assigned=[{id:"room-a",name:"Room A",available:true},{id:"room-b",name:"Room B",available:true},{id:"room-locked",name:"Locked room",available:false}];
  const client={rpc:async(name,args)=>{
   if(name==="list_toolbox_chat_rooms")return {data:assigned};calls.push({name,args});
@@ -39,7 +39,7 @@ test("Unread navigation badges share a member-scoped count and acknowledge only 
  roomCtrl.start();ctrl.startUnread();await flush();
  assert.deepEqual(el("pc-room-list").children.filter(n=>n.dataset.roomId).map(n=>n.dataset.roomId),assigned.map(r=>r.id),"Retired testing room cannot reappear even with a legacy capability callback");
  const roomBadge=id=>el("pc-room-list").children.find(n=>n.dataset.roomId===id).querySelector(".pc-room-unread");
- assert.equal(calls[0].name,"get_toolbox_communication_unread_details");
+ assert.equal(calls[0].name,"get_toolbox_communication_unread_details_v2");
  assert.equal(roomBadge("room-a").textContent,"3");assert.equal(roomBadge("room-b").textContent,"2");assert.equal(roomBadge("room-locked").hidden,true);
  for(const root of ["navigation","account-navigation"]){assert.equal(badge(root,"post").textContent,"2");assert.equal(badge(root,"chat").textContent,"5");assert.equal(badge(root,"chat").hidden,false)}
  document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-a",through:12}}));await flush();

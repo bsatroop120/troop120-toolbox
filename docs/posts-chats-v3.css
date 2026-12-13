@@ -46,7 +46,7 @@ body.mobile-basecamp #account-navigation .posts-chats-mobile-link{display:flex!i
 /* Separate compact unread counters beside their corresponding navigation labels. */
 .pc-nav-label{display:inline-flex!important;align-items:center;gap:4px;white-space:nowrap;min-width:0}
 .pc-nav-word{display:inline-flex!important;align-items:center;gap:3px;white-space:nowrap}
-.pc-unread-badge{display:inline-grid!important;place-items:center;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#f5d04e;color:#253027!important;font-size:10px!important;font-weight:800;line-height:1!important;flex:none;text-align:center}
+.pc-unread-badge{display:inline-grid!important;place-items:center;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:var(--theme-primary,#245b45);color:#fff!important;border:1px solid var(--theme-selected,#dbe8d5);font-size:10px!important;font-weight:800;line-height:1!important;flex:none;text-align:center}
 .pc-unread-badge[hidden]{display:none!important}
 .pc-nav-word>.pc-unread-badge{transform:translateY(-5px)}
 #navigation button[data-panel="posts-chats-panel"],#account-navigation button[data-panel="posts-chats-panel"]{gap:7px}

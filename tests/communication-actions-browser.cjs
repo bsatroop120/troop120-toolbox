@@ -40,6 +40,11 @@ async function mount(browser,{width=1440,mobile=false,admin=false}={}){
    if(name==="list_toolbox_post_moderation")return {data:clone(state.posts)};
    if(name==="read_toolbox_chat_room")return {data:{messages:clone(paged(state.messages,args)),members:clone(state.members)}};
    if(name==="sync_toolbox_chat_messages")return {data:clone(state.messages.filter(r=>args.p_ids.includes(r.id)))};
+   if(name==="get_toolbox_communication_unread_details_v2"){
+    if(args.p_kind==="post")state.readPosts=(state.readPosts||[]).concat(args.p_through);
+    const ids=state.posts.filter(r=>!r.mine&&!(state.readPosts||[]).includes(r.id)).map(r=>r.id);
+    return {data:{post:ids.length,post_ids:ids,chat:0,rooms:{}}};
+   }
    if(name.startsWith("get_toolbox_communication_unread"))return {data:{post:0,chat:0,rooms:{}}};
    if(["edit_toolbox_post","delete_toolbox_post","edit_toolbox_chat_message","delete_toolbox_chat_message"].includes(name)){
     state.writes.push({name,args:clone(args)});
@@ -105,6 +110,43 @@ async function checkPlacement(card,label){
   // Exercise actual rendering and responsive styles at desktop and narrow phone widths.
   for(const [width,mobile] of [[1440,false],[390,true],[320,true]]){
    const {page,errors}=await mount(browser,{width,mobile});
+   // The real active styles must use the member's scheme, not a fixed gold,
+   // on the navigation, room and both header counters in light and dark mode.
+   await page.evaluate(()=>{
+    const panel=document.getElementById("posts-chats-panel");
+    const badge=document.createElement("span");badge.className="pc-unread-badge pc-room-unread";badge.id="qa-room-unread";badge.textContent="3";panel.append(badge);
+    const tab=document.getElementById("pc-tab-post"),tabBadge=tab.querySelector(".pc-unread-badge")||document.createElement("span");
+    tabBadge.className="pc-unread-badge";tabBadge.hidden=false;tabBadge.textContent="2";tabBadge.id="qa-tab-unread";tab.append(tabBadge);
+    for(const id of ["mobile-posts-chats","desktop-posts-chats"]){
+     const button=document.getElementById(id)||document.createElement("button");button.id=id;
+     if(!button.isConnected)document.getElementById("account-control").append(button);
+     for(const kind of ["post","chat"]){const count=document.createElement("span");count.className="mobile-communication-badge";count.dataset.kind=kind;count.textContent="4";button.append(count);}
+    }
+   });
+   for(const scheme of ["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","denim-linen"]){
+    for(const dark of [false,true]){
+     const result=await page.evaluate(({scheme,dark})=>{
+      const root=document.documentElement;root.dataset.basecampTheme=scheme;
+      if(dark)root.dataset.basecampAppearance="dark";else delete root.dataset.basecampAppearance;
+      const probe=document.createElement("span");probe.style.backgroundColor="var(--theme-primary,#245b45)";document.body.append(probe);
+      const accent=getComputedStyle(probe).backgroundColor;probe.remove();
+      const header=document.body.classList.contains("mobile-basecamp")?"#mobile-posts-chats":"#desktop-posts-chats";
+      return {accent,badges:Array.from(document.querySelectorAll("#qa-room-unread,#qa-tab-unread,"+header+" .mobile-communication-badge")).map(b=>({bg:getComputedStyle(b).backgroundColor,fg:getComputedStyle(b).color}))};
+     },{scheme,dark});
+     assert.equal(result.badges.length,4,"Room, tab and both counters of the active header");
+     for(const badge of result.badges){
+      assert.equal(badge.bg,result.accent,scheme+" unread badge matches the selected scheme");
+      assert.equal(badge.fg,"rgb(255, 255, 255)",scheme+" unread badge has white text");
+      const rgb=result.accent.match(/[\d.]+/g).slice(0,3).map(Number);
+      const lum=rgb.map(c=>{const v=c/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,b,i)=>a+b*[.2126,.7152,.0722][i],0);
+      assert.ok(1.05/(lum+.05)>=4.5,scheme+" unread count contrast");
+     }
+    }
+   }
+   await page.evaluate(()=>{
+    const root=document.documentElement;root.dataset.basecampTheme="denim-linen";delete root.dataset.basecampAppearance;
+    for(const id of ["qa-room-unread","qa-tab-unread","mobile-posts-chats","desktop-posts-chats"])document.getElementById(id)?.remove();
+   });
    assert.equal(await post(page,103).locator(".pc-entry-options").count(),1);
    assert.equal(await post(page,102).locator(".pc-entry-options").count(),0,"Another member has no menu");
    assert.equal(await post(page,100).locator(".pc-entry-options").count(),0,"Do not infer permission from mine when server denied it");
@@ -159,6 +201,22 @@ async function checkPlacement(card,label){
     assert.equal(await page.locator("body").evaluate(n=>n.style.getPropertyValue("--pc-chat-viewport-height")),"");
    }
    assert.deepEqual(errors,[],"No browser errors");await page.close();
+  }
+  // Opening the feed or going back never acknowledges other posts.
+  for(const [width,mobile] of [[1440,false],[390,true]]){
+   const {page,errors}=await mount(browser,{width,mobile});
+   await page.evaluate(()=>{const s=window.__fixture;s.posts.push({...s.posts[1],id:99,body:"Another unread post"});window.__posts.startUnread();window.__posts.reconcile();});
+   await post(page,102).locator(".pc-post-unread-dot").waitFor({state:"visible"});
+   await post(page,99).locator(".pc-post-unread-dot").waitFor({state:"visible"});
+   assert.equal(await post(page,103).getAttribute("data-unread"),"false");
+   assert.deepEqual(await page.evaluate(()=>window.__fixture.readPosts||[]),[]);
+   await post(page,102).locator(".pc-post-preview").click();
+   await page.waitForFunction(()=>document.querySelector('[data-post-id="102"]')?.dataset.unread==="false");
+   await page.locator("#pc-post-back").click();
+   await post(page,99).locator(".pc-post-unread-dot").waitFor({state:"visible"});
+   assert.equal(await post(page,102).getAttribute("data-unread"),"false");
+   assert.deepEqual(await page.evaluate(()=>window.__fixture.readPosts),[102]);
+   assert.deepEqual(errors,[]);await page.close();
   }
   // The preview uses the existing body as plain text, exactly three visual
   // lines at both viewport widths; detail and back do not mutate the post.

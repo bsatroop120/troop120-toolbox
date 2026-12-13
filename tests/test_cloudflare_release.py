@@ -58,5 +58,25 @@ class ReleaseChecks(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             cr.validate_ledger(local, legacy, rows[:1], {"2"})
 
+    def test_only_latest_exact_successful_run(self):
+        good = dict(self.run, created_at="2026-12-13T20:00:00Z")
+        self.assertEqual(cr.select_release_run([good], "a"*40), 99)
+        with self.assertRaises(RuntimeError):
+            cr.select_release_run([good], "f"*40)
+        with self.assertRaises(RuntimeError):
+            cr.select_release_run([good, dict(good, id=100, conclusion="failure")], "a"*40)
+    def test_only_unique_exact_merged_pr(self):
+        pr = dict(self.pr, merged_at="2026-12-13T20:00:00Z")
+        self.assertEqual(cr.select_merged_pr([pr], "d"*40)["number"], 10)
+        for prs, head in [([], "d"*40), ([pr, pr], "d"*40), ([pr], "f"*40)]:
+            with self.subTest(prs=prs, head=head), self.assertRaises(RuntimeError):
+                cr.select_merged_pr(prs, head)
+    def test_release_dependencies_cannot_be_skipped(self):
+        self.assertFalse(cr.dependency_plan(["docs/index.html"]))
+        self.assertTrue(cr.dependency_plan(["supabase/migrations/20261213190500_example.sql"]))
+        self.assertTrue(cr.dependency_plan(["supabase/functions/google-calendar-refresh/index.ts"]))
+        with self.assertRaises(RuntimeError):
+            cr.dependency_plan(["supabase/functions/basecamp-backups/index.ts"])
+
 if __name__ == "__main__":
     unittest.main()

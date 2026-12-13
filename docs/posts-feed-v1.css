@@ -175,3 +175,15 @@
  body.mobile-basecamp #posts-chats-panel #pc-feed #pc-post-back{margin:10px 10px 0}
  body.mobile-basecamp #posts-chats-panel #pc-feed[data-pc-post-detail=true] #pc-new-post{display:none!important}
 }
+
+/* Unread state follows the selected palette. */
+#posts-chats-panel #pc-post-list>.pc-post[data-unread=true]{
+ background-image:linear-gradient(color-mix(in srgb,var(--theme-primary,#245b45) 7%,transparent),color-mix(in srgb,var(--theme-primary,#245b45) 7%,transparent));
+}
+#posts-chats-panel #pc-post-list .pc-post-unread-dot{
+ width:9px;height:9px;border-radius:50%;background:var(--theme-primary,#245b45);flex:none;
+}
+#posts-chats-panel #pc-post-list .pc-post-unread-dot[hidden]{display:none!important}
+:root[data-basecamp-appearance="dark"] #posts-chats-panel #pc-post-list .pc-post-unread-dot{
+ outline:1px solid var(--night-accent,#cbf2ea);outline-offset:1px;
+}

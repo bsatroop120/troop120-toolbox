@@ -1051,6 +1051,8 @@ const basecampReleaseHistory=[
   ,["2026-12-12",false,"One-page Annual Calendar","The Annual Calendar fits all twelve months and selected events onto one portrait Letter sheet, using the full printable area. Exceptionally crowded calendars warn before using smaller type. Shopping lists and all other improved print layouts remain unchanged.","annual-one-page-fit"]
   ,["2026-12-12",false,"One-page mobile calendar PDF","On phones and tablets, Annual Calendar Print view / PDF creates a finished single-page Letter PDF rather than allowing the mobile browser to split the calendar. Open the downloaded PDF and choose Print. Calendar access, filters and other print views remain unchanged.","annual-native-pdf"]
   ,["2026-12-13",false,"Compact troop posts","Each post now has a separated card with a bold first line and a two-line text preview. Tap the post to read its full message and comments, then return to the list. Posts still use one text field and the existing access rules.","compact-post-previews"]
+  ,["2026-12-13",false,"Unread counts match your colors","The Posts and Chats unread counters now use your selected color scheme on desktop and mobile, including individual chat rooms. Counts and permissions work as before.","theme-aware-unread-colors"]
+  ,["2026-12-13",false,"Unread posts stay visible","Unread posts have a subtle dot and card tint in your selected colors. Opening one post clears only that post for your account, without marking other posts or chats as read.","individual-post-read-receipts"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");
