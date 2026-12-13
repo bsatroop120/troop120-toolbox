@@ -1,25 +1,6 @@
+# PR checks for this suite run in ci-pr-regressions.yml. Existing push/manual checks remain standalone.
 name: Post and chat edit-delete checks
 on:
-  pull_request:
-    paths:
-      - 'docs/communication-actions-v*'
-      - 'docs/posts-chats-v*.js'
-      - 'docs/managed-chat-v*.js'
-      - 'docs/posts-feed-v*.css'
-      - 'docs/mobile-chat-feed-v*'
-      - 'docs/mobile-fullscreen-chat-v*.css'
-      - 'docs/index.html'
-      - 'tests/communication-actions*.cjs'
-      - '.github/workflows/communication-actions-tests.yml'
-      - 'tests/managed-chat*.cjs'
-      - 'tests/mobile-communications.test.cjs'
-      - 'docs/mobile-communications-v*.js'
-      - 'docs/mobile-communications-v*.css'
-      - 'tests/mobile-troop-menu.test.cjs'
-      - 'docs/issue-messages-v*.js'
-      - 'docs/issue-reports-v*.js'
-      - 'tests/active-assets.cjs'
-      - 'tests/communication-realtime.test.cjs'
   push:
     branches: [main]
     paths:

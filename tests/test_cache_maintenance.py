@@ -184,6 +184,25 @@ class PolicyTests(unittest.TestCase):
         constructor.assert_called_once_with("fictional-token")
         maintain.assert_called_once_with(constructor.return_value, apply=False)
 
+    def test_main_push_can_preview_but_cannot_apply(self):
+        with patch.dict(cm.os.environ, {
+            "GITHUB_REPOSITORY": cm.REPO,
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "push",
+            "GH_TOKEN": "fictional-token",
+        }, clear=True), patch.object(cm, "GitHubAPI") as constructor, patch.object(cm, "maintain") as maintain:
+            with patch.object(sys, "argv", ["cache_maintenance.py"]):
+                cm.main()
+            constructor.assert_called_once_with("fictional-token")
+            maintain.assert_called_once_with(constructor.return_value, apply=False)
+            constructor.reset_mock()
+            maintain.reset_mock()
+            with patch.object(sys, "argv", ["cache_maintenance.py", "--apply"]):
+                with self.assertRaises(SystemExit):
+                    cm.main()
+            constructor.assert_not_called()
+            maintain.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

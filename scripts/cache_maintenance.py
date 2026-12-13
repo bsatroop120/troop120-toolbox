@@ -190,7 +190,8 @@ def main():
     if (
         os.environ.get("GITHUB_REPOSITORY") != REPO
         or os.environ.get("GITHUB_REF") != "refs/heads/main"
-        or os.environ.get("GITHUB_EVENT_NAME") not in {"schedule", "workflow_dispatch"}
+        or os.environ.get("GITHUB_EVENT_NAME") not in {"push", "schedule", "workflow_dispatch"}
+        or (args.apply and os.environ.get("GITHUB_EVENT_NAME") == "push")
     ):
         raise SystemExit("Cache maintenance is restricted to trusted main-branch runs")
     maintain(GitHubAPI(os.environ.get("GH_TOKEN")), apply=args.apply)

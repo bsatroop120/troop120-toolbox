@@ -1,15 +1,6 @@
+# PR checks for this suite run in ci-pr-regressions.yml. Existing push/manual checks remain standalone.
 name: Leadership Permissions draft checks
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'docs/index.html'
-      - 'docs/leadership-permissions-v*'
-      - 'docs/app-email-auth-v*.js'
-      - 'docs/admin-navigation-v*.js'
-      - 'tests/leadership-permissions-*'
-      - 'tests/admin-navigation*'
-      - '.github/workflows/leadership-permissions-draft-tests.yml'
   push:
     branches: [release/leadership-permissions-final, feature/leadership-permissions-simple-save]
   workflow_dispatch:

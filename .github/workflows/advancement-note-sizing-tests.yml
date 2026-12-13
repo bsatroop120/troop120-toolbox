@@ -1,21 +1,6 @@
+# PR checks for this suite run in ci-pr-regressions.yml. Existing push/manual checks remain standalone.
 name: Advancement note sizing checks
 on:
-  pull_request:
-    paths:
-      - 'docs/index.html'
-      - 'docs/advancement-note-sizing-v*.js'
-      - 'tests/advancement-note-sizing-browser.cjs'
-      - 'tests/resource-sections-browser.cjs'
-      - 'tests/event-resource-packing-browser.cjs'
-      - 'docs/event-resource-packing-v*.js'
-      - 'docs/event-information-v*.js'
-      - 'docs/resources-v*.js'
-      - 'docs/mobile-section-cards-v*'
-      - 'docs/advancement-v*.js'
-      - 'tests/merit-badge-library-browser.cjs'
-      - 'tests/merit-badge-editions.test.cjs'
-      - 'tests/scoutbook-merit-progress.test.cjs'
-      - '.github/workflows/advancement-note-sizing-tests.yml'
   push:
     branches: [main]
     paths:
