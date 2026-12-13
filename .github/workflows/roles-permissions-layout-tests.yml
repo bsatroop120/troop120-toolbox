@@ -1,24 +1,6 @@
+# PR checks for this suite run in ci-pr-regressions.yml. Existing push/manual checks remain standalone.
 name: Roles and Permissions layout checks
 on:
-  pull_request:
-    paths:
-      - 'docs/index.html'
-      - 'docs/roles-permissions-v*.css'
-      - 'docs/adult-position-permissions-v*.js'
-      - 'tests/adult-position-permissions-browser.cjs'
-      - 'tests/attendance-admin-permission-browser.cjs'
-      - 'docs/attendance-admin-v*.js'
-      - 'docs/leadership-permissions-v*.css'
-      - 'docs/app-email-auth-v*.js'
-      - 'docs/unit-admin-roles-v*.js'
-      - 'tests/roles-permissions-browser.cjs'
-      - 'tests/system-health-browser.cjs'
-      - 'tests/github-health-*.test.cjs'
-      - 'scripts/github-health-*.cjs'
-      - '.github/workflows/github-system-health.yml'
-      - 'docs/system-health-v*.js'
-      - 'docs/system-health-v*.css'
-      - '.github/workflows/roles-permissions-layout-tests.yml'
   workflow_dispatch:
 permissions:
   contents: read

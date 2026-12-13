@@ -1,21 +1,6 @@
+# PR checks for this suite run in ci-pr-regressions.yml. Existing push/manual checks remain standalone.
 name: Unit branding checks
 on:
-  pull_request:
-    paths:
-      - 'docs/troop-branding-v*.js'
-      - 'docs/troop-brand-v*.css'
-      - 'docs/index.html'
-      - 'docs/mobile-shell-v*.css'
-      - 'docs/mobile-shell-v*.js'
-      - 'tests/open-band-shortcuts.test.cjs'
-      - 'tests/mobile-header-browser.cjs'
-      - 'tests/unit-branding.test.cjs'
-      - 'docs/admin-navigation-v*.js'
-      - 'docs/admin-navigation-v*.css'
-      - 'tests/admin-navigation.test.cjs'
-      - 'tests/admin-navigation-browser.cjs'
-      - 'tests/rsvp-source-settings.test.cjs'
-      - '.github/workflows/unit-branding-tests.yml'
   push:
     branches: [main]
     paths:

@@ -1,12 +1,6 @@
+# PR checks for this suite run in ci-pr-regressions.yml. Existing push/manual checks remain standalone.
 name: Photo upload shortcut checks
 on:
-  pull_request:
-    paths:
-      - 'docs/photo-upload-*'
-      - 'docs/index.html'
-      - 'docs/app-email-auth-v*.js'
-      - 'tests/photo-upload.test.cjs'
-      - '.github/workflows/photo-upload-tests.yml'
   push:
     branches: [main]
     paths:

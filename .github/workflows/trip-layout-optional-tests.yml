@@ -1,12 +1,6 @@
+# PR checks for this suite run in ci-pr-regressions.yml. Existing push/manual checks remain standalone.
 name: Trip Planner optional layout checks
 on:
-  pull_request:
-    paths:
-      - 'docs/trip-layout-designer-v*.js'
-      - 'docs/trip-planner-v*.js'
-      - 'docs/index.html'
-      - 'tests/trip-layout-optional.test.cjs'
-      - '.github/workflows/trip-layout-optional-tests.yml'
   push:
     branches: [main]
     paths:
