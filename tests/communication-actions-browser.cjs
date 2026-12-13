@@ -105,6 +105,41 @@ async function checkPlacement(card,label){
   // Exercise actual rendering and responsive styles at desktop and narrow phone widths.
   for(const [width,mobile] of [[1440,false],[390,true],[320,true]]){
    const {page,errors}=await mount(browser,{width,mobile});
+   // The real active styles must use the member's scheme, not a fixed gold,
+   // on the navigation, room and both header counters in light and dark mode.
+   await page.evaluate(()=>{
+    const panel=document.getElementById("posts-chats-panel");
+    const badge=document.createElement("span");badge.className="pc-unread-badge pc-room-unread";badge.id="qa-room-unread";badge.textContent="3";panel.append(badge);
+    const tab=document.getElementById("pc-tab-post"),tabBadge=tab.querySelector(".pc-unread-badge")||document.createElement("span");
+    tabBadge.className="pc-unread-badge";tabBadge.hidden=false;tabBadge.textContent="2";tabBadge.id="qa-tab-unread";tab.append(tabBadge);
+    for(const id of ["mobile-posts-chats","desktop-posts-chats"]){
+     const button=document.getElementById(id)||document.createElement("button");button.id=id;
+     if(!button.isConnected)document.getElementById("account-control").append(button);
+     for(const kind of ["post","chat"]){const count=document.createElement("span");count.className="mobile-communication-badge";count.dataset.kind=kind;count.textContent="4";button.append(count);}
+    }
+   });
+   for(const scheme of ["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","denim-linen"]){
+    for(const dark of [false,true]){
+     const result=await page.evaluate(({scheme,dark})=>{
+      const root=document.documentElement;root.dataset.basecampTheme=scheme;
+      if(dark)root.dataset.basecampAppearance="dark";else delete root.dataset.basecampAppearance;
+      const probe=document.createElement("span");probe.style.backgroundColor="var(--theme-primary,#245b45)";document.body.append(probe);
+      const accent=getComputedStyle(probe).backgroundColor;probe.remove();
+      return {accent,badges:Array.from(document.querySelectorAll("#qa-room-unread,#qa-tab-unread,#desktop-posts-chats .mobile-communication-badge,#mobile-posts-chats .mobile-communication-badge")).map(b=>({bg:getComputedStyle(b).backgroundColor,fg:getComputedStyle(b).color}))};
+     },{scheme,dark});
+     for(const badge of result.badges){
+      assert.equal(badge.bg,result.accent,scheme+" unread badge matches the selected scheme");
+      assert.equal(badge.fg,"rgb(255, 255, 255)",scheme+" unread badge has white text");
+      const rgb=result.accent.match(/[\d.]+/g).slice(0,3).map(Number);
+      const lum=rgb.map(c=>{const v=c/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,b,i)=>a+b*[.2126,.7152,.0722][i],0);
+      assert.ok(1.05/(lum+.05)>=4.5,scheme+" unread count contrast");
+     }
+    }
+   }
+   await page.evaluate(()=>{
+    const root=document.documentElement;root.dataset.basecampTheme="denim-linen";delete root.dataset.basecampAppearance;
+    for(const id of ["qa-room-unread","qa-tab-unread","mobile-posts-chats","desktop-posts-chats"])document.getElementById(id)?.remove();
+   });
    assert.equal(await post(page,103).locator(".pc-entry-options").count(),1);
    assert.equal(await post(page,102).locator(".pc-entry-options").count(),0,"Another member has no menu");
    assert.equal(await post(page,100).locator(".pc-entry-options").count(),0,"Do not infer permission from mine when server denied it");

@@ -1,4 +1,4 @@
-/* Compact mobile Posts & Chats shortcut; independent gold counters. */
+/* Compact mobile Posts & Chats shortcut; independent theme-colored counters. */
 #mobile-posts-chats{display:none!important}
 @media screen{
  body.mobile-basecamp #account-control:not([hidden]):has(#mobile-posts-chats:not([hidden])){display:flex;align-items:center;gap:10px;max-width:none}
@@ -13,8 +13,8 @@
  body.mobile-basecamp #mobile-posts-chats:focus-visible{outline:2px solid #f5d04e;outline-offset:2px}
  body.mobile-basecamp #mobile-posts-chats .mobile-communication-badge{
   display:grid;place-items:center;position:absolute;top:-5px;min-width:18px;height:18px;
-  padding:0 3px;box-sizing:border-box;border-radius:999px;background:#f5d04e;color:#173b32;
-  border:1px solid #173b32;font-size:10px;font-weight:800;line-height:1;white-space:nowrap;
+  padding:0 3px;box-sizing:border-box;border-radius:999px;background:var(--theme-primary,#245b45);color:#fff;
+  border:1px solid var(--theme-selected,#dbe8d5);font-size:10px;font-weight:800;line-height:1;white-space:nowrap;
   pointer-events:none;z-index:1;
  }
  body.mobile-basecamp #mobile-posts-chats .mobile-communication-badge[data-kind="post"]{left:-5px}
@@ -30,7 +30,7 @@
  #desktop-posts-chats:hover:not(:disabled){background:#24543e}
  #desktop-posts-chats[aria-current="page"]{box-shadow:inset 0 0 0 1px #d7b65e}
  #desktop-posts-chats:focus-visible{outline:2px solid #f5d04e;outline-offset:2px}
- #desktop-posts-chats .mobile-communication-badge{display:grid;place-items:center;position:absolute;top:-5px;min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#f5d04e;color:#173b32;border:1px solid #173b32;font-size:10px;font-weight:800;line-height:1;white-space:nowrap;pointer-events:none;z-index:1}
+ #desktop-posts-chats .mobile-communication-badge{display:grid;place-items:center;position:absolute;top:-5px;min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:var(--theme-primary,#245b45);color:#fff;border:1px solid var(--theme-selected,#dbe8d5);font-size:10px;font-weight:800;line-height:1;white-space:nowrap;pointer-events:none;z-index:1}
  #desktop-posts-chats .mobile-communication-badge[data-kind="post"]{left:-5px}
  #desktop-posts-chats .mobile-communication-badge[data-kind="chat"]{right:-5px}
  #desktop-posts-chats .mobile-communication-badge[hidden]{display:none!important}
