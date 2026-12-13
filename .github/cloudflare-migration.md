@@ -1,0 +1,13 @@
+# Cloudflare migration — staged, manual first release
+
+BASE C.A.M.P. remains the application name. The current test address is https://basecamp-76q.pages.dev/ and the planned final address is https://troop120b.org/. Keep GitHub Pages online and the repository public until the cutover checklist passes. The owner reports adding both exact Supabase redirect URLs and the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets; never print these secrets. Leave Supabase Site URL unchanged until final cutover.
+
+## Guarded first release
+- Keep automatic production and preview branch deployments disabled in the existing Git-connected Cloudflare Pages project.
+- Merge only after the exact PR Release Readiness workflow passes. Its final job retains the tested Git tree, PR and run attempt in a small seven-day artifact (no application or user data).
+- In GitHub Actions, open Publish Cloudflare Pages (guarded), select main, enter the successful PR Release Readiness run ID and leave deploy unchecked for a read-only preflight. The workflow rejects stale main, mismatched tested tree, incomplete forward migration ledger, failed resource expiry gate, and incorrect Cloudflare project/settings. It checks but does not change hosted DB or Pages configuration. If an artifact is missing or expired, do not bypass the gate; use a fresh reviewed PR.
+- After the preflight passes and owner approves the parallel site deployment, repeat with deploy checked. Wrangler is version-pinned and uploads only docs/ to the already-existing project; no new project is created. Verify the exact deployed commit and two public static asset hashes. GitHub Pages remains independent.
+- The first stage is manual by design; automatic post-merge scheduling, changed edge-function release verification and private-repository CI minute controls are still follow-up work. Do not retire GitHub Pages or switch DNS based only on this preflight.
+
+## Before custom domain cutover
+Test email OTP, password and Google sign-in against both existing and new URLs using authorized test accounts, including role/guardian boundaries and sign-out; test desktop and mobile, PWA install, fresh sessions, push notifications, QR code and all host-dependent links and integrations. Audit Edge Function origin restrictions and live function deployment status; review old deployment assets and ensure no member data is publicly served. Verify custom domain ownership, existing DNS and mail records, HTTPS, and Supabase Site URL/callbacks. Test rollback while existing GitHub Pages is still available. Existing PWA installs and browser sessions are origin-scoped and may require reinstall/sign-in. No DNS, database schema, data, or repository visibility changes are included in this PR.

@@ -530,7 +530,12 @@
       "paths": [
         ".github/workflows/publish-pages.yml",
         "tests/pages-workflow.test.cjs",
-        ".github/workflows/pages-pr-validation.yml"
+        ".github/workflows/pages-pr-validation.yml",
+        ".github/workflows/publish-cloudflare.yml",
+        "scripts/cloudflare_release.py",
+        "tests/test_cloudflare_release.py",
+        "tests/cloudflare-auth.test.cjs",
+        "docs/app-email-auth-*.js"
       ],
       "branches": [
         "main"
