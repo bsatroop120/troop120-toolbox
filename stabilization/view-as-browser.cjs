@@ -132,22 +132,30 @@ const server=http.createServer((req,res)=>{
    };
    await checkReportToolbar();
    const checkDashboardOverview=async(hasPersonal)=>{
-    const panel=page.locator("#dashboard-panel"),metrics=panel.locator(".dashboard-metrics"),personal=metrics.locator("#home-family-dashboard"),stats=metrics.locator(".dashboard-troop-stat");
+    const panel=page.locator("#dashboard-panel"),metrics=panel.locator(".dashboard-metrics"),personal=metrics.locator("#home-family-dashboard"),stats=metrics.locator(".dashboard-troop-stat"),leaderboard=metrics.locator("#dashboard-login-race");
     assert.equal(await stats.count(),3);
+    assert.equal(await leaderboard.count(),1,"The leaderboard card is present in the metrics row");
     await personal.waitFor({state:hasPersonal?"visible":"hidden"});
+    await leaderboard.waitFor({state:"visible"});
     for(let i=0;i<3;i++)assert.equal(await stats.nth(i).isVisible(),!mobile,"Troop counts remain on desktop only");
-    assert.equal(await metrics.isVisible(),!mobile||hasPersonal,"No empty metrics row on mobile");
+    assert.equal(await metrics.isVisible(),true,"The approved account's leaderboard keeps the metrics row visible");
     assert.equal(await panel.locator(".dashboard-main-row").isVisible(),true);
-    if(mobile&&hasPersonal){
-     const row=await metrics.boundingBox(),card=await personal.boundingBox();
-     assert.ok(row&&card&&Math.abs(row.width-card.width)<=2&&Math.abs(row.height-card.height)<=2,"The personal card occupies the entire metrics row");
+    if(mobile){
+     const layout=await metrics.evaluate(el=>{
+      const rect=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+      const visible=[...el.querySelectorAll(":scope > .dashboard-stat")].filter(node=>getComputedStyle(node).display!=="none"&&node.getBoundingClientRect().height>0);
+      return {row:rect(el),cards:visible.map(node=>({id:node.id,...rect(node)})),gap:parseFloat(getComputedStyle(el).rowGap)||0,overflow:el.scrollWidth-el.clientWidth};
+     });
+     assert.deepEqual(layout.cards.map(card=>card.id),hasPersonal?["dashboard-login-race","home-family-dashboard"]:["dashboard-login-race"],"Only the intended mobile metric cards are visible, in order");
+     assert.ok(layout.overflow<=2,"Metrics row has no horizontal overflow");
+     for(const card of layout.cards){
+      assert.ok(Math.abs(card.left-layout.row.left)<=2&&Math.abs(card.width-layout.row.width)<=2,"Each visible mobile metric card occupies its full row width");
+      assert.ok(card.top>=layout.row.top-2&&card.bottom<=layout.row.bottom+2,"Each visible card fits the metrics row vertically");
+     }
+     assert.ok(Math.abs(layout.cards[0].top-layout.row.top)<=2&&Math.abs(layout.cards.at(-1).bottom-layout.row.bottom)<=2,"No empty space at either end of the metrics row");
+     if(hasPersonal)assert.ok(Math.abs(layout.cards[1].top-layout.cards[0].bottom-layout.gap)<=2,"Leaderboard and personal card use the intended gap without overlap");
     }
-    if(mobile&&!hasPersonal){
-     const heading=await panel.locator(".dashboard-heading").boundingBox(),main=await panel.locator(".dashboard-main-row").boundingBox();
-     const gap=await panel.evaluate(el=>parseFloat(getComputedStyle(el).rowGap));
-     assert.ok(heading&&main&&main.y-(heading.y+heading.height)<=gap+2,"No blank space remains after the heading");
-    }
-    console.log("PASS "+profile+" troop overview layout ("+(hasPersonal?"personal card":"no personal card")+")");
+    console.log("PASS "+profile+" troop overview layout with leaderboard ("+(hasPersonal?"personal card":"no personal card")+")");
    };
    const checkProgressLayout=async()=>{
     const p=await page.locator("#dashboard-personal-summary .dashboard-personal-identity").evaluate(el=>{
@@ -485,7 +493,7 @@ const server=http.createServer((req,res)=>{
    assert.match(await page.locator("#dashboard-personal-summary").textContent(),/Fictional Linked Scout/);
    assert.doesNotMatch(await page.locator("#dashboard-personal-summary").textContent(),/Other Scout|Inactive Scout/);
    assert.equal(await page.locator("#dashboard-event-count,#dashboard-online-count").count(),0);
-   assert.equal(await page.locator("#dashboard-panel .dashboard-metrics .dashboard-stat").count(),4);
+   assert.equal(await page.locator("#dashboard-panel .dashboard-metrics .dashboard-stat").count(),5);
    await checkPartials();
    await checkDesktopPersonalHover();
    await page.waitForFunction(()=>document.querySelector("#navigation [data-patrol-id]")?.textContent.trim()==="Fictional Patrol (2)",null,{timeout:10000});
