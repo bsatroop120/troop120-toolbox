@@ -1,3 +1,4 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // Read-only, administrator-approved snapshots from the configured Drive folder.
 // No folder IDs, resource keys, document text or credentials in the repository.
 const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
@@ -66,7 +67,7 @@ async function readDoc(id:string,folder:Folder,token:string){
   if(before.version!==after.version||before.modifiedTime!==after.modifiedTime)throw Error("Document changed during export");
   return {title:after.name,body_text:text,source_modified_at:after.modifiedTime};
 }
-Deno.serve(async req=>{
+Deno.serve(withBasecampCors(async req=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const bearer=req.headers.get("Authorization");
@@ -98,4 +99,4 @@ Deno.serve(async req=>{
     if(!saved.ok)return reply({error:"Unable to save the packing list. Previous version retained."},409);
     const row=await saved.json();delete row.body_text;return reply({row});
   }catch{return reply({error:"Unable to read the configured Drive folder or document. Previous copies retained."},502)}
-});
+}));

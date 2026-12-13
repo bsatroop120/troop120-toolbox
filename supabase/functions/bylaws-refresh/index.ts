@@ -1,3 +1,4 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // Server-side refresh from the configured Google Doc. No document contents or keys in GitHub.
 const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
@@ -38,7 +39,7 @@ async function readGoogleDocument(id:string,token:string){
   if(before.version!==after.version||before.modifiedTime!==after.modifiedTime)throw Error("Document changed during refresh");
   return {title:after.name,body_text:text,source_modified_at:after.modifiedTime,source_url:"https://docs.google.com/document/d/"+id+"/edit"};
 }
-Deno.serve(async req=>{
+Deno.serve(withBasecampCors(async req=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const bearer=req.headers.get("Authorization");
@@ -66,4 +67,4 @@ Deno.serve(async req=>{
     if(!save.ok)return reply({error:"Unable to save the new snapshot. The previous copy is unchanged."},409);
     return reply({refreshed_at:await save.json()});
   }catch{return reply({error:"Unable to refresh the Google document. Verify its sharing permissions and server configuration. The previous copy is retained."},502);}
-});
+}));

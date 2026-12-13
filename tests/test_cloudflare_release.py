@@ -2,6 +2,8 @@ import importlib.util
 from pathlib import Path
 import copy
 import unittest
+from unittest.mock import patch, MagicMock
+from urllib.error import HTTPError
 
 path = Path(__file__).resolve().parents[1] / "scripts" / "cloudflare_release.py"
 spec = importlib.util.spec_from_file_location("cloudflare_release", path)
@@ -75,8 +77,55 @@ class ReleaseChecks(unittest.TestCase):
         self.assertFalse(cr.dependency_plan(["docs/index.html"]))
         self.assertTrue(cr.dependency_plan(["supabase/migrations/20261213190500_example.sql"]))
         self.assertTrue(cr.dependency_plan(["supabase/functions/google-calendar-refresh/index.ts"]))
-        with self.assertRaises(RuntimeError):
-            cr.dependency_plan(["supabase/functions/basecamp-backups/index.ts"])
+        self.assertTrue(cr.dependency_plan(["supabase/functions/album-preview/index.ts"]))
+        self.assertTrue(cr.dependency_plan(["supabase/functions/_shared/basecamp_cors.ts"]))
+        self.assertFalse(cr.dependency_plan(["supabase/functions/_shared/basecamp_cors_test.ts"]))
+        for path in ("supabase/functions/basecamp-backups/index.ts", "supabase/functions/_shared/unknown.ts"):
+            with self.assertRaises(RuntimeError):
+                cr.dependency_plan([path])
+
+    def test_canonical_deployment_must_match_exact_clean_production_commit(self):
+        deployment = dict(environment="production", is_skipped=False,
+                          latest_stage=dict(name="deploy", status="success"),
+                          deployment_trigger=dict(metadata=dict(branch="main", commit_hash="d"*40, commit_dirty=False)))
+        self.assertTrue(cr.live_deployment_matches({"canonical_deployment":deployment}, "d"*40))
+        for bad in [None, {}, dict(deployment, environment="preview"),
+                    dict(deployment, is_skipped=True),
+                    dict(deployment, latest_stage=None),
+                    dict(deployment, deployment_trigger=None),
+                    dict(deployment, deployment_trigger={"metadata":None}),
+                    dict(deployment, deployment_trigger={"metadata":{"branch":"main","commit_hash":"f"*40}})]:
+            with self.subTest(bad=bad):
+                self.assertFalse(cr.live_deployment_matches({"canonical_deployment":bad}, "d"*40))
+    def test_public_verifier_uses_descriptive_agent_and_approved_host(self):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.geturl.return_value = "https://" + cr.SITE + "/?release=" + "d"*40
+        response.status = 200
+        response.read.return_value = b"fictional"
+        with patch.object(cr, "urlopen", return_value=response) as open_url:
+            self.assertEqual(cr.public_asset_bytes("", "d"*40), b"fictional")
+            request = open_url.call_args.args[0]
+            self.assertEqual(request.get_header("User-agent"), "Basecamp-Release-Verification/1.0")
+            self.assertEqual(request.get_header("Accept-encoding"), "identity")
+            response.geturl.return_value = "https://other.invalid/"
+            with self.assertRaisesRegex(RuntimeError, "approved host"):
+                cr.public_asset_bytes("", "d"*40)
+    def test_public_http_error_is_diagnostic_not_success(self):
+        with patch.object(cr, "urlopen", side_effect=HTTPError("https://"+cr.SITE,403,"Forbidden",{},None)):
+            with self.assertRaisesRegex(RuntimeError,"index.html returned HTTP 403"):
+                cr.public_asset_bytes("", "d"*40)
+    def test_mismatched_bytes_never_pass(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"docs").mkdir()
+            (root/"docs"/"sample.js").write_bytes(b"expected")
+            with patch.object(cr,"ROOT",root), patch.object(cr,"public_asset_bytes",return_value=b"wrong"), patch.object(cr.time,"sleep"):
+                with self.assertRaisesRegex(RuntimeError,"differs from the uploaded release"):
+                    cr.verify_asset("sample.js","sample.js","d"*40)
+            with patch.object(cr,"ROOT",root), patch.object(cr,"public_asset_bytes",return_value=b"expected"):
+                cr.verify_asset("sample.js","sample.js","d"*40)
 
 if __name__ == "__main__":
     unittest.main()

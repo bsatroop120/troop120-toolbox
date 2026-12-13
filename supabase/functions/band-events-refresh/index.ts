@@ -1,3 +1,4 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // @ts-nocheck
 // Read only the configured BAND iCalendar feed; never expose the subscription token.
 import ICAL from "npm:ical.js@2.2.1";
@@ -134,7 +135,7 @@ function parseFeed(body,token,now=Date.now()){
   }
   return events.sort((a,b)=>a.starts_at.localeCompare(b.starts_at)||a.title.localeCompare(b.title));
 }
-Deno.serve(async req=>{
+Deno.serve(withBasecampCors(async req=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const bearer=req.headers.get("Authorization");
@@ -176,4 +177,4 @@ Deno.serve(async req=>{
     return reply({status:"updated",refreshed_at:refreshed,event_count:events.length});
   }catch{return reply({error:"BAND synchronization unavailable."},502);}
   finally{if(lease)try{await finish(null);}catch{/* Lease expires automatically; never expose credentials or errors. */}}
-});
+}));

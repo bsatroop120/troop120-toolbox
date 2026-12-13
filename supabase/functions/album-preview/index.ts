@@ -1,3 +1,4 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // Metadata lookup only; saves use the separate admin-only SQL RPC.
 // No service-role key. Caller JWT is passed only to this project's API.
 const cors = {
@@ -77,7 +78,7 @@ async function fetchPage(initial: string) {
   }
   throw Error("Too many redirects");
 }
-Deno.serve(async (req) => {
+Deno.serve(withBasecampCors(async (req) => {
   if(req.method==="OPTIONS")return new Response(null,{headers:cors,status:204});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const token=req.headers.get("Authorization");
@@ -107,4 +108,4 @@ Deno.serve(async (req) => {
     if(raw){const url=new URL(raw,page.url).href;if(approvedImage(url))cover_url=url;}
     return reply({title,event_month:inferMonth(title),cover_url});
   }catch{return reply({error:"Google Photos preview unavailable; enter album details manually."},502);}
-});
+}));

@@ -1,3 +1,4 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // Explicitly approved document metadata, no content export or subfolder traversal.
 // No folder IDs, resource keys, document text or credentials in the repository.
 const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
@@ -55,7 +56,7 @@ async function readDoc(id:string,folder:Folder,token:string,expectedDriveVersion
   if(x.id!==id||!allowedTypes.has(x.mimeType)||x.trashed||!Array.isArray(x.parents)||!x.parents.includes(folder.folder_id)||x.version!==expectedDriveVersion||typeof x.name!=="string"||!x.name.trim()||x.name.trim().length>240||/[\u0000-\u001f\u007f-\u009f]/.test(x.name)||!Number.isFinite(Date.parse(x.modifiedTime)))throw Error("Document changed, invalid or not a direct child of the configured folder");
   return {title:x.name.trim(),mime_type:x.mimeType,source_modified_at:x.modifiedTime};
 }
-Deno.serve(async req=>{
+Deno.serve(withBasecampCors(async req=>{
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const bearer=req.headers.get("Authorization");
@@ -99,4 +100,4 @@ Deno.serve(async req=>{
     if(!saved.ok)return reply({error:"Unable to save the Eagle resource. Previous version retained."},409);
     const row=await saved.json();return reply({row});
   }catch{return reply({error:"Unable to read the configured Drive folder or document. Previous copies retained."},502)}
-});
+}));
