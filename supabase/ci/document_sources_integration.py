@@ -173,8 +173,12 @@ def main():
             rejected("capabilities",None,unit)
             rejected("capabilities",parent,unit)
             rejected("capabilities",foreign,unit)
-            rejected("list",outside,unit,resource_id=folder["id"])
-            rejected("list",parent,unit,resource_id=folder["id"])
+            # Distinguish authorization failure from an authorized member
+            # encountering an unconfigured optional Google connection.
+            status,response=action("list",outside,unit,resource_id=folder["id"])
+            require(status==404 and json.loads(response)=={"error":"Resource unavailable"},"Unauthorized folder metadata exposed")
+            status,response=action("list",parent,unit,resource_id=folder["id"])
+            require(status==503 and json.loads(response)=={"error":"Folder connection not configured"},"Disconnected Google provider did not fail closed")
             print("PASS: real Auth, admin capabilities and optional Drive fail-closed behavior.",flush=True)
             data=b"Fictional PLC minutes for local CI.\n"
             upload={"resource_id":card_id,"file_name":"minutes.txt","mime_type":"text/plain","base64":base64.b64encode(data).decode()}

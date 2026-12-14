@@ -38,10 +38,37 @@ async function run(engine,mobile){
    rows.push({id:"starter-preview",category:"builtin-welcome",title:"Generic welcome card",url:null,body:"Fictional generic content",version:1,visible_roles:["everyone"],hidden:false});
    rows.forEach((r,i)=>Object.assign(r,{card_type:null,description:"",card_icon:null,checklist_items:[],sort_order:i}));
    const checks=new Map();
+   let documentSourcesEnabled=false;
+   const uploadedFiles=[];
+   window.enableDocumentSources=()=>{documentSourcesEnabled=true;};
+   window.lastDocumentRequest=null;
+   const fakeDocumentInvoke=async(name,{body:p})=>{
+     if(name!=="resource-document-sources"||p.unit_id!=="fixture-unit")throw Error("Wrong document source endpoint or unit");
+     window.lastDocumentRequest=p;
+     if(p.action==="capabilities")return {data:{native_upload:documentSourcesEnabled,connected_folder:documentSourcesEnabled},error:null};
+     if(!documentSourcesEnabled)return {data:null,error:{message:"Unavailable"}};
+     if(p.action==="list"){
+       const card=rows.find(r=>r.id===p.resource_id&&r.card_type==="connected-folder");
+       if(!card)throw Error("Wrong folder card");
+       return {data:{files:[{id:"fixture_file_12345",name:"Fictional meeting plan",url:"https://drive.google.com/open?id=fixture_file_12345",mime_type:"application/pdf"}]},error:null};
+     }
+     if(p.action==="upload"){
+       const card=rows.find(r=>r.id===p.resource_id&&r.card_type==="native-upload");
+       if(!card||p.file_name!=="minutes.txt"||p.mime_type!=="text/plain"||atob(p.base64)!=="Fictional minutes")throw Error("Invalid upload");
+       const id="77777777-7777-7777-7777-777777777777";
+       uploadedFiles.push({id,resource_id:card.id,file_name:p.file_name,mime_type:p.mime_type,state:"ready",size_bytes:atob(p.base64).length,object_name:"fixture-unit/"+card.id+"/"+id,created_at:"2026-12-13T00:00:00Z"});
+       return {data:{uploaded:true},error:null};
+     }
+     const f=uploadedFiles.find(f=>f.id===p.file_id);
+     if(!f)return {data:null,error:{message:"Missing file"}};
+     if(p.action==="download")return {data:new Blob(["Fictional minutes"],{type:"application/octet-stream"}),error:null};
+     if(p.action==="delete"){uploadedFiles.splice(uploadedFiles.indexOf(f),1);return {data:{removed:true},error:null};}
+     throw Error("Unexpected document action");
+   };
    function assertTransferPayload(p){
     if(Object.keys(p).sort().join(",")!=="p_copy,p_destination,p_expected_version,p_resource_id,p_unit_id")throw Error("Transfer must not accept client-supplied content or permissions");
    }
-   window.sectionTest={client:{from(table){let result=table==="toolbox_resource_sections"?sections.slice():rows.slice();return {select(){return this;},eq(k,v){if(k!=="unit_id")result=result.filter(x=>x[k]===v);return this;},in(k,v){result=result.filter(x=>v.includes(x[k]));return this;},order(){return this;},limit(){return Promise.resolve({data:result,error:null});}};},rpc(name,p){
+   window.sectionTest={client:{functions:{invoke:fakeDocumentInvoke},from(table){let result=table==="toolbox_resource_sections"?sections.slice():table==="toolbox_resource_files"?uploadedFiles.slice():rows.slice();return {select(){return this;},eq(k,v){if(k!=="unit_id")result=result.filter(x=>x[k]===v);return this;},in(k,v){result=result.filter(x=>v.includes(x[k]));return this;},order(){return this;},limit(){return Promise.resolve({data:result,error:null});}};},rpc(name,p){
     if(name==="get_toolbox_resource_builtin_sections")return Promise.resolve({data:{sections:builtins.map(x=>({...x})),legacy_unit:legacy,can_initialize:!legacy&&!initialized},error:null});
     if(name==="save_toolbox_resource_builtin_section"){
       const row=builtins.find(s=>s.key===p.p_section_key);
@@ -358,6 +385,69 @@ async function run(engine,mobile){
   await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent.includes("Starter resources added"));
   assert.equal(await page.locator("#resource-starter-button").isVisible(),false);
   assert.equal(await page.evaluate(()=>window.startersInitialized),true);
+  // Enabled-source workflows on desktop Chromium, mobile Chromium and WebKit.
+  await page.evaluate(async()=>{window.useLegacyResourceUnit();window.enableDocumentSources();await resources.openAdmin(null,true);});
+  await page.locator('[data-resource-area="troop-desk"]').click();
+  await page.locator('[data-resource-section="custom-22222222-2222-2222-2222-222222222222"]').click();
+  const type=page.locator("#resource-card-type");
+  assert.equal(await type.locator('option[value="native-upload"]').evaluate(o=>o.disabled),false);
+  assert.equal(await type.locator('option[value="connected-folder"]').evaluate(o=>o.disabled),false);
+  await type.selectOption("native-upload");
+  await page.locator("#resource-title").fill("Fixture uploaded minutes");
+  await page.locator('#resource-card-audience [data-audience-role="parent"]').check();
+  await page.locator("#resource-save").click();
+  await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent==="Resource saved.");
+  const uploadCard=await page.evaluate(()=>window.lastResourceSave);
+  assert.equal(uploadCard.card_type,"native-upload");
+  assert.equal(uploadCard.category,"custom-22222222-2222-2222-2222-222222222222");
+  assert.deepEqual(uploadCard.visible_roles,["parent"]);
+  assert.equal(uploadCard.url,null);
+  const panel=page.locator("#resource-upload-panel");
+  await panel.getByRole("status").waitFor();
+  await page.waitForFunction(()=>document.querySelector("#resource-upload-panel [role=status]").textContent==="No files uploaded yet.");
+  await panel.getByLabel("Choose resource files").setInputFiles({name:"minutes.txt",mimeType:"text/plain",buffer:Buffer.from("Fictional minutes")});
+  await panel.getByRole("button",{name:"Upload selected files",exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector("#resource-upload-panel [role=status]").textContent==="1 file(s) uploaded.");
+  assert.match(await panel.textContent(),/minutes.txt/);
+  // Check the persisted request through the editor's subsequent reads.
+  assert.equal(await page.evaluate(()=>window.lastDocumentRequest.resource_id),uploadCard.id);
+  await page.locator("#resource-cancel").click();
+  await page.locator('[data-resource-area="plc-leadership"]').click();
+  await page.locator('[data-resource-section="custom-66666666-6666-6666-6666-666666666666"]').click();
+  await type.selectOption("connected-folder");
+  await page.locator("#resource-title").fill("Fixture connected meeting plans");
+  await page.locator("#resource-url").fill("https://drive.google.com.invalid/drive/folders/fixture_folder_12345");
+  assert.equal(await page.locator("#resource-save").isDisabled(),true);
+  await page.locator("#resource-url").fill("https://drive.google.com/drive/folders/fixture_folder_12345");
+  await page.locator("#resource-save").click();
+  await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent==="Resource saved.");
+  const folderCard=await page.evaluate(()=>window.lastResourceSave);
+  assert.equal(folderCard.card_type,"connected-folder");
+  assert.equal(folderCard.category,"custom-66666666-6666-6666-6666-666666666666");
+  await page.locator("#resource-cancel").click();
+  await page.evaluate(async()=>{document.getElementById("resource-admin-panel").hidden=true;document.getElementById("leadership-reports-panel").hidden=false;document.getElementById("leadership-center").hidden=false;await resources.openAdditionalArea("plc-leadership");});
+  const folder=page.locator('[data-document-source="'+folderCard.id+'"]');
+  await folder.getByRole("button",{name:"Load files",exact:true}).click();
+  const item=folder.getByRole("link",{name:"Fictional meeting plan",exact:true});
+  await item.waitFor();
+  assert.equal(await item.getAttribute("href"),"https://drive.google.com/open?id=fixture_file_12345");
+  assert.equal(await item.getAttribute("rel"),"noopener noreferrer");
+  await page.evaluate(async()=>{resources.closeAdditionalArea();document.getElementById("leadership-reports-panel").hidden=true;document.getElementById("resource-center-panel").hidden=false;await resources.openDesk();});
+  const card=page.locator('[data-document-source="'+uploadCard.id+'"]');
+  await card.getByRole("button",{name:"Load files",exact:true}).click();
+  const download=card.getByRole("button",{name:"minutes.txt",exact:true});
+  await download.waitFor();
+  const [event]=await Promise.all([page.waitForEvent("download"),download.click()]);
+  assert.equal(event.suggestedFilename(),"minutes.txt");
+  assert.equal(await page.evaluate(()=>window.lastDocumentRequest.action),"download");
+  await page.evaluate(async()=>{resources.closeDesk();document.getElementById("resource-center-panel").hidden=true;document.getElementById("resource-admin-panel").hidden=false;await resources.openAdmin(null,true);});
+  await page.locator('[data-resource-area="troop-desk"]').click();
+  await page.locator('[data-resource-section="custom-22222222-2222-2222-2222-222222222222"]').click();
+  await page.locator('[data-resource-card-id="'+uploadCard.id+'"]').getByRole("button",{name:"Edit",exact:true}).click();
+  await panel.getByRole("button",{name:"Remove",exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector("#resource-upload-panel [role=status]").textContent==="File removed.");
+  assert.equal(await page.evaluate(()=>window.lastDocumentRequest.action),"delete");
+  assert.equal(await panel.getByRole("button",{name:"Remove",exact:true}).count(),0);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 }
