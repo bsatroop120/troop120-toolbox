@@ -82,6 +82,29 @@
   flex: none;
 }
 
+#administration-workspace .administration-groups > .administration-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+#administration-workspace .administration-groups > .administration-group > h3 {
+  flex-basis: 100%;
+  margin: 0 0 0.1rem;
+}
+
+#administration-workspace .administration-groups > .administration-group > .administration-module {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.875rem;
+  justify-content: flex-start;
+}
+
 .administration-browsing > section:not(#administration-workspace) {
   display: none !important;
 }
@@ -202,6 +225,10 @@
 @media (max-width: 700px) {
   #administration-workspace .administration-tabs {
     gap: 0.25rem;
+  }
+
+  #administration-workspace .administration-groups > .administration-group > .administration-module {
+    min-height: 44px;
   }
 
   .administration-layout-workspace {

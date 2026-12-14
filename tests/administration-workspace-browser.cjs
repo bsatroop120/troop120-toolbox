@@ -7,11 +7,14 @@ const {linkedAssets}=require("./active-assets.cjs");
 const files=["administration-workspace","administration-visibility","administration-layout"];
 const styles=linkedAssets(fs.readFileSync("docs/index.html","utf8"))
   .filter(file=>file.endsWith(".css")).map(file=>fs.readFileSync("docs/"+file,"utf8"));
-const body=`<html data-basecamp-theme="denim-linen"><body><main id="main"><div class="panel">
+const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class="workspace"><div class="panel">
   <nav id="admin-navigation">
     <button data-panel="admin-panel" aria-current="page">Accounts &amp; Members</button>
     <button data-panel="resource-admin-panel">Manage Resources</button>
     <button data-panel="attendance-admin-panel" hidden>Attendance</button>
+    <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
+    <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
+    <button data-panel="system-accounts-panel">System Accounts</button>
   </nav>
   <nav id="navigation"><button data-panel="photos-panel">Pictures &amp; Albums</button></nav>
   <nav id="account-navigation"></nav>
@@ -49,6 +52,20 @@ async function run(){
         await Promise.all([visibilityEditor.load(),layoutEditor.load()]);
       });
       assert.equal(await page.locator(".administration-tabs button").count(),7);
+      await page.locator(".administration-tabs").getByRole("button",{name:"Roles & Permissions",exact:true}).click();
+      const shortcuts=await page.locator(".administration-groups .administration-module").evaluateAll(buttons=>
+        buttons.map(button=>({width:button.offsetWidth,height:button.offsetHeight,
+          groupWidth:button.parentElement.clientWidth,top:button.offsetTop})));
+      assert.equal(shortcuts.length,3);
+      for(const shortcut of shortcuts){
+        assert.ok(shortcut.width<shortcut.groupWidth-24,"Administration tool buttons size to their labels");
+        if(viewport.width>700)assert.ok(shortcut.height<=38,"Desktop tool buttons are compact");
+        else assert.ok(shortcut.height>=44,"Mobile tool buttons retain comfortable tap targets");
+      }
+      if(viewport.width>700){
+        const tops=shortcuts.map(button=>button.top);
+        assert.ok(Math.max(...tops)-Math.min(...tops)<=2,`Desktop tool buttons share a row: ${JSON.stringify(shortcuts)}`);
+      }
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
       for(const mode of ["light","dark"]){
         const layout=await page.evaluate(mode=>{
