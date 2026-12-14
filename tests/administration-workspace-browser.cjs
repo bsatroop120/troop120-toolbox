@@ -86,7 +86,12 @@ async function run(){
             el("calendar-source-management").hidden=tool!=="sources";el("annual-type-management").hidden=tool==="sources";
           }
         };
-        for(const b of el("admin-navigation").querySelectorAll('[data-panel="calendar-sources-admin-panel"],[data-panel="google-calendar-admin-panel"],[data-panel="photos-panel"]'))b.addEventListener("click",()=>showCalendar(b.dataset.panel,b.dataset.tool||null));
+        for(const b of el("admin-navigation").querySelectorAll('[data-panel="admin-panel"],[data-panel="calendar-sources-admin-panel"],[data-panel="google-calendar-admin-panel"],[data-panel="photos-panel"]'))b.addEventListener("click",()=>showCalendar(b.dataset.panel,b.dataset.tool||null));
+        window.__openAdminHome=()=>{
+          el("admin-navigation").hidden=false;
+          showCalendar("administration-home");
+          el("administration-workspace").dispatchEvent(new CustomEvent("administration-home"));
+        };
         // Exercise an existing control listener and normal member navigation
         // without loading real albums or modifying live data.
         el("photos-categories").addEventListener("click",()=>el("photos-dialog").showModal());
@@ -104,6 +109,17 @@ async function run(){
         await Promise.all([visibilityEditor.load(),layoutEditor.load()]);
       });
       assert.equal(await page.locator(".administration-tabs button").count(),6);
+      await page.evaluate(()=>window.__openAdminHome());
+      const directory=page.locator(".administration-directory");
+      await directory.waitFor({state:"visible"});
+      assert.equal(await directory.locator("h2").textContent(),"Unit & Members");
+      assert.equal(await page.locator("#admin-panel").isVisible(),false,"Home does not automatically open member accounts");
+      await directory.getByRole("button",{name:/Accounts & Members/}).click();
+      await page.locator("#admin-panel").waitFor({state:"visible"});
+      assert.equal(await directory.isVisible(),false,"Accounts & Members remains an explicit route");
+      await page.evaluate(()=>window.__openAdminHome());
+      assert.equal(await directory.locator("h2").textContent(),"Unit & Members");
+      assert.equal(await directory.isVisible(),true);
       assert.equal(await page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true}).count(),0);
       await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).click();
       assert.equal(await page.locator(".administration-groups").getByRole("button",{name:/Google Calendar/}).count(),0);
@@ -152,7 +168,9 @@ async function run(){
       });
       assert.equal(panes.columns,viewport.width>700?2:1);
       if(viewport.width>700)assert.ok(panes.detail>panes.picker,"Selected item appears beside the Nav Items card");
-      assert.equal(await page.locator(".administration-detail-header h3").textContent(),"Troop Desk");
+      assert.equal(await page.locator(".administration-detail-header > div:first-child > h3").textContent(),"Dashboard","Dashboard is the initial navigation selection");
+      assert.equal(await page.locator(".administration-layout-list button[aria-pressed=true]").count(),1);
+      assert.match(await page.locator(".administration-layout-list button[aria-pressed=true]").textContent(),/Dashboard/);
       for(const mode of ["light","dark"]){
         const layout=await page.evaluate(mode=>{
           document.documentElement.dataset.basecampAppearance=mode;
@@ -223,7 +241,7 @@ async function run(){
       await inline.waitFor({state:"visible"});
       assert.equal(await page.locator("#photos-panel").count(),1,"Reuse the one existing panel");
       assert.equal(await picker.isVisible(),true,"Keep the Nav Items editor open");
-      assert.equal(await page.locator(".administration-detail-header h3").textContent(),"Pictures & Albums");
+      assert.equal(await page.locator(".administration-detail-header > div:first-child > h3").textContent(),"Pictures & Albums");
       assert.equal(await page.locator(".administration-detail-body").getByRole("button",{name:"Settings",exact:true}).count(),0);
       for(const name of ["Manage Categories","+ Add Album","Upload Settings"])assert.equal(await inline.getByRole("button",{name,exact:true}).isVisible(),true);
       await inline.getByRole("button",{name:"Manage Categories",exact:true}).click();
@@ -254,6 +272,23 @@ async function run(){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Inline album management fits the viewport");
       assert.equal(await visibility.getByRole("checkbox").count(),1);
       const checkbox=visibility.getByRole("checkbox",{name:"Hide from Left Nav",exact:true});
+      assert.equal(await page.locator('.administration-detail-header > #administration-visibility').count(),1,"Visibility is part of the Pictures & Albums header");
+      assert.equal(await visibility.getByRole("heading",{name:"Visibility",exact:true}).isVisible(),false);
+      const photoHeader=await page.locator(".administration-detail-header").evaluate(header=>{
+        const rect=node=>node.getBoundingClientRect();
+        const title=rect(header.querySelector(":scope > div:first-child > h3"));
+        const controls=rect(header.querySelector("#administration-visibility form"));
+        const save=rect(header.querySelector("#administration-visibility button[type=submit]"));
+        const bounds=rect(header);
+        return {titleRight:title.right,controlsLeft:controls.left,controlsRight:controls.right,headerRight:bounds.right,
+          titleMid:(title.top+title.bottom)/2,saveMid:(save.top+save.bottom)/2,height:bounds.height,saveHeight:save.height};
+      });
+      assert.ok(photoHeader.controlsRight<=photoHeader.headerRight+1,"Header controls do not overflow");
+      if(viewport.width>700){
+        assert.ok(photoHeader.controlsLeft>=photoHeader.titleRight,"Visibility is positioned to the right of the title");
+        assert.ok(Math.abs(photoHeader.titleMid-photoHeader.saveMid)<=3,"Title and visibility controls share a line");
+        assert.ok(photoHeader.height<=55 && photoHeader.saveHeight<=30,"Header remains compact: "+JSON.stringify(photoHeader));
+      }
       assert.equal(await checkbox.evaluate(input=>Math.round(input.getBoundingClientRect().width)),18);
       const density=await page.evaluate(()=>{
         const rect=selector=>document.querySelector(selector).getBoundingClientRect();
@@ -282,6 +317,7 @@ async function run(){
       await page.locator('#navigation [data-panel="photos-panel"]').waitFor({state:"hidden"});
       await picker.getByRole("button",{name:"Troop Desk",exact:true}).click();
       assert.equal(await inline.count(),0,"Selecting another Nav Item restores the photo panel");
+      assert.equal(await page.locator(".administration-detail-header > #administration-visibility").count(),0,"Other pages keep their original visibility layout");
       assert.equal(await page.locator("#photos-panel").isVisible(),false);
       assert.equal(await eagles.isChecked(),true,"A draft survives leaving its page");
       assert.equal(await visibility.getByRole("button",{name:"Save visibility",exact:true}).isEnabled(),true,"Saving another page leaves this draft unsaved");

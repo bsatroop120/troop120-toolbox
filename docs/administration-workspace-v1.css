@@ -921,3 +921,68 @@
     #main #administration-workspace .administration-custom-header > button { min-height: 44px; }
   }
 }
+
+/* Pictures & Albums: put the existing visibility form in the selected
+   item's title bar without expanding the gallery or adding another card. */
+@media screen {
+  #main #administration-workspace .administration-detail-header:has(> #administration-visibility.administration-inline-visibility) {
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    padding-block: 0.55rem;
+    min-height: 3rem;
+    box-sizing: border-box;
+  }
+  #main #administration-workspace #administration-visibility.administration-inline-visibility {
+    margin-left: auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  #main #administration-workspace #administration-visibility.administration-inline-visibility h3[hidden] {
+    display: none !important;
+  }
+  #main #administration-workspace #administration-visibility.administration-inline-visibility form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem 0.6rem;
+    max-width: none;
+    margin: 0;
+  }
+  #main #administration-workspace #administration-visibility.administration-inline-visibility fieldset:not([hidden]) {
+    flex: 0 0 auto;
+  }
+  #main #administration-workspace #administration-visibility.administration-inline-visibility fieldset > label {
+    min-height: 26px;
+    padding: 0;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+  #main #administration-workspace #administration-visibility.administration-inline-visibility .administration-visibility-actions {
+    flex: 0 0 auto;
+    margin: 0;
+    gap: 0.25rem;
+  }
+  #main #administration-workspace #administration-visibility.administration-inline-visibility button {
+    min-height: 26px;
+    padding: 0.15rem 0.45rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  #main #administration-workspace #administration-visibility.administration-inline-visibility p[role="status"]:not(:empty) {
+    flex-basis: 100%;
+    text-align: right;
+    font-size: 0.75rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 700px), (pointer: coarse) {
+    #main #administration-workspace #administration-visibility.administration-inline-visibility fieldset > label,
+    #main #administration-workspace #administration-visibility.administration-inline-visibility button {
+      min-height: 44px;
+    }
+  }
+}

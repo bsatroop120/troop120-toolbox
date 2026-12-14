@@ -16,6 +16,7 @@
     ["new","New Scouts & Parents","people","extendable","welcome-panel"],["admin","Admin","settings","fixed"],
     ["settings","My Settings","settings","fixed"]
   ];
+  const defaultSelection = "dashboard";
   const defaultFor = anchor => builtins.find(([key]) => key === anchor);
   const protectedSections = {
     patrols:[["Patrol Tools",["Menu Planning","Patrol Roster"]]],
@@ -76,7 +77,7 @@
     if (!topActions) editor.append(controls);
     editor.append(workspace, footer, status, dialog);
     let revision = 0, serial = 0, loaded = false, busy = false;
-    let selected = "desk", baseline = [], draft = [], members = [], resourceOptions = [], suppressed = [];
+    let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], suppressed = [];
     const originalLinks = new WeakMap();
 
     const dirty = () => JSON.stringify(baseline) !== JSON.stringify(draft);
@@ -277,7 +278,8 @@
       detail.dataset.navItem = selected;
       detail.replaceChildren(header, body);
       if (visibility) {
-        body.before(visibility);
+        if (selected === "pictures") header.append(visibility);
+        else body.before(visibility);
         visibility.dispatchEvent(new CustomEvent("administration-nav-item", {detail:selected}));
       }
       if (!item) {
@@ -473,7 +475,7 @@
     function reset() {
       serial++;
       loaded=busy=false;
-      selected="desk";
+      selected=defaultSelection;
       draft=baseline=members=resourceOptions=suppressed=[];
       status.textContent="";
       if (dialog.open) dialog.close();

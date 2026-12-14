@@ -20,6 +20,26 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,"http://12
   const page=await ctx.newPage();await page.goto(base+"?fixture="+role+"&mobile=1");
   await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:25000});
   await page.locator("#navigation [data-patrol-id]").waitFor({state:"attached",timeout:15000});
+  if(role==="admin"){
+   const entry=page.locator('#account-navigation button[data-panel="admin-panel"]');
+   await entry.waitFor({state:"attached",timeout:15000});
+   const openAdmin=async()=>{
+    await page.locator("#account-toggle").click();
+    await entry.click();
+    await page.locator(".administration-directory").waitFor({state:"visible"});
+    assert.equal(await page.locator(".administration-directory h2").textContent(),"Unit & Members");
+    assert.equal(await page.locator("#admin-panel").isVisible(),false);
+   };
+   await openAdmin();
+   await page.locator(".administration-groups").getByRole("button",{name:/Accounts & Members/}).click();
+   await page.locator("#admin-panel").waitFor({state:"visible"});
+   await openAdmin();
+   await page.locator(".administration-tabs").getByRole("button",{name:"Roles & Permissions",exact:true}).click();
+   await openAdmin();
+   await page.locator("#brand-home").click();
+   await page.locator("#dashboard-panel").waitFor({state:"visible"});
+   console.log("PASS: Administration home, explicit Accounts & Members and re-entry");
+  }
   await page.locator("#mobile-troop-menu-toggle").click();
   const menu=page.locator("#mobile-troop-menu"),staff=["admin","leader"].includes(role);
   if(staff){
