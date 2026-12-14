@@ -19,7 +19,7 @@
       ["Access", ["roles-permissions-panel", "leadership-permissions-panel", "system-accounts-panel"]]
     ]],
     ["events", "Events & Calendars", [
-      ["Calendars & planning", ["calendar-sources-admin-panel", "scoutbook-calendar-admin-panel", "band-admin-panel", "google-calendar-admin-panel", "trip-drive-admin-panel"]]
+      ["Calendars & planning", ["calendar-sources-admin-panel:sources", "calendar-sources-admin-panel", "scoutbook-calendar-admin-panel", "band-admin-panel", "google-calendar-admin-panel", "trip-drive-admin-panel"]]
     ]],
     ["communications", "Communications", [
       ["Communication tools", ["announcements-admin-panel", "chat-admin-panel"]]
@@ -47,7 +47,8 @@
     "roles-permissions-panel": "Configure unit roles and delegated access.",
     "leadership-permissions-panel": "Manage access by adult leadership position.",
     "system-accounts-panel": "Manage protected system accounts.",
-    "calendar-sources-admin-panel": "Manage calendar sources, event types and synchronization.",
+    "calendar-sources-admin-panel:sources": "Manage calendar connections, additional calendars and historical retention.",
+    "calendar-sources-admin-panel": "Manage event types, colors and filter availability.",
     "trip-drive-admin-panel": "Manage trip planning settings.",
     "announcements-admin-panel": "Create and manage unit announcements.",
     "chat-admin-panel": "Manage posts and supervised chats.",
@@ -60,9 +61,9 @@
 
   function catalog(buttons) {
     const byKey = new Map(buttons.filter(button => !button.hidden && !button.disabled).map(button => [routeKey(button), button]));
-    // The Annual Calendar settings already contain the Google Calendar route.
-    // Keep the standalone route as a fallback when Annual Calendar is unavailable.
-    const redundantGoogle = byKey.has("calendar-sources-admin-panel");
+    // The Calendar Sources settings contain the Google Calendar route.
+    // Keep the standalone route as a fallback when that hub is unavailable.
+    const redundantGoogle = byKey.has("calendar-sources-admin-panel:sources") || byKey.has("calendar-sources-admin-panel");
     const assigned = new Set(tabs.flatMap(([, , groups]) => groups.flatMap(([, keys]) => keys)));
     const entries = tabs.map(([id, label, groups]) => ({
       id,

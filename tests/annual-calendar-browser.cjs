@@ -234,7 +234,7 @@ async function verifyTypeManager(browser){
   await page.goto("https://fixture.invalid/");
   await page.setContent('<main class="panel">'+html.slice(start,end).replace('id="calendar-sources-admin-panel" hidden','id="calendar-sources-admin-panel"')+'</main>');
   for(const file of styles)await page.addStyleTag({path:path.join(docs,file)});
-  for(const file of ["annual-calendar-model-v1.js","calendar-sources-admin-v1.js"])await page.addScriptTag({path:path.join(docs,file)});
+  for(const file of ["annual-calendar-model-v1.js","calendar-sources-admin-v2.js"])await page.addScriptTag({path:path.join(docs,file)});
   await page.evaluate(async()=>{
    window.__saved=window.BasecampAnnualModel.defaultCatalog();window.__saved.types.push({key:"holiday",label:"Holiday",color:"#fabf8f",filter:true});window.__writes=[];
    const client={rpc:async(name,p)=>{
@@ -253,6 +253,7 @@ async function verifyTypeManager(browser){
    window.__manager=window.createBasecampCalendarSourcesAdmin({client,el,getUnit:()=>"unit",getActor:()=>"admin",getGeneration:()=>1,navigate:()=>{}});
    await window.__manager.open();
   });
+  assert.equal(await page.locator("#calendar-source-management").isVisible(),false);
   const rows=page.locator(".annual-type-setting-row");
   await rows.first().waitFor();assert.equal(await rows.count(),9);
   assert.equal(await rows.getByRole("button",{name:"Required"}).count(),3);
@@ -282,6 +283,31 @@ async function verifyTypeManager(browser){
   assert.equal(await page.locator('#calendar-source-type option[value="'+service.key+'"]').count(),0);
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.locator("#annual-type-management").evaluate(e=>e.scrollWidth<=e.clientWidth+2),"mobile event type manager fits");
+  await page.evaluate(()=>window.__manager.open("sources"));
+  assert.equal(await page.locator("#annual-type-management").isVisible(),false);
+  assert.equal(await page.locator("#calendar-source-management").isVisible(),true);
+  assert.equal(await page.locator("#calendar-sources-title").textContent(),"Calendar Sources");
+  // The hidden add/edit form contains two more buttons; only displayed
+  // actions have layout dimensions until that form is opened.
+  const dimensions=()=>page.locator("#calendar-source-management .calendar-source-actions > button:visible").evaluateAll(buttons=>buttons.map(b=>({label:b.textContent,width:b.offsetWidth,parent:b.parentElement.clientWidth,height:b.offsetHeight})));
+  const mobileActions=await dimensions();
+  assert.equal(mobileActions.length,4,"Three connected calendars and retention action are visible");
+  for(const b of mobileActions)assert.ok(b.height>=44&&b.width<b.parent,"Mobile source actions remain touch-friendly without filling the row: "+JSON.stringify(b));
+  await page.setViewportSize({width:1280,height:900});
+  const desktopActions=await dimensions();
+  assert.equal(desktopActions.length,4);
+  for(const b of desktopActions)assert.ok(b.height>=34&&b.height<=40&&b.width<b.parent,"Desktop source actions are compact: "+JSON.stringify(b));
+  await page.locator("#calendar-source-add").click();
+  const editActions=await dimensions();
+  assert.equal(editActions.length,6,"Add Calendar reveals save and cancel actions");
+  for(const b of editActions)assert.ok(b.height>=34&&b.height<=40&&b.width<b.parent,"Visible editor actions are compact: "+JSON.stringify(b));
+  await page.locator("#calendar-source-cancel").click();
+  await page.evaluate(()=>{document.getElementById("calendar-sources-retention").value="3";window.confirm=()=>false;});
+  assert.equal(await page.evaluate(()=>window.__manager.canLeave("calendar-sources-admin-panel")),false,"Switching sections preserves unsaved settings confirmation");
+  await page.evaluate(()=>{document.getElementById("calendar-sources-retention").value="5";window.confirm=()=>true;});
+  await page.evaluate(()=>window.__manager.open());
+  assert.equal(await page.locator("#annual-type-management").isVisible(),true);
+  assert.equal(await page.locator("#calendar-source-management").isVisible(),false);
  }finally{await page.close();}
 }
 

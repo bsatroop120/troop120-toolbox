@@ -95,7 +95,12 @@ window.createBasecampCalendarSourcesAdmin=function({client,el,getUnit,getActor,g
    try{const r=await client.rpc("get_toolbox_calendar_sources_sync_status",{p_unit_id:c.unit});if(!active(c))return;if(r.error||!Array.isArray(r.data))throw Error("status");statuses=Object.fromEntries(r.data.map(s=>[s.id,s]));statusReady=true;}
    catch{if(active(c)){statuses={};statusReady=false;}}
  }
- async function open(){
+ async function open(tool=null){
+   const sources=tool==="sources";
+   el("calendar-sources-title").textContent=sources?"Calendar Sources":"Annual Calendar";
+   el("calendar-sources-description").textContent=sources?"Manage calendar connections, additional calendars and historical retention.":"Manage event types, calendar colors and filters.";
+   el("annual-type-management").hidden=sources;
+   el("calendar-source-management").hidden=!sources;
    reset();const c=context();if(!c.unit||!c.actor||panel().hidden)return;message("Loading calendar sources…");void loadCatalog();
    try{const [r,t]=await Promise.all([client.rpc("list_toolbox_calendar_sources_admin",{p_unit_id:c.unit}),client.rpc("get_toolbox_annual_calendar_retention",{p_unit_id:c.unit})]);
      if(!active(c))return;if(r.error||!Array.isArray(r.data))throw Error("sources");
@@ -156,6 +161,6 @@ window.createBasecampCalendarSourcesAdmin=function({client,el,getUnit,getActor,g
  el("calendar-source-add").addEventListener("click",()=>edit());el("calendar-source-cancel").addEventListener("click",clearForm);form().addEventListener("submit",save);
  el("calendar-sources-save-retention").addEventListener("click",()=>void saveRetention());
  for(const b of panel().querySelectorAll("[data-calendar-integration]"))b.addEventListener("click",()=>navigate(b.dataset.calendarIntegration));
- function canLeave(id){if(id==="calendar-sources-admin-panel"||panel().hidden)return true;if(catalogChanged()||!form().hidden||(retained!==null&&Number(retention().value)!==retained))return window.confirm("Discard unsaved Annual Calendar settings?");return true;}
+ function canLeave(id){if(panel().hidden)return true;if(catalogChanged()||!form().hidden||(retained!==null&&Number(retention().value)!==retained))return window.confirm("Discard unsaved Annual Calendar settings?");return true;}
  return {open,reset,canLeave};
 };

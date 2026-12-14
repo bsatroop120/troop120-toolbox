@@ -101,7 +101,7 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css?v=denim-linen-1">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v195.js?v=contrast-navigation-1"></script>
+<script defer src="./whats-new-v195.js?v=split-sources-1"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js?v=base-camp-restore-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=base-camp-restore-1"></script>
@@ -138,17 +138,17 @@
 <link rel="stylesheet" href="./role-preview-v3.css">
 <script defer src="./role-preview-v1.js"></script>
 <link rel="stylesheet" href="./annual-calendar-v1.css?v=compact-return-2">
-<link rel="stylesheet" href="./calendar-sources-admin-v1.css?v=2">
+<link rel="stylesheet" href="./calendar-sources-admin-v1.css?v=split-sources-1">
 <script defer src="./annual-calendar-release-v1.js?v=2"></script>
 <script defer src="./annual-calendar-model-v1.js?v=holiday-source-only-2"></script>
 <script defer src="./annual-calendar-preferences-v1.js?v=holiday-source-only-2"></script>
 <script defer src="./annual-calendar-pdf-v1.js"></script>
 <script defer src="./annual-calendar-v1.js?v=native-one-page-pdf-1"></script>
-<script defer src="./calendar-sources-admin-v2.js"></script>
+<script defer src="./calendar-sources-admin-v2.js?v=split-sources-1"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
-<script defer src="./admin-navigation-v6.js?v=administration-layout-1"></script>
+<script defer src="./admin-navigation-v6.js?v=split-sources-1"></script>
 <link rel="stylesheet" href="./administration-workspace-v1.css?v=contrast-navigation-1">
-<script defer src="./administration-workspace-v1.js?v=contrast-navigation-1"></script>
+<script defer src="./administration-workspace-v1.js?v=split-sources-1"></script>
 <script defer src="./administration-visibility-v1.js?v=page-visibility-1"></script>
 <script defer src="./administration-layout-v1.js?v=page-visibility-1"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
@@ -159,7 +159,7 @@
 <script defer src="./login-race-v1.js?v=historical-months-1"></script>
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
-<script defer src="./app-email-auth-v196.js?v=administration-layout-1"></script>
+<script defer src="./app-email-auth-v196.js?v=split-sources-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
@@ -597,7 +597,7 @@
 </section>
 </div></section>
 <section id="band-admin-panel" hidden>
-<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Annual Calendar</button>
+<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Calendar Sources</button>
 <div class="band-heading"><h2>BAND Integration</h2><button type="button" id="band-refresh">Sync Events from BAND</button></div>
 <p>Upcoming events are imported from the private BAND calendar subscription. The subscription URL is stored securely in Supabase and is not displayed here.</p>
 <p class="small">Upcoming Events displays all imported upcoming events, excluding regular Troop Meetings and respecting the optional PLC and Parent Meeting filter.</p>
@@ -608,11 +608,11 @@
 <p class="small">Upcoming Events checks for newer events when the shared cache is at least 15 minutes old. Administrators can sync immediately. BAND remains the source for event details. Enabled Basecamp RSVPs are managed separately.</p>
 </section>
 <section id="calendar-sources-admin-panel" hidden aria-labelledby="calendar-sources-title">
-<div class="directory-header"><div><h2 id="calendar-sources-title">Annual Calendar</h2><p>Manage event types, calendar connections and retained history.</p></div></div>
+<div class="directory-header"><div><h2 id="calendar-sources-title">Annual Calendar</h2><p id="calendar-sources-description">Manage event types, calendar colors and filters.</p></div></div>
 <section class="calendar-source-card" id="annual-type-management"><div class="directory-header"><div><h3>Manage Event Types</h3><p class="small">Set the name, calendar color and filter availability for each event type. Changes apply to every member. Removing a type leaves its events intact as Uncategorized. The three core types are required.</p></div><button id="annual-type-add" type="button" class="secondary" disabled>Add Event Type</button></div>
 <div id="annual-type-catalog-list" aria-label="Event types"></div>
 <div class="calendar-source-actions annual-type-management-actions"><button id="annual-type-save" type="button" disabled>Save Changes</button><button id="annual-type-reload" type="button" class="secondary" disabled>Reload</button></div><p id="annual-type-catalog-status" class="status" role="status" aria-live="polite"></p></section>
-<section class="calendar-source-card"><h3>Calendar Sources</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-calendar-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
+<div id="calendar-source-management" hidden><section class="calendar-source-card"><h3>Connected calendars</h3><p class="small">These connections retain their existing settings, visibility and RSVP behavior.</p><div class="calendar-source-actions"><button type="button" class="secondary" data-calendar-integration="scoutbook-calendar-admin-panel">Scoutbook Calendar</button><button type="button" class="secondary" data-calendar-integration="band-admin-panel">BAND Calendar</button><button type="button" class="secondary" data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section>
 <section class="calendar-source-card"><h3>Historical calendar retention</h3><p class="small">Keep completed scouting years in addition to the current year. Reducing this permanently removes older archived records.</p><div class="calendar-source-actions"><label for="calendar-sources-retention">Completed scouting years</label><select id="calendar-sources-retention" disabled><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select><button type="button" id="calendar-sources-save-retention" disabled>Save retention</button></div></section>
 <div class="directory-header"><div><h3>Additional calendars</h3><p class="small">Development preview: Google-hosted iCal subscriptions refresh automatically when an authorized member opens Home or the current Annual Calendar (at most once per source every six hours). Owners can also use Sync Now. No provider request runs while nobody uses Basecamp. Synchronized additional calendars appear in the annual calendar according to each account’s visibility. Additional calendars also appear as read-only summaries on the Dashboard and Upcoming Events.</p></div><button type="button" id="calendar-source-add" disabled>Add Calendar</button></div>
 <p id="calendar-sources-status" class="status" role="status" aria-live="polite"></p>
@@ -625,11 +625,11 @@
 <label class="band-meeting-toggle"><input type="checkbox" id="calendar-source-enabled"><span>Enable calendar</span></label>
 <div class="calendar-source-actions"><button id="calendar-source-save" type="submit">Save Calendar</button><button id="calendar-source-cancel" type="button" class="secondary">Cancel</button></div>
 </form>
-<div id="calendar-sources-list"></div>
+<div id="calendar-sources-list"></div></div>
 </section>
 
 <section id="scoutbook-calendar-admin-panel" hidden aria-labelledby="scoutbook-calendar-title">
-<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Annual Calendar</button>
+<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Calendar Sources</button>
 <section class="scoutbook-upload-card" aria-labelledby="scoutbook-calendar-title">
 <div class="directory-header"><div><h3 id="scoutbook-calendar-title">Scoutbook Calendar</h3><p>Read-only synchronization of troop events from Scoutbook Plus alongside BAND and Google Calendar.</p></div><button type="button" class="secondary" id="scoutbook-calendar-sync" disabled>Sync Now</button></div>
 <p id="scoutbook-calendar-summary" class="small"></p><p id="scoutbook-calendar-status" class="status" role="status" aria-live="polite"></p>
@@ -641,7 +641,7 @@
 </section>
 
 <section id="google-calendar-admin-panel" hidden>
-<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Annual Calendar</button>
+<button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Calendar Sources</button>
 <div class="directory-header"><div><h2>Google Calendar</h2><p>Import events from a dedicated troop calendar alongside BAND. Read-only synchronization.</p></div><button type="button" class="secondary" id="google-calendar-sync" disabled>Sync Now</button></div>
 <p id="google-calendar-summary" class="small"></p><p id="google-calendar-status" class="status" role="status" aria-live="polite"></p>
 <div class="field"><label for="google-calendar-url">Secret address in iCal format</label><input id="google-calendar-url" type="password" autocomplete="off" spellcheck="false" placeholder="Paste the private iCal address" disabled><p class="small">In Google Calendar on a desktop, open the troop calendar’s Settings and sharing → Integrate calendar → Secret address in iCal format. Keep that address private. Basecamp never displays the saved URL.</p></div>

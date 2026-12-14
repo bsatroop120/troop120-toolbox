@@ -15,6 +15,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
     <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
     <button data-panel="system-accounts-panel">System Accounts</button>
+    <button data-panel="calendar-sources-admin-panel" data-tool="sources">Calendar Sources</button>
     <button data-panel="calendar-sources-admin-panel">Annual Calendar</button>
     <button data-panel="google-calendar-admin-panel">Google Calendar</button>
   </nav>
@@ -23,7 +24,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
   <section id="admin-panel">Member directory</section>
-  <section id="calendar-sources-admin-panel" hidden><h2>Annual Calendar</h2><section class="calendar-source-card"><h3>Calendar Sources</h3><button data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></section></section>
+  <section id="calendar-sources-admin-panel" hidden><h2 id="calendar-sources-title">Annual Calendar</h2><div id="annual-type-management">Event types</div><div id="calendar-source-management" hidden><section class="calendar-source-card"><h3>Connected calendars</h3><div class="calendar-source-actions"><button data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section></div></section>
   <section id="google-calendar-admin-panel" hidden><div class="directory-header"><div><h2>Google Calendar</h2><p>Read-only synchronization.</p></div><button>Sync Now</button></div><div class="rsvp-source-settings">Show Calendar</div></section>
 </div></main></body></html>`;
 
@@ -53,15 +54,17 @@ async function run(){
             el("admin-panel").hidden=true;
             return true;
           },listResources:async()=>[],openResource(){}});
-        const showCalendar=id=>{
+        const showCalendar=(id,tool=null)=>{
           for(const b of el("admin-navigation").querySelectorAll("button[data-panel]")){
-            if(b.dataset.panel===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+            if(b.dataset.panel===id&&(b.dataset.tool||null)===tool)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
           }
           for(const name of ["admin-panel","calendar-sources-admin-panel","google-calendar-admin-panel"])el(name).hidden=name!==id;
+          if(id==="calendar-sources-admin-panel"){
+            el("calendar-sources-title").textContent=tool==="sources"?"Calendar Sources":"Annual Calendar";
+            el("calendar-source-management").hidden=tool!=="sources";el("annual-type-management").hidden=tool==="sources";
+          }
         };
-        for(const id of ["calendar-sources-admin-panel","google-calendar-admin-panel"]){
-          el("admin-navigation").querySelector(`[data-panel="${id}"]`).addEventListener("click",()=>showCalendar(id));
-        }
+        for(const b of el("admin-navigation").querySelectorAll('[data-panel="calendar-sources-admin-panel"],[data-panel="google-calendar-admin-panel"]'))b.addEventListener("click",()=>showCalendar(b.dataset.panel,b.dataset.tool||null));
         el("calendar-sources-admin-panel").querySelector("[data-calendar-integration]").addEventListener("click",()=>showCalendar("google-calendar-admin-panel"));
         await Promise.all([visibilityEditor.load(),layoutEditor.load()]);
       });
@@ -69,7 +72,15 @@ async function run(){
       assert.equal(await page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true}).count(),0);
       await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).click();
       assert.equal(await page.locator(".administration-groups").getByRole("button",{name:/Google Calendar/}).count(),0);
+      const eventTools=page.locator(".administration-groups .administration-module");
+      assert.match(await eventTools.first().textContent(),/Calendar Sources/);
       await page.locator(".administration-groups").getByRole("button",{name:/Annual Calendar/}).click();
+      assert.equal(await page.locator("#annual-type-management").isVisible(),true);
+      assert.equal(await page.locator("#calendar-source-management").isVisible(),false);
+      await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).click();
+      await page.locator(".administration-groups").getByRole("button",{name:/Calendar Sources/}).click();
+      assert.equal(await page.locator("#annual-type-management").isVisible(),false);
+      assert.equal(await page.locator("#calendar-source-management").isVisible(),true);
       await page.locator("#calendar-sources-admin-panel").getByRole("button",{name:"Google Calendar",exact:true}).click();
       await page.locator("#google-calendar-admin-panel").waitFor({state:"visible"});
       assert.equal(await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).getAttribute("aria-pressed"),"true");

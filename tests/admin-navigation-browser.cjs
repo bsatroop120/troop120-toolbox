@@ -50,7 +50,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(mobile){await page.locator("#mobile-admin-navigation>.mobile-section-toggle").waitFor({state:"visible"});await page.locator("#mobile-admin-navigation>.mobile-section-toggle").click();}
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
-   assert.equal(await nav.locator("button[data-panel]").count(),32);
+   assert.equal(await nav.locator("button[data-panel]").count(),33);
    assert.equal(await nav.locator('details[data-admin-group="troop"] button[data-tool="color-scheme"] + button[data-tool="plc"]').count(),1,"PLC Settings directly follows Color Scheme");
    assert.equal(await nav.locator("details[open]").count(),1);
    // Verify actual computed colors for all eight palettes and both appearances.
@@ -113,7 +113,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator('button[data-panel="backups-panel"]').getAttribute("aria-current"),"page");
    await page.evaluate(()=>window.BasecampAdminNavigation.pending(document.getElementById("admin-navigation"),4));
    assert.equal(await nav.locator(".admin-group-pending").textContent(),"4");
-   const selection=await page.evaluate(()=>{const n=document.querySelector('#admin-navigation button[data-panel="calendar-sources-admin-panel"]');return window.BasecampAdminNavigation.selected(n,"scoutbook-calendar-admin-panel",null,true);});
+   const selection=await page.evaluate(()=>{const n=document.querySelector('#admin-navigation button[data-panel="calendar-sources-admin-panel"][data-tool="sources"]');return window.BasecampAdminNavigation.selected(n,"scoutbook-calendar-admin-panel",null,true);});
    assert.equal(selection,true);
    const last=nav.locator('details[data-admin-group="system"]');
    await last.locator("summary").click();
@@ -135,7 +135,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator('button[data-panel="quartermaster-admin-panel"]').evaluate(e=>e.hidden),false,"Allowed equipment route remains available");
    await page.close();
   }
-  console.log("PASS: six real administration groups, all 32 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
+  console.log("PASS: six real administration groups, all 33 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
  }finally{await browser.close();}
  await require("./administration-workspace-browser.cjs")();
 })().catch(e=>{console.error(e);process.exitCode=1;});
