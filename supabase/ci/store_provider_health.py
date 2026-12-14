@@ -1,6 +1,7 @@
 """Persist only bounded provider aggregates on the existing private database.
 No raw API payloads, account details or credentials are logged.
 """
+import base64
 import json
 import os
 import re
@@ -17,13 +18,19 @@ FIELDS = {
 }
 SQL = """
 begin;
+create temporary table provider_health_input(value text not null) on commit drop;
+\\copy provider_health_input(value) from stdin
+__PAYLOAD__
+\\.
+create temporary table provider_health_payload on commit drop as
+select convert_from(decode(value,'base64'),'UTF8')::jsonb as payload from provider_health_input;
 insert into toolbox_private.provider_health_daily(provider,day,measured_at,metrics)
 select 'github', (j->>'day')::date, (j->>'measured_at')::timestamptz,j
-from jsonb_array_elements((:'payload')::jsonb->'history') j
+from jsonb_array_elements((select payload from provider_health_payload)->'history') j
 on conflict(provider,day) do nothing;
 insert into toolbox_private.provider_health_daily(provider,day,measured_at,metrics)
 select j->>'provider',(j->'metrics'->>'day')::date,(j->'metrics'->>'measured_at')::timestamptz,j->'metrics'
-from jsonb_array_elements((:'payload')::jsonb->'providers') j
+from jsonb_array_elements((select payload from provider_health_payload)->'providers') j
 on conflict(provider,day) do update set measured_at=excluded.measured_at,metrics=excluded.metrics
 where excluded.measured_at>=provider_health_daily.measured_at;
 delete from toolbox_private.provider_health_daily where day<(now() at time zone 'UTC')::date-399;
@@ -48,7 +55,7 @@ def main():
         raw=Path(sys.argv[1]).read_bytes()
         if len(raw)>500000: raise ValueError()
         value=validate(json.loads(raw))
-        payload=json.dumps(value,separators=(",",":"),allow_nan=False)
+        payload=base64.b64encode(json.dumps(value,separators=(",",":"),allow_nan=False).encode()).decode("ascii")
     except (OSError,ValueError,KeyError,TypeError,IndexError):
         fail("Provider aggregate file failed validation.")
     _,env=connection()
@@ -56,8 +63,8 @@ def main():
     for key in ("BREVO_API_KEY","GH_TOKEN","CLOUDFLARE_API_TOKEN","CLOUDFLARE_HEALTH_TOKEN","CLOUDFLARE_ACCOUNT_ID","SUPABASE_DB_URL"):
         env.pop(key,None)
     try:
-        p=subprocess.run(["psql","-X","-w","-qAt","-v","ON_ERROR_STOP=1","-v","payload="+payload],
-                         input=SQL,env=env,text=True,capture_output=True,timeout=40)
+        p=subprocess.run(["psql","-X","-w","-qAt","-v","ON_ERROR_STOP=1"],
+                         input=SQL.replace("__PAYLOAD__",payload),env=env,text=True,capture_output=True,timeout=40)
     except (OSError,subprocess.TimeoutExpired):
         fail("Provider health database write unavailable.")
     if p.returncode:

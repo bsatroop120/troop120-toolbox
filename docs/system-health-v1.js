@@ -24,7 +24,8 @@
  function measurementIssue(sample,serverTime,provider){
   if(!sample)return issue("unknown",provider+" monitoring has no verified reading.");
   const age=Date.parse(serverTime)-Date.parse(sample.measured_at);
-  if(!Number.isFinite(age)||age< -300000||age>36*3600000)return issue("unknown",provider+" measurement is stale or has an invalid timestamp. Check the collector or refresh.");
+  if(!Number.isFinite(age)||age< -300000)return issue("unknown",provider+" measurement timestamp is invalid. Check the collector.");
+  if(age>36*3600000)return issue("unknown","Daily "+provider+" health measurement overdue.");
   return null;
  }
  function sizeIssue(value,limit,settings,label){
@@ -60,7 +61,10 @@
   if(!r||!dateKey(r.day)||!timestamp(r.measured_at)||new Date(r.measured_at).toISOString().slice(0,10)!==r.day||!ghSizes.every(k=>nullableInt(r[k]))||!(r.github_status===null||ghProviders.includes(r.github_status))||!(r.latest_publish_workflow===null||ghConclusions.includes(r.latest_publish_workflow))||!(r.latest_publish_workflow_at===null||timestamp(r.latest_publish_workflow_at))||!(r.last_deployed_at===null||timestamp(r.last_deployed_at))||!(r.pages_sync===null||ghSync.includes(r.pages_sync))||!(r.site_http_status===null||integer(r.site_http_status)&&r.site_http_status>=100&&r.site_http_status<=599))return null;
   const c=r.workflow_counts;
   if(c!==null&&(!c||!["successful","failed","pending","other"].every(k=>integer(c[k]))||c.successful+c.failed+c.pending+c.other>100))return null;
-  return {day:r.day,measured_at:r.measured_at,repository_kb:r.repository_kb,pages_source_bytes:r.pages_source_bytes,artifact_bytes:r.artifact_bytes,cache_bytes:r.cache_bytes,github_status:r.github_status,latest_publish_workflow:r.latest_publish_workflow,latest_publish_workflow_at:r.latest_publish_workflow_at,last_deployed_at:r.last_deployed_at,pages_sync:r.pages_sync,site_http_status:r.site_http_status,workflow_counts:c===null?null:{successful:c.successful,failed:c.failed,pending:c.pending,other:c.other}};
+  if(r.release_scope!==undefined&&r.release_scope!==true)return null;
+  const release=r.release_scope===true;
+  if(release&&(!(r.repository_private===null||typeof r.repository_private==="boolean")||!(r.branch_protected===null||typeof r.branch_protected==="boolean")||!nullableInt(r.security_alerts)))return null;
+  return {...(release?{release_scope:true,repository_private:r.repository_private,branch_protected:r.branch_protected,security_alerts:r.security_alerts}:{}),day:r.day,measured_at:r.measured_at,repository_kb:r.repository_kb,pages_source_bytes:r.pages_source_bytes,artifact_bytes:r.artifact_bytes,cache_bytes:r.cache_bytes,github_status:r.github_status,latest_publish_workflow:r.latest_publish_workflow,latest_publish_workflow_at:r.latest_publish_workflow_at,last_deployed_at:r.last_deployed_at,pages_sync:r.pages_sync,site_http_status:r.site_http_status,workflow_counts:c===null?null:{successful:c.successful,failed:c.failed,pending:c.pending,other:c.other}};
  }
  function normalizeGithubHistory(v){
   if(!v||v.version!==1||!Array.isArray(v.history)||v.history.length>400)return null;
@@ -77,14 +81,13 @@
   const out={};
   const put=(key,problem)=>{if(problem&&(!out[key]||severityRank[problem.level]>severityRank[out[key].level]))out[key]=problem;};
   put("repository",sizeIssue(r.repository_kb===null?null:r.repository_kb*1024,1e9,settings,"Repository storage"));
-  put("pages",sizeIssue(r.pages_source_bytes,1e9,settings,"Published Pages source"));
-  if(r.site_http_status===null)put("website",issue("unknown","Website availability has not been verified."));
-  else if(r.site_http_status<200||r.site_http_status>=300)put("website",issue(r.site_http_status>=500?"critical":"warning","Website check returned HTTP "+r.site_http_status+"."));
-  if(r.pages_sync==="out_of_sync")put("deployment",issue("warning","Published Pages deployment is out of sync."));
-  else if(r.pages_sync===null||r.last_deployed_at===null)put("deployment",issue("unknown","Deployment synchronization or last successful deployment could not be verified."));
+  if(!r.release_scope)return {measurement:issue("unknown","Waiting for the production provider collector. Previous GitHub Pages readings are retained for history only.")};
+  if(r.branch_protected===false)put("protection",issue("warning","GitHub reports that main is not protected."));
+  else if(r.branch_protected===null)put("protection",issue("unknown","Main branch protection could not be verified."));
+  if(r.security_alerts!==null&&r.security_alerts>0)put("security",issue("warning","Open Dependabot alerts require review."));
   if(["failure","cancelled","timed_out","action_required","startup_failure","stale"].includes(r.latest_publish_workflow))
-   put("workflow",issue("warning","Latest Pages workflow: "+r.latest_publish_workflow+"."));
-  else if(r.latest_publish_workflow===null||r.latest_publish_workflow==="pending")put("workflow",issue("unknown","Latest Pages workflow is unverified or pending."));
+   put("workflow",issue("warning","Latest guarded release workflow: "+r.latest_publish_workflow+"."));
+  else if(r.latest_publish_workflow===null||r.latest_publish_workflow==="pending")put("workflow",issue("unknown","Latest guarded release workflow is unverified or pending."));
   if(r.workflow_counts===null)put("actions",issue("unknown","Recent GitHub Actions run counts are unavailable."));
   if(r.github_status==="critical")put("service",issue("critical","GitHub reports a critical service incident."));
   else if(["minor","major","maintenance"].includes(r.github_status))put("service",issue("warning","GitHub service status: "+r.github_status+"."));
@@ -125,18 +128,23 @@
  const api={normalize,severity,percent,fmt,validSettings,normalizeGithubRow,normalizeGithubHistory,githubSeverity,combinedSeverity,supabaseIssues,githubIssues,markTrail,syncNavigationTrail};
  if(typeof module!=="undefined"&&module.exports){module.exports=api;return;}
  root.BasecampSystemHealth=api;
- root.createBasecampSystemHealth=function({client,el,getScope,onBadgeChanged=()=>{},onDenied=()=>{},getGithub=async()=>{const res=await root.fetch("https://raw.githubusercontent.com/bsatroop120/troop120-toolbox/system-health-history/history.json",{credentials:"omit",referrerPolicy:"no-referrer",redirect:"error",signal:AbortSignal.timeout(10000)});if(!res.ok)throw Error("GitHub readings unavailable");const body=await res.text();if(body.length>500000)throw Error("History too large");return JSON.parse(body);}}){
+ root.createBasecampSystemHealth=function({client,el,getScope,onBadgeChanged=()=>{},onDenied=()=>{}}){
+  const providerModel=root.BasecampProviderHealth;
   const panel=el("system-health-panel"),badge=el("system-health-badge"),workspace=el("health-workspace"),form=el("health-threshold-form"),warning=el("health-warning"),critical=el("health-critical"),save=el("health-save-thresholds"),cancel=el("health-cancel-thresholds"),formStatus=el("health-threshold-status"),status=el("health-status");
-  let state=null,days=30,sequence=0,timer=null,loading=false,saving=false,opened=false,dirty=false,draftRevision=null,provider="supabase",githubData=null,githubAt=0,githubScope=null,githubDays=30;
-  const providerTabs=el("health-provider-tabs"),githubWorkspace=el("health-github-workspace");
+  let state=null,days=30,sequence=0,timer=null,loading=false,saving=false,opened=false,dirty=false,draftRevision=null,provider="overview",githubData=null,providerData={},githubAt=0,githubScope=null,githubDays=30;
+  const providerTabs=el("health-provider-tabs");
+  const workspaces={overview:el("health-overview-workspace"),supabase:workspace,github:el("health-github-workspace"),cloudflare:el("health-cloudflare-workspace"),brevo:el("health-brevo-workspace")};
+  const providerNames={overview:"Overview",supabase:"Supabase",github:"GitHub",cloudflare:"Cloudflare",brevo:"Brevo"};
+  const measuredAt=r=>r?"Last measurement: "+new Date(r.measured_at).toLocaleString(undefined,{year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",timeZoneName:"short"}):"No verified measurement available.";
   function showProvider(){
-   const visible=!!state&&opened;providerTabs.hidden=!visible;workspace.hidden=!visible||provider!=="supabase";githubWorkspace.hidden=!visible||provider!=="github";
+   const visible=!!state&&opened;providerTabs.hidden=!visible;
+   for(const [key,panel] of Object.entries(workspaces))panel.hidden=!visible||provider!==key;
    for(const button of providerTabs.querySelectorAll("[data-health-provider]"))button.setAttribute("aria-pressed",String(button.dataset.healthProvider===provider));
   }
   for(const button of providerTabs.querySelectorAll("[data-health-provider]"))button.addEventListener("click",()=>{
    if(!state||saving||button.dataset.healthProvider===provider)return;
    if(dirty&&!root.confirm("Discard unsaved capacity thresholds?"))return;
-   if(dirty)resetDraft();provider=button.dataset.healthProvider;showProvider();if(provider==="github")paintGithub();
+   if(dirty)resetDraft();provider=button.dataset.healthProvider;showProvider();
   });
   const same=(a,b)=>!!a&&!!b&&a.unit===b.unit&&a.actor===b.actor&&a.generation===b.generation;
   const node=(tag,cls,txt)=>{const n=panel.ownerDocument.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
@@ -154,16 +162,26 @@
    const nav=el(id);
    if(nav)routeObserver.observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","disabled"]});
   }
-  function githubLevel(){return state?githubSeverity(githubData,state.settings,state.server_time):"unknown";}
-  function updateCombinedBadge(){
-   const providers={supabase:severity(state),github:githubLevel()};
-   for(const button of providerTabs.querySelectorAll("[data-health-provider]")){
-    const level=providers[button.dataset.healthProvider];
-    markTrail(button,trailTitle[level]?issue(level,trailTitle[level]+" — review "+button.textContent.replace(/[!?]$/,"").trim()+"."):null);
+  function issuesFor(key){
+   if(key==="github")return githubIssues(githubData,state.settings,state.server_time);
+   const external=providerModel.issues(key,providerData[key],state.server_time);
+   if(key==="supabase"){
+    const {measurement,...other}=external;
+    return {...supabaseIssues(state),...other,...(measurement?{service:measurement}:{})};
    }
-   setBadge(combinedSeverity(providers.supabase,providers.github));
+   return external;
   }
-  function clearGithubCache(){githubData=null;githubAt=0;githubScope=null;}
+  function githubLevel(){return state?issueLevel(issuesFor("github")):"unknown";}
+  function overallLevel(){return Object.keys(providerNames).filter(k=>k!=="overview").reduce((l,key)=>combinedSeverity(l,issueLevel(issuesFor(key))),"healthy");}
+  function updateCombinedBadge(){
+   const overall=overallLevel();
+   for(const button of providerTabs.querySelectorAll("[data-health-provider]")){
+    const key=button.dataset.healthProvider,level=key==="overview"?overall:issueLevel(issuesFor(key));
+    markTrail(button,trailTitle[level]?issue(level,trailTitle[level]+" — review "+providerNames[key]+"."):null);
+   }
+   setBadge(overall);
+  }
+  function clearGithubCache(){githubData=null;providerData={};githubAt=0;githubScope=null;}
   function githubCard(title,value,detail,problem){
    const c=node("section","health-card health-github-card"),heading=node("h3","",title);
    markTrail(heading,problem);
@@ -172,14 +190,14 @@
    return c;
   }
   function paintGithub(){
-   if(!opened||!state||provider!=="github")return;
+   if(!opened||!state)return;
    const r=githubData?.sample??null,level=githubLevel(),cards=el("health-github-cards"),alert=el("health-github-alert");
    const issues=githubIssues(githubData,state.settings,state.server_time);
-   el("health-github-measured-at").textContent=r?"Last daily measurement: "+new Date(r.measured_at).toLocaleString()+" · recorded in UTC":"No GitHub readings available.";
+   el("health-github-measured-at").textContent=measuredAt(r);
    markTrail(el("health-github-measured-at"),issues.measurement);
    if(issues.measurement)el("health-github-measured-at").prepend(panel.ownerDocument.createTextNode(issues.measurement.detail+" "));
    alert.dataset.level=level;alert.hidden=level==="healthy";
-   alert.textContent=level==="unknown"?"GitHub readings are missing, incomplete, pending or older than 36 hours. Check the collector and deployment status.":level==="warning"?"GitHub warning: review the site, deployment, service status and capacity cards.":level==="critical"?"Critical GitHub warning: review the site, service status and capacity cards.":"";
+   alert.textContent=issues.measurement?.detail??(level==="healthy"?"":"Review the marked GitHub repository, workflow or service readings.");
    const size=(v)=>fmt(v??null);
    const limit=1e9;
    const sizeDetail=(v)=>v===null||v===undefined?"No verified size":(100*v/limit).toFixed(1)+"% of 1 GB reference";
@@ -187,16 +205,61 @@
    const counts=r?.workflow_counts;
    cards.replaceChildren(
     githubCard("Repository storage",size(repoBytes),sizeDetail(repoBytes)+" · GitHub reported repository size, approximate",issues.repository),
-    githubCard("Published Pages source",size(r?.pages_source_bytes),sizeDetail(r?.pages_source_bytes)+" · uncompressed deployed docs tree, not billing data",issues.pages),
-    githubCard("Website availability",r?.site_http_status==null?"Unavailable":"HTTP "+r.site_http_status,"Daily unauthenticated public site check, not continuous uptime",issues.website),
-    githubCard("Deployment synchronization",r?.pages_sync==="in_sync"?"In sync":r?.pages_sync==="out_of_sync"?"Out of sync":"Unavailable",r?.last_deployed_at?"Last successful Pages deployment: "+new Date(r.last_deployed_at).toLocaleString():"No successful deployment verified",issues.deployment),
-    githubCard("Latest Pages workflow",r?.latest_publish_workflow??"Unavailable",r?.latest_publish_workflow_at?new Date(r.latest_publish_workflow_at).toLocaleString()+" · latest main-branch publish workflow":"Workflow not verified",issues.workflow),
+    githubCard("Latest guarded release workflow",r?.release_scope?r.latest_publish_workflow??"Unavailable":"Unavailable",r?.release_scope&&r.latest_publish_workflow_at?new Date(r.latest_publish_workflow_at).toLocaleString()+" · main branch Cloudflare publish workflow":"New production collector required",issues.workflow),
+    githubCard("Repository visibility",r?.repository_private===true?"Private":r?.repository_private===false?"Public":"Unavailable","Repository visibility is informational; private cutover still requires release and security approval."),
+    githubCard("Main branch protection",r?.branch_protected===true?"Protected":r?.branch_protected===false?"Not protected":"Unavailable","Reported by GitHub; this is not a complete security audit.",issues.protection),
+    githubCard("Open Dependabot alerts",r?.security_alerts??"Not verified","Optional aggregate; availability depends on GitHub plan and token permissions.",issues.security),
     githubCard("GitHub Actions",counts?counts.successful+" passed":"Unavailable",counts?counts.failed+" failed · "+counts.pending+" pending · "+counts.other+" other, latest up to 100 main-branch runs":"Recent run counts unavailable",issues.actions),
     githubCard("Artifact storage",size(r?.artifact_bytes),"Unexpired artifacts, complete first page only; not billed storage"),
     githubCard("Cache storage",size(r?.cache_bytes),"Active repository cache usage, not account billing totals"),
     githubCard("GitHub service status",r?.github_status==="none"?"Operational":r?.github_status??"Unavailable","Provider-reported overall status at measurement time",issues.service)
    );
    drawGithubHistory();
+  }
+  function externalCard(title,value,detail,problem){return githubCard(title,String(value??"Unavailable"),detail,problem);}
+  function paintExternal(){
+   const present=v=>v===null||v===undefined?"Unavailable":String(v);
+   const yesNo=(v,yes,no)=>v===true?yes:v===false?no:"Unavailable";
+   const readStatus=(r,key)=>r?.[key]==="none"?"Operational":r?.[key]??"Unavailable";
+   for(const key of ["cloudflare","brevo"]){
+    const r=providerData[key],problems=issuesFor(key),level=issueLevel(problems);
+    const measured=el("health-"+key+"-measured-at"),alert=el("health-"+key+"-alert"),cards=el("health-"+key+"-cards");
+    measured.textContent=measuredAt(r);markTrail(measured,problems.measurement);
+    alert.hidden=level==="healthy";alert.dataset.level=level;
+    alert.textContent=problems.measurement?.detail??(level==="healthy"?"":"Follow the marked readings below.");
+    if(key==="cloudflare")cards.replaceChildren(
+     externalCard("Production website",r?.http_status==null?"Unavailable":"HTTP "+r.http_status,"https://troop120b.org/ · sampled public HTTPS check, not continuous uptime",problems.website),
+     externalCard("DNS resolution",yesNo(r?.dns_ok,"Resolved","Not resolved"),"Public DNS resolution for troop120b.org",problems.dns),
+     externalCard("HTTPS / TLS",yesNo(r?.tls_ok,"Verified","Failed"),"HTTPS request uses normal certificate validation.",problems.tls),
+     externalCard("Pages custom domain",yesNo(r?.domain_configured,"Configured","Not configured"),"Cloudflare Pages project must list the production hostname.",problems.domain),
+     externalCard("Production deployment",r?.deploy_status??"Unavailable",r?.last_deployed_at?"Last deployment: "+new Date(r.last_deployed_at).toLocaleString():"No verified canonical deployment",problems.deployment),
+     externalCard("Deployment synchronization",r?.deploy_sync==="in_sync"?"In sync":r?.deploy_sync==="out_of_sync"?"Out of sync":"Unavailable","Compares canonical deployment and main website source trees.",problems.sync),
+     externalCard("Zone traffic / errors",r?.requests==null?"Not verified":present(r.requests)+" requests",r?.errors==null?"Optional zone Analytics Read access required; no unavailable counts are treated as zero.":present(r.errors)+" estimated 5xx responses over the last 24 hours",problems.traffic),
+     externalCard("Cloudflare service status",readStatus(r,"service_status"),"Provider-reported overall status at collection time.",problems.service)
+    );
+    else{
+     const used=r?.plan==="free"&&r.remaining!=null?300-r.remaining:null;
+     cards.replaceChildren(
+      externalCard("Daily email usage",used==null?"Unavailable":used+" / 300","Provider-reported shared Free plan allowance, including marketing and transactional sends.",problems.quota),
+      externalCard("Remaining email allowance",r?.plan==="free"?present(r.remaining):"Not verified","Warning at 225 used; critical at 270; limit at 300. No automatic upgrade.",problems.quota),
+      externalCard("Transactional delivery",r?.delivered==null?"Unavailable":present(r.delivered)+" delivered",r?.requests==null?"No verified report":present(r.requests)+" requests today; requests and delivery events need not match within the report window.",problems.delivery),
+      externalCard("Bounced emails",r?.hard_bounces==null||r?.soft_bounces==null?"Unavailable":present(r.hard_bounces+r.soft_bounces),present(r?.hard_bounces)+" hard · "+present(r?.soft_bounces)+" soft bounces today",problems.bounces),
+      externalCard("Blocked emails",present(r?.blocked),"Transactional blocks in today's aggregate report.",problems.blocked),
+      externalCard("Brevo account / transactional service",r?.api_ok===true?yesNo(r.relay_enabled,"API reachable · enabled","Disabled"):"Unavailable","Account API and SMTP enablement, not proof of end-to-end inbox delivery or provider-wide incident status.",problems.service)
+     );
+    }
+   }
+  }
+  function paintOverview(){
+   const out=el("health-overview-cards"),overall=overallLevel();
+   el("health-overview-summary").textContent=overall==="healthy"?"No flagged issues in the monitored readings.":overall==="unknown"?"Some monitoring readings need verification.":overall==="critical"?"Critical readings need attention.":"Warnings need attention.";
+   out.replaceChildren(...["supabase","github","cloudflare","brevo"].map(key=>{
+    const problems=issuesFor(key),level=issueLevel(problems),first=Object.values(problems).sort((a,b)=>severityRank[b.level]-severityRank[a.level])[0];
+    const card=externalCard(providerNames[key],level==="healthy"?"No flagged issues":trailTitle[level],first?first.detail:({supabase:"Database and storage capacity",github:"Source code, repository protection and releases",cloudflare:"Production hosting, DNS and HTTPS",brevo:"Email allowance and delivery"})[key],first);
+    const open=node("button","secondary","Open "+providerNames[key]);open.type="button";open.addEventListener("click",()=>{
+     providerTabs.querySelector('[data-health-provider="'+key+'"]').click();
+    });card.append(open);return card;
+   }));
   }
   function drawGithubHistory(){
    const out=el("health-github-chart"),growth=el("health-github-growth"),count=el("health-github-count");out.replaceChildren();
@@ -206,7 +269,7 @@
    const series=[["repository_kb","health-db-line",1024],["pages_source_bytes","health-files-line",1],["artifact_bytes","health-artifact-line",1],["cache_bytes","health-cache-line",1]];
    const values=rows.flatMap(r=>series.map(([k,,scale])=>r[k]===null?null:r[k]*scale)).filter(v=>v!==null);
    if(!values.length){out.append(node("p","health-empty","No recorded sizes in this period yet."));growth.textContent="History begins with the first real measurement.";return;}
-   const chart=svgNode("svg",{viewBox:"0 0 640 210",role:"img","aria-label":"Daily GitHub repository, Pages source, artifact and cache sizes"});
+   const chart=svgNode("svg",{viewBox:"0 0 640 210",role:"img","aria-label":"Daily GitHub repository, legacy Pages source, artifact and cache sizes"});
    const left=66,right=624,top=15,bottom=174,ceiling=Math.max(1e6,Math.ceil(Math.max(...values)/1e6)*1e6);
    const x=day=>left+(right-left)*(Date.parse(day)-start)/(end-start),y=v=>bottom-(bottom-top)*v/ceiling;
    for(let i=0;i<=4;i++){const v=ceiling*i/4,py=y(v);chart.append(svgNode("line",{x1:left,x2:right,y1:py,y2:py,class:"health-gridline"}));const t=svgNode("text",{x:left-5,y:py+4,"text-anchor":"end",class:"health-axis"});t.textContent=(v/1e6).toFixed(v<1e7?1:0)+" MB";chart.append(t);}
@@ -279,7 +342,7 @@
    const d=state,s=d.sample,l=severity(d),cards=el("health-capacity-cards"),breakdown=el("health-breakdown"),alert=el("health-alert");
    const issues=supabaseIssues(d);
    cards.replaceChildren(card("Database",s?.database_bytes??null,d.database_limit_bytes,d.settings,issues.database),card("File storage",s?.storage_bytes??null,d.storage_limit_bytes,d.settings,issues.storage));
-   el("health-measured-at").textContent=s?"Last daily measurement: "+new Date(s.measured_at).toLocaleString()+" · recorded in UTC":"No daily measurement available.";
+   el("health-measured-at").textContent=measuredAt(s);
    markTrail(el("health-measured-at"),issues.measurement);
    if(issues.measurement)el("health-measured-at").prepend(panel.ownerDocument.createTextNode(issues.measurement.detail+" "));
    alert.hidden=l==="healthy";alert.dataset.level=l;
@@ -292,24 +355,36 @@
    }else breakdown.append(node("p","health-empty","No database breakdown available."));
    drawHistory(d);
    el("health-threshold-summary").textContent="Warning: "+d.settings.warning_percent+"% · Critical: "+d.settings.critical_percent+"%";
-   if(!dirty||!d.can_edit)resetDraft();else syncForm();paintGithub();
+   const service=providerData.supabase,serviceProblem=issuesFor("supabase").service;
+   el("health-supabase-service").replaceChildren(externalCard("Project database connectivity",service?.database_ok===true?"Verified at collection":service?.database_ok===false?"Connection failed":"Not yet verified",measuredAt(service)+" · successful capacity RPC also verifies current database access.",serviceProblem));
+   if(!dirty||!d.can_edit)resetDraft();else syncForm();paintGithub();paintExternal();paintOverview();
   }
   function clearView(){state=null;showProvider();
-   for(const id of ["health-measured-at","health-github-measured-at","health-status"])markTrail(el(id),null);el("health-capacity-cards").replaceChildren();el("health-breakdown").replaceChildren();el("health-history-chart").replaceChildren();el("health-growth").textContent="";el("health-threshold-summary").textContent="";el("health-measured-at").textContent="";el("health-alert").hidden=true;el("health-github-cards").replaceChildren();el("health-github-chart").replaceChildren();el("health-github-count").textContent="";el("health-github-growth").textContent="";el("health-github-measured-at").textContent="";resetDraft();}
+   for(const id of ["health-overview-cards","health-cloudflare-cards","health-brevo-cards","health-supabase-service"])el(id).replaceChildren();
+   for(const id of ["health-overview-summary","health-cloudflare-alert","health-brevo-alert","health-cloudflare-measured-at","health-brevo-measured-at"])el(id).textContent="";
+   for(const id of ["health-measured-at","health-github-measured-at","health-cloudflare-measured-at","health-brevo-measured-at","health-status"])markTrail(el(id),null);el("health-capacity-cards").replaceChildren();el("health-breakdown").replaceChildren();el("health-history-chart").replaceChildren();el("health-growth").textContent="";el("health-threshold-summary").textContent="";el("health-measured-at").textContent="";el("health-alert").hidden=true;el("health-github-cards").replaceChildren();el("health-github-chart").replaceChildren();el("health-github-count").textContent="";el("health-github-growth").textContent="";el("health-github-measured-at").textContent="";resetDraft();}
   async function refresh(force=false){
    const scope=getScope();if(!scope||saving||(!force&&loading))return false;
    const requested=opened?days:0,id=++sequence,valid=()=>id===sequence&&same(scope,getScope());
    loading=true;el("health-refresh").disabled=true;syncForm();
-   if(opened){markTrail(status,null);status.textContent="Loading capacity…";}
+   if(opened){markTrail(status,null);status.textContent="Loading System Health…";}
    try{
     const {data,error}=await client.rpc("get_toolbox_system_health",{p_unit_id:scope.unit,p_days:requested});
     if(!valid())return false;
     if(error?.code==="42501"){clearGithubCache();clearView();setBadge(null);status.textContent="Administrator access required.";onDenied();return false;}
     const next=error?null:normalize(data);if(!next)throw Error("Capacity unavailable");
-    if(!same(githubScope,scope)||Date.now()-githubAt>(githubData?1800000:300000)){
-     let readings=null;try{readings=normalizeGithubHistory(await getGithub());}catch{}
+    if(!same(githubScope,scope)||Date.now()-githubAt>300000){
+     let readings=null;
+     try{
+      const result=await client.rpc("get_toolbox_provider_health",{p_unit_id:scope.unit});
+      if(!valid())return false;
+      if(result.error?.code==="42501"){clearGithubCache();clearView();setBadge(null);status.textContent="Administrator access required.";onDenied();return false;}
+      if(!result.error)readings=result.data;
+     }catch{}
      if(!valid())return false;
-     githubData=readings;githubAt=Date.now();githubScope={...scope};
+     githubData=normalizeGithubHistory(readings?.github);
+     providerData=Object.fromEntries(["cloudflare","brevo","supabase"].map(key=>[key,providerModel.normalize(key,readings?.[key])]));
+     githubAt=Date.now();githubScope={...scope};
     }
     state=next;markTrail(status,null);updateCombinedBadge();status.textContent="";paint();return true;
    }catch{
@@ -319,7 +394,7 @@
    }finally{if(valid()){loading=false;el("health-refresh").disabled=false;syncForm();}}
   }
   function reset(){
-   sequence++;if(timer!==null)root.clearInterval(timer);timer=null;loading=saving=opened=false;days=30;githubDays=30;provider="supabase";clearGithubCache();clearView();status.textContent="";setBadge(null);
+   sequence++;if(timer!==null)root.clearInterval(timer);timer=null;loading=saving=opened=false;days=30;githubDays=30;provider="overview";clearGithubCache();clearView();status.textContent="";setBadge(null);
    el("health-refresh").disabled=false;
    for(const b of panel.querySelectorAll("[data-health-days]"))b.setAttribute("aria-pressed",String(b.dataset.healthDays==="30"));
    for(const b of panel.querySelectorAll("[data-github-days]"))b.setAttribute("aria-pressed",String(b.dataset.githubDays==="30"));
