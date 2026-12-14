@@ -104,6 +104,7 @@ jobs:
           node --test tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
           node tests/leadership-permissions-browser.cjs
           node tests/admin-navigation-browser.cjs
+          node tests/administration-workspace-browser.cjs
       - name: Member role editor checks
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
         run: |

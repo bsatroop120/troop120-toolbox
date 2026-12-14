@@ -57,7 +57,7 @@
 <script defer src="./patrol-patches-v1.js?v=crop-1"></script>
 <script defer src="./meal-planning-v26.js?v=troop-only-2"></script>
 <link rel="stylesheet" href="./resource-management-v1.css?v=event-packing-2">
-<script defer src="./resources-v15.js?v=admin-document-sources-4"></script>
+<script defer src="./resources-v15.js?v=administration-layout-1"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
@@ -93,7 +93,7 @@
 <script defer src="./scoutmaster-messages-v5.js?v=base-camp-restore-1"></script>
 <script defer src="./issue-messages-v5.js?v=base-camp-restore-1"></script>
 <link rel="stylesheet" href="./orientation-v3.css">
-<script defer src="./orientation-v1.js"></script>
+<script defer src="./orientation-v1.js?v=generic-onboarding-1"></script>
 <link rel="stylesheet" href="./stationary-navigation-v1.css">
 <link rel="stylesheet" href="./welcome-v2.css?v=no-troop-emblem-1">
 <link rel="stylesheet" href="./quick-access-v4.css">
@@ -101,7 +101,7 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css?v=denim-linen-1">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v195.js?v=document-sources-1"></script>
+<script defer src="./whats-new-v195.js?v=administration-layout-1"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js?v=base-camp-restore-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=base-camp-restore-1"></script>
@@ -146,9 +146,11 @@
 <script defer src="./annual-calendar-v1.js?v=native-one-page-pdf-1"></script>
 <script defer src="./calendar-sources-admin-v2.js"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
-<script defer src="./admin-navigation-v6.js?v=system-health-1"></script>
+<script defer src="./admin-navigation-v6.js?v=administration-layout-1"></script>
 <link rel="stylesheet" href="./administration-workspace-v1.css">
 <script defer src="./administration-workspace-v1.js"></script>
+<script defer src="./administration-visibility-v1.js"></script>
+<script defer src="./administration-layout-v1.js"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js"></script>
 <script defer src="./adult-position-permissions-v5.js?v=permission-clarity-1"></script>
@@ -157,7 +159,7 @@
 <script defer src="./login-race-v1.js?v=historical-months-1"></script>
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
-<script defer src="./app-email-auth-v196.js?v=cloudflare-auth-1"></script>
+<script defer src="./app-email-auth-v196.js?v=administration-layout-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
@@ -328,7 +330,9 @@
 <aside id="packing-list-navigation" class="leadership-navigation packing-list-navigation" aria-label="Packing list documents" hidden><p class="eyebrow" id="packing-list-navigation-title">Lists</p><nav id="packing-list-links" aria-label="Available packing lists"></nav></aside>
 <aside id="my-settings-navigation" class="leadership-navigation" aria-label="My Settings" hidden><p class="eyebrow">My Settings</p><nav aria-label="My Settings sections"><button type="button" data-settings-section="scrolling-announcements" aria-controls="my-settings-scrolling-announcements" aria-current="page">Scrolling Announcements</button><button type="button" data-settings-section="appearance" aria-controls="my-settings-appearance">Appearance</button><button type="button" data-settings-section="color-scheme" aria-controls="my-settings-color-scheme">Color Scheme</button><button type="button" data-settings-section="button-colors" aria-controls="my-settings-button-colors">Button Colors</button><button type="button" data-settings-section="quick-access" aria-controls="my-settings-quick-access">Quick Access</button><button type="button" data-settings-section="navigation-order" aria-controls="my-settings-navigation-order">Navigation Order</button><button type="button" data-settings-section="notifications" aria-controls="my-settings-notifications">Notifications</button></nav></aside>
 <div class="panel">
-<section id="administration-workspace" hidden></section>
+<section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
+<section id="custom-navigation-panel" aria-label="Unit resources" hidden></section>
+<dialog id="administration-resource-dialog" aria-label="Resource"><div id="administration-resource-content"></div><form method="dialog"><button type="submit" class="secondary">Close</button></form></dialog>
 <p id="workspace-status" class="status workspace-status" role="status" aria-live="polite"></p>
 <section id="access-panel" hidden>
 <p class="eyebrow">Account access</p><h2>Request troop access</h2>
@@ -723,6 +727,13 @@
 </div>
 </section>
 <section id="welcome-panel" aria-labelledby="welcome-title" hidden>
+<header class="welcome-hero" data-generic-onboarding data-resource-builtin-section="welcome" hidden>
+  <div class="welcome-hero-copy">
+    <h2>Welcome to Scouting</h2>
+    <p>Start with the Orientation Slideshow, then check Upcoming Events for your next meeting or outing.</p>
+    <p>Ask a unit leader about meeting times, registration, uniforms and ways your family can help.</p>
+  </div>
+</header>
 <header data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-hero">
   <div class="welcome-hero-copy">
     <p class="welcome-kicker">New Scouts &amp; Parents · Start Here</p>
@@ -795,6 +806,18 @@
 <div data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-closing"><h3>Every Scout's journey starts with a first step.</h3><p>Show up. Try something new. Help your patrol. Ask questions. Make mistakes, learn from them, and keep moving forward. We look forward to the adventures ahead.</p><strong data-unit-brand-text="Welcome to the {unit} family!">Welcome to the Troop 120 family!</strong></div>
 </section>
 <section id="first-campout-panel" aria-labelledby="first-campout-title" hidden>
+<header class="welcome-hero" data-generic-onboarding data-resource-builtin-section="first-campout" hidden>
+  <div class="welcome-hero-copy">
+    <h2>First Campout Gear</h2>
+    <p>Read the event instructions and ask a leader what shared equipment the group will provide.</p>
+    <ul>
+      <li>Pack weather-appropriate clothing, spare socks and a rain layer.</li>
+      <li>Bring a refillable water bottle, a flashlight and personal toiletries.</li>
+      <li>Choose a sleeping bag and pad for the expected conditions. Ask about borrowing gear before buying it.</li>
+      <li>Confirm required forms, accessibility needs and medication arrangements with the event leader.</li>
+    </ul>
+  </div>
+</header>
 <header data-resource-legacy-only="true" data-resource-builtin-section="first-campout" class="welcome-hero">
   <div class="welcome-hero-copy">
     <p class="welcome-kicker">New Scouts &amp; Parents · Getting outdoors</p>
@@ -882,7 +905,7 @@
 </section>
 <section id="orientation-panel" hidden>
 <h2>Orientation Slideshow</h2>
-<div data-resource-legacy-only="true" data-resource-builtin-section="orientation" id="orientation-player" class="orientation-player" tabindex="0" aria-label="Parent orientation slideshow">
+<div data-resource-builtin-section="orientation" id="orientation-player" class="orientation-player" tabindex="0" aria-label="Parent orientation slideshow">
   <div id="orientation-stage" class="orientation-stage"></div>
   <div class="orientation-toolbar" role="group" aria-label="Slide controls">
     <button id="orientation-prev" type="button" class="secondary">Previous</button>

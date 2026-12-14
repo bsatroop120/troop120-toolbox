@@ -73,6 +73,79 @@
   display: none !important;
 }
 
+[data-administration-hidden] {
+  display: none !important;
+}
+
+#administration-visibility form {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  margin-bottom: 1rem;
+}
+
+#administration-visibility form > :is(h3, div, p) {
+  grid-column: 1 / -1;
+}
+
+#administration-visibility fieldset {
+  min-width: 0;
+  border-color: var(--theme-border, currentColor);
+}
+
+#administration-visibility label {
+  display: block;
+  padding: 0.25rem;
+}
+
+#administration-visibility button {
+  margin-right: 0.45rem;
+  margin-top: 0.3rem;
+}
+
+.administration-layout-workspace {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr);
+  gap: 0.85rem;
+}
+
+#administration-layout {
+  margin-bottom: 1rem;
+}
+
+.administration-layout-actions,
+.administration-layout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.4rem;
+}
+
+.administration-layout-row button:first-child {
+  flex: 1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.administration-layout-detail .administration-group,
+.administration-navigation-page .administration-group {
+  margin: 0.6rem 0;
+}
+
+#administration-layout dialog,
+#administration-resource-dialog {
+  max-width: min(36rem, calc(100vw - 1rem));
+  width: 100%;
+  padding: 1rem;
+}
+
+#administration-layout dialog label {
+  display: grid;
+  margin-block: 0.4rem;
+  gap: 0.2rem;
+}
+
 @media (max-width: 700px) {
   .administration-tabs {
     flex-wrap: nowrap;
@@ -81,5 +154,9 @@
 
   .administration-tabs button {
     flex: none;
+  }
+
+  .administration-layout-workspace {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -14,7 +14,9 @@
  function groupFor(panel,tool){if(panel==="leadership-reports-panel"&&tool==="plc")return "troop";return groupMap[panel]||"system";}
  function calendarRoute(panel){return ["band-admin-panel","google-calendar-admin-panel","scoutbook-calendar-admin-panel"].includes(panel);}
  function selected(button,id,tool,annual){
-  if(button.dataset.panel==="calendar-sources-admin-panel"&&annual&&calendarRoute(id))return true;
+  if(button.dataset.panel==="calendar-sources-admin-panel"&&annual&&calendarRoute(id)){
+   return id!=="google-calendar-admin-panel"||!button.closest?.("nav")?.querySelector('[data-panel="google-calendar-admin-panel"]');
+  }
   return button.dataset.panel===id&&(button.dataset.tool||"")===(typeof tool==="string"?tool:"");
  }
  // Explicit accordion behavior also supports browsers without named details groups.

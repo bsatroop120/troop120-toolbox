@@ -72,7 +72,12 @@
     const directory = make("section", "administration-directory");
     const title = make("h2");
     const groups = make("div", "administration-groups");
-    directory.append(title, groups);
+    const visibility = make("div", "administration-visibility-slot");
+    for (const id of ["administration-layout","administration-visibility"]) {
+      const editor = doc.getElementById(id);
+      if (editor) visibility.append(editor);
+    }
+    directory.append(title, visibility, groups);
     host.append(heading, menu, directory);
     let selected = "unit";
     let browsing = false;
@@ -93,6 +98,7 @@
       if (active && active !== lastActive) {
         selected = data.find(entry => entry.groups.some(group => group.routes.includes(active)))?.id || selected;
         lastActive = active;
+        browsing = false;
       }
       const focused = menu.contains(doc.activeElement) ? doc.activeElement.dataset.adminTab : null;
       menu.replaceChildren(...data.map(entry => {
@@ -112,6 +118,7 @@
       if (!browsing) return;
       const entry = data.find(item => item.id === selected);
       title.textContent = entry.label;
+      visibility.hidden = entry.id !== "navigation";
       groups.replaceChildren(...entry.groups.map(group => {
         const box = make("section", "administration-group");
         box.append(make("h3", "", group.name));
@@ -145,10 +152,13 @@
     });
   }
 
-  if (typeof module !== "undefined" && module.exports) module.exports = {catalog, routeKey, tabs};
-  else root.addEventListener("DOMContentLoaded", () => {
+  function mount() {
     const nav = root.document.getElementById("admin-navigation");
     const host = root.document.getElementById("administration-workspace");
     if (nav && host) create(nav, host);
-  });
+  }
+
+  if (typeof module !== "undefined" && module.exports) module.exports = {catalog, routeKey, tabs};
+  else if (root.document.readyState === "loading") root.addEventListener("DOMContentLoaded", mount, {once:true});
+  else mount();
 })(typeof window === "undefined" ? globalThis : window);
