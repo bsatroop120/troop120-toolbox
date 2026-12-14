@@ -54,7 +54,12 @@ async function run(){
           return {data:name.endsWith("visibility")?visibility:layout};
         }};
         const common={client,getUnit:()=>"fictional",getAdminUnit:()=>"fictional",getGeneration:()=>1,nav:el("navigation")};
-        const visibilityEditor=window.createBasecampAdministrationVisibility({...common,editor:el("administration-visibility")});
+        let unitInitialized=false;
+        const visibilityEditor=window.createBasecampAdministrationVisibility({...common,getUnit:()=>{
+          if(!unitInitialized)throw new Error("Unit state accessed before application initialization");
+          return common.getUnit();
+        },editor:el("administration-visibility")});
+        unitInitialized=true;
         const layoutEditor=window.createBasecampAdministrationLayout({...common,tools:{},icon:()=>document.createElement("span"),
           editor:el("administration-layout"),panel:el("custom-navigation-panel"),enter:()=>{
             el("admin-navigation").hidden=true;

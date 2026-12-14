@@ -146,7 +146,9 @@
     let page = null;
     const pageKeys = () => (groups.find(group => group.page === page)?.items || []).map(([key])=>key);
     function sync() {
-      const permitted = Boolean(getUnit() && getAdminUnit() === getUnit() && panels.has(page));
+      // During construction no page is selected and the application unit has
+      // not been initialized. Do not read unit callbacks until a page exists.
+      const permitted = Boolean(panels.has(page) && getUnit() && getAdminUnit() === getUnit());
       const active = Boolean(saved && permitted);
       const combined = Object.hasOwn(toolGroups,page);
       const changes = active && pageKeys().some(key => inputs.get(key).checked !== saved.hidden.has(key));
