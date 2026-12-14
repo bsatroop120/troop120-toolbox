@@ -99,6 +99,17 @@ jobs:
           done
           docker exec packing-cron-ci psql -X -qAt -U postgres -d postgres -c "select status,return_message from cron.job_run_details order by runid desc limit 3;"
           exit 1
+      - name: Validate document-source candidate with fictional authorization fixtures
+        run: |
+          set -euo pipefail
+          for file in supabase/ci/reference-storage-document-sources.sql stabilization/resource-management/document-sources-candidate.sql supabase/tests/document-sources-candidate.sql; do
+            docker exec -i role-ci psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d postgres < "$file"
+          done
+          echo 'PASS: disposable PostgreSQL document-source candidate authorization checks'
+      - name: Typecheck and test document source Edge Function
+        run: |
+          npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/resource-document-sources/index.ts
+          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/resource-document-sources/drive_test.ts supabase/functions/resource-document-sources/files_test.ts
       - name: Dispose of test database
         if: always()
         run: docker rm -f role-ci || true

@@ -16,13 +16,7 @@ begin
   if p_items<>'[]'::jsonb then return false;end if;
   if p_type='native-upload' then return p_url is null and p_body ~ '[^[:space:]]';end if;
   if p_type='connected-folder' then
-    return coalesce(p_url ~ '^https://drive[.]google[.]com/drive/(u/[0-9]+/)?folders/[A-Za-z0-9_-]{10,200}/?([?]resourcekey=[A-Za-z0-9_-]{1,200})? return p_url is null and p_body ~ '[^[:space:]]';end if;
-  if p_type='google-doc' then
-    return coalesce(p_url ~ '^https://docs[.]google[.]com/document/(u/[0-9]+/)?d/[A-Za-z0-9_-]{10,200}(/(edit|view|preview))?/?([?#][^[:space:]]*)?$',false);
-  end if;
-  return p_url is not null;
-end;$$;
-,false);
+    return coalesce(p_url ~ '^https://drive[.]google[.]com/drive/(u/[0-9]+/)?folders/[A-Za-z0-9_-]{10,200}/?([?]resourcekey=[A-Za-z0-9_-]{1,200})?$',false);
   end if;
   if p_type='written' then return p_url is null and p_body ~ '[^[:space:]]';end if;
   if p_type='google-doc' then
@@ -61,6 +55,13 @@ using (exists(select 1 from public.toolbox_resources r where r.id=resource_id
 -- modifying storage metadata directly. Deny all client operations (including
 -- creating signed URLs). The authenticated Edge function checks current card
 -- RLS and uses the private service credential for only the exact authorized key.
+-- Client roles cannot alter the bucket's privacy or upload restrictions.
+create policy resource_files_bucket_insert_guard on storage.buckets as restrictive for insert to authenticated,anon
+with check (id<>'basecamp-resource-files');
+create policy resource_files_bucket_update_guard on storage.buckets as restrictive for update to authenticated,anon
+using (id<>'basecamp-resource-files') with check (id<>'basecamp-resource-files');
+create policy resource_files_bucket_delete_guard on storage.buckets as restrictive for delete to authenticated,anon
+using (id<>'basecamp-resource-files');
 create policy resource_files_storage_read_guard on storage.objects as restrictive for select to authenticated,anon
 using (bucket_id<>'basecamp-resource-files');
 create policy resource_files_storage_insert_guard on storage.objects as restrictive for insert to authenticated,anon
@@ -92,6 +93,10 @@ begin
     (p_mime='image/png' and lower(p_name) like '%.png') or
     (p_mime='text/plain' and lower(p_name) like '%.txt'))
     then raise exception 'Unsupported file type';end if;
+  -- Untracked storage objects must never be ignored in the quota calculation.
+  if exists(select 1 from storage.objects o where o.bucket_id='basecamp-resource-files'
+    and not exists(select 1 from public.toolbox_resource_files rf where rf.object_name=o.name))
+    then raise exception 'Untracked document storage requires reconciliation';end if;
   select coalesce(sum(size_bytes),0),coalesce(sum(size_bytes) filter(where unit_id=p_unit_id),0)
     into used,unit_used from public.toolbox_resource_files;
   -- Existing other buckets consume the same organization allowance.
