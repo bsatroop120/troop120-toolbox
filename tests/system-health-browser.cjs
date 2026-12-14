@@ -120,7 +120,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await panel.locator("#health-refresh").click();
   await page.waitForFunction(()=>document.querySelector('[data-health-provider="cloudflare"]').dataset.healthTrailLevel==="warning"&&document.querySelector('#system-health-badge').dataset.level==="warning");
   await cloudflareTab.click();
-  const hosting=panel.locator("#health-cloudflare-cards .health-card").filter({has:panel.getByRole("heading",{name:"Cloudflare hosting status",exact:true})});
+  const hosting=panel.locator("#health-cloudflare-cards .health-card").filter({has:page.getByRole("heading",{name:"Cloudflare hosting status",exact:true})});
   assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),"warning");
   await page.evaluate(()=>{window.providerData.cloudflare.pages_status="operational";window.providerData.cloudflare.cdn_status="major_outage";});
   await panel.locator("#health-refresh").click();
