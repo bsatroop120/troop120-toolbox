@@ -1,0 +1,57 @@
+"use strict";
+const assert=require("node:assert/strict"),test=require("node:test");
+const {collect,planQuota}=require("../scripts/provider-health-collect.cjs");
+const {issues,normalize}=require("../docs/system-health-providers-v1.js");
+const now=new Date("2026-12-14T21:23:00Z"),account="a".repeat(32),sha="b".repeat(40),tree="c".repeat(40);
+test("Brevo free credits use the provider's remaining shared allowance, not transactional requests",()=>{
+ assert.deepEqual(planQuota({plan:[{type:"free",creditsType:"sendLimit",credits:75},{type:"sms",creditsType:"sendLimit",credits:9}]}),{plan:"free",remaining:75});
+ assert.deepEqual(planQuota({plan:[{type:"free",creditsType:"sendLimit",credits:999}]}),{plan:"free",remaining:null});
+ assert.deepEqual(planQuota({plan:[{type:"subscription",creditsType:"sendLimit",credits:100}]}),{plan:"other",remaining:null});
+});
+test("private repository collection, production host, bounded account metrics, no credentials or recipient information retained",async()=>{
+ const seen=[];
+ const result=await collect({now,env:{GH_TOKEN:"test-gh",BREVO_API_KEY:"test-mail",CLOUDFLARE_HEALTH_TOKEN:"test-cf",CLOUDFLARE_ACCOUNT_ID:account},dns:async()=>true,
+ fetcher:async(url,options)=>{
+  seen.push([url,options]);let body=null;
+  if(url.endsWith("/troop120-toolbox"))body={full_name:"bsatroop120/troop120-toolbox",private:true,size:123};
+  else if(url.endsWith("/branches/main"))body={protected:true,commit:{sha}};
+  else if(url.includes("/actions/runs?"))body={workflow_runs:[]};
+  else if(url.includes("/actions/workflows/"))body={workflow_runs:[{status:"completed",conclusion:"success",updated_at:now.toISOString()}]};
+  else if(url.includes("/actions/artifacts"))body={artifacts:[],total_count:0};
+  else if(url.includes("/cache/usage"))body={full_name:"bsatroop120/troop120-toolbox",active_caches_size_in_bytes:123};
+  else if(url.includes("/dependabot/"))body=[];
+  else if(url.includes("/contents/history.json"))body={version:1,history:[]};
+  else if(url.includes("/git/commits/"))body={tree:{sha:tree}};
+  else if(url.includes("/git/trees/"))body={truncated:false,tree:[{path:"docs",type:"tree",sha:tree}]};
+  else if(url.includes("/pages/projects/"))body={success:true,result:{subdomain:"basecamp-76q.pages.dev",production_branch:"main",domains:["troop120b.org"],canonical_deployment:{environment:"production",deployment_trigger:{metadata:{branch:"main",commit_hash:sha}},latest_stage:{name:"deploy",status:"success",ended_on:now.toISOString()},env_vars:{secret:"must-not-retain"}}}};
+  else if(url.includes("/zones?"))body={success:true,result:[{id:account,name:"troop120b.org",account:{id:account}}]};
+  else if(url.endsWith("/graphql"))body={data:{viewer:{zones:[{total:[{count:100}],errors:[]}]}}};
+  else if(url.endsWith("/v3/account"))body={email:"private@example.invalid",marketingAutomation:{key:"must-not-retain"},plan:[{type:"free",creditsType:"sendLimit",credits:30}],relay:{enabled:true}};
+  else if(url.includes("aggregatedReport"))body={requests:10,delivered:9,hardBounces:1,softBounces:0,blocked:0};
+  else if(url.includes("status.com"))body={status:{indicator:"none"}};
+  else if(url==="https://troop120b.org/")return {ok:true,status:200};
+  return {ok:body!==null,status:body===null?404:200,text:async()=>JSON.stringify(body)};
+ }});
+ const data=Object.fromEntries(result.providers.map(r=>[r.provider,r.metrics]));
+ assert.equal(data.github.repository_private,true);
+ assert.equal(data.cloudflare.http_status,200);
+ assert.equal(data.cloudflare.deploy_sync,"in_sync");
+ assert.equal(data.cloudflare.requests,100);
+ assert.equal(data.cloudflare.errors,0);
+ assert.equal(data.brevo.remaining,30);
+ assert.equal(issues("brevo",data.brevo,now.toISOString()).quota.level,"critical");
+ assert.equal(issues("brevo",data.brevo,now.toISOString()).bounces.level,"warning");
+ assert.ok(seen.some(([u])=>u==="https://troop120b.org/"));
+ assert.ok(seen.every(([u,o])=>!u.includes("github.io")&&(!o.method||o.method==="HEAD"||u.endsWith("/graphql"))));
+ assert.ok(seen.every(([u,o])=>!o.headers?.Authorization||u.startsWith("https://api.github.com/")||u.startsWith("https://api.cloudflare.com/")));
+ assert.ok(seen.every(([u,o])=>!o.headers?.["api-key"]||u.startsWith("https://api.brevo.com/")));
+ const json=JSON.stringify(result);for(const secret of ["test-gh","test-mail","test-cf","private@example.invalid","must-not-retain"])assert.ok(!json.includes(secret));
+ assert.equal(normalize("brevo",{...data.brevo,blocked:-1}),null);
+ assert.equal(issues("cloudflare",data.cloudflare,now.toISOString()).sync,undefined);
+});
+test("missing credentials or inaccessible API yield unknown, not healthy or invented zero",async()=>{
+ const r=await collect({now,env:{},dns:async()=>false,fetcher:async()=>({ok:false,status:503})});
+ const data=Object.fromEntries(r.providers.map(x=>[x.provider,x.metrics]));
+ assert.equal(data.brevo.remaining,null);assert.equal(data.cloudflare.requests,null);
+ assert.equal(issues("brevo",data.brevo,now.toISOString()).service.level,"unknown");
+});
