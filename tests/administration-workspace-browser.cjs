@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const {chromium}=require("playwright");
 const {linkedAssets}=require("./active-assets.cjs");
 
-const files=["administration-workspace","administration-visibility","administration-layout"];
+const files=["system-health","administration-workspace","administration-visibility","administration-layout"];
 const html=fs.readFileSync("docs/index.html","utf8");
 const photos=html.match(/<section id="photos-panel" hidden>[\s\S]*?<\/section>/)?.[0];
 assert.ok(photos,"Use the real Pictures & Albums panel markup");
@@ -21,12 +21,14 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
     <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
     <button data-panel="system-accounts-panel">System Accounts</button>
+    <button data-panel="system-health-panel">System Health</button>
     <button data-panel="calendar-sources-admin-panel" data-tool="sources">Calendar Sources</button>
     <button data-panel="calendar-sources-admin-panel">Annual Calendar</button>
     <button data-panel="google-calendar-admin-panel">Google Calendar</button>
   </nav>
   <nav id="navigation"><button data-panel="photos-panel">Pictures &amp; Albums</button><button data-panel="welcome-panel">New Scouts &amp; Parents</button></nav>
-  <nav id="account-navigation"></nav>
+  <span id="system-health-badge" hidden></span>
+  <nav id="account-navigation"><button data-panel="system-health-panel">System Health</button><button data-panel="admin-panel" data-tool="administration-home">Administration</button></nav>
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
   <section id="admin-panel">Member directory</section>
@@ -385,6 +387,20 @@ async function run(){
       await page.locator("#navigation").getByRole("button",{name:"Training",exact:true}).click();
       assert.equal(await page.locator("#custom-navigation-panel").getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Workspace should fit the viewport");
+      await page.evaluate(()=>{
+        const nav=document.getElementById("admin-navigation");nav.hidden=false;
+        const badge=document.getElementById("system-health-badge");badge.hidden=false;badge.dataset.level="unknown";
+        window.BasecampSystemHealth.syncNavigationTrail(document);
+      });
+      const systemTab=page.locator('#administration-workspace [data-admin-tab="system"]');
+      await systemTab.waitFor({state:"visible"});
+      await systemTab.click();
+      const systemModule=page.locator('#administration-workspace [data-health-trail-route="health"]');
+      assert.equal(await systemTab.locator(".health-trail-indicator").textContent(),"?");
+      assert.equal(await systemModule.locator(".health-trail-indicator").textContent(),"?");
+      await page.evaluate(()=>{document.querySelector('#admin-navigation button[data-panel="system-health-panel"]').hidden=true;});
+      await systemModule.waitFor({state:"detached"});
+      assert.equal(await systemTab.locator(".health-trail-indicator").count(),0,"No trail through an unauthorized admin route");
       await page.close();
     }
   }finally{await browser.close();}
