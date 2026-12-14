@@ -17,6 +17,10 @@ class HostReleaseTests(unittest.TestCase):
                 hr.release_plan([path])
     def test_document_source_function_has_an_explicit_release_lane(self):
         self.assertEqual(hr.release_plan(["supabase/functions/resource-document-sources/index.ts"]), ([], ["resource-document-sources"]))
+        self.assertEqual(hr.release_plan([hr.DOCUMENT_STORAGE_RELEASE]), ([], ["resource-document-sources"]))
+        self.assertEqual(hr.release_plan(["tests/test_document_storage_release.py"]), ([], []))
+        self.assertEqual(hr.release_plan([hr.DOCUMENT_STORAGE_RELEASE, "supabase/functions/album-preview/index.ts"]),
+                         ([], ["album-preview", "resource-document-sources"]))
         self.assertIs(hr.MODES["resource-document-sources"], False)
     def test_gateway_modes_fail_closed(self):
         rows={n:dict(status="ACTIVE",verify_jwt=v,version=1) for n,v in hr.MODES.items()}

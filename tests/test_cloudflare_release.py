@@ -78,6 +78,9 @@ class ReleaseChecks(unittest.TestCase):
         self.assertTrue(cr.dependency_plan(["supabase/migrations/20261213190500_example.sql"]))
         self.assertTrue(cr.dependency_plan(["supabase/functions/google-calendar-refresh/index.ts"]))
         self.assertTrue(cr.dependency_plan(["supabase/functions/album-preview/index.ts"]))
+        self.assertTrue(cr.dependency_plan(["supabase/ci/document_storage_release.py"]))
+        self.assertEqual(cr.function_plan(["supabase/ci/document_storage_release.py"]),
+                         ([], ["resource-document-sources"]))
         self.assertTrue(cr.dependency_plan(["supabase/functions/_shared/basecamp_cors.ts"]))
         self.assertFalse(cr.dependency_plan(["supabase/functions/_shared/basecamp_cors_test.ts"]))
         for path in ("supabase/functions/basecamp-backups/index.ts", "supabase/functions/_shared/unknown.ts"):
