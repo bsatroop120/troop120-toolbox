@@ -287,10 +287,21 @@ async function verifyTypeManager(browser){
   assert.equal(await page.locator("#annual-type-management").isVisible(),false);
   assert.equal(await page.locator("#calendar-source-management").isVisible(),true);
   assert.equal(await page.locator("#calendar-sources-title").textContent(),"Calendar Sources");
-  const dimensions=()=>page.locator("#calendar-source-management .calendar-source-actions > button").evaluateAll(buttons=>buttons.map(b=>({width:b.offsetWidth,parent:b.parentElement.clientWidth,height:b.offsetHeight})));
-  for(const b of await dimensions())assert.ok(b.height>=44&&b.width<b.parent,"Mobile source actions remain touch-friendly without filling the row");
+  // The hidden add/edit form contains two more buttons; only displayed
+  // actions have layout dimensions until that form is opened.
+  const dimensions=()=>page.locator("#calendar-source-management .calendar-source-actions > button:visible").evaluateAll(buttons=>buttons.map(b=>({label:b.textContent,width:b.offsetWidth,parent:b.parentElement.clientWidth,height:b.offsetHeight})));
+  const mobileActions=await dimensions();
+  assert.equal(mobileActions.length,4,"Three connected calendars and retention action are visible");
+  for(const b of mobileActions)assert.ok(b.height>=44&&b.width<b.parent,"Mobile source actions remain touch-friendly without filling the row: "+JSON.stringify(b));
   await page.setViewportSize({width:1280,height:900});
-  for(const b of await dimensions())assert.ok(b.height>=34&&b.height<=40&&b.width<b.parent,"Desktop source actions are compact");
+  const desktopActions=await dimensions();
+  assert.equal(desktopActions.length,4);
+  for(const b of desktopActions)assert.ok(b.height>=34&&b.height<=40&&b.width<b.parent,"Desktop source actions are compact: "+JSON.stringify(b));
+  await page.locator("#calendar-source-add").click();
+  const editActions=await dimensions();
+  assert.equal(editActions.length,6,"Add Calendar reveals save and cancel actions");
+  for(const b of editActions)assert.ok(b.height>=34&&b.height<=40&&b.width<b.parent,"Visible editor actions are compact: "+JSON.stringify(b));
+  await page.locator("#calendar-source-cancel").click();
   await page.evaluate(()=>{document.getElementById("calendar-sources-retention").value="3";window.confirm=()=>false;});
   assert.equal(await page.evaluate(()=>window.__manager.canLeave("calendar-sources-admin-panel")),false,"Switching sections preserves unsaved settings confirmation");
   await page.evaluate(()=>{document.getElementById("calendar-sources-retention").value="5";window.confirm=()=>true;});
