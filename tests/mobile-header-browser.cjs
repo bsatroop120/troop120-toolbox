@@ -42,9 +42,12 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
     const card=rect("login-card"),field=rect("login-email-address"),emailButton=rect("email-auth-send-code"),googleButton=rect("google-sign-in"),brand=document.querySelector(".login-brand").getBoundingClientRect();
-    return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),brand:brand.toJSON(),email:field.top,google:googleButton.top,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
+    return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),brand:brand.toJSON(),email:field.top,google:googleButton.top,methods:rect("email-auth-methods").top,title:getComputedStyle(document.getElementById("title")).textAlign,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
    });
-   assert.ok(layout.email<layout.google&&layout.google<layout.create&&layout.create<layout.mobile,"Sign-in controls and mobile entry are in order");
+   assert.ok(layout.google<layout.methods&&layout.methods<layout.email&&layout.email<layout.create&&layout.create<layout.mobile,"Google, email method selector, email form, account creation, and mobile entry are in approved order");
+   assert.equal(layout.title,"center");
+   assert.ok(layout.googleButton.width<layout.emailButton.width,"Google button is slightly narrower than the email action: "+JSON.stringify(layout));
+   assert.ok(layout.googleButton.height>=44&&layout.emailButton.height>=44,"Both actions remain touch accessible");
    assert.ok(layout.scrollWidth<=width+1,"No horizontal scrolling at "+width);
    assert.equal(layout.header,"none");
    if(width>800){
@@ -55,10 +58,10 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     assert.ok(layout.card.top>=16&&layout.card.bottom<=height-16&&layout.card.left>=16&&layout.card.right<=width-16,"Visible cream margins on all four sides");
     assert.ok(Math.abs(layout.card.left-(width-layout.card.right))<=1,"Balanced horizontal margins");
     assert.ok(layout.field.width<=420.5&&layout.emailButton.width<=350.5&&layout.googleButton.width<=350.5,"Shorter email and buttons");
-    assert.ok(Math.abs(layout.emailButton.width-layout.googleButton.width)<=1&&Math.abs(layout.emailButton.left-layout.googleButton.left)<=1,"Equal, aligned buttons");
+    assert.ok(layout.googleButton.width>=layout.emailButton.width*.75&&layout.googleButton.width<=layout.emailButton.width-8,"Google is modestly smaller than the email action");
     const center=r=>r.left+r.width/2;
-    assert.ok(Math.abs(center(layout.emailButton)-center(layout.field))<=1,"Buttons centered beneath email");
-    assert.ok(layout.emailButton.height>=48&&layout.googleButton.height>=48,"Existing accessible button height retained");
+    assert.ok(Math.abs(center(layout.emailButton)-center(layout.field))<=1&&Math.abs(center(layout.googleButton)-center(layout.emailButton))<=1,"Email field and both actions share a centerline");
+    assert.ok(layout.emailButton.height>=48&&layout.googleButton.height>=44,"Email and Google controls retain accessible button heights");
     assert.ok(Math.abs((layout.hero.top+layout.hero.bottom)-(layout.brand.top+layout.brand.bottom))<=3,"Hero branding vertically centered");
    }else assert.ok(layout.hero.bottom<=layout.panel.top+1,"Responsive stacked panels");
    if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,"signin-"+width+"x"+height+".png"),fullPage:true,animations:"disabled"});
