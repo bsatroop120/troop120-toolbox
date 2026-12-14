@@ -5,12 +5,16 @@ const {chromium}=require("playwright");
 const {linkedAssets}=require("./active-assets.cjs");
 
 const files=["administration-workspace","administration-visibility","administration-layout"];
-const styles=linkedAssets(fs.readFileSync("docs/index.html","utf8"))
+const html=fs.readFileSync("docs/index.html","utf8");
+const photos=html.match(/<section id="photos-panel" hidden>[\s\S]*?<\/section>/)?.[0];
+assert.ok(photos,"Use the real Pictures & Albums panel markup");
+const styles=linkedAssets(html)
   .filter(file=>file.endsWith(".css")).map(file=>fs.readFileSync("docs/"+file,"utf8"));
 const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class="workspace"><div class="panel">
   <nav id="admin-navigation">
     <button data-panel="admin-panel" aria-current="page">Accounts &amp; Members</button>
     <button data-panel="resource-admin-panel">Manage Resources</button>
+    <button data-panel="photos-panel">Pictures &amp; Albums</button>
     <button data-panel="attendance-admin-panel" hidden>Attendance</button>
     <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
     <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
@@ -24,6 +28,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
   <section id="admin-panel">Member directory</section>
+  ${photos}
   <section id="calendar-sources-admin-panel" hidden><h2 id="calendar-sources-title">Annual Calendar</h2><div id="annual-type-management">Event types</div><div id="calendar-source-management" hidden><section class="calendar-source-card"><h3>Connected calendars</h3><div class="calendar-source-actions"><button data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section></div></section>
   <section id="google-calendar-admin-panel" hidden><div class="directory-header"><div><h2>Google Calendar</h2><p>Read-only synchronization.</p></div><button>Sync Now</button></div><div class="rsvp-source-settings">Show Calendar</div></section>
 </div></main></body></html>`;
@@ -54,17 +59,36 @@ async function run(){
             el("admin-panel").hidden=true;
             return true;
           },listResources:async()=>[],openResource(){}});
+        window.__photoLoads=0;
         const showCalendar=(id,tool=null)=>{
+          el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
           for(const b of el("admin-navigation").querySelectorAll("button[data-panel]")){
             if(b.dataset.panel===id&&(b.dataset.tool||null)===tool)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
           }
-          for(const name of ["admin-panel","calendar-sources-admin-panel","google-calendar-admin-panel"])el(name).hidden=name!==id;
+          for(const name of ["admin-panel","calendar-sources-admin-panel","google-calendar-admin-panel","photos-panel"])el(name).hidden=name!==id;
+          if(id==="photos-panel"){
+            window.__photoLoads++;
+            for(const name of ["photos-categories","photos-add","photos-upload-settings"])el(name).hidden=el("admin-navigation").hidden;
+          }
           if(id==="calendar-sources-admin-panel"){
             el("calendar-sources-title").textContent=tool==="sources"?"Calendar Sources":"Annual Calendar";
             el("calendar-source-management").hidden=tool!=="sources";el("annual-type-management").hidden=tool==="sources";
           }
         };
-        for(const b of el("admin-navigation").querySelectorAll('[data-panel="calendar-sources-admin-panel"],[data-panel="google-calendar-admin-panel"]'))b.addEventListener("click",()=>showCalendar(b.dataset.panel,b.dataset.tool||null));
+        for(const b of el("admin-navigation").querySelectorAll('[data-panel="calendar-sources-admin-panel"],[data-panel="google-calendar-admin-panel"],[data-panel="photos-panel"]'))b.addEventListener("click",()=>showCalendar(b.dataset.panel,b.dataset.tool||null));
+        // Exercise an existing control listener and normal member navigation
+        // without loading real albums or modifying live data.
+        el("photos-categories").addEventListener("click",()=>el("photos-dialog").showModal());
+        el("photos-close").addEventListener("click",()=>el("photos-dialog").close());
+        window.__openMemberPhotos=()=>{
+          el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
+          el("admin-navigation").hidden=true;
+          showCalendar("photos-panel");
+        };
+        window.__openAdmin=()=>{
+          el("admin-navigation").hidden=false;
+          showCalendar("admin-panel");
+        };
         el("calendar-sources-admin-panel").querySelector("[data-calendar-integration]").addEventListener("click",()=>showCalendar("google-calendar-admin-panel"));
         await Promise.all([visibilityEditor.load(),layoutEditor.load()]);
       });
@@ -157,6 +181,39 @@ async function run(){
       const eagles=visibility.getByRole("checkbox",{name:"Hide Eagles Nest",exact:true});
       await eagles.check();
       await picker.getByRole("button",{name:/Pictures & Albums/}).click();
+      const inline=page.locator(".administration-inline-photos #photos-panel");
+      await inline.waitFor({state:"visible"});
+      assert.equal(await page.locator("#photos-panel").count(),1,"Reuse the one existing panel");
+      assert.equal(await picker.isVisible(),true,"Keep the Nav Items editor open");
+      assert.equal(await page.locator(".administration-detail-header h3").textContent(),"Pictures & Albums");
+      assert.equal(await page.locator(".administration-detail-body").getByRole("button",{name:"Settings",exact:true}).count(),0);
+      for(const name of ["Manage Categories","+ Add Album","Upload Settings"])assert.equal(await inline.getByRole("button",{name,exact:true}).isVisible(),true);
+      await inline.getByRole("button",{name:"Manage Categories",exact:true}).click();
+      await inline.locator("#photos-dialog").waitFor({state:"visible"});
+      await inline.locator("#photos-close").click();
+      assert.equal(await page.evaluate(()=>window.__photoLoads),1,"Selection opens the authorized route once");
+      await page.getByRole("button",{name:"Roles & Permissions",exact:true}).click();
+      assert.equal(await inline.count(),0,"Switching tabs restores the standalone panel");
+      assert.equal(await page.locator("#photos-panel").isVisible(),false);
+      await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      await inline.waitFor({state:"visible"});
+      assert.equal(await page.evaluate(()=>window.__photoLoads),2,"Returning reloads the existing route");
+      await page.evaluate(()=>{document.querySelector('#admin-navigation [data-panel="photos-panel"]').disabled=true;});
+      await page.waitForFunction(()=>!document.querySelector(".administration-inline-photos #photos-panel"));
+      assert.equal(await page.locator("#photos-panel").isVisible(),false,"Revoked route cannot leave embedded controls visible");
+      await picker.getByRole("button",{name:/Pictures & Albums/}).click();
+      assert.match(await page.locator(".administration-inline-photos").textContent(),/unavailable/);
+      await page.evaluate(()=>{document.querySelector('#admin-navigation [data-panel="photos-panel"]').disabled=false;});
+      await picker.getByRole("button",{name:/Pictures & Albums/}).click();
+      await inline.waitFor({state:"visible"});
+      await page.evaluate(()=>window.__openMemberPhotos());
+      await page.locator("#photos-panel").waitFor({state:"visible"});
+      assert.equal(await inline.count(),0,"Normal member route restores the original panel");
+      assert.equal(await page.locator("#photos-categories").isVisible(),false);
+      await page.evaluate(()=>window.__openAdmin());
+      await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      await inline.waitFor({state:"visible"});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Inline album management fits the viewport");
       assert.equal(await visibility.getByRole("checkbox").count(),1);
       const checkbox=visibility.getByRole("checkbox",{name:"Hide from Left Nav",exact:true});
       assert.equal(await checkbox.evaluate(input=>Math.round(input.getBoundingClientRect().width)),18);
@@ -186,6 +243,8 @@ async function run(){
       await visibility.getByRole("button",{name:"Save visibility",exact:true}).click();
       await page.locator('#navigation [data-panel="photos-panel"]').waitFor({state:"hidden"});
       await picker.getByRole("button",{name:"Troop Desk",exact:true}).click();
+      assert.equal(await inline.count(),0,"Selecting another Nav Item restores the photo panel");
+      assert.equal(await page.locator("#photos-panel").isVisible(),false);
       assert.equal(await eagles.isChecked(),true,"A draft survives leaving its page");
       assert.equal(await visibility.getByRole("button",{name:"Save visibility",exact:true}).isEnabled(),true,"Saving another page leaves this draft unsaved");
       await visibility.getByRole("button",{name:"Discard visibility changes",exact:true}).click();
