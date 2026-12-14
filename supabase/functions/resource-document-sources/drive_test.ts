@@ -1,4 +1,4 @@
-import { parseFolder, selectUnitAccount, listFolder } from "./drive.ts";
+import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{
  const folder="folder_123456789";
@@ -9,6 +9,12 @@ Deno.test("strict provider URL and unit account isolation",()=>{
  assert(selectUnitAccount(JSON.stringify({one:a,two:b}),"one")?.client_email===a.client_email,"select assigned credential");
  assert(!selectUnitAccount(JSON.stringify({one:a}),"two"),"no fallback");
  assert(!selectUnitAccount(JSON.stringify({one:a,two:a}),"one"),"duplicate denied");
+ const credentials=JSON.stringify({one:a,two:b});
+ assert(!selectVerifiedUnitAccount(credentials,undefined,"one"),"credentials alone do not enable Drive");
+ assert(!selectVerifiedUnitAccount(credentials,'["two"]',"one"),"other unit verification is insufficient");
+ assert(!selectVerifiedUnitAccount(credentials,'{"one":true}',"one"),"malformed approval rejected");
+ assert(selectVerifiedUnitAccount(credentials,'["one"]',"one")?.client_email===a.client_email,"verified assigned credential");
+ assert(!selectVerifiedUnitAccount(JSON.stringify({one:a,two:a}),'["one"]',"one"),"approval cannot bypass isolation");
 });
 Deno.test("listing follows pagination and verifies each direct child",async()=>{
  const id="folder_123456789";

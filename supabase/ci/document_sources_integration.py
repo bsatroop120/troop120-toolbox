@@ -26,7 +26,6 @@ MIMES=["application/pdf","application/vnd.openxmlformats-officedocument.wordproc
        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
        "image/jpeg","image/png","text/plain"]
 MAX=5000000
-CANDIDATE=ROOT/"stabilization/resource-management/document-sources-candidate.sql"
 
 def require(ok,label):
     if not ok:
@@ -52,7 +51,7 @@ def main():
     require(os.environ.get("GITHUB_ACTIONS")=="true","Run only on a disposable GitHub Actions runner")
     require(shutil.which("supabase") and shutil.which("docker") and shutil.which("psql"),"Local CLI, Docker and psql required")
     # Refuse hosted credential configuration, even if accidentally provided.
-    require(not any(os.environ.get(k) for k in ("SUPABASE_ACCESS_TOKEN","SUPABASE_DB_URL","SUPABASE_SERVICE_ROLE_KEY","SUPABASE_URL","RESOURCE_DRIVE_ACCOUNTS")),"Hosted credentials must not be present")
+    require(not any(os.environ.get(k) for k in ("SUPABASE_ACCESS_TOKEN","SUPABASE_DB_URL","SUPABASE_SERVICE_ROLE_KEY","SUPABASE_URL","RESOURCE_DRIVE_ACCOUNTS","RESOURCE_DRIVE_VERIFIED_UNITS")),"Hosted credentials must not be present")
     with tempfile.TemporaryDirectory(prefix="basecamp-documents-ci-") as scratch:
         cwd=Path(scratch)
         serve=None
@@ -131,7 +130,6 @@ def main():
                     path=ROOT/row["path"]
                     require(blob_hash(path)==row["git_blob"],"Reviewed migration hash mismatch")
                     sql(path.read_text(),row["version"])
-            sql(CANDIDATE.read_text(),"document source candidate")
             sql("notify pgrst, 'reload schema';","reload schema")
             # Bucket creation is through the real supported Storage API.
             ok("/storage/v1/bucket","POST",service,{"id":BUCKET,"name":BUCKET,"public":False,
@@ -238,10 +236,22 @@ def main():
             require(path==unit+"/"+card_id+"/"+file_id,"Unexpected object key")
             require(success("download",admin,unit,file_id=file_id)==data,"Admin download byte mismatch")
             require(success("download",parent,unit,file_id=file_id)==data,"Authorized parent download byte mismatch")
-            # Exercise the near-limit request after establishing the successful
-            # transport path, then confirm it did not poison subsequent requests.
-            rejected("upload",admin,unit,**{**upload,"base64":base64.b64encode(b"x"*(MAX+1)).decode()})
+            print("PASS: real native upload and authorized administrator/parent byte downloads.",flush=True)
+            # The maximum and maximum+1 share an encoded length. Test both
+            # against the actual Edge runtime, not just the format validator.
+            boundary=b"x"*MAX
+            boundary_upload={**upload,"file_name":"boundary.txt","base64":base64.b64encode(boundary).decode()}
+            require(json.loads(success("upload",admin,unit,**boundary_upload))=={"uploaded":True},"Maximum size upload rejected")
+            boundary_rows=query("toolbox_resource_files",admin,select="id,size_bytes,state",resource_id="eq."+card_id,file_name="eq.boundary.txt")
+            require(len(boundary_rows)==1 and boundary_rows[0]["state"]=="ready" and boundary_rows[0]["size_bytes"]==MAX,"Maximum size reservation not finalized")
+            boundary_id=uid(boundary_rows[0]["id"])
+            require(success("download",parent,unit,file_id=boundary_id)==boundary,"Maximum size download byte mismatch")
+            require(json.loads(success("delete",admin,unit,file_id=boundary_id))=={"removed":True},"Maximum size cleanup failed")
+            status,response=action("upload",admin,unit,**{**upload,"base64":base64.b64encode(b"x"*(MAX+1)).decode()})
+            require(status in (400,413),f"Oversized file must be rejected cleanly, not crash the gateway ({status})")
             require(success("download",parent,unit,file_id=file_id)==data,"Oversized upload affected authorized download")
+            require(len(query("toolbox_resource_files",admin,select="id",resource_id="eq."+card_id))==1,"Boundary rejection created a reservation")
+            print("PASS: exact 5 MB upload/download, clean oversized rejection, and subsequent download.",flush=True)
             for token in (leader,foreign,outside,None):
                 rejected("download",token,unit,file_id=file_id)
             require(query("toolbox_resource_files",foreign,select="id",resource_id="eq."+card_id)==[],"Cross-unit metadata leak")

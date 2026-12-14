@@ -1,6 +1,6 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
-import { parseFolder, listFolder, selectUnitAccount, googleToken } from "./drive.ts";
-import { validateFile, readBounded, maxBytes, allowedMimes } from "./files.ts";
+import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken } from "./drive.ts";
+import { validateFile, readBounded, decodeDocumentBase64, maxBytes, allowedMimes } from "./files.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -57,7 +57,7 @@ Deno.serve(withBasecampCors(async req=>{
    return f&&f.unit_id===input.unit_id&&typeof f.resource_id==="string"&&uuid.test(f.resource_id)&&
     typeof f.id==="string"&&uuid.test(f.id)&&f.object_name===input.unit_id+"/"+f.resource_id+"/"+f.id;
   }
-  const getAccount=()=>selectUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),input.unit_id);
+  const getAccount=()=>selectVerifiedUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),Deno.env.get("RESOURCE_DRIVE_VERIFIED_UNITS"),input.unit_id);
   stage=input.action;
   if(input.action==="capabilities"){
    const data=await rpc("get_toolbox_document_source_capabilities",{p_unit_id:input.unit_id});
@@ -69,9 +69,8 @@ Deno.serve(withBasecampCors(async req=>{
    return reply({native_upload:storageReady,connected_folder:!!getAccount()});
   }
   if(input.action==="upload"){
-   if(typeof input.base64!=="string"||input.base64.length>Math.ceil(maxBytes/3)*4||!/^[A-Za-z0-9+/]*={0,2}$/.test(input.base64))return reply({error:"Invalid file"},400);
-   let data:Uint8Array;
-   try{data=Uint8Array.from(atob(input.base64),c=>c.charCodeAt(0));}catch{return reply({error:"Invalid file"},400);}
+   const data=decodeDocumentBase64(input.base64);
+   if(!data)return reply({error:"Invalid file or file exceeds 5 MB"},400);
    if(!validateFile(input.file_name,input.mime_type,data))return reply({error:"Unsupported or invalid file format"},400);
    stage="reservation";
    const f=await rpc("reserve_toolbox_resource_file",{p_unit_id:input.unit_id,p_card_id:input.resource_id,p_name:input.file_name,p_mime:input.mime_type});

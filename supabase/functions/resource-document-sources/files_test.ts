@@ -1,4 +1,4 @@
-import { validateFile, readBounded, maxBytes } from "./files.ts";
+import { validateFile, readBounded, decodeDocumentBase64, maxBytes } from "./files.ts";
 const assert=(ok:unknown)=>{if(!ok)throw Error("Unexpected file validation result");};
 const bytes=(s:string)=>new TextEncoder().encode(s);
 Deno.test("file format checks reject forged MIME types, binary text and oversized files",()=>{
@@ -16,4 +16,15 @@ Deno.test("request reader enforces an actual byte limit",async()=>{
  let rejected=false;
  try{await readBounded(new Request("https://fixture.invalid",{method:"POST",body:"too long"}),2);}catch{rejected=true;}
  assert(rejected);
+});
+
+Deno.test("document decoding checks exact byte count without large iterable conversion",()=>{
+ const exact="eHh4".repeat(Math.floor(maxBytes/3))+"eHg=";
+ const oversized="eHh4".repeat(Math.ceil(maxBytes/3));
+ assert(exact.length===oversized.length);
+ assert(decodeDocumentBase64(oversized)===null);
+ const valid=decodeDocumentBase64(exact);
+ assert(valid?.length===maxBytes&&valid[0]===120&&valid[maxBytes-1]===120);
+ for(const value of ["","YQ","YQ===","Y Q=","Y=Q=","!!!!",null])assert(decodeDocumentBase64(value)===null);
+ assert(decodeDocumentBase64("YQ==")?.[0]===97);
 });

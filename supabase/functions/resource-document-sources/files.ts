@@ -4,6 +4,22 @@ const types:Record<string,string>={
  jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",txt:"text/plain"
 };
 export const maxBytes=5000000;
+// Check the decoded length, including padding, BEFORE decoding. MAX and
+// MAX+1 can have the same encoded length. Avoid Uint8Array.from(string,...):
+// its iterable conversion creates a large intermediate JS array.
+export function decodeDocumentBase64(value:unknown):Uint8Array|null{
+ if(typeof value!=="string"||value.length<4||value.length%4!==0||value.length>Math.ceil(maxBytes/3)*4)return null;
+ const padding=value.endsWith("==")?2:value.endsWith("=")?1:0;
+ const length=value.length/4*3-padding;
+ if(length<1||length>maxBytes||!/^[A-Za-z0-9+/]+={0,2}$/.test(value))return null;
+ try{
+  const binary=atob(value);
+  if(binary.length!==length)return null;
+  const result=new Uint8Array(length);
+  for(let i=0;i<length;i++)result[i]=binary.charCodeAt(i);
+  return result;
+ }catch{return null;}
+}
 export const allowedMimes=[...new Set(Object.values(types))].sort();
 const prefix=(b:Uint8Array,p:number[])=>p.every((x,i)=>b[i]===x);
 const decoder=new TextDecoder("utf-8",{fatal:true});

@@ -22,6 +22,15 @@ export function selectUnitAccount(raw:string|undefined,unit:string):Account|null
     return account;
   }catch{return null;}
 }
+// Credentials alone never enable the optional integration. An operator
+// records a unit only after its real provider authorization is verified.
+export function selectVerifiedUnitAccount(raw:string|undefined,verified:string|undefined,unit:string):Account|null{
+ try{
+  const units:unknown=JSON.parse(verified||"[]");
+  if(!Array.isArray(units)||!units.every(x=>typeof x==="string")||!units.includes(unit))return null;
+  return selectUnitAccount(raw,unit);
+ }catch{return null;}
+}
 const bytes=(s:string)=>new TextEncoder().encode(s);
 const b64url=(a:Uint8Array)=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const json64=(v:unknown)=>b64url(bytes(JSON.stringify(v)));
