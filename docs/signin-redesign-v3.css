@@ -194,3 +194,53 @@ html[data-mobile-preview="true"] #login-card #mobile-install-button{width:auto;m
 }
 @media(max-width:360px){#login-card .login-panel{padding-inline:16px}#login-card #title{font-size:29px}#login-card .login-brand-wordmark{font-size:43px}}
 }
+
+/* Approved sign-in method selector. Keep the scenic hero and all access controls. */
+@media screen{
+ #login-card #title{text-align:center;margin-bottom:16px}
+ #login-card #title::after{content:"";display:block;width:clamp(72px,11vw,145px);height:4px;margin:12px auto 0;background:#e9b956}
+ #login-card #google-sign-in{width:86%;max-width:380px;margin-inline:auto;min-height:44px;padding:8px 12px;font-size:clamp(15px,1.35vw,19px)}
+ #login-card #google-sign-in svg{width:22px;height:22px}
+ #login-card #login-email-separator{width:100%;max-width:none;margin:12px 0}
+ #login-card #email-auth-options:is([data-mode="choice"],[data-mode="password"],[data-mode="request"]){border:1px solid var(--login-border);border-radius:14px;overflow:visible;min-width:0}
+ #login-card #email-auth-methods{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:0;background:color-mix(in srgb,var(--login-paper) 88%,var(--login-ink));border-radius:13px 13px 0 0}
+ #login-card #email-auth-methods button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:100%;min-height:46px;border:0;border-radius:12px 12px 0 0;padding:9px 6px;background:transparent;color:var(--login-ink);font-size:clamp(13px,1.25vw,17px);font-weight:700;line-height:1.2;text-align:center;box-shadow:none}
+ #login-card #email-auth-methods button[aria-pressed="true"]{background:var(--login-green);color:#fff}
+ #login-card #email-auth-methods button[aria-pressed="false"]:hover:not(:disabled){background:color-mix(in srgb,var(--login-paper) 79%,var(--login-ink))}
+ #login-card #email-auth-methods button svg{flex:none}
+ #login-card #email-auth-options #email-auth-choices,
+ #login-card #email-auth-options:is([data-mode="password"],[data-mode="request"]) #email-auth-form{padding:14px 20px;gap:10px;width:100%;max-width:none}
+ #login-card #login-email-start .field,#login-card #email-auth-send-code,#login-card #email-auth-submit{width:100%;max-width:none}
+ #login-card #email-auth-send-code,#login-card #email-auth-submit{min-height:48px;font-size:17px;margin:12px 0 0}
+ #login-card #email-auth-form #email-auth-submit{margin:2px 0 0}
+ #login-card #email-auth-form #email-auth-forgot{text-decoration:underline;text-underline-offset:2px;font-weight:650;justify-self:center;width:auto}
+ #login-card .login-password-input{display:grid;grid-template-columns:minmax(0,1fr) 42px;align-items:center;min-width:0}
+ #login-card .login-password-input input{grid-area:1/1/2/3;padding-right:44px}
+ #login-card #email-auth-password-toggle{grid-area:1/2/2/3;display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--login-ink);box-shadow:none;z-index:1}
+ #login-card #email-auth-password-toggle:hover:not(:disabled){background:color-mix(in srgb,var(--login-paper) 88%,var(--login-ink))}
+ #login-card #email-auth-new-account{border-top:2px solid var(--login-link);margin-top:22px;padding-top:11px}
+ #login-card #email-auth-create-choice{font-weight:750}
+ #login-card #login-access-note{margin-top:3px}
+ #login-card #status:not([data-error="true"]){font-size:12px}
+ @media(min-width:801px) and (max-height:850px){
+  #login-card #title{margin-bottom:10px}
+  #login-card #title::after{margin-top:8px}
+  #login-card #login-email-separator{margin-block:8px}
+  #login-card #email-auth-options #email-auth-choices,#login-card #email-auth-options:is([data-mode="password"],[data-mode="request"]) #email-auth-form{padding:10px 15px;gap:8px}
+  #login-card #email-auth-new-account{margin-top:15px;padding-top:7px}
+ }
+ @media(max-width:800px){
+  #login-card #title{font-size:clamp(26px,7vw,34px);margin-bottom:10px}
+  #login-card #title::after{height:3px;margin-top:7px}
+  #login-card .login-hero{min-height:180px;padding-block:12px}
+  #login-card .login-panel{padding-top:14px}
+  #login-card #google-sign-in{width:90%;min-height:44px}
+  #login-card #login-email-separator{margin-block:8px}
+  #login-card #email-auth-methods button{min-height:44px;font-size:13px;gap:4px;padding-inline:4px}
+  #login-card #email-auth-methods button svg{width:16px;height:16px}
+  #login-card .email-method-qualifier{display:block;font-size:11px}
+  #login-card #email-auth-options #email-auth-choices,#login-card #email-auth-options:is([data-mode="password"],[data-mode="request"]) #email-auth-form{padding:12px;gap:8px}
+  #login-card #email-auth-send-code,#login-card #email-auth-submit{min-height:44px;font-size:16px;margin-top:8px}
+  #login-card #email-auth-new-account{margin-top:14px;padding-top:7px}
+ }
+}
