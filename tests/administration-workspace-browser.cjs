@@ -16,6 +16,8 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="resource-admin-panel">Manage Resources</button>
     <button data-panel="photos-panel">Pictures &amp; Albums</button>
     <button data-panel="attendance-admin-panel" hidden>Attendance</button>
+    <button data-panel="leadership-reports-panel" data-tool="plc">PLC Settings</button>
+    <button data-panel="quartermaster-admin-panel">Quartermaster</button>
     <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
     <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
     <button data-panel="system-accounts-panel">System Accounts</button>
@@ -60,6 +62,10 @@ async function run(){
             return true;
           },listResources:async()=>[],openResource(){}});
         window.__photoLoads=0;
+        window.__toolOpens=[];
+        for(const b of el("admin-navigation").querySelectorAll('[data-panel="leadership-reports-panel"],[data-panel="attendance-admin-panel"],[data-panel="quartermaster-admin-panel"]')){
+          b.addEventListener("click",()=>window.__toolOpens.push(b.dataset.panel+":"+(b.dataset.tool||"")));
+        }
         const showCalendar=(id,tool=null)=>{
           el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
           for(const b of el("admin-navigation").querySelectorAll("button[data-panel]")){
@@ -175,6 +181,33 @@ async function run(){
       assert.equal(await page.getByRole("button",{name:"Attendance Settings",exact:true}).count(),0);
       const visibility=page.locator("#administration-visibility");
       const picker=page.locator(".administration-layout-list");
+      await picker.getByRole("button",{name:/PLC & Leadership/}).click();
+      const leadershipRows=visibility.locator(".administration-tool-row:visible");
+      assert.equal(await leadershipRows.count(),3,"Each protected tool has one row");
+      assert.deepEqual(await leadershipRows.locator(".administration-tool-name").allTextContents(),["Reports","Attendance","Quartermaster"]);
+      assert.equal(await page.locator(".administration-detail-body").getByText("Troop Operations",{exact:true}).count(),0,"No duplicate built-in groups");
+      assert.equal(await visibility.getByRole("button",{name:"Save visibility",exact:true}).isVisible(),false,"Clean visibility does not show save controls");
+      assert.equal(await visibility.getByRole("button",{name:"Attendance settings",exact:true}).isVisible(),false,"Restricted settings are not exposed");
+      await visibility.getByRole("button",{name:"Reports settings",exact:true}).click();
+      assert.deepEqual(await page.evaluate(()=>window.__toolOpens),["leadership-reports-panel:plc"],"Settings uses the exact authorized route");
+      await page.evaluate(()=>document.querySelector('#admin-navigation [data-panel="quartermaster-admin-panel"]').disabled=true);
+      await visibility.getByRole("button",{name:"Quartermaster settings",exact:true}).waitFor({state:"hidden"});
+      await page.evaluate(()=>document.querySelector('#admin-navigation [data-panel="quartermaster-admin-panel"]').disabled=false);
+      await visibility.getByRole("button",{name:"Quartermaster settings",exact:true}).waitFor({state:"visible"});
+      const reportsHide=visibility.getByRole("checkbox",{name:"Hide Reports",exact:true});
+      await reportsHide.check();
+      assert.equal(await visibility.getByRole("button",{name:"Save visibility",exact:true}).isEnabled(),true);
+      await visibility.getByRole("button",{name:"Discard visibility changes",exact:true}).click();
+      assert.equal(await reportsHide.isChecked(),false);
+      await reportsHide.check();
+      await visibility.getByRole("button",{name:"Save visibility",exact:true}).click();
+      await visibility.getByText("Visibility saved.",{exact:true}).waitFor({state:"visible"});
+      assert.equal(await reportsHide.isChecked(),true);
+      await reportsHide.uncheck();
+      await visibility.getByRole("button",{name:"Save visibility",exact:true}).click();
+      await visibility.getByRole("button",{name:"Save visibility",exact:true}).waitFor({state:"hidden"});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Combined rows fit the viewport");
+      assert.equal(await page.locator(".administration-custom-header").getByRole("button",{name:"Add Section",exact:true}).isVisible(),true);
       await picker.getByRole("button",{name:/My Advancement/}).click();
       assert.equal(await visibility.isVisible(),false,"Pages without visibility settings have no empty panel");
       await picker.getByRole("button",{name:"Troop Desk",exact:true}).click();
@@ -265,7 +298,7 @@ async function run(){
       await editorActions.getByRole("button",{name:"Preview",exact:true}).click();
       await editor.locator("dialog").getByRole("heading",{name:"Sources"}).waitFor({state:"visible"});
       await editor.getByRole("button",{name:"Back to Admin",exact:true}).click();
-      await editorActions.getByRole("button",{name:"Save changes",exact:true}).click();
+      await editorActions.getByRole("button",{name:"Save layout",exact:true}).click();
       await page.locator("#navigation").getByRole("button",{name:"Training",exact:true}).click();
       assert.equal(await page.locator("#custom-navigation-panel").getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Workspace should fit the viewport");
