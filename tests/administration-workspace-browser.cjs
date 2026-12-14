@@ -2,9 +2,12 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
+const {linkedAssets}=require("./active-assets.cjs");
 
 const files=["administration-workspace","administration-visibility","administration-layout"];
-const body=`<div class="panel">
+const styles=linkedAssets(fs.readFileSync("docs/index.html","utf8"))
+  .filter(file=>file.endsWith(".css")).map(file=>fs.readFileSync("docs/"+file,"utf8"));
+const body=`<html data-basecamp-theme="denim-linen"><body><main id="main"><div class="panel">
   <nav id="admin-navigation">
     <button data-panel="admin-panel" aria-current="page">Accounts &amp; Members</button>
     <button data-panel="resource-admin-panel">Manage Resources</button>
@@ -15,7 +18,7 @@ const body=`<div class="panel">
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
   <section id="admin-panel">Member directory</section>
-</div>`;
+</div></main></body></html>`;
 
 async function run(){
   const browser=await chromium.launch({headless:true});
@@ -25,7 +28,7 @@ async function run(){
       page.on("pageerror", error=>{throw error;});
       await page.route("https://fixture.example.invalid/",route=>route.fulfill({contentType:"text/html",body}));
       await page.goto("https://fixture.example.invalid/");
-      await page.addStyleTag({content:fs.readFileSync("docs/administration-workspace-v1.css","utf8")});
+      for(const content of styles)await page.addStyleTag({content});
       for(const file of files)await page.addScriptTag({content:fs.readFileSync("docs/"+file+"-v1.js","utf8")});
       await page.evaluate(async()=>{
         const el=id=>document.getElementById(id);
@@ -47,6 +50,30 @@ async function run(){
       });
       assert.equal(await page.locator(".administration-tabs button").count(),7);
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      for(const mode of ["light","dark"]){
+        const layout=await page.evaluate(mode=>{
+          document.documentElement.dataset.basecampAppearance=mode;
+          const tabs=document.querySelector(".administration-tabs");
+          const first=tabs.querySelector("button");
+          const current=tabs.querySelector('[aria-pressed="true"]');
+          const rows=new Set([...tabs.querySelectorAll("button")].map(button=>button.offsetTop));
+          const actions=document.querySelector(".administration-layout-actions");
+          const [add,preview]=actions.querySelectorAll("button");
+          return {rows:rows.size,overflow:getComputedStyle(tabs).overflowX,
+            tabWidth:first.offsetWidth,tabStrip:tabs.clientWidth,
+            currentUnderline:getComputedStyle(current).borderBottomColor,
+            otherUnderline:getComputedStyle(first).borderBottomColor,
+            toolbarWidth:actions.clientWidth,addWidth:add.offsetWidth,
+            sameRow:add.offsetTop===preview.offsetTop,
+            fits:document.documentElement.scrollWidth<=innerWidth+1};
+        },mode);
+        assert.equal(layout.rows,1,`Tabs share one row at ${viewport.width}px in ${mode} mode`);
+        assert.equal(layout.overflow,"auto");
+        assert.ok(layout.tabWidth<layout.tabStrip,`Tab should size to its label at ${viewport.width}px`);
+        assert.notEqual(layout.currentUnderline,layout.otherUnderline);
+        assert.ok(layout.addWidth<layout.toolbarWidth && layout.sameRow && layout.fits,
+          `Compact toolbar should fit at ${viewport.width}px in ${mode} mode: ${JSON.stringify(layout)}`);
+      }
       assert.equal(await page.getByRole("button",{name:"Attendance Settings",exact:true}).count(),0);
       const visibility=page.locator("#administration-visibility");
       await visibility.locator("fieldset").filter({hasText:"Pictures & Albums"}).getByRole("checkbox").check();
