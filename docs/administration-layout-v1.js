@@ -8,6 +8,33 @@
     ["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]
   ];
   const referenceKinds = new Set(["resource","uploaded-documents","written","checklist"]);
+  const builtins = [
+    ["dashboard","Dashboard","home","fixed"],["upcoming","Upcoming Events","calendar","fixed"],
+    ["pictures","Pictures & Albums","image","photos"],["patrols","Patrols","people","extendable","patrol-center-panel"],
+    ["packing","Packing Lists","pack","editable","packing-panel"],["leadership","PLC & Leadership","list","extendable","leadership-reports-panel"],
+    ["advancement","My Advancement","award","extendable","advancement-panel"],["desk","Troop Desk","book","editable","resource-center-panel"],
+    ["new","New Scouts & Parents","people","extendable","welcome-panel"],["admin","Admin","settings","fixed"],
+    ["settings","My Settings","settings","fixed"]
+  ];
+  const defaultFor = anchor => builtins.find(([key]) => key === anchor);
+  const protectedSections = {
+    patrols:[["Patrol Tools",["Menu Planning","Patrol Roster"]]],
+    leadership:[
+      ["Patrol Leaders’ Council",["Reports","leadership-reports-panel","plc"]],
+      ["Troop Operations",["Attendance","attendance-admin-panel"],["Quartermaster","quartermaster-admin-panel"]]
+    ],
+    advancement:[
+      ["Rank",["Rank advancement"]],["Merit Badges",["Merit badge workbooks"]],["Playbook"]
+    ],
+    desk:[["Troop Information",["Annual Calendar","calendar-sources-admin-panel"],["Eagles Nest","eagle-admin-panel"]]],
+    new:[
+      ["Welcome",["Welcome"]],["Orientation Slideshow",["Orientation Slideshow"]],["First Campout Gear",["First Campout Gear"]]
+    ]
+  };
+  const sidebarLinks = {
+    packing:'#navigation [data-nav-key="packing"], #account-navigation [data-panel="packing-panel"]',
+    desk:'#navigation [data-nav-key="resources"], #account-navigation [data-panel="resource-center-panel"]'
+  };
 
   function create({client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
                    enter, listResources, openResource}) {
@@ -38,11 +65,18 @@
     workspace.append(list, detail);
     editor.append(heading, controls, status, workspace, dialog);
     let revision = 0, serial = 0, loaded = false, busy = false;
-    let selected = null, baseline = [], draft = [], members = [], resourceOptions = [];
+    let selected = "desk", baseline = [], draft = [], members = [], resourceOptions = [], suppressed = [];
+    const originalLinks = new WeakMap();
 
     const dirty = () => JSON.stringify(baseline) !== JSON.stringify(draft);
     const fresh = (label, defaults = {}) => ({id: root.crypto.randomUUID(), label, hidden: false, ...defaults});
-    const current = () => draft.find(item => item.id === selected) || draft[0];
+    const current = () => draft.find(item => item.id === selected || item.anchor === selected);
+    const editableCustom = () => draft.filter(item=>!item.anchor);
+    function withBuiltins(items) {
+      return [...items,...builtins.filter(([anchor,,,mode]) => ["editable","extendable"].includes(mode)
+        && !items.some(item=>item.anchor===anchor)).map(([anchor,label,glyph])=>
+        fresh(label,{anchor,icon:glyph,roles:["everyone"],sections:[]}))];
+    }
     const option = ([value, caption]) => {
       const node = make("option", caption);
       node.value = value;
@@ -99,7 +133,20 @@
       for (const rootNode of roots) {
         for (const button of rootNode.querySelectorAll("[data-administration-nav-item]")) button.remove();
       }
-      for (const item of members) {
+      for(const [anchor, selector] of Object.entries(sidebarLinks)){
+        const override=members.find(item=>item.anchor===anchor);
+        for(const link of doc.querySelectorAll(selector)){
+          link.toggleAttribute("data-administration-layout-hidden",suppressed.includes(anchor));
+          const label=link.querySelector("span");
+          if(!label)continue;
+          if(!originalLinks.has(link))originalLinks.set(link,{label:label.textContent,glyph:link.querySelector("svg")?.cloneNode(true)});
+          const original=originalLinks.get(link);
+          label.textContent=override?.label||original.label;
+          if(override)link.querySelector("svg")?.replaceWith(icon(override.icon));
+          else if(original.glyph)link.querySelector("svg")?.replaceWith(original.glyph.cloneNode(true));
+        }
+      }
+      for (const item of members.filter(entry=>!entry.anchor)) {
         for (const rootNode of roots) {
           const control = action(item.label, () => {
             if (!enter()) return;
@@ -119,16 +166,47 @@
       panel.hidden = true;
       panel.replaceChildren();
       for (const button of doc.querySelectorAll("[data-administration-nav-item]")) button.removeAttribute("aria-current");
+      for (const block of doc.querySelectorAll("[data-administration-extension]")) block.remove();
+    }
+    function renderExtension(panelId,tool) {
+      const builtin=builtins.find(([, , , ,target])=>target===panelId);
+      if(!builtin||builtin[0]==="leadership"&&typeof tool==="string"&&tool!=="home")return;
+      const item=members.find(entry=>entry.anchor===builtin[0]);
+      if(!item?.sections.length)return;
+      const addition=memberPage(item);
+      addition.firstElementChild.remove();
+      if(!addition.children.length)return;
+      addition.dataset.administrationExtension=builtin[0];
+      doc.getElementById(panelId).append(addition);
     }
     function move(items, index, direction) {
       const target = index + direction;
       if (target < 0 || target >= items.length) return;
-      [items[index],items[target]] = [items[target],items[index]];
+      const first=draft.indexOf(items[index]), second=draft.indexOf(items[target]);
+      if(first>=0&&second>=0){
+        [draft[first],draft[second]]=[draft[second],draft[first]];
+      }else{
+        [items[index],items[target]]=[items[target],items[index]];
+      }
       render();
     }
     function row(items, entry, index, edit) {
       const element = make("div", "", "administration-layout-row");
       element.append(action(entry.label + (entry.hidden ? " (Hidden)" : ""), edit));
+      const handle=make("span","↕","administration-drag-handle");
+      handle.setAttribute("aria-hidden","true");
+      handle.draggable=!busy;
+      handle.addEventListener("dragstart",event=>{
+        event.dataTransfer.setData("text/plain",entry.id);
+        event.dataTransfer.effectAllowed="move";
+      });
+      element.addEventListener("dragover",event=>event.preventDefault());
+      element.addEventListener("drop",event=>{
+        event.preventDefault();
+        const from=items.findIndex(source=>source.id===event.dataTransfer.getData("text/plain"));
+        if(!busy&&from>=0&&from!==index)move(items,from,index-from);
+      });
+      element.append(handle);
       for (const [direction, label] of [[-1,"Move up"],[1,"Move down"]]) {
         const button = action(direction === -1 ? "↑" : "↓", () => move(items,index,direction));
         button.disabled = busy || !items[index+direction];
@@ -149,13 +227,43 @@
       preview.disabled = !item || busy;
       discard.disabled = save.disabled = busy || !dirty();
       controls.replaceChildren(add, preview, discard, save);
-      list.replaceChildren(...draft.map((entry, i) => row(draft, entry, i, () => {
+      const builtinRows = builtins.map(([anchor,label,,mode]) => {
+        const link=action(label,()=>{selected=anchor;render();});
+        link.setAttribute("aria-pressed",String(selected===anchor));
+        if(mode!=="editable")link.append(make("small",mode==="extendable"?" · Protected, expandable":" · Protected"));
+        return link;
+      });
+      const custom = editableCustom();
+      list.replaceChildren(...builtinRows,...custom.map((entry, i) => row(custom, entry, i, () => {
         selected = entry.id;
         render();
       })));
       detail.replaceChildren();
-      if (!item) return;
-      detail.append(make("h3", item.label), action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
+      const builtin=defaultFor(selected);
+      if (!item) {
+        if(builtin)detail.append(make("h3",builtin[1]),make("p",builtin[3]==="photos"
+          ?"Manage albums, categories and upload settings using Pictures & Albums.":"The existing Nav Item and tool are protected."));
+        if(selected==="pictures"){
+          const settings=authorizedSettings("photos-panel");
+          if(settings)detail.append(settings);
+        }
+        return;
+      }
+      detail.append(make("h3", item.label));
+      if(!builtin||builtin[3]==="editable")detail.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
+      if(builtin?.[3]==="extendable")detail.append(make("p","Add Sections and Buttons alongside the built-in tools."));
+      for(const [name,...tools] of protectedSections[item.anchor]||[]){
+        const box=make("section","","administration-group");
+        box.append(make("h4",name));
+        for(const [label,panelId,tool] of tools){
+          const row=make("div","","administration-layout-row");
+          row.append(make("span",label+" · Built-in"));
+          const settings=panelId&&authorizedSettings(panelId,tool);
+          if(settings)row.append(settings);
+          box.append(row);
+        }
+        detail.append(box);
+      }
       for (const [i, section] of item.sections.entries()) {
         const box = make("section", "", "administration-group");
         box.append(row(item.sections, section, i, () => editEntry("Section", item.sections, section)));
@@ -166,6 +274,14 @@
         detail.append(box);
       }
       detail.append(action("Add Section", () => editEntry("Section", item.sections, null)));
+    }
+    function authorizedSettings(panelId,tool="") {
+      const source=[...doc.querySelectorAll('#admin-navigation button[data-panel]')].find(button=>
+        button.dataset.panel===panelId&&(button.dataset.tool||"")===tool&&!button.hidden&&!button.disabled);
+      if(!source)return null;
+      return action("Settings",()=>{
+        if(source.isConnected&&!source.hidden&&!source.disabled)source.click();
+      });
     }
     function showPreview(item) {
       if (!item) return;
@@ -228,7 +344,7 @@
       const submit = make("button", "Apply");
       submit.type = "submit";
       form.append(action("Cancel",()=>dialog.close()), submit);
-      if (entry) form.append(action("Remove "+type, () => {
+      if (entry && !entry.anchor) form.append(action("Remove "+type, () => {
         if (!root.confirm("Remove this "+type+" from the layout?")) return;
         entries.splice(entries.indexOf(entry),1);
         dialog.close();
@@ -245,7 +361,7 @@
         const destinationEntries = placement ? item.sections.find(section => section.id === placement.value).buttons : entries;
         if (entry && entries !== destinationEntries) entries.splice(entries.indexOf(entry),1);
         if (!entry || entries !== destinationEntries) destinationEntries.push(rowEntry);
-        if (type === "Nav Item") selected = rowEntry.id;
+        if (type === "Nav Item") selected = rowEntry.anchor||rowEntry.id;
         dialog.close();
         render();
       };
@@ -264,12 +380,13 @@
         ]);
         if (matches() && !result.error && Array.isArray(result.data?.items)) {
           members = result.data.items;
+          suppressed = result.data.suppressed || [];
           renderMembers();
         }
         if (!edit) return;
         const [manager, resources] = edit;
         if (!matches() || manager.error || !Array.isArray(manager.data?.items)) return;
-        baseline=manager.data.items;
+        baseline=withBuiltins(manager.data.items);
         draft=structuredClone(baseline);
         revision=manager.data.revision;
         resourceOptions=resources;
@@ -297,6 +414,7 @@
         if (!matches()) return;
         if (!member.error && Array.isArray(member.data?.items)) {
           members=member.data.items;
+          suppressed=member.data.suppressed||[];
           renderMembers();
         }
         status.textContent="Navigation layout saved.";
@@ -310,15 +428,15 @@
     function reset() {
       serial++;
       loaded=busy=false;
-      selected=null;
-      draft=baseline=members=resourceOptions=[];
+      selected="desk";
+      draft=baseline=members=resourceOptions=suppressed=[];
       status.textContent="";
       if (dialog.open) dialog.close();
       closeMember();
       renderMembers();
       render();
     }
-    return {load, reset, closeMember};
+    return {load, reset, closeMember, renderExtension};
   }
 
   root.createBasecampAdministrationLayout = create;

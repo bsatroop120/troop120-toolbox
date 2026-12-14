@@ -6645,7 +6645,7 @@
   {
     "version": "20261214074501",
     "path": "supabase/migrations/20261214074501_administration_layout.sql",
-    "git_blob": "158193705fa0d047ed3cca17007476739e47695d",
+    "git_blob": "6e3bf8519da533ae02b970c26c9f362f5659e34d",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
@@ -6656,7 +6656,10 @@
       "table:public.toolbox_resources",
       "table:public.toolbox_resource_sections",
       "function:toolbox_private.resource_builtin_visible(",
-      "function:toolbox_private.valid_resource_audience("
+      "function:toolbox_private.valid_resource_audience(",
+      "table:toolbox_private.resource_starter_state",
+      "function:toolbox_private.next_resource_order(",
+      "function:toolbox_private.initialize_resource_starters(p_unit_id uuid)"
     ],
     "creates": [
       "table:toolbox_private.admin_navigation_layout",
@@ -6672,6 +6675,9 @@
       "function:public.get_toolbox_admin_navigation_layout(",
       "function:public.save_toolbox_admin_navigation_layout("
     ],
-    "test": "supabase/tests/200b_administration_layout.sql"
+    "test": "supabase/tests/200b_administration_layout.sql",
+    "alters": [
+      "function:toolbox_private.initialize_resource_starters(p_unit_id uuid)"
+    ]
   }
 ]

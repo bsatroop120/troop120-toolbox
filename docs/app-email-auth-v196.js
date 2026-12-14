@@ -544,7 +544,7 @@ async function start() {
   function setSidebarMode(mode){
     const admin=mode==="admin"&&!!adminUnit;
     el("sidebar-heading").hidden=!admin;
-    el("navigation").hidden=admin;
+    el("navigation").hidden=admin&&el("admin-navigation").dataset.administrationWorkspace!=="true";
     el("admin-navigation").hidden=!admin;
     el("admin-back").hidden=!admin;
     syncPhotoHeaderActions();
@@ -801,6 +801,7 @@ async function start() {
       }
     }
     window.BasecampAdminNavigation.reveal(el("admin-navigation"));
+    if(mode!=="admin"&&!patrolChecklist)administrationLayout.renderExtension(id,tool);
     return true;
   }
   for(const b of el("packing-navigation").querySelectorAll("[data-packing-category]"))b.addEventListener("click",()=>openPanel("packing-panel",b.dataset.packingCategory,"troop"));
@@ -4265,6 +4266,13 @@ async function start() {
     el("troop-sidebar").hidden=false;
     mealUnit=unit.id;resourceLegacyUnit=unit.slug==="troop-120";
     for(const content of document.querySelectorAll("[data-generic-onboarding]"))content.hidden=resourceLegacyUnit;
+    el("welcome-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"welcome-title":"generic-welcome-title");
+    el("first-campout-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"first-campout-title":"generic-campout-title");
+    for(const content of document.querySelectorAll(
+      '#resource-center-panel [data-resource-target]:not([data-resource-target="resources-annual-calendar-nav"]):not([data-resource-target="resources-eagles-nav"]),'
+      +'#leadership-center [data-leadership-card]:not([data-leadership-card="reports"]):not([data-leadership-card="attendance"]):not([data-leadership-card="quartermaster"]),'
+      +'#packing-navigation [data-packing-category],#patrol-chuck-box-nav,[data-patrol-target="patrol-chuck-box-nav"]'
+    ))content.toggleAttribute("data-administration-generic-suppressed",!resourceLegacyUnit);
     el("parent-handbook-nav").toggleAttribute("data-administration-hidden",!resourceLegacyUnit);
     if(!resourceLegacyUnit){
       const loadHandbookLink=async()=>{

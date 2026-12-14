@@ -51,6 +51,16 @@ begin
   result:=public.save_toolbox_admin_navigation_layout(unit_a,0,layout);
   if result->>'revision'<>'1' or result->'items'<>layout
   then raise exception 'Layout did not round trip'; end if;
+  forged:=jsonb_set(layout,array['0','anchor'],'"admin"');
+  begin
+    perform public.save_toolbox_admin_navigation_layout(unit_a,1,forged);
+    raise exception 'Accepted a protected anchor';
+  exception when invalid_parameter_value then null; end;
+  forged:=jsonb_set(jsonb_set(layout,array['0','anchor'],'"patrols"'),array['0','hidden'],'true');
+  begin
+    perform public.save_toolbox_admin_navigation_layout(unit_a,1,forged);
+    raise exception 'Allowed a protected Nav Item to be hidden';
+  exception when invalid_parameter_value then null; end;
   begin
     perform public.save_toolbox_admin_navigation_layout(unit_a,0,layout);
     raise exception 'Accepted stale revision';
@@ -68,8 +78,12 @@ begin
   if jsonb_array_length(result#>'{items,0,sections,0,buttons}')<>1
   then raise exception 'Exposed the restricted resource Button'; end if;
   perform set_config('request.jwt.claim.sub',current_setting('layout.admin_b'),true);
-  if public.get_toolbox_admin_navigation_layout(unit_b,false)<>'{"revision":0,"items":[]}'
+  if public.get_toolbox_admin_navigation_layout(unit_b,false)<>'{"revision":0,"items":[],"suppressed":[]}'
   then raise exception 'Layout leaked to another unit'; end if;
+  if public.initialize_toolbox_resource_starters(unit_b)<>2
+     or public.initialize_toolbox_resource_starters(unit_b)<>0
+     or exists(select 1 from public.toolbox_resources where unit_id=unit_b and category in ('builtin-plc','builtin-program-planning'))
+  then raise exception 'Unexpected new-unit starter resources'; end if;
   begin
     perform public.get_toolbox_admin_navigation_layout(unit_a,false);
     raise exception 'Allowed cross-unit read';

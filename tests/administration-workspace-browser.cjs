@@ -17,13 +17,14 @@ const body=`<div class="panel">
   <section id="admin-panel">Member directory</section>
 </div>`;
 
-(async()=>{
+async function run(){
   const browser=await chromium.launch({headless:true});
   try{
     for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:700}]){
       const page=await browser.newPage({viewport});
       page.on("pageerror", error=>{throw error;});
-      await page.setContent(body);
+      await page.route("https://fixture.example.invalid/",route=>route.fulfill({contentType:"text/html",body}));
+      await page.goto("https://fixture.example.invalid/");
       await page.addStyleTag({content:fs.readFileSync("docs/administration-workspace-v1.css","utf8")});
       for(const file of files)await page.addScriptTag({content:fs.readFileSync("docs/"+file+"-v1.js","utf8")});
       await page.evaluate(async()=>{
@@ -37,7 +38,11 @@ const body=`<div class="panel">
         const common={client,getUnit:()=>"fictional",getAdminUnit:()=>"fictional",getGeneration:()=>1,nav:el("navigation")};
         const visibilityEditor=window.createBasecampAdministrationVisibility({...common,editor:el("administration-visibility")});
         const layoutEditor=window.createBasecampAdministrationLayout({...common,tools:{},icon:()=>document.createElement("span"),
-          editor:el("administration-layout"),panel:el("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource(){}});
+          editor:el("administration-layout"),panel:el("custom-navigation-panel"),enter:()=>{
+            el("admin-navigation").hidden=true;
+            el("admin-panel").hidden=true;
+            return true;
+          },listResources:async()=>[],openResource(){}});
         await Promise.all([visibilityEditor.load(),layoutEditor.load()]);
       });
       assert.equal(await page.locator(".administration-tabs button").count(),7);
@@ -70,4 +75,7 @@ const body=`<div class="panel">
     }
   }finally{await browser.close();}
   console.log("PASS: Administration tabs, protected visibility, layout edit, preview, save and member route at desktop and mobile widths.");
-})().catch(error=>{console.error(error);process.exitCode=1;});
+}
+
+module.exports=run;
+if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});

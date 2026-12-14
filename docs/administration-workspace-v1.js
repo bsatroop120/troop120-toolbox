@@ -67,6 +67,7 @@
       return node;
     };
     const heading = make("h1", "", "Administration");
+    nav.dataset.administrationWorkspace = "true";
     const menu = make("nav", "administration-tabs");
     menu.setAttribute("aria-label", "Administration sections");
     const directory = make("section", "administration-directory");

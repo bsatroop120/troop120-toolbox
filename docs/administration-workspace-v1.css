@@ -3,6 +3,11 @@
   min-width: 0;
 }
 
+#admin-navigation[data-administration-workspace],
+#mobile-admin-navigation:has(#admin-navigation[data-administration-workspace]) {
+  display: none !important;
+}
+
 #administration-workspace h1 {
   margin: 0 0 0.6rem;
   font-size: clamp(1.45rem, 3vw, 1.9rem);
@@ -73,7 +78,9 @@
   display: none !important;
 }
 
-[data-administration-hidden] {
+[data-administration-hidden],
+[data-administration-layout-hidden],
+[data-administration-generic-suppressed] {
   display: none !important;
 }
 
@@ -128,9 +135,31 @@
   overflow-wrap: anywhere;
 }
 
+.administration-drag-handle {
+  cursor: grab;
+  padding: 0.25rem;
+}
+
+.administration-layout-list > button {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.3rem;
+  text-align: left;
+}
+
+.administration-layout-list > button[aria-pressed="true"] {
+  border-color: currentColor;
+}
+
 .administration-layout-detail .administration-group,
 .administration-navigation-page .administration-group {
   margin: 0.6rem 0;
+}
+
+.administration-onboarding-guide {
+  border: 1px solid var(--theme-border, currentColor);
+  border-radius: 0.65rem;
+  padding: 1rem;
 }
 
 #administration-layout dialog,
