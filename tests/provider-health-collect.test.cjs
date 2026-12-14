@@ -136,4 +136,10 @@ test("individual public incident identity, scope, resolution and revision are co
  assert.equal(normalizeAdvisories([first,first]),null);
  assert.equal(normalizeAdvisories([{...first,title:"<script>"}]),null);
  assert.deepEqual(normalizeAdvisories([first]),[first]);
+ const makeIncidents=n=>Array.from({length:n},(_,i)=>({...incident,id:"incident"+String(i).padStart(4,"0"),name:"A".repeat(160)}));
+ const maxRows=cloudflareAdvisories({...summary,incidents:makeIncidents(12)},now);
+ assert.equal(maxRows.length,12);
+ assert.ok(JSON.stringify(maxRows).length<6000,"Advisory details leave space in the 8 KiB snapshot");
+ assert.equal(cloudflareAdvisories({...summary,incidents:makeIncidents(13)},now),null);
+ assert.equal(normalizeAdvisories([...maxRows,{...first,incident_id:"incident9999"}]),null);
 });

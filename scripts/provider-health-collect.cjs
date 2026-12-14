@@ -55,7 +55,7 @@ function cloudflareAdvisories(summary,now){
  const impacts=new Set(["none","minor","major","critical","maintenance"]);
  const unused=new Set(["57srcl8zcn7c","3z7cmdfch5kb"]); // Workers, Queues
  const monitored=new Set(["vgxj684rcw7t","5wnz34mhfhrk"]); // Pages, CDN/Cache
- if(summary?.page?.id!=="yh6f0r4529hb"||!Array.isArray(summary.incidents)||summary.incidents.length>30)return null;
+ if(summary?.page?.id!=="yh6f0r4529hb"||!Array.isArray(summary.incidents)||summary.incidents.length>12)return null;
  const seen=new Set(),out=[];
  for(const i of summary.incidents){
   if(!publicId(i?.id)||seen.has(i.id)||!active.has(i.status)||i.resolved_at!==null||!impacts.has(i.impact))return null;
@@ -68,7 +68,7 @@ function cloudflareAdvisories(summary,now){
   else if(componentIds.length&&new Set(componentIds).size===componentIds.length&&componentIds.every(c=>unused.has(c)))relevant=false;
   // A component-specific negative is not proof that direct hosting checks are OK.
   if(relevant===false&&(cloudflareComponentStatus(summary,"vgxj684rcw7t","Pages")!=="operational"||cloudflareComponentStatus(summary,"5wnz34mhfhrk","CDN/Cache")!=="operational"))relevant=null;
-  const label=typeof i.name==="string"?i.name.replace(/[\u0000-\u001f\u007f-\u009f<>]/g," ").replace(/\s+/g," ").trim().slice(0,160):"";
+  const label=typeof i.name==="string"?i.name.replace(/[^\x20-\x7e]|[<>]/g," ").replace(/\s+/g," ").trim().slice(0,160):"";
   out.push({incident_id:i.id,episode_id:i.id+":"+revision,impact:i.impact,affects_monitored_service:relevant,title:label||"Cloudflare advisory",updated_at:revision});
  }
  return out;

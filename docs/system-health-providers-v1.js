@@ -27,12 +27,12 @@
  // independent DNS, deployment, service, or other health measurements.
  function normalizeAdvisories(rows){
   if(rows===null||rows===undefined)return null;
-  if(!Array.isArray(rows)||rows.length>30)return null;
+  if(!Array.isArray(rows)||rows.length>12)return null;
   const seen=new Set(),out=[];
   for(const r of rows){
    if(!r||typeof r.incident_id!=="string"||!/^[a-z0-9]{12}$/.test(r.incident_id)||seen.has(r.incident_id)||
     !levels.includes(r.impact)||!bool(r.affects_monitored_service)||
-    typeof r.title!=="string"||r.title.length<1||r.title.length>160||/[\u0000-\u001f\u007f-\u009f<>]/.test(r.title)||
+    typeof r.title!=="string"||r.title.length<1||r.title.length>160||/[^\x20-\x7e]|[<>]/.test(r.title)||
     typeof r.updated_at!=="string"||!time(r.updated_at)||new Date(r.updated_at).toISOString()!==r.updated_at||
     r.episode_id!==r.incident_id+":"+r.updated_at)return null;
    seen.add(r.incident_id);

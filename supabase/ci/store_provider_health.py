@@ -63,7 +63,7 @@ def time_value(v):
         raise ValueError()
     return parsed.astimezone(datetime.timezone.utc)
 def valid_advisories(rows, measured_at):
-    if not isinstance(rows,list) or len(rows)>30:
+    if not isinstance(rows,list) or len(rows)>12:
         raise ValueError()
     seen=set()
     for row in rows:
@@ -83,7 +83,7 @@ def valid_advisories(rows, measured_at):
         if row["affects_monitored_service"] is not None and type(row["affects_monitored_service"]) is not bool:
             raise ValueError()
         title=row["title"]
-        if not isinstance(title,str) or not 1<=len(title)<=160 or re.search(r"[\x00-\x1f\x7f-\x9f<>]",title):
+        if not isinstance(title,str) or not 1<=len(title)<=160 or re.search(r"[^\x20-\x7e]|[<>]",title):
             raise ValueError()
 def valid_fields(m):
     for key,value in m.items():
