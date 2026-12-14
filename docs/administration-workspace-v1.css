@@ -1,6 +1,9 @@
 #administration-workspace {
   margin-bottom: 1.25rem;
   min-width: 0;
+  --admin-border: var(--theme-border, #d8e0e4);
+  --admin-subtle: color-mix(in srgb, currentColor 5%, transparent);
+  --admin-selected: color-mix(in srgb, currentColor 9%, transparent);
 }
 
 #admin-navigation[data-administration-workspace],
@@ -9,8 +12,30 @@
 }
 
 #administration-workspace h1 {
-  margin: 0 0 0.6rem;
+  margin: 0;
   font-size: clamp(1.45rem, 3vw, 1.9rem);
+  letter-spacing: -0.03em;
+}
+
+.administration-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.administration-heading p,
+.administration-picker-header p,
+.administration-detail-header p {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
+
+.administration-directory > h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
 }
 
 #administration-workspace .administration-tabs {
@@ -82,27 +107,68 @@
   flex: none;
 }
 
+#administration-workspace .administration-groups {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  max-width: 58rem;
+}
+
+#administration-workspace .administration-groups:has(> .administration-group:only-child) {
+  max-width: 38rem;
+}
+
 #administration-workspace .administration-groups > .administration-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
+  overflow: hidden;
+  padding: 0;
 }
 
 #administration-workspace .administration-groups > .administration-group > h3 {
-  flex-basis: 100%;
-  margin: 0 0 0.1rem;
+  padding: 0.6rem 0.75rem;
+  margin: 0;
+  background: var(--admin-subtle);
+  border-bottom: 1px solid var(--admin-border);
+  font-size: 0.875rem;
 }
 
-#administration-workspace .administration-groups > .administration-group > .administration-module {
-  display: inline-flex;
-  width: auto;
-  max-width: 100%;
-  min-height: 34px;
+#main #administration-workspace .administration-groups .administration-module {
+  display: flex;
+  min-height: 44px;
   margin: 0;
-  padding: 0.35rem 0.65rem;
+  padding: 0.45rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
   font-size: 0.875rem;
   justify-content: flex-start;
+}
+
+#main #administration-workspace .administration-groups .administration-module + .administration-module {
+  border-top: 1px solid var(--admin-border);
+}
+
+#main #administration-workspace .administration-groups .administration-module:hover {
+  background: var(--admin-selected);
+}
+
+.administration-module-label {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.1rem;
+  overflow-wrap: anywhere;
+}
+
+.administration-module-label small,
+.administration-nav-label small {
+  opacity: 0.83;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.administration-module-chevron {
+  font-size: 1.2rem;
+  line-height: 1;
 }
 
 .administration-browsing > section:not(#administration-workspace) {
@@ -144,12 +210,97 @@
 
 .administration-layout-workspace {
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(13rem, 17.5rem) minmax(0, 1fr);
   gap: 0.85rem;
+  align-items: start;
 }
 
 #administration-layout {
   margin-bottom: 1rem;
+}
+
+.administration-editor-footer,
+.administration-picker-header,
+.administration-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.administration-picker-header h3,
+.administration-detail-header h3 {
+  margin: 0;
+}
+
+.administration-layout-actions[hidden] {
+  display: none;
+}
+
+.administration-editor-footer {
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+}
+
+.administration-layout-picker,
+.administration-layout-detail {
+  min-width: 0;
+  border: 1px solid var(--admin-border);
+  border-radius: 0.7rem;
+  overflow: hidden;
+}
+
+.administration-picker-header,
+.administration-detail-header {
+  padding: 0.75rem;
+  background: var(--admin-subtle);
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.administration-detail-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.administration-detail-header .administration-detail-caption,
+.administration-detail-caption {
+  margin: 0 0 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.administration-detail-body,
+.administration-layout-list {
+  padding: 0.6rem;
+}
+
+.administration-visibility-slot #administration-visibility:not([hidden]) {
+  margin: 0.85rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 0.7rem;
+}
+
+#administration-visibility form {
+  margin-bottom: 0;
+}
+
+.administration-section-heading {
+  margin: 0 0 0.4rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--admin-border);
+  font-size: 0.875rem;
+}
+
+.administration-built-in {
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.25rem;
+  background: var(--admin-subtle);
 }
 
 .administration-layout-actions,
@@ -164,8 +315,11 @@
 #administration-workspace :is(
   .administration-layout-actions > button,
   .administration-layout-row > button,
-  .administration-layout-detail > button,
+  .administration-detail-header > button,
+  .administration-detail-body > button,
   .administration-layout-detail .administration-group > button,
+  .administration-picker-header button,
+  .administration-editor-footer > button,
   #administration-layout dialog form > button,
   #administration-visibility button
 ) {
@@ -187,15 +341,41 @@
   padding: 0.25rem;
 }
 
-.administration-layout-list > button {
-  display: block;
-  width: 100%;
-  margin-bottom: 0.3rem;
+#main #administration-workspace .administration-layout-list button[aria-pressed] {
+  display: flex;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin-bottom: 0.15rem;
+  padding: 0.35rem 0.5rem;
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
   text-align: left;
 }
 
-.administration-layout-list > button[aria-pressed="true"] {
-  border-color: currentColor;
+#main #administration-workspace .administration-layout-list button[aria-pressed]:hover,
+#main #administration-workspace .administration-layout-list button[aria-pressed="true"] {
+  background: var(--admin-selected);
+  border-color: var(--admin-border);
+}
+
+.administration-nav-label {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+  overflow-wrap: anywhere;
+}
+
+.administration-nav-label strong {
+  font-size: 0.875rem;
+}
+
+.administration-layout-list button > svg,
+.administration-detail-header h3 > svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
 }
 
 .administration-layout-detail .administration-group,
@@ -227,11 +407,17 @@
     gap: 0.25rem;
   }
 
-  #administration-workspace .administration-groups > .administration-group > .administration-module {
-    min-height: 44px;
-  }
-
   .administration-layout-workspace {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .administration-layout-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .administration-layout-list > .administration-layout-row {
+    grid-column: 1 / -1;
   }
 }
