@@ -9,6 +9,7 @@
  const http=v=>v===null||Number.isInteger(v)&&v>=100&&v<=599;
  const time=v=>v===null||typeof v==="string"&&Number.isFinite(Date.parse(v));
  const oneOf=(...values)=>v=>v===null||values.includes(v);
+ const brevoError=oneOf("missing_key","unauthorized","forbidden","rate_limited","http_error","invalid_response","unreachable");
  const shapes={
   cloudflare:{http_status:http,dns_ok:bool,tls_ok:bool,domain_configured:bool,deploy_status:oneOf("success","failure","active","idle","canceled","cancelled","skipped"),deploy_sync:oneOf("in_sync","out_of_sync"),last_deployed_at:time,requests:int,errors:int,service_status:status},
   brevo:{plan:oneOf("free","other"),remaining:int,requests:int,delivered:int,hard_bounces:int,soft_bounces:int,blocked:int,relay_enabled:bool,api_ok:bool},
@@ -22,6 +23,12 @@
    if(!valid(r[k]))return null;
    out[k]=r[k];
   }
+  // Previously stored snapshots may omit these optional diagnostic fields.
+  if(provider==="brevo"){
+   for(const k of ["api_error","report_error"]){
+    const value=r[k]??null;if(!brevoError(value))return null;out[k]=value;
+   }
+  }
   if(provider==="brevo"&&out.plan==="free"&&out.remaining!==null&&out.remaining>300)out.remaining=null;
   if(provider==="cloudflare"&&out.requests!==null&&out.errors!==null&&out.errors>out.requests){out.requests=null;out.errors=null;}
   return out;
@@ -34,6 +41,18 @@
   if(age>(provider==="brevo"?12:36)*3600000)return problem("unknown","Daily "+names[provider]+" health measurement overdue.");
   return null;
  }
+ const brevoDiagnostic=(error,endpoint)=>{
+  switch(error){
+   case "missing_key":return "Brevo monitoring key is not configured. Add BREVO_HEALTH_API_KEY in GitHub Actions repository secrets.";
+   case "unauthorized":return "Brevo "+endpoint+" API rejected the credential (HTTP 401). Verify the API key is active and authorized.";
+   case "forbidden":return "Brevo "+endpoint+" API denied access (HTTP 403). Check restricted read permissions and authorized IP policy.";
+   case "rate_limited":return "Brevo "+endpoint+" API rate limit reached; wait for the next collection.";
+   case "invalid_response":return "Brevo "+endpoint+" API returned an unexpected response.";
+   case "unreachable":return "Brevo "+endpoint+" API could not be reached.";
+   case "http_error":return "Brevo "+endpoint+" API returned an HTTP error.";
+   default:return null;
+  }
+ };
  function issues(provider,r,now){
   const fresh=freshness(r,now,provider);
   if(fresh)return {measurement:fresh};
@@ -55,20 +74,20 @@
    // No unsupported analytics data is converted to zero or used to infer an outage.
    if(r.errors!==null&&r.requests!==null&&r.requests>=20&&r.errors/r.requests>=0.05)add("traffic","warning","At least 5% of sampled requests returned 5xx errors in the last 24 hours.");
   }else if(provider==="brevo"){
-   if(r.api_ok!==true)add("service","unknown","Brevo account API could not be verified; check the collector credentials or provider status.");
+   if(r.api_ok!==true)add("service","unknown",brevoDiagnostic(r.api_error,"account")||"Brevo account API could not be verified; check the collector credentials or provider status.");
    if(r.relay_enabled===false)add("service","critical","Brevo reports transactional email disabled.");
    else if(r.relay_enabled===null&&r.api_ok===true)add("service","unknown","Transactional relay enablement could not be verified.");
    if(r.plan==="free"){
     if(r.remaining===null)add("quota","unknown","Daily email allowance could not be verified.");
     else if(r.remaining<=30)add("quota","critical",r.remaining===0?"Daily email limit reached.":"At least 90% of the daily email allowance has been used.");
     else if(r.remaining<=75)add("quota","warning","At least 75% of the daily email allowance has been used.");
-   }else if(r.plan===null)add("quota","unknown","Brevo plan and allowance could not be verified.");
+   }else if(r.plan===null)add("quota","unknown",brevoDiagnostic(r.api_error,"account")||"Brevo plan and allowance could not be verified.");
    else add("quota","warning","Brevo is not reporting the expected Free email plan; verify billing.");
-   if(r.requests===null||r.delivered===null)add("delivery","unknown","Today's transactional delivery statistics could not be verified.");
+   if(r.requests===null||r.delivered===null)add("delivery","unknown",brevoDiagnostic(r.report_error,"transactional email")||"Today's transactional delivery statistics could not be verified.");
    if((r.hard_bounces??0)>0||(r.soft_bounces??0)>0)add("bounces","warning","Brevo reported bounced transactional emails in the daily report.");
-   else if(r.hard_bounces===null||r.soft_bounces===null)add("bounces","unknown","Daily bounce counts could not be verified.");
+   else if(r.hard_bounces===null||r.soft_bounces===null)add("bounces","unknown",brevoDiagnostic(r.report_error,"transactional email")||"Daily bounce counts could not be verified.");
    if((r.blocked??0)>0)add("blocked","warning","Brevo reported blocked transactional emails in the daily report.");
-   else if(r.blocked===null)add("blocked","unknown","Daily blocked email count could not be verified.");
+   else if(r.blocked===null)add("blocked","unknown",brevoDiagnostic(r.report_error,"transactional email")||"Daily blocked email count could not be verified.");
   }else if(provider==="supabase")check("service",r.database_ok,"Project database connectivity");
   return out;
  }

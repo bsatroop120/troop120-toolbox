@@ -226,7 +226,7 @@
     const measured=el("health-"+key+"-measured-at"),alert=el("health-"+key+"-alert"),cards=el("health-"+key+"-cards");
     measured.textContent=measuredAt(r);markTrail(measured,problems.measurement);
     alert.hidden=level==="healthy";alert.dataset.level=level;
-    alert.textContent=problems.measurement?.detail??(level==="healthy"?"":"Follow the marked readings below.");
+    alert.textContent=problems.measurement?.detail??(key==="brevo"&&r?.api_error&&problems.service?problems.service.detail:level==="healthy"?"":"Follow the marked readings below.");
     if(key==="cloudflare")cards.replaceChildren(
      externalCard("Production website",r?.http_status==null?"Unavailable":"HTTP "+r.http_status,"https://troop120b.org/ · sampled public HTTPS check, not continuous uptime",problems.website),
      externalCard("DNS resolution",yesNo(r?.dns_ok,"Resolved","Not resolved"),"Public DNS resolution for troop120b.org",problems.dns),
@@ -235,7 +235,7 @@
      externalCard("Production deployment",r?.deploy_status??"Unavailable",r?.last_deployed_at?"Last deployment: "+new Date(r.last_deployed_at).toLocaleString():"No verified canonical deployment",problems.deployment),
      externalCard("Deployment synchronization",r?.deploy_sync==="in_sync"?"In sync":r?.deploy_sync==="out_of_sync"?"Out of sync":"Unavailable","Compares canonical deployment and main website source trees.",problems.sync),
      externalCard("Zone traffic / errors",r?.requests==null?"Not verified":present(r.requests)+" requests",r?.errors==null?"Optional zone Analytics Read access required; no unavailable counts are treated as zero.":present(r.errors)+" estimated 5xx responses over the last 24 hours",problems.traffic),
-     externalCard("Cloudflare service status",readStatus(r,"service_status"),"Provider-reported overall status at collection time.",problems.service)
+     externalCard("Cloudflare service status",readStatus(r,"service_status"),"Provider-reported overall status at collection time. A provider-wide incident may not affect this website.",problems.service)
     );
     else{
      const used=r?.plan==="free"&&r.remaining!=null?300-r.remaining:null;

@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),test=require("node:test");
-const {collect,planQuota}=require("../scripts/provider-health-collect.cjs");
+const {collect,planQuota,brevoRequest}=require("../scripts/provider-health-collect.cjs");
 const {issues,normalize}=require("../docs/system-health-providers-v1.js");
 const now=new Date("2026-12-14T21:23:00Z"),account="a".repeat(32),sha="b".repeat(40),tree="c".repeat(40);
 test("Brevo free credits use the provider's remaining shared allowance, not transactional requests",()=>{
@@ -10,7 +10,7 @@ test("Brevo free credits use the provider's remaining shared allowance, not tran
 });
 test("private repository collection, production host, bounded account metrics, no credentials or recipient information retained",async()=>{
  const seen=[];
- const result=await collect({now,env:{GH_TOKEN:"test-gh",BREVO_API_KEY:"test-mail",CLOUDFLARE_HEALTH_TOKEN:"test-cf",CLOUDFLARE_ACCOUNT_ID:account},dns:async()=>true,
+ const result=await collect({now,env:{GH_TOKEN:"test-gh",BREVO_HEALTH_API_KEY:"test-mail",BREVO_API_KEY:"unused-send-key",CLOUDFLARE_HEALTH_TOKEN:"test-cf",CLOUDFLARE_ACCOUNT_ID:account},dns:async()=>true,
  fetcher:async(url,options)=>{
   seen.push([url,options]);let body=null;
   if(url.endsWith("/troop120-toolbox"))body={full_name:"bsatroop120/troop120-toolbox",private:true,size:123};
@@ -39,6 +39,8 @@ test("private repository collection, production host, bounded account metrics, n
  assert.equal(data.cloudflare.requests,100);
  assert.equal(data.cloudflare.errors,0);
  assert.equal(data.brevo.remaining,30);
+ assert.equal(data.brevo.api_error,null);assert.equal(data.brevo.report_error,null);
+ assert.ok(seen.filter(([u])=>u.startsWith("https://api.brevo.com/")).every(([,o])=>o.headers["api-key"]==="test-mail"));
  assert.equal(issues("brevo",data.brevo,now.toISOString()).quota.level,"critical");
  assert.equal(issues("brevo",data.brevo,now.toISOString()).bounces.level,"warning");
  assert.ok(seen.some(([u])=>u==="https://troop120b.org/"));
@@ -53,6 +55,8 @@ test("missing credentials or inaccessible API yield unknown, not healthy or inve
  const r=await collect({now,env:{},dns:async()=>false,fetcher:async()=>({ok:false,status:503})});
  const data=Object.fromEntries(r.providers.map(x=>[x.provider,x.metrics]));
  assert.equal(data.brevo.remaining,null);assert.equal(data.cloudflare.requests,null);
+ assert.equal(data.brevo.api_error,"missing_key");assert.equal(data.brevo.report_error,"missing_key");
+ assert.match(issues("brevo",data.brevo,now.toISOString()).service.detail,/BREVO_HEALTH_API_KEY/);
  assert.equal(issues("brevo",data.brevo,now.toISOString()).service.level,"unknown");
 });
 
@@ -61,4 +65,20 @@ test("threshold boundaries and overdue measurements distinguish unknown from con
  assert.equal(issues("brevo",row,now.toISOString()).quota,undefined);
  for(const [remaining,level] of [[75,"warning"],[31,"warning"],[30,"critical"],[0,"critical"],[null,"unknown"]])assert.equal(issues("brevo",{...row,remaining},now.toISOString()).quota.level,level);
  assert.equal(issues("brevo",row,new Date(now.getTime()+13*3600000).toISOString()).measurement.detail,"Daily Brevo health measurement overdue.");
+});
+
+test("Brevo request failures retain only bounded diagnosis, never response bodies",async()=>{
+ for(const [status,expected] of [[401,"unauthorized"],[403,"forbidden"],[429,"rate_limited"],[503,"http_error"]]){
+  const result=await brevoRequest(async()=>({ok:false,status,text:async()=>{throw Error("Do not read error body");}}),"secret","/account");
+  assert.deepEqual(result,{data:null,error:expected});
+ }
+ assert.deepEqual(await brevoRequest(async()=>{throw Error("sensitive error");},"secret","/account"),{data:null,error:"unreachable"});
+ assert.deepEqual(await brevoRequest(async()=>({ok:true,text:async()=>"invalid JSON"}),"secret","/account"),{data:null,error:"invalid_response"});
+ assert.deepEqual(await brevoRequest(async()=>{throw Error("No key must not call API");},"","/account"),{data:null,error:"missing_key"});
+});
+test("Legacy Brevo samples remain valid and diagnostic values reject arbitrary text",()=>{
+ const r={day:now.toISOString().slice(0,10),measured_at:now.toISOString(),plan:null,remaining:null,requests:null,delivered:null,hard_bounces:null,soft_bounces:null,blocked:null,relay_enabled:null,api_ok:null};
+ assert.equal(normalize("brevo",r).api_error,null);
+ assert.equal(normalize("brevo",{...r,api_error:"secret"}),null);
+ assert.match(issues("brevo",normalize("brevo",{...r,api_error:"forbidden",report_error:"forbidden"}),now.toISOString()).service.detail,/HTTP 403/);
 });
