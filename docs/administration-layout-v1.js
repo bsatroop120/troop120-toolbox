@@ -278,7 +278,8 @@
       detail.dataset.navItem = selected;
       detail.replaceChildren(header, body);
       if (visibility) {
-        body.before(visibility);
+        if (selected === "pictures") header.append(visibility);
+        else body.before(visibility);
         visibility.dispatchEvent(new CustomEvent("administration-nav-item", {detail:selected}));
       }
       if (!item) {

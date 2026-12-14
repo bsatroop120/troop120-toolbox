@@ -1062,7 +1062,8 @@ const basecampReleaseHistory=[
   ["2026-12-14",false,"Pictures & Albums administration","Select Pictures & Albums in Navigation & Resources to manage visibility, albums, categories and upload settings in the same view. Existing album tools and permissions are reused.","administration-inline-photos"],
   ["2026-12-14",false,"Cleaner Navigation & Resources administration","Built-in tools now combine their navigation visibility and authorized settings on one row. Custom sections and buttons have a separate area, and layout saving is distinguished from visibility saving.","administration-clear-tool-rows"],
   ["2026-12-14",false,"Dashboard is the starting Nav Item","Navigation & Resources now initially selects Dashboard instead of Troop Desk. Administrators can still select any other available Nav Item.","administration-default-dashboard"],
-  ["2026-12-14",false,"Administration opens at Unit & Members","The main Administration entry opens the Unit & Members overview rather than opening Accounts & Members automatically. Existing management tools are available by selection.","administration-home-directory"]
+  ["2026-12-14",false,"Administration opens at Unit & Members","The main Administration entry opens the Unit & Members overview rather than opening Accounts & Members automatically. Existing management tools are available by selection.","administration-home-directory"],
+  ["2026-12-14",false,"Compact Pictures & Albums header","The navigation visibility checkbox and compact Save and Discard buttons are now in the Pictures & Albums title bar, leaving more room for album management.","administration-photo-header"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

@@ -154,7 +154,14 @@
       const changes = active && pageKeys().some(key => inputs.get(key).checked !== saved.hidden.has(key));
       editor.hidden = !permitted || (!saved && !combined);
       editor.classList.toggle("administration-combined-tools",combined);
+      const inline = page === "pictures";
+      editor.classList.toggle("administration-inline-visibility",inline);
+      title.hidden = inline;
       title.textContent = combined ? "Built-in tools" : "Visibility";
+      discard.textContent = inline ? "Discard" : "Discard visibility changes";
+      save.textContent = inline ? "Save" : "Save visibility";
+      discard.setAttribute("aria-label","Discard visibility changes");
+      save.setAttribute("aria-label","Save visibility");
       hint.hidden = !combined;
       hint.textContent = !saved
         ? "Visibility is unavailable. Existing tool settings remain accessible."

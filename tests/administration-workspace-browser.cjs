@@ -272,6 +272,23 @@ async function run(){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Inline album management fits the viewport");
       assert.equal(await visibility.getByRole("checkbox").count(),1);
       const checkbox=visibility.getByRole("checkbox",{name:"Hide from Left Nav",exact:true});
+      assert.equal(await page.locator('.administration-detail-header > #administration-visibility').count(),1,"Visibility is part of the Pictures & Albums header");
+      assert.equal(await visibility.getByRole("heading",{name:"Visibility",exact:true}).isVisible(),false);
+      const photoHeader=await page.locator(".administration-detail-header").evaluate(header=>{
+        const rect=node=>node.getBoundingClientRect();
+        const title=rect(header.querySelector("h3"));
+        const controls=rect(header.querySelector("#administration-visibility form"));
+        const save=rect(header.querySelector("#administration-visibility button[type=submit]"));
+        const bounds=rect(header);
+        return {titleRight:title.right,controlsLeft:controls.left,controlsRight:controls.right,headerRight:bounds.right,
+          titleMid:(title.top+title.bottom)/2,saveMid:(save.top+save.bottom)/2,height:bounds.height,saveHeight:save.height};
+      });
+      assert.ok(photoHeader.controlsRight<=photoHeader.headerRight+1,"Header controls do not overflow");
+      if(viewport.width>700){
+        assert.ok(photoHeader.controlsLeft>=photoHeader.titleRight,"Visibility is positioned to the right of the title");
+        assert.ok(Math.abs(photoHeader.titleMid-photoHeader.saveMid)<=3,"Title and visibility controls share a line");
+        assert.ok(photoHeader.height<=55 && photoHeader.saveHeight<=30,"Header remains compact: "+JSON.stringify(photoHeader));
+      }
       assert.equal(await checkbox.evaluate(input=>Math.round(input.getBoundingClientRect().width)),18);
       const density=await page.evaluate(()=>{
         const rect=selector=>document.querySelector(selector).getBoundingClientRect();
@@ -300,6 +317,7 @@ async function run(){
       await page.locator('#navigation [data-panel="photos-panel"]').waitFor({state:"hidden"});
       await picker.getByRole("button",{name:"Troop Desk",exact:true}).click();
       assert.equal(await inline.count(),0,"Selecting another Nav Item restores the photo panel");
+      assert.equal(await page.locator(".administration-detail-header > #administration-visibility").count(),0,"Other pages keep their original visibility layout");
       assert.equal(await page.locator("#photos-panel").isVisible(),false);
       assert.equal(await eagles.isChecked(),true,"A draft survives leaving its page");
       assert.equal(await visibility.getByRole("button",{name:"Save visibility",exact:true}).isEnabled(),true,"Saving another page leaves this draft unsaved");
