@@ -15,6 +15,9 @@ class HostReleaseTests(unittest.TestCase):
         for path in ["supabase/functions/basecamp-backups/index.ts","supabase/functions/troop-calendar-refresh/index.ts","supabase/functions/_shared/unreviewed.ts"]:
             with self.subTest(path=path),self.assertRaises(RuntimeError):
                 hr.release_plan([path])
+    def test_document_source_function_has_an_explicit_release_lane(self):
+        self.assertEqual(hr.release_plan(["supabase/functions/resource-document-sources/index.ts"]), ([], ["resource-document-sources"]))
+        self.assertIs(hr.MODES["resource-document-sources"], False)
     def test_gateway_modes_fail_closed(self):
         rows={n:dict(status="ACTIVE",verify_jwt=v,version=1) for n,v in hr.MODES.items()}
         hr.validate_modes(rows,hr.MODES)

@@ -13,7 +13,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   const audienceLabel=row=>row.hidden?"Hidden":canonicalRoles(row.visible_roles).map(r=>roleLabels.get(r)).join(", ");
   const audienceEqual=(row,value)=>audienceRow(row)&&row.hidden===value.hidden&&JSON.stringify(canonicalRoles(row.visible_roles))===JSON.stringify(value.visible_roles);
   const missingColumn=error=>error&&["42703","PGRST204"].includes(error.code);
-  const cardTypes=new Map([["auto","Automatic (link or written)"],["link","Website / link"],["google-doc","Google Doc"],["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]]);
+  const cardTypes=new Map([["auto","Automatic (link or written)"],["link","Direct link (file, folder or website)"],["google-doc","Google Doc"],["written","Written content"],["checklist","Interactive checklist"],["video","Video link"],["native-upload","Upload file(s)"],["connected-folder","Connected Google Drive folder"]]);
   const cardIcons=new Map([["","Default"],["link","Link"],["book","Book"],["document","Document"],["video","Video"],["checklist","Checklist"],["info","Information"],["pack","Backpack"]]);
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const validItems=items=>Array.isArray(items)&&items.length<=200&&items.every(i=>i&&uuidPattern.test(i.id)&&typeof i.label==="string"&&i.label.trim().length>0&&i.label.length<=160)&&new Set(items.map(i=>i.id)).size===items.length;
@@ -385,6 +385,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   }
   function addResourceGlyph(target,row){const glyph=resourceGlyph(row);if(glyph)target.prepend(glyph);}
   function navResource(row){
+    if(isDocumentSource(row)){const details=node("details","resource-library-item");details.append(node("summary","",row.title),documentSourceCard(row));return details;}
     if(nativeChecklist(row)){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(checklistCard(row));return details;}
     if(row.card_type==="written"){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(writtenBody(row.body));return details;}
     const url=safeUrl(row.url);
@@ -454,11 +455,12 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     for(const item of panel.querySelectorAll("[data-saved-desk-resource]"))item.remove();
   }
   function deskResource(row){
-    const checklist=nativeChecklist(row),url=checklist?null:safeUrl(row.url),card=node(url?"a":"article","resource-center-card");
+    const checklist=nativeChecklist(row),source=isDocumentSource(row),url=checklist||source?null:safeUrl(row.url),card=node(url?"a":"article","resource-center-card");
     if(url){card.href=url;card.target="_blank";card.rel="noopener noreferrer";}
     card.append(node("span","resource-center-name",row.title));addResourceGlyph(card.firstElementChild,row);
     if(row.description)card.append(node("span","resource-center-description",row.description));
-    if(checklist){card.classList.add("resource-checklist-card");card.append(checklistCard(row));}
+    if(source){card.classList.add("resource-checklist-card");card.append(documentSourceCard(row));}
+    else if(checklist){card.classList.add("resource-checklist-card");card.append(checklistCard(row));}
     else if(row.card_type==="written")card.append(writtenBody(row.body));
     else if(row.body)card.append(node("span","resource-center-description",row.body));
     if(url)card.append(node("span","resource-center-action",row.card_type==="video"?"Watch video ↗":"Open resource ↗"));
@@ -474,12 +476,13 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const [custom,config]=await Promise.all([readSections(u).catch(()=>null),readBuiltinConfig(u)]);
       if(!custom||!valid())return;
       applyBuiltinDisplay(panel,config);
-      const placements=custom.filter(row=>row.area==="troop-desk"),keys=["troop-services",...placements.map(sectionKey)];
+      const placements=custom.filter(row=>row.area==="troop-desk"),keys=["troop-services","electronic-use-policy","camping-gear","eagle-source",...placements.map(sectionKey)];
       const {data,error}=await readResourceRows(columns=>client.from("toolbox_resources").select(columns).eq("unit_id",u).in("category",keys),"id,category,title,url,body");
       if(!valid())return;
       if(error||!Array.isArray(data))throw Error();
       const services=el("troop-desk-services-grid");
       for(const row of data.filter(row=>row.category==="troop-services"))services.append(deskResource(row));
+      for(const row of data.filter(row=>row.category!=="troop-services"&&!row.category.startsWith("custom-")&&isDocumentSource(row))){const key=row.category==="electronic-use-policy"?"troop-information":"planning-preparation";panel.querySelector(`[data-resource-builtin-section="${key}"] .resource-center-grid`)?.append(deskResource(row));}
       for(const section of placements){
         const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
         group.dataset.savedDeskResource="true";group.setAttribute("role","group");heading.id="desk-"+section.id;group.setAttribute("aria-labelledby",heading.id);
@@ -516,7 +519,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
         }
       }
       const placements=section?[]:available.filter(s=>s.area===area);
-      const builtinPlacements=config?builtinDefinitions.filter(s=>s.area===area&&(!section||s.id===section)&&builtinFor(config,s.id)?.allowed===true&&s.keys.some(k=>k.startsWith("builtin-"))).map(s=>({id:s.id,title:builtinFor(config,s.id).title,keys:s.keys.filter(k=>k.startsWith("builtin-"))})):[];
+      const builtinPlacements=config?builtinDefinitions.filter(s=>s.area===area&&(!section||s.id===section)&&builtinFor(config,s.id)?.allowed===true&&s.keys.length).map(s=>({id:s.id,title:builtinFor(config,s.id).title,keys:s.keys})):[];
       const groups=[...builtinPlacements,...placements.map(s=>({...s,keys:[sectionKey(s)]}))];
       const keys=groups.flatMap(s=>s.keys);
       if(!keys.length)return;
@@ -528,7 +531,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
         const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
         group.dataset.savedAreaResource=section.id;
         group.setAttribute("role","group");heading.id="area-resource-"+section.id;group.setAttribute("aria-labelledby",heading.id);
-        for(const row of data.filter(r=>section.keys.includes(r.category))){
+        for(const row of data.filter(r=>section.keys.includes(r.category)&&(r.category.startsWith("builtin-")||r.category.startsWith("custom-")||isDocumentSource(r)))){
           const card=deskResource(row);delete card.dataset.savedDeskResource;grid.append(card);
         }
         if(!grid.children.length){if(builtinDefinition(section.id))continue;grid.append(node("p","small","No resources have been added to this section yet."));}
@@ -579,7 +582,186 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   el("camping-sheet-picker").addEventListener("change",()=>showCampingSheet(el("camping-sheet-picker").value));
   const typeField=el("resource-card-type"),descField=el("resource-card-description"),iconField=el("resource-card-icon"),checklistEditor=el("resource-checklist-editor"),checklistRows=el("resource-checklist-rows");
   let draftItems=[];
+  // Document source rollout: existing links remain supported. Never offer an
+  // upload or automatic listing as functional before its authorization and
+  // storage/provider capability is deployed.
+  let sourceCapabilities={native_upload:false,connected_folder:false};
+  const sourceTypes=new Map([["native-upload","native_upload"],["connected-folder","connected_folder"]]);
   typeField.replaceChildren(...[...cardTypes].map(([key,label])=>new Option(label,key)));
+  function refreshSourceOptions(){
+    for(const option of typeField.options){
+      const capability=sourceTypes.get(option.value);
+      if(!capability)continue;
+      option.disabled=!sourceCapabilities[capability];
+      option.textContent=cardTypes.get(option.value)+(option.disabled?" — not enabled yet":"");
+    }
+  }
+  refreshSourceOptions();
+  async function loadSourceCapabilities(unit){
+    const unavailable={native_upload:false,connected_folder:false};
+    // The Edge Function is the explicit deployment gate for both options.
+    // Old schemas, missing functions and disconnected providers fail closed.
+    try{
+      const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"capabilities",unit_id:unit}});
+      if(error||!data)return unavailable;
+      return {native_upload:data.native_upload===true,connected_folder:data.connected_folder===true};
+    }catch{return unavailable;}
+  }
+  function isDocumentSource(row){return sourceTypes.has(row?.card_type);}
+  const folderURL=value=>typeof value==="string"&&/^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]{10,200}\/?(?:\?resourcekey=[A-Za-z0-9_-]{1,200})?$/.test(value);
+  const fileTypes=new Map([["pdf","application/pdf"],["docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document"],["xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],["pptx","application/vnd.openxmlformats-officedocument.presentationml.presentation"],["jpg","image/jpeg"],["jpeg","image/jpeg"],["png","image/png"],["txt","text/plain"]]);
+  const fileType=file=>fileTypes.get(file.name.toLowerCase().split(".").pop());
+  const fileSize=bytes=>bytes>=1000000?(bytes/1000000).toFixed(1)+" MB":Math.ceil(bytes/1000)+" KB";
+  async function fetchResourceFiles(unit,row){
+    const {data,error}=await client.from("toolbox_resource_files").select("id,file_name,mime_type,size_bytes,state,object_name,created_at").eq("unit_id",unit).eq("resource_id",row.id).order("created_at").limit(100);
+    if(error||!Array.isArray(data))throw Error("File list unavailable");
+    if(data.some(f=>!uuidPattern.test(f.id)||f.object_name!==unit+"/"+row.id+"/"+f.id||typeof f.file_name!=="string"||!Number.isSafeInteger(f.size_bytes)||f.size_bytes<1||f.size_bytes>5000000||!["pending","ready","deleting"].includes(f.state)))throw Error("Invalid file response");
+    return data;
+  }
+  async function downloadResourceFile(file,valid){
+    const unit=file.object_name.split("/")[0];
+    const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"download",unit_id:unit,file_id:file.id}});
+    if(!valid())return;
+    if(error||!(data instanceof Blob))throw Error("File unavailable");
+    // Always download; never render untrusted document bytes in the app origin.
+    const url=URL.createObjectURL(new Blob([data],{type:"application/octet-stream"}));
+    const a=node("a");a.href=url;a.download=file.file_name;a.hidden=true;document.body.append(a);
+    a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function documentSourceCard(row,admin=false){
+    const root=node("div","resource-document-source");
+    root.dataset.documentSource=row.id;
+    const unit=admin?getAdminUnit():getUnit(),g=getGeneration();
+    const valid=()=>root.isConnected&&unit===(admin?getAdminUnit():getUnit())&&g===getGeneration()&&!root.closest("[hidden]");
+    const status=node("p","small"),list=node("div","resource-document-list");
+    status.setAttribute("role","status");
+    const refresh=button("Load files",()=>void load());root.append(refresh,status,list);
+    async function load(){
+      if(!valid())return;
+      refresh.disabled=true;list.replaceChildren();status.textContent="Loading files…";
+      try{
+        if(row.card_type==="connected-folder"){
+          const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"list",unit_id:unit,resource_id:row.id}});
+          if(!valid())return;
+          if(error||!Array.isArray(data?.files)||data.files.length>500)throw Error("Folder unavailable");
+          for(const file of data.files){
+            if(typeof file.name!=="string"||!/^[A-Za-z0-9_-]{10,200}$/.test(file.id)||!safeUrl(file.url)||!new RegExp("^https://drive\\.google\\.com/open\\?id="+file.id+"(?:&resourcekey=[A-Za-z0-9_-]{1,200})?$").test(file.url))throw Error("Invalid file link");
+            const link=node("a","resource-external-link",file.name);link.href=file.url;link.target="_blank";link.rel="noopener noreferrer";list.append(link);
+          }
+          status.textContent=data.files.length?data.files.length+" file(s). Google controls access when opened.":"No supported files in this folder.";
+        }else{
+          const files=await fetchResourceFiles(unit,row);
+          if(!valid())return;
+          for(const file of files.filter(f=>f.state==="ready")){
+            const line=node("div","resource-row-actions"),download=button(file.file_name,async()=>{
+              if(!valid())return;download.disabled=true;
+              try{await downloadResourceFile(file,valid);}catch{if(valid())status.textContent="Unable to download file. Check access and refresh.";}finally{if(valid())download.disabled=false;}
+            });
+            line.append(download,node("small","",fileSize(file.size_bytes)));list.append(line);
+          }
+          status.textContent=list.children.length?list.children.length+" file(s)":"No uploaded files.";
+        }
+        refresh.textContent="Refresh files";
+      }catch{if(valid()){list.replaceChildren();status.textContent=row.card_type==="connected-folder"?"Unable to list folder. Check sharing or ask your administrator.":"Unable to load files. Check access and refresh.";}}
+      finally{if(valid())refresh.disabled=false;}
+    }
+    return root;
+  }
+
+  const uploadPanel=node("div","resource-editor"),uploadStatus=node("p","small"),uploadList=node("div","resource-document-list");
+  const uploadInput=node("input");uploadInput.type="file";uploadInput.multiple=true;uploadInput.accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.txt";
+  uploadInput.setAttribute("aria-label","Choose resource files");uploadStatus.setAttribute("role","status");
+  uploadPanel.id="resource-upload-panel";uploadPanel.hidden=true;
+  const uploadButton=button("Upload selected files",()=>void uploadSelected());
+  const uploadRefresh=button("Refresh uploaded files",()=>void renderSourceEditor());
+  uploadPanel.append(node("h4","","Uploaded files"),node("p","small","PDF, Word, Excel, PowerPoint, JPG, PNG or text; 5 MB per file. Download only. Do not upload health forms, confidential Scout records or sensitive personal information."),uploadInput,uploadButton,uploadRefresh,uploadStatus,uploadList);
+  checklistEditor.after(uploadPanel);
+  let uploadSeq=0;
+  function editorContext(){
+    const unit=getAdminUnit(),g=getGeneration(),s=adminSeq,card=editing?.id;
+    return {unit,card,valid:()=>unit===getAdminUnit()&&g===getGeneration()&&s===adminSeq&&card===editing?.id&&adminVisible()};
+  }
+  async function renderSourceEditor(){
+    const seq=++uploadSeq;
+    uploadList.replaceChildren();uploadStatus.textContent="";uploadInput.value="";
+    if(editing?.card_type!=="native-upload"||!sourceCapabilities.native_upload)return;
+    const row=editing,{unit,valid}=editorContext();
+    try{
+      const files=await fetchResourceFiles(unit,row);
+      if(!valid()||seq!==uploadSeq)return;
+      uploadStatus.textContent=files.length?files.length+" file record(s).":"No files uploaded yet.";
+      for(const file of files){
+        const line=node("div","resource-row-actions");
+        line.append(node("span","",file.file_name+" · "+(file.state==="ready"?fileSize(file.size_bytes):file.state)));
+        if(file.state==="ready")line.append(button("Download",async()=>{try{await downloadResourceFile(file,valid);}catch{if(valid())uploadStatus.textContent="Download failed.";} }));
+        const remove=button(file.state==="ready"?"Remove":"Retry cleanup",()=>void deleteFile(file));
+        line.append(remove);uploadList.append(line);
+      }
+    }catch{if(valid()&&seq===uploadSeq)uploadStatus.textContent="Unable to load file records.";}
+    finally{if(valid()&&seq===uploadSeq)sync();}
+  }
+  async function uploadSelected(){
+    if(busy||dirty()||!sourceCapabilities.native_upload||editing?.card_type!=="native-upload")return;
+    const row=editing,{unit,valid}=editorContext(),files=[...uploadInput.files];
+    if(!files.length){uploadStatus.textContent="Choose files to upload.";return;}
+    if(files.length>20||files.some(f=>!fileType(f)||f.size<1||f.size>5000000||f.name.length>160||/[\u0000-\u001f\u007f/\\]/.test(f.name))){uploadStatus.textContent="Choose up to 20 supported files, each no larger than 5 MB.";return;}
+    busy=true;sync();let finished=0,failed=false;
+    try{
+      for(const file of files){
+        if(!valid())return;
+        uploadStatus.textContent="Uploading "+file.name+"…";
+        const metadata=new TextEncoder().encode(JSON.stringify({action:"upload",unit_id:unit,resource_id:row.id,file_name:file.name,mime_type:fileType(file)}));
+        if(metadata.length>4096)throw Error("Invalid file metadata");
+        const head=new Uint8Array(4);new DataView(head.buffer).setUint32(0,metadata.length);
+        // Blob framing keeps filenames out of HTTP headers and avoids
+        // converting the entire file to a large Base64 JSON string.
+        const body=new Blob([head,metadata,file],{type:"application/octet-stream"});
+        if(!valid())return;
+        const done=await client.functions.invoke("resource-document-sources",{body,headers:{"Content-Type":"application/octet-stream"}});
+        if(!valid())return;
+        if(done.error||done.data?.uploaded!==true)throw Error("Upload verification failed");
+        finished++;
+      }
+    }catch{failed=true;}
+    finally{if(valid()){busy=false;await renderSourceEditor();if(valid())uploadStatus.textContent=finished+" file(s) uploaded."+ (failed?" An upload failed. Pending records can be cleaned up after 15 minutes; verify capacity and try again.":"");}}
+  }
+  async function deleteFile(file){
+    if(busy||dirty()||editing?.card_type!=="native-upload"||!sourceCapabilities.native_upload||!window.confirm("Permanently remove "+file.file_name+"?"))return;
+    const {unit,valid}=editorContext();
+    busy=true;sync();uploadStatus.textContent="Removing file…";
+    let removed=false;
+    try{
+      const done=await client.functions.invoke("resource-document-sources",{body:{action:"delete",unit_id:unit,file_id:file.id}});
+      if(!valid())return;
+      if(done.error||done.data?.removed!==true)throw Error("Removal not verified");
+      removed=true;
+    }catch{}
+    finally{if(valid()){busy=false;await renderSourceEditor();if(valid())uploadStatus.textContent=removed?"File removed.":"Removal incomplete. Wait for pending uploads or use Retry cleanup.";}}
+  }
+
+  const urlField=el("resource-url"),sourcePreview=node("div","resource-source-preview");
+  const sourceStatus=node("p","small"),sourceLink=node("a","","Test direct link (opens in a new tab)");
+  sourcePreview.id="resource-source-preview";sourceStatus.id="resource-source-status";
+  sourceStatus.setAttribute("aria-live","polite");sourceLink.id="resource-source-test-link";
+  sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";sourceLink.hidden=true;
+  urlField.setAttribute("aria-describedby",sourceStatus.id);
+  sourcePreview.append(sourceStatus,sourceLink);urlField.closest("label").after(sourcePreview);
+  function updateSourcePreview(){
+    const type=typeField.value,raw=urlField.value.trim(),url=safeUrl(raw);
+    sourcePreview.hidden=urlField.closest("label").hidden;
+    sourceLink.hidden=true;sourceLink.removeAttribute("href");
+    if(type==="native-upload"){sourcePreview.hidden=false;sourceStatus.textContent="Save the resource first, then add its private files. Maximum 5 MB per file.";return;}
+    if(sourcePreview.hidden){sourceStatus.textContent="";return;}
+    if(type==="connected-folder"){sourceStatus.textContent=folderURL(raw)?"Saved folder files will be listed here. Share a resource-only folder with the unit’s authorized Google connection; original file permissions apply.":"Paste a Google Drive folder URL (no Apps Script).";if(folderURL(raw)){sourceLink.href=raw;sourceLink.hidden=false;}return;}
+    if(!raw){sourceStatus.textContent="Paste an HTTPS link to a file, folder or website. External access is controlled by its owner.";return;}
+    if(!url){sourceStatus.textContent="Enter a valid HTTPS link without embedded credentials.";return;}
+    const parsed=new URL(url);
+    const folder=parsed.hostname==="drive.google.com"&&/^\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]+\/?$/.test(parsed.pathname);
+    sourceStatus.textContent=folder
+      ?"Google Drive folder — opens the folder in Drive. This direct link does not list files inside BASE C.A.M.P."
+      :"External link — the original provider controls access. Test it before saving.";
+    sourceLink.href=url;sourceLink.hidden=false;
+  }
   iconField.replaceChildren(...[...cardIcons].map(([key,label])=>new Option(label,key)));
   function newItemId(){
     if(crypto.randomUUID)return crypto.randomUUID();
@@ -609,16 +791,19 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   function typePayload(){
     const chosen=typeField.value,rawUrl=el("resource-url").value.trim(),rawBody=el("resource-body").value.trim();
     const type=chosen==="auto"?(rawUrl?(handbookDocLinks(rawUrl)?"google-doc":"link"):"written"):chosen;
-    return {card_type:type,description:descField.value.trim(),card_icon:iconField.value||null,checklist_items:type==="checklist"?draftItems.map(i=>({id:i.id,label:i.label.trim()})):[],url:["written","checklist"].includes(type)?"":rawUrl,body:type==="checklist"?"":rawBody};
+    return {card_type:type,description:descField.value.trim(),card_icon:iconField.value||null,checklist_items:type==="checklist"?draftItems.map(i=>({id:i.id,label:i.label.trim()})):[],url:["written","checklist","native-upload"].includes(type)?"":rawUrl,body:type==="checklist"?"":type==="native-upload"?(rawBody||"Uploaded documents"):rawBody};
   }
   const payload=()=>({category:el("resource-category").value,title:el("resource-title").value.trim(),url:el("resource-url").value.trim(),body:el("resource-body").value.trim(),...(resourceAudienceReady?cardAudience.value():{}),...(resourceTypedReady?typePayload():{})});
   function validCardPayload(p){
     if(!resourceTypedReady)return !!(p.url||p.body);
     if(!cardTypes.has(p.card_type)||p.card_type==="auto"||p.description.length>500||!validItems(p.checklist_items))return false;
+    if(sourceTypes.has(p.card_type)&&!sourceCapabilities[sourceTypes.get(p.card_type)])return false;
+    if(p.card_type==="native-upload")return !p.url;
+    if(p.card_type==="connected-folder")return folderURL(p.url);
     if(p.card_type==="checklist")return p.checklist_items.length>0;
     if(p.card_type==="written")return !!p.body;
     if(p.card_type==="google-doc")return !!handbookDocLinks(p.url);
-    return !!p.url;
+    return !!safeUrl(p.url);
   }
   const dirty=()=>baseline!==null&&JSON.stringify(payload())!==baseline;
   const adminVisible=()=>!el("resource-admin-panel").hidden;
@@ -643,10 +828,13 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     const typed=resourceTypedReady,type=typeField.value,blocked=busy||!loaded;
     el("resource-card-metadata").hidden=!typed;el("resource-card-metadata").disabled=blocked;
     checklistEditor.hidden=!typed||type!=="checklist";
-    el("resource-url").closest("label").hidden=typed&&["written","checklist"].includes(type);
+    el("resource-url").closest("label").hidden=typed&&["written","checklist","native-upload"].includes(type);
     el("resource-body").closest("label").hidden=typed&&type==="checklist";
     if(el("resource-url").closest("label").hidden)el("resource-url").disabled=true;
     if(el("resource-body").closest("label").hidden)el("resource-body").disabled=true;
+    updateSourcePreview();
+    uploadPanel.hidden=!typed||editing?.card_type!=="native-upload"||type!=="native-upload";
+    for(const c of uploadPanel.querySelectorAll("button,input"))c.disabled=blocked||dirty()||!sourceCapabilities.native_upload;
     for(const control of checklistEditor.querySelectorAll("input,button"))control.disabled=blocked||control.dataset.checklistBoundary==="true";
     el("resource-add-checklist-item").disabled=blocked||draftItems.length>=200;
     el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty()||!visibleKeys().includes(el("resource-category").value)||(resourceAudienceReady&&!validAudience(cardAudience.value().visible_roles))||(typed&&!validCardPayload(payload()));
@@ -670,9 +858,10 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     cardAudience.field.hidden=!resourceAudienceReady;cardAudience.set(row);
     typeField.value=row?.card_type||"auto";descField.value=row?.description||"";iconField.value=row?.card_icon||"";
     draftItems=validItems(row?.checklist_items)?row.checklist_items.map(i=>({...i})):[];renderChecklistEditor();
-    baseline=JSON.stringify(payload());sync();
+    baseline=JSON.stringify(payload());sync();renderSourceEditor();
   }
   function reset(){
+    sourceCapabilities={native_upload:false,connected_folder:false};refreshSourceOptions();
     closeReader();closePlaybook();closeDesk();closeAdditionalArea();adminSeq++;builtinConfig=null;sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;resourceTypedReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;rows=[];editing=null;loaded=false;busy=false;baseline=null;
     el("resource-library-title").textContent="Troop Desk";
     el("resource-library-list").replaceChildren();el("resource-admin-list").replaceChildren();
@@ -694,6 +883,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const card=node("article","resource-library-item"),title=node("h3","",row.title);
       card.append(title);addResourceGlyph(title,row);
       if(row.description)card.append(node("p","small",row.description));
+      if(isDocumentSource(row)){card.append(documentSourceCard(row));box.append(card);continue;}
       if(nativeChecklist(row)){card.append(checklistCard(row));box.append(card);continue;}
       if(row.card_type==="written"){card.append(writtenBody(row.body));box.append(card);continue;}
       const url=safeUrl(row.url);
@@ -763,9 +953,9 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
         select.append(...scopeKeys().filter(key=>key!==row.category).map(key=>new Option(placementLabel(key),key)));
         label.append(select);picker.append(label);
         const controls=node("div","resource-row-actions");
-        controls.append(button("Move",()=>void transferRow(row,select.value,false)),button("Copy",()=>void transferRow(row,select.value,true)));
+        controls.append(button("Move",()=>void transferRow(row,select.value,false)));if(row.card_type!=="native-upload")controls.append(button("Copy",()=>void transferRow(row,select.value,true)));
         picker.append(controls);
-        const transfer=button("Move / Copy",()=>{
+        const transfer=button(row.card_type==="native-upload"?"Move":"Move / Copy",()=>{
           if(busy||!loaded||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
           form();picker.hidden=!picker.hidden;transfer.setAttribute("aria-expanded",String(!picker.hidden));
           if(!picker.hidden)select.focus();
@@ -929,6 +1119,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     configureScope(scope);
     const u=getAdminUnit(),g=getGeneration(),seq=++adminSeq;
     const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
+    sourceCapabilities={native_upload:false,connected_folder:false};refreshSourceOptions();
     loaded=false;rows=[];builtinConfig=null;sections=[];sectionReady=false;sectionAudienceReady=false;resourceAudienceReady=false;resourceTypedReady=false;sectionAudience.set(null);sectionAudience.field.hidden=true;configureScope(scope);form();renderAdmin();renderSections();message("resource-section-status","");el("resource-admin-refresh").disabled=true;
     message("resource-admin-status","Loading resources…");
     try{
@@ -941,6 +1132,9 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       if(!valid())return;
       if(result.error||!Array.isArray(result.data))throw Error();
       resourceAudienceReady=result.audience===true;resourceTypedReady=result.typed===true&&resourceAudienceReady;
+      const capabilities=resourceTypedReady?await loadSourceCapabilities(u):{native_upload:false,connected_folder:false};
+      if(!valid())return;
+      sourceCapabilities=capabilities;refreshSourceOptions();
       loaded=true;rows=result.data;form();renderAdmin();message("resource-admin-status","");
       if(scope==="new-scouts-parents"&&draft&&typeof draft.title==="string"&&draft.title.trim()&&draft.title.length<=160&&handbookDocLinks(draft.url)){
         const doc=handbookDocLinks(draft.url);
@@ -976,7 +1170,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   async function removeRow(row){
     const u=getAdminUnit(),g=getGeneration(),seq=adminSeq;
     if(!u||!loaded||busy||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
-    if(!window.confirm("Remove "+row.title+" from the resource library? The linked document itself will not be deleted."))return;
+    if(!window.confirm("Remove "+row.title+" from the resource library? "+(row.card_type==="native-upload"?"Remove all uploaded files first.":"The linked document itself will not be deleted.")))return;
     form();busy=true;sync();message("resource-admin-status","Removing resource…");
     const valid=()=>u===getAdminUnit()&&g===getGeneration()&&seq===adminSeq&&adminVisible();
     try{
@@ -984,7 +1178,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       if(!valid())return;
       if(error||data!==true)throw Error();
       rows=rows.filter(r=>r.id!==row.id);form();renderAdmin();message("resource-admin-status","Resource removed.");
-    }catch{if(valid())message("resource-admin-status","Unable to remove the resource. Refresh before retrying.",true)}
+    }catch{if(valid())message("resource-admin-status",row.card_type==="native-upload"?"Unable to remove resource. Edit it and remove all uploaded files first.":"Unable to remove the resource. Refresh before retrying.",true)}
     finally{if(valid()){busy=false;sync()}}
   }
   el("resource-library-refresh").addEventListener("click",()=>{if(active)void open(active)});
@@ -1012,7 +1206,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       if(error||!data?.id)throw error||Error();
       rows=rows.filter(r=>r.id!==data.id);rows.push(data);
       rows=sortResources(rows);
-      form(null,p.category);renderAdmin();message("resource-admin-status","Resource saved.");
+      form(isDocumentSource(data)?data:null,p.category);renderAdmin();message("resource-admin-status","Resource saved.");
     }catch(err){if(valid())message("resource-admin-status",err?.message==="Resource changed or unavailable; refresh before saving"?"This resource has changed. Copy your changes before refreshing.":"Unable to save resource. Verify the link, text and administrator access.",true)}
     finally{if(valid()){busy=false;sync()}}
   });

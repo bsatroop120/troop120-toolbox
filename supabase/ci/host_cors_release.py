@@ -21,7 +21,8 @@ CALENDAR = {"google-calendar-refresh": False, "scoutbook-calendar-refresh": Fals
 HOST = {"album-preview": True, "band-events-refresh": True, "bylaws-refresh": True,
         "electronic-policy-refresh": False, "packing-lists-refresh": False,
         "meeting-plans": False, "eagle-resources-refresh": False,
-        "parent-handbook-refresh": False, "plc-agendas": False}
+        "parent-handbook-refresh": False, "plc-agendas": False,
+        "resource-document-sources": False}
 MODES = {**CALENDAR, **HOST}
 SHARED = "supabase/functions/_shared/basecamp_cors.ts"
 ORIGINS = ("https://bsatroop120.github.io", "https://basecamp-76q.pages.dev",
@@ -149,9 +150,14 @@ def deploy():
     require(bool(names) and set(names) <= set(HOST) and len(names) == len(set(names)),
             "Invalid reviewed deployment targets.")
     before = read_functions()
-    validate_modes(before, names)
+    # Only the reviewed document source function may be provisioned initially.
+    # All existing targets still require an exact active gateway configuration.
+    validate_modes(before, [name for name in names if name in before or name != "resource-document-sources"])
+    if "resource-document-sources" in names:
+        from document_storage_release import provision_document_storage
+        provision_document_storage()
     for name in names:
-        # These names and flags are fixed by the reviewed live inventory.
+        # These names and flags are fixed by the reviewed release inventory.
         args = ["supabase", "functions", "deploy", name, "--remote="+PROJECT, "--use-api", "--yes"]
         if not HOST[name]:
             args.append("--no-verify-jwt")
@@ -160,14 +166,14 @@ def deploy():
         for attempt in range(6):
             after = read_functions()
             validate_modes(after, [name])
-            if after[name]["version"] > before[name]["version"]:
+            if after[name]["version"] > before.get(name, {}).get("version", 0):
                 break
             if attempt < 5:
                 time.sleep(3)
         else:
             raise RuntimeError("Function version did not advance: " + name)
         smoke(name)
-    print("PASS: existing gateway JWT modes retained for all reviewed non-calendar releases.", flush=True)
+    print("PASS: reviewed non-calendar function versions and gateway JWT modes verified.", flush=True)
 
 
 def verify_calendar():

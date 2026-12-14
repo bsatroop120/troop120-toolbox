@@ -1,0 +1,144 @@
+import { withBasecampCors } from "../_shared/basecamp_cors.ts";
+import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken } from "./drive.ts";
+import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
+const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
+const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const bucket="basecamp-resource-files";
+class DocumentOperationRejected extends Error {}
+Deno.serve(withBasecampCors(async req=>{
+ if(req.method==="OPTIONS")return new Response(null,{headers:cors,status:204});
+ if(req.method!=="POST")return reply({error:"Invalid method"},405);
+ const bearer=req.headers.get("Authorization");
+ if(!bearer?.startsWith("Bearer "))return reply({error:"Sign in required"},401);
+ const api=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_ANON_KEY"),secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ if(!api||!key||!secret)return reply({error:"Service unavailable"},503);
+ const headers={Authorization:bearer,apikey:key,"Content-Type":"application/json"};
+ const privileged={Authorization:"Bearer "+secret,apikey:secret,"Content-Type":"application/json"};
+ const fetcher=(url:string,options:RequestInit={})=>fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
+ let stage="authentication";
+ try{
+  const user=await fetcher(api+"/auth/v1/user",{headers});
+  if(!user.ok)return reply({error:"Sign in required"},401);
+  const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
+  stage="request";
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string};
+  let uploadBytes:Uint8Array|null=null;
+  try{
+   const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+   const binary=contentType==="application/octet-stream";
+   let fields:Record<string,unknown>;
+   if(binary){
+    const envelope=await readDocumentUpload(req);
+    fields=envelope.fields;uploadBytes=envelope.data;
+   }else{
+    if(contentType!=="application/json")throw Error();
+    const value:unknown=JSON.parse(await readBounded(req,maxMetadataBytes));
+    if(!value||typeof value!=="object"||Array.isArray(value))throw Error();
+    fields=value as Record<string,unknown>;
+   }
+   const stringField=(name:string)=>typeof fields[name]==="string"?fields[name] as string:"";
+   input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type")};
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","list","upload","download","delete"].includes(input.action)||
+      ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
+      ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
+  }catch{return reply({error:"Invalid request or file too large"},400);}
+  async function rpc(name:string,params:Record<string,unknown>){
+   const res=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(params)});
+   if(!res.ok){
+    // Only a fixed SQLSTATE and status may be logged, never a database message,
+    // identifier, token, request body or filename.
+    let code="unknown";
+    try{const error=await res.json();if(typeof error?.code==="string"&&/^[A-Z0-9]{5}$/.test(error.code))code=error.code;}catch{}
+    console.warn("DOC_SOURCE_RPC:"+name+":"+res.status+":"+code);
+    if(code==="P0001"||code==="42501"||code==="23514")throw new DocumentOperationRejected();
+    throw Error("Operation unavailable");
+   }
+   return res.json();
+  }
+  async function getRow(table:string,query:Record<string,string>){
+   const res=await fetcher(api+"/rest/v1/"+table+"?"+new URLSearchParams(query),{headers});
+   if(!res.ok)throw Error("Resource unavailable");
+   const rows=await res.json();return Array.isArray(rows)&&rows.length===1?rows[0]:null;
+  }
+  async function getFile(){
+   return getRow("toolbox_resource_files",{select:"id,unit_id,resource_id,object_name,state,size_bytes,mime_type",unit_id:"eq."+input.unit_id,id:"eq."+input.file_id});
+  }
+  function verifiedPath(f:Record<string,unknown>){
+   return f&&f.unit_id===input.unit_id&&typeof f.resource_id==="string"&&uuid.test(f.resource_id)&&
+    typeof f.id==="string"&&uuid.test(f.id)&&f.object_name===input.unit_id+"/"+f.resource_id+"/"+f.id;
+  }
+  const getAccount=()=>selectVerifiedUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),Deno.env.get("RESOURCE_DRIVE_VERIFIED_UNITS"),input.unit_id);
+  stage=input.action;
+  if(input.action==="capabilities"){
+   const data=await rpc("get_toolbox_document_source_capabilities",{p_unit_id:input.unit_id});
+   if(data?.native_upload!==true)return reply({error:"Administrator access required"},403);
+   // Verify the real private bucket, not just the presence of database code.
+   const res=await fetcher(api+"/storage/v1/bucket/"+bucket,{headers:privileged});
+   let storageReady=false;
+   if(res.ok){const b=await res.json();storageReady=b.id===bucket&&b.public===false&&b.file_size_limit===maxBytes&&Array.isArray(b.allowed_mime_types)&&JSON.stringify([...b.allowed_mime_types].sort())===JSON.stringify(allowedMimes);}
+   return reply({native_upload:storageReady,connected_folder:!!getAccount()});
+  }
+  if(input.action==="upload"){
+   const data=uploadBytes;
+   if(!data)return reply({error:"Invalid file or file exceeds 5 MB"},400);
+   if(!validateFile(input.file_name,input.mime_type,data))return reply({error:"Unsupported or invalid file format"},400);
+   stage="reservation";
+   const f=await rpc("reserve_toolbox_resource_file",{p_unit_id:input.unit_id,p_card_id:input.resource_id,p_name:input.file_name,p_mime:input.mime_type});
+   if(!verifiedPath(f)||f.resource_id!==input.resource_id||f.state!=="pending")throw Error("Invalid reservation");
+   // Use the same multipart Blob upload shape as the official Storage SDK.
+   // Raw text/plain bodies can be consumed by an HTTP content parser before
+   // Storage receives the file stream. The explicit MIME belongs on the part.
+   stage="storage_upload";
+   const form=new FormData();
+   form.append("cacheControl","0");
+   form.append("",new Blob([data as Uint8Array<ArrayBuffer>],{type:input.mime_type}),"resource");
+   const stored=await fetcher(api+"/storage/v1/object/"+bucket+"/"+f.object_name,{method:"POST",
+    headers:{Authorization:privileged.Authorization,apikey:secret,"x-upsert":"false"},body:form});
+   if(!stored.ok){console.warn("DOC_SOURCE_STORAGE_UPLOAD:"+stored.status);throw Error("Upload failed");}
+   stage="finalization";
+   const done=await rpc("finish_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:f.id});
+   if(done?.state!=="ready"||done.id!==f.id)throw Error("Upload not verified");
+   return reply({uploaded:true});
+  }
+  if(input.action==="download"){
+   const f=await getFile();
+   if(!verifiedPath(f)||f.state!=="ready"||f.id!==input.file_id)return reply({error:"File unavailable"},404);
+   const response=await fetcher(api+"/storage/v1/object/authenticated/"+bucket+"/"+f.object_name,{headers:privileged});
+   if(!response.ok)throw Error("File unavailable");
+   // Revalidate after the remote read, including revoked roles and moved cards.
+   const data=await response.arrayBuffer();
+   if(data.byteLength!==f.size_bytes||data.byteLength>maxBytes)throw Error("File integrity changed");
+   const latest=await getFile();
+   if(!verifiedPath(latest)||latest.state!=="ready"||latest.object_name!==f.object_name||latest.size_bytes!==f.size_bytes)return reply({error:"File unavailable"},404);
+   return new Response(data,{headers:{...cors,"Content-Type":"application/octet-stream","Content-Disposition":"attachment","X-Content-Type-Options":"nosniff"}});
+  }
+  if(input.action==="delete"){
+   const f=await rpc("delete_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:input.file_id,p_complete:false});
+   if(!verifiedPath(f)||f.id!==input.file_id||f.state!=="deleting")throw Error("Removal unavailable");
+   const removed=await fetcher(api+"/storage/v1/object/"+bucket,{method:"DELETE",headers:privileged,body:JSON.stringify({prefixes:[f.object_name]})});
+   if(!removed.ok)throw Error("Storage removal failed");
+   const done=await rpc("delete_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:input.file_id,p_complete:true});
+   if(done?.removed!==true)throw Error("Removal not verified");
+   return reply({removed:true});
+  }
+  async function getCard(){
+   return getRow("toolbox_resources",{select:"id,unit_id,card_type,url,version",id:"eq."+input.resource_id,unit_id:"eq."+input.unit_id,card_type:"eq.connected-folder"});
+  }
+  const card=await getCard();if(!card)return reply({error:"Resource unavailable"},404);
+  const folder=parseFolder(card.url),account=getAccount();
+  if(!folder||!account)return reply({error:"Folder connection not configured"},503);
+  const token=await googleToken(account,fetcher);
+  const files=await listFolder(folder,token,fetcher);
+  const latest=await getCard();
+  if(!latest||latest.url!==card.url||latest.version!==card.version)return reply({error:"Resource changed; refresh"},409);
+  return reply({files});
+ }catch(error){
+  if(error instanceof DocumentOperationRejected)return reply({error:"Document access, capacity or current state does not permit this operation."},409);
+  // A fixed operation-stage code helps troubleshoot the failing boundary
+  // without revealing underlying SQL, credentials or user information.
+  console.warn("DOC_SOURCE_STAGE:"+stage);
+  return reply({error:"Document operation unavailable. Check access, file format, capacity or provider configuration.",code:stage},502);
+ }
+}));

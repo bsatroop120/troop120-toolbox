@@ -44,6 +44,19 @@ objects as (
    pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid))
  from pg_policy p join relations r on r.oid=p.polrelid
  union all
+ -- The document source release owns only its seven explicitly named guards.
+ -- Do not include unrelated managed Storage definitions or object metadata.
+ select 'policy:storage.'||c.relname||'.'||p.polname,
+ jsonb_build_array(p.polcmd,p.polpermissive,
+   (select jsonb_agg(case when x=0 then 'PUBLIC' else pg_get_userbyid(x) end order by case when x=0 then 'PUBLIC' else pg_get_userbyid(x) end) from unnest(p.polroles) x),
+   pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid))
+ from pg_policy p join pg_class c on c.oid=p.polrelid join pg_namespace n on n.oid=c.relnamespace
+ where n.nspname='storage' and c.relname in ('objects','buckets') and p.polname like 'resource_files_%'
+ union all
+ select 'storage-rls:storage.'||c.relname, to_jsonb(c.relrowsecurity)
+ from pg_class c join pg_namespace n on n.oid=c.relnamespace
+ where n.nspname='storage' and c.relname in ('objects','buckets') and c.relkind='r'
+ union all
  select 'trigger:'||r.ns||'.'||r.relname||'.'||t.tgname,
  jsonb_build_array(pg_get_triggerdef(t.oid),t.tgenabled)
  from pg_trigger t join relations r on r.oid=t.tgrelid where not t.tgisinternal
