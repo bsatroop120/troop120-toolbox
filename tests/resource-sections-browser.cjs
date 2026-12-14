@@ -229,6 +229,22 @@ async function run(engine,mobile){
   await page.waitForFunction(()=>!Array.from(document.querySelectorAll("#resource-category option")).some(o=>o.textContent==="My Advancement - Renamed Section"));
   // Create a restricted card atomically, then verify its persisted visibility on edit.
   await page.locator('[data-resource-section="playbook"]').click();
+  // Source options are explicit; unprovisioned sources must never be saved.
+  assert.equal(await page.locator('#resource-card-type option[value="native-upload"]').isDisabled(),true);
+  assert.equal(await page.locator('#resource-card-type option[value="connected-folder"]').isDisabled(),true);
+  await page.locator("#resource-title").fill("Source preview test");
+  await page.locator("#resource-card-type").selectOption("link");
+  const folderURL="https://drive.google.com/drive/folders/fictional_folder_id";
+  await page.locator("#resource-url").fill(folderURL);
+  assert.match(await page.locator("#resource-source-status").textContent(),/does not list files/);
+  assert.equal(await page.locator("#resource-source-test-link").getAttribute("href"),folderURL);
+  assert.equal(await page.locator("#resource-source-test-link").getAttribute("rel"),"noopener noreferrer");
+  assert.equal(await page.locator("#resource-save").isDisabled(),false);
+  await page.locator("#resource-url").fill("https://someone:secret@example.invalid/file");
+  assert.equal(await page.locator("#resource-source-test-link").getAttribute("href"),null);
+  assert.equal(await page.locator("#resource-save").isDisabled(),true);
+  await page.locator("#resource-url").fill("");
+  await page.locator("#resource-card-type").selectOption("auto");
   await page.locator("#resource-title").fill("Restricted test card");
   await page.locator("#resource-body").fill("Fictional guidance");
   await page.locator('#resource-card-audience [data-audience-role="parent"]').check();

@@ -13,7 +13,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   const audienceLabel=row=>row.hidden?"Hidden":canonicalRoles(row.visible_roles).map(r=>roleLabels.get(r)).join(", ");
   const audienceEqual=(row,value)=>audienceRow(row)&&row.hidden===value.hidden&&JSON.stringify(canonicalRoles(row.visible_roles))===JSON.stringify(value.visible_roles);
   const missingColumn=error=>error&&["42703","PGRST204"].includes(error.code);
-  const cardTypes=new Map([["auto","Automatic (link or written)"],["link","Website / link"],["google-doc","Google Doc"],["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]]);
+  const cardTypes=new Map([["auto","Automatic (link or written)"],["link","Direct link (file, folder or website)"],["google-doc","Google Doc"],["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]]);
   const cardIcons=new Map([["","Default"],["link","Link"],["book","Book"],["document","Document"],["video","Video"],["checklist","Checklist"],["info","Information"],["pack","Backpack"]]);
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const validItems=items=>Array.isArray(items)&&items.length<=200&&items.every(i=>i&&uuidPattern.test(i.id)&&typeof i.label==="string"&&i.label.trim().length>0&&i.label.length<=160)&&new Set(items.map(i=>i.id)).size===items.length;
@@ -579,7 +579,36 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   el("camping-sheet-picker").addEventListener("change",()=>showCampingSheet(el("camping-sheet-picker").value));
   const typeField=el("resource-card-type"),descField=el("resource-card-description"),iconField=el("resource-card-icon"),checklistEditor=el("resource-checklist-editor"),checklistRows=el("resource-checklist-rows");
   let draftItems=[];
+  // Document source rollout: existing links remain supported. Never offer an
+  // upload or automatic listing as functional before its authorization and
+  // storage/provider capability is deployed.
+  const pendingDocumentSources=[
+    ["native-upload","Upload file(s) — not enabled yet"],
+    ["connected-folder","Connected folder — not enabled yet"]
+  ];
   typeField.replaceChildren(...[...cardTypes].map(([key,label])=>new Option(label,key)));
+  for(const [key,label] of pendingDocumentSources){const option=new Option(label,key);option.disabled=true;typeField.append(option);}
+  const urlField=el("resource-url"),sourcePreview=node("div","resource-source-preview");
+  const sourceStatus=node("p","small"),sourceLink=node("a","","Test direct link (opens in a new tab)");
+  sourcePreview.id="resource-source-preview";sourceStatus.id="resource-source-status";
+  sourceStatus.setAttribute("aria-live","polite");sourceLink.id="resource-source-test-link";
+  sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";sourceLink.hidden=true;
+  urlField.setAttribute("aria-describedby",sourceStatus.id);
+  sourcePreview.append(sourceStatus,sourceLink);urlField.closest("label").after(sourcePreview);
+  function updateSourcePreview(){
+    const type=typeField.value,raw=urlField.value.trim(),url=safeUrl(raw);
+    sourcePreview.hidden=urlField.closest("label").hidden;
+    sourceLink.hidden=true;sourceLink.removeAttribute("href");
+    if(sourcePreview.hidden){sourceStatus.textContent="";return;}
+    if(!raw){sourceStatus.textContent="Paste an HTTPS link to a file, folder or website. External access is controlled by its owner.";return;}
+    if(!url){sourceStatus.textContent="Enter a valid HTTPS link without embedded credentials.";return;}
+    const parsed=new URL(url);
+    const folder=parsed.hostname==="drive.google.com"&&/^\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]+\/?$/.test(parsed.pathname);
+    sourceStatus.textContent=folder
+      ?"Google Drive folder — opens the folder in Drive. This direct link does not list files inside BASE C.A.M.P."
+      :"External link — the original provider controls access. Test it before saving.";
+    sourceLink.href=url;sourceLink.hidden=false;
+  }
   iconField.replaceChildren(...[...cardIcons].map(([key,label])=>new Option(label,key)));
   function newItemId(){
     if(crypto.randomUUID)return crypto.randomUUID();
@@ -618,7 +647,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(p.card_type==="checklist")return p.checklist_items.length>0;
     if(p.card_type==="written")return !!p.body;
     if(p.card_type==="google-doc")return !!handbookDocLinks(p.url);
-    return !!p.url;
+    return !!safeUrl(p.url);
   }
   const dirty=()=>baseline!==null&&JSON.stringify(payload())!==baseline;
   const adminVisible=()=>!el("resource-admin-panel").hidden;
@@ -647,6 +676,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     el("resource-body").closest("label").hidden=typed&&type==="checklist";
     if(el("resource-url").closest("label").hidden)el("resource-url").disabled=true;
     if(el("resource-body").closest("label").hidden)el("resource-body").disabled=true;
+    updateSourcePreview();
     for(const control of checklistEditor.querySelectorAll("input,button"))control.disabled=blocked||control.dataset.checklistBoundary==="true";
     el("resource-add-checklist-item").disabled=blocked||draftItems.length>=200;
     el("resource-save").disabled=busy||!loaded||!getAdminUnit()||!dirty()||!visibleKeys().includes(el("resource-category").value)||(resourceAudienceReady&&!validAudience(cardAudience.value().visible_roles))||(typed&&!validCardPayload(payload()));
