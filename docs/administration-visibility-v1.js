@@ -2,14 +2,17 @@
 (function (root) {
   const groups = [
     {
+      page: "pictures",
       title: "Pictures & Albums",
       items: [["pictures", "Hide from Left Nav", '#navigation [data-panel="photos-panel"], #account-navigation [data-panel="photos-panel"]']]
     },
     {
+      page: "new",
       title: "New Scouts & Parents",
       items: [["new-scouts-parents", "Hide from Left Nav", '#navigation [data-panel="welcome-panel"], #account-navigation [data-panel="welcome-panel"]']]
     },
     {
+      page: "leadership",
       title: "PLC & Leadership",
       items: [
         ["reports", "Hide Reports", '#leadership-navigation [data-section="reports"], [data-leadership-card="reports"]'],
@@ -18,6 +21,7 @@
       ]
     },
     {
+      page: "desk",
       title: "Troop Desk",
       items: [
         ["annual-calendar", "Hide Annual Calendar", '#resources-annual-calendar-nav, #resource-center-panel [data-resource-target="resources-annual-calendar-nav"]'],
@@ -47,26 +51,28 @@
     const status = make("p");
     status.setAttribute("role", "status");
     const inputs = new Map();
+    const panels = new Map();
     form.append(title);
     for (const group of groups) {
       const row = make("fieldset");
-      row.append(make("legend", group.title));
+      row.setAttribute("aria-label", group.title);
+      panels.set(group.page, row);
       for (const [key, text] of group.items) {
         const label = make("label");
         const input = make("input");
         input.type = "checkbox";
         input.addEventListener("change", sync);
-        label.append(input, doc.createTextNode(" " + text));
+        label.append(make("span", text), input);
         row.append(label);
         inputs.set(key, input);
       }
       form.append(row);
     }
     const actions = make("div");
-    const discard = make("button", "Discard changes");
+    const discard = make("button", "Discard visibility changes");
     discard.type = "button";
     discard.className = "secondary";
-    const save = make("button", "Save changes");
+    const save = make("button", "Save visibility");
     save.type = "submit";
     actions.append(discard, save);
     form.append(actions, status);
@@ -75,12 +81,13 @@
     let busy = false;
     let serial = 0;
 
-    const draft = () => [...inputs].filter(([, input]) => input.checked).map(([key]) => key);
+    let page = null;
+    const pageKeys = () => (groups.find(group => group.page === page)?.items || []).map(([key])=>key);
     function sync() {
-      const active = Boolean(saved && getAdminUnit() === getUnit());
-      const next = draft();
-      const changes = active && (next.length !== saved.hidden.size || next.some(key => !saved.hidden.has(key)));
+      const active = Boolean(saved && getAdminUnit() === getUnit() && panels.has(page));
+      const changes = active && pageKeys().some(key => inputs.get(key).checked !== saved.hidden.has(key));
       editor.hidden = !active;
+      for (const [key, panel] of panels) panel.hidden = key !== page;
       save.disabled = discard.disabled = busy || !changes;
       for (const input of inputs.values()) input.disabled = !active || busy;
     }
@@ -91,8 +98,8 @@
         }
       }
     }
-    function restore() {
-      for (const [key, input] of inputs) input.checked = Boolean(saved?.hidden.has(key));
+    function restore(keys = inputs.keys()) {
+      for (const key of keys) inputs.get(key).checked = Boolean(saved?.hidden.has(key));
       sync();
     }
     function reset() {
@@ -117,30 +124,44 @@
         // Older database revisions keep their existing navigation.
       }
     }
-    discard.addEventListener("click", () => { restore(); status.textContent = ""; });
+    editor.addEventListener("administration-nav-item", event => {
+      if (page !== event.detail) status.textContent = "";
+      page = event.detail;
+      sync();
+    });
+    discard.addEventListener("click", () => { restore(pageKeys()); status.textContent = ""; });
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const unit = getAdminUnit(), generation = getGeneration(), request = serial;
       if (!unit || unit !== getUnit() || !saved || save.disabled) return;
       const current = () => request === serial && unit === getAdminUnit() && generation === getGeneration();
+      const savingPage = page;
+      const keys = pageKeys();
+      const next = new Set(saved.hidden);
+      for (const key of keys) {
+        if (inputs.get(key).checked) next.add(key);
+        else next.delete(key);
+      }
+      const clean = [...inputs.keys()].filter(key => keys.includes(key) || inputs.get(key).checked === saved.hidden.has(key));
+      const showStatus = message => { if (page === savingPage) status.textContent = message; };
       busy = true;
       sync();
-      status.textContent = "Saving navigation visibility.";
+      showStatus("Saving visibility…");
       try {
         const response = await client.rpc("save_toolbox_admin_navigation_visibility", {
-          p_unit_id: unit, p_expected_revision: saved.revision, p_hidden: draft()
+          p_unit_id: unit, p_expected_revision: saved.revision, p_hidden: [...next]
         });
         if (!current()) return;
         const result = !response.error && parse(response.data);
         if (!result) throw response.error || Error();
         saved = result;
-        restore();
+        restore(clean);
         apply();
-        status.textContent = "Navigation visibility saved.";
+        showStatus("Visibility saved.");
       } catch (error) {
-        if (current()) status.textContent = error?.code === "40001"
-          ? "The layout was updated by another administrator. Refresh before saving again."
-          : "Could not save navigation visibility. Try again.";
+        if (current()) showStatus(error?.code === "40001"
+          ? "Another administrator updated visibility. Refresh before saving again."
+          : "Could not save visibility. Try again.");
       } finally {
         if (current()) { busy = false; sync(); }
       }

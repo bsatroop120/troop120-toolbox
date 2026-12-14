@@ -182,30 +182,65 @@
 }
 
 #administration-visibility form {
-  display: grid;
-  gap: 0.5rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
-  margin-bottom: 1rem;
+  display: block;
+  max-width: 33rem;
+  margin: 0;
 }
 
-#administration-visibility form > :is(h3, div, p) {
-  grid-column: 1 / -1;
+#administration-visibility {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--admin-border);
+  background: var(--admin-subtle);
+}
+
+#administration-visibility h3 {
+  font-size: 0.875rem;
+  margin: 0 0 0.3rem;
 }
 
 #administration-visibility fieldset {
   min-width: 0;
-  border-color: var(--theme-border, currentColor);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-#administration-visibility label {
-  display: block;
-  padding: 0.25rem;
+#administration-visibility fieldset[hidden],
+#administration-visibility p:empty {
+  display: none;
+}
+
+#administration-visibility fieldset > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 38px;
+  padding: 0.2rem 0.5rem;
+  margin: 0;
+  cursor: pointer;
+}
+
+#administration-visibility label + label {
+  border-top: 1px solid var(--admin-border);
+}
+
+#main #administration-visibility input[type="checkbox"] {
+  appearance: auto;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--theme-primary, #245b45);
 }
 
 #administration-visibility form > div {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+  margin-top: 0.35rem;
 }
 
 .administration-layout-workspace {
@@ -277,17 +312,6 @@
 .administration-detail-body,
 .administration-layout-list {
   padding: 0.6rem;
-}
-
-.administration-visibility-slot #administration-visibility:not([hidden]) {
-  margin: 0.85rem 0;
-  padding: 0.75rem;
-  border: 1px solid var(--admin-border);
-  border-radius: 0.7rem;
-}
-
-#administration-visibility form {
-  margin-bottom: 0;
 }
 
 .administration-section-heading {
@@ -403,6 +427,10 @@
 }
 
 @media (max-width: 700px) {
+  #administration-visibility fieldset > label {
+    min-height: 44px;
+  }
+
   #administration-workspace .administration-tabs {
     gap: 0.25rem;
   }
