@@ -152,7 +152,9 @@ async function run(){
       });
       assert.equal(panes.columns,viewport.width>700?2:1);
       if(viewport.width>700)assert.ok(panes.detail>panes.picker,"Selected item appears beside the Nav Items card");
-      assert.equal(await page.locator(".administration-detail-header h3").textContent(),"Troop Desk");
+      assert.equal(await page.locator(".administration-detail-header h3").textContent(),"Dashboard","Dashboard is the initial navigation selection");
+      assert.equal(await page.locator(".administration-layout-list button[aria-pressed=true]").count(),1);
+      assert.match(await page.locator(".administration-layout-list button[aria-pressed=true]").textContent(),/Dashboard/);
       for(const mode of ["light","dark"]){
         const layout=await page.evaluate(mode=>{
           document.documentElement.dataset.basecampAppearance=mode;
