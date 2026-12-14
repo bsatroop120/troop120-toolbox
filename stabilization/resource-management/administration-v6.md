@@ -5,10 +5,12 @@
 - [x] Added custom Nav Items, Sections and Buttons with Preview, Save and Discard, plus links to existing unit resources.
 - [x] Added optional protected visibility switches and version checks. Local PostgreSQL fixtures passed for access, cross-unit isolation and stale revisions.
 - [x] Added a generic Welcome, Orientation Slideshow and First Campout Gear guide.
-- [ ] Finish matching the built-in Nav Item editor, protected expansion and clean-unit resource defaults to the prototype.
+- [x] Added protected Nav Items, extension Sections and clean-unit defaults. Protected tool settings open the existing administrative pages.
 - [ ] Verify registered migrations against the guarded release pipeline.
-- [ ] Verify desktop and mobile, both appearance modes, delegated access and two-unit isolation.
-- [ ] Update What's New and administrator documentation, then run the guarded release and verify production.
+- [x] Verified desktop and narrow mobile layout workflows in Chromium and exercised cross-unit and delegated visibility in fictional database fixtures.
+- [ ] Confirm remaining CI browser and release checks.
+- [x] Added administrator instructions and a What's New entry.
+- [ ] Run the guarded release and verify production.
 
 ## Administrator workflow
 

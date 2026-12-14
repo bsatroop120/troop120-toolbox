@@ -35,7 +35,7 @@ end;$$;
 set local role authenticated;
 do $$
 declare u uuid:=current_setting('rm.unit')::uuid; v uuid:=current_setting('rm.other')::uuid;
- a jsonb; b jsonb; r jsonb; area text; k text; denied boolean;
+ a jsonb; b jsonb; r jsonb; area text; k text; denied boolean; expected_starters integer;
  s1 uuid; s2 uuid; ordinary uuid; parent_only uuid; youth_only uuid; hidden_card uuid; restricted uuid; restricted_card uuid; foreign_section uuid; foreign_card uuid; copied_parent uuid; copied_hidden uuid; hidden_section uuid; hidden_section_card uuid; narrowed uuid; narrowed_card uuid; builtin_card uuid; seed_card uuid; typed_section uuid; typed_card uuid; typed_copy uuid; typed_second uuid; typed_items jsonb:='[{"id":"11111111-1111-1111-1111-111111111111","label":"Water bottle"},{"id":"22222222-2222-2222-2222-222222222222","label":"Rain jacket"}]'::jsonb;
 begin
  if has_table_privilege('anon','public.toolbox_resources','SELECT')
@@ -67,7 +67,10 @@ begin
  a:=public.get_toolbox_resource_builtin_sections(v);
  if a->>'legacy_unit'<>'false' or a->>'can_initialize'<>'true' or jsonb_array_length(a->'sections')<>19 then raise exception 'FAIL: clean unit defaults';end if;
  if not exists(select 1 from jsonb_array_elements(a->'sections') x where x->>'key'='uss-yorktown' and x->>'hidden'='true' and x->>'allowed'='false') then raise exception 'FAIL: legacy-specific packing default in new unit';end if;
- if public.initialize_toolbox_resource_starters(v)<>5 or public.initialize_toolbox_resource_starters(v)<>0 then raise exception 'FAIL: starter initialization idempotence';end if;
+ -- This fixture runs after the foundation migration and again against the final schema.
+ expected_starters:=case when to_regprocedure('public.get_toolbox_admin_navigation_layout(uuid,boolean)') is null
+   then 5 else 2 end;
+ if public.initialize_toolbox_resource_starters(v)<>expected_starters or public.initialize_toolbox_resource_starters(v)<>0 then raise exception 'FAIL: starter initialization idempotence';end if;
  select id into strict seed_card from public.toolbox_resources where unit_id=v and category='builtin-welcome' and title='Welcome to Scouting';
  perform public.remove_toolbox_resource(v,seed_card,1);
  if public.initialize_toolbox_resource_starters(v)<>0 or exists(select 1 from public.toolbox_resources where id=seed_card) then raise exception 'FAIL: deleted starter reappeared';end if;
