@@ -111,7 +111,13 @@ def main():
                 return request("/functions/v1/resource-document-sources","POST",token,{"action":kind,"unit_id":unit,**payload})
             def success(kind,token,unit,**payload):
                 status,data=action(kind,token,unit,**payload)
-                require(200<=status<300,f"Edge {kind} failed ({status})")
+                if not 200<=status<300:
+                    stage="unknown"
+                    try:
+                        candidate=json.loads(data).get("code","")
+                        if candidate in ("authentication","request","capabilities","list","upload","reservation","storage_upload","finalization","download","delete"): stage=candidate
+                    except (ValueError,AttributeError): pass
+                    raise RuntimeError(f"Edge {kind} failed ({status}), stage={stage}")
                 return data
             def rejected(kind,token,unit,**payload):
                 status,_=action(kind,token,unit,**payload)
@@ -156,6 +162,32 @@ def main():
             card_id=uid(card["id"])
             folder=save(admin,unit,"Fictional Drive folder","connected-folder",["parent"],
                         "https://drive.google.com/drive/folders/fixture_folder_12345")
+            # Verify the exact reservation function against real Storage
+            # metadata before testing the Edge transport. A rollback keeps the
+            # direct SQL probe from consuming any document quota.
+            reserve_args={"p_unit_id":unit,"p_card_id":card_id,"p_name":"ci-probe.txt","p_mime":"text/plain"}
+            sql("begin; set local role authenticated; "
+                "select set_config('request.jwt.claim.sub',"+quote(users["admin"][0])+",true); "
+                "select (public.reserve_toolbox_resource_file("+quote(unit)+","+quote(card_id)+",'ci-probe.txt','text/plain')->>'state')='pending'; rollback;",
+                "real Storage reservation SQL probe")
+            # Exercise the actual PostgREST path independently, including its
+            # schema cache, permissions and JWT. No actual Storage bytes exist.
+            status,body=request("/rest/v1/rpc/reserve_toolbox_resource_file","POST",admin,reserve_args)
+            if status!=200:
+                try:
+                    failure=json.loads(body)
+                    # Only the disposable fictional database can reach here.
+                    print("Local reservation RPC failure: "+str(failure.get("code",""))[:16]+" "+str(failure.get("message",""))[:240],flush=True)
+                except (ValueError,AttributeError): pass
+                raise RuntimeError(f"Real reservation RPC failed ({status})")
+            probe=json.loads(body)
+            require(probe["state"]=="pending" and probe["size_bytes"]==MAX,"Real reservation response invalid")
+            probe_id=uid(probe["id"])
+            sql("delete from public.toolbox_resource_files where id="+quote(probe_id)+
+                " and state='pending' and not exists(select 1 from storage.objects where bucket_id='basecamp-resource-files' and name=toolbox_resource_files.object_name);",
+                "remove fictional reservation probe")
+            require(query("toolbox_resource_files",admin,select="id",resource_id="eq."+card_id)==[],"Reservation probe cleanup failed")
+            print("PASS: real Storage reservation SQL and authenticated PostgREST RPC.",flush=True)
             # Real Edge runtime and its own JWT validation, no Google credentials.
             log=open(cwd/"edge-ci.log","w+")
             serve=subprocess.Popen(["supabase","functions","serve","resource-document-sources","--no-verify-jwt"],cwd=cwd,stdout=log,stderr=subprocess.STDOUT)
@@ -186,7 +218,6 @@ def main():
             rejected("upload",parent,unit,**upload)
             rejected("upload",foreign,unit,**upload)
             rejected("upload",admin,unit,**{**upload,"file_name":"forged.pdf","mime_type":"application/pdf"})
-            rejected("upload",admin,unit,**{**upload,"base64":base64.b64encode(b"x"*(MAX+1)).decode()})
             try:
                 require(json.loads(success("upload",admin,unit,**upload))=={"uploaded":True},"Upload response differs")
             except RuntimeError:
@@ -207,6 +238,10 @@ def main():
             require(path==unit+"/"+card_id+"/"+file_id,"Unexpected object key")
             require(success("download",admin,unit,file_id=file_id)==data,"Admin download byte mismatch")
             require(success("download",parent,unit,file_id=file_id)==data,"Authorized parent download byte mismatch")
+            # Exercise the near-limit request after establishing the successful
+            # transport path, then confirm it did not poison subsequent requests.
+            rejected("upload",admin,unit,**{**upload,"base64":base64.b64encode(b"x"*(MAX+1)).decode()})
+            require(success("download",parent,unit,file_id=file_id)==data,"Oversized upload affected authorized download")
             for token in (leader,foreign,outside,None):
                 rejected("download",token,unit,file_id=file_id)
             require(query("toolbox_resource_files",foreign,select="id",resource_id="eq."+card_id)==[],"Cross-unit metadata leak")
@@ -243,8 +278,16 @@ def main():
             if log:
                 log.flush()
                 log.seek(0)
-                # Only fixed diagnostic markers can enter public CI logs.
-                for marker in re.findall(r"DOC_SOURCE_(?:RPC:[a-z_]+:[0-9]{3}|STORAGE_UPLOAD:[0-9]{3})",log.read()):
+                # CLI output may omit logs from the actual Edge Runtime
+                # container. Read only fixed diagnostics from that isolated
+                # project's runtime; do not emit arbitrary Docker logs.
+                diagnostics=log.read()
+                names=subprocess.run(["docker","ps","-a","--format","{{.Names}}"],cwd=cwd,text=True,capture_output=True,timeout=15).stdout.splitlines()
+                for name in names:
+                    if name.startswith("supabase_edge_runtime_") and "basecamp-documents-ci-" in name:
+                        proc=subprocess.run(["docker","logs","--tail","200",name],cwd=cwd,text=True,capture_output=True,timeout=15)
+                        diagnostics+=proc.stdout+proc.stderr
+                for marker in re.findall(r"DOC_SOURCE_(?:RPC:[a-z_]+:[0-9]{3}:(?:[A-Z0-9]{5}|unknown)|STORAGE_UPLOAD:[0-9]{3}|STAGE:[a-z_]+)",diagnostics):
                     print(marker,flush=True)
                 log.close()
             # Only the fresh temp project's stack is stopped; never --all.

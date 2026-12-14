@@ -15,10 +15,12 @@ Deno.serve(withBasecampCors(async req=>{
  const headers={Authorization:bearer,apikey:key,"Content-Type":"application/json"};
  const privileged={Authorization:"Bearer "+secret,apikey:secret,"Content-Type":"application/json"};
  const fetcher=(url:string,options:RequestInit={})=>fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
+ let stage="authentication";
  try{
   const user=await fetcher(api+"/auth/v1/user",{headers});
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
+  stage="request";
   let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;base64:string};
   try{
    const value:unknown=JSON.parse(await readBounded(req,Math.ceil(maxBytes/3)*4+4096));
@@ -33,7 +35,14 @@ Deno.serve(withBasecampCors(async req=>{
   }catch{return reply({error:"Invalid request or file too large"},400);}
   async function rpc(name:string,params:Record<string,unknown>){
    const res=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(params)});
-   if(!res.ok){console.warn("DOC_SOURCE_RPC:"+name+":"+res.status);throw Error("Operation unavailable");}
+   if(!res.ok){
+    // Only a fixed SQLSTATE and status may be logged, never a database message,
+    // identifier, token, request body or filename.
+    let code="unknown";
+    try{const error=await res.json();if(typeof error?.code==="string"&&/^[A-Z0-9]{5}$/.test(error.code))code=error.code;}catch{}
+    console.warn("DOC_SOURCE_RPC:"+name+":"+res.status+":"+code);
+    throw Error("Operation unavailable");
+   }
    return res.json();
   }
   async function getRow(table:string,query:Record<string,string>){
@@ -49,6 +58,7 @@ Deno.serve(withBasecampCors(async req=>{
     typeof f.id==="string"&&uuid.test(f.id)&&f.object_name===input.unit_id+"/"+f.resource_id+"/"+f.id;
   }
   const getAccount=()=>selectUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),input.unit_id);
+  stage=input.action;
   if(input.action==="capabilities"){
    const data=await rpc("get_toolbox_document_source_capabilities",{p_unit_id:input.unit_id});
    if(data?.native_upload!==true)return reply({error:"Administrator access required"},403);
@@ -63,17 +73,20 @@ Deno.serve(withBasecampCors(async req=>{
    let data:Uint8Array;
    try{data=Uint8Array.from(atob(input.base64),c=>c.charCodeAt(0));}catch{return reply({error:"Invalid file"},400);}
    if(!validateFile(input.file_name,input.mime_type,data))return reply({error:"Unsupported or invalid file format"},400);
+   stage="reservation";
    const f=await rpc("reserve_toolbox_resource_file",{p_unit_id:input.unit_id,p_card_id:input.resource_id,p_name:input.file_name,p_mime:input.mime_type});
    if(!verifiedPath(f)||f.resource_id!==input.resource_id||f.state!=="pending")throw Error("Invalid reservation");
    // Use the same multipart Blob upload shape as the official Storage SDK.
    // Raw text/plain bodies can be consumed by an HTTP content parser before
    // Storage receives the file stream. The explicit MIME belongs on the part.
+   stage="storage_upload";
    const form=new FormData();
    form.append("cacheControl","0");
    form.append("",new Blob([data as Uint8Array<ArrayBuffer>],{type:input.mime_type}),"resource");
    const stored=await fetcher(api+"/storage/v1/object/"+bucket+"/"+f.object_name,{method:"POST",
     headers:{Authorization:privileged.Authorization,apikey:secret,"x-upsert":"false"},body:form});
    if(!stored.ok){console.warn("DOC_SOURCE_STORAGE_UPLOAD:"+stored.status);throw Error("Upload failed");}
+   stage="finalization";
    const done=await rpc("finish_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:f.id});
    if(done?.state!=="ready"||done.id!==f.id)throw Error("Upload not verified");
    return reply({uploaded:true});
@@ -110,5 +123,10 @@ Deno.serve(withBasecampCors(async req=>{
   const latest=await getCard();
   if(!latest||latest.url!==card.url||latest.version!==card.version)return reply({error:"Resource changed; refresh"},409);
   return reply({files});
- }catch{return reply({error:"Document operation unavailable. Check access, file format, capacity or provider configuration."},502);}
+ }catch{
+  // A fixed operation-stage code helps troubleshoot the failing boundary
+  // without revealing underlying SQL, credentials or user information.
+  console.warn("DOC_SOURCE_STAGE:"+stage);
+  return reply({error:"Document operation unavailable. Check access, file format, capacity or provider configuration.",code:stage},502);
+ }
 }));

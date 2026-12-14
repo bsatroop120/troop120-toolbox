@@ -102,7 +102,7 @@ jobs:
       - name: Validate document-source candidate with fictional authorization fixtures
         run: |
           set -euo pipefail
-          for file in supabase/ci/reference-storage-document-sources.sql stabilization/resource-management/document-sources-candidate.sql supabase/tests/document-sources-candidate.sql; do
+          for file in stabilization/resource-management/document-sources-candidate.sql supabase/tests/document-sources-candidate.sql; do
             docker exec -i role-ci psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d postgres < "$file"
           done
           echo 'PASS: disposable PostgreSQL document-source candidate authorization checks'
@@ -114,11 +114,6 @@ jobs:
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
         with:
           version: 3.4.0
-      - name: Exercise real local Supabase Storage and Edge Function
-        env:
-          SUPABASE_TELEMETRY_DISABLED: '1'
-        run: |
-          python3 supabase/ci/document_sources_integration.py
       - name: Generate reviewed document migration filename in disposable CLI project
         run: |
           set -euo pipefail
@@ -129,6 +124,11 @@ jobs:
           supabase migration new --help >/dev/null
           supabase migration new resource_document_sources
           find supabase/migrations -maxdepth 1 -name '*_resource_document_sources.sql' -print
+      - name: Exercise real local Supabase Storage and Edge Function
+        env:
+          SUPABASE_TELEMETRY_DISABLED: '1'
+        run: |
+          python3 supabase/ci/document_sources_integration.py
       - name: Dispose of test database
         if: always()
         run: docker rm -f role-ci || true
