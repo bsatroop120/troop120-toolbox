@@ -1,0 +1,31 @@
+import { parseFolder, selectUnitAccount, listFolder } from "./drive.ts";
+const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
+Deno.test("strict provider URL and unit account isolation",()=>{
+ const folder="folder_123456789";
+ assert(parseFolder("https://drive.google.com/drive/folders/"+folder)?.id===folder,"valid folder");
+ for(const url of ["http://drive.google.com/drive/folders/"+folder,"https://drive.google.com.evil.test/drive/folders/"+folder,"https://drive.google.com/drive/folders/"+folder+"?redirect=x","https://drive.google.com/file/d/"+folder])assert(!parseFolder(url),"reject "+url);
+ const a={type:"service_account",client_email:"one@unit.iam.gserviceaccount.com",private_key:"-----BEGIN PRIVATE KEY-----fixture-one"};
+ const b={...a,client_email:"two@unit.iam.gserviceaccount.com",private_key:"-----BEGIN PRIVATE KEY-----fixture-two"};
+ assert(selectUnitAccount(JSON.stringify({one:a,two:b}),"one")?.client_email===a.client_email,"select assigned credential");
+ assert(!selectUnitAccount(JSON.stringify({one:a}),"two"),"no fallback");
+ assert(!selectUnitAccount(JSON.stringify({one:a,two:a}),"one"),"duplicate denied");
+});
+Deno.test("listing follows pagination and verifies each direct child",async()=>{
+ const id="folder_123456789";
+ const f={id:"file_123456789",name:"Meeting Plan",mimeType:"application/pdf",parents:[id]};
+ let calls=0;
+ const result=await listFolder({id,resourceKey:null},"fixture",async(url,options)=>{
+   calls++;
+   assert((options?.headers as Record<string,string>).Authorization==="Bearer fixture","authorization");
+   if(calls===1)return Response.json({id,mimeType:"application/vnd.google-apps.folder",trashed:false});
+   if(calls===2)return Response.json({nextPageToken:"page2",files:[f]});
+   assert(new URL(url).searchParams.get("pageToken")==="page2","pagination");
+   return Response.json({files:[{...f,id:"file_987654321"}]});
+ });
+ assert(calls===3&&result.length===2&&result[0].url==="https://drive.google.com/open?id="+f.id,"expected listing");
+ for(const invalid of [{...f,parents:["other"]},{...f,mimeType:"application/vnd.google-apps.shortcut"}]){
+   let first=true,rejected=false;
+   try{await listFolder({id,resourceKey:null},"fixture",async()=>{if(first){first=false;return Response.json({id,mimeType:"application/vnd.google-apps.folder"});}return Response.json({files:[invalid]});});}catch{rejected=true;}
+   assert(rejected,"unexpected child rejected");
+ }
+});

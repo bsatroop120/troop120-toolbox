@@ -1,0 +1,70 @@
+type Fetcher=(url:string,options?:RequestInit)=>Promise<Response>;
+type Account={type:string,client_email:string,private_key:string};
+type Folder={id:string,resourceKey:string|null};
+const idPattern=/^[A-Za-z0-9_-]{10,200}$/;
+const folderMime="application/vnd.google-apps.folder";
+const allowed=new Set(["application/vnd.google-apps.document","application/vnd.google-apps.spreadsheet","application/vnd.google-apps.presentation","application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.openxmlformats-officedocument.presentationml.presentation","image/jpeg","image/png","text/plain"]);
+export function parseFolder(value:unknown):Folder|null{
+  if(typeof value!=="string")return null;
+  const m=value.match(/^https:\/\/drive\.google\.com\/drive\/(?:u\/[0-9]+\/)?folders\/([A-Za-z0-9_-]{10,200})\/?(?:\?resourcekey=([A-Za-z0-9_-]{1,200}))?$/);
+  return m?{id:m[1],resourceKey:m[2]||null}:null;
+}
+export function selectUnitAccount(raw:string|undefined,unit:string):Account|null{
+  try{
+    const all=JSON.parse(raw||"{}");
+    if(!all||typeof all!=="object"||Array.isArray(all)||!Object.hasOwn(all,unit))return null;
+    const account=all[unit];
+    if(!account||account.type!=="service_account"||typeof account.client_email!=="string"||!account.client_email.endsWith(".gserviceaccount.com")||typeof account.private_key!=="string"||!account.private_key.startsWith("-----BEGIN PRIVATE KEY-----"))return null;
+    // Reject duplicate credentials across units rather than trust an accidental
+    // shared global service account.
+    if(Object.entries(all).some(([id,v])=>id!==unit&&v&&typeof v==="object"&&
+       ((v as Account).client_email===account.client_email||(v as Account).private_key===account.private_key)))return null;
+    return account;
+  }catch{return null;}
+}
+const bytes=(s:string)=>new TextEncoder().encode(s);
+const b64url=(a:Uint8Array)=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const json64=(v:unknown)=>b64url(bytes(JSON.stringify(v)));
+export async function googleToken(account:Account,fetcher:Fetcher){
+  const pem=account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
+  const key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const iat=Math.floor(Date.now()/1000);
+  const assertion=json64({alg:"RS256",typ:"JWT"})+"."+json64({iss:account.client_email,scope:"https://www.googleapis.com/auth/drive.metadata.readonly",aud:"https://oauth2.googleapis.com/token",iat,exp:iat+300});
+  const signature=new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,bytes(assertion)));
+  const response=await fetcher("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:assertion+"."+b64url(signature)})});
+  if(!response.ok)throw Error("Google authentication failed");
+  const token=(await response.json()).access_token;
+  if(typeof token!=="string"||!token)throw Error("Google token unavailable");
+  return token;
+}
+export async function listFolder(folder:Folder,token:string,fetcher:Fetcher){
+  if(!idPattern.test(folder.id)||folder.resourceKey!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(folder.resourceKey))throw Error("Invalid folder");
+  const headers:Record<string,string>={Authorization:"Bearer "+token};
+  if(folder.resourceKey)headers["X-Goog-Drive-Resource-Keys"]=folder.id+"/"+folder.resourceKey;
+  const root=await fetcher("https://www.googleapis.com/drive/v3/files/"+folder.id+"?fields=id,mimeType,trashed&supportsAllDrives=true",{headers});
+  if(!root.ok)throw Error("Folder inaccessible");
+  const meta=await root.json();
+  if(meta.id!==folder.id||meta.trashed===true||meta.mimeType!==folderMime)throw Error("Invalid folder");
+  const result:{id:string;name:string;url:string;mime_type:string}[]=[];
+  const seen=new Set<string>();let pageToken:string|undefined;
+  for(let page=0;page<5;page++){
+    const q=new URLSearchParams({q:"'"+folder.id+"' in parents and trashed = false and ("+[...allowed].map(t=>"mimeType = '"+t+"'").join(" or ")+")",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,parents,resourceKey)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
+    if(pageToken)q.set("pageToken",pageToken);
+    const response=await fetcher("https://www.googleapis.com/drive/v3/files?"+q,{headers});
+    if(!response.ok)throw Error("Listing failed");
+    const data=await response.json();
+    if(data.incompleteSearch||!Array.isArray(data.files))throw Error("Incomplete listing");
+    for(const f of data.files){
+      if(!f||typeof f.id!=="string"||!idPattern.test(f.id)||typeof f.name!=="string"||!f.name.trim()||f.name.length>1024||
+        /[\u0000-\u001f\u007f]/.test(f.name)||!allowed.has(f.mimeType)||!Array.isArray(f.parents)||!f.parents.includes(folder.id)||seen.has(f.id))throw Error("Unexpected listing");
+      seen.add(f.id);
+      const url="https://drive.google.com/open?id="+f.id+(typeof f.resourceKey==="string"&&/^[A-Za-z0-9_-]{1,200}$/.test(f.resourceKey)?"&resourcekey="+f.resourceKey:"");
+      result.push({id:f.id,name:f.name,url,mime_type:f.mimeType});
+    }
+    if(result.length>500)throw Error("Folder capacity exceeded");
+    if(!data.nextPageToken)return result;
+    if(typeof data.nextPageToken!=="string"||data.nextPageToken===pageToken)throw Error("Invalid pagination");
+    pageToken=data.nextPageToken;
+  }
+  throw Error("Folder capacity exceeded");
+}
