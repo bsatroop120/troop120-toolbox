@@ -55,3 +55,10 @@ test("missing credentials or inaccessible API yield unknown, not healthy or inve
  assert.equal(data.brevo.remaining,null);assert.equal(data.cloudflare.requests,null);
  assert.equal(issues("brevo",data.brevo,now.toISOString()).service.level,"unknown");
 });
+
+test("threshold boundaries and overdue measurements distinguish unknown from confirmed incidents",()=>{
+ const row={day:now.toISOString().slice(0,10),measured_at:now.toISOString(),plan:"free",remaining:76,requests:1,delivered:1,hard_bounces:0,soft_bounces:0,blocked:0,relay_enabled:true,api_ok:true};
+ assert.equal(issues("brevo",row,now.toISOString()).quota,undefined);
+ for(const [remaining,level] of [[75,"warning"],[31,"warning"],[30,"critical"],[0,"critical"],[null,"unknown"]])assert.equal(issues("brevo",{...row,remaining},now.toISOString()).quota.level,level);
+ assert.equal(issues("brevo",row,new Date(now.getTime()+13*3600000).toISOString()).measurement.detail,"Daily Brevo health measurement overdue.");
+});

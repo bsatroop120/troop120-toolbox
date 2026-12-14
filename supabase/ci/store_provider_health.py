@@ -2,6 +2,7 @@
 No raw API payloads, account details or credentials are logged.
 """
 import base64
+import datetime
 import json
 import os
 import re
@@ -36,6 +37,46 @@ where excluded.measured_at>=provider_health_daily.measured_at;
 delete from toolbox_private.provider_health_daily where day<(now() at time zone 'UTC')::date-399;
 commit;
 """
+COUNTS = set("repository_kb pages_source_bytes artifact_bytes cache_bytes site_http_status security_alerts http_status requests errors remaining delivered hard_bounces soft_bounces blocked".split())
+FLAGS = set("release_scope repository_private branch_protected dns_ok tls_ok domain_configured relay_enabled api_ok database_ok".split())
+TIMESTAMPS = {"measured_at","latest_publish_workflow_at","last_deployed_at"}
+ENUMS = {
+    "github_status": {"none","minor","major","critical","maintenance"},
+    "service_status": {"none","minor","major","critical","maintenance"},
+    "latest_publish_workflow": {"success","failure","cancelled","skipped","timed_out","action_required","startup_failure","neutral","pending","stale"},
+    "pages_sync": {"in_sync","out_of_sync"},
+    "deploy_sync": {"in_sync","out_of_sync"},
+    "deploy_status": {"success","failure","active","idle","canceled","cancelled","skipped"},
+    "plan": {"free","other"},
+}
+def nonnegative(v):
+    return type(v) is int and 0<=v<=9007199254740991
+def time_value(v):
+    if not isinstance(v,str) or len(v)>40:
+        raise ValueError()
+    parsed=datetime.datetime.fromisoformat(v.replace("Z","+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError()
+    return parsed.astimezone(datetime.timezone.utc)
+def valid_fields(m):
+    for key,value in m.items():
+        if value is None and key not in ("day","measured_at"):
+            continue
+        if key=="day":
+            if not isinstance(value,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",value): raise ValueError()
+        elif key in TIMESTAMPS:
+            time_value(value)
+        elif key in COUNTS:
+            if not nonnegative(value): raise ValueError()
+        elif key in FLAGS:
+            if type(value) is not bool: raise ValueError()
+        elif key in ENUMS:
+            if not isinstance(value,str) or value not in ENUMS[key]: raise ValueError()
+        elif key=="workflow_counts":
+            if not isinstance(value,dict) or set(value)!={"successful","failed","pending","other"} or not all(nonnegative(n) for n in value.values()) or sum(value.values())>100: raise ValueError()
+        else:
+            raise ValueError()
+    if time_value(m["measured_at"]).date().isoformat()!=m["day"]: raise ValueError()
 def validate(value):
     if not isinstance(value,dict) or set(value)!={"history","providers"}:
         raise ValueError()
@@ -46,8 +87,9 @@ def validate(value):
     for p,m in [(r["provider"],r["metrics"]) for r in rows]+[("github",r) for r in history]:
         if not isinstance(m,dict) or not set(m)<=FIELDS[p] or not {"day","measured_at"}<=set(m):
             raise ValueError()
-        if len(json.dumps(m))>8192 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",m["day"]):
+        if len(json.dumps(m))>8192:
             raise ValueError()
+        valid_fields(m)
     return value
 
 def main():

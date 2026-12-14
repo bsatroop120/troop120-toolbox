@@ -240,11 +240,11 @@
     else{
      const used=r?.plan==="free"&&r.remaining!=null?300-r.remaining:null;
      cards.replaceChildren(
-      externalCard("Daily email usage",used==null?"Unavailable":used+" / 300","Provider-reported shared Free plan allowance, including marketing and transactional sends.",problems.quota),
+      externalCard("Daily email usage",used==null?"Unavailable":used+" / 300","Provider-reported shared Free plan allowance at collection time, including marketing and transactional sends.",problems.quota),
       externalCard("Remaining email allowance",r?.plan==="free"?present(r.remaining):"Not verified","Warning at 225 used; critical at 270; limit at 300. No automatic upgrade.",problems.quota),
-      externalCard("Transactional delivery",r?.delivered==null?"Unavailable":present(r.delivered)+" delivered",r?.requests==null?"No verified report":present(r.requests)+" requests today; requests and delivery events need not match within the report window.",problems.delivery),
-      externalCard("Bounced emails",r?.hard_bounces==null||r?.soft_bounces==null?"Unavailable":present(r.hard_bounces+r.soft_bounces),present(r?.hard_bounces)+" hard · "+present(r?.soft_bounces)+" soft bounces today",problems.bounces),
-      externalCard("Blocked emails",present(r?.blocked),"Transactional blocks in today's aggregate report.",problems.blocked),
+      externalCard("Transactional delivery",r?.delivered==null?"Unavailable":present(r.delivered)+" delivered",r?.requests==null?"No verified report":present(r.requests)+" requests in the daily report; requests and delivery events need not match within the report window.",problems.delivery),
+      externalCard("Bounced emails",r?.hard_bounces==null||r?.soft_bounces==null?"Unavailable":present(r.hard_bounces+r.soft_bounces),present(r?.hard_bounces)+" hard · "+present(r?.soft_bounces)+" soft bounces in the daily report",problems.bounces),
+      externalCard("Blocked emails",present(r?.blocked),"Transactional blocks in the daily aggregate report at collection time.",problems.blocked),
       externalCard("Brevo account / transactional service",r?.api_ok===true?yesNo(r.relay_enabled,"API reachable · enabled","Disabled"):"Unavailable","Account API and SMTP enablement, not proof of end-to-end inbox delivery or provider-wide incident status.",problems.service)
      );
     }
@@ -255,7 +255,7 @@
    el("health-overview-summary").textContent=overall==="healthy"?"No flagged issues in the monitored readings.":overall==="unknown"?"Some monitoring readings need verification.":overall==="critical"?"Critical readings need attention.":"Warnings need attention.";
    out.replaceChildren(...["supabase","github","cloudflare","brevo"].map(key=>{
     const problems=issuesFor(key),level=issueLevel(problems),first=Object.values(problems).sort((a,b)=>severityRank[b.level]-severityRank[a.level])[0];
-    const card=externalCard(providerNames[key],level==="healthy"?"No flagged issues":trailTitle[level],first?first.detail:({supabase:"Database and storage capacity",github:"Source code, repository protection and releases",cloudflare:"Production hosting, DNS and HTTPS",brevo:"Email allowance and delivery"})[key],first);
+    const card=externalCard(providerNames[key],level==="healthy"?"No flagged issues":trailTitle[level],first?"Review this provider for details.":({supabase:"Database and storage capacity",github:"Source code, repository protection and releases",cloudflare:"Production hosting, DNS and HTTPS",brevo:"Email allowance and delivery"})[key],first);
     const open=node("button","secondary","Open "+providerNames[key]);open.type="button";open.addEventListener("click",()=>{
      providerTabs.querySelector('[data-health-provider="'+key+'"]').click();
     });card.append(open);return card;

@@ -57,6 +57,7 @@
   }else if(provider==="brevo"){
    if(r.api_ok!==true)add("service","unknown","Brevo account API could not be verified; check the collector credentials or provider status.");
    if(r.relay_enabled===false)add("service","critical","Brevo reports transactional email disabled.");
+   else if(r.relay_enabled===null&&r.api_ok===true)add("service","unknown","Transactional relay enablement could not be verified.");
    if(r.plan==="free"){
     if(r.remaining===null)add("quota","unknown","Daily email allowance could not be verified.");
     else if(r.remaining<=30)add("quota","critical",r.remaining===0?"Daily email limit reached.":"At least 90% of the daily email allowance has been used.");
@@ -64,8 +65,10 @@
    }else if(r.plan===null)add("quota","unknown","Brevo plan and allowance could not be verified.");
    else add("quota","warning","Brevo is not reporting the expected Free email plan; verify billing.");
    if(r.requests===null||r.delivered===null)add("delivery","unknown","Today's transactional delivery statistics could not be verified.");
-   if((r.hard_bounces??0)>0||(r.soft_bounces??0)>0)add("bounces","warning","Brevo reported bounced transactional emails today.");
-   if((r.blocked??0)>0)add("blocked","warning","Brevo reported blocked transactional emails today.");
+   if((r.hard_bounces??0)>0||(r.soft_bounces??0)>0)add("bounces","warning","Brevo reported bounced transactional emails in the daily report.");
+   else if(r.hard_bounces===null||r.soft_bounces===null)add("bounces","unknown","Daily bounce counts could not be verified.");
+   if((r.blocked??0)>0)add("blocked","warning","Brevo reported blocked transactional emails in the daily report.");
+   else if(r.blocked===null)add("blocked","unknown","Daily blocked email count could not be verified.");
   }else if(provider==="supabase")check("service",r.database_ok,"Project database connectivity");
   return out;
  }

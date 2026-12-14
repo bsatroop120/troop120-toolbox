@@ -92,13 +92,13 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   assert.equal(await githubTab.getAttribute("data-health-trail-level"),"warning");
   assert.equal(await supabaseTab.getAttribute("data-health-trail-level"),null);
   await githubTab.click();
-  assert.ok((await panel.locator(".health-github-card h3[data-health-trail-level=warning]").textContent()).includes("Latest guarded release workflow"));
-  assert.equal(await panel.locator(".health-github-card h3[data-health-trail-level]").count(),1);
+  assert.ok((await panel.locator("#health-github-cards h3[data-health-trail-level=warning]").textContent()).includes("Latest guarded release workflow"));
+  assert.equal(await panel.locator("#health-github-cards h3[data-health-trail-level]").count(),1);
   await page.evaluate(()=>{window.githubData.history[0].latest_publish_workflow="success";window.githubData.history[0].branch_protected=null;});
   await panel.locator("#health-refresh").click();
   await page.waitForFunction(()=>document.querySelector('[data-health-provider="github"]').dataset.healthTrailLevel==="unknown");
-  assert.ok((await panel.locator(".health-github-card h3[data-health-trail-level=unknown]").textContent()).includes("Main branch protection"));
-  assert.equal(await panel.locator(".health-github-card h3[data-health-trail-level]").count(),1);
+  assert.ok((await panel.locator("#health-github-cards h3[data-health-trail-level=unknown]").textContent()).includes("Main branch protection"));
+  assert.equal(await panel.locator("#health-github-cards h3[data-health-trail-level]").count(),1);
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Issue badges fit viewport");
   await page.evaluate(()=>{window.githubData.history[0].branch_protected=true;window.providerData.cloudflare.deploy_sync="out_of_sync";window.providerData.brevo.remaining=30;});
   await panel.locator("#health-refresh").click();
