@@ -199,6 +199,7 @@
         const button = make("button", "secondary", entry.label);
         button.type = "button";
         button.dataset.adminTab = entry.id;
+        if(entry.id==="system")button.dataset.healthTrailRoute="system";
         button.setAttribute("aria-pressed", String(entry.id === selected));
         button.addEventListener("click", () => {
           if (entry.id !== "navigation") closeInlinePhotos();
@@ -212,7 +213,7 @@
       if (focused) [...menu.children].find(button => button.dataset.adminTab === focused)?.focus();
       directory.hidden = !browsing;
       headingActions.hidden = !browsing || selected !== "navigation";
-      if (!browsing) return;
+      if (!browsing) {root.BasecampSystemHealth?.syncNavigationTrail(doc);return;}
       const entry = data.find(item => item.id === selected);
       title.textContent = entry.label;
       visibility.hidden = entry.id !== "navigation";
@@ -225,6 +226,7 @@
           const icon = source.querySelector("svg");
           if (icon) button.append(icon.cloneNode(true));
           const key = routeKey(source);
+          if(key==="system-health-panel")button.dataset.healthTrailRoute="health";
           const label = make("span", "administration-module-label");
           label.append(make("strong", "", labels[key] || source.textContent.trim()));
           if (descriptions[key]) label.append(make("small", "", descriptions[key]));
@@ -246,6 +248,7 @@
         return box;
       }));
       if (!entry.groups.length) groups.append(make("p", "small", "No tools are available in this tab for your account."));
+      root.BasecampSystemHealth?.syncNavigationTrail(doc);
     }
 
     render();

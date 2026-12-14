@@ -63,3 +63,15 @@ body.mobile-basecamp #system-health-badge{left:-5px;top:-4px}
 :root[data-basecamp-appearance="dark"] .health-series-cache:before{background:#c6aaf8}
 #system-health-panel .health-github-card strong{overflow-wrap:anywhere}
 @media(max-width:620px){#health-github-chart svg{min-height:130px}}
+
+/* Follow the same semantic warning from navigation to the affected reading. */
+.health-trail-indicator{display:inline-grid;place-items:center;flex:0 0 auto;box-sizing:border-box;width:18px;height:18px;min-width:18px;margin-inline-start:.4rem;border-radius:50%;background:#646b73;color:#fff;font-size:12px;font-weight:850;line-height:1;vertical-align:middle}
+.health-trail-indicator[data-level="warning"]{background:#e0a52d;color:#221a08}
+.health-trail-indicator[data-level="critical"]{background:#b83b35;color:#fff}
+#account-navigation button>.health-trail-indicator{margin-inline-start:auto}
+#main #administration-workspace .administration-module>.health-trail-indicator{margin-inline-start:0}
+#system-health-panel .health-provider-tabs button>.health-trail-indicator{margin-inline-start:.4rem}
+#system-health-panel .health-card:has(>h3[data-health-trail-level="unknown"]){border-inline-start:4px solid #81878c}
+#system-health-panel .health-card:has(>h3[data-health-trail-level="warning"]){border-inline-start:4px solid #c49026}
+#system-health-panel .health-card:has(>h3[data-health-trail-level="critical"]){border-inline-start:4px solid #c83b37}
+#system-health-panel .health-trail-detail{font-size:13px;font-weight:600;line-height:1.4;margin:.5rem 0 0;overflow-wrap:anywhere}
