@@ -23,6 +23,19 @@ function makeReader(fetcher){
   }catch{return null;}
  };
 }
+// Capture only fixed failure categories. Never return Brevo response text, headers or keys on error.
+async function brevoRequest(fetcher,key,path){
+ if(!key)return {data:null,error:"missing_key"};
+ try{
+  const response=await fetcher("https://api.brevo.com/v3"+path,{headers:{"api-key":key,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(12000)});
+  if(!response.ok)return {data:null,error:response.status===401?"unauthorized":response.status===403?"forbidden":response.status===429?"rate_limited":"http_error"};
+  const body=await response.text();
+  if(body.length>8_000_000)return {data:null,error:"invalid_response"};
+  let data;try{data=JSON.parse(body);}catch{return {data:null,error:"invalid_response"};}
+  if(!data||typeof data!=="object"||Array.isArray(data))return {data:null,error:"invalid_response"};
+  return {data,error:null};
+ }catch{return {data:null,error:"unreachable"};}
+}
 function providerStatus(r){return statuses.includes(r?.status?.indicator)?r.status.indicator:null;}
 function runConclusion(r){return !r?null:r.status!=="completed"?"pending":conclusions.includes(r.conclusion)?r.conclusion:null;}
 function planQuota(account){
@@ -101,16 +114,21 @@ async function collect({fetcher=fetch,now=new Date(),env=process.env,dns=default
   deploy_status:canonical&&["success","failure","active","idle","canceled","cancelled","skipped"].includes(stage?.status)?stage.status:null,
   deploy_sync:canonical&&stage?.name==="deploy"&&stage?.status==="success"&&currentTree&&liveTree?currentTree===liveTree?"in_sync":"out_of_sync":null,
   last_deployed_at:canonical?date(stage?.ended_on||deployment?.created_on):null,requests,errors,service_status:providerStatus(cloudStatus)};
- const brevoKey=env.BREVO_API_KEY||"",brevoRead=path=>brevoKey?read("https://api.brevo.com/v3"+path,{headers:{"api-key":brevoKey,Accept:"application/json"}}):null;
- const [mailAccount,report]=await Promise.all([brevoRead("/account"),brevoRead("/smtp/statistics/aggregatedReport?days=1")]);
+ // Prefer a dedicated restricted monitoring key; do not require email-send access.
+ const brevoKey=(env.BREVO_HEALTH_API_KEY||"").trim()||(env.BREVO_API_KEY||"").trim();
+ const [accountResult,reportResult]=await Promise.all([brevoRequest(fetcher,brevoKey,"/account"),brevoRequest(fetcher,brevoKey,"/smtp/statistics/aggregatedReport?days=1")]);
+ const mailAccount=accountResult.data,report=reportResult.data;
+ const accountOK=!!mailAccount&&Array.isArray(mailAccount.plan);
+ const api_error=accountResult.error??(accountOK?null:"invalid_response");
+ const report_error=reportResult.error??(int(report?.requests)!==null&&int(report?.delivered)!==null?null:"invalid_response");
  const brevo={...baseRow(now),...planQuota(mailAccount),requests:int(report?.requests),delivered:int(report?.delivered),
   hard_bounces:int(report?.hardBounces),soft_bounces:int(report?.softBounces),blocked:int(report?.blocked),
-  relay_enabled:bool(mailAccount?.relay?.enabled),api_ok:mailAccount&&Array.isArray(mailAccount.plan)?true:null};
+  relay_enabled:bool(mailAccount?.relay?.enabled),api_ok:accountOK?true:null,api_error,report_error};
  // Database connectivity is confirmed by the subsequent private database write.
  const supabase={...baseRow(now),database_ok:true};
  const providers=[["github",normalizeGithubRow(github)],["cloudflare",model.normalize("cloudflare",cloudflare)],["brevo",model.normalize("brevo",brevo)],["supabase",model.normalize("supabase",supabase)]];
  if(providers.some(([,row])=>!row))throw Error("Invalid aggregate provider metrics");
  return {history:normalizeGithubHistory(legacy)?.history??[],providers:providers.map(([provider,metrics])=>({provider,metrics}))};
 }
-module.exports={collect,planQuota,treeSha,providerStatus};
+module.exports={collect,planQuota,treeSha,providerStatus,brevoRequest};
 if(require.main===module)collect().then(v=>process.stdout.write(JSON.stringify(v)+"\n")).catch(()=>{console.error("Provider collector failed without publishing raw data.");process.exitCode=1;});
