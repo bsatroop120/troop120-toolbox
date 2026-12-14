@@ -1,0 +1,85 @@
+#administration-workspace {
+  margin-bottom: 1.25rem;
+  min-width: 0;
+}
+
+#administration-workspace h1 {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+}
+
+.administration-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  border-bottom: 1px solid var(--theme-border, currentColor);
+  margin-bottom: 1rem;
+}
+
+.administration-tabs button.secondary {
+  min-height: 44px;
+  padding: 0.45rem 0.25rem;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+
+.administration-tabs button[aria-pressed="true"] {
+  border-bottom-color: currentColor;
+  font-weight: 750;
+}
+
+.administration-tabs button:focus-visible,
+.administration-module:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.administration-groups {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.administration-group {
+  border: 1px solid var(--theme-border, currentColor);
+  border-radius: 0.65rem;
+  padding: 0.75rem;
+}
+
+.administration-group h3 {
+  margin: 0 0 0.4rem;
+}
+
+.administration-module {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.25rem;
+  text-align: left;
+}
+
+.administration-module svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+.administration-browsing > section:not(#administration-workspace) {
+  display: none !important;
+}
+
+@media (max-width: 700px) {
+  .administration-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .administration-tabs button {
+    flex: none;
+  }
+}
