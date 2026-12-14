@@ -59,7 +59,8 @@ async function run(){
       assert.equal(shortcuts.length,3);
       for(const shortcut of shortcuts){
         assert.ok(shortcut.description,"Each tool row explains what it opens");
-        assert.ok(shortcut.height>=44,"Tool rows retain comfortable tap targets");
+        assert.ok(shortcut.height >= (viewport.width > 700 ? 36 : 44),"Tool rows retain appropriate desktop and mobile targets");
+        if(viewport.width>700)assert.ok(shortcut.height<=45,"Desktop tool rows stay compact");
         assert.ok(shortcut.groupWidth<=608,"Tool cards stay compact at wide viewport sizes");
       }
       assert.equal(new Set(shortcuts.map(button=>button.top)).size,3,"Tools appear as rows within the group");
@@ -108,6 +109,28 @@ async function run(){
       assert.equal(await visibility.getByRole("checkbox").count(),1);
       const checkbox=visibility.getByRole("checkbox",{name:"Hide from Left Nav",exact:true});
       assert.equal(await checkbox.evaluate(input=>Math.round(input.getBoundingClientRect().width)),18);
+      const density=await page.evaluate(()=>{
+        const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+        const navRows=[...document.querySelectorAll(".administration-layout-list button[aria-pressed]")];
+        const checkbox=rect("#administration-visibility fieldset:not([hidden]) input");
+        const label=rect("#administration-visibility fieldset:not([hidden]) span");
+        return {tabs:rect(".administration-tabs button").height,
+          add:rect(".administration-picker-header button").height,
+          save:rect("#administration-visibility button[type=submit]").height,
+          rows:navRows.map(row=>row.getBoundingClientRect().height),
+          picker:rect(".administration-layout-picker").height,
+          checkboxBesideLabel:label.left-checkbox.right<16 && label.left>=checkbox.right};
+      });
+      assert.ok(density.checkboxBesideLabel,"Visibility checkbox sits beside its label");
+      if(viewport.width>700){
+        assert.ok(density.tabs<=38 && density.add<=34 && density.save<=34,
+          "Desktop admin controls are compact: "+JSON.stringify(density));
+        assert.ok(density.rows.every(height=>height>=34 && height<=43),"Compact desktop navigation rows");
+        assert.ok(density.picker<=570,"Desktop navigation fits without excessive vertical scrolling");
+      }else{
+        assert.ok(density.tabs>=44 && density.add>=44 && density.save>=44 && density.rows.every(height=>height>=44),
+          "Mobile controls retain 44px tap targets: "+JSON.stringify(density));
+      }
       await checkbox.check();
       await visibility.getByRole("button",{name:"Save visibility",exact:true}).click();
       await page.locator('#navigation [data-panel="photos-panel"]').waitFor({state:"hidden"});

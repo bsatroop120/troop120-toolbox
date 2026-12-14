@@ -449,3 +449,201 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Compact Administration workspace: preserve labels, focus and theme colors.
+   Dense desktop controls; retain comfortable targets on touch/narrow screens. */
+#administration-workspace {
+  margin-bottom: 0.75rem;
+}
+
+#administration-workspace .administration-heading {
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+
+#administration-workspace .administration-heading p,
+#administration-workspace .administration-picker-header p,
+#administration-workspace .administration-detail-header p {
+  margin-top: 0.15rem;
+  line-height: 1.3;
+}
+
+#administration-workspace .administration-directory > h2 {
+  margin-bottom: 0.4rem;
+}
+
+#administration-workspace .administration-tabs {
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+#main #administration-workspace .administration-tabs > button.secondary {
+  min-height: 34px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+#administration-workspace .administration-groups {
+  gap: 0.5rem;
+}
+
+#administration-workspace .administration-groups > .administration-group > h3 {
+  padding: 0.35rem 0.55rem;
+}
+
+#main #administration-workspace .administration-groups .administration-module {
+  min-height: 36px;
+  padding: 0.25rem 0.55rem;
+  gap: 0.4rem;
+  line-height: 1.2;
+}
+
+#administration-workspace .administration-module-label,
+#administration-workspace .administration-nav-label {
+  gap: 0.05rem;
+}
+
+#administration-workspace .administration-layout-workspace {
+  grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+#administration-workspace #administration-layout {
+  margin-bottom: 0.5rem;
+}
+
+#administration-workspace .administration-picker-header,
+#administration-workspace .administration-detail-header {
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+}
+
+#administration-workspace .administration-detail-caption {
+  margin-bottom: 0.15rem;
+}
+
+#administration-workspace .administration-detail-body,
+#administration-workspace .administration-layout-list {
+  padding: 0.35rem;
+}
+
+#administration-workspace .administration-detail-body > p,
+#administration-workspace #administration-layout > p,
+#administration-workspace #administration-visibility p {
+  margin: 0.3rem 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+#administration-workspace .administration-editor-footer {
+  margin-top: 0.3rem;
+}
+
+#administration-workspace .administration-layout-actions,
+#administration-workspace .administration-layout-row {
+  gap: 0.25rem;
+  margin-bottom: 0.2rem;
+}
+
+#administration-workspace .administration-layout-detail .administration-group {
+  margin: 0.35rem 0;
+  padding: 0.45rem;
+}
+
+#administration-workspace .administration-section-heading {
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+#main #administration-workspace :is(
+  .administration-layout-actions > button,
+  .administration-layout-row > button,
+  .administration-detail-header > button,
+  .administration-detail-body > button,
+  .administration-layout-detail .administration-group > button,
+  .administration-picker-header button,
+  .administration-editor-footer > button,
+  #administration-layout dialog form > button,
+  #administration-visibility button
+) {
+  min-height: 30px;
+  padding: 0.25rem 0.5rem;
+  gap: 0.3rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  border-radius: 0.35rem;
+}
+
+#main #administration-workspace .administration-layout-list button[aria-pressed] {
+  gap: 0.35rem;
+  min-height: 34px;
+  margin-bottom: 0.05rem;
+  padding: 0.2rem 0.4rem;
+  line-height: 1.2;
+  border-radius: 0.35rem;
+}
+
+#administration-workspace .administration-nav-label strong {
+  font-size: 0.8125rem;
+}
+
+#administration-workspace #administration-visibility {
+  padding: 0.4rem 0.55rem;
+}
+
+#administration-workspace #administration-visibility form > div {
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+
+#administration-workspace #administration-visibility fieldset > label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 30px;
+  padding: 0.15rem 0;
+  font-size: 0.875rem;
+}
+
+#administration-workspace #administration-visibility fieldset > label > input {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#administration-workspace #administration-visibility fieldset > label > span {
+  grid-column: 2;
+  grid-row: 1;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  #main #administration-workspace .administration-tabs > button.secondary,
+  #main #administration-workspace .administration-groups .administration-module,
+  #main #administration-workspace .administration-layout-list button[aria-pressed],
+  #main #administration-workspace :is(
+    .administration-layout-actions > button,
+    .administration-layout-row > button,
+    .administration-detail-header > button,
+    .administration-detail-body > button,
+    .administration-layout-detail .administration-group > button,
+    .administration-picker-header button,
+    .administration-editor-footer > button,
+    #administration-layout dialog form > button,
+    #administration-visibility button
+  ),
+  #administration-workspace #administration-visibility fieldset > label {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 700px) {
+  #administration-workspace .administration-layout-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #administration-workspace .administration-tabs {
+    gap: 0.2rem;
+  }
+}
