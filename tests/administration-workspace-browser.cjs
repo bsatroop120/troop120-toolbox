@@ -168,7 +168,7 @@ async function run(){
       });
       assert.equal(panes.columns,viewport.width>700?2:1);
       if(viewport.width>700)assert.ok(panes.detail>panes.picker,"Selected item appears beside the Nav Items card");
-      assert.equal(await page.locator(".administration-detail-header h3").textContent(),"Dashboard","Dashboard is the initial navigation selection");
+      assert.equal(await page.locator(".administration-detail-header > div:first-child > h3").textContent(),"Dashboard","Dashboard is the initial navigation selection");
       assert.equal(await page.locator(".administration-layout-list button[aria-pressed=true]").count(),1);
       assert.match(await page.locator(".administration-layout-list button[aria-pressed=true]").textContent(),/Dashboard/);
       for(const mode of ["light","dark"]){
@@ -241,7 +241,7 @@ async function run(){
       await inline.waitFor({state:"visible"});
       assert.equal(await page.locator("#photos-panel").count(),1,"Reuse the one existing panel");
       assert.equal(await picker.isVisible(),true,"Keep the Nav Items editor open");
-      assert.equal(await page.locator(".administration-detail-header h3").textContent(),"Pictures & Albums");
+      assert.equal(await page.locator(".administration-detail-header > div:first-child > h3").textContent(),"Pictures & Albums");
       assert.equal(await page.locator(".administration-detail-body").getByRole("button",{name:"Settings",exact:true}).count(),0);
       for(const name of ["Manage Categories","+ Add Album","Upload Settings"])assert.equal(await inline.getByRole("button",{name,exact:true}).isVisible(),true);
       await inline.getByRole("button",{name:"Manage Categories",exact:true}).click();
@@ -276,7 +276,7 @@ async function run(){
       assert.equal(await visibility.getByRole("heading",{name:"Visibility",exact:true}).isVisible(),false);
       const photoHeader=await page.locator(".administration-detail-header").evaluate(header=>{
         const rect=node=>node.getBoundingClientRect();
-        const title=rect(header.querySelector("h3"));
+        const title=rect(header.querySelector(":scope > div:first-child > h3"));
         const controls=rect(header.querySelector("#administration-visibility form"));
         const save=rect(header.querySelector("#administration-visibility button[type=submit]"));
         const bounds=rect(header);
