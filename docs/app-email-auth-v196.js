@@ -666,6 +666,9 @@ async function start() {
     if(!calendarSourcesAdmin.canLeave(id)||!tripPlanner.canLeave(id)||!branding.canLeave(id)||!quickAccess.canLeave(id)||!mySettings.canLeave(id)||!issues.canLeave(id)||!packing.canLeave(id)||!resources.canLeave(id,tool)||!eagleResources.canLeave(id)||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView(id,patrolId)||!mealPlanning.canLeave(id,patrolId)||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
     const adultPermissionView=id==="leadership-permissions-panel"&&tool==="adult-positions";
     if(!leadershipPermissionsDraft.canLeave(adultPermissionView?"adult-position-permissions":id)||!adultPositionPermissions.canLeave(adultPermissionView))return;
+    // Restore a mounted admin photo panel before switching to another route,
+    // including the ordinary member Pictures & Albums view.
+    el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
     administrationLayout.closeMember();
     if(id==="annual-calendar-panel"){
       annualCalendarBackPanel=annualCalendarReturnTarget(tool,annualCalendarBackPanel,!el("event-details-panel").hidden||!el("annual-calendar-panel").hidden,!el("dashboard-panel").hidden);

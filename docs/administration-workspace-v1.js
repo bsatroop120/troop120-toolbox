@@ -110,11 +110,63 @@
     let browsing = false;
     let lastActive = null;
 
+    // Reuse the actual authorized Pictures & Albums panel, never a second set
+    // of controls or database calls. Restore it before any ordinary navigation.
+    const photosPanel = doc.getElementById("photos-panel");
+    const photosHome = photosPanel && doc.createComment("Pictures & Albums original panel position");
+    if (photosHome) photosPanel.before(photosHome);
+    let inlinePhotoSource = null;
+    let openingInlinePhotos = false;
+    const authorizedPhotos = () => [...nav.querySelectorAll('button[data-panel="photos-panel"]')]
+      .find(button => !button.hidden && !button.disabled && !button.dataset.tool);
+
+    function closeInlinePhotos(hide = true) {
+      if (!inlinePhotoSource) return;
+      inlinePhotoSource = null;
+      for (const dialog of photosPanel.querySelectorAll("dialog[open]")) dialog.close();
+      photosHome.after(photosPanel);
+      if (hide) photosPanel.hidden = true;
+    }
+
+    function openInlinePhotos(slot) {
+      if (!photosPanel || nav.hidden || host.hidden || !browsing || selected !== "navigation"
+          || !slot?.isConnected || !host.contains(slot)) return;
+      const source = authorizedPhotos();
+      if (!source) {
+        closeInlinePhotos();
+        slot.textContent = "Album management is unavailable for this account.";
+        return;
+      }
+      if (inlinePhotoSource === source && slot.contains(photosPanel) && !photosPanel.hidden) return;
+      closeInlinePhotos();
+      openingInlinePhotos = true;
+      try { source.click(); } finally { openingInlinePhotos = false; }
+      if (nav.hidden || !source.isConnected || source.hidden || source.disabled || photosPanel.hidden
+          || source.getAttribute("aria-current") !== "page") {
+        slot.textContent = "Album management could not be opened.";
+        return;
+      }
+      inlinePhotoSource = source;
+      lastActive = source;
+      slot.replaceChildren(photosPanel);
+      render();
+    }
+
+    host.addEventListener("administration-inline-photos-open", event => openInlinePhotos(event.detail));
+    host.addEventListener("administration-inline-photos-close", () => closeInlinePhotos());
+    host.addEventListener("administration-route-changing", () => {
+      if (openingInlinePhotos || !inlinePhotoSource) return;
+      closeInlinePhotos(false);
+      browsing = false;
+      lastActive = null;
+    });
+
     function render() {
       const visible = !nav.hidden && nav.querySelector("button[data-panel]") !== null;
       host.hidden = !visible;
-      host.parentElement.classList.toggle("administration-browsing", visible && browsing);
       if (!visible) {
+        closeInlinePhotos();
+        host.parentElement.classList.remove("administration-browsing");
         browsing = false;
         lastActive = null;
         return;
@@ -122,12 +174,18 @@
       const sources = [...nav.querySelectorAll("button[data-panel]")];
       const data = catalog(sources);
       const active = sources.find(button => button.getAttribute("aria-current") === "page");
+      if (inlinePhotoSource && (authorizedPhotos() !== inlinePhotoSource || active !== inlinePhotoSource)) {
+        const slot = photosPanel.parentElement;
+        closeInlinePhotos();
+        if (host.contains(slot) && !authorizedPhotos()) slot.textContent = "Album management is unavailable for this account.";
+      }
       if (active && active !== lastActive) {
         selected = data.find(entry => entry.groups.some(group => group.routes.includes(active)))?.id
           || (active.dataset.panel === "google-calendar-admin-panel" ? "events" : selected);
         lastActive = active;
         browsing = false;
       }
+      host.parentElement.classList.toggle("administration-browsing", browsing);
       const focused = menu.contains(doc.activeElement) ? doc.activeElement.dataset.adminTab : null;
       menu.replaceChildren(...data.map(entry => {
         const button = make("button", "secondary", entry.label);
@@ -135,9 +193,11 @@
         button.dataset.adminTab = entry.id;
         button.setAttribute("aria-pressed", String(entry.id === selected));
         button.addEventListener("click", () => {
+          if (entry.id !== "navigation") closeInlinePhotos();
           selected = entry.id;
           browsing = true;
           render();
+          if (entry.id === "navigation") openInlinePhotos(host.querySelector(".administration-inline-photos"));
         });
         return button;
       }));

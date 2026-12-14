@@ -59,6 +59,9 @@
     pickerHeader.append(pickerTitle, addSlot);
     const list = make("div", "", "administration-layout-list");
     const detail = make("section", "", "administration-layout-detail");
+    const photoSlot = make("div", "", "administration-inline-photos");
+    photoSlot.setAttribute("aria-label", "Album management");
+    const closeInlinePhotos = () => editor.dispatchEvent(new CustomEvent("administration-inline-photos-close", {bubbles:true}));
     const controls = make("div", "", "administration-layout-actions");
     const topActions = doc.querySelector("#administration-workspace .administration-heading-actions");
     const visibility = doc.getElementById("administration-visibility");
@@ -230,6 +233,7 @@
     function render() {
       editor.hidden = !loaded || getUnit() !== getAdminUnit();
       controls.hidden = editor.hidden;
+      if (editor.hidden || selected !== "pictures") closeInlinePhotos();
       if (editor.hidden) return;
       const item = current();
       const add = action("Add Nav Item", () => editEntry("Nav Item", draft, null));
@@ -281,12 +285,10 @@
         visibility.dispatchEvent(new CustomEvent("administration-nav-item", {detail:selected}));
       }
       if (!item) {
-        if(builtin)body.append(make("p",builtin[3]==="photos"
-          ?"Manage albums, categories and upload settings using Pictures & Albums.":"The existing Nav Item and tool are protected."));
         if(selected==="pictures"){
-          const settings=authorizedSettings("photos-panel");
-          if(settings)body.append(settings);
-        }
+          body.append(make("h4","Album management","administration-detail-caption"),photoSlot);
+          editor.dispatchEvent(new CustomEvent("administration-inline-photos-open", {bubbles:true,detail:photoSlot}));
+        }else if(builtin)body.append(make("p","The existing Nav Item and tool are protected."));
         return;
       }
       if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
