@@ -1,54 +1,103 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 import { parseFolder, listFolder, selectUnitAccount, googleToken } from "./drive.ts";
+import { validateFile, readBounded, maxBytes, allowedMimes } from "./files.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const bucket="basecamp-resource-files";
 Deno.serve(withBasecampCors(async req=>{
-  if(req.method==="OPTIONS")return new Response(null,{headers:cors,status:204});
-  if(req.method!=="POST")return reply({error:"Invalid method"},405);
-  const bearer=req.headers.get("Authorization");
-  if(!bearer?.startsWith("Bearer "))return reply({error:"Sign in required"},401);
-  const api=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_ANON_KEY");
-  if(!api||!key)return reply({error:"Service unavailable"},503);
-  const headers={Authorization:bearer,apikey:key,"Content-Type":"application/json"};
-  const fetcher=(url:string,options:RequestInit={})=>fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
+ if(req.method==="OPTIONS")return new Response(null,{headers:cors,status:204});
+ if(req.method!=="POST")return reply({error:"Invalid method"},405);
+ const bearer=req.headers.get("Authorization");
+ if(!bearer?.startsWith("Bearer "))return reply({error:"Sign in required"},401);
+ const api=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_ANON_KEY"),secret=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+ if(!api||!key||!secret)return reply({error:"Service unavailable"},503);
+ const headers={Authorization:bearer,apikey:key,"Content-Type":"application/json"};
+ const privileged={Authorization:"Bearer "+secret,apikey:secret,"Content-Type":"application/json"};
+ const fetcher=(url:string,options:RequestInit={})=>fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
+ try{
+  const user=await fetcher(api+"/auth/v1/user",{headers});
+  if(!user.ok)return reply({error:"Sign in required"},401);
+  const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   let input;
   try{
-    const body=await req.text();if(body.length>1024)return reply({error:"Request too large"},413);
-    input=JSON.parse(body);
-    if(!input||typeof input.unit_id!=="string"||!uuid.test(input.unit_id)||!["capabilities","list"].includes(input.action)||
-      input.action==="list"&&(typeof input.resource_id!=="string"||!uuid.test(input.resource_id)))throw Error();
-  }catch{return reply({error:"Invalid request"},400);}
-  try{
-    const user=await fetcher(api+"/auth/v1/user",{headers});
-    if(!user.ok)return reply({error:"Sign in required"},401);
-    const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
-    // No shared fallback credential. A future unit cannot request files using
-    // Troop 120's Google credential, even if it knows another folder ID.
-    const getAccount=()=>selectUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),input.unit_id);
-    if(input.action==="capabilities"){
-      const res=await fetcher(api+"/rest/v1/rpc/get_toolbox_document_source_capabilities",{method:"POST",headers,body:JSON.stringify({p_unit_id:input.unit_id})});
-      if(!res.ok)return reply({error:"Document sources unavailable"},403);
-      const data=await res.json();
-      if(data?.native_upload!==true)return reply({error:"Administrator access required"},403);
-      return reply({native_upload:true,connected_folder:!!getAccount()});
-    }
-    // Use the member's JWT and existing section/card RLS, never a service-role
-    // bypass. Only the saved folder on the requested visible card can be listed.
-    async function getCard(){
-      const query=new URLSearchParams({select:"id,unit_id,card_type,url,version",id:"eq."+input.resource_id,unit_id:"eq."+input.unit_id,card_type:"eq.connected-folder"});
-      const response=await fetcher(api+"/rest/v1/toolbox_resources?"+query,{headers});
-      if(!response.ok)throw Error("Resource unavailable");
-      const rows=await response.json();return Array.isArray(rows)&&rows.length===1?rows[0]:null;
-    }
-    const card=await getCard();if(!card)return reply({error:"Resource unavailable"},404);
-    const folder=parseFolder(card.url),account=getAccount();
-    if(!folder||!account)return reply({error:"Folder connection not configured"},503);
-    const token=await googleToken(account,fetcher);
-    const files=await listFolder(folder,token,fetcher);
-    const latest=await getCard();
-    if(!latest||latest.url!==card.url||latest.version!==card.version)return reply({error:"Resource changed; refresh"},409);
-    // Names and links only. Google enforces document-level access on open.
-    return reply({files});
-  }catch{return reply({error:"Unable to list this folder. Check the connection and folder sharing."},502);}
+   input=JSON.parse(await readBounded(req,Math.ceil(maxBytes/3)*4+4096));
+   if(!input||typeof input.unit_id!=="string"||!uuid.test(input.unit_id)||
+      !["capabilities","list","upload","download","delete"].includes(input.action)||
+      ["list","upload"].includes(input.action)&&!(typeof input.resource_id==="string"&&uuid.test(input.resource_id))||
+      ["download","delete"].includes(input.action)&&!(typeof input.file_id==="string"&&uuid.test(input.file_id)))throw Error();
+  }catch{return reply({error:"Invalid request or file too large"},400);}
+  async function rpc(name:string,params:Record<string,unknown>){
+   const res=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(params)});
+   if(!res.ok)throw Error("Operation unavailable");
+   return res.json();
+  }
+  async function getRow(table:string,query:Record<string,string>){
+   const res=await fetcher(api+"/rest/v1/"+table+"?"+new URLSearchParams(query),{headers});
+   if(!res.ok)throw Error("Resource unavailable");
+   const rows=await res.json();return Array.isArray(rows)&&rows.length===1?rows[0]:null;
+  }
+  async function getFile(){
+   return getRow("toolbox_resource_files",{select:"id,unit_id,resource_id,object_name,state,size_bytes,mime_type",unit_id:"eq."+input.unit_id,id:"eq."+input.file_id});
+  }
+  function verifiedPath(f:Record<string,unknown>){
+   return f&&f.unit_id===input.unit_id&&typeof f.resource_id==="string"&&uuid.test(f.resource_id)&&
+    typeof f.id==="string"&&uuid.test(f.id)&&f.object_name===input.unit_id+"/"+f.resource_id+"/"+f.id;
+  }
+  const getAccount=()=>selectUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),input.unit_id);
+  if(input.action==="capabilities"){
+   const data=await rpc("get_toolbox_document_source_capabilities",{p_unit_id:input.unit_id});
+   if(data?.native_upload!==true)return reply({error:"Administrator access required"},403);
+   // Verify the real private bucket, not just the presence of database code.
+   const res=await fetcher(api+"/storage/v1/bucket/"+bucket,{headers:privileged});
+   let storageReady=false;
+   if(res.ok){const b=await res.json();storageReady=b.id===bucket&&b.public===false&&b.file_size_limit===maxBytes&&Array.isArray(b.allowed_mime_types)&&JSON.stringify([...b.allowed_mime_types].sort())===JSON.stringify(allowedMimes);}
+   return reply({native_upload:storageReady,connected_folder:!!getAccount()});
+  }
+  if(input.action==="upload"){
+   if(typeof input.base64!=="string"||input.base64.length>Math.ceil(maxBytes/3)*4||!/^[A-Za-z0-9+/]*={0,2}$/.test(input.base64))return reply({error:"Invalid file"},400);
+   let data:Uint8Array;
+   try{data=Uint8Array.from(atob(input.base64),c=>c.charCodeAt(0));}catch{return reply({error:"Invalid file"},400);}
+   if(!validateFile(input.file_name,input.mime_type,data))return reply({error:"Unsupported or invalid file format"},400);
+   const f=await rpc("reserve_toolbox_resource_file",{p_unit_id:input.unit_id,p_card_id:input.resource_id,p_name:input.file_name,p_mime:input.mime_type});
+   if(!verifiedPath(f)||f.resource_id!==input.resource_id||f.state!=="pending")throw Error("Invalid reservation");
+   const stored=await fetcher(api+"/storage/v1/object/"+bucket+"/"+f.object_name,{method:"POST",headers:{...privileged,"Content-Type":input.mime_type,"x-upsert":"false","cache-control":"no-store"},body:data as Uint8Array<ArrayBuffer>});
+   if(!stored.ok)throw Error("Upload failed");
+   const done=await rpc("finish_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:f.id});
+   if(done?.state!=="ready"||done.id!==f.id)throw Error("Upload not verified");
+   return reply({uploaded:true});
+  }
+  if(input.action==="download"){
+   const f=await getFile();
+   if(!verifiedPath(f)||f.state!=="ready"||f.id!==input.file_id)return reply({error:"File unavailable"},404);
+   const response=await fetcher(api+"/storage/v1/object/authenticated/"+bucket+"/"+f.object_name,{headers:privileged});
+   if(!response.ok)throw Error("File unavailable");
+   // Revalidate after the remote read, including revoked roles and moved cards.
+   const data=await response.arrayBuffer();
+   if(data.byteLength!==f.size_bytes||data.byteLength>maxBytes)throw Error("File integrity changed");
+   const latest=await getFile();
+   if(!verifiedPath(latest)||latest.state!=="ready"||latest.object_name!==f.object_name||latest.size_bytes!==f.size_bytes)return reply({error:"File unavailable"},404);
+   return new Response(data,{headers:{...cors,"Content-Type":"application/octet-stream","Content-Disposition":"attachment","X-Content-Type-Options":"nosniff"}});
+  }
+  if(input.action==="delete"){
+   const f=await rpc("delete_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:input.file_id,p_complete:false});
+   if(!verifiedPath(f)||f.id!==input.file_id||f.state!=="deleting")throw Error("Removal unavailable");
+   const removed=await fetcher(api+"/storage/v1/object/"+bucket,{method:"DELETE",headers:privileged,body:JSON.stringify({prefixes:[f.object_name]})});
+   if(!removed.ok)throw Error("Storage removal failed");
+   const done=await rpc("delete_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:input.file_id,p_complete:true});
+   if(done?.removed!==true)throw Error("Removal not verified");
+   return reply({removed:true});
+  }
+  async function getCard(){
+   return getRow("toolbox_resources",{select:"id,unit_id,card_type,url,version",id:"eq."+input.resource_id,unit_id:"eq."+input.unit_id,card_type:"eq.connected-folder"});
+  }
+  const card=await getCard();if(!card)return reply({error:"Resource unavailable"},404);
+  const folder=parseFolder(card.url),account=getAccount();
+  if(!folder||!account)return reply({error:"Folder connection not configured"},503);
+  const token=await googleToken(account,fetcher);
+  const files=await listFolder(folder,token,fetcher);
+  const latest=await getCard();
+  if(!latest||latest.url!==card.url||latest.version!==card.version)return reply({error:"Resource changed; refresh"},409);
+  return reply({files});
+ }catch{return reply({error:"Document operation unavailable. Check access, file format, capacity or provider configuration."},502);}
 }));

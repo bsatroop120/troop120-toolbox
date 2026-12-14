@@ -57,49 +57,18 @@ using (exists(select 1 from public.toolbox_resources r where r.id=resource_id
   and r.unit_id=toolbox_resource_files.unit_id and r.card_type='native-upload')
   and (state='ready' or toolbox_private.can_manage_unit_permission(unit_id,'resources')));
 
--- Storage itself rejects oversized bodies and unsupported MIME types. No
--- public bucket, signed-link issuance, overwrites, or direct SQL object writes.
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values ('basecamp-resource-files','basecamp-resource-files',false,5000000,
-array['application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-'application/vnd.openxmlformats-officedocument.presentationml.presentation','image/jpeg','image/png','text/plain']);
-
--- Only a pre-reserved object path may be created. Take a share lock so
--- cancellation cannot remove a reservation while Storage is inserting it.
-create function toolbox_private.resource_file_can_upload(p_name text)
-returns boolean language plpgsql volatile security definer set search_path='' as $$
-declare f public.toolbox_resource_files%rowtype;
-begin
-  if auth.uid() is null then return false;end if;
-  select * into f from public.toolbox_resource_files where object_name=p_name for share;
-  return found and f.state='pending' and f.created_by=auth.uid()
-    and f.created_at>clock_timestamp()-interval '10 minutes'
-    and toolbox_private.can_manage_unit_permission(f.unit_id,'resources')
-    and exists(select 1 from public.toolbox_resources r where r.id=f.resource_id
-      and r.unit_id=f.unit_id and r.card_type='native-upload');
-end;$$;
-revoke all on function toolbox_private.resource_file_can_upload(text) from public,anon,authenticated,service_role;
-grant execute on function toolbox_private.resource_file_can_upload(text) to authenticated;
-
--- Restrictive policies also prevent an existing broad Storage policy from
--- accidentally allowing access to this new bucket.
-create policy resource_files_storage_read_guard on storage.objects as restrictive for select to authenticated
-using (bucket_id<>'basecamp-resource-files' or exists(select 1 from public.toolbox_resource_files f where f.object_name=name));
-create policy resource_files_storage_read on storage.objects for select to authenticated
-using (bucket_id='basecamp-resource-files' and exists(select 1 from public.toolbox_resource_files f where f.object_name=name));
-create policy resource_files_storage_insert_guard on storage.objects as restrictive for insert to authenticated
-with check (bucket_id<>'basecamp-resource-files' or (auth.uid() is not null and toolbox_private.resource_file_can_upload(name)));
-create policy resource_files_storage_insert on storage.objects for insert to authenticated
-with check (bucket_id='basecamp-resource-files' and toolbox_private.resource_file_can_upload(name));
-create policy resource_files_storage_no_update on storage.objects as restrictive for update to authenticated
+-- The bucket is created separately with the supported Storage API, not by
+-- modifying storage metadata directly. Deny all client operations (including
+-- creating signed URLs). The authenticated Edge function checks current card
+-- RLS and uses the private service credential for only the exact authorized key.
+create policy resource_files_storage_read_guard on storage.objects as restrictive for select to authenticated,anon
+using (bucket_id<>'basecamp-resource-files');
+create policy resource_files_storage_insert_guard on storage.objects as restrictive for insert to authenticated,anon
+with check (bucket_id<>'basecamp-resource-files');
+create policy resource_files_storage_no_update on storage.objects as restrictive for update to authenticated,anon
 using (bucket_id<>'basecamp-resource-files') with check (bucket_id<>'basecamp-resource-files');
-create policy resource_files_storage_delete_guard on storage.objects as restrictive for delete to authenticated
-using (bucket_id<>'basecamp-resource-files' or exists(select 1 from public.toolbox_resource_files f
-  where f.object_name=name and f.state='deleting' and toolbox_private.can_manage_unit_permission(f.unit_id,'resources')));
-create policy resource_files_storage_delete on storage.objects for delete to authenticated
-using (bucket_id='basecamp-resource-files' and exists(select 1 from public.toolbox_resource_files f
-  where f.object_name=name and f.state='deleting' and toolbox_private.can_manage_unit_permission(f.unit_id,'resources')));
+create policy resource_files_storage_delete_guard on storage.objects as restrictive for delete to authenticated,anon
+using (bucket_id<>'basecamp-resource-files');
 
 create function toolbox_private.resource_file_reserve(p_unit_id uuid,p_card_id uuid,p_name text,p_mime text)
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -111,6 +80,7 @@ begin
   -- Serialize quota reservations project-wide. Reserve the full possible
   -- upload size even when the browser reports a smaller file.
   perform pg_catalog.pg_advisory_xact_lock(867342091::bigint);
+  if not exists(select 1 from storage.buckets where id='basecamp-resource-files' and not public and file_size_limit=5000000) then raise exception 'Private document storage unavailable';end if;
   if not exists(select 1 from public.toolbox_resources where unit_id=p_unit_id and id=p_card_id and card_type='native-upload')
     then raise exception 'Upload resource unavailable';end if;
   if p_name is null or p_mime is null or not (
@@ -220,10 +190,6 @@ $$;
 revoke all on function public.get_toolbox_document_source_capabilities(uuid) from public,anon,authenticated,service_role;
 grant execute on function public.get_toolbox_document_source_capabilities(uuid) to authenticated;
 
-create policy resource_files_anon_read on storage.objects as restrictive for select to anon using(bucket_id<>'basecamp-resource-files');
-create policy resource_files_anon_insert on storage.objects as restrictive for insert to anon with check(bucket_id<>'basecamp-resource-files');
-create policy resource_files_anon_update on storage.objects as restrictive for update to anon using(bucket_id<>'basecamp-resource-files') with check(bucket_id<>'basecamp-resource-files');
-create policy resource_files_anon_delete on storage.objects as restrictive for delete to anon using(bucket_id<>'basecamp-resource-files');
 create or replace function toolbox_private.transfer_resource(
   p_unit_id uuid,p_resource_id uuid,p_expected_version integer,p_destination text,p_copy boolean
 )

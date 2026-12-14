@@ -603,13 +603,12 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     // Old schemas, missing functions and disconnected providers fail closed.
     try{
       const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"capabilities",unit_id:unit}});
-      if(error||data?.native_upload!==true)return unavailable;
-      return {native_upload:true,connected_folder:data.connected_folder===true};
+      if(error||!data)return unavailable;
+      return {native_upload:data.native_upload===true,connected_folder:data.connected_folder===true};
     }catch{return unavailable;}
   }
   function isDocumentSource(row){return sourceTypes.has(row?.card_type);}
   const folderURL=value=>typeof value==="string"&&/^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]{10,200}\/?(?:\?resourcekey=[A-Za-z0-9_-]{1,200})?$/.test(value);
-  const fileBucket="basecamp-resource-files";
   const fileTypes=new Map([["pdf","application/pdf"],["docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document"],["xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],["pptx","application/vnd.openxmlformats-officedocument.presentationml.presentation"],["jpg","image/jpeg"],["jpeg","image/jpeg"],["png","image/png"],["txt","text/plain"]]);
   const fileType=file=>fileTypes.get(file.name.toLowerCase().split(".").pop());
   const fileSize=bytes=>bytes>=1000000?(bytes/1000000).toFixed(1)+" MB":Math.ceil(bytes/1000)+" KB";
@@ -620,7 +619,8 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     return data;
   }
   async function downloadResourceFile(file,valid){
-    const {data,error}=await client.storage.from(fileBucket).download(file.object_name);
+    const unit=file.object_name.split("/")[0];
+    const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"download",unit_id:unit,file_id:file.id}});
     if(!valid())return;
     if(error||!(data instanceof Blob))throw Error("File unavailable");
     // Always download; never render untrusted document bytes in the app origin.
@@ -710,17 +710,13 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       for(const file of files){
         if(!valid())return;
         uploadStatus.textContent="Uploading "+file.name+"…";
-        const mime=fileType(file);
-        const reservation=await client.rpc("reserve_toolbox_resource_file",{p_unit_id:unit,p_card_id:row.id,p_name:file.name,p_mime:mime});
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        let binary="";
+        for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
         if(!valid())return;
-        const f=reservation.data;
-        if(reservation.error||!uuidPattern.test(f?.id)||f.object_name!==unit+"/"+row.id+"/"+f.id)throw Error("Reservation failed");
-        const upload=await client.storage.from(fileBucket).upload(f.object_name,file,{contentType:mime,upsert:false,cacheControl:"0"});
+        const done=await client.functions.invoke("resource-document-sources",{body:{action:"upload",unit_id:unit,resource_id:row.id,file_name:file.name,mime_type:fileType(file),base64:btoa(binary)}});
         if(!valid())return;
-        if(upload.error)throw Error("Upload failed");
-        const done=await client.rpc("finish_toolbox_resource_file",{p_unit_id:unit,p_file_id:f.id});
-        if(!valid())return;
-        if(done.error||done.data?.state!=="ready")throw Error("Upload verification failed");
+        if(done.error||done.data?.uploaded!==true)throw Error("Upload verification failed");
         finished++;
       }
     }catch{failed=true;}
@@ -732,13 +728,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     busy=true;sync();uploadStatus.textContent="Removing file…";
     let removed=false;
     try{
-      const begin=await client.rpc("delete_toolbox_resource_file",{p_unit_id:unit,p_file_id:file.id,p_complete:false});
-      if(!valid())return;
-      if(begin.error||begin.data?.state!=="deleting"||begin.data.object_name!==file.object_name)throw Error("Removal not authorized");
-      const result=await client.storage.from(fileBucket).remove([file.object_name]);
-      if(!valid())return;
-      if(result.error)throw Error("Storage removal failed");
-      const done=await client.rpc("delete_toolbox_resource_file",{p_unit_id:unit,p_file_id:file.id,p_complete:true});
+      const done=await client.functions.invoke("resource-document-sources",{body:{action:"delete",unit_id:unit,file_id:file.id}});
       if(!valid())return;
       if(done.error||done.data?.removed!==true)throw Error("Removal not verified");
       removed=true;
