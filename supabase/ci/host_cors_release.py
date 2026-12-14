@@ -25,6 +25,7 @@ HOST = {"album-preview": True, "band-events-refresh": True, "bylaws-refresh": Tr
         "resource-document-sources": False}
 MODES = {**CALENDAR, **HOST}
 SHARED = "supabase/functions/_shared/basecamp_cors.ts"
+DOCUMENT_STORAGE_RELEASE = "supabase/ci/document_storage_release.py"
 ORIGINS = ("https://bsatroop120.github.io", "https://basecamp-76q.pages.dev",
            "https://troop120b.org")
 UNAPPROVED = "https://troop120b.org.invalid"
@@ -45,6 +46,10 @@ def release_plan(paths):
             "Unknown shared function dependency.")
     if SHARED in shared:
         dirs.update(MODES)
+    # A change to the document storage release gate must deploy the reviewed
+    # function even when its source is unchanged (including release recovery).
+    if DOCUMENT_STORAGE_RELEASE in paths:
+        dirs.add("resource-document-sources")
     return sorted(dirs & set(CALENDAR)), sorted(dirs & set(HOST))
 
 
@@ -154,8 +159,8 @@ def deploy():
     # All existing targets still require an exact active gateway configuration.
     validate_modes(before, [name for name in names if name in before or name != "resource-document-sources"])
     if "resource-document-sources" in names:
-        from document_storage_release import provision_document_storage
-        provision_document_storage()
+        from document_storage_release import verify_document_storage
+        verify_document_storage()
     for name in names:
         # These names and flags are fixed by the reviewed release inventory.
         args = ["supabase", "functions", "deploy", name, "--remote="+PROJECT, "--use-api", "--yes"]
