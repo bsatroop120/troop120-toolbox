@@ -6679,5 +6679,24 @@
     "alters": [
       "function:toolbox_private.initialize_resource_starters(p_unit_id uuid)"
     ]
+  },
+  {
+    "version": "20261214212200",
+    "path": "supabase/migrations/20261214212200_provider_health_snapshots.sql",
+    "git_blob": "42932bee837d72f3bdab6fa35e0ec80d6e1139f4",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "function:toolbox_private.has_unit_admin_access(p_unit_id uuid)"
+    ],
+    "creates": [
+      "table:toolbox_private.provider_health_daily",
+      "column:toolbox_private.provider_health_daily.",
+      "constraint:toolbox_private.provider_health_daily.",
+      "index:toolbox_private.provider_health_daily_pkey",
+      "function:toolbox_private.get_provider_health(",
+      "function:public.get_toolbox_provider_health("
+    ],
+    "test": "supabase/tests/201b_provider_health_snapshots.sql"
   }
 ]

@@ -14,16 +14,18 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
 (async()=>{const browser=await chromium.launch();try{
  for(const [width,appearance,theme] of [[1440,"light","denim-linen"],[390,"dark","blue-ridge"],[320,"light","riverstone"]]){
   const page=await browser.newPage({viewport:{width,height:900}});await page.route("**/*",r=>r.abort());await page.setContent(fixture);for(const content of css)await page.addStyleTag({content});
+  await page.addScriptTag({path:"docs/system-health-providers-v1.js"});
   await page.addScriptTag({path:"docs/system-health-v1.js"});
   await page.evaluate(({base,width,appearance,theme})=>{
    const el=id=>document.getElementById(id);document.documentElement.dataset.basecampAppearance=appearance;document.documentElement.dataset.basecampTheme=theme;document.body.classList.toggle("mobile-basecamp",width<600);
    for(let n=el("system-health-panel");n&&n!==document.body;n=n.parentElement)n.hidden=false;
    el("access-loading").hidden=true;el("account-control").hidden=false;el("main").classList.add("workspace");el("main").inert=false;
    for(const n of el("system-health-panel").parentElement.children)if(n.id!=="system-health-panel"&&n.tagName==="SECTION")n.hidden=true;
-   window.healthScope=null;window.healthData=structuredClone(base);window.githubCalls=0;window.githubData={version:1,history:[{day:base.sample.day,measured_at:base.sample.measured_at,repository_kb:22585,pages_source_bytes:12000000,artifact_bytes:0,cache_bytes:0,github_status:"none",latest_publish_workflow:"success",latest_publish_workflow_at:base.sample.measured_at,last_deployed_at:base.sample.measured_at,pages_sync:"in_sync",site_http_status:200,workflow_counts:{successful:20,failed:0,pending:0,other:0}}]};window.healthCalls=[];window.healthDenied=false;window.healthDelayed=false;window.healthRelease=null;
-   window.health=window.createBasecampSystemHealth({el,getScope:()=>window.healthScope,onDenied:()=>{window.healthScope=null;},getGithub:async()=>{window.githubCalls++;return structuredClone(window.githubData);},client:{rpc:async(name,args)=>{
+   window.healthScope=null;window.healthData=structuredClone(base);window.githubCalls=0;window.githubData={version:1,history:[{day:base.sample.day,measured_at:base.sample.measured_at,release_scope:true,repository_private:false,branch_protected:true,security_alerts:0,repository_kb:22585,pages_source_bytes:12000000,artifact_bytes:0,cache_bytes:0,github_status:"none",latest_publish_workflow:"success",latest_publish_workflow_at:base.sample.measured_at,last_deployed_at:base.sample.measured_at,pages_sync:"in_sync",site_http_status:200,workflow_counts:{successful:20,failed:0,pending:0,other:0}}]};window.providerData={cloudflare:{day:base.sample.day,measured_at:base.sample.measured_at,http_status:200,dns_ok:true,tls_ok:true,domain_configured:true,deploy_status:"success",deploy_sync:"in_sync",last_deployed_at:base.sample.measured_at,requests:100,errors:0,service_status:"none"},brevo:{day:base.sample.day,measured_at:base.sample.measured_at,plan:"free",remaining:300,requests:0,delivered:0,hard_bounces:0,soft_bounces:0,blocked:0,relay_enabled:true,api_ok:true},supabase:{day:base.sample.day,measured_at:base.sample.measured_at,database_ok:true}};window.healthCalls=[];window.healthDenied=false;window.healthDelayed=false;window.healthRelease=null;
+   window.health=window.createBasecampSystemHealth({el,getScope:()=>window.healthScope,onDenied:()=>{window.healthScope=null;},client:{rpc:async(name,args)=>{
     window.healthCalls.push({name,args});
     if(window.healthDenied)return {error:{code:"42501"}};
+    if(name==="get_toolbox_provider_health"){window.githubCalls++;return {data:{github:structuredClone(window.githubData),...structuredClone(window.providerData)}};}
     if(name==="get_toolbox_system_health"){
      if(window.healthDelayed)await new Promise(resolve=>window.healthRelease=resolve);
      return {data:{...structuredClone(window.healthData),history:args.p_days?structuredClone(window.healthData.history):[]}};
@@ -40,14 +42,16 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
    }
    window.healthScope={unit:"fictional",actor:"site",generation:1};await window.health.open();
   });
-  assert.equal(await badge.evaluate(e=>e.hidden),true);assert.equal(await panel.locator(".health-capacity").count(),2);assert.equal(await panel.locator("svg[role=img]").count(),1);
+  assert.equal(await badge.evaluate(e=>e.hidden),true);assert.equal(await panel.locator(".health-capacity").count(),2);assert.equal(await panel.locator("#health-history-chart svg").count(),1);
+  assert.equal(await panel.locator('[data-health-provider="overview"]').getAttribute("aria-pressed"),"true");
+  assert.equal(await panel.locator("#health-overview-cards .health-card").count(),4);
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Panel fits viewport");
   await panel.locator('[data-health-provider="github"]').click();
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),true);
   assert.equal(await panel.locator("#health-github-workspace").evaluate(e=>e.hidden),false);
   assert.equal(await panel.locator('[data-health-provider="github"]').getAttribute("aria-pressed"),"true");
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"GitHub view fits viewport");
-  assert.ok((await panel.locator("#health-github-cards").textContent()).includes("In sync"));
+  assert.ok((await panel.locator("#health-github-cards").textContent()).includes("Protected"));
   assert.equal(await panel.locator("#health-github-chart svg").count(),1);
   await panel.locator('[data-github-days="365"]').click();assert.equal(await panel.locator('[data-github-days="365"]').getAttribute("aria-pressed"),"true");
   assert.equal(await page.evaluate(()=>window.githubCalls),1,"History switch does not re-fetch");
@@ -83,19 +87,34 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await panel.locator("#health-warning").fill("80");await panel.locator("#health-critical").fill("70");assert.equal(await panel.locator("#health-save-thresholds").isDisabled(),true);
   await panel.locator("#health-critical").fill("95");await panel.locator("#health-save-thresholds").click();await page.waitForFunction(()=>window.healthData.settings.revision===1);
   assert.ok((await panel.locator("#health-threshold-summary").textContent()).includes("80%"));
-  await page.evaluate(async()=>{window.healthData.can_edit=false;window.githubData.history[0].pages_sync="out_of_sync";window.healthScope={unit:"fictional",actor:"delegate",generation:2};await window.health.open();});
+  await page.evaluate(async()=>{window.healthData.can_edit=false;window.githubData.history[0].latest_publish_workflow="failure";window.healthScope={unit:"fictional",actor:"delegate",generation:2};await window.health.open();});
   assert.equal(await panel.locator("#health-threshold-form").evaluate(e=>e.hidden),true);assert.equal(await panel.locator(".health-capacity").count(),2);assert.equal(await badge.getAttribute("data-level"),"warning");
   assert.equal(await githubTab.getAttribute("data-health-trail-level"),"warning");
   assert.equal(await supabaseTab.getAttribute("data-health-trail-level"),null);
   await githubTab.click();
-  assert.ok((await panel.locator(".health-github-card h3[data-health-trail-level=warning]").textContent()).includes("Deployment synchronization"));
-  assert.equal(await panel.locator(".health-github-card h3[data-health-trail-level]").count(),1);
-  await page.evaluate(()=>{window.githubData.history[0].pages_sync="in_sync";window.githubData.history[0].site_http_status=null;});
+  assert.ok((await panel.locator("#health-github-cards h3[data-health-trail-level=warning]").textContent()).includes("Latest guarded release workflow"));
+  assert.equal(await panel.locator("#health-github-cards h3[data-health-trail-level]").count(),1);
+  await page.evaluate(()=>{window.githubData.history[0].latest_publish_workflow="success";window.githubData.history[0].branch_protected=null;});
   await panel.locator("#health-refresh").click();
   await page.waitForFunction(()=>document.querySelector('[data-health-provider="github"]').dataset.healthTrailLevel==="unknown");
-  assert.ok((await panel.locator(".health-github-card h3[data-health-trail-level=unknown]").textContent()).includes("Website availability"));
-  assert.equal(await panel.locator(".health-github-card h3[data-health-trail-level]").count(),1);
+  assert.ok((await panel.locator("#health-github-cards h3[data-health-trail-level=unknown]").textContent()).includes("Main branch protection"));
+  assert.equal(await panel.locator("#health-github-cards h3[data-health-trail-level]").count(),1);
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Issue badges fit viewport");
+  await page.evaluate(()=>{window.githubData.history[0].branch_protected=true;window.providerData.cloudflare.deploy_sync="out_of_sync";window.providerData.brevo.remaining=30;});
+  await panel.locator("#health-refresh").click();
+  await page.waitForFunction(()=>document.querySelector('[data-health-provider="brevo"]').dataset.healthTrailLevel==="critical");
+  assert.equal(await badge.getAttribute("data-level"),"critical");
+  assert.equal(await githubTab.getAttribute("data-health-trail-level"),null);
+  assert.equal(await panel.locator('[data-health-provider="cloudflare"]').getAttribute("data-health-trail-level"),"warning");
+  await panel.locator('[data-health-provider="overview"]').click();
+  await panel.getByRole("button",{name:"Open Cloudflare",exact:true}).click();
+  assert.equal(await panel.locator("#health-cloudflare-workspace").evaluate(e=>e.hidden),false);
+  assert.ok((await panel.locator("#health-cloudflare-cards h3[data-health-trail-level=warning]").textContent()).includes("Deployment synchronization"));
+  await panel.locator('[data-health-provider="brevo"]').click();
+  assert.equal(await panel.locator("#health-brevo-workspace").evaluate(e=>e.hidden),false);
+  assert.ok((await panel.locator("#health-brevo-cards").textContent()).includes("270 / 300"));
+  assert.equal(await panel.locator("#health-brevo-cards h3[data-health-trail-level=critical]").count(),2);
+  assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Four providers fit viewport");
   await page.evaluate(async()=>{window.healthDenied=true;await window.health.refresh(true);});
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),true);assert.equal(await badge.evaluate(e=>e.hidden),true);
   assert.equal(await accountHealth.locator(".health-trail-indicator").count(),0);

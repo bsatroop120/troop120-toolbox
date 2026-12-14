@@ -116,7 +116,7 @@ jobs:
           NODE_PATH="$PWD/node_modules" node tests/adult-position-permissions-browser.cjs
           NODE_PATH="$PWD/node_modules" node tests/attendance-admin-permission-browser.cjs
           NODE_PATH="$PWD/node_modules" node tests/system-health-browser.cjs
-          node --test tests/unit-admin-model.test.cjs tests/github-health-collect.test.cjs tests/github-health-history.test.cjs
+          node --test tests/unit-admin-model.test.cjs tests/github-health-collect.test.cjs tests/github-health-history.test.cjs tests/provider-health-collect.test.cjs
   browser-156:
     name: CI / Playwright 1.56.1
     runs-on: ubuntu-24.04

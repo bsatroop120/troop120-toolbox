@@ -35,4 +35,4 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/roles-layout-qa/node_modules" node tests/adult-position-permissions-browser.cjs
           NODE_PATH="$RUNNER_TEMP/roles-layout-qa/node_modules" node tests/attendance-admin-permission-browser.cjs
           NODE_PATH="$RUNNER_TEMP/roles-layout-qa/node_modules" node tests/system-health-browser.cjs
-      - run: node --test tests/unit-admin-model.test.cjs tests/github-health-collect.test.cjs tests/github-health-history.test.cjs
+      - run: node --test tests/unit-admin-model.test.cjs tests/github-health-collect.test.cjs tests/github-health-history.test.cjs tests/provider-health-collect.test.cjs
