@@ -664,6 +664,9 @@ async function start() {
     if(id==="resource-admin-panel"&&!resources.isAdminScope(tool))return;
     if(patrolPanel&&!patrolNavRows.some(p=>p.id===patrolId))return;
     if(!calendarSourcesAdmin.canLeave(id)||!tripPlanner.canLeave(id)||!branding.canLeave(id)||!quickAccess.canLeave(id)||!mySettings.canLeave(id)||!issues.canLeave(id)||!packing.canLeave(id)||!resources.canLeave(id,tool)||!eagleResources.canLeave(id)||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView(id,patrolId)||!mealPlanning.canLeave(id,patrolId)||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
+    // The top-level Administration entry is a directory, not a request to
+    // open Accounts & Members. Keep the existing admin-panel authorization.
+    const administrationHome=id==="admin-panel"&&mode==="admin"&&tool==="administration-home";
     const adultPermissionView=id==="leadership-permissions-panel"&&tool==="adult-positions";
     if(!leadershipPermissionsDraft.canLeave(adultPermissionView?"adult-position-permissions":id)||!adultPositionPermissions.canLeave(adultPermissionView))return;
     // Restore a mounted admin photo panel before switching to another route,
@@ -678,7 +681,7 @@ async function start() {
     activePatrolId=patrolPanel?patrolId:null;
     setSidebarMode(mode||((id==="admin-panel"||id==="appearance-panel"||id==="patrol-admin-panel"||id==="resource-admin-panel"||id==="eagle-resources-admin-panel"||id==="issue-admin-panel"||id==="scoutbook-admin-panel"||id==="attendance-admin-panel"||id==="quartermaster-admin-panel"||id==="packing-admin-panel")?"admin":"troop"));
     closeAccount();
-    for(const p of panelIds)el(p).hidden=p!==id;
+    for(const p of panelIds)el(p).hidden=administrationHome||p!==id;
     personalDashboard.reset();
     if(id==="posts-chats-panel"){if(communicationTab===null)showCommunicationTab(postsChatsAvailable?"post":"chat");}else closeCommunication();
     if(id==="chat-admin-panel")void chatAdmin.open();else chatAdmin.reset();
@@ -804,6 +807,7 @@ async function start() {
       }
     }
     window.BasecampAdminNavigation.reveal(el("admin-navigation"));
+    if(administrationHome)el("administration-workspace").dispatchEvent(new CustomEvent("administration-home"));
     if(mode!=="admin"&&!patrolChecklist)administrationLayout.renderExtension(id,tool);
     return true;
   }
@@ -4363,7 +4367,7 @@ async function start() {
 
     if (member.member_type==="adult"&&(siteAdminMode||(ownRoles.includes("unit_admin")&&rolePermissionState?.permissions.members===true))) {
       adminUnit = unit.id;
-      addNav("admin-panel","Administration","account-navigation","shield",null,"admin");
+      addNav("admin-panel","Administration","account-navigation","shield","administration-home","admin");
       addNav("admin-panel","Accounts & Members","admin-navigation","people",null,"admin");
       if(allowedPanels.has("system-health-panel"))addNav("system-health-panel","System Health","admin-navigation","settings",null,"admin");
       if(canDelegate("patrols"))addNav("patrol-admin-panel","Patrol Management","admin-navigation","people",null,"admin");

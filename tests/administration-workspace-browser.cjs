@@ -86,7 +86,12 @@ async function run(){
             el("calendar-source-management").hidden=tool!=="sources";el("annual-type-management").hidden=tool==="sources";
           }
         };
-        for(const b of el("admin-navigation").querySelectorAll('[data-panel="calendar-sources-admin-panel"],[data-panel="google-calendar-admin-panel"],[data-panel="photos-panel"]'))b.addEventListener("click",()=>showCalendar(b.dataset.panel,b.dataset.tool||null));
+        for(const b of el("admin-navigation").querySelectorAll('[data-panel="admin-panel"],[data-panel="calendar-sources-admin-panel"],[data-panel="google-calendar-admin-panel"],[data-panel="photos-panel"]'))b.addEventListener("click",()=>showCalendar(b.dataset.panel,b.dataset.tool||null));
+        window.__openAdminHome=()=>{
+          el("admin-navigation").hidden=false;
+          showCalendar("administration-home");
+          el("administration-workspace").dispatchEvent(new CustomEvent("administration-home"));
+        };
         // Exercise an existing control listener and normal member navigation
         // without loading real albums or modifying live data.
         el("photos-categories").addEventListener("click",()=>el("photos-dialog").showModal());
@@ -104,6 +109,17 @@ async function run(){
         await Promise.all([visibilityEditor.load(),layoutEditor.load()]);
       });
       assert.equal(await page.locator(".administration-tabs button").count(),6);
+      await page.evaluate(()=>window.__openAdminHome());
+      const directory=page.locator(".administration-directory");
+      await directory.waitFor({state:"visible"});
+      assert.equal(await directory.locator("h2").textContent(),"Unit & Members");
+      assert.equal(await page.locator("#admin-panel").isVisible(),false,"Home does not automatically open member accounts");
+      await directory.getByRole("button",{name:/Accounts & Members/}).click();
+      await page.locator("#admin-panel").waitFor({state:"visible"});
+      assert.equal(await directory.isVisible(),false,"Accounts & Members remains an explicit route");
+      await page.evaluate(()=>window.__openAdminHome());
+      assert.equal(await directory.locator("h2").textContent(),"Unit & Members");
+      assert.equal(await directory.isVisible(),true);
       assert.equal(await page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true}).count(),0);
       await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).click();
       assert.equal(await page.locator(".administration-groups").getByRole("button",{name:/Google Calendar/}).count(),0);

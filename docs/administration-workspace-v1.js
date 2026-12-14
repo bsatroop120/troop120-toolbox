@@ -155,10 +155,18 @@
     host.addEventListener("administration-inline-photos-open", event => openInlinePhotos(event.detail));
     host.addEventListener("administration-inline-photos-close", () => closeInlinePhotos());
     host.addEventListener("administration-route-changing", () => {
-      if (openingInlinePhotos || !inlinePhotoSource) return;
+      if (openingInlinePhotos) return;
       closeInlinePhotos(false);
       browsing = false;
       lastActive = null;
+    });
+    host.addEventListener("administration-home", () => {
+      if (nav.hidden || ![...nav.querySelectorAll('button[data-panel="admin-panel"]')].some(button => !button.hidden && !button.disabled)) return;
+      closeInlinePhotos();
+      selected = "unit";
+      browsing = true;
+      lastActive = null;
+      render();
     });
 
     function render() {
