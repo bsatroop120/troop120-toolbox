@@ -9,12 +9,37 @@
  const http=v=>v===null||Number.isInteger(v)&&v>=100&&v<=599;
  const time=v=>v===null||typeof v==="string"&&Number.isFinite(Date.parse(v));
  const oneOf=(...values)=>v=>v===null||values.includes(v);
+ const componentStatus=oneOf("operational","degraded_performance","partial_outage","major_outage","under_maintenance");
+ const componentLabels={operational:"Operational",degraded_performance:"Degraded performance",partial_outage:"Partial outage",major_outage:"Major outage",under_maintenance:"Under maintenance"};
+ const componentLabel=v=>componentLabels[v]??"Unavailable";
+ function hostingStatus(r){
+  const values=[r?.pages_status,r?.cdn_status];
+  for(const status of ["major_outage","partial_outage","degraded_performance","under_maintenance"])if(values.includes(status))return status;
+  return values.every(v=>v==="operational")?"operational":null;
+ }
  const brevoError=oneOf("missing_key","unauthorized","forbidden","rate_limited","http_error","invalid_response","unreachable");
  const shapes={
   cloudflare:{http_status:http,dns_ok:bool,tls_ok:bool,domain_configured:bool,deploy_status:oneOf("success","failure","active","idle","canceled","cancelled","skipped"),deploy_sync:oneOf("in_sync","out_of_sync"),last_deployed_at:time,requests:int,errors:int,service_status:status},
   brevo:{plan:oneOf("free","other"),remaining:int,requests:int,delivered:int,hard_bounces:int,soft_bounces:int,blocked:int,relay_enabled:bool,api_ok:bool},
   supabase:{database_ok:bool}
  };
+ // Optional bounded public incident details. Bad advisory data cannot erase
+ // independent DNS, deployment, service, or other health measurements.
+ function normalizeAdvisories(rows){
+  if(rows===null||rows===undefined)return null;
+  if(!Array.isArray(rows)||rows.length>30)return null;
+  const seen=new Set(),out=[];
+  for(const r of rows){
+   if(!r||typeof r.incident_id!=="string"||!/^[a-z0-9]{12}$/.test(r.incident_id)||seen.has(r.incident_id)||
+    !levels.includes(r.impact)||!bool(r.affects_monitored_service)||
+    typeof r.title!=="string"||r.title.length<1||r.title.length>160||/[\u0000-\u001f\u007f-\u009f<>]/.test(r.title)||
+    typeof r.updated_at!=="string"||!time(r.updated_at)||new Date(r.updated_at).toISOString()!==r.updated_at||
+    r.episode_id!==r.incident_id+":"+r.updated_at)return null;
+   seen.add(r.incident_id);
+   out.push({incident_id:r.incident_id,episode_id:r.episode_id,impact:r.impact,affects_monitored_service:r.affects_monitored_service,title:r.title,updated_at:r.updated_at});
+  }
+  return out;
+ }
  function normalize(provider,r){
   const shape=shapes[provider];
   if(!shape||!r||typeof r.day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||!r.measured_at||!time(r.measured_at)||new Date(r.measured_at).toISOString().slice(0,10)!==r.day)return null;
@@ -30,6 +55,12 @@
    }
   }
   if(provider==="brevo"&&out.plan==="free"&&out.remaining!==null&&out.remaining>300)out.remaining=null;
+  if(provider==="cloudflare"){
+   for(const k of ["pages_status","cdn_status"]){
+    const value=r[k]??null;if(!componentStatus(value))return null;out[k]=value;
+   }
+   out.advisories=normalizeAdvisories(r.advisories);
+  }
   if(provider==="cloudflare"&&out.requests!==null&&out.errors!==null&&out.errors>out.requests){out.requests=null;out.errors=null;}
   return out;
  }
@@ -69,8 +100,11 @@
    else if(r.deploy_status!=="success")add("deployment","warning","Production deployment status: "+r.deploy_status+".");
    if(r.deploy_sync===null)add("sync","unknown","Production release synchronization could not be verified.");
    else if(r.deploy_sync==="out_of_sync")add("sync","warning","Cloudflare production is not on the current approved website content.");
-   if(r.service_status===null)add("service","unknown","Cloudflare service status unavailable.");
-   else if(r.service_status!=="none")add("service",r.service_status==="critical"?"critical":"warning","Cloudflare service status: "+r.service_status+".");
+   // Provider-wide incidents are context, not evidence that our hosting is degraded.
+   // Direct website, DNS, TLS and release checks above still flag actual site issues.
+   const hosting=hostingStatus(r);
+   if(hosting===null)add("service","unknown","Cloudflare Pages or CDN/Cache component status could not be verified.");
+   else if(hosting!=="operational")add("service",hosting==="major_outage"?"critical":"warning","Cloudflare hosting: Pages "+componentLabel(r.pages_status)+"; CDN/Cache "+componentLabel(r.cdn_status)+".");
    // No unsupported analytics data is converted to zero or used to infer an outage.
    if(r.errors!==null&&r.requests!==null&&r.requests>=20&&r.errors/r.requests>=0.05)add("traffic","warning","At least 5% of sampled requests returned 5xx errors in the last 24 hours.");
   }else if(provider==="brevo"){
@@ -91,6 +125,6 @@
   }else if(provider==="supabase")check("service",r.database_ok,"Project database connectivity");
   return out;
  }
- const api={names,normalize,freshness,issues};
+ const api={names,normalize,freshness,issues,hostingStatus,componentLabel,normalizeAdvisories};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BasecampProviderHealth=api;
 })(typeof window!=="undefined"?window:globalThis);

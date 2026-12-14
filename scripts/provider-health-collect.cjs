@@ -1,6 +1,7 @@
 "use strict";
-// Read-only provider API calls. No raw payloads, identifiers, credentials,
-// account details, email recipients or provider configuration are persisted.
+// Read-only provider API calls. Only bounded public advisory identifiers and
+// aggregate readings are retained; no raw payloads, credentials, account details,
+// email recipients or provider configuration are persisted.
 const {resolve4,resolve6}=require("node:dns").promises;
 const {normalizeGithubHistory,normalizeGithubRow}=require("../docs/system-health-v1.js");
 const model=require("../docs/system-health-providers-v1.js");
@@ -37,6 +38,41 @@ async function brevoRequest(fetcher,key,path){
  }catch{return {data:null,error:"unreachable"};}
 }
 function providerStatus(r){return statuses.includes(r?.status?.indicator)?r.status.indicator:null;}
+// Official public status page component IDs, restricted to the hosting services
+// used by this Pages project. A missing or malformed component stays unknown.
+function cloudflareComponentStatus(summary,id,name){
+ const matches=Array.isArray(summary?.components)?summary.components.filter(c=>c?.id===id&&c.name===name&&c.group===false):[];
+ const status=matches.length===1?matches[0].status:null;
+ return ["operational","degraded_performance","partial_outage","major_outage","under_maintenance"].includes(status)?status:null;
+}
+// Derive advisory identity only from the official public status page. We use a
+// conservative episode revision: any provider update invalidates a previous
+// snooze, including updates that might conceal a reopen or severity transition.
+// Only explicitly inventoried, unused products may qualify as unrelated.
+function cloudflareAdvisories(summary,now){
+ const publicId=v=>typeof v==="string"&&/^[a-z0-9]{12}$/.test(v);
+ const active=new Set(["investigating","identified","monitoring","in_progress","verifying"]);
+ const impacts=new Set(["none","minor","major","critical","maintenance"]);
+ const unused=new Set(["57srcl8zcn7c","3z7cmdfch5kb"]); // Workers, Queues
+ const monitored=new Set(["vgxj684rcw7t","5wnz34mhfhrk"]); // Pages, CDN/Cache
+ if(summary?.page?.id!=="yh6f0r4529hb"||!Array.isArray(summary.incidents)||summary.incidents.length>30)return null;
+ const seen=new Set(),out=[];
+ for(const i of summary.incidents){
+  if(!publicId(i?.id)||seen.has(i.id)||!active.has(i.status)||i.resolved_at!==null||!impacts.has(i.impact))return null;
+  const revision=date(i.updated_at),created=date(i.created_at);
+  if(!revision||!created||Date.parse(created)>Date.parse(revision)||Date.parse(revision)>now.getTime()+300000)return null;
+  seen.add(i.id);
+  const componentIds=Array.isArray(i.components)&&i.components.length<=30?i.components.map(c=>c?.id):[];
+  let relevant=null;
+  if(componentIds.some(c=>monitored.has(c)))relevant=true;
+  else if(componentIds.length&&new Set(componentIds).size===componentIds.length&&componentIds.every(c=>unused.has(c)))relevant=false;
+  // A component-specific negative is not proof that direct hosting checks are OK.
+  if(relevant===false&&(cloudflareComponentStatus(summary,"vgxj684rcw7t","Pages")!=="operational"||cloudflareComponentStatus(summary,"5wnz34mhfhrk","CDN/Cache")!=="operational"))relevant=null;
+  const label=typeof i.name==="string"?i.name.replace(/[\u0000-\u001f\u007f-\u009f<>]/g," ").replace(/\s+/g," ").trim().slice(0,160):"";
+  out.push({incident_id:i.id,episode_id:i.id+":"+revision,impact:i.impact,affects_monitored_service:relevant,title:label||"Cloudflare advisory",updated_at:revision});
+ }
+ return out;
+}
 function runConclusion(r){return !r?null:r.status!=="completed"?"pending":conclusions.includes(r.conclusion)?r.conclusion:null;}
 function planQuota(account){
  const plans=Array.isArray(account?.plan)?account.plan.filter(p=>p?.creditsType==="sendLimit"&&["free","payAsYouGo","subscription"].includes(p.type)):[];
@@ -98,7 +134,7 @@ async function collect({fetcher=fetch,now=new Date(),env=process.env,dns=default
  const canonical=deployment?.environment==="production"&&deployment?.deployment_trigger?.metadata?.branch==="main"&&!deployment?.is_skipped&&deployment?.deployment_trigger?.metadata?.commit_dirty!==true;
  const [currentTree,liveTree,website,cloudStatus,zones]=await Promise.all([
   repoOk?treeSha(gh,branch?.commit?.sha):null,repoOk&&canonical?treeSha(gh,commit):null,probe(fetcher,dns),
-  read("https://www.cloudflarestatus.com/api/v2/status.json"),cf("/zones?name="+HOST+"&per_page=5")
+  read("https://www.cloudflarestatus.com/api/v2/summary.json"),cf("/zones?name="+HOST+"&per_page=5")
  ]);
  let requests=null,errors=null;
  const zone=zones?.success===true&&Array.isArray(zones.result)?zones.result.find(z=>z.name===HOST&&z.account?.id===account):null;
@@ -113,7 +149,10 @@ async function collect({fetcher=fetch,now=new Date(),env=process.env,dns=default
  const cloudflare={...baseRow(now),...website,domain_configured:Array.isArray(project?.domains)?project.domains.includes(HOST):null,
   deploy_status:canonical&&["success","failure","active","idle","canceled","cancelled","skipped"].includes(stage?.status)?stage.status:null,
   deploy_sync:canonical&&stage?.name==="deploy"&&stage?.status==="success"&&currentTree&&liveTree?currentTree===liveTree?"in_sync":"out_of_sync":null,
-  last_deployed_at:canonical?date(stage?.ended_on||deployment?.created_on):null,requests,errors,service_status:providerStatus(cloudStatus)};
+  last_deployed_at:canonical?date(stage?.ended_on||deployment?.created_on):null,requests,errors,service_status:providerStatus(cloudStatus),
+  pages_status:cloudflareComponentStatus(cloudStatus,"vgxj684rcw7t","Pages"),
+  cdn_status:cloudflareComponentStatus(cloudStatus,"5wnz34mhfhrk","CDN/Cache"),
+  advisories:cloudflareAdvisories(cloudStatus,now)};
  // Prefer a dedicated restricted monitoring key; do not require email-send access.
  const brevoKey=(env.BREVO_HEALTH_API_KEY||"").trim()||(env.BREVO_API_KEY||"").trim();
  const [accountResult,reportResult]=await Promise.all([brevoRequest(fetcher,brevoKey,"/account"),brevoRequest(fetcher,brevoKey,"/smtp/statistics/aggregatedReport?days=1")]);
@@ -130,5 +169,5 @@ async function collect({fetcher=fetch,now=new Date(),env=process.env,dns=default
  if(providers.some(([,row])=>!row))throw Error("Invalid aggregate provider metrics");
  return {history:normalizeGithubHistory(legacy)?.history??[],providers:providers.map(([provider,metrics])=>({provider,metrics}))};
 }
-module.exports={collect,planQuota,treeSha,providerStatus,brevoRequest};
+module.exports={collect,planQuota,treeSha,providerStatus,brevoRequest,cloudflareComponentStatus,cloudflareAdvisories};
 if(require.main===module)collect().then(v=>process.stdout.write(JSON.stringify(v)+"\n")).catch(()=>{console.error("Provider collector failed without publishing raw data.");process.exitCode=1;});
