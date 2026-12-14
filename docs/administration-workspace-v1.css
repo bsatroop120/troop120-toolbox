@@ -647,3 +647,147 @@
     gap: 0.2rem;
   }
 }
+
+/* Administration-only contrast: a distinct workspace, solid selection states,
+   and bounded tool surfaces. Keep member-selected palettes and compact sizes. */
+@media screen {
+  #main .panel:has(> #administration-workspace:not([hidden])) {
+    --admin-canvas: color-mix(in srgb, var(--theme-selected, #dbe8d5) 45%, white);
+    --admin-card: #fff;
+    --admin-ink: var(--theme-deep, #173b32);
+    --admin-muted: #465664;
+    --admin-edge: color-mix(in srgb, var(--admin-ink) 46%, white);
+    --admin-header: color-mix(in srgb, var(--theme-selected, #dbe8d5) 85%, white);
+    --admin-hover: color-mix(in srgb, var(--admin-ink) 15%, white);
+    --admin-active-bg: var(--theme-deep, #173b32);
+    --admin-active-fg: #fff;
+    --admin-focus: var(--theme-primary, #245b45);
+    background: var(--admin-canvas);
+  }
+
+  :root[data-basecamp-appearance="dark"] #main .panel:has(> #administration-workspace:not([hidden])) {
+    --admin-canvas: var(--night-canvas, #11181c);
+    --admin-card: var(--night-panel, #1b252b);
+    --admin-ink: var(--night-text, #edf3f5);
+    --admin-muted: var(--night-muted, #bacbd3);
+    --admin-edge: #81949f;
+    --admin-header: #34444e;
+    --admin-hover: #3c505e;
+    --admin-active-bg: var(--night-accent, #a5d5d1);
+    --admin-active-fg: #11181c;
+    --admin-focus: var(--night-accent, #a5d5d1);
+  }
+
+  #main #administration-workspace {
+    --admin-border: var(--admin-edge);
+    --admin-subtle: var(--admin-header);
+    --admin-selected: var(--admin-hover);
+    color: var(--admin-ink);
+  }
+
+  #main #administration-workspace .administration-heading p {
+    color: var(--admin-muted);
+  }
+
+  #main #administration-workspace .administration-tabs {
+    border-bottom: 1px solid var(--admin-edge);
+    padding-bottom: 0.25rem;
+  }
+
+  #main #administration-workspace .administration-tabs > button.secondary {
+    background: var(--admin-card);
+    color: var(--admin-ink);
+    border: 1px solid var(--admin-edge);
+    border-bottom: 3px solid transparent;
+    border-radius: 0.35rem;
+  }
+
+  #main #administration-workspace .administration-tabs > button.secondary:hover:not([aria-pressed="true"]) {
+    background: var(--admin-hover);
+  }
+
+  #main #administration-workspace .administration-tabs > button.secondary[aria-pressed="true"] {
+    background: var(--admin-active-bg);
+    color: var(--admin-active-fg);
+    border-color: var(--admin-active-bg);
+  }
+
+  #main #administration-workspace :is(.administration-layout-picker, .administration-layout-detail, .administration-group) {
+    background: var(--admin-card);
+    border-color: var(--admin-edge);
+  }
+
+  #main #administration-workspace :is(.administration-picker-header, .administration-detail-header, .administration-groups > .administration-group > h3) {
+    background: var(--admin-header);
+    color: var(--admin-ink);
+    border-bottom-color: var(--admin-edge);
+  }
+
+  #main #administration-workspace .administration-layout-list button[aria-pressed] {
+    background: var(--admin-card);
+    color: var(--admin-ink);
+  }
+
+  #main #administration-workspace .administration-layout-list button[aria-pressed]:hover:not([aria-pressed="true"]),
+  #main #administration-workspace .administration-groups .administration-module:hover {
+    background: var(--admin-hover);
+    border-color: var(--admin-edge);
+  }
+
+  #main #administration-workspace .administration-layout-list button[aria-pressed="true"] {
+    background: var(--admin-active-bg);
+    color: var(--admin-active-fg);
+    border-color: var(--admin-active-bg);
+  }
+
+  #main #administration-workspace :is(.administration-module-label small, .administration-nav-label small) {
+    color: var(--admin-muted);
+    opacity: 1;
+  }
+
+  #main #administration-workspace .administration-layout-list button[aria-pressed="true"] .administration-nav-label :is(strong, small) {
+    color: var(--admin-active-fg);
+  }
+
+  #main #administration-workspace #administration-visibility {
+    background: var(--admin-header);
+    border-bottom-color: var(--admin-edge);
+  }
+
+  #main #administration-workspace :is(.administration-tabs button, .administration-module, .administration-layout-list button):focus-visible {
+    outline: 2px solid var(--admin-focus);
+    outline-offset: -2px;
+  }
+
+  #main #administration-workspace :is(.administration-tabs button, .administration-layout-list button)[aria-pressed="true"]:focus-visible {
+    outline-color: var(--admin-active-fg);
+  }
+
+  /* Existing admin pages are siblings of the workspace. Give them a real
+     content card rather than recoloring the rest of the member portal. */
+  #main .panel:has(> #administration-workspace:not([hidden])) > section:not(#administration-workspace):not([hidden]) {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 0.65rem;
+    background: var(--admin-card);
+    border: 1px solid var(--admin-edge);
+    border-top: 3px solid var(--admin-focus);
+    border-radius: 0.55rem;
+  }
+
+  #main .panel:has(> #administration-workspace:not([hidden])) :is(.calendar-source-card, .rsvp-source-settings) {
+    background: var(--admin-header);
+    border-color: var(--admin-edge);
+  }
+
+  #main .panel:has(> #administration-workspace:not([hidden])) :is(#calendar-sources-admin-panel, #google-calendar-admin-panel, #band-admin-panel, #scoutbook-calendar-admin-panel) .directory-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  #main .panel:has(> #administration-workspace:not([hidden])) :is(#calendar-sources-admin-panel, #google-calendar-admin-panel, #band-admin-panel, #scoutbook-calendar-admin-panel) .directory-header > div {
+    flex: 1 1 16rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
