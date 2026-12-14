@@ -432,7 +432,7 @@
     },
     "unit_admin_foundation": {
       "file": "unit-admin-foundation-tests.yml",
-      "paths": [
+      "paths": ["supabase/ci/document_sources_integration.py","supabase/ci/reference-storage-document-sources.sql","supabase/ci/catalog-audit.sql","supabase/tests/document-sources-candidate.sql","supabase/functions/resource-document-sources/**",
         "stabilization/unit-admin/**",
         "stabilization/resource-management/**",
         "supabase/migrations/*unit_admin_permissions*",
@@ -527,7 +527,7 @@
     },
     "pages_validation": {
       "file": "pages-pr-validation.yml",
-      "paths": [
+      "paths": ["supabase/ci/document_storage_release.py","tests/test_document_storage_release.py",
         ".github/workflows/publish-pages.yml",
         "tests/pages-workflow.test.cjs",
         ".github/workflows/pages-pr-validation.yml",

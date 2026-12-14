@@ -11,3 +11,9 @@ The existing unit-admin CI job first runs the pinned baseline and forward manife
 ## Release
 
 The candidate SQL is intentionally outside the production migration directory until these gates pass. Generate the migration using the pinned CLI, register its reviewed object scope and blob hash, and extend the forward preflight to verify the restrictive Storage policies. Provision the private bucket via the supported Storage API with exact limits; do not directly modify Storage objects. Register the new Edge Function with the existing exact-tested-PR deployment process and verify hosted settings and access before enabling it. Do not remove or migrate the existing Troop 120 resources during this release.
+
+## Administrator workflow (pending release)
+
+In Admin > Resource Management, choose the navigation area and section, then add a resource. Choose **Direct link** for an existing document, website or folder, or **Upload file(s)** for private native storage. Set its title and audience, save, then choose the files and upload. Members with the appropriate role can load the list and download each file. Edit the card to remove files before removing or converting it. Google Drive folder listing is a separate optional integration: an administrator must arrange a dedicated read-only service account for that unit, share only the intended resource folder with that account, and keep the folder listing disabled until the connection is verified. No Google Apps Script or public link is required. Existing Troop 120 resources remain in place.
+
+The trusted-main deployment step provisions the dedicated bucket through Storage API using the existing deployment token's permitted read access to the legacy service role key, held only in process. A missing scope blocks provisioning; it never changes key permissions or prints credentials. Existing buckets are verified without modifying them. Cloudflare's exact-commit dependency gate remains mandatory.

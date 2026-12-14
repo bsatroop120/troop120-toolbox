@@ -428,10 +428,10 @@ async function run(engine,mobile){
   await page.evaluate(async()=>{document.getElementById("resource-admin-panel").hidden=true;document.getElementById("leadership-reports-panel").hidden=false;document.getElementById("leadership-center").hidden=false;await resources.openAdditionalArea("plc-leadership");});
   const folder=page.locator('[data-document-source="'+folderCard.id+'"]');
   await folder.getByRole("button",{name:"Load files",exact:true}).click();
-  const item=folder.getByRole("link",{name:"Fictional meeting plan",exact:true});
-  await item.waitFor();
-  assert.equal(await item.getAttribute("href"),"https://drive.google.com/open?id=fixture_file_12345");
-  assert.equal(await item.getAttribute("rel"),"noopener noreferrer");
+  const folderItem=folder.getByRole("link",{name:"Fictional meeting plan",exact:true});
+  await folderItem.waitFor();
+  assert.equal(await folderItem.getAttribute("href"),"https://drive.google.com/open?id=fixture_file_12345");
+  assert.equal(await folderItem.getAttribute("rel"),"noopener noreferrer");
   await page.evaluate(async()=>{resources.closeAdditionalArea();document.getElementById("leadership-reports-panel").hidden=true;document.getElementById("resource-center-panel").hidden=false;await resources.openDesk();});
   const card=page.locator('[data-document-source="'+uploadCard.id+'"]');
   await card.getByRole("button",{name:"Load files",exact:true}).click();

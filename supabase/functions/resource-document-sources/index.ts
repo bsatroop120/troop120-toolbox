@@ -33,7 +33,7 @@ Deno.serve(withBasecampCors(async req=>{
   }catch{return reply({error:"Invalid request or file too large"},400);}
   async function rpc(name:string,params:Record<string,unknown>){
    const res=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(params)});
-   if(!res.ok)throw Error("Operation unavailable");
+   if(!res.ok){console.warn("DOC_SOURCE_RPC:"+name+":"+res.status);throw Error("Operation unavailable");}
    return res.json();
   }
   async function getRow(table:string,query:Record<string,string>){
@@ -65,8 +65,15 @@ Deno.serve(withBasecampCors(async req=>{
    if(!validateFile(input.file_name,input.mime_type,data))return reply({error:"Unsupported or invalid file format"},400);
    const f=await rpc("reserve_toolbox_resource_file",{p_unit_id:input.unit_id,p_card_id:input.resource_id,p_name:input.file_name,p_mime:input.mime_type});
    if(!verifiedPath(f)||f.resource_id!==input.resource_id||f.state!=="pending")throw Error("Invalid reservation");
-   const stored=await fetcher(api+"/storage/v1/object/"+bucket+"/"+f.object_name,{method:"POST",headers:{...privileged,"Content-Type":input.mime_type,"x-upsert":"false","cache-control":"no-store"},body:data as Uint8Array<ArrayBuffer>});
-   if(!stored.ok)throw Error("Upload failed");
+   // Use the same multipart Blob upload shape as the official Storage SDK.
+   // Raw text/plain bodies can be consumed by an HTTP content parser before
+   // Storage receives the file stream. The explicit MIME belongs on the part.
+   const form=new FormData();
+   form.append("cacheControl","0");
+   form.append("",new Blob([data as Uint8Array<ArrayBuffer>],{type:input.mime_type}),"resource");
+   const stored=await fetcher(api+"/storage/v1/object/"+bucket+"/"+f.object_name,{method:"POST",
+    headers:{Authorization:privileged.Authorization,apikey:secret,"x-upsert":"false"},body:form});
+   if(!stored.ok){console.warn("DOC_SOURCE_STORAGE_UPLOAD:"+stored.status);throw Error("Upload failed");}
    const done=await rpc("finish_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:f.id});
    if(done?.state!=="ready"||done.id!==f.id)throw Error("Upload not verified");
    return reply({uploaded:true});

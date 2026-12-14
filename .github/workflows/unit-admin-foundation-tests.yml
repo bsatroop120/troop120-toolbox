@@ -119,6 +119,16 @@ jobs:
           SUPABASE_TELEMETRY_DISABLED: '1'
         run: |
           python3 supabase/ci/document_sources_integration.py
+      - name: Generate reviewed document migration filename in disposable CLI project
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          supabase init >/dev/null
+          supabase migration new --help >/dev/null
+          supabase migration new resource_document_sources
+          find supabase/migrations -maxdepth 1 -name '*_resource_document_sources.sql' -print
       - name: Dispose of test database
         if: always()
         run: docker rm -f role-ci || true

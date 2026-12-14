@@ -6,6 +6,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import shlex
@@ -186,7 +187,20 @@ def main():
             rejected("upload",foreign,unit,**upload)
             rejected("upload",admin,unit,**{**upload,"file_name":"forged.pdf","mime_type":"application/pdf"})
             rejected("upload",admin,unit,**{**upload,"base64":base64.b64encode(b"x"*(MAX+1)).decode()})
-            require(json.loads(success("upload",admin,unit,**upload))=={"uploaded":True},"Upload response differs")
+            try:
+                require(json.loads(success("upload",admin,unit,**upload))=={"uploaded":True},"Upload response differs")
+            except RuntimeError:
+                # This database contains only the fictional CI fixture. Emit
+                # counts and equality checks, not filenames, object keys or bytes.
+                diagnostic=sql("""select json_build_object(
+                  'pending_reservations',count(*) filter(where f.state='pending'),
+                  'stored_objects',count(o.id),
+                  'matching_mime',count(*) filter(where o.metadata->>'mimetype'=f.mime_type),
+                  'valid_size',count(*) filter(where coalesce(o.metadata->>'size','') ~ '^[0-9]{1,7}$'))
+                  from public.toolbox_resource_files f left join storage.objects o
+                  on o.bucket_id='basecamp-resource-files' and o.name=f.object_name;""","upload diagnostic")
+                print("Fictional upload diagnostic: "+diagnostic,flush=True)
+                raise
             files=query("toolbox_resource_files",admin,select="id,object_name,state,size_bytes",resource_id="eq."+card_id)
             require(len(files)==1 and files[0]["state"]=="ready" and files[0]["size_bytes"]==len(data),"Actual Storage object metadata not verified")
             file_id=uid(files[0]["id"]); path=files[0]["object_name"]
@@ -226,7 +240,13 @@ def main():
                 serve.terminate()
                 try: serve.wait(timeout=15)
                 except subprocess.TimeoutExpired: serve.kill();serve.wait(timeout=10)
-            if log: log.close()
+            if log:
+                log.flush()
+                log.seek(0)
+                # Only fixed diagnostic markers can enter public CI logs.
+                for marker in re.findall(r"DOC_SOURCE_(?:RPC:[a-z_]+:[0-9]{3}|STORAGE_UPLOAD:[0-9]{3})",log.read()):
+                    print(marker,flush=True)
+                log.close()
             # Only the fresh temp project's stack is stopped; never --all.
             try: run(["supabase","stop","--no-backup"],cwd,timeout=120)
             except Exception: print("Local stack cleanup failed; disposable runner will be removed.",flush=True)

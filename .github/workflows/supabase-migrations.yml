@@ -31,6 +31,8 @@ on:
       - 'supabase/functions/eagle-resources-refresh/**'
       - 'supabase/functions/parent-handbook-refresh/**'
       - 'supabase/functions/plc-agendas/**'
+      - 'supabase/functions/resource-document-sources/**'
+      - 'supabase/ci/document_storage_release.py'
       - 'supabase/functions/_shared/basecamp_cors.ts'
       - 'supabase/ci/host_cors_release.py'
       - 'scripts/check-calendar-release.cjs'
@@ -174,4 +176,5 @@ jobs:
         env:
           HOST_FUNCTIONS: ${{ steps.host_plan.outputs.names }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: python3 supabase/ci/host_cors_release.py deploy
