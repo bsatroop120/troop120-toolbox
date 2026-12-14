@@ -19,13 +19,17 @@ Deno.serve(withBasecampCors(async req=>{
   const user=await fetcher(api+"/auth/v1/user",{headers});
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
-  let input;
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;base64:string};
   try{
-   input=JSON.parse(await readBounded(req,Math.ceil(maxBytes/3)*4+4096));
-   if(!input||typeof input.unit_id!=="string"||!uuid.test(input.unit_id)||
-      !["capabilities","list","upload","download","delete"].includes(input.action)||
-      ["list","upload"].includes(input.action)&&!(typeof input.resource_id==="string"&&uuid.test(input.resource_id))||
-      ["download","delete"].includes(input.action)&&!(typeof input.file_id==="string"&&uuid.test(input.file_id)))throw Error();
+   const value:unknown=JSON.parse(await readBounded(req,Math.ceil(maxBytes/3)*4+4096));
+   if(!value||typeof value!=="object"||Array.isArray(value))throw Error();
+   const fields=value as Record<string,unknown>;
+   const stringField=(name:string)=>typeof fields[name]==="string"?fields[name] as string:"";
+   input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),base64:stringField("base64")};
+   if(!uuid.test(input.unit_id)||!["capabilities","list","upload","download","delete"].includes(input.action)||
+      ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
+      ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
   }catch{return reply({error:"Invalid request or file too large"},400);}
   async function rpc(name:string,params:Record<string,unknown>){
    const res=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(params)});

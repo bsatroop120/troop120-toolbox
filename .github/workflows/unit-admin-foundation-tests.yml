@@ -16,7 +16,7 @@ concurrency:
 jobs:
   isolated:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -110,6 +110,15 @@ jobs:
         run: |
           npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/resource-document-sources/index.ts
           npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/resource-document-sources/drive_test.ts supabase/functions/resource-document-sources/files_test.ts
+      - name: Install pinned local Supabase CLI for real document Storage tests
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Exercise real local Supabase Storage and Edge Function
+        env:
+          SUPABASE_TELEMETRY_DISABLED: '1'
+        run: |
+          python3 supabase/ci/document_sources_integration.py
       - name: Dispose of test database
         if: always()
         run: docker rm -f role-ci || true
