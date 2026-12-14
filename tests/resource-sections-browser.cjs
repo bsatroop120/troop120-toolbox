@@ -230,8 +230,8 @@ async function run(engine,mobile){
   // Create a restricted card atomically, then verify its persisted visibility on edit.
   await page.locator('[data-resource-section="playbook"]').click();
   // Source options are explicit; unprovisioned sources must never be saved.
-  assert.equal(await page.locator('#resource-card-type option[value="native-upload"]').isDisabled(),true);
-  assert.equal(await page.locator('#resource-card-type option[value="connected-folder"]').isDisabled(),true);
+  assert.equal(await page.locator('#resource-card-type option[value="native-upload"]').evaluate(option=>option.disabled && option.hasAttribute("disabled")),true);
+  assert.equal(await page.locator('#resource-card-type option[value="connected-folder"]').evaluate(option=>option.disabled && option.hasAttribute("disabled")),true);
   await page.locator("#resource-title").fill("Source preview test");
   await page.locator("#resource-card-type").selectOption("link");
   const folderURL="https://drive.google.com/drive/folders/fictional_folder_id";
