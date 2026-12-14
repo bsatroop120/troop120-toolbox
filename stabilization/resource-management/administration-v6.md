@@ -1,0 +1,21 @@
+# Administration Prototype V6
+
+- [x] Reviewed the approved V6 prototype and identified the existing route, resource, checklist and document tools.
+- [x] Implemented the seven-tab Administration catalog using existing authorized routes.
+- [x] Added custom Nav Items, Sections and Buttons with Preview, Save and Discard, plus links to existing unit resources.
+- [x] Added optional protected visibility switches and version checks. Local PostgreSQL fixtures passed for access, cross-unit isolation and stale revisions.
+- [x] Added a generic Welcome, Orientation Slideshow and First Campout Gear guide.
+- [x] Added protected Nav Items, extension Sections and clean-unit defaults. Protected tool settings open the existing administrative pages.
+- [ ] Verify registered migrations against the guarded release pipeline.
+- [x] Verified desktop and narrow mobile layout workflows in Chromium and exercised cross-unit and delegated visibility in fictional database fixtures.
+- [ ] Confirm remaining CI browser and release checks.
+- [x] Added administrator instructions and a What's New entry.
+- [ ] Run the guarded release and verify production.
+
+## Administrator workflow
+
+Open **Administration → Navigation & Resources** to add a Nav Item. Add Sections and Buttons, choose a Destination and set its Visibility. Use the move controls to order items or select a different Section when editing a Button. Preview the draft or save it to publish the layout to members. Discard changes restores the last saved version.
+
+Create documents, written resources and checklists in **Sections & Buttons** before selecting them as Destinations. Their original audiences and document permissions still apply. Removing a Button leaves its source resource in place.
+
+Use **Visibility** to hide optional protected Buttons or the Pictures & Albums and New Scouts & Parents links. These choices control display while existing functional permissions still apply.

@@ -266,10 +266,47 @@ const orientationSlides = [
   }
 ];
 
+const genericOrientationSlides = [
+  {
+    type: "cover",
+    title: "Welcome to Scouting",
+    subtitle: "New Scouts & Parents",
+    note: "Getting started with your unit"
+  },
+  {
+    type: "numbered",
+    title: "Get Ready for Your First Meeting",
+    items: [
+      ["Check the calendar", "Confirm the meeting date, location and arrival time with a unit leader."],
+      ["Get set up", "Ask which forms and registration steps your family needs to complete."],
+      ["Meet the group", "Ask a leader to introduce your Scout to the group and explain how meetings are organized."]
+    ]
+  },
+  {
+    type: "numbered",
+    title: "Prepare for Your First Outing",
+    items: [
+      ["Read the event details", "Check travel plans, departure time, food arrangements and any activity-specific requirements."],
+      ["Pack the essentials", "Use the First Campout Gear guide and ask what the unit has available to borrow."],
+      ["Talk with a leader", "Confirm how to handle accessibility needs, required forms and medication before departure."]
+    ]
+  },
+  {
+    type: "numbered",
+    title: "Stay Involved",
+    items: [
+      ["Keep track of dates", "Check Upcoming Events for meetings, outings and changes."],
+      ["Ask about volunteering", "A unit leader can explain ways for families to help and what training is required."],
+      ["Learn about safeguarding", "Use the Scouting America Safeguarding Youth link below the slideshow for current guidance."]
+    ]
+  }
+];
+
 window.createBasecampOrientation = function () {
   const el = id => document.getElementById(id);
   const player = el("orientation-player"), stage = el("orientation-stage"), previous = el("orientation-prev"), next = el("orientation-next"), picker = el("orientation-picker"), full = el("orientation-fullscreen"), status = el("orientation-count");
   let index = 0;
+  let slides = orientationSlides;
   function node(tag, cls, value) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -278,7 +315,7 @@ window.createBasecampOrientation = function () {
   }
   const add = (parent, tag, cls, value) => parent.appendChild(node(tag,cls,value));
   function render() {
-    const slide = orientationSlides[index], article = node("article","orientation-slide "+slide.type), content = add(article,"div","orientation-content");
+    const slide = slides[index], article = node("article","orientation-slide "+slide.type), content = add(article,"div","orientation-content");
     article.setAttribute("aria-label","Slide "+(index+1)+": "+slide.title);
     if (slide.eyebrow) add(content,"p","orientation-eyebrow",slide.eyebrow);
     add(content,"h3","orientation-title",slide.title);
@@ -313,17 +350,21 @@ window.createBasecampOrientation = function () {
     add(footer,"span","orientation-brand-text","Scouting America");
     stage.replaceChildren(article);
     picker.value=String(index);
-    status.textContent="Slide "+(index+1)+" of "+orientationSlides.length;
+    status.textContent="Slide "+(index+1)+" of "+slides.length;
     previous.disabled=index===0;
-    next.disabled=index===orientationSlides.length-1;
+    next.disabled=index===slides.length-1;
   }
   function go(value) {
     if (!Number.isInteger(value)) return;
-    index=Math.max(0,Math.min(orientationSlides.length-1,value));render();
+    index=Math.max(0,Math.min(slides.length-1,value));render();
   }
-  orientationSlides.forEach((slide,i)=>{
-    const opt=node("option","",(i+1)+". "+slide.title);opt.value=String(i);picker.append(opt);
-  });
+  function populatePicker(){
+    picker.replaceChildren(...slides.map((slide,i)=>{
+      const option=node("option","",(i+1)+". "+slide.title);
+      option.value=String(i);
+      return option;
+    }));
+  }
   previous.addEventListener("click",()=>go(index-1));
   next.addEventListener("click",()=>go(index+1));
   picker.addEventListener("change",()=>go(Number(picker.value)));
@@ -332,7 +373,7 @@ window.createBasecampOrientation = function () {
     if (e.key==="ArrowLeft"||e.key==="PageUp") {e.preventDefault();go(index-1);}
     else if (e.key==="ArrowRight"||e.key==="PageDown") {e.preventDefault();go(index+1);}
     else if(e.key==="Home"){e.preventDefault();go(0);}
-    else if(e.key==="End"){e.preventDefault();go(orientationSlides.length-1);}
+    else if(e.key==="End"){e.preventDefault();go(slides.length-1);}
   });
   function syncFull() {
     const active=document.fullscreenElement===player;
@@ -346,7 +387,12 @@ window.createBasecampOrientation = function () {
   });
   document.addEventListener("fullscreenchange",syncFull);
   return {
-    open(){go(0);el("orientation-view-status").textContent="";},
+    open(legacy=true){
+      slides=legacy?orientationSlides:genericOrientationSlides;
+      populatePicker();
+      go(0);
+      el("orientation-view-status").textContent="";
+    },
     close(){if(document.fullscreenElement===player)document.exitFullscreen().catch(()=>{});}
   };
 };

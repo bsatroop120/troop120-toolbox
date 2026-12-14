@@ -50,7 +50,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(mobile){await page.locator("#mobile-admin-navigation>.mobile-section-toggle").waitFor({state:"visible"});await page.locator("#mobile-admin-navigation>.mobile-section-toggle").click();}
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
-   assert.equal(await nav.locator("button[data-panel]").count(),31);
+   assert.equal(await nav.locator("button[data-panel]").count(),32);
    assert.equal(await nav.locator('details[data-admin-group="troop"] button[data-tool="color-scheme"] + button[data-tool="plc"]').count(),1,"PLC Settings directly follows Color Scheme");
    assert.equal(await nav.locator("details[open]").count(),1);
    // Verify actual computed colors for all eight palettes and both appearances.
@@ -135,6 +135,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator('button[data-panel="quartermaster-admin-panel"]').evaluate(e=>e.hidden),false,"Allowed equipment route remains available");
    await page.close();
   }
-  console.log("PASS: six real administration groups, all 31 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
+  console.log("PASS: six real administration groups, all 32 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
  }finally{await browser.close();}
+ await require("./administration-workspace-browser.cjs")();
 })().catch(e=>{console.error(e);process.exitCode=1;});

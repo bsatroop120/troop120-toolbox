@@ -177,6 +177,59 @@ async function start() {
   const responsibilityPositions=new Map([["senior-patrol-leader","Senior Patrol Leader"],["assistant-senior-patrol-leader","Assistant Senior Patrol Leader"],["troop-guide","Troop Guide"],["quartermaster","Quartermaster"],["scribe","Scribe"],["historian","Historian"],["librarian","Librarian"],["chaplain-aide","Chaplain's Aide"],["instructor","Instructor"],["den-chief","Den Chief"],["outdoor-ethics","Outdoor Ethics Guide"],["webmaster","Webmaster"],["bugler","Bugler"],["oa-representative","Order of the Arrow Representative"],["junior-assistant-scoutmaster","Junior Assistant Scoutmaster"]]);
   const patrolResponsibilityPositions=new Map([["patrol-leader","Patrol Leader"],["assistant-patrol-leader","Assistant Patrol Leader"]]);
   const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation,getLegacyUnit:()=>resourceLegacyUnit});
+  const administrationVisibility=window.createBasecampAdministrationVisibility({
+    client, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null,
+    getGeneration:()=>generation, editor:el("administration-visibility"), nav:el("navigation")
+  });
+  const administrationTool=(label,panel,tool=null,permitted=()=>true)=>({
+    label, allowed:()=>allowedPanels.has(panel)&&permitted(),
+    open:()=>openPanel(panel,tool,"troop")
+  });
+  const leadershipDestination=(label,tool)=>administrationTool(
+    label,"leadership-reports-panel",tool,()=>leadershipSectionAllowed(tool)
+      && !document.querySelector('[data-leadership-card="'+tool+'"]')?.hasAttribute("data-administration-hidden")
+  );
+  const administrationLayout=window.createBasecampAdministrationLayout({
+    client, icon, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null,
+    getGeneration:()=>generation, editor:el("administration-layout"), nav:el("navigation"), panel:el("custom-navigation-panel"),
+    enter:()=>{
+      if(!mealUnit||!allowedPanels.has("dashboard-panel"))return false;
+      allowedPanels.add("custom-navigation-panel");
+      return openPanel("custom-navigation-panel",null,"troop")===true;
+    },
+    tools:{
+      "annual-calendar":administrationTool("Annual Calendar","annual-calendar-panel",null,()=>annualReleaseAvailable&&!el("resources-annual-calendar-nav").hasAttribute("data-administration-hidden")),
+      "eagles-nest":administrationTool("Eagles Nest","eagles-panel",null,()=>!el("resources-eagles-nav").hasAttribute("data-administration-hidden")),
+      "trip-planner":administrationTool("Trip Planner","trip-planner-panel"),
+      bylaws:administrationTool("Troop Bylaws","bylaws-panel"),
+      "electronic-use-policy":administrationTool("Electronic Use Policy","electronic-policy-panel"),
+      "camping-gear":administrationTool("Camping Gear","resource-library-panel","camping-gear"),
+      "trail-to-eagle":administrationTool("Trail to Eagle","eagle-resources-panel"),
+      venmo:administrationTool("Venmo","venmo-panel"),
+      reports:leadershipDestination("Reports","reports"),
+      attendance:leadershipDestination("Attendance","attendance"),
+      quartermaster:leadershipDestination("Quartermaster","quartermaster"),
+      "plc-agendas":leadershipDestination("PLC Agendas","plc"),
+      "plc-minutes":leadershipDestination("PLC Minutes","minutes"),
+      "committee-minutes":leadershipDestination("Troop Committee Minutes","committee-minutes"),
+      "position-of-responsibility":administrationTool("Position of Responsibility","resource-library-panel","leadership-resources"),
+      "meeting-plans":leadershipDestination("Meeting Plans","meetings"),
+      "packing-lists":administrationTool("Packing Lists","packing-panel"),
+      welcome:administrationTool("Welcome","welcome-panel"),
+      orientation:administrationTool("Orientation Slideshow","orientation-panel"),
+      "first-campout":administrationTool("First Campout Gear","first-campout-panel")
+    },
+    listResources:async()=>{
+      const {data,error}=await client.from("toolbox_resources").select("id,title,card_type")
+        .eq("unit_id",mealUnit).order("title").limit(500);
+      return error?[]:data||[];
+    },
+    openResource:id=>{
+      const dialog=el("administration-resource-dialog");
+      dialog.showModal();
+      void resources.openConfiguredResource(id,el("administration-resource-content"));
+    }
+  });
   const electronicPolicy=window.createBasecampElectronicPolicy({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const orientation=window.createBasecampOrientation();
   const parentHandbook=window.createBasecampParentHandbook({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
@@ -491,7 +544,7 @@ async function start() {
   function setSidebarMode(mode){
     const admin=mode==="admin"&&!!adminUnit;
     el("sidebar-heading").hidden=!admin;
-    el("navigation").hidden=admin;
+    el("navigation").hidden=admin&&el("admin-navigation").dataset.administrationWorkspace!=="true";
     el("admin-navigation").hidden=!admin;
     el("admin-back").hidden=!admin;
     syncPhotoHeaderActions();
@@ -499,6 +552,10 @@ async function start() {
   el("admin-back").addEventListener("click",()=>openPanel("dashboard-panel"));
   el("brand-home").addEventListener("click",()=>openPanel("dashboard-panel"));
   function clearNavigation(){
+    administrationVisibility.reset();
+    administrationLayout.reset();
+    if(el("administration-resource-dialog").open)el("administration-resource-dialog").close();
+    el("administration-resource-content").replaceChildren();
     systemHealthUnit=null;systemHealth.reset();
     leadershipPermissionsDraft.reset();adultPositionPermissions.reset();
     resetSystemAccounts();
@@ -609,6 +666,7 @@ async function start() {
     if(!calendarSourcesAdmin.canLeave(id)||!tripPlanner.canLeave(id)||!branding.canLeave(id)||!quickAccess.canLeave(id)||!mySettings.canLeave(id)||!issues.canLeave(id)||!packing.canLeave(id)||!resources.canLeave(id,tool)||!eagleResources.canLeave(id)||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView(id,patrolId)||!mealPlanning.canLeave(id,patrolId)||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
     const adultPermissionView=id==="leadership-permissions-panel"&&tool==="adult-positions";
     if(!leadershipPermissionsDraft.canLeave(adultPermissionView?"adult-position-permissions":id)||!adultPositionPermissions.canLeave(adultPermissionView))return;
+    administrationLayout.closeMember();
     if(id==="annual-calendar-panel"){
       annualCalendarBackPanel=annualCalendarReturnTarget(tool,annualCalendarBackPanel,!el("event-details-panel").hidden||!el("annual-calendar-panel").hidden,!el("dashboard-panel").hidden);
       el("annual-calendar-back-label").textContent="Back to "+annualCalendarBackLabels[annualCalendarBackPanel];
@@ -655,7 +713,7 @@ async function start() {
     el("new-parents-navigation").hidden=!newParentsPanel;
     el("campout-packing-link").hidden=!allowedPanels.has("packing-panel");
     for(const [button,panel] of [["welcome-nav","welcome-panel"],["parent-handbook-nav","parent-handbook-panel"],["orientation-nav","orientation-panel"],["first-campout-nav","first-campout-panel"]]){if(newParentsPanel&&id===panel)el(button).setAttribute("aria-current","page");else el(button).removeAttribute("aria-current");}
-    if(id==="orientation-panel")orientation.open();else orientation.close();
+    if(id==="orientation-panel")orientation.open(resourceLegacyUnit);else orientation.close();
     el("packing-navigation").hidden=!packingPanel||patrolChecklist;
     if(!packingPanel)packing.closeReader();
     if(id!=="electronic-policy-panel")electronicPolicy.close();
@@ -743,6 +801,8 @@ async function start() {
       }
     }
     window.BasecampAdminNavigation.reveal(el("admin-navigation"));
+    if(mode!=="admin"&&!patrolChecklist)administrationLayout.renderExtension(id,tool);
+    return true;
   }
   for(const b of el("packing-navigation").querySelectorAll("[data-packing-category]"))b.addEventListener("click",()=>openPanel("packing-panel",b.dataset.packingCategory,"troop"));
   el("resources-center-nav").addEventListener("click",()=>openPanel("resource-center-panel",null,"troop"));
@@ -4205,6 +4265,24 @@ async function start() {
     message("workspace-status","");
     el("troop-sidebar").hidden=false;
     mealUnit=unit.id;resourceLegacyUnit=unit.slug==="troop-120";
+    for(const content of document.querySelectorAll("[data-generic-onboarding]"))content.hidden=resourceLegacyUnit;
+    el("welcome-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"welcome-title":"generic-welcome-title");
+    el("first-campout-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"first-campout-title":"generic-campout-title");
+    for(const content of document.querySelectorAll(
+      '#resource-center-panel [data-resource-target]:not([data-resource-target="resources-annual-calendar-nav"]):not([data-resource-target="resources-eagles-nav"]),'
+      +'#leadership-center [data-leadership-card]:not([data-leadership-card="reports"]):not([data-leadership-card="attendance"]):not([data-leadership-card="quartermaster"]),'
+      +'#packing-navigation [data-packing-category],#patrol-chuck-box-nav,[data-patrol-target="patrol-chuck-box-nav"]'
+    ))content.toggleAttribute("data-administration-generic-suppressed",!resourceLegacyUnit);
+    el("parent-handbook-nav").toggleAttribute("data-administration-hidden",!resourceLegacyUnit);
+    if(!resourceLegacyUnit){
+      const loadHandbookLink=async()=>{
+        try{
+          const {data,error}=await client.from("toolbox_parent_handbook").select("unit_id").eq("unit_id",unit.id).maybeSingle();
+          if(ticket===generation&&mealUnit===unit.id&&!error&&data)el("parent-handbook-nav").removeAttribute("data-administration-hidden");
+        }catch{}
+      };
+      void loadHandbookLink();
+    }
     el("profile-member-uid").textContent=member.id;
     ownScoutId=member.member_type==="youth"?member.id:null;
     // Keep the linked authorization anchor, but do not expose personal adult positions for the system account.
@@ -4304,15 +4382,14 @@ async function start() {
       if(canDelegate("advancement"))addNav("scoutbook-admin-panel","Scoutbook Advancement","admin-navigation","award",null,"admin");
       if(siteAdminMode){
       if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Annual Calendar","admin-navigation","calendar",null,"admin");
-      // The calendar hub owns these three routes. If its release guard is off,
-      // retain direct access to previously available integration settings.
+      // Google also has an entry in Integrations, using the same settings.
       if(annualReleaseAvailable){
-        for(const panel of ["band-admin-panel","google-calendar-admin-panel","scoutbook-calendar-admin-panel"])allowedPanels.add(panel);
+        for(const panel of ["band-admin-panel","scoutbook-calendar-admin-panel"])allowedPanels.add(panel);
       }else{
         addNav("scoutbook-calendar-admin-panel","Scoutbook Calendar","admin-navigation","calendar",null,"admin");
-        addNav("google-calendar-admin-panel","Google Calendar","admin-navigation","calendar",null,"admin");
         addNav("band-admin-panel","BAND Calendar","admin-navigation","calendar",null,"admin");
       }
+      addNav("google-calendar-admin-panel","Google Integrations","admin-navigation","calendar",null,"admin");
       addNav("trip-drive-admin-panel","Trip Planner","admin-navigation","tent",null,"admin");
       addNav("eagle-resources-admin-panel","Trail to Eagle","admin-navigation","book",null,"admin");
       addNav("bylaws-panel","Troop Bylaws","admin-navigation","book",null,"admin");
@@ -4333,6 +4410,10 @@ async function start() {
       try { await loadAdmin(ticket); }
       catch { if(ticket === generation) message("admin-message","Unable to load administrative records.",true); }
       finally { if(ticket === generation) setAdminBusy(false); }
+    }
+    if(ticket===generation){
+      void administrationVisibility.load();
+      void administrationLayout.load();
     }
     } catch {
       if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again.",true);

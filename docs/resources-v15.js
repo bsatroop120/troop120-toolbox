@@ -466,6 +466,19 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(url)card.append(node("span","resource-center-action",row.card_type==="video"?"Watch video ↗":"Open resource ↗"));
     card.dataset.savedDeskResource="true";return card;
   }
+  async function openConfiguredResource(target,container){
+    const unit=getUnit(),generation=getGeneration();
+    if(!unit||!uuidPattern.test(target))return;
+    container.replaceChildren(node("p","small","Loading resource…"));
+    try{
+      const result=await readResourceRows(columns=>client.from("toolbox_resources").select(columns).eq("unit_id",unit).eq("id",target),"id,category,title,url,body");
+      if(unit!==getUnit()||generation!==getGeneration()||!container.isConnected)return;
+      if(result.error||result.data.length!==1)throw Error();
+      container.replaceChildren(deskResource(result.data[0]));
+    }catch{
+      if(unit===getUnit()&&generation===getGeneration()&&container.isConnected)container.replaceChildren(node("p","small","This resource is unavailable."));
+    }
+  }
   async function openDesk(){
     closeDesk();
     const u=getUnit(),g=getGeneration(),seq=deskSeq,panel=el("resource-center-panel");
@@ -1210,5 +1223,5 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     }catch(err){if(valid())message("resource-admin-status",err?.message==="Resource changed or unavailable; refresh before saving"?"This resource has changed. Copy your changes before refreshing.":"Unable to save resource. Verify the link, text and administrator access.",true)}
     finally{if(valid()){busy=false;sync()}}
   });
-  return {reset,canLeave,closeReader,open,openPlaybook,closePlaybook,openDesk,closeDesk,openAdditionalArea,closeAdditionalArea,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
+  return {openConfiguredResource,reset,canLeave,closeReader,open,openPlaybook,closePlaybook,openDesk,closeDesk,openAdditionalArea,closeAdditionalArea,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
 };
