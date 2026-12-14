@@ -9,7 +9,7 @@
       ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel"]]
     ]],
     ["navigation", "Navigation & Resources", [
-      ["Nav Items", ["resource-admin-panel", "photos-panel"]],
+      ["Resource tools", ["resource-admin-panel", "photos-panel"]],
       ["PLC & Leadership", ["leadership-reports-panel:plc", "attendance-admin-panel", "quartermaster-admin-panel", "resource-admin-panel:leadership-resources"]],
       ["Troop Desk", ["eagle-admin-panel", "eagle-resources-admin-panel", "bylaws-panel", "electronic-policy-panel", "resource-admin-panel:camping-gear", "venmo-panel"]],
       ["New Scouts & Parents", ["parent-handbook-panel"]],
@@ -40,6 +40,25 @@
     "packing-admin-panel": "Packing Lists Manager",
     "google-calendar-admin-panel": "Google Integrations"
   };
+  const descriptions = {
+    "appearance-panel": "Unit name, number, type and defaults.",
+    "my-settings-panel:color-scheme": "Unit appearance and default theme.",
+    "admin-panel": "Manage members, pending accounts and linked families.",
+    "patrol-admin-panel": "Manage patrols, assignments and membership.",
+    "scoutbook-admin-panel": "Review and import advancement records.",
+    "merit-badge-library-panel": "Manage the merit badge library.",
+    "roles-permissions-panel": "Configure unit roles and delegated access.",
+    "leadership-permissions-panel": "Manage access by adult leadership position.",
+    "system-accounts-panel": "Manage protected system accounts.",
+    "calendar-sources-admin-panel": "Manage calendar sources, event types and synchronization.",
+    "trip-drive-admin-panel": "Manage trip planning settings.",
+    "announcements-admin-panel": "Create and manage unit announcements.",
+    "chat-admin-panel": "Manage posts and supervised chats.",
+    "google-calendar-admin-panel": "Review Google connections and calendar integration.",
+    "system-health-panel": "Review service availability, storage usage and warnings.",
+    "backups-panel": "Review existing backups.",
+    "issue-admin-panel": "Review reported issues and support requests."
+  };
   const routeKey = button => [button.dataset.panel, button.dataset.tool].filter(Boolean).join(":");
 
   function catalog(buttons) {
@@ -67,6 +86,12 @@
       return node;
     };
     const heading = make("h1", "", "Administration");
+    const header = make("header", "administration-heading");
+    const headingText = make("div");
+    headingText.append(heading, make("p", "", "Manage your unit’s navigation, content and settings."));
+    const headingActions = make("div", "administration-heading-actions");
+    headingActions.hidden = true;
+    header.append(headingText, headingActions);
     nav.dataset.administrationWorkspace = "true";
     const menu = make("nav", "administration-tabs");
     menu.setAttribute("aria-label", "Administration sections");
@@ -79,7 +104,7 @@
       if (editor) visibility.append(editor);
     }
     directory.append(title, visibility, groups);
-    host.append(heading, menu, directory);
+    host.append(header, menu, directory);
     let selected = "unit";
     let browsing = false;
     let lastActive = null;
@@ -116,6 +141,7 @@
       }));
       if (focused) [...menu.children].find(button => button.dataset.adminTab === focused)?.focus();
       directory.hidden = !browsing;
+      headingActions.hidden = !browsing || selected !== "navigation";
       if (!browsing) return;
       const entry = data.find(item => item.id === selected);
       title.textContent = entry.label;
@@ -128,7 +154,13 @@
           button.type = "button";
           const icon = source.querySelector("svg");
           if (icon) button.append(icon.cloneNode(true));
-          button.append(make("span", "", labels[routeKey(source)] || source.textContent.trim()));
+          const key = routeKey(source);
+          const label = make("span", "administration-module-label");
+          label.append(make("strong", "", labels[key] || source.textContent.trim()));
+          if (descriptions[key]) label.append(make("small", "", descriptions[key]));
+          const chevron = make("span", "administration-module-chevron", "›");
+          chevron.setAttribute("aria-hidden", "true");
+          button.append(label, chevron);
           button.addEventListener("click", () => {
             if (!source.isConnected || source.hidden || source.disabled || nav.hidden) return;
             source.click();

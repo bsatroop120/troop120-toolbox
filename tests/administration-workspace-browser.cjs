@@ -54,19 +54,24 @@ async function run(){
       assert.equal(await page.locator(".administration-tabs button").count(),7);
       await page.locator(".administration-tabs").getByRole("button",{name:"Roles & Permissions",exact:true}).click();
       const shortcuts=await page.locator(".administration-groups .administration-module").evaluateAll(buttons=>
-        buttons.map(button=>({width:button.offsetWidth,height:button.offsetHeight,
-          groupWidth:button.parentElement.clientWidth,top:button.offsetTop})));
+        buttons.map(button=>({height:button.offsetHeight,groupWidth:button.parentElement.clientWidth,
+          description:button.querySelector("small")?.textContent,top:button.offsetTop})));
       assert.equal(shortcuts.length,3);
       for(const shortcut of shortcuts){
-        assert.ok(shortcut.width<shortcut.groupWidth-24,"Administration tool buttons size to their labels");
-        if(viewport.width>700)assert.ok(shortcut.height<=38,"Desktop tool buttons are compact");
-        else assert.ok(shortcut.height>=44,"Mobile tool buttons retain comfortable tap targets");
+        assert.ok(shortcut.description,"Each tool row explains what it opens");
+        assert.ok(shortcut.height>=44,"Tool rows retain comfortable tap targets");
+        assert.ok(shortcut.groupWidth<=608,"Tool cards stay compact at wide viewport sizes");
       }
-      if(viewport.width>700){
-        const tops=shortcuts.map(button=>button.top);
-        assert.ok(Math.max(...tops)-Math.min(...tops)<=2,`Desktop tool buttons share a row: ${JSON.stringify(shortcuts)}`);
-      }
+      assert.equal(new Set(shortcuts.map(button=>button.top)).size,3,"Tools appear as rows within the group");
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      const panes=await page.locator(".administration-layout-workspace").evaluate(workspace=>{
+        const [picker, detail]=workspace.children;
+        return {picker:picker.getBoundingClientRect().right,detail:detail.getBoundingClientRect().left,
+          columns:getComputedStyle(workspace).gridTemplateColumns.split(" ").length};
+      });
+      assert.equal(panes.columns,viewport.width>700?2:1);
+      if(viewport.width>700)assert.ok(panes.detail>panes.picker,"Selected item appears beside the Nav Items card");
+      assert.equal(await page.locator(".administration-detail-header h3").textContent(),"Troop Desk");
       for(const mode of ["light","dark"]){
         const layout=await page.evaluate(mode=>{
           document.documentElement.dataset.basecampAppearance=mode;
@@ -75,20 +80,20 @@ async function run(){
           const current=tabs.querySelector('[aria-pressed="true"]');
           const rows=new Set([...tabs.querySelectorAll("button")].map(button=>button.offsetTop));
           const actions=document.querySelector(".administration-layout-actions");
-          const [add,preview]=actions.querySelectorAll("button");
+          const [preview,save]=actions.querySelectorAll("button");
           return {rows:rows.size,overflow:getComputedStyle(tabs).overflowX,
             tabWidth:first.offsetWidth,tabStrip:tabs.clientWidth,
             currentUnderline:getComputedStyle(current).borderBottomColor,
             otherUnderline:getComputedStyle(first).borderBottomColor,
-            toolbarWidth:actions.clientWidth,addWidth:add.offsetWidth,
-            sameRow:add.offsetTop===preview.offsetTop,
+            toolbarWidth:actions.clientWidth,previewWidth:preview.offsetWidth,
+            sameRow:preview.offsetTop===save.offsetTop,
             fits:document.documentElement.scrollWidth<=innerWidth+1};
         },mode);
         assert.equal(layout.rows,1,`Tabs share one row at ${viewport.width}px in ${mode} mode`);
         assert.equal(layout.overflow,"auto");
         assert.ok(layout.tabWidth<layout.tabStrip,`Tab should size to its label at ${viewport.width}px`);
         assert.notEqual(layout.currentUnderline,layout.otherUnderline);
-        assert.ok(layout.addWidth<layout.toolbarWidth && layout.sameRow && layout.fits,
+        assert.ok(layout.previewWidth<layout.toolbarWidth && layout.sameRow && layout.fits,
           `Compact toolbar should fit at ${viewport.width}px in ${mode} mode: ${JSON.stringify(layout)}`);
       }
       assert.equal(await page.getByRole("button",{name:"Attendance Settings",exact:true}).count(),0);
@@ -97,6 +102,7 @@ async function run(){
       await visibility.getByRole("button",{name:"Save changes",exact:true}).click();
       await page.locator('#navigation [data-panel="photos-panel"]').waitFor({state:"hidden"});
       const editor=page.locator("#administration-layout");
+      const editorActions=page.locator(".administration-layout-actions");
       await editor.getByRole("button",{name:"Add Nav Item",exact:true}).click();
       await editor.getByLabel("Nav Item name").fill("Training");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
@@ -108,10 +114,10 @@ async function run(){
       await editor.getByLabel("Destination type").selectOption("website");
       await editor.getByLabel("Destination",{exact:true}).fill("https://example.invalid/help");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
-      await editor.getByRole("button",{name:"Preview",exact:true}).click();
+      await editorActions.getByRole("button",{name:"Preview",exact:true}).click();
       await editor.locator("dialog").getByRole("heading",{name:"Sources"}).waitFor({state:"visible"});
       await editor.getByRole("button",{name:"Back to Admin",exact:true}).click();
-      await editor.getByRole("button",{name:"Save changes",exact:true}).click();
+      await editorActions.getByRole("button",{name:"Save changes",exact:true}).click();
       await page.locator("#navigation").getByRole("button",{name:"Training",exact:true}).click();
       assert.equal(await page.locator("#custom-navigation-panel").getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Workspace should fit the viewport");

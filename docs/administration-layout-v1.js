@@ -51,19 +51,30 @@
       button.addEventListener("click", act);
       return button;
     };
-    const heading = make("h3", "Nav Items");
+    const picker = make("section", "", "administration-layout-picker");
+    const pickerHeader = make("header", "", "administration-picker-header");
+    const pickerTitle = make("div");
+    pickerTitle.append(make("h3", "Nav Items"), make("p", "Choose an item to edit."));
+    const addSlot = make("div");
+    pickerHeader.append(pickerTitle, addSlot);
     const list = make("div", "", "administration-layout-list");
-    const detail = make("div", "", "administration-layout-detail");
+    const detail = make("section", "", "administration-layout-detail");
     const controls = make("div", "", "administration-layout-actions");
+    const topActions = doc.querySelector("#administration-workspace .administration-heading-actions");
+    if (topActions) topActions.append(controls);
     const status = make("p");
     status.setAttribute("role", "status");
+    const changes = make("span");
+    const footer = make("div", "", "administration-editor-footer");
     const dialog = make("dialog");
     const dialogTitle = make("h3");
     const form = make("form");
     dialog.append(dialogTitle, form);
     const workspace = make("div", "", "administration-layout-workspace");
-    workspace.append(list, detail);
-    editor.append(heading, controls, status, workspace, dialog);
+    picker.append(pickerHeader, list);
+    workspace.append(picker, detail);
+    if (!topActions) editor.append(controls);
+    editor.append(workspace, footer, status, dialog);
     let revision = 0, serial = 0, loaded = false, busy = false;
     let selected = "desk", baseline = [], draft = [], members = [], resourceOptions = [], suppressed = [];
     const originalLinks = new WeakMap();
@@ -217,6 +228,7 @@
     }
     function render() {
       editor.hidden = !loaded || getUnit() !== getAdminUnit();
+      controls.hidden = editor.hidden;
       if (editor.hidden) return;
       const item = current();
       const add = action("Add Nav Item", () => editEntry("Nav Item", draft, null));
@@ -226,43 +238,66 @@
       add.disabled = busy;
       preview.disabled = !item || busy;
       discard.disabled = save.disabled = busy || !dirty();
-      controls.replaceChildren(add, preview, discard, save);
-      const builtinRows = builtins.map(([anchor,label,,mode]) => {
-        const link=action(label,()=>{selected=anchor;render();});
+      save.classList.remove("secondary");
+      addSlot.replaceChildren(add);
+      controls.replaceChildren(preview, save);
+      changes.textContent = dirty() ? "Unsaved layout changes" : "Layout saved";
+      footer.replaceChildren(changes, discard);
+      const navLabel = (label, glyph, description) => {
+        const text = make("span", "", "administration-nav-label");
+        text.append(make("strong", label));
+        if (description) text.append(make("small", description));
+        return [icon(glyph), text];
+      };
+      const builtinRows = builtins.map(([anchor,label,glyph,mode]) => {
+        const entry = draft.find(item => item.anchor === anchor);
+        const link=action("",()=>{selected=anchor;render();});
+        link.append(...navLabel(entry?.label || label, entry?.icon || glyph, entry?.hidden ? "Hidden from Left Nav" :
+          {fixed:"Protected",extendable:"Protected · expandable",photos:"Albums & visibility"}[mode]));
         link.setAttribute("aria-pressed",String(selected===anchor));
-        if(mode!=="editable")link.append(make("small",mode==="extendable"?" · Protected, expandable":" · Protected"));
         return link;
       });
       const custom = editableCustom();
-      list.replaceChildren(...builtinRows,...custom.map((entry, i) => row(custom, entry, i, () => {
-        selected = entry.id;
-        render();
-      })));
-      detail.replaceChildren();
+      list.replaceChildren(...builtinRows,...custom.map((entry, i) => {
+        const line = row(custom, entry, i, () => { selected = entry.id; render(); });
+        const link = line.firstElementChild;
+        link.setAttribute("aria-pressed",String(selected===entry.id));
+        link.replaceChildren(...navLabel(entry.label, entry.icon, entry.hidden ? "Hidden from Left Nav" : "Custom"));
+        return line;
+      }));
       const builtin=defaultFor(selected);
+      const header = make("header", "", "administration-detail-header");
+      const title = make("div");
+      title.append(make("p", "Selected Nav Item", "administration-detail-caption"));
+      const name = make("h3");
+      if (item || builtin) name.append(icon(item?.icon || builtin[2]), doc.createTextNode(item?.label || builtin[1]));
+      title.append(name);
+      header.append(title);
+      const body = make("div", "", "administration-detail-body");
+      detail.replaceChildren(header, body);
       if (!item) {
-        if(builtin)detail.append(make("h3",builtin[1]),make("p",builtin[3]==="photos"
+        if(builtin)body.append(make("p",builtin[3]==="photos"
           ?"Manage albums, categories and upload settings using Pictures & Albums.":"The existing Nav Item and tool are protected."));
         if(selected==="pictures"){
           const settings=authorizedSettings("photos-panel");
-          if(settings)detail.append(settings);
+          if(settings)body.append(settings);
         }
         return;
       }
-      detail.append(make("h3", item.label));
-      if(!builtin||builtin[3]==="editable")detail.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
-      if(builtin?.[3]==="extendable")detail.append(make("p","Add Sections and Buttons alongside the built-in tools."));
+      if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
+      if(builtin?.[3]==="extendable")title.append(make("p","Add Sections and Buttons alongside the built-in tools."));
+      body.append(make("h4","Sections & Buttons","administration-detail-caption"));
       for(const [name,...tools] of protectedSections[item.anchor]||[]){
         const box=make("section","","administration-group");
-        box.append(make("h4",name));
+        box.append(make("h4",name,"administration-section-heading"));
         for(const [label,panelId,tool] of tools){
           const row=make("div","","administration-layout-row");
-          row.append(make("span",label+" · Built-in"));
+          row.append(make("span",label),make("small","Built-in","administration-built-in"));
           const settings=panelId&&authorizedSettings(panelId,tool);
           if(settings)row.append(settings);
           box.append(row);
         }
-        detail.append(box);
+        body.append(box);
       }
       for (const [i, section] of item.sections.entries()) {
         const box = make("section", "", "administration-group");
@@ -271,9 +306,9 @@
           box.append(row(section.buttons, button, j, () => editEntry("Button", section.buttons, button, item)));
         }
         box.append(action("Add Button", () => editEntry("Button", section.buttons, null, item)));
-        detail.append(box);
+        body.append(box);
       }
-      detail.append(action("Add Section", () => editEntry("Section", item.sections, null)));
+      body.append(action("Add Section", () => editEntry("Section", item.sections, null)));
     }
     function authorizedSettings(panelId,tool="") {
       const source=[...doc.querySelectorAll('#admin-navigation button[data-panel]')].find(button=>
