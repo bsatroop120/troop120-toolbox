@@ -4,22 +4,7 @@ const types:Record<string,string>={
  jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",txt:"text/plain"
 };
 export const maxBytes=5000000;
-// Check the decoded length, including padding, BEFORE decoding. MAX and
-// MAX+1 can have the same encoded length. Avoid Uint8Array.from(string,...):
-// its iterable conversion creates a large intermediate JS array.
-export function decodeDocumentBase64(value:unknown):Uint8Array|null{
- if(typeof value!=="string"||value.length<4||value.length%4!==0||value.length>Math.ceil(maxBytes/3)*4)return null;
- const padding=value.endsWith("==")?2:value.endsWith("=")?1:0;
- const length=value.length/4*3-padding;
- if(length<1||length>maxBytes||!/^[A-Za-z0-9+/]+={0,2}$/.test(value))return null;
- try{
-  const binary=atob(value);
-  if(binary.length!==length)return null;
-  const result=new Uint8Array(length);
-  for(let i=0;i<length;i++)result[i]=binary.charCodeAt(i);
-  return result;
- }catch{return null;}
-}
+export const maxMetadataBytes=4096;
 export const allowedMimes=[...new Set(Object.values(types))].sort();
 const prefix=(b:Uint8Array,p:number[])=>p.every((x,i)=>b[i]===x);
 const decoder=new TextDecoder("utf-8",{fatal:true});
@@ -65,16 +50,33 @@ export function validateFile(name:unknown,mime:unknown,data:Uint8Array){
   return officeZip(data,ext);
  }catch{return false;}
 }
-export async function readBounded(req:Request,max:number){
+export async function readBoundedBytes(req:Request,max:number){
  const declared=req.headers.get("content-length");
- if(declared&&(!/^\d+$/.test(declared)||Number(declared)>max))throw Error("Request too large");
+ if(declared!==null&&(!/^\d+$/.test(declared)||!Number.isSafeInteger(Number(declared))||Number(declared)>max))throw Error("Request too large");
  const reader=req.body?.getReader();if(!reader)throw Error("Empty request");
- const chunks:Uint8Array[]=[];let count=0;
+ const body=new Uint8Array(declared===null?max:Number(declared));let count=0;
  try{
-  while(true){const {value,done}=await reader.read();if(done)break;if(!value)continue;count+=value.length;
-   if(count>max){await reader.cancel();throw Error("Request too large");}chunks.push(value);}
+  while(true){const {value,done}=await reader.read();if(done)break;if(!value)continue;
+   if(count+value.length>body.length){void reader.cancel().catch(()=>{});throw Error("Request too large");}
+   body.set(value,count);count+=value.length;
+  }
  }finally{reader.releaseLock();}
- const body=new Uint8Array(count);let offset=0;
- for(const chunk of chunks){body.set(chunk,offset);offset+=chunk.length;}
- return decoder.decode(body);
+ if(declared!==null&&count!==body.length)throw Error("Incomplete request");
+ return body.subarray(0,count);
+}
+export async function readBounded(req:Request,max:number){
+ return decoder.decode(await readBoundedBytes(req,max));
+}
+export async function readDocumentUpload(req:Request){
+ // Four big-endian bytes contain the length of the UTF-8 JSON metadata.
+ // All remaining bytes are the file. No Base64 or full-file text conversion.
+ const bytes=await readBoundedBytes(req,4+maxMetadataBytes+maxBytes);
+ if(bytes.length<6)throw Error("Invalid upload envelope");
+ const n=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(0);
+ if(n<2||n>maxMetadataBytes||n+4>=bytes.length)throw Error("Invalid upload metadata");
+ const data=bytes.subarray(4+n);
+ if(data.length>maxBytes)throw Error("File exceeds limit");
+ const fields:unknown=JSON.parse(decoder.decode(bytes.subarray(4,4+n)));
+ if(!fields||typeof fields!=="object"||Array.isArray(fields))throw Error("Invalid upload metadata");
+ return {fields:fields as Record<string,unknown>,data};
 }

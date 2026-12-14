@@ -1,4 +1,4 @@
-import { validateFile, readBounded, decodeDocumentBase64, maxBytes } from "./files.ts";
+import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes } from "./files.ts";
 const assert=(ok:unknown)=>{if(!ok)throw Error("Unexpected file validation result");};
 const bytes=(s:string)=>new TextEncoder().encode(s);
 Deno.test("file format checks reject forged MIME types, binary text and oversized files",()=>{
@@ -18,13 +18,19 @@ Deno.test("request reader enforces an actual byte limit",async()=>{
  assert(rejected);
 });
 
-Deno.test("document decoding checks exact byte count without large iterable conversion",()=>{
- const exact="eHh4".repeat(Math.floor(maxBytes/3))+"eHg=";
- const oversized="eHh4".repeat(Math.ceil(maxBytes/3));
- assert(exact.length===oversized.length);
- assert(decodeDocumentBase64(oversized)===null);
- const valid=decodeDocumentBase64(exact);
- assert(valid?.length===maxBytes&&valid[0]===120&&valid[maxBytes-1]===120);
- for(const value of ["","YQ","YQ===","Y Q=","Y=Q=","!!!!",null])assert(decodeDocumentBase64(value)===null);
- assert(decodeDocumentBase64("YQ==")?.[0]===97);
+Deno.test("binary document envelope accepts exact limit and rejects malformed or oversized files",async()=>{
+ const metadata=JSON.stringify({action:"upload",file_name:"Fictional minutes.txt",mime_type:"text/plain"});
+ function frame(meta:string,data:Uint8Array){
+  const bytes=new TextEncoder().encode(meta);
+  const head=new Uint8Array(4);new DataView(head.buffer).setUint32(0,bytes.length);
+  return new Request("https://fixture.invalid",{method:"POST",body:new Blob([head,bytes,data as Uint8Array<ArrayBuffer>],{type:"application/octet-stream"})});
+ }
+ const exact=new Uint8Array(maxBytes);exact.fill(120);
+ const got=await readDocumentUpload(frame(metadata,exact));
+ assert(got.data.length===maxBytes&&got.data[0]===120&&got.data[maxBytes-1]===120&&got.fields.file_name==="Fictional minutes.txt");
+ for(const request of [frame(metadata,new Uint8Array(maxBytes+1)),frame("x".repeat(maxMetadataBytes+1),new Uint8Array([1])),frame("[]",new Uint8Array([1])),frame(metadata,new Uint8Array(0)),new Request("https://fixture.invalid",{method:"POST",body:new Uint8Array([0,0,0,255,1,2])})]){
+  let denied=false;try{await readDocumentUpload(request);}catch{denied=true;}assert(denied);
+ }
+ const mismatch=new Request("https://fixture.invalid",{method:"POST",headers:{"content-length":"1"},body:"ok"});
+ let denied=false;try{await readBounded(mismatch,10);}catch{denied=true;}assert(denied);
 });

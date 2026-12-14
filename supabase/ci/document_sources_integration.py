@@ -2,7 +2,6 @@
 No production credentials, hosted project, production data, or Google account.
 The existing reference-schema tests remain a separate gate.
 """
-import base64
 import hashlib
 import json
 import os
@@ -107,6 +106,10 @@ def main():
             def rpc(name,token,payload):
                 return json.loads(ok("/rest/v1/rpc/"+name,"POST",token,payload))
             def action(kind,token,unit,**payload):
+                if kind=="upload":
+                    file_bytes=payload.pop("file_bytes")
+                    meta=json.dumps({"action":kind,"unit_id":unit,**payload},ensure_ascii=False).encode("utf-8")
+                    return request("/functions/v1/resource-document-sources","POST",token,raw=len(meta).to_bytes(4,"big")+meta+file_bytes,ctype="application/octet-stream")
                 return request("/functions/v1/resource-document-sources","POST",token,{"action":kind,"unit_id":unit,**payload})
             def success(kind,token,unit,**payload):
                 status,data=action(kind,token,unit,**payload)
@@ -120,7 +123,7 @@ def main():
                 return data
             def rejected(kind,token,unit,**payload):
                 status,_=action(kind,token,unit,**payload)
-                require(400<=status<500 or status==502,f"Expected Edge {kind} rejection ({status})")
+                require(400<=status<500,f"Expected clean Edge {kind} rejection, not gateway error ({status})")
             def query(table,token,**params):
                 return json.loads(ok("/rest/v1/"+table+"?"+urlencode(params),token=token))
             # Rebuild the exact reviewed application schema in the real local
@@ -212,7 +215,7 @@ def main():
             require(status==503 and json.loads(response)=={"error":"Folder connection not configured"},"Disconnected Google provider did not fail closed")
             print("PASS: real Auth, admin capabilities and optional Drive fail-closed behavior.",flush=True)
             data=b"Fictional PLC minutes for local CI.\n"
-            upload={"resource_id":card_id,"file_name":"minutes.txt","mime_type":"text/plain","base64":base64.b64encode(data).decode()}
+            upload={"resource_id":card_id,"file_name":"minutes.txt","mime_type":"text/plain","file_bytes":data}
             rejected("upload",parent,unit,**upload)
             rejected("upload",foreign,unit,**upload)
             rejected("upload",admin,unit,**{**upload,"file_name":"forged.pdf","mime_type":"application/pdf"})
@@ -237,17 +240,17 @@ def main():
             require(success("download",admin,unit,file_id=file_id)==data,"Admin download byte mismatch")
             require(success("download",parent,unit,file_id=file_id)==data,"Authorized parent download byte mismatch")
             print("PASS: real native upload and authorized administrator/parent byte downloads.",flush=True)
-            # The maximum and maximum+1 share an encoded length. Test both
-            # against the actual Edge runtime, not just the format validator.
+            # Test the raw binary transport against the actual Edge runtime
+            # at the exact maximum and one byte above it.
             boundary=b"x"*MAX
-            boundary_upload={**upload,"file_name":"boundary.txt","base64":base64.b64encode(boundary).decode()}
+            boundary_upload={**upload,"file_name":"boundary.txt","file_bytes":boundary}
             require(json.loads(success("upload",admin,unit,**boundary_upload))=={"uploaded":True},"Maximum size upload rejected")
             boundary_rows=query("toolbox_resource_files",admin,select="id,size_bytes,state",resource_id="eq."+card_id,file_name="eq.boundary.txt")
             require(len(boundary_rows)==1 and boundary_rows[0]["state"]=="ready" and boundary_rows[0]["size_bytes"]==MAX,"Maximum size reservation not finalized")
             boundary_id=uid(boundary_rows[0]["id"])
             require(success("download",parent,unit,file_id=boundary_id)==boundary,"Maximum size download byte mismatch")
             require(json.loads(success("delete",admin,unit,file_id=boundary_id))=={"removed":True},"Maximum size cleanup failed")
-            status,response=action("upload",admin,unit,**{**upload,"base64":base64.b64encode(b"x"*(MAX+1)).decode()})
+            status,response=action("upload",admin,unit,**{**upload,"file_bytes":b"x"*(MAX+1)})
             require(status in (400,413),f"Oversized file must be rejected cleanly, not crash the gateway ({status})")
             require(success("download",parent,unit,file_id=file_id)==data,"Oversized upload affected authorized download")
             require(len(query("toolbox_resource_files",admin,select="id",resource_id="eq."+card_id))==1,"Boundary rejection created a reservation")

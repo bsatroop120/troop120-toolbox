@@ -710,11 +710,14 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       for(const file of files){
         if(!valid())return;
         uploadStatus.textContent="Uploading "+file.name+"…";
-        const bytes=new Uint8Array(await file.arrayBuffer());
-        let binary="";
-        for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        const metadata=new TextEncoder().encode(JSON.stringify({action:"upload",unit_id:unit,resource_id:row.id,file_name:file.name,mime_type:fileType(file)}));
+        if(metadata.length>4096)throw Error("Invalid file metadata");
+        const head=new Uint8Array(4);new DataView(head.buffer).setUint32(0,metadata.length);
+        // Blob framing keeps filenames out of HTTP headers and avoids
+        // converting the entire file to a large Base64 JSON string.
+        const body=new Blob([head,metadata,file],{type:"application/octet-stream"});
         if(!valid())return;
-        const done=await client.functions.invoke("resource-document-sources",{body:{action:"upload",unit_id:unit,resource_id:row.id,file_name:file.name,mime_type:fileType(file),base64:btoa(binary)}});
+        const done=await client.functions.invoke("resource-document-sources",{body,headers:{"Content-Type":"application/octet-stream"}});
         if(!valid())return;
         if(done.error||done.data?.uploaded!==true)throw Error("Upload verification failed");
         finished++;

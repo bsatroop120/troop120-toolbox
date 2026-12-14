@@ -1,10 +1,11 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken } from "./drive.ts";
-import { validateFile, readBounded, decodeDocumentBase64, maxBytes, allowedMimes } from "./files.ts";
+import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bucket="basecamp-resource-files";
+class DocumentOperationRejected extends Error {}
 Deno.serve(withBasecampCors(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors,status:204});
  if(req.method!=="POST")return reply({error:"Invalid method"},405);
@@ -21,15 +22,25 @@ Deno.serve(withBasecampCors(async req=>{
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   stage="request";
-  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;base64:string};
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string};
+  let uploadBytes:Uint8Array|null=null;
   try{
-   const value:unknown=JSON.parse(await readBounded(req,Math.ceil(maxBytes/3)*4+4096));
-   if(!value||typeof value!=="object"||Array.isArray(value))throw Error();
-   const fields=value as Record<string,unknown>;
+   const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+   const binary=contentType==="application/octet-stream";
+   let fields:Record<string,unknown>;
+   if(binary){
+    const envelope=await readDocumentUpload(req);
+    fields=envelope.fields;uploadBytes=envelope.data;
+   }else{
+    if(contentType!=="application/json")throw Error();
+    const value:unknown=JSON.parse(await readBounded(req,maxMetadataBytes));
+    if(!value||typeof value!=="object"||Array.isArray(value))throw Error();
+    fields=value as Record<string,unknown>;
+   }
    const stringField=(name:string)=>typeof fields[name]==="string"?fields[name] as string:"";
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
-     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),base64:stringField("base64")};
-   if(!uuid.test(input.unit_id)||!["capabilities","list","upload","download","delete"].includes(input.action)||
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type")};
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","list","upload","download","delete"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
       ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
   }catch{return reply({error:"Invalid request or file too large"},400);}
@@ -41,6 +52,7 @@ Deno.serve(withBasecampCors(async req=>{
     let code="unknown";
     try{const error=await res.json();if(typeof error?.code==="string"&&/^[A-Z0-9]{5}$/.test(error.code))code=error.code;}catch{}
     console.warn("DOC_SOURCE_RPC:"+name+":"+res.status+":"+code);
+    if(code==="P0001"||code==="42501"||code==="23514")throw new DocumentOperationRejected();
     throw Error("Operation unavailable");
    }
    return res.json();
@@ -69,7 +81,7 @@ Deno.serve(withBasecampCors(async req=>{
    return reply({native_upload:storageReady,connected_folder:!!getAccount()});
   }
   if(input.action==="upload"){
-   const data=decodeDocumentBase64(input.base64);
+   const data=uploadBytes;
    if(!data)return reply({error:"Invalid file or file exceeds 5 MB"},400);
    if(!validateFile(input.file_name,input.mime_type,data))return reply({error:"Unsupported or invalid file format"},400);
    stage="reservation";
@@ -122,7 +134,8 @@ Deno.serve(withBasecampCors(async req=>{
   const latest=await getCard();
   if(!latest||latest.url!==card.url||latest.version!==card.version)return reply({error:"Resource changed; refresh"},409);
   return reply({files});
- }catch{
+ }catch(error){
+  if(error instanceof DocumentOperationRejected)return reply({error:"Document access, capacity or current state does not permit this operation."},409);
   // A fixed operation-stage code helps troubleshoot the failing boundary
   // without revealing underlying SQL, credentials or user information.
   console.warn("DOC_SOURCE_STAGE:"+stage);

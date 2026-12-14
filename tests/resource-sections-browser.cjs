@@ -42,7 +42,14 @@ async function run(engine,mobile){
    const uploadedFiles=[];
    window.enableDocumentSources=()=>{documentSourcesEnabled=true;};
    window.lastDocumentRequest=null;
-   const fakeDocumentInvoke=async(name,{body:p})=>{
+   const fakeDocumentInvoke=async(name,{body,headers})=>{
+     let p=body,uploadData=null;
+     if(body instanceof Blob){
+       if(body.type!=="application/octet-stream"||headers?.["Content-Type"]!=="application/octet-stream")throw Error("Expected raw document frame");
+       const n=new DataView(await body.slice(0,4).arrayBuffer()).getUint32(0);
+       if(n<2||n>4096||body.size<=4+n)throw Error("Invalid metadata frame");
+       p=JSON.parse(await body.slice(4,4+n).text());uploadData=body.slice(4+n);
+     }
      if(name!=="resource-document-sources"||p.unit_id!=="fixture-unit")throw Error("Wrong document source endpoint or unit");
      window.lastDocumentRequest=p;
      if(p.action==="capabilities")return {data:{native_upload:documentSourcesEnabled,connected_folder:documentSourcesEnabled},error:null};
@@ -54,9 +61,9 @@ async function run(engine,mobile){
      }
      if(p.action==="upload"){
        const card=rows.find(r=>r.id===p.resource_id&&r.card_type==="native-upload");
-       if(!card||p.file_name!=="minutes.txt"||p.mime_type!=="text/plain"||atob(p.base64)!=="Fictional minutes")throw Error("Invalid upload");
+       if(!card||p.file_name!=="minutes.txt"||p.mime_type!=="text/plain"||!uploadData||await uploadData.text()!=="Fictional minutes")throw Error("Invalid upload");
        const id="77777777-7777-7777-7777-777777777777";
-       uploadedFiles.push({id,resource_id:card.id,file_name:p.file_name,mime_type:p.mime_type,state:"ready",size_bytes:atob(p.base64).length,object_name:"fixture-unit/"+card.id+"/"+id,created_at:"2026-12-13T00:00:00Z"});
+       uploadedFiles.push({id,resource_id:card.id,file_name:p.file_name,mime_type:p.mime_type,state:"ready",size_bytes:uploadData.size,object_name:"fixture-unit/"+card.id+"/"+id,created_at:"2026-12-13T00:00:00Z"});
        return {data:{uploaded:true},error:null};
      }
      const f=uploadedFiles.find(f=>f.id===p.file_id);
