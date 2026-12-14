@@ -20,12 +20,13 @@ test("Administration reuses only available routes, including independently gated
   const health = button("system-health-panel", null, {disabled: true});
   const admin = button("admin-panel");
   const appointments = button("calendar-sources-admin-panel");
+  const sources = button("calendar-sources-admin-panel","sources");
   const google = button("google-calendar-admin-panel");
-  const data = catalog([reports, meetings, attendance, health, admin, appointments, google]);
+  const data = catalog([reports, meetings, attendance, health, admin, appointments, google, sources]);
   assert.deepEqual(groups(data, "unit"), [admin]);
   assert.deepEqual(groups(data, "navigation"), [reports, meetings]);
   assert.deepEqual(groups(data, "permissions"), []);
-  assert.deepEqual(groups(data, "events"), [appointments]);
+  assert.deepEqual(groups(data, "events"), [sources, appointments]);
   assert.ok(!data.some(tab => tab.id === "integrations"));
   assert.ok(!data.flatMap(tab => tab.groups.flatMap(group => group.routes)).includes(google));
   assert.deepEqual(groups(catalog([google]), "events"), [google]);

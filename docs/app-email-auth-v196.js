@@ -769,7 +769,7 @@ async function start() {
     if(id==="trip-planner-panel")void tripPlanner.open(tool?.eventKey?tool:null);
     if(id==="trip-drive-admin-panel")void tripPlanner.openAdmin();
     if(id==="annual-calendar-panel")void annualCalendar.open(true,Number.isInteger(tool)?tool:null);else annualCalendar.reset();
-    if(id==="calendar-sources-admin-panel")void calendarSourcesAdmin.open();else calendarSourcesAdmin.reset();
+    if(id==="calendar-sources-admin-panel")void calendarSourcesAdmin.open(tool);else calendarSourcesAdmin.reset();
     if(id==="dashboard-panel"){quickAccess.renderDashboard();dashboard.open();loginRace.refreshWeek();personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit);void presence.heartbeat();void refreshPlcReminders();if(announcementReady)syncAnnouncementExpiry();}else clearPlcReminders();
     if(id!=="dashboard-panel"&&id!=="overview-panel"){
       if(bandHomeSnapshot)bandHomeSnapshot={...bandHomeSnapshot,events:bandHomeSnapshot.events.filter(e=>!window.BasecampSupplementalEvents.isEvent(e))};
@@ -2433,7 +2433,7 @@ async function start() {
     finally{if(scoutbookCalendarAdminValid(ticket,unit,call)){scoutbookCalendarAdminBusy=false;renderScoutbookCalendarAdmin();}}
   });
 
-  for(const b of document.querySelectorAll("[data-admin-calendar-back]"))b.addEventListener("click",()=>openPanel("calendar-sources-admin-panel",null,"admin"));
+  for(const b of document.querySelectorAll("[data-admin-calendar-back]"))b.addEventListener("click",()=>openPanel("calendar-sources-admin-panel","sources","admin"));
 
   function bylawsAdminMode(){return bylawsCanRefresh&&!!adminUnit&&adminUnit===bylawsUnit&&!el("admin-navigation").hidden;}
   function syncBylawsControls(){
@@ -4381,8 +4381,9 @@ async function start() {
       if(siteAdminMode)addNav("leadership-reports-panel","PLC Settings","admin-navigation","settings","plc","admin");
       if(canDelegate("advancement"))addNav("scoutbook-admin-panel","Scoutbook Advancement","admin-navigation","award",null,"admin");
       if(siteAdminMode){
+      if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Calendar Sources","admin-navigation","calendar","sources","admin");
       if(annualReleaseAvailable)addNav("calendar-sources-admin-panel","Annual Calendar","admin-navigation","calendar",null,"admin");
-      // Google also has an entry in Integrations, using the same settings.
+      // Existing Google settings remain an authorized direct fallback.
       if(annualReleaseAvailable){
         for(const panel of ["band-admin-panel","scoutbook-calendar-admin-panel"])allowedPanels.add(panel);
       }else{

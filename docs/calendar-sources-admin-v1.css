@@ -12,3 +12,26 @@
 #calendar-sources-admin-panel .annual-type-setting-row button,#calendar-sources-admin-panel .annual-type-management-actions button{width:auto;min-height:36px;padding:6px 12px;justify-content:center;font-size:12px;flex:none}
 #annual-type-catalog-status:empty{display:none}
 @media(max-width:540px){.annual-type-name{flex:1 1 100%;max-width:none}.annual-type-setting-row{gap:6px 10px}.annual-type-management-actions button{min-height:44px}}
+
+/* Keep calendar source actions sized to their labels rather than stretching
+   every control across the workspace. Existing touch targets remain intact. */
+#calendar-source-management[hidden]{display:none!important}
+#calendar-sources-admin-panel #calendar-source-management .calendar-source-actions > button,
+#calendar-sources-admin-panel #calendar-source-management #calendar-source-add,
+#main :is(#google-calendar-admin-panel,#band-admin-panel,#scoutbook-calendar-admin-panel) :is(.admin-calendar-back,#google-calendar-sync,#google-calendar-save,#band-sync,#band-save,#scoutbook-calendar-sync,#scoutbook-calendar-save){
+  width:auto;flex:0 0 auto;max-width:100%;min-height:34px;padding:6px 11px;font-size:0.875rem;justify-content:center
+}
+#calendar-sources-admin-panel #calendar-source-management .calendar-source-card{
+  padding:10px;margin:8px 0
+}
+#calendar-sources-admin-panel #calendar-source-management .calendar-source-card > p{
+  margin:5px 0 8px
+}
+#calendar-sources-admin-panel #calendar-source-management #calendar-sources-status:empty{display:none}
+@media (max-width:700px),(pointer:coarse){
+  #calendar-sources-admin-panel #calendar-source-management .calendar-source-actions > button,
+  #calendar-sources-admin-panel #calendar-source-management #calendar-source-add,
+  #main :is(#google-calendar-admin-panel,#band-admin-panel,#scoutbook-calendar-admin-panel) :is(.admin-calendar-back,#google-calendar-sync,#google-calendar-save,#band-sync,#band-save,#scoutbook-calendar-sync,#scoutbook-calendar-save){
+    min-height:44px
+  }
+}
