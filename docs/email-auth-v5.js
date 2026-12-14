@@ -1,16 +1,26 @@
 "use strict";
 window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurrentUser,onSignedIn,onLoginBusy=()=>{}}){
  const enabled=window.BASECAMP_EMAIL_AUTH_ENABLED===true;
- const ids=["login-email-address","email-auth-address","email-auth-password","email-auth-code","email-auth-submit","email-auth-send-code","email-auth-password-choice","email-auth-create-choice","email-auth-name","email-auth-create-confirm","email-auth-skip-password","email-auth-cancel-code","email-auth-forgot","email-auth-resend"];
+ const ids=["login-email-address","email-auth-address","email-auth-password","email-auth-code","email-auth-submit","email-auth-send-code","email-auth-password-choice","email-auth-code-choice","email-auth-password-toggle","email-auth-create-choice","email-auth-name","email-auth-create-confirm","email-auth-skip-password","email-auth-cancel-code","email-auth-forgot","email-auth-resend"];
  let busy=false,mode="choice",sentEmail="",registrationName="",registrationSession=null,loginVersion=0,profileVersion=0,profileUser=null,profileBusy=false;
  const status=(text,error=false)=>message("email-auth-status",text,error);
  const profileStatus=(text,error=false)=>message("email-auth-profile-status",text,error);
  function setMode(value){
    mode=value;
    const isChoice=value==="choice",isPassword=value==="password",isCode=value==="code"||value==="create-code",isCreate=value==="create-request",isSetup=value==="create-password";
-   el("google-sign-in").hidden=!isChoice;
-   el("login-email-separator").hidden=!(isChoice&&enabled);
-   el("email-auth-new-account").hidden=!(isChoice&&enabled);
+   const isInitial=isChoice||isPassword||value==="request";
+   el("email-auth-options").dataset.mode=value;
+   el("email-auth-methods").hidden=!isInitial;
+   el("email-auth-password-choice").setAttribute("aria-pressed",String(isPassword));
+   el("email-auth-code-choice").setAttribute("aria-pressed",String(!isPassword));
+   el("google-sign-in").hidden=!isInitial;
+   el("login-email-separator").hidden=!(isInitial&&enabled);
+   el("email-auth-new-account").hidden=!(isInitial&&enabled);
+   el("email-auth-heading").hidden=isInitial;
+   el("email-auth-hint").hidden=isInitial;
+   el("email-auth-password").type="password";
+   el("email-auth-password-toggle").setAttribute("aria-pressed","false");
+   el("email-auth-password-toggle").setAttribute("aria-label","Show password");
    el("email-auth-choices").hidden=!isChoice;
    el("email-auth-form").hidden=isChoice;
    el("email-auth-name-field").hidden=!isCreate;
@@ -22,7 +32,7 @@ window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurr
    el("email-auth-forgot").hidden=!isPassword;
    el("email-auth-resend").hidden=!isCode;
    el("email-auth-skip-password").hidden=!isSetup;
-   el("email-auth-cancel-code").hidden=isSetup;
+   el("email-auth-cancel-code").hidden=isSetup||isInitial;
    el("email-auth-address").readOnly=isCode||isSetup;
    el("email-auth-heading").textContent=isSetup?"Create your password":isCode?"Check your email":isCreate?"Create an account":isPassword?"Sign in with a password":"Sign in with an email code";
    el("email-auth-submit").textContent=isSetup?"Save password and continue":isCode?(value==="create-code"?"Verify email and continue":"Verify code and sign in"):isPassword?"Sign in":"Send verification code";
@@ -31,11 +41,11 @@ window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurr
  }
  function chooseMode(value){
    if(!enabled||busy||registrationSession)return;
+   const address=el(mode==="choice"?"login-email-address":"email-auth-address").value.trim();
    sentEmail="";registrationName="";el("email-auth-name").value="";status("");setMode(value);
-   if(value==="choice")el("login-email-address").focus();else {
-     if(el("login-email-address").value.trim())el("email-auth-address").value=el("login-email-address").value.trim();
-     el(value==="create-request"?"email-auth-name":"email-auth-address").focus();
-   }
+   el("login-email-address").value=address;el("email-auth-address").value=address;
+   if(value==="choice")el("login-email-address").focus();
+   else el(value==="create-request"?"email-auth-name":"email-auth-address").focus();
  }
  function setBusy(value){
    busy=value;for(const id of ids)el(id).disabled=value;
@@ -162,10 +172,18 @@ window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurr
    const address=el("login-email-address");if(!address.checkValidity())return;
    chooseMode("request");await sendCode();
  });
- el("email-auth-password-choice").addEventListener("click",()=>chooseMode("password"));
+ el("email-auth-password-choice").addEventListener("click",()=>{if(mode!=="password")chooseMode("password");});
+ el("email-auth-code-choice").addEventListener("click",()=>{if(mode!=="choice"&&mode!=="request")chooseMode("choice");});
+ el("email-auth-password-toggle").addEventListener("click",()=>{
+   if(!enabled||busy||!["password","create-password"].includes(mode))return;
+   const field=el("email-auth-password"),show=field.type==="password";
+   field.type=show?"text":"password";
+   el("email-auth-password-toggle").setAttribute("aria-pressed",String(show));
+   el("email-auth-password-toggle").setAttribute("aria-label",show?"Hide password":"Show password");
+ });
  el("email-auth-create-choice").addEventListener("click",()=>chooseMode("create-request"));
  el("email-auth-skip-password").addEventListener("click",()=>{if(!busy)void finishRegistration();});
- el("email-auth-forgot").addEventListener("click",()=>chooseMode("request"));
+ el("email-auth-forgot").addEventListener("click",()=>chooseMode("choice"));
  el("email-auth-resend").addEventListener("click",sendCode);
  el("email-auth-cancel-code").addEventListener("click",()=>chooseMode("choice"));
  el("email-auth-profile-form").addEventListener("submit",savePassword);
