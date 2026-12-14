@@ -46,6 +46,56 @@ def uid(value):
 def quote(value):
     return "'"+value.replace("'","''")+"'"
 
+# Diagnostics are limited to fixed categories and container state. Never emit
+# arbitrary gateway/runtime logs, HTTP bodies, tokens or request payloads.
+DIAGNOSTIC_PATTERNS={
+    "memory_limit":r"memory\s*(?:limit|exhaust|pressure)|out of memory|oom(?:kill| killed)|allocation failed|memory usage exceeded",
+    "cpu_limit":r"cpu\s*(?:time|limit|budget)|cpu time exceeded",
+    "wall_clock_limit":r"wall.clock|worker timeout|execution time limit",
+    "body_limit":r"request body.{0,60}(?:too large|limit|exceed)|payload too large|client intended to send too large body|content length.{0,40}(?:exceed|limit)|body size limit",
+    "worker_response":r"invalidworkerresponse|invalid worker response|worker did not respond|worker exited|worker terminated|worker has been terminated|worker request cancelled|worker failed|worker error",
+    "upstream_closed":r"upstream prematurely closed|connection reset|broken pipe|unexpected eof|connection closed before|connection refused|upstream timed out|upstream connection",
+    "runtime_panic":r"panicked at|fatal error|runtime error|uncaught exception|uncaught \(in promise\)|unhandled promise rejection",
+    "bad_gateway":r"bad gateway|http/1\.[01].{0,3}502|status(?:code)?[\" :='-]+502",
+    "unsupported_mime":r"invalid mime|mime type.{0,40}(?:not supported|not allowed)|unsupported media type",
+    "storage_size_limit":r"entitytoolarge|file size.{0,40}(?:exceed|limit)|object too large",
+    "request_timeout":r"request timeout|deadline exceeded|timed out|timeout exceeded",
+}
+def categories(value):
+    return sorted(k for k,p in DIAGNOSTIC_PATTERNS.items() if re.search(p,value,re.I))
+
+def docker_capture(*args,timeout=20):
+    p=subprocess.run(["docker",*args],text=True,capture_output=True,timeout=timeout)
+    return p.stdout if p.returncode==0 else ""
+
+def container_ids():
+    return set(docker_capture("ps","-aq","--no-trunc").splitlines())
+
+def capture_diagnostics(baseline,log,phase):
+    print("Local diagnostic phase: "+phase,flush=True)
+    try:
+        if log:
+            log.flush()
+            log.seek(0)
+            output=log.read()
+            print("Local CLI diagnostic categories: "+json.dumps(categories(output)),flush=True)
+            for marker in sorted(set(re.findall(r"DOC_SOURCE_(?:RPC:[a-z_]+:[0-9]{3}:(?:[A-Z0-9]{5}|unknown)|STORAGE_UPLOAD:[0-9]{3}|STAGE:[a-z_]+)",output))):
+                print(marker,flush=True)
+        for cid in sorted(container_ids()-baseline):
+            name=docker_capture("inspect","--format","{{.Name}}",cid).strip()
+            if not re.search(r"edge|function|kong|gateway|storage",name,re.I):continue
+            role="edge" if re.search(r"edge|function",name,re.I) else "gateway" if re.search(r"kong|gateway",name,re.I) else "storage"
+            state=docker_capture("inspect","--format","{{.State.Status}} {{.State.OOMKilled}} {{.State.ExitCode}} {{.RestartCount}}",cid).strip()
+            if not re.fullmatch(r"[a-z]+ (?:true|false) -?\d+ \d+",state):state="unavailable"
+            # Docker writes application stderr separately; read both streams.
+            proc=subprocess.run(["docker","logs","--tail","250",cid],text=True,capture_output=True,timeout=20)
+            output=proc.stdout+proc.stderr
+            print(role+" container state="+state+" categories="+json.dumps(categories(output)),flush=True)
+            for marker in sorted(set(re.findall(r"DOC_SOURCE_(?:RPC:[a-z_]+:[0-9]{3}:(?:[A-Z0-9]{5}|unknown)|STORAGE_UPLOAD:[0-9]{3}|STAGE:[a-z_]+)",output))):
+                print(marker,flush=True)
+    except (OSError,subprocess.TimeoutExpired,ValueError):
+        print("Local runtime diagnostics unavailable.",flush=True)
+
 def main():
     require(os.environ.get("GITHUB_ACTIONS")=="true","Run only on a disposable GitHub Actions runner")
     require(shutil.which("supabase") and shutil.which("docker") and shutil.which("psql"),"Local CLI, Docker and psql required")
@@ -55,6 +105,8 @@ def main():
         cwd=Path(scratch)
         serve=None
         log=None
+        baseline=container_ids()
+        failed=True
         try:
             for args in (["supabase","--help"],["supabase","start","--help"],["supabase","status","--help"],["supabase","functions","serve","--help"],["supabase","stop","--help"]):
                 run(args,cwd,timeout=30)
@@ -63,6 +115,22 @@ def main():
             functions.mkdir(exist_ok=True)
             shutil.copytree(ROOT/"supabase/functions/resource-document-sources",functions/"resource-document-sources")
             shutil.copytree(ROOT/"supabase/functions/_shared",functions/"_shared")
+            # Test-only diagnostic route, created solely in the temporary local
+            # project. It exercises the actual parser and validation through the
+            # same Edge Runtime and gateway without mutating any database rows.
+            probe_dir=functions/"document-boundary-probe"
+            probe_dir.mkdir()
+            (probe_dir/"index.ts").write_text('''import { readDocumentUpload, validateFile } from "../resource-document-sources/files.ts";
+Deno.serve(async req=>{
+ if(req.method!=="POST")return new Response(null,{status:405});
+ const bearer=req.headers.get("Authorization");
+ if(!bearer||bearer!=="Bearer "+Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))return new Response(null,{status:401});
+ try{const {fields,data}=await readDocumentUpload(req);
+  const valid=validateFile(fields.file_name,fields.mime_type,data);
+  return Response.json({size:data.byteLength,valid});
+ }catch{return Response.json({invalid:true},{status:400});}
+});
+''')
             print("Starting isolated Supabase services (no hosted project).",flush=True)
             run(["supabase","start"],cwd,timeout=900)
             status=run(["supabase","status","-o","env"],cwd,timeout=60)
@@ -95,7 +163,11 @@ def main():
                 try:
                     with urlopen(req,timeout=timeout) as r: return r.status,r.read()
                 except HTTPError as r:
-                    with r: return r.code,r.read()
+                    with r:
+                        data=r.read(8192)
+                        if r.code>=500:
+                            print("Local HTTP error status="+str(r.code)+" categories="+json.dumps(categories(data.decode("utf-8","replace"))),flush=True)
+                        return r.code,data
             def ok(path,method="GET",token=None,body=None,raw=None,ctype="application/json"):
                 status,data=request(path,method,token,body,raw,ctype)
                 require(200<=status<300,f"Expected success: {method} {path.split('?')[0]} ({status})")
@@ -191,7 +263,7 @@ def main():
             print("PASS: real Storage reservation SQL and authenticated PostgREST RPC.",flush=True)
             # Real Edge runtime and its own JWT validation, no Google credentials.
             log=open(cwd/"edge-ci.log","w+")
-            serve=subprocess.Popen(["supabase","functions","serve","resource-document-sources","--no-verify-jwt"],cwd=cwd,stdout=log,stderr=subprocess.STDOUT)
+            serve=subprocess.Popen(["supabase","functions","serve","--no-verify-jwt"],cwd=cwd,stdout=log,stderr=subprocess.STDOUT)
             for attempt in range(60):
                 try:
                     status,data=action("capabilities",admin,unit)
@@ -240,21 +312,6 @@ def main():
             require(success("download",admin,unit,file_id=file_id)==data,"Admin download byte mismatch")
             require(success("download",parent,unit,file_id=file_id)==data,"Authorized parent download byte mismatch")
             print("PASS: real native upload and authorized administrator/parent byte downloads.",flush=True)
-            # Test the raw binary transport against the actual Edge runtime
-            # at the exact maximum and one byte above it.
-            boundary=b"x"*MAX
-            boundary_upload={**upload,"file_name":"boundary.txt","file_bytes":boundary}
-            require(json.loads(success("upload",admin,unit,**boundary_upload))=={"uploaded":True},"Maximum size upload rejected")
-            boundary_rows=query("toolbox_resource_files",admin,select="id,size_bytes,state",resource_id="eq."+card_id,file_name="eq.boundary.txt")
-            require(len(boundary_rows)==1 and boundary_rows[0]["state"]=="ready" and boundary_rows[0]["size_bytes"]==MAX,"Maximum size reservation not finalized")
-            boundary_id=uid(boundary_rows[0]["id"])
-            require(success("download",parent,unit,file_id=boundary_id)==boundary,"Maximum size download byte mismatch")
-            require(json.loads(success("delete",admin,unit,file_id=boundary_id))=={"removed":True},"Maximum size cleanup failed")
-            status,response=action("upload",admin,unit,**{**upload,"file_bytes":b"x"*(MAX+1)})
-            require(status in (400,413),f"Oversized file must be rejected cleanly, not crash the gateway ({status})")
-            require(success("download",parent,unit,file_id=file_id)==data,"Oversized upload affected authorized download")
-            require(len(query("toolbox_resource_files",admin,select="id",resource_id="eq."+card_id))==1,"Boundary rejection created a reservation")
-            print("PASS: exact 5 MB upload/download, clean oversized rejection, and subsequent download.",flush=True)
             for token in (leader,foreign,outside,None):
                 rejected("download",token,unit,file_id=file_id)
             require(query("toolbox_resource_files",foreign,select="id",resource_id="eq."+card_id)==[],"Cross-unit metadata leak")
@@ -283,26 +340,68 @@ def main():
             denied("/storage/v1/object/authenticated/"+BUCKET+"/"+path,token=service)
             rejected("download",parent,unit,file_id=file_id)
             print("PASS: real Storage bytes, restrictive policies, signed URL denial, audience revocation, quota and verified removal.",flush=True)
+            # Test the raw binary transport against the actual Edge runtime
+            # at the exact maximum and one byte above it.
+            boundary=b"x"*MAX
+            boundary_upload={**upload,"file_name":"boundary.txt","file_bytes":boundary}
+            try:
+                require(json.loads(success("upload",admin,unit,**boundary_upload))=={"uploaded":True},"Maximum size upload rejected")
+            except RuntimeError:
+                # Capture the failure before terminating the serve process;
+                # earlier CI destroyed the runtime before collecting its logs.
+                capture_diagnostics(baseline,log,"maximum upload failure")
+                print("Boundary database state: "+sql("""select json_build_object(
+                  'pending',count(*) filter(where f.state='pending'),
+                  'ready',count(*) filter(where f.state='ready'),
+                  'stored_objects',count(o.id),
+                  'stored_at_limit',count(*) filter(where o.metadata->>'size'='5000000'))
+                  from public.toolbox_resource_files f left join storage.objects o
+                  on o.bucket_id='basecamp-resource-files' and o.name=f.object_name;""","boundary state"),flush=True)
+                # Independent real Edge Runtime parser probe. Never treat a
+                # successful diagnostic as a passing production-function test.
+                try:
+                    meta=json.dumps({"file_name":"boundary.txt","mime_type":"text/plain"}).encode()
+                    frame=len(meta).to_bytes(4,"big")+meta+boundary
+                    status,body=request("/functions/v1/document-boundary-probe","POST",service,raw=frame,ctype="application/octet-stream")
+                    verified=status==200 and json.loads(body)=={"size":MAX,"valid":True}
+                    print("Independent gateway/parser probe: HTTP "+str(status)+", verified="+str(verified),flush=True)
+                    # Probe direct local Storage multipart transport using a
+                    # new reservation, not the original failed reservation.
+                    reserved=rpc("reserve_toolbox_resource_file",admin,{"p_unit_id":unit,"p_card_id":card_id,"p_name":"storage-probe.txt","p_mime":"text/plain"})
+                    object_name=reserved["object_name"]
+                    require(object_name==unit+"/"+card_id+"/"+uid(reserved["id"]),"Invalid diagnostic reservation")
+                    multipart_boundary="basecamp-diagnostic-"+secrets.token_hex(12)
+                    prefix=("--"+multipart_boundary+"\r\nContent-Disposition: form-data; name=\"cacheControl\"\r\n\r\n0\r\n--"+multipart_boundary+"\r\nContent-Disposition: form-data; name=\"\"; filename=\"resource\"\r\nContent-Type: text/plain\r\n\r\n").encode()
+                    suffix=("\r\n--"+multipart_boundary+"--\r\n").encode()
+                    direct_status,_=request("/storage/v1/object/"+BUCKET+"/"+object_name,"POST",service,raw=prefix+boundary+suffix,ctype="multipart/form-data; boundary="+multipart_boundary)
+                    print("Independent exact-limit Storage multipart probe: HTTP "+str(direct_status),flush=True)
+                    if 200<=direct_status<300:
+                        finalized=rpc("finish_toolbox_resource_file",admin,{"p_unit_id":unit,"p_file_id":reserved["id"]})
+                        print("Independent Storage size verified="+str(finalized.get("state")=="ready" and finalized.get("size_bytes")==MAX),flush=True)
+                except (RuntimeError,ValueError,URLError,TimeoutError,ConnectionError,KeyError):
+                    print("Independent diagnostic probe could not complete.",flush=True)
+                capture_diagnostics(baseline,log,"independent boundary probes")
+                raise
+            boundary_rows=query("toolbox_resource_files",admin,select="id,size_bytes,state",resource_id="eq."+card_id,file_name="eq.boundary.txt")
+            require(len(boundary_rows)==1 and boundary_rows[0]["state"]=="ready" and boundary_rows[0]["size_bytes"]==MAX,"Maximum size reservation not finalized")
+            boundary_id=uid(boundary_rows[0]["id"])
+            require(success("download",parent,unit,file_id=boundary_id)==boundary,"Maximum size download byte mismatch")
+            status,response=action("upload",admin,unit,**{**upload,"file_bytes":b"x"*(MAX+1)})
+            require(status in (400,413),f"Oversized file must be rejected cleanly, not crash the gateway ({status})")
+            require(success("download",parent,unit,file_id=boundary_id)==boundary,"Oversized upload affected authorized download")
+            require(len(query("toolbox_resource_files",admin,select="id",resource_id="eq."+card_id))==1,"Boundary rejection created a reservation")
+            require(json.loads(success("delete",admin,unit,file_id=boundary_id))=={"removed":True},"Maximum size cleanup failed")
+            require(query("toolbox_resource_files",admin,select="id",resource_id="eq."+card_id)==[],"Boundary cleanup left file records")
+            print("PASS: exact 5 MB upload/download, clean oversized rejection, and subsequent download.",flush=True)
+            failed=False
         finally:
+            if failed:
+                capture_diagnostics(baseline,log,"before isolated runtime shutdown")
             if serve:
                 serve.terminate()
                 try: serve.wait(timeout=15)
                 except subprocess.TimeoutExpired: serve.kill();serve.wait(timeout=10)
-            if log:
-                log.flush()
-                log.seek(0)
-                # CLI output may omit logs from the actual Edge Runtime
-                # container. Read only fixed diagnostics from that isolated
-                # project's runtime; do not emit arbitrary Docker logs.
-                diagnostics=log.read()
-                names=subprocess.run(["docker","ps","-a","--format","{{.Names}}"],cwd=cwd,text=True,capture_output=True,timeout=15).stdout.splitlines()
-                for name in names:
-                    if name.startswith("supabase_edge_runtime_") and "basecamp-documents-ci-" in name:
-                        proc=subprocess.run(["docker","logs","--tail","200",name],cwd=cwd,text=True,capture_output=True,timeout=15)
-                        diagnostics+=proc.stdout+proc.stderr
-                for marker in re.findall(r"DOC_SOURCE_(?:RPC:[a-z_]+:[0-9]{3}:(?:[A-Z0-9]{5}|unknown)|STORAGE_UPLOAD:[0-9]{3}|STAGE:[a-z_]+)",diagnostics):
-                    print(marker,flush=True)
-                log.close()
+            if log:log.close()
             # Only the fresh temp project's stack is stopped; never --all.
             try: run(["supabase","stop","--no-backup"],cwd,timeout=120)
             except Exception: print("Local stack cleanup failed; disposable runner will be removed.",flush=True)
