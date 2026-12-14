@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import tomllib
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse, urlencode
 from urllib.request import Request, urlopen
@@ -71,6 +72,48 @@ def docker_capture(*args,timeout=20):
 def container_ids():
     return set(docker_capture("ps","-aq","--no-trunc").splitlines())
 
+def configure_runtime(cwd):
+    # CLI v3.4 initializes JSONC. Convert with the pinned CLI rather than
+    # editing an unknown format or leaving two competing config files.
+    root=cwd/"supabase"
+    if (root/"config.jsonc").exists() or (root/"config.json").exists():
+        run(["supabase","config","--help"],cwd,timeout=30)
+        run(["supabase","config","convert","--help"],cwd,timeout=30)
+        run(["supabase","config","convert","--to","toml"],cwd,timeout=30)
+    config=root/"config.toml"
+    text=config.read_text()
+    settings=tomllib.loads(text)
+    require("edge_runtime" in settings,"Missing local runtime configuration")
+    pattern=r"(?m)^\[edge_runtime\][ \t]*\n"
+    start=re.search(pattern,text)
+    require(start is not None,"Unexpected local runtime configuration format")
+    end=re.search(r"(?m)^\[",text[start.end():])
+    finish=start.end()+end.start() if end else len(text)
+    section=text[start.end():finish]
+    section=re.sub(r"(?m)^[ \t]*(?:enabled|policy)[ \t]*=.*(?:\n|$)","",section)
+    text=text[:start.end()]+'enabled = true\npolicy = "per_worker"\n'+section+text[finish:]
+    # Match the reviewed production deployment's own JWT validation. The
+    # diagnostic route separately accepts only the isolated service key.
+    for name in ("resource-document-sources","document-boundary-probe"):
+        require(name not in settings.get("functions",{}),"Unexpected preexisting local function settings")
+        text+='\n[functions.'+name+']\nenabled = true\nverify_jwt = false\n'
+    checked=tomllib.loads(text)
+    require(checked["edge_runtime"]["enabled"] is True and checked["edge_runtime"]["policy"]=="per_worker","Runtime policy not configured")
+    require(all(checked["functions"][n]["verify_jwt"] is False for n in ("resource-document-sources","document-boundary-probe")),"Function configuration differs")
+    config.write_text(text)
+    run(["supabase","config","validate","--help"],cwd,timeout=30)
+    run(["supabase","config","validate"],cwd,timeout=30)
+
+def runtime_ids(baseline):
+    # Inspect image as well as container name; CLI versions name the
+    # runtime differently. No credentials or full inspect output are logged.
+    matches=[]
+    for cid in sorted(container_ids()-baseline):
+        identity=docker_capture("inspect","--format","{{.Name}} {{.Config.Image}}",cid).strip()
+        if re.search(r"edge[-_]runtime|supabase[-_]functions",identity,re.I):
+            matches.append(cid)
+    return matches
+
 def capture_diagnostics(baseline,log,phase):
     print("Local diagnostic phase: "+phase,flush=True)
     try:
@@ -78,11 +121,11 @@ def capture_diagnostics(baseline,log,phase):
             log.flush()
             log.seek(0)
             output=log.read()
-            print("Local CLI diagnostic categories: "+json.dumps(categories(output)),flush=True)
+            print("Captured Edge Runtime diagnostic categories: "+json.dumps(categories(output)),flush=True)
             for marker in sorted(set(re.findall(r"DOC_SOURCE_(?:RPC:[a-z_]+:[0-9]{3}:(?:[A-Z0-9]{5}|unknown)|STORAGE_UPLOAD:[0-9]{3}|STAGE:[a-z_]+)",output))):
                 print(marker,flush=True)
         for cid in sorted(container_ids()-baseline):
-            name=docker_capture("inspect","--format","{{.Name}}",cid).strip()
+            name=docker_capture("inspect","--format","{{.Name}} {{.Config.Image}}",cid).strip()
             if not re.search(r"edge|function|kong|gateway|storage",name,re.I):continue
             role="edge" if re.search(r"edge|function",name,re.I) else "gateway" if re.search(r"kong|gateway",name,re.I) else "storage"
             state=docker_capture("inspect","--format","{{.State.Status}} {{.State.OOMKilled}} {{.State.ExitCode}} {{.RestartCount}}",cid).strip()
@@ -103,14 +146,15 @@ def main():
     require(not any(os.environ.get(k) for k in ("SUPABASE_ACCESS_TOKEN","SUPABASE_DB_URL","SUPABASE_SERVICE_ROLE_KEY","SUPABASE_URL","RESOURCE_DRIVE_ACCOUNTS","RESOURCE_DRIVE_VERIFIED_UNITS")),"Hosted credentials must not be present")
     with tempfile.TemporaryDirectory(prefix="basecamp-documents-ci-") as scratch:
         cwd=Path(scratch)
-        serve=None
+        runtime_log=None
         log=None
         baseline=container_ids()
         failed=True
         try:
-            for args in (["supabase","--help"],["supabase","start","--help"],["supabase","status","--help"],["supabase","functions","serve","--help"],["supabase","stop","--help"]):
+            for args in (["supabase","--help"],["supabase","start","--help"],["supabase","status","--help"],["supabase","stop","--help"]):
                 run(args,cwd,timeout=30)
             run(["supabase","init"],cwd,timeout=60)
+            configure_runtime(cwd)
             functions=cwd/"supabase/functions"
             functions.mkdir(exist_ok=True)
             shutil.copytree(ROOT/"supabase/functions/resource-document-sources",functions/"resource-document-sources")
@@ -133,6 +177,14 @@ Deno.serve(async req=>{
 ''')
             print("Starting isolated Supabase services (no hosted project).",flush=True)
             run(["supabase","start"],cwd,timeout=900)
+            # The local stack already serves all functions copied before start.
+            # Do not run functions serve afterward: it replaces the runtime
+            # with a hot-reload process. Keep one stable runtime for all tests.
+            runtime=runtime_ids(baseline)
+            require(len(runtime)==1,"Expected exactly one isolated Edge Runtime after start")
+            log=open(cwd/"edge-ci.log","w+")
+            runtime_log=subprocess.Popen(["docker","logs","--follow",runtime[0]],cwd=cwd,stdout=log,stderr=subprocess.STDOUT)
+            print("PASS: one isolated per-worker Edge Runtime started; no hot-reload replacement.",flush=True)
             status=run(["supabase","status","-o","env"],cwd,timeout=60)
             env={}
             for line in status.splitlines():
@@ -262,8 +314,6 @@ Deno.serve(async req=>{
             require(query("toolbox_resource_files",admin,select="id",resource_id="eq."+card_id)==[],"Reservation probe cleanup failed")
             print("PASS: real Storage reservation SQL and authenticated PostgREST RPC.",flush=True)
             # Real Edge runtime and its own JWT validation, no Google credentials.
-            log=open(cwd/"edge-ci.log","w+")
-            serve=subprocess.Popen(["supabase","functions","serve","--no-verify-jwt"],cwd=cwd,stdout=log,stderr=subprocess.STDOUT)
             for attempt in range(60):
                 try:
                     status,data=action("capabilities",admin,unit)
@@ -273,7 +323,7 @@ Deno.serve(async req=>{
                         break
                 except (URLError,TimeoutError,ConnectionError):
                     pass
-                require(serve.poll() is None,"Local Edge runtime stopped unexpectedly")
+                require(runtime_log.poll() is None and runtime_ids(baseline)==runtime,"Local Edge runtime stopped or was replaced unexpectedly")
                 time.sleep(2)
             else: raise RuntimeError("Local document Edge Function did not become ready")
             rejected("capabilities",None,unit)
@@ -324,7 +374,9 @@ Deno.serve(async req=>{
             rejected("delete",foreign,unit,file_id=file_id)
             # Verify revocation through the existing real resource visibility API.
             card=save(admin,unit,"Fictional uploaded documents","native-upload",["parent"],resource=card_id,version=card["version"],hidden=True)
+            require(query("toolbox_resource_files",parent,select="id",id="eq."+file_id)==[],"PostgREST still exposes hidden file")
             rejected("download",parent,unit,file_id=file_id)
+            print("PASS: real PostgREST and Edge both revoke access to hidden files.",flush=True)
             card=save(admin,unit,"Fictional uploaded documents","native-upload",["parent"],resource=card_id,version=card["version"])
             require(success("download",parent,unit,file_id=file_id)==data,"Restored visibility not honored")
             # Fill only fictional reservation metadata, not 250 MB of objects.
@@ -393,14 +445,15 @@ Deno.serve(async req=>{
             require(json.loads(success("delete",admin,unit,file_id=boundary_id))=={"removed":True},"Maximum size cleanup failed")
             require(query("toolbox_resource_files",admin,select="id",resource_id="eq."+card_id)==[],"Boundary cleanup left file records")
             print("PASS: exact 5 MB upload/download, clean oversized rejection, and subsequent download.",flush=True)
+            require(runtime_ids(baseline)==runtime and runtime_log.poll() is None,"Isolated Edge Runtime changed during integration test")
             failed=False
         finally:
             if failed:
                 capture_diagnostics(baseline,log,"before isolated runtime shutdown")
-            if serve:
-                serve.terminate()
-                try: serve.wait(timeout=15)
-                except subprocess.TimeoutExpired: serve.kill();serve.wait(timeout=10)
+            if runtime_log:
+                runtime_log.terminate()
+                try: runtime_log.wait(timeout=15)
+                except subprocess.TimeoutExpired: runtime_log.kill();runtime_log.wait(timeout=10)
             if log:log.close()
             # Only the fresh temp project's stack is stopped; never --all.
             try: run(["supabase","stop","--no-backup"],cwd,timeout=120)
