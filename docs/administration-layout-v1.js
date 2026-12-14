@@ -61,6 +61,7 @@
     const detail = make("section", "", "administration-layout-detail");
     const controls = make("div", "", "administration-layout-actions");
     const topActions = doc.querySelector("#administration-workspace .administration-heading-actions");
+    const visibility = doc.getElementById("administration-visibility");
     if (topActions) topActions.append(controls);
     const status = make("p");
     status.setAttribute("role", "status");
@@ -275,6 +276,10 @@
       header.append(title);
       const body = make("div", "", "administration-detail-body");
       detail.replaceChildren(header, body);
+      if (visibility) {
+        body.before(visibility);
+        visibility.dispatchEvent(new CustomEvent("administration-nav-item", {detail:selected}));
+      }
       if (!item) {
         if(builtin)body.append(make("p",builtin[3]==="photos"
           ?"Manage albums, categories and upload settings using Pictures & Albums.":"The existing Nav Item and tool are protected."));

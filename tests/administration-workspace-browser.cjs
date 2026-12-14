@@ -98,9 +98,24 @@ async function run(){
       }
       assert.equal(await page.getByRole("button",{name:"Attendance Settings",exact:true}).count(),0);
       const visibility=page.locator("#administration-visibility");
-      await visibility.locator("fieldset").filter({hasText:"Pictures & Albums"}).getByRole("checkbox").check();
-      await visibility.getByRole("button",{name:"Save changes",exact:true}).click();
+      const picker=page.locator(".administration-layout-list");
+      await picker.getByRole("button",{name:/My Advancement/}).click();
+      assert.equal(await visibility.isVisible(),false,"Pages without visibility settings have no empty panel");
+      await picker.getByRole("button",{name:"Troop Desk",exact:true}).click();
+      const eagles=visibility.getByRole("checkbox",{name:"Hide Eagles Nest",exact:true});
+      await eagles.check();
+      await picker.getByRole("button",{name:/Pictures & Albums/}).click();
+      assert.equal(await visibility.getByRole("checkbox").count(),1);
+      const checkbox=visibility.getByRole("checkbox",{name:"Hide from Left Nav",exact:true});
+      assert.equal(await checkbox.evaluate(input=>Math.round(input.getBoundingClientRect().width)),18);
+      await checkbox.check();
+      await visibility.getByRole("button",{name:"Save visibility",exact:true}).click();
       await page.locator('#navigation [data-panel="photos-panel"]').waitFor({state:"hidden"});
+      await picker.getByRole("button",{name:"Troop Desk",exact:true}).click();
+      assert.equal(await eagles.isChecked(),true,"A draft survives leaving its page");
+      assert.equal(await visibility.getByRole("button",{name:"Save visibility",exact:true}).isEnabled(),true,"Saving another page leaves this draft unsaved");
+      await visibility.getByRole("button",{name:"Discard visibility changes",exact:true}).click();
+      assert.equal(await eagles.isChecked(),false);
       const editor=page.locator("#administration-layout");
       const editorActions=page.locator(".administration-layout-actions");
       await editor.getByRole("button",{name:"Add Nav Item",exact:true}).click();
