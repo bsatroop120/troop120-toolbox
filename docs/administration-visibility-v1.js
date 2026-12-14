@@ -154,7 +154,7 @@
       const changes = active && pageKeys().some(key => inputs.get(key).checked !== saved.hidden.has(key));
       editor.hidden = !permitted || (!saved && !combined);
       editor.classList.toggle("administration-combined-tools",combined);
-      const inline = page === "pictures";
+      const inline = page === "pictures" || page === "new";
       editor.classList.toggle("administration-inline-visibility",inline);
       title.hidden = inline;
       title.textContent = combined ? "Built-in tools" : "Visibility";
