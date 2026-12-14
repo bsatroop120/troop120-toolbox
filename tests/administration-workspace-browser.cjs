@@ -15,12 +15,16 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
     <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
     <button data-panel="system-accounts-panel">System Accounts</button>
+    <button data-panel="calendar-sources-admin-panel">Annual Calendar</button>
+    <button data-panel="google-calendar-admin-panel">Google Calendar</button>
   </nav>
   <nav id="navigation"><button data-panel="photos-panel">Pictures &amp; Albums</button></nav>
   <nav id="account-navigation"></nav>
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
   <section id="admin-panel">Member directory</section>
+  <section id="calendar-sources-admin-panel" hidden><h2>Annual Calendar</h2><section class="calendar-source-card"><h3>Calendar Sources</h3><button data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></section></section>
+  <section id="google-calendar-admin-panel" hidden><div class="directory-header"><div><h2>Google Calendar</h2><p>Read-only synchronization.</p></div><button>Sync Now</button></div><div class="rsvp-source-settings">Show Calendar</div></section>
 </div></main></body></html>`;
 
 async function run(){
@@ -49,9 +53,39 @@ async function run(){
             el("admin-panel").hidden=true;
             return true;
           },listResources:async()=>[],openResource(){}});
+        const showCalendar=id=>{
+          for(const b of el("admin-navigation").querySelectorAll("button[data-panel]")){
+            if(b.dataset.panel===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+          }
+          for(const name of ["admin-panel","calendar-sources-admin-panel","google-calendar-admin-panel"])el(name).hidden=name!==id;
+        };
+        for(const id of ["calendar-sources-admin-panel","google-calendar-admin-panel"]){
+          el("admin-navigation").querySelector(`[data-panel="${id}"]`).addEventListener("click",()=>showCalendar(id));
+        }
+        el("calendar-sources-admin-panel").querySelector("[data-calendar-integration]").addEventListener("click",()=>showCalendar("google-calendar-admin-panel"));
         await Promise.all([visibilityEditor.load(),layoutEditor.load()]);
       });
-      assert.equal(await page.locator(".administration-tabs button").count(),7);
+      assert.equal(await page.locator(".administration-tabs button").count(),6);
+      assert.equal(await page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true}).count(),0);
+      await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).click();
+      assert.equal(await page.locator(".administration-groups").getByRole("button",{name:/Google Calendar/}).count(),0);
+      await page.locator(".administration-groups").getByRole("button",{name:/Annual Calendar/}).click();
+      await page.locator("#calendar-sources-admin-panel").getByRole("button",{name:"Google Calendar",exact:true}).click();
+      await page.locator("#google-calendar-admin-panel").waitFor({state:"visible"});
+      assert.equal(await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).getAttribute("aria-pressed"),"true");
+      for(const mode of ["light","dark"]){
+        const surface=await page.evaluate(mode=>{
+          document.documentElement.dataset.basecampAppearance=mode;
+          const panel=document.querySelector("#google-calendar-admin-panel"), canvas=panel.parentElement;
+          const bg=element=>getComputedStyle(element).backgroundColor;
+          return {card:bg(panel),canvas:bg(canvas),settings:bg(panel.querySelector(".rsvp-source-settings")),
+            fits:panel.getBoundingClientRect().right<=innerWidth+1};
+        },mode);
+        assert.notEqual(surface.card,surface.canvas,"Admin tool card and canvas should differ");
+        assert.notEqual(surface.settings,surface.card,"Calendar visibility block has a distinct surface");
+        assert.ok(surface.fits,"Calendar admin page fits the viewport");
+      }
+      await page.evaluate(()=>{document.documentElement.dataset.basecampAppearance="light";});
       await page.locator(".administration-tabs").getByRole("button",{name:"Roles & Permissions",exact:true}).click();
       const shortcuts=await page.locator(".administration-groups .administration-module").evaluateAll(buttons=>
         buttons.map(button=>({height:button.offsetHeight,groupWidth:button.parentElement.clientWidth,
@@ -86,6 +120,10 @@ async function run(){
             tabWidth:first.offsetWidth,tabStrip:tabs.clientWidth,
             currentUnderline:getComputedStyle(current).borderBottomColor,
             otherUnderline:getComputedStyle(first).borderBottomColor,
+            currentBackground:getComputedStyle(current).backgroundColor,
+            otherBackground:getComputedStyle(first).backgroundColor,
+            headerBackground:getComputedStyle(document.querySelector(".administration-picker-header")).backgroundColor,
+            cardBackground:getComputedStyle(document.querySelector(".administration-layout-picker")).backgroundColor,
             toolbarWidth:actions.clientWidth,previewWidth:preview.offsetWidth,
             sameRow:preview.offsetTop===save.offsetTop,
             fits:document.documentElement.scrollWidth<=innerWidth+1};
@@ -94,6 +132,8 @@ async function run(){
         assert.equal(layout.overflow,"auto");
         assert.ok(layout.tabWidth<layout.tabStrip,`Tab should size to its label at ${viewport.width}px`);
         assert.notEqual(layout.currentUnderline,layout.otherUnderline);
+        assert.notEqual(layout.currentBackground,layout.otherBackground,"Active tab has a distinct solid fill");
+        assert.notEqual(layout.headerBackground,layout.cardBackground,"Nav Items header stands apart from its card");
         assert.ok(layout.previewWidth<layout.toolbarWidth && layout.sameRow && layout.fits,
           `Compact toolbar should fit at ${viewport.width}px in ${mode} mode: ${JSON.stringify(layout)}`);
       }

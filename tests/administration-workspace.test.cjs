@@ -6,10 +6,10 @@ const {catalog} = require("../docs/administration-workspace-v1.js");
 const button = (panel, tool, state = {}) => ({dataset: {panel, tool}, ...state});
 const groups = (tabs, id) => tabs.find(tab => tab.id === id).groups.flatMap(group => group.routes);
 
-test("Administration lists the seven approved tabs in order", () => {
+test("Administration lists the six tabs with calendar integrations consolidated", () => {
   assert.deepEqual(catalog([]).map(tab => tab.label), [
     "Unit & Members", "Navigation & Resources", "Roles & Permissions",
-    "Events & Calendars", "Communications", "Integrations", "System Health"
+    "Events & Calendars", "Communications", "System Health"
   ]);
 });
 
@@ -26,7 +26,11 @@ test("Administration reuses only available routes, including independently gated
   assert.deepEqual(groups(data, "navigation"), [reports, meetings]);
   assert.deepEqual(groups(data, "permissions"), []);
   assert.deepEqual(groups(data, "events"), [appointments]);
-  assert.deepEqual(groups(data, "integrations"), [google]);
+  assert.ok(!data.some(tab => tab.id === "integrations"));
+  assert.ok(!data.flatMap(tab => tab.groups.flatMap(group => group.routes)).includes(google));
+  assert.deepEqual(groups(catalog([google]), "events"), [google]);
+  assert.deepEqual(groups(catalog([button("calendar-sources-admin-panel", null, {hidden:true}), google]), "events"), [google]);
+  assert.deepEqual(groups(catalog([button("google-calendar-admin-panel", null, {hidden:true})]), "events"), []);
   assert.deepEqual(groups(data, "system"), []);
 });
 
