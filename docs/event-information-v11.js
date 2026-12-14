@@ -58,7 +58,14 @@ window.BasecampEventInformationRules=(()=>{
   if(containsFeed(content.textContent)||Array.from(content.querySelectorAll("a")).some(a=>containsFeed(a.getAttribute("href"))))return doc.createElement("div");
   return content;
  }
- return {safeLink,clean,descriptionContent,locationMapURL,resolveLocationMap};
+ function renderLocation(target,value){
+  const location=typeof value==="string"?value.trim():"";
+  if(!location){target.textContent="Location not specified";return;}
+  const doc=target.ownerDocument,label=doc.createElement("strong");
+  label.textContent="Location:";
+  target.replaceChildren(label,doc.createTextNode(" "+location));
+ }
+ return {safeLink,clean,descriptionContent,locationMapURL,resolveLocationMap,renderLocation};
 })();
 
 window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,eventWhen,eventLink,rsvp,goBack,openPacking,openTripPlan,eventChat=()=>{},personalDashboardLabel=()=>"My Scouts"}){
@@ -203,7 +210,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   eventChat(e,current.annualYear);
   el("event-detail-title").textContent=e.title;
   el("event-detail-when").textContent=eventWhen(e,true);
-  el("event-detail-location").textContent=e.location||"Location not specified";
+  rules.renderLocation(el("event-detail-location"),e.location);
   showDescription(e.source==="scoutbook"?e.description:e.scoutbook_description,e.source==="scoutbook"?e.location_url:e.scoutbook_location_url,e.source==="scoutbook"?e.location:e.scoutbook_location);
   const label=summaryOnly&&typeof options.sourceName==="string"?options.sourceName:window.BasecampEventSources.label(e)||"BAND";el("event-detail-source").textContent=label+(e.archived===true?" (archived)":"");
   const external=eventLink(e.event_url);if(label==="BAND"&&external){const a=el("event-detail-source-link");a.href=external;a.hidden=false;}
