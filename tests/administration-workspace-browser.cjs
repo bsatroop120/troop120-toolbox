@@ -25,7 +25,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="calendar-sources-admin-panel">Annual Calendar</button>
     <button data-panel="google-calendar-admin-panel">Google Calendar</button>
   </nav>
-  <nav id="navigation"><button data-panel="photos-panel">Pictures &amp; Albums</button></nav>
+  <nav id="navigation"><button data-panel="photos-panel">Pictures &amp; Albums</button><button data-panel="welcome-panel">New Scouts &amp; Parents</button></nav>
   <nav id="account-navigation"></nav>
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
@@ -231,6 +231,32 @@ async function run(){
       await visibility.getByRole("button",{name:"Save visibility",exact:true}).waitFor({state:"hidden"});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Combined rows fit the viewport");
       assert.equal(await page.locator(".administration-custom-header").getByRole("button",{name:"Add Section",exact:true}).isVisible(),true);
+      await picker.getByRole("button",{name:/^Patrols/}).click();
+      const patrolTools=page.locator(".administration-detail-body .administration-group").filter({hasText:"Patrol Tools"});
+      assert.deepEqual(await patrolTools.locator(".administration-layout-row > span").allTextContents(),["Menu Planning","Patrol Roster"],"Both protected patrol tools appear as separate built-in rows");
+      assert.equal(await patrolTools.getByRole("button").count(),0,"Built-in patrol tools are read-only in the layout editor");
+      await picker.getByRole("button",{name:/New Scouts & Parents/}).click();
+      assert.equal(await page.locator(".administration-detail-header > #administration-visibility").count(),1,"New Scouts & Parents uses the same inline header visibility editor");
+      const welcomeHide=visibility.getByRole("checkbox",{name:"Hide from Left Nav",exact:true});
+      const welcomeHeader=await page.locator(".administration-detail-header").evaluate(header=>{
+        const r=node=>node.getBoundingClientRect();
+        const title=r(header.querySelector(":scope > div:first-child > h3"));
+        const form=r(header.querySelector("#administration-visibility form"));
+        const save=r(header.querySelector("#administration-visibility button[type=submit]"));
+        return {titleRight:title.right,formLeft:form.left,formRight:form.right,headerRight:r(header).right,
+          titleMid:(title.top+title.bottom)/2,saveMid:(save.top+save.bottom)/2};
+      });
+      assert.ok(welcomeHeader.formRight<=welcomeHeader.headerRight+1,"New Scouts header fits");
+      if(viewport.width>700){
+        assert.ok(welcomeHeader.formLeft>=welcomeHeader.titleRight,"Visibility is to the right of the New Scouts title");
+        assert.ok(Math.abs(welcomeHeader.titleMid-welcomeHeader.saveMid)<=3,"New Scouts title and visibility controls share a line");
+      }
+      await welcomeHide.check();
+      await visibility.getByRole("button",{name:"Save visibility",exact:true}).click();
+      await page.locator('#navigation [data-panel="welcome-panel"]').waitFor({state:"hidden"});
+      await welcomeHide.uncheck();
+      await visibility.getByRole("button",{name:"Discard visibility changes",exact:true}).click();
+      assert.equal(await welcomeHide.isChecked(),true);
       await picker.getByRole("button",{name:/My Advancement/}).click();
       assert.equal(await visibility.isVisible(),false,"Pages without visibility settings have no empty panel");
       await picker.getByRole("button",{name:"Troop Desk",exact:true}).click();
@@ -329,6 +355,22 @@ async function run(){
       await editor.getByLabel("Nav Item name").fill("Training");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Section",exact:true}).click();
+      const sectionDialog=editor.getByRole("dialog",{name:"Add Section",exact:true});
+      await sectionDialog.waitFor({state:"visible"});
+      const hideSection=sectionDialog.getByRole("checkbox",{name:"Hide Section",exact:true});
+      const checkLayout=await hideSection.evaluate(input=>{
+        const rect=node=>node.getBoundingClientRect();
+        const checkbox=rect(input),label=rect(input.nextElementSibling),row=rect(input.parentElement);
+        return {width:checkbox.width,height:checkbox.height,gap:label.left-checkbox.right,
+          alignment:Math.abs((label.top+label.bottom-checkbox.top-checkbox.bottom)/2),rowHeight:row.height};
+      });
+      assert.equal(Math.round(checkLayout.width),18);
+      assert.equal(Math.round(checkLayout.height),18);
+      assert.ok(checkLayout.gap>=0 && checkLayout.gap<=12 && checkLayout.alignment<=2,"Native checkbox is inline with its text");
+      if(viewport.width<=700)assert.ok(checkLayout.rowHeight>=44,"Mobile checkbox label retains a large tap target");
+      await hideSection.check();
+      assert.equal(await hideSection.isChecked(),true);
+      await hideSection.uncheck();
       await editor.getByLabel("Section name").fill("Sources");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Button",exact:true}).click();

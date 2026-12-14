@@ -922,8 +922,8 @@
   }
 }
 
-/* Pictures & Albums: put the existing visibility form in the selected
-   item's title bar without expanding the gallery or adding another card. */
+/* Pictures & Albums and New Scouts & Parents: reuse the visibility form in
+   the selected item title bar, without adding a separate card. */
 @media screen {
   #main #administration-workspace .administration-detail-header:has(> #administration-visibility.administration-inline-visibility) {
     column-gap: 0.75rem;
@@ -984,5 +984,91 @@
     #main #administration-workspace #administration-visibility.administration-inline-visibility button {
       min-height: 44px;
     }
+  }
+}
+
+/* Layout editor dialogs: compact field spacing and native-size checkboxes.
+   Scoped to Navigation & Resources, not other member or settings forms. */
+@media screen {
+  #main #administration-layout dialog {
+    box-sizing: border-box;
+    width: min(32rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    overflow: auto;
+    padding: 1rem;
+    color: var(--admin-ink);
+    background: var(--admin-card);
+    border: 1px solid var(--admin-edge);
+    border-radius: 0.65rem;
+    box-shadow: 0 12px 32px #0003;
+  }
+  #main #administration-layout dialog > h3 {
+    font-size: 1.05rem;
+    margin: 0 0 0.75rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--admin-edge);
+    color: var(--admin-ink);
+  }
+  #main #administration-layout dialog > form { display: grid; gap: 0.65rem; margin: 0; }
+  #main #administration-layout dialog label {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    gap: 0.3rem;
+  }
+  #main #administration-layout dialog :is(input:not([type="checkbox"]), select) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.875rem;
+    border-radius: 0.35rem;
+  }
+  #main #administration-layout dialog .administration-dialog-checkbox {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    min-height: 30px;
+    cursor: pointer;
+  }
+  #main #administration-layout dialog .administration-dialog-checkbox input[type="checkbox"] {
+    appearance: auto;
+    box-sizing: border-box;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    min-height: 0;
+    max-width: 18px;
+    max-height: 18px;
+    padding: 0;
+    margin: 0;
+    accent-color: var(--admin-focus);
+  }
+  #main #administration-layout dialog .administration-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--admin-edge);
+  }
+  #main #administration-layout dialog .administration-dialog-actions > button {
+    width: auto;
+    min-height: 32px;
+    padding: 0.3rem 0.65rem;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    border-radius: 0.35rem;
+  }
+  @media (max-width: 700px), (pointer: coarse) {
+    #main #administration-layout dialog :is(input:not([type="checkbox"]), select, .administration-dialog-checkbox),
+    #main #administration-layout dialog .administration-dialog-actions > button {
+      min-height: 44px;
+    }
+    #main #administration-layout dialog :is(input:not([type="checkbox"]), select) { font-size: 1rem; }
   }
 }

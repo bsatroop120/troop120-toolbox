@@ -1063,7 +1063,8 @@ const basecampReleaseHistory=[
   ["2026-12-14",false,"Cleaner Navigation & Resources administration","Built-in tools now combine their navigation visibility and authorized settings on one row. Custom sections and buttons have a separate area, and layout saving is distinguished from visibility saving.","administration-clear-tool-rows"],
   ["2026-12-14",false,"Dashboard is the starting Nav Item","Navigation & Resources now initially selects Dashboard instead of Troop Desk. Administrators can still select any other available Nav Item.","administration-default-dashboard"],
   ["2026-12-14",false,"Administration opens at Unit & Members","The main Administration entry opens the Unit & Members overview rather than opening Accounts & Members automatically. Existing management tools are available by selection.","administration-home-directory"],
-  ["2026-12-14",false,"Compact Pictures & Albums header","The navigation visibility checkbox and compact Save and Discard buttons are now in the Pictures & Albums title bar, leaving more room for album management.","administration-photo-header"]
+  ["2026-12-14",false,"Compact Pictures & Albums header","The navigation visibility checkbox and compact Save and Discard buttons are now in the Pictures & Albums title bar, leaving more room for album management.","administration-photo-header"],
+  ["2026-12-14",false,"Patrol tools and cleaner layout editor","Patrol Roster is listed alongside Menu Planning as a protected built-in tool. Layout editor dialogs use compact fields and correctly sized checkboxes, and New Scouts & Parents uses the compact visibility header.","administration-patrol-dialog-polish"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

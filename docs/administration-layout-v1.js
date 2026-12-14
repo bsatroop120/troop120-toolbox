@@ -19,7 +19,7 @@
   const defaultSelection = "dashboard";
   const defaultFor = anchor => builtins.find(([key]) => key === anchor);
   const protectedSections = {
-    patrols:[["Patrol Tools",["Menu Planning","Patrol Roster"]]],
+    patrols:[["Patrol Tools",["Menu Planning"],["Patrol Roster"]]],
     // Leadership and Troop Desk rows are managed by the visibility editor.
     advancement:[
       ["Rank",["Rank advancement"]],["Merit Badges",["Merit badge workbooks"]],["Playbook"]
@@ -69,6 +69,8 @@
     const footer = make("div", "", "administration-editor-footer");
     const dialog = make("dialog");
     const dialogTitle = make("h3");
+    dialogTitle.id = "administration-layout-dialog-title";
+    dialog.setAttribute("aria-labelledby", dialogTitle.id);
     const form = make("form");
     dialog.append(dialogTitle, form);
     const workspace = make("div", "", "administration-layout-workspace");
@@ -95,8 +97,11 @@
       return node;
     };
     function field(label, input) {
-      const node = make("label", label);
-      node.append(input);
+      const node = make("label");
+      if (input.type === "checkbox") {
+        node.className = "administration-dialog-checkbox";
+        node.append(input, make("span", label));
+      } else node.append(make("span", label), input);
       return node;
     }
     function choose(options, value) {
@@ -278,7 +283,7 @@
       detail.dataset.navItem = selected;
       detail.replaceChildren(header, body);
       if (visibility) {
-        if (selected === "pictures") header.append(visibility);
+        if (selected === "pictures" || selected === "new") header.append(visibility);
         else body.before(visibility);
         visibility.dispatchEvent(new CustomEvent("administration-nav-item", {detail:selected}));
       }
@@ -390,13 +395,15 @@
       form.append(field(type === "Nav Item" ? "Hide from Left Nav" : "Hide "+type,hidden));
       const submit = make("button", "Apply");
       submit.type = "submit";
-      form.append(action("Cancel",()=>dialog.close()), submit);
-      if (entry && !entry.anchor) form.append(action("Remove "+type, () => {
+      const dialogActions = make("div", "", "administration-dialog-actions");
+      if (entry && !entry.anchor) dialogActions.append(action("Remove "+type, () => {
         if (!root.confirm("Remove this "+type+" from the layout?")) return;
         entries.splice(entries.indexOf(entry),1);
         dialog.close();
         render();
       }));
+      dialogActions.append(action("Cancel",()=>dialog.close()), submit);
+      form.append(dialogActions);
       form.onsubmit = event => {
         event.preventDefault();
         if (!label.value.trim()) return;
