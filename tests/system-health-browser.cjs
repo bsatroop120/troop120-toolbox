@@ -21,7 +21,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
    for(let n=el("system-health-panel");n&&n!==document.body;n=n.parentElement)n.hidden=false;
    el("access-loading").hidden=true;el("account-control").hidden=false;el("main").classList.add("workspace");el("main").inert=false;
    for(const n of el("system-health-panel").parentElement.children)if(n.id!=="system-health-panel"&&n.tagName==="SECTION")n.hidden=true;
-   window.healthScope=null;window.healthData=structuredClone(base);window.githubCalls=0;window.githubData={version:1,history:[{day:base.sample.day,measured_at:base.sample.measured_at,release_scope:true,repository_private:false,branch_protected:true,security_alerts:0,repository_kb:22585,pages_source_bytes:12000000,artifact_bytes:0,cache_bytes:0,github_status:"none",latest_publish_workflow:"success",latest_publish_workflow_at:base.sample.measured_at,last_deployed_at:base.sample.measured_at,pages_sync:"in_sync",site_http_status:200,workflow_counts:{successful:20,failed:0,pending:0,other:0}}]};window.providerData={cloudflare:{day:base.sample.day,measured_at:base.sample.measured_at,http_status:200,dns_ok:true,tls_ok:true,domain_configured:true,deploy_status:"success",deploy_sync:"in_sync",last_deployed_at:base.sample.measured_at,requests:100,errors:0,service_status:"none"},brevo:{day:base.sample.day,measured_at:base.sample.measured_at,plan:"free",remaining:300,requests:0,delivered:0,hard_bounces:0,soft_bounces:0,blocked:0,relay_enabled:true,api_ok:true},supabase:{day:base.sample.day,measured_at:base.sample.measured_at,database_ok:true}};window.healthCalls=[];window.healthDenied=false;window.healthDelayed=false;window.healthRelease=null;
+   window.healthScope=null;window.healthData=structuredClone(base);window.githubCalls=0;window.githubData={version:1,history:[{day:base.sample.day,measured_at:base.sample.measured_at,release_scope:true,repository_private:false,branch_protected:true,security_alerts:0,repository_kb:22585,pages_source_bytes:12000000,artifact_bytes:0,cache_bytes:0,github_status:"none",latest_publish_workflow:"success",latest_publish_workflow_at:base.sample.measured_at,last_deployed_at:base.sample.measured_at,pages_sync:"in_sync",site_http_status:200,workflow_counts:{successful:20,failed:0,pending:0,other:0}}]};window.providerData={cloudflare:{day:base.sample.day,measured_at:base.sample.measured_at,http_status:200,dns_ok:true,tls_ok:true,domain_configured:true,deploy_status:"success",deploy_sync:"in_sync",last_deployed_at:base.sample.measured_at,requests:100,errors:0,service_status:"minor",pages_status:"operational",cdn_status:"operational"},brevo:{day:base.sample.day,measured_at:base.sample.measured_at,plan:"free",remaining:300,requests:0,delivered:0,hard_bounces:0,soft_bounces:0,blocked:0,relay_enabled:true,api_ok:true},supabase:{day:base.sample.day,measured_at:base.sample.measured_at,database_ok:true}};window.healthCalls=[];window.healthDenied=false;window.healthDelayed=false;window.healthRelease=null;
    window.health=window.createBasecampSystemHealth({el,getScope:()=>window.healthScope,onDenied:()=>{window.healthScope=null;},client:{rpc:async(name,args)=>{
     window.healthCalls.push({name,args});
     if(window.healthDenied)return {error:{code:"42501"}};
@@ -115,6 +115,24 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   assert.ok((await panel.locator("#health-brevo-cards").textContent()).includes("270 / 300"));
   assert.equal(await panel.locator("#health-brevo-cards h3[data-health-trail-level=critical]").count(),2);
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Four providers fit viewport");
+  const cloudflareTab=panel.locator('[data-health-provider="cloudflare"]');
+  await page.evaluate(()=>{window.providerData.brevo.remaining=300;window.providerData.cloudflare.deploy_sync="in_sync";window.providerData.cloudflare.pages_status="partial_outage";});
+  await panel.locator("#health-refresh").click();
+  await page.waitForFunction(()=>document.querySelector('[data-health-provider="cloudflare"]').dataset.healthTrailLevel==="warning"&&document.querySelector('#system-health-badge').dataset.level==="warning");
+  await cloudflareTab.click();
+  const hosting=panel.locator("#health-cloudflare-cards .health-card").filter({has:panel.getByRole("heading",{name:"Cloudflare hosting status",exact:true})});
+  assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),"warning");
+  await page.evaluate(()=>{window.providerData.cloudflare.pages_status="operational";window.providerData.cloudflare.cdn_status="major_outage";});
+  await panel.locator("#health-refresh").click();
+  await page.waitForFunction(()=>document.querySelector('[data-health-provider="cloudflare"]').dataset.healthTrailLevel==="critical");
+  assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),"critical");
+  await page.evaluate(()=>{window.providerData.cloudflare.cdn_status="operational";});
+  await panel.locator("#health-refresh").click();
+  await page.waitForFunction(()=>document.querySelector('#system-health-badge').hidden);
+  assert.equal(await cloudflareTab.getAttribute("data-health-trail-level"),null);
+  assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),null);
+  assert.match(await hosting.textContent(),/Overall Cloudflare: Minor incident/);
+  assert.match(await hosting.textContent(),/Pages: Operational/);
   await page.evaluate(async()=>{window.healthDenied=true;await window.health.refresh(true);});
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),true);assert.equal(await badge.evaluate(e=>e.hidden),true);
   assert.equal(await accountHealth.locator(".health-trail-indicator").count(),0);

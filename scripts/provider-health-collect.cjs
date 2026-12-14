@@ -37,6 +37,13 @@ async function brevoRequest(fetcher,key,path){
  }catch{return {data:null,error:"unreachable"};}
 }
 function providerStatus(r){return statuses.includes(r?.status?.indicator)?r.status.indicator:null;}
+// Official public status page component IDs, restricted to the hosting services
+// used by this Pages project. A missing or malformed component stays unknown.
+function cloudflareComponentStatus(summary,id,name){
+ const matches=Array.isArray(summary?.components)?summary.components.filter(c=>c?.id===id&&c.name===name&&c.group===false):[];
+ const status=matches.length===1?matches[0].status:null;
+ return ["operational","degraded_performance","partial_outage","major_outage","under_maintenance"].includes(status)?status:null;
+}
 function runConclusion(r){return !r?null:r.status!=="completed"?"pending":conclusions.includes(r.conclusion)?r.conclusion:null;}
 function planQuota(account){
  const plans=Array.isArray(account?.plan)?account.plan.filter(p=>p?.creditsType==="sendLimit"&&["free","payAsYouGo","subscription"].includes(p.type)):[];
@@ -98,7 +105,7 @@ async function collect({fetcher=fetch,now=new Date(),env=process.env,dns=default
  const canonical=deployment?.environment==="production"&&deployment?.deployment_trigger?.metadata?.branch==="main"&&!deployment?.is_skipped&&deployment?.deployment_trigger?.metadata?.commit_dirty!==true;
  const [currentTree,liveTree,website,cloudStatus,zones]=await Promise.all([
   repoOk?treeSha(gh,branch?.commit?.sha):null,repoOk&&canonical?treeSha(gh,commit):null,probe(fetcher,dns),
-  read("https://www.cloudflarestatus.com/api/v2/status.json"),cf("/zones?name="+HOST+"&per_page=5")
+  read("https://www.cloudflarestatus.com/api/v2/summary.json"),cf("/zones?name="+HOST+"&per_page=5")
  ]);
  let requests=null,errors=null;
  const zone=zones?.success===true&&Array.isArray(zones.result)?zones.result.find(z=>z.name===HOST&&z.account?.id===account):null;
@@ -113,7 +120,9 @@ async function collect({fetcher=fetch,now=new Date(),env=process.env,dns=default
  const cloudflare={...baseRow(now),...website,domain_configured:Array.isArray(project?.domains)?project.domains.includes(HOST):null,
   deploy_status:canonical&&["success","failure","active","idle","canceled","cancelled","skipped"].includes(stage?.status)?stage.status:null,
   deploy_sync:canonical&&stage?.name==="deploy"&&stage?.status==="success"&&currentTree&&liveTree?currentTree===liveTree?"in_sync":"out_of_sync":null,
-  last_deployed_at:canonical?date(stage?.ended_on||deployment?.created_on):null,requests,errors,service_status:providerStatus(cloudStatus)};
+  last_deployed_at:canonical?date(stage?.ended_on||deployment?.created_on):null,requests,errors,service_status:providerStatus(cloudStatus),
+  pages_status:cloudflareComponentStatus(cloudStatus,"vgxj684rcw7t","Pages"),
+  cdn_status:cloudflareComponentStatus(cloudStatus,"5wnz34mhfhrk","CDN/Cache")};
  // Prefer a dedicated restricted monitoring key; do not require email-send access.
  const brevoKey=(env.BREVO_HEALTH_API_KEY||"").trim()||(env.BREVO_API_KEY||"").trim();
  const [accountResult,reportResult]=await Promise.all([brevoRequest(fetcher,brevoKey,"/account"),brevoRequest(fetcher,brevoKey,"/smtp/statistics/aggregatedReport?days=1")]);
@@ -130,5 +139,5 @@ async function collect({fetcher=fetch,now=new Date(),env=process.env,dns=default
  if(providers.some(([,row])=>!row))throw Error("Invalid aggregate provider metrics");
  return {history:normalizeGithubHistory(legacy)?.history??[],providers:providers.map(([provider,metrics])=>({provider,metrics}))};
 }
-module.exports={collect,planQuota,treeSha,providerStatus,brevoRequest};
+module.exports={collect,planQuota,treeSha,providerStatus,brevoRequest,cloudflareComponentStatus};
 if(require.main===module)collect().then(v=>process.stdout.write(JSON.stringify(v)+"\n")).catch(()=>{console.error("Provider collector failed without publishing raw data.");process.exitCode=1;});

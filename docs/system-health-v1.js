@@ -220,7 +220,7 @@
   function paintExternal(){
    const present=v=>v===null||v===undefined?"Unavailable":String(v);
    const yesNo=(v,yes,no)=>v===true?yes:v===false?no:"Unavailable";
-   const readStatus=(r,key)=>r?.[key]==="none"?"Operational":r?.[key]??"Unavailable";
+   const overallCloudflareLabel=r=>({none:"Operational",minor:"Minor incident",major:"Major incident",critical:"Critical incident",maintenance:"Maintenance"})[r?.service_status]??"Unavailable";
    for(const key of ["cloudflare","brevo"]){
     const r=providerData[key],problems=issuesFor(key),level=issueLevel(problems);
     const measured=el("health-"+key+"-measured-at"),alert=el("health-"+key+"-alert"),cards=el("health-"+key+"-cards");
@@ -235,7 +235,9 @@
      externalCard("Production deployment",r?.deploy_status??"Unavailable",r?.last_deployed_at?"Last deployment: "+new Date(r.last_deployed_at).toLocaleString():"No verified canonical deployment",problems.deployment),
      externalCard("Deployment synchronization",r?.deploy_sync==="in_sync"?"In sync":r?.deploy_sync==="out_of_sync"?"Out of sync":"Unavailable","Compares canonical deployment and main website source trees.",problems.sync),
      externalCard("Zone traffic / errors",r?.requests==null?"Not verified":present(r.requests)+" requests",r?.errors==null?"Optional zone Analytics Read access required; no unavailable counts are treated as zero.":present(r.errors)+" estimated 5xx responses over the last 24 hours",problems.traffic),
-     externalCard("Cloudflare service status",readStatus(r,"service_status"),"Provider-reported overall status at collection time. A provider-wide incident may not affect this website.",problems.service)
+     externalCard("Cloudflare hosting status",providerModel.componentLabel(providerModel.hostingStatus(r)),
+      "Pages: "+providerModel.componentLabel(r?.pages_status)+" · CDN/Cache: "+providerModel.componentLabel(r?.cdn_status)+
+      " · Overall Cloudflare: "+overallCloudflareLabel(r)+" (provider-wide advisory). Only hosting component issues trigger this card's warning.",problems.service)
     );
     else{
      const used=r?.plan==="free"&&r.remaining!=null?300-r.remaining:null;

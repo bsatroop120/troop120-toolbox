@@ -13,7 +13,7 @@ from migrations import connection, fail
 
 FIELDS = {
     "github": set("day measured_at release_scope repository_kb pages_source_bytes artifact_bytes cache_bytes github_status latest_publish_workflow latest_publish_workflow_at last_deployed_at pages_sync site_http_status workflow_counts repository_private branch_protected security_alerts".split()),
-    "cloudflare": set("day measured_at http_status dns_ok tls_ok domain_configured deploy_status deploy_sync last_deployed_at requests errors service_status".split()),
+    "cloudflare": set("day measured_at http_status dns_ok tls_ok domain_configured deploy_status deploy_sync last_deployed_at requests errors service_status pages_status cdn_status".split()),
     "brevo": set("day measured_at plan remaining requests delivered hard_bounces soft_bounces blocked relay_enabled api_ok api_error report_error".split()),
     "supabase": set("day measured_at database_ok".split()),
 }
@@ -43,6 +43,8 @@ TIMESTAMPS = {"measured_at","latest_publish_workflow_at","last_deployed_at"}
 ENUMS = {
     "github_status": {"none","minor","major","critical","maintenance"},
     "service_status": {"none","minor","major","critical","maintenance"},
+    "pages_status": {"operational","degraded_performance","partial_outage","major_outage","under_maintenance"},
+    "cdn_status": {"operational","degraded_performance","partial_outage","major_outage","under_maintenance"},
     "latest_publish_workflow": {"success","failure","cancelled","skipped","timed_out","action_required","startup_failure","neutral","pending","stale"},
     "pages_sync": {"in_sync","out_of_sync"},
     "deploy_sync": {"in_sync","out_of_sync"},
