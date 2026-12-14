@@ -29,6 +29,23 @@
       ]
     }
   ];
+  // Keep the visibility control and its existing authorized settings route
+  // together on a single row for each built-in tool.
+  const toolGroups = {
+    leadership: [
+      ["Patrol Leaders’ Council", [["reports","Reports","leadership-reports-panel","plc"]]],
+      ["Troop Operations", [
+        ["attendance","Attendance","attendance-admin-panel"],
+        ["quartermaster","Quartermaster","quartermaster-admin-panel"]
+      ]]
+    ],
+    desk: [
+      ["Troop Information", [
+        ["annual-calendar","Annual Calendar","calendar-sources-admin-panel"],
+        ["eagles-nest","Eagles Nest","eagle-admin-panel"]
+      ]]
+    ]
+  };
   const items = groups.flatMap(group => group.items);
   const allowed = new Set(items.map(([key]) => key));
 
@@ -52,23 +69,68 @@
     status.setAttribute("role", "status");
     const inputs = new Map();
     const panels = new Map();
-    form.append(title);
+    const settings = [];
+    const adminNav = doc.getElementById("admin-navigation");
+    const hint = make("p");
+    hint.className = "administration-tool-hint";
+    hint.hidden = true;
+    const sourceFor = (panel, tool = "") => adminNav && !adminNav.hidden
+      ? [...adminNav.querySelectorAll("button[data-panel]")].find(button =>
+          button.dataset.panel === panel && (button.dataset.tool || "") === tool && !button.hidden && !button.disabled)
+      : null;
+    function syncSettings() {
+      for (const {button,panel,tool} of settings) button.hidden = !sourceFor(panel,tool);
+    }
+    function checkbox(key,text,compact = false) {
+      const label = make("label");
+      const input = make("input");
+      input.type = "checkbox";
+      input.addEventListener("change", sync);
+      if (compact) {
+        label.className = "administration-tool-hide";
+        input.setAttribute("aria-label",text);
+      }
+      label.append(make("span",compact ? "Hide" : text),input);
+      inputs.set(key,input);
+      return label;
+    }
+    form.append(title,hint);
     for (const group of groups) {
       const row = make("fieldset");
       row.setAttribute("aria-label", group.title);
       panels.set(group.page, row);
-      for (const [key, text] of group.items) {
-        const label = make("label");
-        const input = make("input");
-        input.type = "checkbox";
-        input.addEventListener("change", sync);
-        label.append(make("span", text), input);
-        row.append(label);
-        inputs.set(key, input);
+      if (toolGroups[group.page]) {
+        row.className = "administration-tool-list";
+        for (const [heading,tools] of toolGroups[group.page]) {
+          const section = make("div");
+          section.className = "administration-tool-group";
+          const caption = make("h4",heading);
+          caption.className = "administration-tool-group-title";
+          section.append(caption);
+          for (const [key,name,panel,tool] of tools) {
+            const line = make("div");
+            line.className = "administration-tool-row";
+            line.dataset.toolKey = key;
+            const label = make("strong",name);
+            label.className = "administration-tool-name";
+            const button = make("button","Settings");
+            button.type = "button";
+            button.className = "secondary administration-tool-settings";
+            button.setAttribute("aria-label",name+" settings");
+            button.addEventListener("click",() => sourceFor(panel,tool)?.click());
+            settings.push({button,panel,tool});
+            line.append(label,checkbox(key,group.items.find(item=>item[0]===key)[1],true),button);
+            section.append(line);
+          }
+          row.append(section);
+        }
+      } else {
+        for (const [key,text] of group.items) row.append(checkbox(key,text));
       }
       form.append(row);
     }
     const actions = make("div");
+    actions.className = "administration-visibility-actions";
     const discard = make("button", "Discard visibility changes");
     discard.type = "button";
     discard.className = "secondary";
@@ -84,12 +146,24 @@
     let page = null;
     const pageKeys = () => (groups.find(group => group.page === page)?.items || []).map(([key])=>key);
     function sync() {
-      const active = Boolean(saved && getAdminUnit() === getUnit() && panels.has(page));
+      // During construction no page is selected and the application unit has
+      // not been initialized. Do not read unit callbacks until a page exists.
+      const permitted = Boolean(panels.has(page) && getUnit() && getAdminUnit() === getUnit());
+      const active = Boolean(saved && permitted);
+      const combined = Object.hasOwn(toolGroups,page);
       const changes = active && pageKeys().some(key => inputs.get(key).checked !== saved.hidden.has(key));
-      editor.hidden = !active;
+      editor.hidden = !permitted || (!saved && !combined);
+      editor.classList.toggle("administration-combined-tools",combined);
+      title.textContent = combined ? "Built-in tools" : "Visibility";
+      hint.hidden = !combined;
+      hint.textContent = !saved
+        ? "Visibility is unavailable. Existing tool settings remain accessible."
+        : "Hide controls navigation only. Existing access permissions stay the same.";
       for (const [key, panel] of panels) panel.hidden = key !== page;
+      actions.hidden = combined && !changes && !busy;
       save.disabled = discard.disabled = busy || !changes;
       for (const input of inputs.values()) input.disabled = !active || busy;
+      syncSettings();
     }
     function apply() {
       for (const [key, , selector] of items) {
@@ -169,6 +243,7 @@
     const observer = new MutationObserver(apply);
     observer.observe(nav, {subtree: true, childList: true});
     observer.observe(doc.getElementById("account-navigation"), {subtree: true, childList: true});
+    if(adminNav) new MutationObserver(syncSettings).observe(adminNav, {subtree:true,childList:true,attributes:true,attributeFilter:["hidden","disabled"]});
     reset();
     return {load, reset};
   }

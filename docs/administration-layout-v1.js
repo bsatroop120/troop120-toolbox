@@ -19,14 +19,10 @@
   const defaultFor = anchor => builtins.find(([key]) => key === anchor);
   const protectedSections = {
     patrols:[["Patrol Tools",["Menu Planning","Patrol Roster"]]],
-    leadership:[
-      ["Patrol Leaders’ Council",["Reports","leadership-reports-panel","plc"]],
-      ["Troop Operations",["Attendance","attendance-admin-panel"],["Quartermaster","quartermaster-admin-panel"]]
-    ],
+    // Leadership and Troop Desk rows are managed by the visibility editor.
     advancement:[
       ["Rank",["Rank advancement"]],["Merit Badges",["Merit badge workbooks"]],["Playbook"]
     ],
-    desk:[["Troop Information",["Annual Calendar","calendar-sources-admin-panel"],["Eagles Nest","eagle-admin-panel"]]],
     new:[
       ["Welcome",["Welcome"]],["Orientation Slideshow",["Orientation Slideshow"]],["First Campout Gear",["First Campout Gear"]]
     ]
@@ -238,8 +234,8 @@
       const item = current();
       const add = action("Add Nav Item", () => editEntry("Nav Item", draft, null));
       const preview = action("Preview", () => showPreview(item));
-      const discard = action("Discard changes", () => { draft = structuredClone(baseline); render(); });
-      const save = action("Save changes", () => void saveLayout());
+      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); render(); });
+      const save = action("Save layout", () => void saveLayout());
       add.disabled = busy;
       preview.disabled = !item || busy;
       discard.disabled = save.disabled = busy || !dirty();
@@ -273,12 +269,12 @@
       const builtin=defaultFor(selected);
       const header = make("header", "", "administration-detail-header");
       const title = make("div");
-      title.append(make("p", "Selected Nav Item", "administration-detail-caption"));
       const name = make("h3");
       if (item || builtin) name.append(icon(item?.icon || builtin[2]), doc.createTextNode(item?.label || builtin[1]));
       title.append(name);
       header.append(title);
       const body = make("div", "", "administration-detail-body");
+      detail.dataset.navItem = selected;
       detail.replaceChildren(header, body);
       if (visibility) {
         body.before(visibility);
@@ -292,22 +288,30 @@
         return;
       }
       if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
-      if(builtin?.[3]==="extendable")title.append(make("p","Add Sections and Buttons alongside the built-in tools."));
-      body.append(make("h4","Sections & Buttons","administration-detail-caption"));
-      for(const [name,...tools] of protectedSections[item.anchor]||[]){
+      const sections = protectedSections[item.anchor] || [];
+      if(sections.length)body.append(make("h4","Built-in tools","administration-content-heading"));
+      for(const [name,...tools] of sections){
         const box=make("section","","administration-group");
         box.append(make("h4",name,"administration-section-heading"));
         for(const [label,panelId,tool] of tools){
           const row=make("div","","administration-layout-row");
-          row.append(make("span",label),make("small","Built-in","administration-built-in"));
+          row.append(make("span",label));
           const settings=panelId&&authorizedSettings(panelId,tool);
           if(settings)row.append(settings);
           box.append(row);
         }
         body.append(box);
       }
+      const customHeader = make("div","","administration-custom-header");
+      const customTitle = make("div");
+      customTitle.append(make("h4",builtin?"Custom sections & buttons":"Sections & buttons","administration-content-heading"));
+      const addSection = action("Add Section", () => editEntry("Section", item.sections, null));
+      addSection.disabled = busy;
+      customHeader.append(customTitle,addSection);
+      body.append(customHeader);
+      if(!item.sections.length)body.append(make("p","No custom sections yet.","administration-custom-empty"));
       for (const [i, section] of item.sections.entries()) {
-        const box = make("section", "", "administration-group");
+        const box = make("section", "", "administration-group administration-custom-section");
         box.append(row(item.sections, section, i, () => editEntry("Section", item.sections, section)));
         for (const [j, button] of section.buttons.entries()) {
           box.append(row(section.buttons, button, j, () => editEntry("Button", section.buttons, button, item)));
@@ -315,7 +319,6 @@
         box.append(action("Add Button", () => editEntry("Button", section.buttons, null, item)));
         body.append(box);
       }
-      body.append(action("Add Section", () => editEntry("Section", item.sections, null)));
     }
     function authorizedSettings(panelId,tool="") {
       const source=[...doc.querySelectorAll('#admin-navigation button[data-panel]')].find(button=>
