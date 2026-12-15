@@ -114,3 +114,34 @@ test("Event Information print uses a sanitized, full-document print sheet and do
  assert.ok(css.includes("height:auto!important;max-height:none!important;overflow:visible!important"));
  assert.ok(js.includes('window.addEventListener("afterprint",clearPrintSheet)'));
 });
+
+test("Meal plan link shares the saved event identity, including legacy BAND keys",()=>{
+ const mealCtx={window:{}};
+ vm.runInNewContext(fs.readFileSync("docs/"+activeAsset("meal-planning","js"),"utf8"),mealCtx);
+ const key=mealCtx.window.BasecampMealPlanEventKey;
+ const starts_at="2026-12-18T16:00:00Z",title="Campout";
+ for(const source of ["google","scoutbook"]){const event_key=source+":"+"a".repeat(64);assert.equal(key({source,event_key,starts_at,title}),event_key);}
+ assert.equal(key({source:"band",event_url:"https://band.us/event/123",starts_at,title}),"https://band.us/event/123");
+ assert.equal(key({source:"band",starts_at,title}),starts_at+"|"+title);
+ assert.equal(key({}),"");
+});
+test("Event meal-plan choices respect single, multiple and no accessible patrols",()=>{
+ const visible=ctx.window.BasecampEventMealPlanRules.visibleRows;
+ const rows=[{id:"plan-a",patrol_id:"a",patrol_name:"Sharkbait"},{id:"plan-b",patrol_id:"b",patrol_name:"Before Bacon"},{id:"bad",patrol_id:"a"}];
+ const ids=allowed=>Array.from(visible(rows,p=>allowed.includes(p)),p=>p.id);
+ assert.deepEqual(ids(["a"]),["plan-a"]);assert.deepEqual(ids(["b"]),["plan-b"]);
+ assert.deepEqual(ids(["a","b"]),["plan-a","plan-b"]);assert.deepEqual(ids([]),[]);
+});
+test("Upcoming Events links saved authorized meal plans and keeps mobile access",()=>{
+ const h=fs.readFileSync("docs/index.html","utf8"),js=fs.readFileSync("docs/"+activeAsset("event-information","js"),"utf8"),css=fs.readFileSync("docs/"+activeAsset("event-information","css"),"utf8"),app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),meal=fs.readFileSync("docs/"+activeAsset("meal-planning","js"),"utf8");
+ assert.match(h,/id="event-detail-meal-plan"[^>]+hidden>Meal Plan<\/button>/);
+ assert.match(js,/\.from\("toolbox_meal_plans"\)\.select\("id,patrol_id,patrol_name"\)\.eq\("unit_id",context\.unit\)\.eq\("event_key",key\)/);
+ assert.ok(js.includes("current===context&&getUnit()===context.unit&&getGeneration()===context.generation"));
+ assert.ok(js.includes("canOpenMeal(context,p.patrol_id)"));
+ assert.ok(js.includes("mealRows.length===1"));assert.ok(js.includes("mealRows.length>1"));
+ assert.ok(js.includes('(hover: hover) and (pointer: fine)'));
+ assert.ok(js.includes("mealLink.hidden=!mealRows.length"));
+ assert.ok(app.includes('openPanel("meal-planning-panel",{mealPlanId:plan.id},"troop",plan.patrol_id)'));
+ assert.ok(meal.includes("records.some(p=>p.id===planId&&p.patrol_id===patrolId)"));
+ assert.ok(css.includes("#event-detail-meal-plan:not([hidden])"));
+});

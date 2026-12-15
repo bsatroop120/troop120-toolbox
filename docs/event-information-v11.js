@@ -68,10 +68,50 @@ window.BasecampEventInformationRules=(()=>{
  return {safeLink,clean,descriptionContent,locationMapURL,resolveLocationMap,renderLocation};
 })();
 
-window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,eventWhen,eventLink,rsvp,goBack,openPacking,openTripPlan,eventChat=()=>{},personalDashboardLabel=()=>"My Scouts"}){
+// Only readable rows for navigable patrols may become event destinations.
+window.BasecampEventMealPlanRules={visibleRows:(rows,allowed)=>Array.isArray(rows)?rows.filter(p=>typeof p?.id==="string"&&typeof p.patrol_id==="string"&&typeof p.patrol_name==="string"&&allowed(p.patrol_id)):[]};
+
+window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,eventWhen,eventLink,rsvp,goBack,openPacking,openTripPlan,openMealPlan=()=>{},canOpenMeal=()=>false,eventChat=()=>{},personalDashboardLabel=()=>"My Scouts"}){
  const rules=window.BasecampEventInformationRules,body=el("event-detail-document"),toolbar=el("event-info-toolbar");
  let seq=0,tripSeq=0,current=null,record=null,baseline="",editing=false,busy=false,selection=null;
  const tripLink=el("event-detail-trip-plan");
+ const mealLink=el("event-detail-meal-plan"),mealChoices=el("event-meal-choices");
+ let mealRows=[],mealSeq=0;
+ const mealDescription="Meal Plan, Duty Roster, and Shopping List";
+ // Touch users retain the same button; only fine-pointer devices receive a hover tip.
+ const mealHover=window.matchMedia?.("(hover: hover) and (pointer: fine)");
+ function syncMealHint(){if(mealHover?.matches)mealLink.title=mealDescription;else mealLink.removeAttribute("title");}
+ syncMealHint();mealHover?.addEventListener?.("change",syncMealHint);
+ function closeMealChoices(){mealChoices.hidden=true;if(mealRows.length>1)mealLink.setAttribute("aria-expanded","false");else mealLink.removeAttribute("aria-expanded");}
+ function resetMealLink(){
+  mealSeq++;mealRows=[];mealLink.hidden=true;closeMealChoices();mealChoices.replaceChildren();
+ }
+ async function loadMealLink(){
+  resetMealLink();
+  const context=current,ticket=mealSeq,key=window.BasecampMealPlanEventKey?.(context?.event);
+  if(!context||!key||context.summaryOnly)return;
+  const live=()=>ticket===mealSeq&&current===context&&getUnit()===context.unit&&getGeneration()===context.generation&&!el("event-details-panel").hidden;
+  try{
+   // Existing row-level security limits metadata to readable patrols in the active unit.
+   const {data,error}=await client.from("toolbox_meal_plans").select("id,patrol_id,patrol_name").eq("unit_id",context.unit).eq("event_key",key).order("patrol_name").limit(500);
+   if(!live()||error)return;
+   mealRows=window.BasecampEventMealPlanRules.visibleRows(data,id=>canOpenMeal(context,id));
+   mealLink.hidden=!mealRows.length;
+   if(mealRows.length>1){
+    mealLink.setAttribute("aria-expanded","false");
+    for(const p of mealRows){
+     const b=document.createElement("button");b.type="button";b.className="secondary";b.textContent=p.patrol_name;
+     b.addEventListener("click",()=>{if(live()&&!mealLink.disabled&&canOpenMeal(context,p.patrol_id))openMealPlan(context,p);});
+     mealChoices.append(b);
+    }
+   }
+  }catch{/* Keep event details usable; Refresh retries the authorized lookup. */}
+ }
+ mealLink.addEventListener("click",()=>{
+  if(!current||mealLink.hidden||mealLink.disabled||!valid(seq,current.unit,current.generation))return;
+  if(mealRows.length===1){const p=mealRows[0];if(canOpenMeal(current,p.patrol_id))openMealPlan(current,p);}
+  else if(mealRows.length>1){mealChoices.hidden=!mealChoices.hidden;mealLink.setAttribute("aria-expanded",String(!mealChoices.hidden));}
+ });
  const packingField=el("event-packing-field"),packingSelect=el("event-packing-select"),packingLink=el("event-packing-link");
  let draftPackingId=null,catalogSeq=0,catalogReady=false,packingChoices=new Map();
  const nativePacking=window.createBasecampEventResourcePacking?.({client,el,getUnit,getGeneration,onAttached:()=>{if(record?.version===0&&!busy&&!editing)void load();}})||null;
@@ -141,6 +181,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   el("event-info-print").disabled=!ready||busy;
   toolbar.hidden=!editing;
   tripLink.disabled=busy||editing;
+  mealLink.disabled=busy||editing;if(mealLink.disabled)closeMealChoices();
   for(const b of toolbar.querySelectorAll("button"))b.disabled=busy||!editing;
   for(const id of ["event-info-edit","event-info-save","event-info-cancel","event-detail-refresh","event-detail-back"])el(id).disabled=busy;
   el("event-detail-refresh").hidden=current?.summaryOnly===true;
@@ -186,7 +227,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  }
  function reset(){
   eventChat(null);clearPrintSheet();nativePacking?.reset();
-  tripLink.hidden=true;
+  tripLink.hidden=true;resetMealLink();
   showDescription(null);
   seq++;tripSeq++;catalogSeq++;current=null;record=null;baseline="";editing=false;busy=false;selection=null;draftPackingId=null;catalogReady=false;packingOptions();
   el("event-detail-title").textContent="";el("event-detail-when").textContent="";el("event-detail-location").textContent="";el("event-detail-source").textContent="";
@@ -219,14 +260,14 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   tripLink.hidden=true;
   busy=true;editing=false;selection=null;record=null;baseline="";catalogSeq++;catalogReady=false;draftPackingId=null;packingOptions();body.replaceChildren();el("event-detail-synced").textContent="";controls();status("Loading event information…");
   // A linked plan remains available when the separate event document cannot load.
-  void loadTripLink();nativePacking?.reset();
+  void loadTripLink();void loadMealLink();nativePacking?.reset();
   try{
    const {data,error}=await client.rpc("get_toolbox_event_information",{p_unit_id:unit,p_event_key:key});
    if(!valid(ticket,unit,generation))return;if(error)throw error;show(data);status("");void nativePacking?.open(current);
   }catch(error){if(valid(ticket,unit,generation)){
    const unavailable=error?.message==="Calendar is hidden"||error?.message==="Calendar event unavailable";
    status(unavailable?"This event is no longer available in the visible calendars.":knownErrors.has(error?.message)?error.message:"Unable to load event information. Try Refresh.",true);
-   if(unavailable){el("event-detail-rsvp").replaceChildren();showDescription(null);}
+   if(unavailable){resetMealLink();el("event-detail-rsvp").replaceChildren();showDescription(null);}
   }}finally{if(valid(ticket,unit,generation)){busy=false;controls();}}
  }
  function open(e,back,options={}){
