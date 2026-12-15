@@ -149,6 +149,7 @@ async function run(engine,mobile){
   await page.addStyleTag({path:"docs/resource-management-v1.css"});
   await page.addStyleTag({path:"docs/resource-center-v9.css"});
   await page.addStyleTag({path:"docs/personal-button-colors-v3.css"});
+  await page.addStyleTag({path:"docs/"+activeAsset("section-resource-buttons","css")});
   await page.addScriptTag({path:"docs/"+activeAsset("resources")});
   await page.evaluate(()=>{window.resources=window.createToolboxResources(window.sectionTest);});
   if(mobile)await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
@@ -193,6 +194,17 @@ async function run(engine,mobile){
     const visual=await card.evaluate(b=>({background:getComputedStyle(b).backgroundColor,hover:b.matches(":hover"),height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}));
     assert.equal(visual.background,visual.hover?"rgb(52, 78, 104)":"rgb(36, 59, 83)","Packing cards use the same personal palette");
     assert.ok(visual.height>=44&&visual.width>0,"Packing directory tiles retain usable targets");
+    const groups=await packingHome.locator("#packing-resource-groups > .troop-desk-group").evaluateAll(groups=>groups.map(group=>[...group.querySelectorAll(".resource-center-grid > :is(button,a).resource-center-card")].map(button=>({
+      tone:getComputedStyle(button).getPropertyValue("--button-card-bg").trim(),
+      height:button.getBoundingClientRect().height
+    }))).filter(group=>group.length));
+    assert.ok(groups.length>=3,"Imported and custom packing groups are represented");
+    for(const group of groups){
+      assert.equal(new Set(group.map(button=>button.tone)).size,1,"All destinations in one section share a color");
+      for(const button of group)assert.ok(button.height>=(mobile?58:44),"Maintain usable touch and desktop targets");
+    }
+    assert.equal(new Set(groups.map(group=>group[0].tone)).size,mobile?1:groups.length,"Desktop section palettes differ; mobile retains personal palette");
+    if(!mobile)assert.ok(visual.height<=54,"Desktop packing buttons are compact");
   }
   await page.evaluate(async()=>{document.getElementById("packing-panel").hidden=true;document.getElementById("leadership-reports-panel").hidden=false;document.getElementById("leadership-center").hidden=false;await resources.openAdditionalArea("plc-leadership");});
   assert.equal(await page.locator('#packing-panel [data-saved-area-resource]').count(),0);

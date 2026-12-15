@@ -1,0 +1,115 @@
+/* Compact desktop destinations. The selected personal palette anchors the first
+   group; neighboring sections use coordinated, readable colors. Mobile and
+   print retain their existing styles. No functional controls are restyled. */
+@media screen and (min-width:901px) {
+  :root {
+    --section-base-bg:var(--button-card-bg,#365c7a);
+    --section-base-fg:var(--button-card-fg,#f1eee7);
+    --section-base-hover:var(--button-card-hover,#283e50);
+    --section-base-border:var(--button-card-border,#bdc9d0);
+  }
+
+  /* Count actual groups, not headings, status messages or attached buttons. */
+  :is(.troop-desk-group,.administration-navigation-page > .administration-group):not(.administration-attached-buttons):nth-child(6n+2 of .troop-desk-group:not(.administration-attached-buttons),.administration-group:not(.administration-attached-buttons)) {
+    --section-card-bg:#285a47;--section-card-hover:#204838;--section-card-fg:#fff;--section-card-border:#83a396;
+  }
+  :is(.troop-desk-group,.administration-navigation-page > .administration-group):not(.administration-attached-buttons):nth-child(6n+3 of .troop-desk-group:not(.administration-attached-buttons),.administration-group:not(.administration-attached-buttons)) {
+    --section-card-bg:#765039;--section-card-hover:#60402d;--section-card-fg:#fff;--section-card-border:#c1a58f;
+  }
+  :is(.troop-desk-group,.administration-navigation-page > .administration-group):not(.administration-attached-buttons):nth-child(6n+4 of .troop-desk-group:not(.administration-attached-buttons),.administration-group:not(.administration-attached-buttons)) {
+    --section-card-bg:#4c537e;--section-card-hover:#3c4266;--section-card-fg:#fff;--section-card-border:#a7aac7;
+  }
+  :is(.troop-desk-group,.administration-navigation-page > .administration-group):not(.administration-attached-buttons):nth-child(6n+5 of .troop-desk-group:not(.administration-attached-buttons),.administration-group:not(.administration-attached-buttons)) {
+    --section-card-bg:#28636d;--section-card-hover:#20515a;--section-card-fg:#fff;--section-card-border:#8fb7bd;
+  }
+  :is(.troop-desk-group,.administration-navigation-page > .administration-group):not(.administration-attached-buttons):nth-child(6n+6 of .troop-desk-group:not(.administration-attached-buttons),.administration-group:not(.administration-attached-buttons)) {
+    --section-card-bg:#734354;--section-card-hover:#603445;--section-card-fg:#fff;--section-card-border:#c9a0af;
+  }
+
+  /* Configured sections appended to an existing page use a separate sequence.
+     Configured buttons attached to a built-in group inherit that group's tone. */
+  .administration-navigation-page[data-administration-extension] > :is(.troop-desk-group,.administration-group):nth-child(6n+1) {
+    --section-card-bg:#4b626e;--section-card-hover:#3d505a;--section-card-fg:#fff;--section-card-border:#a4b6bf;
+  }
+  .administration-navigation-page[data-administration-extension] > :is(.troop-desk-group,.administration-group):nth-child(6n+2) {
+    --section-card-bg:#625633;--section-card-hover:#514627;--section-card-fg:#fff;--section-card-border:#bdb38e;
+  }
+  .administration-navigation-page[data-administration-extension] > :is(.troop-desk-group,.administration-group):nth-child(6n+3) {
+    --section-card-bg:#526343;--section-card-hover:#435236;--section-card-fg:#fff;--section-card-border:#a9b69c;
+  }
+  .administration-navigation-page[data-administration-extension] > :is(.troop-desk-group,.administration-group):nth-child(6n+4) {
+    --section-card-bg:#745271;--section-card-hover:#60415e;--section-card-fg:#fff;--section-card-border:#c3a7c1;
+  }
+  .administration-navigation-page[data-administration-extension] > :is(.troop-desk-group,.administration-group):nth-child(6n+5) {
+    --section-card-bg:#795249;--section-card-hover:#65423b;--section-card-fg:#fff;--section-card-border:#c9aaa3;
+  }
+  .administration-navigation-page[data-administration-extension] > :is(.troop-desk-group,.administration-group):nth-child(6n+6) {
+    --section-card-bg:#3b5f84;--section-card-hover:#304d6c;--section-card-fg:#fff;--section-card-border:#a2b8d2;
+  }
+
+  body:not(.mobile-basecamp) #main :is(.troop-desk-group > .resource-center-grid,#patrol-center-panel > .resource-center-grid,#advancement-panel #advancement-section-buttons):not(:has(>article.resource-center-card)),
+  body:not(.mobile-basecamp) #main :is(.administration-navigation-page > .administration-group,.administration-attached-buttons.administration-group) {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,174px),1fr));
+    max-width:960px;
+    gap:7px;
+  }
+  body:not(.mobile-basecamp) #main .administration-navigation-page > .administration-group > h3 {
+    grid-column:1/-1;
+  }
+
+  /* Match only destination links/buttons, not inline written content, checklists,
+     navigation, edit controls or semantic action buttons. Locally overriding
+     the palette variables also works with the existing personal color CSS. */
+  body:not(.mobile-basecamp) #main :is(.resource-center-grid > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-attached-buttons.administration-group > .administration-module):not([hidden]) {
+    --button-card-bg:var(--section-card-bg,var(--section-base-bg));
+    --button-card-fg:var(--section-card-fg,var(--section-base-fg));
+    --button-card-hover:var(--section-card-hover,var(--section-base-hover));
+    --button-card-border:var(--section-card-border,var(--section-base-border));
+    box-sizing:border-box;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    flex-direction:row;
+    text-align:left;
+    min-width:0;
+    width:100%;
+    min-height:44px;
+    margin:0;
+    padding:6px 10px;
+    gap:7px;
+    border:1px solid var(--button-card-border);
+    border-radius:7px;
+    background:var(--button-card-bg)!important;
+    color:var(--button-card-fg)!important;
+    font-family:inherit;
+    font-size:14px;
+    font-weight:650;
+    line-height:1.25;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    text-decoration:none;
+  }
+  body:not(.mobile-basecamp) #main :is(.resource-center-grid > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-attached-buttons.administration-group > .administration-module):hover:not(:disabled) {
+    background:var(--button-card-hover)!important;
+    color:var(--button-card-fg)!important;
+  }
+  body:not(.mobile-basecamp) #main :is(.resource-center-grid > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-attached-buttons.administration-group > .administration-module) :is(.resource-center-name,svg) {
+    color:inherit!important;
+  }
+  body:not(.mobile-basecamp) #main :is(.resource-center-grid > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-attached-buttons.administration-group > .administration-module) svg {
+    flex:none;width:18px;height:18px;
+  }
+  body:not(.mobile-basecamp) #main .resource-center-grid > :is(button,a).resource-center-card .resource-center-name {
+    min-width:0;font-size:14px;line-height:1.25;font-weight:650;overflow-wrap:anywhere;
+  }
+  body:not(.mobile-basecamp) #main #advancement-panel #advancement-section-buttons .resource-center-card img {
+    width:24px;height:24px;object-fit:contain;flex:none;
+  }
+  body:not(.mobile-basecamp) #main :is(.resource-center-grid > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-attached-buttons.administration-group > .administration-module):focus-visible {
+    outline:2px solid var(--theme-deep,#365c7a);outline-offset:2px;
+  }
+  :root[data-basecamp-appearance="dark"] body:not(.mobile-basecamp) #main :is(.resource-center-grid > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-attached-buttons.administration-group > .administration-module):focus-visible {
+    outline-color:var(--night-text,#edf3f5);
+  }
+}
