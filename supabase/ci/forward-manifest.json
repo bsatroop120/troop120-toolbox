@@ -6732,7 +6732,7 @@
   {
     "version": "20261215032743",
     "path": "supabase/migrations/20261215032743_administration_button_destinations.sql",
-    "git_blob": "f92e7ce4e4faba4453b9cff5394ee1a9f49f5433",
+    "git_blob": "b5987db38cba6d855626513108b99a25d33d6b45",
     "requires": [
       "table:public.toolbox_packing_lists",
       "table:public.toolbox_resources",

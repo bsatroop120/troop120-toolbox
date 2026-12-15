@@ -57,19 +57,7 @@ begin
         if kind='google-folder' and target ~ '^https://drive\.google\.com/drive/folders/[A-Za-z0-9_-]+'
            and char_length(target)<=2048 and target !~ '[[:space:][:cntrl:]\\]'
         then continue; end if;
-        if kind='packing-list' and target ~ '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}
-           and target ~ '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'
-           and exists(select 1 from public.toolbox_resources r where r.unit_id=p_unit_id and r.id=target::uuid
-             and (kind='resource' or (kind='uploaded-documents' and r.card_type='native-upload')
-               or (kind='written' and (r.card_type='written' or r.url is null and r.card_type is null))
-               or (kind='checklist' and r.card_type='checklist')))
-        then continue; end if;
-        raise invalid_parameter_value using message='Invalid or unavailable Destination';
-      end loop;
-    end loop;
-  end loop;
-end;
-$$;
+        if kind='packing-list' and target ~ '^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$'
            and exists(select 1 from public.toolbox_packing_lists p where p.unit_id=p_unit_id and p.id::text=target)
         then continue; end if;
         if kind in ('resource','uploaded-documents','written','checklist')
@@ -116,7 +104,7 @@ begin
         then continue; end if;
         if button->>'kind'='packing-list' and (
           not toolbox_private.can_read_album_archive(p_unit_id)
-          or not exists(select 1 from public.toolbox_packing_lists p where p.unit_id=p_unit_id and p.id::text=button->>'target')
+          or not exists(select 1 from public.toolbox_packing_lists p where p.unit_id=p_unit_id and p.id::text=(button->>'target'))
         ) then continue; end if;
         visible_buttons:=visible_buttons||jsonb_build_array(button-'roles'-'hidden');
       end loop;
@@ -136,7 +124,7 @@ create function public.save_toolbox_admin_navigation_layout_with_resources(
   p_unit_id uuid,p_expected_revision integer,p_items jsonb,p_resources jsonb
 )
 returns jsonb language plpgsql security invoker set search_path='' as $body$
-declare resource jsonb; result jsonb; resource_id text; card_type text; refs integer;
+declare resource jsonb; result jsonb; resource_id text; draft_type text; refs integer;
         i record; s record; b record; path text[]; mapping jsonb:='{}'::jsonb;
         adjusted jsonb:=p_items; existing jsonb; roles text[];
 begin
@@ -163,21 +151,21 @@ begin
       or jsonb_typeof(resource->'body') is distinct from 'string'
       or jsonb_typeof(resource->'checklist_items') is distinct from 'array'
     then raise invalid_parameter_value using message='Invalid resource draft';end if;
-    resource_id:=resource->>'id';card_type:=resource->>'card_type';
-    if mapping ? resource_id or not coalesce(card_type in ('checklist','written'),false)
+    resource_id:=resource->>'id';draft_type:=resource->>'card_type';
+    if mapping ? resource_id or not coalesce(draft_type in ('checklist','written'),false)
        or exists(select 1 from public.toolbox_resources r where r.unit_id=p_unit_id and r.id::text=resource_id)
     then raise invalid_parameter_value using message='Invalid or duplicate resource draft';end if;
     select count(*) into refs
       from jsonb_array_elements(p_items) item
       cross join lateral jsonb_array_elements(item->'sections') section
       cross join lateral jsonb_array_elements(section->'buttons') button
-      where button->>'target'=resource_id and (button->>'kind'=card_type or button->>'kind'='resource');
+      where button->>'target'=resource_id and (button->>'kind'=draft_type or button->>'kind'='resource');
     if refs=0 then raise invalid_parameter_value using message='Unreferenced resource draft';end if;
     roles:=array(select jsonb_array_elements_text(resource->'visible_roles'));
     result:=public.save_toolbox_resource_card(p_unit_id,null,0,resource->>'category',resource->>'title',null,
-      resource->>'body',roles,(resource->>'hidden')::boolean,card_type,resource->>'description',
-      case card_type when 'checklist' then 'checklist' else 'book' end,resource->'checklist_items');
-    mapping:=mapping||jsonb_build_object(resource_id,jsonb_build_object('id',result->>'id','type',card_type));
+      resource->>'body',roles,(resource->>'hidden')::boolean,draft_type,resource->>'description',
+      case draft_type when 'checklist' then 'checklist' else 'book' end,resource->'checklist_items');
+    mapping:=mapping||jsonb_build_object(resource_id,jsonb_build_object('id',result->>'id','type',draft_type));
   end loop;
 
   -- Replace references, not content. Multiple buttons can share the same new master.
@@ -185,11 +173,11 @@ begin
     for s in select value,ord from jsonb_array_elements(i.value->'sections') with ordinality x(value,ord) loop
       for b in select value,ord from jsonb_array_elements(s.value->'buttons') with ordinality x(value,ord) loop
         resource_id:=b.value->>'target';
-        if b.value->>'kind' in ('resource','checklist','written','uploaded-documents') and mapping ? resource_id then
-          if b.value->>'kind' not in ('resource',mapping->resource_id->>'type')
+        if b.value->>'kind' in ('resource','checklist','written','uploaded-documents') and (mapping ? resource_id) then
+          if b.value->>'kind' not in ('resource',(mapping->resource_id)->>'type')
           then raise invalid_parameter_value using message='Incorrect resource type';end if;
           path:=array[(i.ord-1)::text,'sections',(s.ord-1)::text,'buttons',(b.ord-1)::text,'target'];
-          adjusted:=jsonb_set(adjusted,path,mapping->resource_id->'id',false);
+          adjusted:=jsonb_set(adjusted,path,(mapping->resource_id)->'id',false);
         end if;
       end loop;
     end loop;

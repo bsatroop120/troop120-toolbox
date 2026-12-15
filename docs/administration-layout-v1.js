@@ -118,6 +118,8 @@
     };
     function field(label, input) {
       const node = make("label");
+      // Explicit names prevent option text from contaminating the control's label.
+      input.setAttribute("aria-label",label);
       if (input.type === "checkbox") {
         node.className = "administration-dialog-checkbox";
         node.append(input, make("span", label));
@@ -397,10 +399,10 @@
       const error=make("p","","administration-destination-error");
       error.setAttribute("role","alert");error.hidden=true;
       const showError=message=>{error.textContent=message;error.hidden=!message;};
-      const values=new Map();
+      const values=new Map(),searches=new Map(),localDrafts=new Map();
       if(entry?.kind)values.set(kind.value,entry.kind==="packing-list"?"packing:"+entry.target:entry.target);
-      let target, drawnKind, creating=null, newResource=null,refreshing=false;
-      const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...(newResource?[newResource]:[])];
+      let target, searchInput=null, drawnKind, creating=null, refreshing=false;
+      const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...localDrafts.values()];
       function sourceGroups(){
         if(kind.value==="tool")return [["Existing tools",Object.entries(tools).map(([key,tool])=>[key,tool.label])]];
         const valid=resource=>kind.value==="resource"||resource.card_type===({written:"written",checklist:"checklist","uploaded-documents":"native-upload"})[kind.value]||kind.value==="written"&&resource.card_type==null&&!resource.url;
@@ -416,7 +418,8 @@
         const available=placements.filter(p=>!isChecklist||p.area==="packing-lists");
         if(!available.length){showError("Resource sections could not be loaded. Reopen Administration and try again.");return;}
         const previous=values.get(kind.value)||"";
-        const initial=newResource&&newResource.card_type===(isChecklist?"checklist":"written")?structuredClone(newResource):null;
+        const selectedDraft=localDrafts.get(previous);
+        const initial=selectedDraft&&selectedDraft.card_type===(isChecklist?"checklist":"written")?structuredClone(selectedDraft):null;
         const model=initial||{id:root.crypto.randomUUID(),title:label.value.trim(),description:"",body:"",card_type:isChecklist?"checklist":"written",category:available[0].key,visible_roles:[roles.value||"everyone"],hidden:false,checklist_items:[],pending:true};
         creating=model;showError("");
         const group=make("section","","administration-inline-resource");
@@ -450,8 +453,9 @@
           if(isWritten&&!content){showError("Enter the written content.");return;}
           const visibility=audience.value();
           if(!visibility.visible_roles.length||visibility.visible_roles.length>5){showError("Choose Everyone or one to five resource roles.");return;}
-          newResource={...model,title,description:desc,body:isChecklist?"":content,category:category.value,...visibility,checklist_items:isChecklist?items:[]};
-          creating=null;values.set(kind.value,newResource.id);drawTarget(false);
+          const resource={...model,title,description:desc,body:isChecklist?"":content,category:category.value,...visibility,checklist_items:isChecklist?items:[]};
+          localDrafts.set(resource.id,resource);
+          creating=null;values.set(kind.value,resource.id);drawTarget(false);
         }));
         group.append(controls);destination.replaceChildren(group);kind.disabled=true;
       }
@@ -461,16 +465,27 @@
         const ok=await refreshCatalog();
         refreshing=false;
         if(!currentSession()||!dialog.open||creating)return;
-        if(ok){drawTarget();}else showError("The destination catalog could not be refreshed.");
+        if(ok){
+          if(kind.value==="tool"||referenceKinds.has(kind.value)){
+            const focused=doc.activeElement===searchInput?"search":doc.activeElement===target?"target":null;
+            drawTarget();
+            if(focused==="search")searchInput?.focus();
+            if(focused==="target")target?.focus();
+          }
+        }else showError("The destination catalog could not be refreshed.");
       }
       function drawTarget(remember=true) {
-        if(remember&&drawnKind&&target&&!creating)values.set(drawnKind,target.value);
-        drawnKind=kind.value;kind.disabled=false;showError("");
+        if(remember&&drawnKind&&target&&!creating){
+          values.set(drawnKind,target.value);
+          if(searchInput)searches.set(drawnKind,searchInput.value);
+        }
+        drawnKind=kind.value;kind.disabled=false;searchInput=null;showError("");
         const value=values.get(kind.value)||"";
         if (kind.value === "tool" || referenceKinds.has(kind.value)) {
           const groups=sourceGroups();
           const caption=kind.value==="checklist"?"Select checklist":kind.value==="tool"?"Select tool":kind.value==="written"?"Select written content":kind.value==="uploaded-documents"?"Select uploaded documents":"Select resource";
           const search=make("input");search.type="search";search.placeholder="Search by name";
+          searchInput=search;search.value=searches.get(kind.value)||"";
           target=make("select");
           const note=make("p","","administration-destination-help");
           const drawOptions=selected=>{
@@ -539,6 +554,7 @@
         event.preventDefault();
         const name=label.value.trim();
         if(!name||name.length>80||/[\x00-\x1f\x7f]/.test(name)){showError("Enter a valid name (1–80 characters).");label.focus();return;}
+        if(!currentSession()||busy)return;
         const attributes = {label:name,hidden:hidden.checked};
         if (type !== "Section") Object.assign(attributes,{icon:glyph.value,roles:[roles.value]});
         if(type==="Button"){
@@ -555,7 +571,8 @@
             if(!selectedTarget){showError("Enter a valid HTTPS link for this destination type.");target.focus();return;}
           }
           Object.assign(attributes,{kind:selectedKind,target:selectedTarget});
-          if(newResource&&selectedTarget===newResource.id)pendingResources.set(newResource.id,newResource);
+          const staged=localDrafts.get(selectedTarget);
+          if(staged)pendingResources.set(staged.id,staged);
         }
         const rowEntry = entry || fresh(attributes.label,type === "Nav Item" ? {sections:[]} : type === "Section" ? {buttons:[]} : {});
         Object.assign(rowEntry,attributes);
@@ -598,7 +615,7 @@
         }
         if (!edit) return;
         const [manager, resources, imported, sections] = edit;
-        if (!matches() || manager.error || !Array.isArray(manager.data?.items)) return;
+        if (!matches() || getAdminUnit()!==unit || manager.error || !Array.isArray(manager.data?.items)) return;
         baseline=withBuiltins(manager.data.items);
         draft=structuredClone(baseline);
         revision=manager.data.revision;
