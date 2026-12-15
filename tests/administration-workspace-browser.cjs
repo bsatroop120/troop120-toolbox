@@ -425,7 +425,12 @@ async function run(){
       await editor.getByLabel("Button label").fill("Scout Frontcountry Pack List");
       assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
       await editor.getByLabel("Destination type").selectOption("google-document");
-      await editor.getByLabel("Google Docs URL",{exact:true}).fill("https://docs.google.com/document/d/fictional-frontcountry/edit?usp=sharing");
+      await editor.getByLabel("Google Drive file URL",{exact:true}).fill("https://docs.google.com/document/d/fictional-frontcountry/edit?usp=sharing");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await editor.getByRole("region",{name:"Section: Frontcountry",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
+      await editor.getByLabel("Button label").fill("Camping gear sheet");
+      await editor.getByLabel("Destination type").selectOption("google-document");
+      await editor.getByLabel("Google Drive file URL",{exact:true}).fill("https://docs.google.com/spreadsheets/d/fictional-camping-gear/edit#gid=123");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("region",{name:"Section: Frontcountry",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Frontcountry Documents");
@@ -581,6 +586,12 @@ async function run(){
         await reader.waitFor({state:"hidden"});
         assert.equal(await frontcountryLink.isVisible(),true);
       }
+      await frontcountry.getByRole("button",{name:"Camping gear sheet",exact:true}).click();
+      await reader.waitFor({state:"visible"});
+      assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/spreadsheets/d/fictional-camping-gear/preview?gid=123#gid=123");
+      assert.equal(await reader.getByRole("link",{name:"Print",exact:true}).getAttribute("href"),"https://docs.google.com/spreadsheets/d/fictional-camping-gear/export?gid=123&format=pdf");
+      await reader.getByRole("button",{name:"Back to Packing Lists",exact:false}).click();
+      await reader.waitFor({state:"hidden"});
       await frontcountry.getByRole("button",{name:"Frontcountry Documents",exact:true}).click();
       const folderDoc=reader.getByRole("button",{name:"Folder document",exact:true});
       await folderDoc.waitFor({state:"visible"});

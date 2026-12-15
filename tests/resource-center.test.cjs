@@ -63,3 +63,29 @@ test("Resource Management supports safe custom section placement in both member 
  assert.match(sql,/lock_unit_permission\(p_unit_id,'resources'\)/);
  assert.match(sql,/revoke all on function public.add_toolbox_resource_section/);
 });
+
+
+test("Google Drive File recognizes full Google file URLs and rejects unsafe or folder links",()=>{
+ const {fileUrlLinks,docLinks,fileLinks}=require("../docs/google-destination-viewer-v1.js");
+ const id="fictional-file-id-123";
+ const host="https://docs.google.com/";
+ const doc=fileUrlLinks(host+"document/u/0/d/"+id+"/edit?tab=t.abc");
+ assert.equal(doc.type,"document");
+ assert.equal(doc.preview,host+"document/d/"+id+"/preview?tab=t.abc");
+ assert.equal(docLinks(host+"document/d/"+id+"/edit").print,host+"document/d/"+id+"/export?format=pdf");
+ const sheet=fileUrlLinks(host+"spreadsheets/d/"+id+"/edit?resourcekey=abc#gid=321");
+ assert.equal(sheet.preview,host+"spreadsheets/d/"+id+"/preview?resourcekey=abc&gid=321#gid=321");
+ assert.equal(sheet.print,host+"spreadsheets/d/"+id+"/export?resourcekey=abc&gid=321&format=pdf");
+ assert.equal(docLinks(sheet.original),null);
+ const slides=fileUrlLinks(host+"presentation/d/"+id+"/edit#slide=id.test");
+ assert.equal(slides.preview,host+"presentation/d/"+id+"/preview#slide=id.test");
+ assert.equal(slides.print,host+"presentation/d/"+id+"/export/pdf");
+ const form=fileUrlLinks(host+"forms/d/e/"+id+"/viewform?entry.1=hello");
+ assert.equal(form.preview,host+"forms/d/e/"+id+"/viewform?entry.1=hello&embedded=true");
+ assert.equal(form.print,undefined);
+ const drive=fileUrlLinks("https://drive.google.com/file/d/"+id+"/view?resourcekey=abc");
+ assert.equal(drive.preview,"https://drive.google.com/file/d/"+id+"/preview?resourcekey=abc");
+ assert.equal(fileUrlLinks("https://drive.google.com/open?id="+id).type,"drive");
+ assert.equal(fileLinks({id,name:"Fixture sheet",url:"https://drive.google.com/open?id="+id,mime_type:"application/vnd.google-apps.spreadsheet"}).type,"spreadsheets");
+ for(const bad of ["https://drive.google.com/drive/folders/"+id,"http://docs.google.com/document/d/"+id,"https://docs.google.com.invalid/document/d/"+id,"https://user@docs.google.com/document/d/"+id,"https://docs.google.com/spreadsheets/d/"+id+"/edit?gid=1#gid=2","https://drive.google.com/open?id="+id+"&id=another-file-id","https://docs.google.com/document/d/"+id+"/edit?resourcekey=a&resourcekey=b"])assert.equal(fileUrlLinks(bad),null,bad);
+});
