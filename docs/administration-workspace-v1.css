@@ -1294,3 +1294,27 @@
     #main #administration-workspace .administration-custom-section .administration-entry-edit {gap: .25rem; padding-inline: .2rem;}
   }
 }
+
+.administration-protected-section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+  min-width: 0;
+}
+.administration-protected-section small { color: var(--muted); }
+.administration-protected-section .administration-section-heading { margin: 0; }
+.administration-attached-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: .5rem 0;
+}
+.administration-attached-buttons .administration-module { max-inline-size: 100%; overflow-wrap: anywhere; }
+
+@media (min-width: 701px) and (pointer: fine) {
+  #main #administration-workspace .administration-layout-list > button[aria-pressed] {
+    min-block-size: 34px;
+    margin-block: 0;
+  }
+}

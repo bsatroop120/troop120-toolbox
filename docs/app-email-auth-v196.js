@@ -856,7 +856,8 @@ async function start() {
     }
     window.BasecampAdminNavigation.reveal(el("admin-navigation"));
     if(administrationHome)el("administration-workspace").dispatchEvent(new CustomEvent("administration-home"));
-    if(mode!=="admin"&&!patrolChecklist)administrationLayout.renderExtension(id,tool);
+    if(administrationHome)administrationLayout.renderExtension("administration-workspace",null);
+    else if(mode!=="admin"&&!patrolChecklist)administrationLayout.renderExtension(id,tool);
     return true;
   }
   for(const b of el("packing-navigation").querySelectorAll("[data-packing-category]"))b.addEventListener("click",()=>openPanel("packing-panel",b.dataset.packingCategory,"troop"));

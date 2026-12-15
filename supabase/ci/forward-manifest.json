@@ -6771,5 +6771,22 @@
       "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
     ],
     "test": "supabase/tests/204b_administration_navigation_placement.sql"
+  },
+  {
+    "version": "20261215041000",
+    "path": "supabase/migrations/20261215041000_administration_page_extensions.sql",
+    "git_blob": "bb32269520ee7d81b5498f9f6a5c12789c0c0916",
+    "requires": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
+    ],
+    "test": "supabase/tests/205b_administration_page_extensions.sql"
   }
 ]

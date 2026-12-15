@@ -104,6 +104,7 @@
         for (const [heading,tools] of toolGroups[group.page]) {
           const section = make("div");
           section.className = "administration-tool-group";
+          section.dataset.layoutSection = {reports:"leadership/plc",attendance:"leadership/operations","annual-calendar":"desk/information"}[tools[0][0]];
           const caption = make("h4",heading);
           caption.className = "administration-tool-group-title";
           section.append(caption);
