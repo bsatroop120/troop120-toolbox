@@ -466,6 +466,10 @@ async function start() {
       openPanel("event-details-panel",null,"troop");
       if(!el("event-details-panel").hidden)eventDetails.open(context.event,context.back,context.options);
     }},"troop");
+  },canOpenMeal:(context,patrolId)=>!!bandUnit&&bandUnit===mealUnit&&context.unit===bandUnit&&context.generation===generation&&allowedPanels.has("meal-planning-panel")&&patrolNavRows.some(p=>p.id===patrolId),
+  openMealPlan:(context,plan)=>{
+    if(!bandUnit||bandUnit!==mealUnit||context.unit!==bandUnit||context.generation!==generation)return;
+    openPanel("meal-planning-panel",{mealPlanId:plan.id},"troop",plan.patrol_id);
   },goBack:(panel,year)=>openPanel(panel,year),openPacking:(category,listId)=>{if(bandUnit&&bandUnit===mealUnit){openPanel("packing-panel",category,"troop",null,null,listId);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));}}});
   function showEventDetails(e,back,annualYear=null,sourceName=null){
     const annual=back==="annual-calendar-panel"&&Number.isInteger(annualYear);
@@ -837,7 +841,7 @@ async function start() {
     if((id==="dashboard-panel"||id==="overview-panel"||id==="announcements-admin-panel")&&!announcementBusy)void loadAnnouncements(generation);
     if(id==="patrol-admin-panel")void mealPlanning.openPatrol();
     if(id==="all-patrols-panel")void renderAllPatrols();
-    if(id==="meal-planning-panel")void mealPlanning.open(patrolId);
+    if(id==="meal-planning-panel")void mealPlanning.open(patrolId,tool?.mealPlanId||null);
     if(id==="patrol-roster-panel"&&(!rosterViewRecord||rosterViewRecord.patrol_id!==patrolId))void loadRosterView(patrolId);
     if(id==="appearance-panel"){renderAppearance();if(!appearanceReady&&!appearanceLoading&&!appearanceBusy)void loadAppearance(generation);void branding.open();}else branding.close();
     if(id==="my-settings-panel"){mySettings.open(tool);quickAccess.open();}

@@ -1,4 +1,6 @@
 "use strict";
+// Canonical persisted meal-plan identity, shared with Upcoming Events.
+window.BasecampMealPlanEventKey=e=>/^(google|scoutbook):[a-f0-9]{64}$/.test(e?.event_key||"")&&e.event_key.startsWith(e.source+":")?e.event_key:e?.event_url||(e?.starts_at&&e?.title?e.starts_at+"|"+e.title:"");
 window.createToolboxMealPlanning = function createToolboxMealPlanning({client,getUnit,getMealUnit,getGeneration,el,message,icon,onPatrolAccess=()=>{},onPatrolChanged=()=>{}}){
   const duties=[
     ["head-cook","Head Cook","Plan and execute meal preparation, coordinate the Assistant Cook, operate stoves or cook fires, handle seasoning, and ensure food hygiene and safety."],
@@ -32,7 +34,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
   const schedule=window.basecampMealEventSchedule;
   const defaultPlan=event=>{const template=schedule.build(event);return {roster_required:true,meals:template.meals.map(m=>meal(m.day,m.kind)),daily_duties:template.days.map(day=>({day,duties:{}})),shoppers:[null,null],shopping:ensureShoppingRow([]),attending:null};};
   const when=e=>{try{return schedule.describe(e);}catch{return new Date(e.event_start||e.starts_at).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",year:"numeric"});}};
-  const eventKey=e=>/^(google|scoutbook):[a-f0-9]{64}$/.test(e.event_key||"")&&e.event_key.startsWith(e.source+":")?e.event_key:e.event_url||e.starts_at+"|"+e.title;
+  const eventKey=window.BasecampMealPlanEventKey;
   function isMealPlanningMeeting(title){
   const name=title.trim().replace(/[’']/g,"").replace(/\s+/g," ");
   return /\bmeetings?\b/i.test(name)
@@ -334,7 +336,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
       if(validMeal(u,g)&&selectedPatrolId===patrol&&!$("meal-planning-panel").hidden&&mealReady)message("meal-status",reason,true);
     }finally{if(valid()){removing=false;renderList()}}
   }
-  async function open(patrolId=selectedPatrolId){
+  async function open(patrolId=selectedPatrolId,planId=null){
     if(removing||lockBusy)return;
     if(editor&&!$("meal-editor").hidden&&patrolId===selectedPatrolId)return;
     if(lease)await releaseLock();lockInfo=null;
@@ -363,6 +365,8 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
       const seen=new Set();
       events=window.BasecampEventSources.merge(snapshot?.events,google?.events,scoutbook?.events,visibility).filter(e=>e&&typeof e.title==="string"&&!isMealPlanningMeeting(e.title)&&Number.isFinite(Date.parse(e.starts_at))&&Number.isFinite(Date.parse(e.ends_at))&&Math.max(Date.parse(e.starts_at),Date.parse(e.ends_at))>=Date.now()).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).filter(e=>{const key=eventKey(e);if(seen.has(key))return false;seen.add(key);return true});
       mealReady=true;renderList();message("meal-status",!lockInfo?"Edit availability could not be confirmed. Plans can be viewed; refresh to edit.":editablePatrols().length&&!visibility?"Calendar visibility unavailable. Existing plans remain accessible.":"",!lockInfo||!!editablePatrols().length&&!visibility);
+      // A linked event opens only a saved, currently authorized plan.
+      if(planId){if(records.some(p=>p.id===planId&&p.patrol_id===patrolId))await openSaved(planId);else message("meal-status","This saved meal plan is no longer available.",true);}
     }catch{if(validMeal(u,g)&&seq===loadSeq&&!$("meal-planning-panel").hidden){mealReady=false;mealPatrols=[];mealRoster=[];plans=[];events=[];renderList();message("meal-status","Meal plans could not be loaded. Confirm migration 025 is installed and your account has access.",true)}}
   }
   $("meal-patrol-filter").addEventListener("change",renderList);
