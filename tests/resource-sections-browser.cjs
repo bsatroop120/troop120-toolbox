@@ -147,6 +147,8 @@ async function run(engine,mobile){
   },mobile);
   await page.addStyleTag({path:"docs/"+activeAsset("mobile-section-cards","css")});
   await page.addStyleTag({path:"docs/resource-management-v1.css"});
+  await page.addStyleTag({path:"docs/resource-center-v9.css"});
+  await page.addStyleTag({path:"docs/personal-button-colors-v3.css"});
   await page.addScriptTag({path:"docs/"+activeAsset("resources")});
   await page.evaluate(()=>{window.resources=window.createToolboxResources(window.sectionTest);});
   if(mobile)await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
@@ -183,6 +185,13 @@ async function run(engine,mobile){
   await page.evaluate(async()=>{window.hideFixturePacking(false);await resources.openAdditionalArea("packing-lists");});
   assert.equal(await packingHome.getByRole("button",{name:"Truck Camp Pack List",exact:true}).count(),1);
   assert.equal(await page.locator("#packing-reader").isVisible(),false,"Opening directory never auto-opens a checklist");
+  for(const mode of ["light","dark"]){
+    await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;document.documentElement.dataset.basecampButtonColors="navy-cream";},mode);
+    const card=packingHome.getByRole("button",{name:"Backpacking Patrol Pack List",exact:true});
+    const visual=await card.evaluate(b=>({background:getComputedStyle(b).backgroundColor,height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}));
+    assert.equal(visual.background,"rgb(36, 59, 83)","Packing cards use the same personal palette");
+    assert.ok(visual.height>=44&&visual.width>0,"Packing directory tiles retain usable targets");
+  }
   await page.evaluate(async()=>{document.getElementById("packing-panel").hidden=true;document.getElementById("leadership-reports-panel").hidden=false;document.getElementById("leadership-center").hidden=false;await resources.openAdditionalArea("plc-leadership");});
   assert.equal(await page.locator('#packing-panel [data-saved-area-resource]').count(),0);
   assert.equal(await page.locator('#leadership-center [data-saved-area-resource] a[href="https://example.invalid/leadership"]').count(),1);

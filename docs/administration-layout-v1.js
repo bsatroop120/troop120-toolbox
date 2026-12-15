@@ -381,6 +381,10 @@
       if(!target||target.closest("[hidden]"))return;
       activeExtension={panelId,tool};
       const item=members.find(entry=>entry.anchor===builtin[0]);
+      if(packingDirectory){
+        const heading=doc.getElementById("packing-center-title");
+        if(heading)heading.textContent=item?.label||"Packing Lists";
+      }
       if(!item?.sections.length)return;
       const addition=memberPage(item,false,"everyone",packingDirectory);
       addition.firstElementChild.remove();
@@ -843,7 +847,7 @@
         if (matches() && !result.error && Array.isArray(result.data?.items)) {
           members = result.data.items;
           suppressed = result.data.suppressed || [];
-          renderMembers();
+          renderMembers();updateOpenPage();
         }
         if (!edit) return;
         const [manager, resources, imported, sections] = edit;

@@ -374,6 +374,19 @@ async function run(){
       assert.equal(await eagles.isChecked(),false);
       const editor=page.locator("#administration-layout");
       const editorActions=page.locator(".administration-layout-actions");
+      // Reproduce a section saved under the protected, existing Packing Lists page,
+      // with the legacy Page Only default and a Google document destination.
+      await picker.getByRole("button",{name:"Packing Lists",exact:true}).click();
+      await editor.getByRole("button",{name:"Add Section",exact:true}).click();
+      await editor.getByLabel("Section name").fill("Frontcountry");
+      assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await editor.getByRole("button",{name:"Add Button",exact:true}).click();
+      await editor.getByLabel("Button label").fill("Scout Frontcountry Pack List");
+      assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
+      await editor.getByLabel("Destination type").selectOption("google-document");
+      await editor.getByLabel("Google Docs URL",{exact:true}).fill("https://docs.google.com/document/d/fictional-frontcountry/edit");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Nav Item",exact:true}).click();
       await editor.getByLabel("Nav Item name").fill("Training");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
@@ -494,6 +507,16 @@ async function run(){
       assert.equal(staged.length,1,"Multiple references create only one draft and cancelled work is excluded");
       assert.deepEqual(staged[0].checklist_items.map(i=>i.label),["Food","Water"]);
       assert.deepEqual(staged[0].visible_roles,["scout","parent"]);
+      await page.evaluate(()=>window.__openPackingFixture());
+      const packingHome=page.locator("#packing-center");
+      const frontcountry=packingHome.getByRole("group",{name:"Frontcountry",exact:true});
+      const frontcountryLink=frontcountry.getByRole("link",{name:"Scout Frontcountry Pack List",exact:true});
+      assert.equal(await frontcountryLink.isVisible(),true,"Saved page-only section is visible on the Packing Lists directory");
+      assert.equal(await frontcountryLink.getAttribute("href"),"https://docs.google.com/document/d/fictional-frontcountry/edit");
+      assert.equal(await frontcountryLink.getAttribute("class"),"resource-center-card");
+      assert.equal(await page.locator("#packing-reader").isVisible(),false);
+      assert.equal(await page.locator("#navigation").getByRole("button",{name:"Scout Frontcountry Pack List",exact:true}).count(),0,"Page-only button does not leak into the sidebar");
+      await page.evaluate(()=>{const el=id=>document.getElementById(id);el("packing-panel").hidden=true;});
       await page.locator("#navigation").getByRole("button",{name:"Training",exact:true}).click();
       const member=page.locator("#custom-navigation-panel");
       assert.equal(await member.getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");
