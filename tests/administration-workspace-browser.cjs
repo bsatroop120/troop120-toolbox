@@ -378,7 +378,7 @@ async function run(){
       await editor.getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Fictional website");
       await editor.getByLabel("Destination type").selectOption("website");
-      await editor.getByLabel("Destination",{exact:true}).fill("https://example.invalid/help");
+      await editor.getByLabel("Website URL",{exact:true}).fill("https://example.invalid/help");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editorActions.getByRole("button",{name:"Preview",exact:true}).click();
       await editor.locator("dialog").getByRole("heading",{name:"Sources"}).waitFor({state:"visible"});

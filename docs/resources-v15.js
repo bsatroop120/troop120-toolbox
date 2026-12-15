@@ -1,4 +1,29 @@
 "use strict";
+// Shared item editor for Resource Management and the Administration button draft.
+window.renderBasecampChecklistItemEditor=function({container,items,onChange,isBusy=()=>false}){
+  const doc=container.ownerDocument;
+  function control(text,fn,aria,disabled=false){
+    const b=doc.createElement("button");b.type="button";b.className="secondary";
+    b.textContent=text;b.setAttribute("aria-label",aria);
+    b.disabled=disabled||isBusy();b.addEventListener("click",fn);return b;
+  }
+  function draw(){
+    container.replaceChildren();
+    for(const [index,item] of items.entries()){
+      const row=doc.createElement("div"),input=doc.createElement("input");
+      row.className="resource-checklist-edit-row";input.maxLength=160;input.value=item.label;
+      input.disabled=isBusy();input.setAttribute("aria-label","Checklist item "+(index+1));input.dataset.checklistEditItem=item.id;
+      input.addEventListener("input",()=>{item.label=input.value;onChange();});
+      const move=direction=>{const next=index+direction;if(isBusy()||next<0||next>=items.length)return;[items[index],items[next]]=[items[next],items[index]];draw();onChange();};
+      const up=control("↑",()=>move(-1),"Move item "+(index+1)+" up",index===0);
+      const down=control("↓",()=>move(1),"Move item "+(index+1)+" down",index===items.length-1);
+      up.dataset.checklistBoundary=String(index===0);down.dataset.checklistBoundary=String(index===items.length-1);
+      const remove=control("Remove",()=>{if(isBusy())return;items.splice(index,1);draw();onChange();},"Remove item "+(index+1));
+      row.append(input,up,down,remove);container.append(row);
+    }
+  }
+  draw();
+};
 window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration,getLegacyUnit=()=>true}){
   const categories=new Map([["electronic-use-policy","Electronic Use Policy"],["eagle-source","Trail to Eagle"],["leadership-resources","Position of Responsibility"],["advancement-resources","Playbook"],["camping-gear","Camping Gear"],["new-scouts-parents","New Scouts & Parents"]]);
   const dedicated=new Set(["leadership-resources","electronic-use-policy","camping-gear","new-scouts-parents","eagle-source"]);
@@ -783,18 +808,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
   }
   function renderChecklistEditor(){
-    checklistRows.replaceChildren();
-    for(const [index,item] of draftItems.entries()){
-      const row=node("div","resource-checklist-edit-row"),input=node("input");input.maxLength=160;input.value=item.label;
-      input.setAttribute("aria-label","Checklist item "+(index+1));input.dataset.checklistEditItem=item.id;
-      input.addEventListener("input",()=>{item.label=input.value;sync();});
-      const up=button("↑",()=>{if(busy||index===0)return;[draftItems[index-1],draftItems[index]]=[draftItems[index],draftItems[index-1]];renderChecklistEditor();sync();});
-      const down=button("↓",()=>{if(busy||index===draftItems.length-1)return;[draftItems[index+1],draftItems[index]]=[draftItems[index],draftItems[index+1]];renderChecklistEditor();sync();});
-      up.setAttribute("aria-label","Move item "+(index+1)+" up");down.setAttribute("aria-label","Move item "+(index+1)+" down");
-      up.dataset.checklistBoundary=String(index===0);down.dataset.checklistBoundary=String(index===draftItems.length-1);
-      const remove=button("Remove",()=>{if(busy)return;draftItems.splice(index,1);renderChecklistEditor();sync();});
-      remove.setAttribute("aria-label","Remove item "+(index+1));row.append(input,up,down,remove);checklistRows.append(row);
-    }
+    window.renderBasecampChecklistItemEditor({container:checklistRows,items:draftItems,onChange:sync,isBusy:()=>busy});
   }
   el("resource-add-checklist-item").addEventListener("click",()=>{
     if(busy||!loaded||!resourceTypedReady||draftItems.length>=200)return;
@@ -1223,5 +1237,14 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     }catch(err){if(valid())message("resource-admin-status",err?.message==="Resource changed or unavailable; refresh before saving"?"This resource has changed. Copy your changes before refreshing.":"Unable to save resource. Verify the link, text and administrator access.",true)}
     finally{if(valid()){busy=false;sync()}}
   });
-  return {openConfiguredResource,reset,canLeave,closeReader,open,openPlaybook,closePlaybook,openDesk,closeDesk,openAdditionalArea,closeAdditionalArea,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
+  async function listConfiguredPlacements(){
+    const unit=getAdminUnit(),generation=getGeneration();
+    if(!unit)return [];
+    const [config,custom]=await Promise.all([readBuiltinConfig(unit,true),readSections(unit)]);
+    if(unit!==getAdminUnit()||generation!==getGeneration())return [];
+    if(!config||!custom)throw Error("Resource sections unavailable");
+    const choices=builtinDefinitions.flatMap(def=>def.keys.map(key=>({key,area:def.area,title:areaLabel(def.area)+" — "+(builtinFor(config,def.id)?.title||def.title)})));
+    return choices.concat(custom.map(row=>({key:sectionKey(row),area:row.area,title:areaLabel(row.area)+" — "+row.title})));
+  }
+  return {listConfiguredPlacements,openConfiguredResource,reset,canLeave,closeReader,open,openPlaybook,closePlaybook,openDesk,closeDesk,openAdditionalArea,closeAdditionalArea,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
 };
