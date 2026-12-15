@@ -401,6 +401,40 @@ async function run(){
       await editor.getByLabel("Destination type").selectOption("website");
       assert.equal(await editor.getByLabel("Website URL",{exact:true}).inputValue(),"https://example.invalid/help");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      const sectionCard=editor.getByRole("region",{name:"Section: Sources",exact:true});
+      const sectionRow=sectionCard.locator(".administration-section-row");
+      const buttonRow=sectionCard.locator(".administration-section-buttons > .administration-button-row");
+      assert.equal(await sectionRow.getByRole("button",{name:"Sources",exact:true}).count(),1);
+      assert.equal(await buttonRow.getByRole("button",{name:"Fictional website",exact:true}).count(),1);
+      assert.equal(await sectionRow.locator(".administration-entry-type").textContent(),"Section · 1 button");
+      assert.equal(await buttonRow.locator(".administration-entry-type").textContent(),"External website");
+      assert.equal(await buttonRow.locator(".administration-location-badge").textContent(),"Both Page and Left Navigation");
+      for(const mode of ["light","dark"]){
+        await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
+        const hierarchy=await sectionCard.evaluate(card=>{
+          const section=card.querySelector(".administration-section-row");
+          const child=card.querySelector(".administration-button-row");
+          const a=section.querySelector(".administration-entry-edit"),b=child.querySelector(".administration-entry-edit");
+          return {sectionBackground:getComputedStyle(section).backgroundColor,buttonBackground:getComputedStyle(child).backgroundColor,
+            sectionLeft:section.getBoundingClientRect().left,buttonLeft:child.getBoundingClientRect().left,
+            sectionAlign:getComputedStyle(a).justifyContent,buttonAlign:getComputedStyle(b).justifyContent,
+            sectionWeight:Number(getComputedStyle(a.querySelector("strong")).fontWeight),buttonWeight:Number(getComputedStyle(b.querySelector("strong")).fontWeight),
+            rowFits:card.scrollWidth<=card.clientWidth+1,buttonHeight:b.getBoundingClientRect().height};
+        });
+        assert.notEqual(hierarchy.sectionBackground,hierarchy.buttonBackground,"Section header has a distinct surface in "+mode);
+        assert.ok(hierarchy.buttonLeft>hierarchy.sectionLeft+5,"Buttons are visibly nested under their section");
+        assert.equal(hierarchy.sectionAlign,"flex-start");assert.equal(hierarchy.buttonAlign,"flex-start");
+        assert.ok(hierarchy.sectionWeight>hierarchy.buttonWeight,"Section title is visually dominant");
+        assert.ok(hierarchy.rowFits,"Hierarchy fits "+viewport.width+"px in "+mode);
+        if(viewport.width<=700)assert.ok(hierarchy.buttonHeight>=44,"Mobile edit target remains touch friendly");
+      }
+      await page.evaluate(()=>document.documentElement.dataset.basecampAppearance="light");
+      await sectionRow.getByRole("button",{name:"Sources",exact:true}).click();
+      await editor.getByRole("dialog",{name:"Edit Section",exact:true}).waitFor();
+      await editor.getByRole("button",{name:"Cancel",exact:true}).click();
+      await buttonRow.getByRole("button",{name:"Fictional website",exact:true}).click();
+      await editor.getByRole("dialog",{name:"Edit Button",exact:true}).waitFor();
+      await editor.getByRole("button",{name:"Cancel",exact:true}).click();
       const addButton=async title=>{
         await editor.getByRole("button",{name:"Add Button",exact:true}).click();
         await editor.getByLabel("Button label").fill(title);

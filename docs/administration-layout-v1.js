@@ -385,10 +385,26 @@
       const element = make("div", "", "administration-layout-row");
       const editButton=action(entry.label + (entry.hidden ? " (Hidden)" : ""), edit);
       if(!entry.sections){
+        const isSection=Array.isArray(entry.buttons);
+        element.classList.add(isSection?"administration-section-row":"administration-button-row");
+        editButton.classList.add("administration-entry-edit");
+        const label=make("strong",entry.label+(entry.hidden?" (Hidden)":""),"administration-entry-title");
+        const text=make("span","","administration-entry-text");
+        const metadata=make("span","","administration-entry-meta");
+        const description=isSection
+          ? "Section · "+entry.buttons.length+(entry.buttons.length===1?" button":" buttons")
+          : kinds.find(([value])=>value===(entry.kind==="packing-list"?"checklist":entry.kind))?.[1]||"Button";
+        metadata.append(make("span",description,"administration-entry-type"));
         const location=make("small",displayName(entry),"administration-location-badge");
-        location.setAttribute("aria-hidden","true");
-        editButton.append(location);
+        location.dataset.display=locationOf(entry);
+        metadata.append(location);
+        text.append(label,metadata);
+        const glyph=icon(isSection?"list":entry.icon||"file");
+        glyph.classList.add("administration-entry-icon");
+        glyph.setAttribute("aria-hidden","true");
+        editButton.replaceChildren(glyph,text);
         editButton.setAttribute("aria-label",entry.label+(entry.hidden?" (Hidden)":""));
+        editButton.title="Edit "+(isSection?"section":"button");
       }
       element.append(editButton);
       const handle=make("span","↕","administration-drag-handle");
@@ -500,11 +516,23 @@
       if(!item.sections.length)body.append(make("p","No custom sections yet.","administration-custom-empty"));
       for (const [i, section] of item.sections.entries()) {
         const box = make("section", "", "administration-group administration-custom-section");
+        box.setAttribute("aria-label","Section: "+section.label);
         box.append(row(item.sections, section, i, () => editEntry("Section", item.sections, section)));
+        const children=make("div","","administration-section-children");
+        const buttons=make("div","","administration-section-buttons");
         for (const [j, button] of section.buttons.entries()) {
-          box.append(row(section.buttons, button, j, () => editEntry("Button", section.buttons, button, item)));
+          buttons.append(row(section.buttons, button, j, () => editEntry("Button", section.buttons, button, item)));
         }
-        box.append(action("Add Button", () => editEntry("Button", section.buttons, null, item)));
+        if(!section.buttons.length)buttons.append(make("p","No buttons yet.","administration-section-empty"));
+        const addButton=action("Add Button", () => editEntry("Button", section.buttons, null, item));
+        addButton.classList.add("administration-section-add");
+        addButton.disabled=busy;
+        const plus=make("span","+","administration-section-add-icon");
+        plus.setAttribute("aria-hidden","true");
+        addButton.prepend(plus);
+        addButton.setAttribute("aria-label","Add Button");
+        children.append(buttons,addButton);
+        box.append(children);
         body.append(box);
       }
     }
