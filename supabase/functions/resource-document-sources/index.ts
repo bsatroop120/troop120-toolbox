@@ -256,10 +256,9 @@ Deno.serve(withBasecampCors(async req=>{
    }
    const folder=visibleNavigationFolder(before,input.button_id);
    if(!folder)return reply({error:"Folder unavailable"},404);
-   const connection=await getConnection();
-   if(connected(connection)&&!await approved(before,button))return reply({error:"An administrator must approve this folder for private unit access"},403);
    const access=await driveAccess();
    if(!access)return reply({error:"Folder connection not configured"},503);
+   if(access.privatePreview&&!await approved(before,button))return reply({error:"An administrator must approve this folder for private unit access"},403);
    const files=await listFolder(folder,access.token,fetcher);
    const after=await visible(),latest=visibleNavigationFolder(after,input.button_id);
    if(!latest||latest.id!==folder.id||latest.resourceKey!==folder.resourceKey||after.revision!==before.revision||!await currentDrive(access.revision)||access.privatePreview&&!await approved(after,button))return reply({error:"Folder or connection changed; refresh"},409);

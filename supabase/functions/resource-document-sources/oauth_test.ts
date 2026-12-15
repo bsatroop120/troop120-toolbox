@@ -1,6 +1,6 @@
 import { config,start,verifyState,exchange,refresh,DRIVE_SCOPE,REDIRECT } from "./oauth.ts";
 const unit="00000000-0000-4000-8000-000000000001",other="00000000-0000-4000-8000-000000000002",actor="00000000-0000-4000-8000-000000000003";
-const vars:Record<string,string>={BASECAMP_DRIVE_OAUTH_MODE:"pilot",BASECAMP_DRIVE_OAUTH_PILOT_UNITS:JSON.stringify([unit]),BASECAMP_DRIVE_OAUTH_CLIENT_ID:"fictional.apps.googleusercontent.com",BASECAMP_DRIVE_OAUTH_CLIENT_SECRET:"fictional",BASECAMP_DRIVE_OAUTH_STATE_KEY:btoa("1".repeat(32))};
+const vars:Record<string,string>={BASECAMP_DRIVE_OAUTH_MODE:"pilot",BASECAMP_DRIVE_OAUTH_PILOT_UNITS:JSON.stringify([unit]),BASECAMP_DRIVE_OAUTH_CLIENT_ID:"fictional.apps.googleusercontent.com",BASECAMP_DRIVE_OAUTH_CLIENT_SECRET:"fixture-secret-never-in-authorization-url",BASECAMP_DRIVE_OAUTH_STATE_KEY:btoa("1".repeat(32))};
 const env=(key:string)=>vars[key];
 function assert(v:unknown){if(!v)throw Error("Assertion failed");}
 async function rejects(f:()=>Promise<unknown>){let rejected=false;try{await f();}catch{rejected=true;}assert(rejected);}
