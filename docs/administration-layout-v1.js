@@ -8,6 +8,19 @@
     ["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]
   ];
   const referenceKinds = new Set(["resource","uploaded-documents","written","checklist"]);
+  const displayLocations = [["page","Page Only"],["nav","Left Navigation Only"],["both","Both Page and Left Navigation"]];
+  const locationOf = entry => displayLocations.some(([value])=>value===entry?.display) ? entry.display : "page";
+  const onSurface = (entry,surface) => locationOf(entry)===surface || locationOf(entry)==="both";
+  const displayName = entry => displayLocations.find(([value])=>value===locationOf(entry))[1];
+  const audienceAllows=(entry,audience)=>!entry.hidden&&(!entry.roles||audience==="everyone"||entry.roles.includes("everyone")||entry.roles.includes(audience));
+  const fits=(section,button)=>["page","nav"].every(surface=>!onSurface(button,surface)||onSurface(section,surface));
+  function visibleGroups(item,surface,audience="everyone",canOpen=()=>true){
+    if(!audienceAllows(item,audience))return [];
+    return item.sections.filter(section=>audienceAllows(section,audience)&&onSurface(section,surface)).map(section=>({
+      section,buttons:section.buttons.filter(button=>audienceAllows(button,audience)&&onSurface(button,surface)&&canOpen(button))
+    })).filter(group=>group.buttons.length);
+  }
+  root.BasecampNavigationPlacement={locationOf,onSurface,fits,visibleGroups};
   const urlLabels={"google-document":"Google Docs URL","google-folder":"Google Drive folder URL",website:"Website URL",video:"Video URL"};
   const validId=value=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
   function safeDestinationUrl(kind,value){
@@ -52,7 +65,7 @@
   };
 
   function create({client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
-                   enter, listResources, openResource, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null}) {
+                   enter, listResources, openResource, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null}) {
     const doc = editor.ownerDocument;
     const make = (tag, label, className) => {
       const node = doc.createElement(tag);
@@ -101,6 +114,45 @@
     let catalogWarning="",editSession=0,catalogRequest=0;
     const pendingResources=new Map();
     const originalLinks = new WeakMap();
+    const parentBranches = new Map();
+    let activeDestination=null, expansionScope="", expanded={}, memberRequest=0;
+    const parentSelectors={
+      packing:'[data-nav-key="packing"]',desk:'[data-nav-key="resources"]',
+      leadership:'[data-nav-key="leadership-reports"]',advancement:'[data-nav-key="advancement"]',
+      new:'[data-nav-key="new-scouts-parents"]',patrols:'[data-nav-key="menus"]'
+    };
+    function preferences(){
+      const actor=getActor(),unit=getUnit();
+      const key=actor&&unit?"basecamp.navigation.expanded."+unit+"."+actor:"";
+      if(key!==expansionScope){
+        expansionScope=key;expanded={};
+        if(key)try{
+          const saved=JSON.parse(root.localStorage.getItem(key)||"{}");
+          if(saved&&typeof saved==="object"&&!Array.isArray(saved))
+            expanded=Object.fromEntries(Object.entries(saved).filter(([id,value])=>validId(id)&&typeof value==="boolean").slice(0,650));
+        }catch{}
+      }
+      return expanded;
+    }
+    function remember(id,value){
+      preferences()[id]=value;
+      if(expansionScope)try{root.localStorage.setItem(expansionScope,JSON.stringify(expanded));}catch{}
+    }
+    function updateActive(){
+      for(const control of doc.querySelectorAll("[data-administration-destination]")){
+        if(control.dataset.administrationDestination===activeDestination?.button)control.setAttribute("aria-current","page");
+        else control.removeAttribute("aria-current");
+      }
+    }
+    function activate(item,section,button){
+      activeDestination={item:item.id,section:section.id,button:button.id};
+      remember(item.id,true);remember(section.id,true);
+      for(const id of [item.id,section.id]){
+        const toggle=nav.querySelector('[data-administration-toggle="'+id+'"]');
+        if(toggle?.getAttribute("aria-expanded")==="false")toggle.click();
+      }
+      updateActive();
+    }
 
     const dirty = () => JSON.stringify(baseline) !== JSON.stringify(draft);
     const fresh = (label, defaults = {}) => ({id: root.crypto.randomUUID(), label, hidden: false, ...defaults});
@@ -130,50 +182,96 @@
       select.value = value;
       return select;
     }
-    function memberPage(item, preview = false, audience = "everyone") {
-      const content = make("div", "", "administration-navigation-page");
-      content.append(make("h2", item.label));
-      const allowed = entry => !entry.hidden && (!entry.roles || audience === "everyone" || entry.roles.includes("everyone") || entry.roles.includes(audience));
-      for (const section of item.sections.filter(allowed)) {
-        const box = make("section", "", "administration-group");
-        box.append(make("h3", section.label));
-        for (const button of section.buttons.filter(allowed)) {
-          let control;
-          if (preview) {
-            control = action(button.label, () => {});
-            control.disabled = true;
-          } else if (button.kind === "tool") {
-            const tool = tools[button.target];
-            if (!tool?.allowed()) continue;
-            control = action(button.label, tool.open);
-          } else if (button.kind === "packing-list") {
-            if (!tools["packing-lists"]?.allowed()) continue;
-            control = action(button.label, () => void openPacking(button.target));
-          } else if (referenceKinds.has(button.kind)) {
-            control = action(button.label, () => openResource(button.target));
-          } else {
-            let url;
-            try { url = new URL(button.target); } catch { continue; }
-            if (url.protocol !== "https:" || url.username || url.password) continue;
-            control = make("a", button.label, "secondary administration-module");
-            control.href = url.href;
-            control.target = "_blank";
-            control.rel = "noopener noreferrer";
-          }
-          if (control.tagName === "BUTTON") control.classList.add("administration-module");
-          control.prepend(icon(button.icon));
-          box.append(control);
-        }
-        if (box.children.length>1) content.append(box);
+    function destinationAvailable(button){
+      if(button.kind==="tool")return !!tools[button.target]?.allowed();
+      if(button.kind==="packing-list")return !!tools["packing-lists"]?.allowed();
+      if(referenceKinds.has(button.kind))return true; // server-filtered master resource; the existing opener rechecks access
+      return !!safeDestinationUrl(button.kind,button.target);
+    }
+    function destinationControl(item,section,button,preview=false,sidebar=false){
+      let control;
+      const perform=()=>{
+        const unit=getUnit(),generation=getGeneration(),actor=getActor();
+        // Recheck the latest server-filtered layout and current tool permission on activation.
+        const current=members.find(entry=>entry.id===item.id)?.sections.find(entry=>entry.id===section.id)?.buttons.find(entry=>entry.id===button.id);
+        if(!current||current.kind!==button.kind||current.target!==button.target||!destinationAvailable(current))return;
+        let result;
+        if(button.kind==="tool")result=tools[button.target].open();
+        else if(button.kind==="packing-list")result=openPacking(button.target);
+        else if(referenceKinds.has(button.kind))result=openResource(button.target);
+        else {const url=safeDestinationUrl(button.kind,button.target);if(!url)return;root.open(url,"_blank","noopener,noreferrer");result=true;}
+        const complete=success=>{if(success!==false&&unit===getUnit()&&generation===getGeneration()&&actor===getActor())activate(item,section,button);};
+        if(result&&typeof result.then==="function")void result.then(complete).catch(()=>{});
+        else complete(result);
+      };
+      if(preview){control=action(button.label,()=>{});control.disabled=true;}
+      else if(!sidebar&&!referenceKinds.has(button.kind)&&button.kind!=="tool"&&button.kind!=="packing-list"){
+        const url=safeDestinationUrl(button.kind,button.target);if(!url)return null;
+        control=make("a",button.label,"secondary administration-module");
+        control.href=url;control.target="_blank";control.rel="noopener noreferrer";
+        control.addEventListener("click",event=>{event.preventDefault();perform();});
+      }else control=action(button.label,perform);
+      if(sidebar)control.classList.add("administration-nav-destination");
+      else if(control.tagName==="BUTTON")control.classList.add("administration-module");
+      if(!preview)control.dataset.administrationDestination=button.id;
+      control.prepend(icon(button.icon));
+      return control;
+    }
+    function memberPage(item,preview=false,audience="everyone"){
+      const content=make("div","","administration-navigation-page");
+      content.append(make("h2",item.label));
+      for(const {section,buttons} of visibleGroups(item,"page",audience,preview?()=>true:destinationAvailable)){
+        const box=make("section","","administration-group");
+        box.append(make("h3",section.label));
+        for(const button of buttons){const control=destinationControl(item,section,button,preview);if(control)box.append(control);}
+        if(box.children.length>1)content.append(box);
       }
       return content;
     }
-    function renderMembers() {
-      const roots = [nav, doc.getElementById("account-navigation")];
-      for (const rootNode of roots) {
-        for (const button of rootNode.querySelectorAll("[data-administration-nav-item]")) button.remove();
+    function collapsible(id,label,body,preview,depth){
+      const toggle=action(label,()=>{const next=toggle.getAttribute("aria-expanded")!=="true";sync(next);if(!preview)remember(id,next);});
+      toggle.className="administration-nav-toggle";toggle.dataset.administrationToggle=id;toggle.dataset.administrationDepth=String(depth);
+      const chevron=make("span","›","administration-nav-chevron");chevron.setAttribute("aria-hidden","true");toggle.prepend(chevron);
+      const targetId=(preview?"preview-":"member-")+"administration-nav-"+id;body.id=targetId;
+      toggle.setAttribute("aria-controls",targetId);
+      const sync=open=>{toggle.setAttribute("aria-expanded",String(open));body.hidden=!open;};
+      sync(preview||preferences()[id]===true);
+      return toggle;
+    }
+    function sidebarTree(item,preview=false,audience="everyone"){
+      const groups=visibleGroups(item,"nav",audience,preview?()=>true:destinationAvailable);
+      if(!groups.length)return null;
+      const branch=make("div","","administration-nav-branch");
+      const children=make("div","","administration-nav-sections");
+      const toggle=collapsible(item.id,item.label+" sections",children,preview,0);
+      branch.append(toggle,children);
+      for(const {section,buttons} of groups){
+        const destinations=make("div","","administration-nav-destinations");
+        const sectionToggle=collapsible(section.id,section.label,destinations,preview,1);
+        children.append(sectionToggle,destinations);
+        for(const button of buttons){
+          const control=destinationControl(item,section,button,preview,true);
+          if(control){control.dataset.administrationDepth="2";destinations.append(control);}
+        }
       }
-      for(const [anchor, selector] of Object.entries(sidebarLinks)){
+      return branch;
+    }
+    function repositionBranches(){
+      for(const [branch,parent] of parentBranches){
+        if(!parent.isConnected){branch.remove();continue;}
+        if(parent.nextElementSibling!==branch)parent.after(branch);
+        const hidden=parent.hidden||parent.hasAttribute("data-administration-hidden")||parent.hasAttribute("data-administration-layout-hidden");
+        if(branch.hidden!==hidden)branch.hidden=hidden;
+      }
+    }
+    function renderMembers(){
+      const roots=[nav,doc.getElementById("account-navigation")].filter(Boolean);
+      for(const branch of parentBranches.keys())branch.remove();
+      parentBranches.clear();
+      for(const rootNode of roots){
+        for(const button of rootNode.querySelectorAll("[data-administration-nav-item]"))button.remove();
+      }
+      for(const [anchor,selector] of Object.entries(sidebarLinks)){
         const override=members.find(item=>item.anchor===anchor);
         for(const link of doc.querySelectorAll(selector)){
           link.toggleAttribute("data-administration-layout-hidden",suppressed.includes(anchor));
@@ -186,23 +284,51 @@
           else if(original.glyph)link.querySelector("svg")?.replaceWith(original.glyph.cloneNode(true));
         }
       }
-      for (const item of members.filter(entry=>!entry.anchor)) {
-        for (const rootNode of roots) {
-          const control = action(item.label, () => {
-            if (!enter()) return;
-            panel.replaceChildren(memberPage(item));
-            panel.hidden = false;
-            for (const link of doc.querySelectorAll('[data-administration-nav-item="'+item.id+'"]')) link.setAttribute("aria-current", "page");
-            panel.querySelector("h2").tabIndex = -1;
-            panel.querySelector("h2").focus();
-          });
-          control.prepend(icon(item.icon));
-          control.dataset.administrationNavItem = item.id;
-          rootNode.append(control);
+      for(const item of members){
+        let parent=item.anchor?nav.querySelector(parentSelectors[item.anchor]||"[data-unknown-administration-anchor]"):null;
+        if(!item.anchor){
+          for(const rootNode of roots){
+            const control=action(item.label,()=>{
+              if(!enter())return;
+              panel.replaceChildren(memberPage(item));
+              panel.hidden=false;
+              for(const link of doc.querySelectorAll('[data-administration-nav-item="'+item.id+'"]'))link.setAttribute("aria-current","page");
+              panel.querySelector("h2").tabIndex=-1;panel.querySelector("h2").focus();
+            });
+            control.prepend(icon(item.icon));control.dataset.administrationNavItem=item.id;
+            control.dataset.navKey="administration-"+item.id;
+            rootNode.append(control);
+            if(rootNode===nav)parent=control;
+          }
         }
+        if(parent){
+          const branch=sidebarTree(item);
+          if(branch){branch.dataset.administrationBranch=item.id;parentBranches.set(branch,parent);parent.after(branch);}
+        }
+      }
+      repositionBranches();updateActive();
+    }
+    // The existing member RPC enforces role and resource visibility; refresh it without
+    // discarding any administrator draft. Never retain custom destinations after access fails.
+    async function refreshMembers(){
+      const unit=getUnit(),generation=getGeneration(),actor=getActor(),request=serial,call=++memberRequest;
+      if(!unit)return;
+      const matches=()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&request===serial&&call===memberRequest;
+      try{
+        const result=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
+        if(!matches())return;
+        if(result.error||!Array.isArray(result.data?.items))throw Error("Navigation unavailable");
+        const next=result.data.items,hidden=result.data.suppressed||[];
+        if(JSON.stringify(next)===JSON.stringify(members)&&JSON.stringify(hidden)===JSON.stringify(suppressed)){repositionBranches();return;}
+        members=next;suppressed=hidden;renderMembers();
+        if(!panel.hidden){panel.hidden=true;panel.replaceChildren();}
+        for(const block of doc.querySelectorAll("[data-administration-extension]"))block.remove();
+      }catch{
+        if(matches()){members=[];activeDestination=null;renderMembers();closeMember();}
       }
     }
     function closeMember() {
+      activeDestination=null;updateActive();
       panel.hidden = true;
       panel.replaceChildren();
       for (const button of doc.querySelectorAll("[data-administration-nav-item]")) button.removeAttribute("aria-current");
@@ -232,7 +358,14 @@
     }
     function row(items, entry, index, edit) {
       const element = make("div", "", "administration-layout-row");
-      element.append(action(entry.label + (entry.hidden ? " (Hidden)" : ""), edit));
+      const editButton=action(entry.label + (entry.hidden ? " (Hidden)" : ""), edit);
+      if(!entry.sections){
+        const location=make("small",displayName(entry),"administration-location-badge");
+        location.setAttribute("aria-hidden","true");
+        editButton.append(location);
+        editButton.setAttribute("aria-label",entry.label+(entry.hidden?" (Hidden)":""));
+      }
+      element.append(editButton);
       const handle=make("span","↕","administration-drag-handle");
       handle.setAttribute("aria-hidden","true");
       handle.draggable=!busy;
@@ -367,7 +500,17 @@
       const draw = () => {
         if (item.hidden || role.value !== "everyone" && !item.roles.includes("everyone") && !item.roles.includes(role.value)) {
           area.replaceChildren(make("p", "This Nav Item is hidden for this audience."));
-        } else area.replaceChildren(memberPage(item, true, role.value));
+        } else {
+          const navPreview=sidebarTree(item,true,role.value);
+          const left=make("div","","administration-preview-navigation");
+          left.append(make("h3","Left navigation"),make("p",item.label));
+          if(navPreview)left.append(navPreview);
+          else left.append(make("p","No sections or buttons configured for left navigation."));
+          const main=make("div","","administration-preview-page");
+          main.append(make("h3","Page content"),memberPage(item,true,role.value));
+          area.replaceChildren(left,main);
+          area.className="administration-placement-preview";
+        }
       };
       role.addEventListener("change", draw);
       form.replaceChildren(field("View as",role), area, action("Back to Admin", () => dialog.close()));
@@ -391,6 +534,7 @@
       const roles = choose(audiences, entry?.roles?.[0] || "everyone");
       const kind = choose(kinds, entry?.kind==="packing-list"?"checklist":entry?.kind || "resource");
       const destination = make("div", "", "administration-destination-editor");
+      const display=choose(displayLocations,locationOf(entry));
       const placement = type === "Button"
         ? choose(item.sections.map(section => [section.id,section.label]), item.sections.find(section => section.buttons === entries).id)
         : null;
@@ -516,6 +660,23 @@
       }
       form.noValidate=true;
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
+      if(type!=="Nav Item"){
+        if(!entry&&type==="Button")display.value=locationOf(item.sections.find(section=>section.id===placement.value));
+        form.append(field("Display Location",display));
+        const hint=make("p","","administration-placement-hint");
+        const explain=()=>{
+          if(type==="Section"){
+            const affected=entry?.buttons.filter(button=>!fits({display:display.value},button)).length||0;
+            hint.textContent=affected?affected+" existing button(s) will be moved to this location when you apply.":"Choose where this section appears.";
+          }else{
+            const section=item.sections.find(section=>section.id===placement.value);
+            for(const option of display.options)option.disabled=!fits(section,{display:option.value});
+            if(!fits(section,{display:display.value}))display.value=locationOf(section);
+            hint.textContent="Button locations must be available in the selected section. Edit that section to add another location.";
+          }
+        };
+        display.addEventListener("change",explain);placement?.addEventListener("change",explain);explain();form.append(hint);
+      }
       if (type !== "Section") form.append(field("Icon",glyph), field("Visibility",roles));
       if (type === "Button") {
         form.append(field("Destination type",kind), destination, field("Section",placement));
@@ -540,6 +701,7 @@
         const name=label.value.trim();
         if(!name||name.length>80||/[\x00-\x1f\x7f]/.test(name)){showError("Enter a valid name (1–80 characters).");label.focus();return;}
         const attributes = {label:name,hidden:hidden.checked};
+        if(type!=="Nav Item")attributes.display=display.value;
         if (type !== "Section") Object.assign(attributes,{icon:glyph.value,roles:[roles.value]});
         if(type==="Button"){
           if(creating){showError("Finish or cancel the new resource first.");return;}
@@ -559,6 +721,7 @@
         }
         const rowEntry = entry || fresh(attributes.label,type === "Nav Item" ? {sections:[]} : type === "Section" ? {buttons:[]} : {});
         Object.assign(rowEntry,attributes);
+        if(type==="Section")for(const button of rowEntry.buttons)if(!fits(rowEntry,button))button.display=locationOf(rowEntry);
         const destinationEntries = placement ? item.sections.find(section => section.id === placement.value).buttons : entries;
         if (entry && entries !== destinationEntries) entries.splice(entries.indexOf(entry),1);
         if (!entry || entries !== destinationEntries) destinationEntries.push(rowEntry);
@@ -648,7 +811,7 @@
       }
     }
     function reset() {
-      serial++;editSession++;catalogRequest++;
+      serial++;editSession++;catalogRequest++;memberRequest++;
       loaded=busy=false;
       selected=defaultSelection;
       draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
@@ -659,7 +822,12 @@
       renderMembers();
       render();
     }
-    return {load, reset, closeMember, renderExtension};
+    doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)void refreshMembers();});
+    root.setInterval(()=>{if(!doc.hidden&&getUnit())void refreshMembers();},60000);
+    // Hidden protected parents must never leave orphaned nested entries.
+    const parentObserver=new root.MutationObserver(()=>repositionBranches());
+    parentObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:["hidden","data-administration-hidden","data-administration-layout-hidden"]});
+    return {load, reset, closeMember, renderExtension, repositionBranches, refreshMembers};
   }
 
   root.createBasecampAdministrationLayout = create;

@@ -73,14 +73,15 @@
   function signedInForMenu(){return !$("workspace").hidden&&!$("troop-sidebar").hidden&&!$("account-control").hidden&&!!troopNav.querySelector('button[data-panel="dashboard-panel"]');}
   function availableWithin(source,root){
     if(!source.isConnected||!root.contains(source))return false;
-    for(let n=source;n&&n!==root;n=n.parentElement)if(n.hidden)return false;
+    for(let n=source;n&&n!==root;n=n.parentElement)if(n.hidden||n.hasAttribute("data-administration-hidden")||n.hasAttribute("data-administration-layout-hidden"))return false;
     return true;
   }
   function getMenuSources(){
     if(!signedInForMenu())return [];
     const troop=[...troopNav.querySelectorAll("button")].filter(b=>availableWithin(b,troopNav));
     const keys=new Set(troop.map(b=>b.dataset.navKey==="resources"?"resource-center-panel":b.dataset.panel));
-    const accountTools=[...accountNav.querySelectorAll("button")].filter(b=>availableWithin(b,accountNav)&&!personalPanels.has(b.dataset.panel)&&!cogActions.has(b.id)&&!removedMenuActions.has(b.id)&&(!b.dataset.panel||!keys.has(b.dataset.panel)));
+    const customIds=new Set(troop.map(b=>b.dataset.administrationNavItem).filter(Boolean));
+    const accountTools=[...accountNav.querySelectorAll("button")].filter(b=>!customIds.has(b.dataset.administrationNavItem)&&availableWithin(b,accountNav)&&!personalPanels.has(b.dataset.panel)&&!cogActions.has(b.id)&&!removedMenuActions.has(b.id)&&(!b.dataset.panel||!keys.has(b.dataset.panel)));
     const scoutbook=$("scoutbook-plus-link");
     return [...troop,...(scoutbook&&!scoutbook.hidden?[scoutbook]:[]),...accountTools];
   }
@@ -96,8 +97,9 @@
       button.append(node("span","",source.textContent.trim()));
       const label=source.getAttribute("aria-label");if(label)button.setAttribute("aria-label",label);
       if(source.getAttribute("aria-current")==="page")button.setAttribute("aria-current","page");
-      if(source.dataset.patrolToggle)button.setAttribute("aria-expanded",source.getAttribute("aria-expanded"));
-      button.addEventListener("click",()=>{if(!getMenuSources().includes(source)||source.disabled)return;if(source.dataset.patrolToggle){source.click();refreshMenu();return;}menu.close();source.click();});
+      if(source.dataset.administrationDepth!==undefined)button.dataset.administrationDepth=source.dataset.administrationDepth;
+      if(source.dataset.patrolToggle||source.dataset.administrationToggle)button.setAttribute("aria-expanded",source.getAttribute("aria-expanded"));
+      button.addEventListener("click",()=>{if(!getMenuSources().includes(source)||source.disabled)return;if(source.dataset.patrolToggle||source.dataset.administrationToggle){source.click();refreshMenu();return;}menu.close();source.click();});
       return {source,button,signature:menuSignature(source)};
     });
     // Preserve the expanded desktop patrol group in the mobile mirror.
@@ -155,7 +157,7 @@
   observer.observe($("workspace"),{subtree:true,attributes:true,attributeFilter:["hidden","aria-current"],childList:false});
   for(const root of [$("navigation"),adminNav,$("dashboard-quick-grid"),$("advancement-imported-badges"),$("packing-list-links"),$("plc-agenda-years")])observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden","aria-current"]});
   observer.observe(accountNav,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","disabled","aria-current","aria-label"]});
-  observer.observe(troopNav,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","disabled","aria-current","aria-label"]});
+  observer.observe(troopNav,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","disabled","aria-current","aria-label","aria-expanded","data-administration-hidden","data-administration-layout-hidden"]});
   observer.observe(account,{attributes:true,attributeFilter:["aria-label"]});
   observer.observe($("account-control"),{attributes:true,attributeFilter:["hidden"]});
   // These controls' own hidden changes are observed; property updates in sync

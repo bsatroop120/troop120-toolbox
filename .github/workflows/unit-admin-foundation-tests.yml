@@ -21,11 +21,31 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Install pinned local Supabase CLI for draft migration filename
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Generate draft navigation placement migration filename
+        env:
+          SUPABASE_TELEMETRY_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          supabase --version
+          supabase init --help
+          supabase init
+          supabase migration new --help
+          supabase migration new administration_navigation_placement
+          filename="$(basename "$(find supabase/migrations -name '*_administration_navigation_placement.sql' -type f -print -quit)")"
+          test -n "$filename"
+          echo "::notice::CLI_GENERATED_MIGRATION=$filename"
       - name: Check role interface syntax and permission model
         run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
           node --check docs/unit-admin-roles-v1.js
-          node --test tests/unit-admin-model.test.cjs tests/administration-workspace.test.cjs
+          node --test tests/unit-admin-model.test.cjs tests/administration-workspace.test.cjs tests/administration-navigation-placement.test.cjs
       - name: Start disposable PostgreSQL
         run: |
           docker run -d --rm --name role-ci -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
@@ -103,10 +123,6 @@ jobs:
         run: |
           npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/resource-document-sources/index.ts
           npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/resource-document-sources/drive_test.ts supabase/functions/resource-document-sources/files_test.ts
-      - name: Install pinned local Supabase CLI for real document Storage tests
-        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
-        with:
-          version: 3.4.0
       - name: Exercise real local Supabase Storage and Edge Function
         env:
           SUPABASE_TELEMETRY_DISABLED: '1'

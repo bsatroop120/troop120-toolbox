@@ -388,9 +388,11 @@ async function run(){
       assert.equal(await hideSection.isChecked(),true);
       await hideSection.uncheck();
       await editor.getByLabel("Section name").fill("Sources");
+      await editor.getByLabel("Display Location",{exact:true}).selectOption("both");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Fictional website");
+      await editor.getByLabel("Display Location",{exact:true}).selectOption("both");
       await editor.getByLabel("Destination type").selectOption("website");
       await editor.getByLabel("Website URL",{exact:true}).fill("https://example.invalid/help");
       await editor.getByLabel("Destination type").selectOption("checklist");
@@ -400,6 +402,7 @@ async function run(){
       const addButton=async title=>{
         await editor.getByRole("button",{name:"Add Button",exact:true}).click();
         await editor.getByLabel("Button label").fill(title);
+        await editor.getByLabel("Display Location",{exact:true}).selectOption(title==="Imported destination"?"nav":"page");
         await editor.getByLabel("Destination type").selectOption("checklist");
         await editor.getByLabel("Select checklist",{exact:true}).waitFor();
       };
@@ -454,7 +457,12 @@ async function run(){
       const member=page.locator("#custom-navigation-panel");
       assert.equal(await member.getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");
       await member.getByRole("button",{name:"Native destination",exact:true}).click();
-      await member.getByRole("button",{name:"Imported destination",exact:true}).click();
+      assert.equal(await member.getByRole("button",{name:"Imported destination",exact:true}).count(),0,"Left-navigation-only destination is absent from the page");
+      const nested=page.locator("#navigation .administration-nav-branch").filter({has:page.getByRole("button",{name:"Training sections",exact:true})});
+      await nested.getByRole("button",{name:"Training sections",exact:true}).click();
+      await nested.getByRole("button",{name:"Sources",exact:true}).click();
+      assert.equal(await nested.getByRole("button",{name:"Fictional website",exact:true}).isVisible(),true);
+      await nested.getByRole("button",{name:"Imported destination",exact:true}).click();
       await member.getByRole("button",{name:"New checklist",exact:true}).click();
       await member.getByRole("button",{name:"Same new checklist",exact:true}).click();
       const opened=await page.evaluate(()=>window.__openedDestinations);
