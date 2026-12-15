@@ -86,6 +86,10 @@ async function run(){
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
         window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
         window.__openPackingFixture=()=>{
+          // Match openPanel's actual transition from Administration to troop tools.
+          el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
+          el("admin-navigation").hidden=true;
+          el("admin-panel").hidden=true;
           el("packing-panel").hidden=false;el("packing-center").hidden=false;el("packing-reader").hidden=true;
           layoutEditor.closeMember();layoutEditor.renderExtension("packing-panel",null);
         };
@@ -511,6 +515,7 @@ async function run(){
       const packingHome=page.locator("#packing-center");
       const frontcountry=packingHome.getByRole("group",{name:"Frontcountry",exact:true});
       const frontcountryLink=frontcountry.getByRole("link",{name:"Scout Frontcountry Pack List",exact:true});
+      await page.locator("#administration-workspace").waitFor({state:"hidden"});
       assert.equal(await frontcountryLink.isVisible(),true,"Saved page-only section is visible on the Packing Lists directory");
       assert.equal(await frontcountryLink.getAttribute("href"),"https://docs.google.com/document/d/fictional-frontcountry/edit");
       assert.equal(await frontcountryLink.getAttribute("class"),"resource-center-card");
