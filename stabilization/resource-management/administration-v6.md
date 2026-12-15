@@ -26,9 +26,9 @@ In Navigation & Resources, Add/Edit Button now searches original saved resources
 
 For uploaded documents, open the existing private-file editor using Manage / upload documents, save and upload the intended resource, then Return to button and choose it from the refreshed list. These independently saved file resources remain in Resource Management even if a button is discarded. Imported Google lists retain their original reader, print and existing progress behavior. Native item grouping and required/optional flags are not supported by the existing checklist schema; resource section placement is supported without adding a parallel checklist model.
 
-## Expandable navigation (draft)
+## Expandable navigation
 Sections and buttons now have Display Location: Page Only, Left Navigation Only, or Both. Existing entries without a location remain Page Only. A section sets the available surfaces; a button may use any subset. Changing a section shows how many incompatible buttons will be moved to its selected location when Apply is clicked. Save layout publishes the draft; Preview shows both surfaces. Members can independently expand or collapse their menu groups on each browser. Role, unit and source resource access continue to use the existing permission checks. The member sidebar refreshes authorization while the app is open.
 
-Release gate: register the forward migration candidate after generating a filename using the pinned Supabase CLI, verify PostgreSQL fixtures, browser checks and guarded deployment. Do not merge the draft before PR #264 is complete and its migration passes.
+Release gate: the CLI-generated migration 20261215034720 is registered in the forward manifest. Complete database, browser and guarded deployment checks before release.
 
-The draft now also checks incompatible placements in the existing server-side validator and exercises all nine combinations through the existing authenticated layout RPC. Member navigation refreshes without resetting the administrator's unsaved layout.
+The implementation checks incompatible placements in the existing server-side validator and exercises all nine combinations through the existing authenticated layout RPC. Member navigation refreshes without resetting the administrator's unsaved layout.

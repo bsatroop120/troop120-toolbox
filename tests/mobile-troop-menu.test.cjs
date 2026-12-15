@@ -6,7 +6,7 @@ test("Troop drawer mirrors role-authorized routes and keeps personal settings se
  const source=read("js"),css=read("css");
  const start=source.indexOf("  function availableWithin("),end=source.indexOf("  function menuSignature(",start);
  assert.ok(start>=0&&end>start);
- const make=(panel,navKey,hidden=false,id="")=>({dataset:{panel,navKey},hidden,id,isConnected:true,parentElement:null});
+ const make=(panel,navKey,hidden=false,id="")=>({dataset:{panel,navKey},hidden,id,isConnected:true,parentElement:null,attributes:new Set(),hasAttribute(name){return this.attributes.has(name)}});
  const root=items=>{const r={hidden:true,contains:b=>items.includes(b),querySelectorAll:()=>items};for(const b of items)b.parentElement=r;return r;};
  const nav=[make("dashboard-panel"),make("patrol-center-panel","menus"),make("patrol-center-panel","menus"),make("bylaws-panel","resources"),make("packing-panel"),make("posts-chats-panel")];
  const account=[make("resource-center-panel"),make("packing-panel"),make("posts-chats-panel"),make("profile-panel"),make("my-settings-panel"),make("access-panel"),make("admin-panel"),make("announcements-admin-panel"),make(undefined),make(undefined,null,false,"account-learning-center"),make(undefined,null,false,"account-whats-new"),make(undefined,null,false,"scoutmaster-message-menu-send"),make(undefined,null,false,"scoutmaster-message-menu-read"),make(undefined,null,false,"issue-report-menu-item"),make(undefined,null,false,"issue-message-menu-read"),make("revoked",null,true)];
@@ -18,6 +18,13 @@ test("Troop drawer mirrors role-authorized routes and keeps personal settings se
  const context={troopNav:root(nav),accountNav:root(account),personalPanels:new Set(["profile-panel","my-settings-panel","access-panel","admin-panel"]),cogActions,removedMenuActions:new Set(["issue-report-menu-item","issue-message-menu-read"]),signedInForMenu:()=>signed,$:()=>scoutbook};
  vm.createContext(context);vm.runInContext(source.slice(start,end),context);
  assert.deepEqual(Array.from(context.getMenuSources()),[...nav,scoutbook,...account.slice(7,9)]);
+ const custom=make(undefined,"administration-test");custom.dataset.administrationNavItem="test";
+ const duplicate=make(undefined);duplicate.dataset.administrationNavItem="test";
+ const nested=make(undefined);nested.dataset.administrationDepth="2";
+ const forbidden=make(undefined);forbidden.attributes.add("data-administration-layout-hidden");
+ context.troopNav=root([...nav,custom,nested,forbidden]);context.accountNav=root([...account,duplicate]);
+ assert.deepEqual(Array.from(context.getMenuSources()),[...nav,custom,nested,scoutbook,...account.slice(7,9)]);
+ context.troopNav=root(nav);context.accountNav=root(account);
  context.accountNav=root(account.slice(0,6));
  assert.deepEqual(Array.from(context.getMenuSources()),[...nav,scoutbook]);
  signed=false;assert.equal(context.getMenuSources().length,0);

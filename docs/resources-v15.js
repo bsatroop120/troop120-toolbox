@@ -1250,11 +1250,11 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   async function listConfiguredPlacements(){
     const unit=getAdminUnit(),generation=getGeneration();
     if(!unit)return [];
-    const [config,custom]=await Promise.all([readBuiltinConfig(unit,true),readSections(unit)]);
+    const [config,custom]=await Promise.all([readBuiltinConfig(unit,true),readSections(unit,true)]);
     if(unit!==getAdminUnit()||generation!==getGeneration())return [];
     if(!config||!custom)throw Error("Resource sections unavailable");
-    const choices=builtinDefinitions.flatMap(def=>def.keys.map(key=>({key,area:def.area,title:areaLabel(def.area)+" — "+(builtinFor(config,def.id)?.title||def.title)})));
-    return choices.concat(custom.map(row=>({key:sectionKey(row),area:row.area,title:areaLabel(row.area)+" — "+row.title})));
+    const choices=builtinDefinitions.flatMap(def=>def.keys.map(key=>({key,area:def.area,title:areaLabel(def.area)+" — "+(builtinFor(config,def.id)?.title||def.title),hidden:builtinFor(config,def.id)?.hidden||false,visible_roles:builtinFor(config,def.id)?.visible_roles||["everyone"]})));
+    return choices.concat(custom.map(row=>({key:sectionKey(row),area:row.area,title:areaLabel(row.area)+" — "+row.title,hidden:row.hidden||false,visible_roles:row.visible_roles||["everyone"]})));
   }
   return {listConfiguredPlacements,openConfiguredResource,reset,canLeave,closeReader,open,openPlaybook,closePlaybook,openDesk,closeDesk,openAdditionalArea,closeAdditionalArea,openAdmin,isAdminScope,hasCategory:key=>categories.has(key)};
 };

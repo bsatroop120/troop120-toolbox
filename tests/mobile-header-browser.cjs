@@ -114,6 +114,30 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.addScriptTag({content:shell});
   await page.locator("#mobile-troop-menu-toggle").waitFor({state:"visible"});
   assert.equal(await page.locator("#mobile-troop-menu-toggle").evaluate(el=>el.parentElement.classList.contains("header-inner")&&el.nextElementSibling.classList.contains("basecamp-logo-wrap")),true,"Real mobile script places menu beside logo wrapper");
+  // Exercise the actual configured layout and mobile mirror together, without production access.
+  await page.addScriptTag({content:fs.readFileSync(path.join("docs",activeAsset("administration-layout","js")),"utf8")});
+  await page.evaluate(async()=>{
+   const el=id=>document.getElementById(id);
+   const fixture={revision:1,items:[{id:"00000000-0000-4000-8000-000000000201",label:"Fixture Desk",icon:"book",sections:[
+     {id:"00000000-0000-4000-8000-000000000202",label:"Fixture section",display:"both",buttons:[
+       {id:"00000000-0000-4000-8000-000000000203",label:"Fixture checklist",display:"nav",icon:"list",kind:"checklist",target:"00000000-0000-4000-8000-000000000204"},
+       {id:"00000000-0000-4000-8000-000000000205",label:"Page only fixture",display:"page",icon:"list",kind:"checklist",target:"00000000-0000-4000-8000-000000000206"}]}]}]};
+   window.mobileLayoutTest=window.createBasecampAdministrationLayout({client:{rpc:async()=>({data:fixture})},getUnit:()=>"fixture-unit",getAdminUnit:()=>null,getGeneration:()=>1,getActor:()=>"fixture-user",tools:{},icon:()=>document.createElement("span"),editor:el("administration-layout"),nav:el("navigation"),panel:el("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:id=>{window.openedFixture=id;}});
+   await window.mobileLayoutTest.load();
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.locator("#mobile-troop-menu-toggle").click();
+  const nestedMenu=page.locator("#mobile-troop-menu");
+  assert.equal(await nestedMenu.getByRole("button",{name:"Fixture Desk",exact:true}).count(),1,"Custom parent not duplicated in mobile menu");
+  const fixtureParent=nestedMenu.getByRole("button",{name:"Fixture Desk sections",exact:true});
+  await fixtureParent.click();
+  const fixtureSection=nestedMenu.getByRole("button",{name:"Fixture section",exact:true});
+  await fixtureSection.click();
+  assert.equal(await nestedMenu.getByRole("button",{name:"Page only fixture",exact:true}).count(),0);
+  await nestedMenu.getByRole("button",{name:"Fixture checklist",exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.openedFixture),"00000000-0000-4000-8000-000000000204");
+  assert.equal(await nestedMenu.isVisible(),false);
+  await page.evaluate(()=>window.mobileLayoutTest.reset());
   // Simulate old mobile markup, saved BAND tile, and event links generated at runtime.
   await page.evaluate(()=>{
    const add=(parent,id,cls,href)=>{const a=document.createElement("a");a.id=id;a.className=cls;a.href=href;a.textContent="Open BAND";document.getElementById(parent).append(a);return a;};

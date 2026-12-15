@@ -74,7 +74,9 @@ begin
   begin
     perform public.save_toolbox_admin_navigation_layout(unit_a,rev,candidate);
     raise exception 'Parent saved placement';
-  exception when insufficient_privilege then null;end;
+  exception when insufficient_privilege then null;
+    when raise_exception then if sqlerrm<>'Unit administration permission required' then raise;end if;
+  end;
   perform set_config('request.jwt.claim.sub',current_setting('layout.leader_a'),true);
   result:=public.get_toolbox_admin_navigation_layout(unit_a,false);
   if jsonb_array_length(result#>'{items,0,sections}')<>0 then raise exception 'Unauthorized destination exposed';end if;

@@ -224,7 +224,8 @@
     function previewAvailable(button,audience){
       if(referenceKinds.has(button.kind)){
         const resource=pendingResources.get(button.target)||resourceOptions.find(entry=>entry.id===button.target);
-        return !!resource&&!resource.hidden&&audienceAllows({roles:resource.visible_roles},audience);
+        const placement=placements.find(entry=>entry.key===resource?.category);
+        return !!resource&&!resource.hidden&&audienceAllows({roles:resource.visible_roles},audience)&&(!placement||audienceAllows({hidden:placement.hidden,roles:placement.visible_roles},audience));
       }
       return button.kind==="tool"||button.kind==="packing-list"||!!safeDestinationUrl(button.kind,button.target);
     }
@@ -531,7 +532,7 @@
           if(navPreview)left.append(navPreview);
           else left.append(make("p","No sections or buttons configured for left navigation."));
           const main=make("div","","administration-preview-page");
-          main.append(make("h3","Page content"),memberPage(item,true,role.value));
+          main.append(make("h3","Page content"),memberPage(item,true,role.value),make("p","Placement preview. Individual tool and document access still depends on each member’s actual permissions.","small"));
           area.replaceChildren(left,main);
           area.className="administration-placement-preview";
         }
@@ -834,14 +835,18 @@
         pendingResources.clear();
         if(resources.length){try{const refreshed=await listResources();if(matches()&&Array.isArray(refreshed))resourceOptions=refreshed;}catch{}}
         if(!matches())return;
+        ++memberRequest; // invalidate older background reads before fetching the saved layout
         const member=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
         if (!matches()) return;
         if (!member.error && Array.isArray(member.data?.items)) {
           members=member.data.items;
           suppressed=member.data.suppressed||[];
-          renderMembers();
+          renderMembers();updateOpenPage();
+          status.textContent="Navigation layout saved.";
+        }else{
+          members=[];activeDestination=null;renderMembers();updateOpenPage();
+          status.textContent="Layout saved. Member navigation could not refresh; reload to verify.";
         }
-        status.textContent="Navigation layout saved.";
       } catch (error) {
         if (matches()) status.textContent=error?.code==="40001"
           ? "The layout changed. Refresh before saving again." : "Could not save. Check the Destinations and try again.";

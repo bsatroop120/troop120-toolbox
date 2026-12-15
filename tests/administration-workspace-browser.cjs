@@ -68,7 +68,8 @@ async function run(){
           }else if(name.includes("save_")&&name.endsWith("layout"))layout={revision:layout.revision+1,items:args.p_items};
           return {data:name.endsWith("visibility")?visibility:layout};
         }};
-        const common={client,getUnit:()=>"fictional",getAdminUnit:()=>"fictional",getGeneration:()=>1,nav:el("navigation")};
+        let actor="fictional-admin-a";
+        const common={client,getUnit:()=>"fictional",getAdminUnit:()=>"fictional",getGeneration:()=>1,getActor:()=>actor,nav:el("navigation")};
         let unitInitialized=false;
         const visibilityEditor=window.createBasecampAdministrationVisibility({...common,getUnit:()=>{
           if(!unitInitialized)throw new Error("Unit state accessed before application initialization");
@@ -82,6 +83,7 @@ async function run(){
             return true;
           },listResources:async()=>resources,listPacking:async()=>pack,listPlacements:async()=>[{key:"builtin-backpacking",area:"packing-lists",title:"Packing Lists — Backpacking"}],
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
+        window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
         window.__photoLoads=0;
         window.__toolOpens=[];
         for(const b of el("admin-navigation").querySelectorAll('[data-panel="leadership-reports-panel"],[data-panel="attendance-admin-panel"],[data-panel="quartermaster-admin-panel"]')){
@@ -475,6 +477,12 @@ async function run(){
       const opened=await page.evaluate(()=>window.__openedDestinations);
       assert.deepEqual(opened.slice(0,2),[["resource","00000000-0000-4000-8000-000000000101"],["packing","00000000-0000-4000-8000-000000000102"]]);
       assert.equal(opened[2][1],opened[3][1],"Both buttons reference the same saved master");
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
+      assert.equal(await parentToggle.getAttribute("aria-expanded"),"true","Same actor restores expansion after reload");
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-b"));
+      assert.equal(await parentToggle.getAttribute("aria-expanded"),"false","Different actor does not inherit expansion");
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
+      assert.equal(await parentToggle.getAttribute("aria-expanded"),"true","Original actor retains independent preferences");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Workspace should fit the viewport");
       await page.evaluate(()=>{
         const nav=document.getElementById("admin-navigation");nav.hidden=false;

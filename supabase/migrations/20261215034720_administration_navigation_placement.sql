@@ -1,4 +1,4 @@
--- Candidate forward-only migration. Register using a CLI-generated filename before release.
+-- Forward-only migration: add optional display placement to the existing private layout JSON.
 -- Existing JSON layouts are untouched; absent display defaults to page in the client.
 create or replace function toolbox_private.admin_layout_entry_valid(p_entry jsonb,p_allowed text[])
 returns boolean language sql immutable security invoker set search_path='' as $$
