@@ -2,7 +2,7 @@
 begin;
 do $$
 declare u uuid; other_u uuid; a uuid; m uuid; k text; d date:=(now() at time zone 'UTC')::date;
- revision text:=to_char(now()-interval '1 hour' at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+ revision text:=to_char((now()-interval '1 hour') at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
 begin
  insert into public.units(name,slug) values('Fictional Snooze Unit','fictional-snooze') returning id into u;
  insert into public.units(name,slug) values('Fictional Other Snooze Unit','fictional-other-snooze') returning id into other_u;
@@ -58,11 +58,9 @@ begin
  exception when invalid_parameter_value then denied:=true;end;
  if not denied then raise exception 'FAIL: fabricated advisory';end if;
  perform public.save_toolbox_health_advisory_snooze(u,'cloudflare','incident0001',e,'snooze',60,null,null);
- -- Use a fresh statement clock in the read helper in production. Within this
- -- rollback transaction the stable now() precedes clock_timestamp(), so verify
- -- the write and history, then check actual active records in the next block.
  j:=public.get_toolbox_health_advisory_snoozes(u);
- if jsonb_array_length(j->'history')<>1 or j->'history'->0->>'actor_label'<>'Fictional site' then raise exception 'FAIL: audit actor';end if;
+ if jsonb_array_length(j->'history')<>1 or j->'history'->0->>'actor_label'<>'Fictional site' or jsonb_array_length(j->'records')<>1 then raise exception 'FAIL: active snooze and audit actor';end if;
+ perform set_config('snooze_test.start',j->'records'->0->>'snoozed_at',true);
  perform set_config('request.jwt.claim.sub',current_setting('snooze_test.other_site'),true);
  j:=public.get_toolbox_health_advisory_snoozes(other_u);
  if jsonb_array_length(j->'records')<>0 or jsonb_array_length(j->'history')<>0 then raise exception 'FAIL: unit isolation';end if;
@@ -72,13 +70,6 @@ begin
  if not denied then raise exception 'FAIL: duplicate concurrent snooze';end if;
 end;$$;
 reset role;
--- Advance the fictional timestamps slightly inside the rollback transaction.
-do $$
-declare u uuid:=current_setting('snooze_test.unit')::uuid;
-begin
- update toolbox_private.health_advisory_snoozes set snoozed_at=now()-interval '1 minute',expires_at=now()+interval '59 minutes' where unit_id=u;
- perform set_config('snooze_test.start',(select snoozed_at::text from toolbox_private.health_advisory_snoozes where unit_id=u),true);
-end;$$;
 set local role authenticated;
 do $$
 declare u uuid:=current_setting('snooze_test.unit')::uuid; e text:=current_setting('snooze_test.episode'); j jsonb;

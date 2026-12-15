@@ -6702,7 +6702,7 @@
   {
     "version": "20261215011725",
     "path": "supabase/migrations/20261215011725_unit_health_advisory_snooze.sql",
-    "git_blob": "59f9c9ec3d84b53d03e847450fc1986a387f107a",
+    "git_blob": "57f5f047a294ea108b5003d03b6d4c8acd3df3c2",
     "requires": [
       "schema:toolbox_private",
       "table:public.units",
