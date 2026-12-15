@@ -1140,3 +1140,157 @@
 @media(prefers-reduced-motion:reduce){.administration-nav-chevron{transition:none;}}
 
 #mobile-troop-menu-list [data-administration-depth][aria-expanded="true"] .administration-nav-chevron { transform:rotate(90deg); }
+
+
+/* Administration Pages: visually separate section headers from their children.
+   Use existing appearance tokens; the member-facing layout and routes are unchanged. */
+@media screen {
+  #main #administration-workspace .administration-layout-detail .administration-custom-section {
+    margin-block: .7rem;
+    padding: 0;
+    min-width: 0;
+    border: 1px solid var(--admin-edge, var(--admin-border));
+    border-radius: .55rem;
+    background: var(--admin-card, transparent);
+  }
+  #main #administration-workspace .administration-custom-section :is(.administration-section-row,.administration-button-row) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto auto;
+    align-items: center;
+    gap: .3rem;
+    margin: 0;
+    min-width: 0;
+    padding: .35rem .45rem;
+  }
+  #main #administration-workspace .administration-custom-section .administration-section-row {
+    background: var(--admin-header, var(--admin-subtle));
+    border-bottom: 1px solid var(--admin-edge, var(--admin-border));
+    border-radius: .5rem .5rem 0 0;
+    padding-block: .42rem;
+  }
+  #main #administration-workspace .administration-section-children {
+    display: grid;
+    justify-items: start;
+    gap: .4rem;
+    min-width: 0;
+    margin: .45rem .5rem .55rem .95rem;
+    padding-inline-start: .55rem;
+    border-inline-start: 2px solid var(--admin-edge, var(--admin-border));
+  }
+  #main #administration-workspace .administration-section-buttons {
+    display: grid;
+    gap: .3rem;
+    width: 100%;
+    min-width: 0;
+  }
+  #main #administration-workspace .administration-section-buttons .administration-button-row {
+    background: var(--admin-card, transparent);
+    border: 1px solid var(--admin-edge, var(--admin-border));
+    border-radius: .4rem;
+  }
+  #main #administration-workspace .administration-custom-section .administration-entry-edit {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: start;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: .3rem .4rem;
+    gap: .55rem;
+    color: var(--admin-ink, currentColor);
+    background: transparent;
+    border: 1px solid transparent;
+    box-shadow: none;
+  }
+  #main #administration-workspace .administration-custom-section .administration-entry-edit:hover {
+    background: var(--admin-hover, var(--admin-selected));
+    border-color: var(--admin-edge, var(--admin-border));
+  }
+  #main #administration-workspace .administration-custom-section .administration-entry-edit:focus-visible,
+  #main #administration-workspace .administration-section-add:focus-visible {
+    outline: 2px solid var(--admin-focus, currentColor);
+    outline-offset: 1px;
+  }
+  #main #administration-workspace .administration-entry-icon {
+    flex: 0 0 1.05rem;
+    width: 1.05rem;
+    height: 1.05rem;
+    color: inherit;
+  }
+  #main #administration-workspace .administration-entry-text {
+    display: grid;
+    gap: .18rem;
+    min-width: 0;
+    width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #main #administration-workspace .administration-entry-title {
+    display: block;
+    font-size: .875rem;
+    font-weight: 650;
+    line-height: 1.25;
+  }
+  #main #administration-workspace .administration-section-row .administration-entry-title {
+    font-size: 1rem;
+    font-weight: 750;
+  }
+  #main #administration-workspace .administration-entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .2rem .45rem;
+    font-size: .75rem;
+    font-weight: 400;
+    color: var(--admin-muted, currentColor);
+    line-height: 1.3;
+  }
+  #main #administration-workspace .administration-entry-meta .administration-location-badge {
+    display: inline-block;
+    opacity: 1;
+    max-width: 100%;
+    border: 1px solid var(--admin-edge, var(--admin-border));
+    border-radius: .3rem;
+    padding: .08rem .32rem;
+    background: var(--admin-canvas, transparent);
+    color: var(--admin-ink, currentColor);
+    font-size: .7rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #main #administration-workspace .administration-custom-section .administration-drag-handle {
+    color: var(--admin-muted, currentColor);
+    padding: .2rem;
+  }
+  #main #administration-workspace .administration-custom-section .administration-section-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .35rem;
+    width: auto;
+    min-height: 32px;
+    font-size: .8125rem;
+    padding: .3rem .55rem;
+    background: var(--admin-canvas, transparent);
+    color: var(--admin-ink, currentColor);
+    border: 1px dashed var(--admin-edge, var(--admin-border));
+  }
+  #main #administration-workspace .administration-section-add-icon {font-size: 1rem; line-height: 1;}
+  #main #administration-workspace .administration-section-empty {margin: .15rem .25rem; color: var(--admin-muted, currentColor); font-size: .8rem;}
+  @media (max-width: 700px), (pointer: coarse) {
+    #main #administration-workspace .administration-custom-section .administration-layout-row > button,
+    #main #administration-workspace .administration-custom-section .administration-section-add { min-height: 44px; }
+    #main #administration-workspace .administration-custom-section .administration-layout-row > button:not(:first-child) { min-width: 44px; }
+  }
+  @media (max-width: 480px) {
+    #main #administration-workspace .administration-custom-section :is(.administration-section-row,.administration-button-row) {
+      grid-template-columns: minmax(0,1fr) auto auto;
+      gap: .15rem;
+      padding-inline: .25rem;
+    }
+    #main #administration-workspace .administration-custom-section .administration-drag-handle {display: none;}
+    #main #administration-workspace .administration-section-children {margin-inline-start: .45rem; padding-inline-start: .35rem;}
+    #main #administration-workspace .administration-custom-section .administration-entry-edit {gap: .25rem; padding-inline: .2rem;}
+  }
+}
