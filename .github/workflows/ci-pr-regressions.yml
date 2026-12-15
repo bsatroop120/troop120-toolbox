@@ -32,6 +32,20 @@ jobs:
         id: checkout
         with:
           persist-credentials: false
+      # Temporary draft-only local migration filename generation; remove before release.
+      - name: Install pinned CLI for migration filename preparation
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 263
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
+      - name: Generate forward migration filename (no remote database)
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 263
+        run: |
+          supabase --version
+          supabase migration --help
+          supabase migration new --help
+          supabase migration new unit_health_advisory_snooze
+          find supabase/migrations -name '*_unit_health_advisory_snooze.sql' -printf '%f\n'
       - name: Verify standalone and consolidated suite parity
         run: ruby scripts/check-ci-consolidation.rb
       - name: Mobile Eagle workbook checks
