@@ -77,3 +77,31 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher){
   }
   throw Error("Folder capacity exceeded");
 }
+
+ // Resolve only a saved folder destination returned by the member-view RPC.
+ // The service account is never asked to list an arbitrary client-supplied URL.
+ export function visibleNavigationFolder(layout:unknown,buttonId:string):Folder|null {
+  if(!layout||typeof layout!=="object")return null;
+  const items=(layout as {items?:unknown}).items;
+  if(!Array.isArray(items))return null;
+  const matches:unknown[]=[];
+  for(const item of items){
+   if(!item||item.hidden===true||!Array.isArray(item.sections))continue;
+   for(const section of item.sections){
+    if(!section||section.hidden===true||!Array.isArray(section.buttons))continue;
+    for(const button of section.buttons)if(button?.id===buttonId)matches.push(button);
+   }
+  }
+  if(matches.length!==1)return null;
+  const b=matches[0] as {kind?:unknown,target?:unknown,hidden?:unknown};
+  if(b.kind!=="google-folder"||b.hidden===true||typeof b.target!=="string")return null;
+  try{
+   const url=new URL(b.target);
+   if(url.origin!=="https://drive.google.com"||url.username||url.password)return null;
+   const m=url.pathname.match(/^\/drive\/(?:u\/[0-9]+\/)?folders\/([A-Za-z0-9_-]{10,200})\/?$/);
+   if(!m)return null;
+   const key=url.searchParams.get("resourcekey");
+   if(key!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(key))return null;
+   return {id:m[1],resourceKey:key};
+  }catch{return null;}
+ }
