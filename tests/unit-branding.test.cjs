@@ -97,3 +97,18 @@ test("Retired troop emblem and its upload UI are absent from active application 
  assert.doesNotMatch(js,/welcome-troop-logo|get_toolbox_troop_logo|save_toolbox_troop_logo/);
  assert.match(html,/class="basecamp-banner-logo" src="\.\/basecamp-header-logo-v1\.webp"/);
 });
+
+test("The updated CAMP tagline is consistent across the live brand and release history",()=>{
+ const tagline="Connect • Advancement • Manage • Plan";
+ assert.ok(html.includes('class="basecamp-logo-wrap" tabindex="0" aria-label="'+tagline+'"'));
+ assert.ok(html.includes('class="basecamp-logo-tooltip" aria-hidden="true">'+tagline+'</span>'));
+ assert.ok(html.includes('<p class="login-brand-acronym">Connect <span>·</span> Advancement <span>·</span> Manage <span>·</span> Plan</p>'));
+ const news=fs.readFileSync("docs/"+activeAsset("whats-new"),"utf8");
+ assert.ok(news.includes(tagline));
+ const old=/\bConnect\s*(?:[•·,|]|\s|<[^>]*>)+Advancement\s*(?:[•·,|]|\s|<[^>]*>)+(?:Management\s*(?:[•·,|]|\s|<[^>]*>)+Plan|Manage\s*(?:[•·,|]|\s|<[^>]*>)+Plane)\b/i;
+ assert.doesNotMatch(html,old,"The active page still contains the old tagline");
+ for(const asset of new Set(require("./active-assets.cjs").linkedAssets(html))){
+  if(!/\.(?:js|css|svg|webmanifest)$/i.test(asset))continue;
+  assert.doesNotMatch(fs.readFileSync("docs/"+asset,"utf8"),old,"Old tagline in "+asset);
+ }
+});
