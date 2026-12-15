@@ -17,14 +17,14 @@ async function verify() {
      const errors=[];
      page.on("pageerror",error=>errors.push(error.message));
      await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1">
-      <button id="event-detail-trip-details" hidden></button><div id="adult"></div>
+      <div id="event-details-panel"><div class="event-detail-actions"><button id="event-detail-trip-details" hidden></button></div><div id="event-meal-choices"><button>Fictional Patrol</button></div></div><div id="adult"></div>
       <dialog id="trip-details-dialog">
       <h2>Trip Details</h2><button id="trip-details-close">Close</button>
       <div id="trip-details-fields"></div><p id="trip-details-status" role="status"></p>
       <button id="trip-details-retry" hidden>Retry</button><button id="trip-details-delete">Delete</button>
       </dialog>`);
      const docs=path.resolve(__dirname,"../docs");
-     await page.addStyleTag({content:fs.readFileSync(path.join(docs,"trip-details-v1.css"),"utf8")});
+     for(const style of ["styles-v149.css","event-information-v15.css","trip-details-v1.css"]) await page.addStyleTag({content:fs.readFileSync(path.join(docs,style),"utf8")});
      for (const file of ["trip-details-model-v1.js","trip-details-autosave-v1.js","event-information-v11.js",
        "adult-trip-details-v1.js","trip-details-layout-v1.js","trip-details-view-v1.js"]) {
       await page.addScriptTag({path:path.join(docs,file)});
@@ -32,7 +32,7 @@ async function verify() {
      await page.evaluate(async ()=>{
       const el=id=>document.getElementById(id);
       const context={key:"fictional",unit:"fictional"};
-      const state={id:"trip",version:1,can_edit:true,can_delete:true,overrides:{},selections:{},
+      const state={id:"trip",version:1,show_trip_details:true,can_edit:true,can_delete:true,overrides:{},selections:{},
        automatic:{title:"Fictional Trip",location:"Keowee",starts_at:"2026-12-18T16:00:00Z",adults:[{name:"Fictional Leader",certifications:[{name:"First Aid"}]}]},
        directory:[{id:"driver",name:"Fictional Leader",passenger_capacity:3}],
        settings:{version:0,layout:window.BasecampTripDetailsModel.defaultLayout(),travel_defaults:{},can_publish:true}};
@@ -49,7 +49,8 @@ async function verify() {
        }
        if(name==="write_toolbox_trip_details"){
         for(const change of args.p_changes){
-         if(change.reset)delete state.overrides[change.field];
+         if(change.field==="show_trip_details")state.show_trip_details=change.value;
+         else if(change.reset)delete state.overrides[change.field];
          else if(change.field==="drivers") {
           state.selections.drivers=change.value;
           state.overrides.drivers=state.directory.filter(row=>change.value.includes(row.id));
@@ -65,6 +66,8 @@ async function verify() {
       window.print=()=>{window.printed=document.getElementById("trip-details-print-sheet").innerText;};
       const trip=window.createBasecampTripDetails({client,el,isCurrent:()=>true,
        getReferences:()=>({meal_plan:[{title:"Fictional Patrol",open:()=>{}}]})});
+      window.trip=trip;
+      window.mockTrip=state;
       await trip.load(context);
      });
      const consent=page.getByLabel("Adult has consented to share this phone in Trip Details");
@@ -72,10 +75,18 @@ async function verify() {
      await consent.check();
      await page.getByRole("button",{name:"Save details",exact:true}).click();
      await page.waitForFunction(()=>window.savedAdult?.p_share_phone===true);
-     await page.getByRole("button",{name:"Trip Details",exact:true}).click();
+     const tripButton=page.getByRole("button",{name:"Trip Details",exact:true});
+     const compact=await tripButton.boundingBox();
+     assert.ok(compact.width<170 && compact.height<52);
+     assert.ok((await page.locator("#event-meal-choices button").boundingBox()).width<180);
+     await tripButton.click();
      assert.equal(await page.getByLabel("Drivers",{exact:true}).count(),0);
      await page.getByText("Dec 18, 2026, 11:00 AM EST",{exact:true}).waitFor();
      await page.getByRole("button",{name:"Edit trip",exact:true}).click();
+     assert.equal(await page.getByLabel("Show Trip Details",{exact:true}).isChecked(),true);
+     const dimensions=await page.locator("#trip-details-dialog").evaluate(d=>({client:d.clientWidth,scroll:d.scrollWidth,buttons:[...d.querySelectorAll(".trip-details-actions > button")].filter(b=>!b.hidden).map(b=>b.getBoundingClientRect().width)}));
+     assert.ok(dimensions.scroll<=dimensions.client+1);
+     assert.ok(dimensions.buttons.every(width=>width<155));
      await page.getByLabel("Drivers",{exact:true}).selectOption("driver");
      await page.getByRole("button",{name:"Print",exact:true}).click();
      const print=await page.waitForFunction(()=>window.printed);
@@ -95,6 +106,17 @@ async function verify() {
      assert.equal(await page.locator("#trip-details-fields").getByText("Trip Overview",{exact:true}).count(),1);
      await page.getByRole("button",{name:"Done editing",exact:true}).click();
      assert.equal(await page.getByLabel("Drivers",{exact:true}).count(),0);
+     await page.getByRole("button",{name:"Edit trip",exact:true}).click();
+     await page.getByLabel("Show Trip Details",{exact:true}).uncheck();
+     await page.getByRole("button",{name:"Close",exact:true}).click();
+     await page.waitForFunction(()=>window.mockTrip.show_trip_details===false);
+     assert.equal(await tripButton.isVisible(),false);
+     await page.evaluate(()=>window.trip.setEditing(true));
+     await page.getByRole("button",{name:"Edit Trip Details",exact:true}).click();
+     await page.getByLabel("Show Trip Details",{exact:true}).check();
+     await page.getByRole("button",{name:"Close",exact:true}).click();
+     await page.evaluate(()=>window.trip.setEditing(false));
+     assert.equal(await tripButton.isVisible(),true);
      assert.deepEqual(errors,[]);
      console.log(`Trip Details browser fixture passed (${mobile?"mobile":"desktop"}, ${colorScheme})`);
     } finally { await page.close(); }
