@@ -568,10 +568,16 @@ async function run(){
         await reader.waitFor({state:"visible"});
         assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-frontcountry/preview");
         assert.ok(await reader.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+        assert.ok(await reader.evaluate(d=>{
+          const back=d.querySelector(".resource-back-button").getBoundingClientRect();
+          const heading=d.querySelector("h2").getBoundingClientRect();
+          const preview=d.querySelector("iframe").getBoundingClientRect();
+          return back.bottom<=heading.top && Math.abs(back.left-preview.left)<2;
+        }));
         assert.equal(await page.locator("#administration-resource-dialog").isVisible(),false);
         assert.equal(await reader.getByRole("link",{name:"Print",exact:true}).getAttribute("href"),"https://docs.google.com/document/d/fictional-frontcountry/export?format=pdf");
         await reader.getByRole("link",{name:"View Original",exact:true}).waitFor({state:"visible"});
-        await reader.getByRole("button",{name:"Back",exact:true}).click();
+        await reader.getByRole("button",{name:"Back to Packing Lists",exact:false}).click();
         await reader.waitFor({state:"hidden"});
         assert.equal(await frontcountryLink.isVisible(),true);
       }
@@ -582,7 +588,7 @@ async function run(){
       assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-folder-document/preview");
       await reader.getByRole("button",{name:"Back to folder",exact:true}).click();
       await folderDoc.waitFor({state:"visible"});
-      await reader.getByRole("button",{name:"Back",exact:true}).click();
+      await reader.getByRole("button",{name:"Back to Packing Lists",exact:false}).click();
       await reader.waitFor({state:"hidden"});
       const request=await page.evaluate(()=>window.__folderRequests[0]);
       assert.equal(request.name,"resource-document-sources");
