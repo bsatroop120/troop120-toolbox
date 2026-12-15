@@ -13,7 +13,8 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture(canEdit=true,linked=null,legacy=false,options={}){
  const els=new Map(),el=id=>{if(!els.has(id))els.set(id,node());return els.get(id);};
  const doc={body:node(),createElement:node,getElementById:()=>null,addEventListener(){}};
- const window={addEventListener(){},confirm:()=>false,BasecampRSVPRules:{key:event=>event.event_key||"scoutbook:fictional"},BasecampEventSources:{label:()=> "Scoutbook"}};
+ const window={addEventListener(){},confirm:()=>options.confirm===true,BasecampRSVPRules:{key:event=>event.event_key||"scoutbook:fictional"},BasecampEventSources:{label:()=> "Scoutbook"}};
+ if(options.native)window.createBasecampEventResourcePacking=()=>({open(){options.native.opens=(options.native.opens||0)+1;},reset(){},canLeave:()=>true,setSuspended(){}});
  vm.runInNewContext(source,{window,document:doc,URL});
  window.BasecampEventInformationRules.clean=()=>node();
  window.BasecampEventInformationRules.descriptionContent=()=>node();
@@ -24,6 +25,16 @@ function fixture(canEdit=true,linked=null,legacy=false,options={}){
   calls.push({name,args});
   const response=options.respond?.(name,args);if(response!==undefined)return Promise.resolve(response);
   if(name==="get_toolbox_event_trip_plan")return Promise.resolve({data:{linked:false},error:null});
+  if(name==="get_toolbox_resource_builtin_sections")return Promise.resolve({data:{sections:[{key:"backpacking",area:"packing-lists",allowed:options.visible!==false}]},error:null});
+  if(name==="get_toolbox_event_resource_packing"&&options.native)return Promise.resolve({data:{can_manage:canEdit,masters:options.native.masters,lists:options.native.copies},error:null});
+  if(name==="attach_toolbox_event_resource_packing"&&options.native){
+   if(options.native.fail)return Promise.resolve({data:null,error:{message:"Packing master changed"}});
+   const master=options.native.masters.find(m=>m.id===args.p_card_id&&m.version===args.p_expected_version);
+   if(!master)return Promise.resolve({data:null,error:{message:"Packing master unavailable"}});
+   options.native.masters=options.native.masters.filter(m=>m.id!==master.id);
+   options.native.copies.push({id:"event-copy",title:master.title});
+   return Promise.resolve({data:{lists:options.native.copies},error:null});
+  }
   if(name.startsWith("save_")){const row=lists.find(item=>item.id===args.p_packing_list_id);record={...record,version:record.version+1,packing_list:row?{id:row.id,title:row.display_title||row.title,category:row.category}:null};}
   return Promise.resolve({data:record,error:null});
  }};
@@ -142,4 +153,56 @@ test("Trip Planner lookups and clicks honor the current account generation and u
  f.controller.open({title:"Current event",source:"scoutbook",event_key:"scoutbook:current"},"dashboard-panel");await tick();
  resolvePlan({data:{linked:true},error:null});await tick();assert.equal(f.el("event-detail-trip-plan").hidden,false);
  f.session.unit="different-unit";f.el("event-detail-trip-plan").fire("click");assert.equal(f.openedTrips.length,0,"A stale visible button cannot open a plan after a unit switch");
+});
+
+test("event edit includes imported and interactive packing lists from the authorized catalog",async()=>{
+ const native={masters:[{id:"master-a",title:"Custom winter checklist",version:4},{id:"master-b",title:"Day hike checklist",version:2}],copies:[{id:"copy-b",title:"Existing event checklist"}]};
+ const f=fixture(true,{id:"list-a",category:"backpacking",title:"Renamed first list"},false,{native,confirm:true});
+ await tick();f.el("event-info-edit").fire("click");await tick();
+ const select=f.el("event-packing-select"),options=select.childNodes;
+ assert.deepEqual(options.map(x=>x.textContent),["None","Custom winter checklist (attach interactive copy)","Day hike checklist (attach interactive copy)","Existing event checklist (already attached)","Renamed first list","Second list"]);
+ assert.equal(options.find(x=>x.value==="copy:copy-b").disabled,true);
+ select.value="native:master-a";select.fire("change");
+ assert.equal(f.calls.some(c=>c.name==="attach_toolbox_event_resource_packing"),false);
+ f.el("event-info-save").fire("click");await tick();
+ const saves=f.calls.filter(c=>c.name==="save_toolbox_event_information_with_packing");
+ const attach=f.calls.find(c=>c.name==="attach_toolbox_event_resource_packing");
+ assert.equal(saves[0].args.p_packing_list_id,"list-a","adding an independent copy preserves the imported link");
+ assert.ok(f.calls.indexOf(saves[0])<f.calls.indexOf(attach));
+ assert.equal(attach.args.p_card_id,"master-a");assert.equal(attach.args.p_expected_version,4);
+ assert.equal(attach.args.p_unit_id,"fictional-unit");assert.equal(attach.args.p_event_key,"scoutbook:fictional");
+ assert.match(f.el("event-detail-status").textContent,/Independent packing checklist attached/);
+ assert.equal(native.copies.length,2);assert.ok(native.opens>=2);
+ f.el("event-info-edit").fire("click");await tick();
+ assert.equal(select.childNodes.some(x=>x.value==="native:master-a"),false);
+ assert.equal(select.childNodes.find(x=>x.value==="copy:event-copy").disabled,true);
+});
+test("cancel never attaches; hidden imported sections and unauthorized native masters are not selectable",async()=>{
+ const native={masters:[{id:"master-a",title:"Visible native",version:1}],copies:[]};
+ const f=fixture(true,null,false,{native,visible:false,confirm:true});
+ await tick();f.el("event-info-edit").fire("click");await tick();
+ const select=f.el("event-packing-select");
+ assert.deepEqual(select.childNodes.map(x=>x.textContent),["None","Visible native (attach interactive copy)"]);
+ select.value="native:master-a";select.fire("change");f.el("event-info-cancel").fire("click");await tick();
+ assert.equal(f.calls.some(c=>c.name.startsWith("save_")||c.name==="attach_toolbox_event_resource_packing"),false);
+ const reader=fixture(false,null,false,{native});await tick();reader.el("event-info-edit").fire("click");await tick();
+ assert.equal(reader.el("event-packing-field").hidden,true);
+});
+test("a stale document save cannot attach a checklist and an attachment failure reports partial success",async()=>{
+ const makeNative=()=>({masters:[{id:"master-a",title:"Native",version:1}],copies:[]});
+ const stale=fixture(true,null,false,{native:makeNative(),respond:name=>name==="save_toolbox_event_information_with_packing"?{data:null,error:{message:"Event information changed; refresh before saving"}}:undefined});
+ await tick();stale.el("event-info-edit").fire("click");await tick();stale.el("event-packing-select").value="native:master-a";stale.el("event-packing-select").fire("change");stale.el("event-info-save").fire("click");await tick();
+ assert.equal(stale.calls.some(c=>c.name==="attach_toolbox_event_resource_packing"),false);
+ assert.equal(stale.el("event-packing-field").hidden,false);
+ const f=fixture(true,null,false,{native:{...makeNative(),fail:true}});await tick();f.el("event-info-edit").fire("click");await tick();f.el("event-packing-select").value="native:master-a";f.el("event-packing-select").fire("change");f.el("event-info-save").fire("click");await tick();
+ assert.match(f.el("event-detail-status").textContent,/Event information saved, but.*not confirmed/);assert.equal(f.el("event-detail-status").dataset.error,"true");
+});
+test("late packing catalogs cannot populate a different event or unit",async()=>{
+ const pending=[];
+ const f=fixture(true,null,false,{native:{masters:[],copies:[]},respond:name=>name==="get_toolbox_event_resource_packing"?new Promise(resolve=>pending.push(resolve)):undefined});
+ await tick();f.el("event-info-edit").fire("click");await tick();
+ assert.equal(pending.length,1);
+ f.controller.reset();f.session.unit="other-unit";
+ pending[0]({data:{can_manage:true,masters:[{id:"old-master",title:"Old unit list",version:1}],lists:[]},error:null});await tick();
+ assert.equal(f.el("event-packing-select").childNodes.some(x=>x.value==="native:old-master"),false);
 });
