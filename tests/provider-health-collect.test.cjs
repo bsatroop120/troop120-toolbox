@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),test=require("node:test");
-const {collect,planQuota,brevoRequest,cloudflareComponentStatus}=require("../scripts/provider-health-collect.cjs");
-const {issues,normalize,hostingStatus}=require("../docs/system-health-providers-v1.js");
+const {collect,planQuota,brevoRequest,cloudflareComponentStatus,cloudflareAdvisories}=require("../scripts/provider-health-collect.cjs");
+const {issues,normalize,hostingStatus,normalizeAdvisories}=require("../docs/system-health-providers-v1.js");
 const now=new Date("2026-12-14T21:23:00Z"),account="a".repeat(32),sha="b".repeat(40),tree="c".repeat(40);
 test("Brevo free credits use the provider's remaining shared allowance, not transactional requests",()=>{
  assert.deepEqual(planQuota({plan:[{type:"free",creditsType:"sendLimit",credits:75},{type:"sms",creditsType:"sendLimit",credits:9}]}),{plan:"free",remaining:75});
@@ -28,7 +28,7 @@ test("private repository collection, production host, bounded account metrics, n
   else if(url.endsWith("/graphql"))body={data:{viewer:{zones:[{total:[{count:100}],errors:[]}]}}};
   else if(url.endsWith("/v3/account"))body={email:"private@example.invalid",marketingAutomation:{key:"must-not-retain"},plan:[{type:"free",creditsType:"sendLimit",credits:30}],relay:{enabled:true}};
   else if(url.includes("aggregatedReport"))body={requests:10,delivered:9,hardBounces:1,softBounces:0,blocked:0};
-  else if(url==="https://www.cloudflarestatus.com/api/v2/summary.json")body={status:{indicator:"minor"},components:[
+  else if(url==="https://www.cloudflarestatus.com/api/v2/summary.json")body={page:{id:"yh6f0r4529hb"},status:{indicator:"minor"},incidents:[{id:"incident0001",name:"Fictional Workers and Queues advisory",status:"identified",impact:"minor",created_at:"2026-11-10T01:53:58.905Z",updated_at:"2026-11-11T05:05:06.331Z",resolved_at:null,components:[{id:"57srcl8zcn7c"},{id:"3z7cmdfch5kb"}],incident_updates:[{body:"must-not-retain"}]}],components:[
    {id:"vgxj684rcw7t",name:"Pages",group:false,status:"operational"},
    {id:"5wnz34mhfhrk",name:"CDN/Cache",group:false,status:"operational"},
    {id:"57srcl8zcn7c",name:"Workers",group:false,status:"degraded_performance"},
@@ -60,6 +60,9 @@ test("private repository collection, production host, bounded account metrics, n
  assert.equal(data.cloudflare.cdn_status,"operational");
  assert.equal(hostingStatus(data.cloudflare),"operational");
  assert.deepEqual(issues("cloudflare",data.cloudflare,now.toISOString()),{});
+ assert.equal(data.cloudflare.advisories.length,1);
+ assert.equal(data.cloudflare.advisories[0].affects_monitored_service,false);
+ assert.equal(data.cloudflare.advisories[0].episode_id,"incident0001:2026-11-11T05:05:06.331Z");
 });
 test("missing credentials or inaccessible API yield unknown, not healthy or invented zero",async()=>{
  const r=await collect({now,env:{},dns:async()=>false,fetcher:async()=>({ok:false,status:503})});
@@ -112,4 +115,31 @@ test("Cloudflare warning scope follows actual hosting components without suppres
  assert.equal(cloudflareComponentStatus({components:[c]},c.id,c.name),"operational");
  for(const components of [[],[{...c,id:"different"}],[{...c,status:"garbage"}],[c,c],[{...c,group:true}]])
   assert.equal(cloudflareComponentStatus({components},c.id,c.name),null);
+});
+
+test("individual public incident identity, scope, resolution and revision are conservative",()=>{
+ const incident={id:"incident0001",name:"Fictional advisory",status:"identified",impact:"minor",created_at:"2026-11-10T01:53:58.905Z",updated_at:"2026-11-11T05:05:06.331Z",resolved_at:null,components:[{id:"57srcl8zcn7c"}]};
+ const summary={page:{id:"yh6f0r4529hb"},components:[{id:"vgxj684rcw7t",name:"Pages",group:false,status:"operational"},{id:"5wnz34mhfhrk",name:"CDN/Cache",group:false,status:"operational"}],incidents:[incident]};
+ const read=(changes={})=>cloudflareAdvisories({...summary,incidents:[{...incident,...changes}]},now);
+ const first=read()[0];
+ assert.equal(first.affects_monitored_service,false);
+ assert.equal(read({components:[{id:"vgxj684rcw7t"}]})[0].affects_monitored_service,true);
+ assert.equal(read({components:[{id:"unknown00001"}]})[0].affects_monitored_service,null);
+ assert.equal(read({components:[]})[0].affects_monitored_service,null);
+ assert.equal(read({impact:"critical"})[0].impact,"critical");
+ assert.notEqual(read({updated_at:"2026-12-12T00:00:00Z"})[0].episode_id,first.episode_id);
+ assert.equal(read({resolved_at:"2026-12-12T00:00:00Z"}),null);
+ assert.equal(cloudflareAdvisories({...summary,incidents:[]},now).length,0);
+ assert.equal(cloudflareAdvisories({...summary,incidents:[incident,incident]},now),null);
+ assert.equal(cloudflareAdvisories({...summary,page:{id:"other"}},now),null);
+ assert.equal(cloudflareAdvisories({...summary,components:[]},now)[0].affects_monitored_service,null);
+ assert.equal(normalizeAdvisories([first,first]),null);
+ assert.equal(normalizeAdvisories([{...first,title:"<script>"}]),null);
+ assert.deepEqual(normalizeAdvisories([first]),[first]);
+ const makeIncidents=n=>Array.from({length:n},(_,i)=>({...incident,id:"incident"+String(i).padStart(4,"0"),name:"A".repeat(160)}));
+ const maxRows=cloudflareAdvisories({...summary,incidents:makeIncidents(12)},now);
+ assert.equal(maxRows.length,12);
+ assert.ok(JSON.stringify(maxRows).length<6000,"Advisory details leave space in the 8 KiB snapshot");
+ assert.equal(cloudflareAdvisories({...summary,incidents:makeIncidents(13)},now),null);
+ assert.equal(normalizeAdvisories([...maxRows,{...first,incident_id:"incident9999"}]),null);
 });

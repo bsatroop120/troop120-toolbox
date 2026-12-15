@@ -23,6 +23,23 @@
   brevo:{plan:oneOf("free","other"),remaining:int,requests:int,delivered:int,hard_bounces:int,soft_bounces:int,blocked:int,relay_enabled:bool,api_ok:bool},
   supabase:{database_ok:bool}
  };
+ // Optional bounded public incident details. Bad advisory data cannot erase
+ // independent DNS, deployment, service, or other health measurements.
+ function normalizeAdvisories(rows){
+  if(rows===null||rows===undefined)return null;
+  if(!Array.isArray(rows)||rows.length>12)return null;
+  const seen=new Set(),out=[];
+  for(const r of rows){
+   if(!r||typeof r.incident_id!=="string"||!/^[a-z0-9]{12}$/.test(r.incident_id)||seen.has(r.incident_id)||
+    !levels.includes(r.impact)||!bool(r.affects_monitored_service)||
+    typeof r.title!=="string"||r.title.length<1||r.title.length>160||/[^\x20-\x7e]|[<>]/.test(r.title)||
+    typeof r.updated_at!=="string"||!time(r.updated_at)||new Date(r.updated_at).toISOString()!==r.updated_at||
+    r.episode_id!==r.incident_id+":"+r.updated_at)return null;
+   seen.add(r.incident_id);
+   out.push({incident_id:r.incident_id,episode_id:r.episode_id,impact:r.impact,affects_monitored_service:r.affects_monitored_service,title:r.title,updated_at:r.updated_at});
+  }
+  return out;
+ }
  function normalize(provider,r){
   const shape=shapes[provider];
   if(!shape||!r||typeof r.day!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.day)||!r.measured_at||!time(r.measured_at)||new Date(r.measured_at).toISOString().slice(0,10)!==r.day)return null;
@@ -42,6 +59,7 @@
    for(const k of ["pages_status","cdn_status"]){
     const value=r[k]??null;if(!componentStatus(value))return null;out[k]=value;
    }
+   out.advisories=normalizeAdvisories(r.advisories);
   }
   if(provider==="cloudflare"&&out.requests!==null&&out.errors!==null&&out.errors>out.requests){out.requests=null;out.errors=null;}
   return out;
@@ -107,6 +125,6 @@
   }else if(provider==="supabase")check("service",r.database_ok,"Project database connectivity");
   return out;
  }
- const api={names,normalize,freshness,issues,hostingStatus,componentLabel};
+ const api={names,normalize,freshness,issues,hostingStatus,componentLabel,normalizeAdvisories};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.BasecampProviderHealth=api;
 })(typeof window!=="undefined"?window:globalThis);

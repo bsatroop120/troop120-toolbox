@@ -15,17 +15,41 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
  for(const [width,appearance,theme] of [[1440,"light","denim-linen"],[390,"dark","blue-ridge"],[320,"light","riverstone"]]){
   const page=await browser.newPage({viewport:{width,height:900}});await page.route("**/*",r=>r.abort());await page.setContent(fixture);for(const content of css)await page.addStyleTag({content});
   await page.addScriptTag({path:"docs/system-health-providers-v1.js"});
+  await page.addScriptTag({path:"docs/system-health-snooze-v1.js"});
   await page.addScriptTag({path:"docs/system-health-v1.js"});
   await page.evaluate(({base,width,appearance,theme})=>{
    const el=id=>document.getElementById(id);document.documentElement.dataset.basecampAppearance=appearance;document.documentElement.dataset.basecampTheme=theme;document.body.classList.toggle("mobile-basecamp",width<600);
    for(let n=el("system-health-panel");n&&n!==document.body;n=n.parentElement)n.hidden=false;
    el("access-loading").hidden=true;el("account-control").hidden=false;el("main").classList.add("workspace");el("main").inert=false;
    for(const n of el("system-health-panel").parentElement.children)if(n.id!=="system-health-panel"&&n.tagName==="SECTION")n.hidden=true;
-   window.healthScope=null;window.healthData=structuredClone(base);window.githubCalls=0;window.githubData={version:1,history:[{day:base.sample.day,measured_at:base.sample.measured_at,release_scope:true,repository_private:false,branch_protected:true,security_alerts:0,repository_kb:22585,pages_source_bytes:12000000,artifact_bytes:0,cache_bytes:0,github_status:"none",latest_publish_workflow:"success",latest_publish_workflow_at:base.sample.measured_at,last_deployed_at:base.sample.measured_at,pages_sync:"in_sync",site_http_status:200,workflow_counts:{successful:20,failed:0,pending:0,other:0}}]};window.providerData={cloudflare:{day:base.sample.day,measured_at:base.sample.measured_at,http_status:200,dns_ok:true,tls_ok:true,domain_configured:true,deploy_status:"success",deploy_sync:"in_sync",last_deployed_at:base.sample.measured_at,requests:100,errors:0,service_status:"minor",pages_status:"operational",cdn_status:"operational"},brevo:{day:base.sample.day,measured_at:base.sample.measured_at,plan:"free",remaining:300,requests:0,delivered:0,hard_bounces:0,soft_bounces:0,blocked:0,relay_enabled:true,api_ok:true},supabase:{day:base.sample.day,measured_at:base.sample.measured_at,database_ok:true}};window.healthCalls=[];window.healthDenied=false;window.healthDelayed=false;window.healthRelease=null;
+   window.healthScope=null;window.healthData=structuredClone(base);window.githubCalls=0;window.githubData={version:1,history:[{day:base.sample.day,measured_at:base.sample.measured_at,release_scope:true,repository_private:false,branch_protected:true,security_alerts:0,repository_kb:22585,pages_source_bytes:12000000,artifact_bytes:0,cache_bytes:0,github_status:"none",latest_publish_workflow:"success",latest_publish_workflow_at:base.sample.measured_at,last_deployed_at:base.sample.measured_at,pages_sync:"in_sync",site_http_status:200,workflow_counts:{successful:20,failed:0,pending:0,other:0}}]};window.providerData={cloudflare:{day:base.sample.day,measured_at:base.sample.measured_at,http_status:200,dns_ok:true,tls_ok:true,domain_configured:true,deploy_status:"success",deploy_sync:"in_sync",last_deployed_at:base.sample.measured_at,requests:100,errors:0,service_status:"minor",pages_status:"operational",cdn_status:"operational"},brevo:{day:base.sample.day,measured_at:base.sample.measured_at,plan:"free",remaining:300,requests:0,delivered:0,hard_bounces:0,soft_bounces:0,blocked:0,relay_enabled:true,api_ok:true},supabase:{day:base.sample.day,measured_at:base.sample.measured_at,database_ok:true}};window.healthCalls=[];window.healthDenied=false;window.healthDelayed=false;window.healthRelease=null;window.snoozes=[];window.snoozeHistory=[];window.snoozeReadFailed=false;
    window.health=window.createBasecampSystemHealth({el,getScope:()=>window.healthScope,onDenied:()=>{window.healthScope=null;},client:{rpc:async(name,args)=>{
     window.healthCalls.push({name,args});
     if(window.healthDenied)return {error:{code:"42501"}};
     if(name==="get_toolbox_provider_health"){window.githubCalls++;return {data:{github:structuredClone(window.githubData),...structuredClone(window.providerData)}};}
+    if(name==="get_toolbox_health_advisory_snoozes"){
+     if(window.delaySnoozeRead&&args.p_unit_id==="fictional"){
+      await new Promise(resolve=>{window.releaseSnoozeRead=resolve;});
+      window.finishedSnoozeRead=true;
+     }
+     if(window.snoozeReadFailed)return {error:{code:"offline"}};
+     return {data:{unit_id:args.p_unit_id,server_time:new Date().toISOString(),records:structuredClone(window.snoozes.filter(s=>s.unit_id===args.p_unit_id&&s.revoked_at===null&&Date.parse(s.expires_at)>Date.now())),history:structuredClone(window.snoozeHistory.filter(s=>s.unit_id===args.p_unit_id))}};
+    }
+    if(name==="save_toolbox_health_advisory_snooze"){
+     const a=window.providerData.cloudflare.advisories.find(a=>a.incident_id===args.p_incident_id&&a.episode_id===args.p_episode_id);
+     if(!a)return {error:{code:"invalid"}};
+     const time=new Date().toISOString();
+     if(args.p_action==="snooze"){
+      window.snoozes=window.snoozes.filter(s=>s.unit_id!==args.p_unit_id||s.episode_id!==a.episode_id);
+      window.snoozes.push({unit_id:args.p_unit_id,provider:"cloudflare",incident_id:a.incident_id,episode_id:a.episode_id,impact:a.impact,title:a.title,snoozed_by:window.healthScope.actor,snoozed_by_label:window.healthScope.actor,snoozed_at:time,expires_at:args.p_custom_until??new Date(Date.now()+args.p_duration_minutes*60000).toISOString(),revoked_at:null});
+     }else{
+      const record=window.snoozes.find(s=>s.unit_id===args.p_unit_id&&s.episode_id===a.episode_id&&s.snoozed_at===args.p_expected_snoozed_at);
+      if(!record)return {error:{code:"conflict"}};
+      record.revoked_at=time;
+     }
+     window.snoozeHistory.unshift({unit_id:args.p_unit_id,id:"audit-"+(window.snoozeHistory.length+1),action:"system_health.advisory_"+(args.p_action==="snooze"?"snoozed":"unsnoozed"),occurred_at:time,actor_label:window.healthScope.actor,title:a.title,expires_at:window.snoozes.find(s=>s.unit_id===args.p_unit_id&&s.episode_id===a.episode_id).expires_at});
+     return {data:{saved:true}};
+    }
     if(name==="get_toolbox_system_health"){
      if(window.healthDelayed)await new Promise(resolve=>window.healthRelease=resolve);
      return {data:{...structuredClone(window.healthData),history:args.p_days?structuredClone(window.healthData.history):[]}};
@@ -58,7 +82,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await panel.locator('[data-health-provider="supabase"]').click();
   assert.equal(await panel.locator("#health-github-workspace").evaluate(e=>e.hidden),true);
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),false);
-  await panel.locator('[data-health-days="90"]').click();await page.waitForFunction(()=>window.healthCalls.at(-1).args.p_days===90);
+  await panel.locator('[data-health-days="90"]').click();await page.waitForFunction(()=>window.healthCalls.filter(c=>c.name==="get_toolbox_system_health").at(-1)?.args.p_days===90&&!document.querySelector("#health-refresh").disabled);
   await page.evaluate(async()=>{window.healthData.sample.database_bytes=375000000;await window.health.refresh(true);});
   assert.equal(await badge.getAttribute("data-level"),"warning");
   const accountHealth=page.locator('#account-navigation button[data-panel="system-health-panel"]');
@@ -133,6 +157,55 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),null);
   assert.match(await hosting.textContent(),/Overall Cloudflare: Minor incident/);
   assert.match(await hosting.textContent(),/Pages: Operational/);
+  // Independently identified, unrelated advisory; all direct hosting checks remain healthy.
+  await page.evaluate(()=>{const revision=new Date().toISOString();window.providerData.cloudflare.advisories=[{incident_id:"incident0001",episode_id:"incident0001:"+revision,impact:"minor",affects_monitored_service:false,title:"Fictional Workers advisory",updated_at:revision}];});
+  await panel.locator("#health-refresh").click();
+  const advisory=panel.locator('[data-advisory-id="incident0001"]');
+  await advisory.getByRole("button",{name:"Snooze for troop"}).waitFor();
+  assert.equal(await badge.getAttribute("data-level"),"warning");
+  assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),null);
+  await advisory.getByLabel("Snooze duration").selectOption("custom");
+  assert.equal(await advisory.getByRole("button",{name:"Snooze for troop"}).isDisabled(),true);
+  await advisory.getByLabel("Snooze duration").selectOption("60");
+  await advisory.getByRole("button",{name:"Snooze for troop"}).click();
+  await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector("#system-health-badge").hidden);
+  assert.match(await advisory.textContent(),/Snoozed for the troop by delegate/);
+  // A second authorized administrator sees the same shared record.
+  await page.evaluate(async()=>{window.healthScope={unit:"fictional",actor:"site",generation:3};await window.health.open();});
+  assert.match(await advisory.textContent(),/Snoozed for the troop by delegate/);
+  assert.equal(await badge.evaluate(e=>e.hidden),true);
+  // A failure to read snoozes must immediately restore the advisory warning.
+  await page.evaluate(()=>{window.snoozeReadFailed=true;});
+  await panel.locator("#health-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#system-health-badge").dataset.level==="warning");
+  assert.equal(await advisory.getByRole("button",{name:"Unsnooze",exact:true}).count(),0);
+  await page.evaluate(()=>{window.snoozeReadFailed=false;});
+  await panel.locator("#health-refresh").click();
+  await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor();
+  // Actual deployment problems remain visible even while the advisory was snoozed.
+  await page.evaluate(()=>{window.providerData.cloudflare.deploy_sync="out_of_sync";});
+  await panel.locator("#health-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#system-health-badge").dataset.level==="warning");
+  assert.match(await panel.locator("#health-cloudflare-cards h3[data-health-trail-level=warning]").textContent(),/Deployment synchronization/);
+  await page.evaluate(()=>{window.providerData.cloudflare.deploy_sync="in_sync";});
+  await panel.locator("#health-refresh").click();
+  await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor();
+  await advisory.getByRole("button",{name:"Unsnooze",exact:true}).click();
+  await advisory.getByRole("button",{name:"Snooze for troop"}).waitFor();
+  assert.equal(await badge.getAttribute("data-level"),"warning");
+  assert.match(await panel.locator("#health-advisory-history").textContent(),/Unsnoozed.*site/);
+  await advisory.getByRole("button",{name:"Snooze for troop"}).click();
+  await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor();
+  await page.evaluate(()=>{window.providerData.cloudflare.advisories[0].impact="critical";});
+  await panel.locator("#health-refresh").click();
+  await page.waitForFunction(()=>document.querySelector("#system-health-badge").dataset.level==="critical");
+  assert.equal(await advisory.getByRole("button").count(),0);
+  await page.evaluate(()=>{const a=window.providerData.cloudflare.advisories[0];a.impact="minor";a.updated_at=new Date(Date.now()+1000).toISOString();a.episode_id=a.incident_id+":"+a.updated_at;});
+  await panel.locator("#health-refresh").click();
+  await advisory.getByRole("button",{name:"Snooze for troop"}).waitFor();
+  assert.equal(await badge.getAttribute("data-level"),"warning");
+  assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Advisory controls fit viewport");
   await page.evaluate(async()=>{window.healthDenied=true;await window.health.refresh(true);});
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),true);assert.equal(await badge.evaluate(e=>e.hidden),true);
   assert.equal(await accountHealth.locator(".health-trail-indicator").count(),0);
@@ -142,6 +215,47 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await page.waitForFunction(()=>typeof window.healthRelease==="function");
   await page.evaluate(()=>{window.healthScope=null;window.health.reset();window.healthRelease();});
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),true);assert.equal(await badge.evaluate(e=>e.hidden),true);
+  if(width===1440){
+   await page.clock.install();
+   await page.evaluate(async()=>{
+    window.healthScope={unit:"fictional",actor:"site",generation:4};window.healthDelayed=false;
+    await window.health.open();
+   });
+   await cloudflareTab.click();
+   await advisory.getByRole("button",{name:"Snooze for troop"}).click();
+   await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor();
+   const readCount=()=>page.evaluate(()=>window.healthCalls.filter(c=>c.name==="get_toolbox_health_advisory_snoozes").length);
+   const before=await readCount();
+   await page.clock.runFor(301000);
+   assert.equal(await readCount(),before+1);
+   assert.equal(await advisory.getByRole("button",{name:"Unsnooze",exact:true}).count(),1);
+   assert.equal(await badge.evaluate(e=>e.hidden),true);
+   await page.evaluate(()=>{window.snoozes.find(s=>s.episode_id===window.providerData.cloudflare.advisories[0].episode_id&&!s.revoked_at).revoked_at=new Date().toISOString();});
+   await page.clock.runFor(270000);
+   await advisory.getByRole("button",{name:"Snooze for troop"}).waitFor();
+   await advisory.getByRole("button",{name:"Snooze for troop"}).click();
+   await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor();
+   await page.evaluate(()=>{window.snoozeReadFailed=true;});
+   await page.clock.runFor(271000);
+   assert.equal(await advisory.getByRole("button",{name:"Unsnooze",exact:true}).count(),0);
+   assert.match(await panel.locator("#health-advisory-status").textContent(),/unavailable/);
+   await page.evaluate(()=>{window.snoozeReadFailed=false;window.delaySnoozeRead=true;});
+   await page.clock.runFor(270000);
+   await page.waitForFunction(()=>typeof window.releaseSnoozeRead==="function");
+   await page.evaluate(async()=>{
+    window.healthScope={unit:"other-unit",actor:"site",generation:5};
+    await window.health.open();
+    window.releaseSnoozeRead();
+   });
+   await page.waitForFunction(()=>window.finishedSnoozeRead);
+   assert.equal(await advisory.getByRole("button",{name:"Unsnooze",exact:true}).count(),0);
+   assert.equal(await badge.getAttribute("data-level"),"warning");
+   await page.evaluate(()=>window.health.close());
+   await page.waitForFunction(()=>!document.querySelector("#health-refresh").disabled);
+   const closed=await readCount();
+   await page.clock.runFor(301000);
+   assert.equal(await readCount(),closed);
+  }
   await page.close();
  }
  console.log("PASS: System Health capacity, actual daily history, thresholds, warning badge, role visibility and stale-session isolation across desktop/mobile palettes.");
