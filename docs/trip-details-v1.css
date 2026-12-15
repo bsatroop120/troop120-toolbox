@@ -1,0 +1,52 @@
+#trip-details-dialog, #trip-archive-dialog {
+ width: min(58rem, calc(100vw - 2rem));
+ max-height: 88vh;
+ padding: 1.25rem;
+ color: inherit;
+ background: var(--card, Canvas);
+ border: 1px solid var(--border, GrayText);
+ border-radius: .75rem;
+}
+#trip-details-dialog::backdrop, #trip-archive-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.trip-details-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .75rem; }
+.trip-details-grid input, .trip-details-grid textarea { display: block; width: 100%; box-sizing: border-box; }
+.trip-details-grid label { display: block; font-weight: 600; }
+#trip-details-fields section + section { margin-top: 1rem; }
+@media (max-width: 38rem) { .trip-details-grid > div { grid-column: 1 / -1 !important; } }
+
+#trip-details-print-sheet { display: none; }
+@media print {
+ body.printing-trip-details > :not(#trip-details-print-sheet) { display: none !important; }
+ body.printing-trip-details { display: block !important; overflow: visible !important; }
+ body.printing-trip-details #trip-details-print-sheet {
+  display: block !important;
+  color: #000;
+  background: #fff;
+  font-size: 10pt;
+ }
+ #trip-details-print-sheet h1, #trip-details-print-sheet h3 { margin: .4em 0; }
+ #trip-details-print-sheet .trip-details-grid { gap: .25rem .5rem; }
+ #trip-details-print-sheet .trip-details-grid > div {
+  break-inside: avoid;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+ }
+ #trip-details-print-sheet label { break-after: avoid; }
+}
+.trip-details-grid select { display: block; width: 100%; }
+.trip-details-grid label:has(input[type="checkbox"]),
+.adult-trip-details label:has(input[type="checkbox"]) {
+ display: flex;
+ flex-direction: row-reverse;
+ justify-content: flex-end;
+ align-items: baseline;
+ gap: .5rem;
+}
+.trip-details-grid input[type="checkbox"] { width: auto; }
+.adult-trip-details fieldset { min-width: 0; }
+.adult-trip-details label { display: grid; gap: .25rem; margin-block: .5rem; }
+.adult-trip-details fieldset fieldset { margin-block: .75rem; }
+#trip-archive-list > details, .trip-layout-field { padding: .65rem; border: 1px solid var(--border, GrayText); margin-block: .5rem; border-radius: .5rem; }
+#trip-archive-list form label, #trip-details-dialog form label { display: grid; gap: .25rem; margin-block: .4rem; }
+#trip-details-dialog details > summary, #trip-archive-list summary { cursor: pointer; }
+.trip-details-grid [data-field] { min-width: 0; overflow-wrap: anywhere; }

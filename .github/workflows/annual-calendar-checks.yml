@@ -77,6 +77,8 @@ jobs:
           if ! command -v pdfinfo >/dev/null || ! command -v pdftotext >/dev/null; then sudo apt-get update && sudo apt-get install -y poppler-utils; fi
       - name: Verify print and responsive layout using fictional data
         run: NODE_PATH="$RUNNER_TEMP/annual-calendar-qa/node_modules" ANNUAL_QA_DIR="$RUNNER_TEMP/calendar-previews" node tests/annual-calendar-browser.cjs
+      - name: Verify the Trip Details workflow with fictional data
+        run: NODE_PATH="$RUNNER_TEMP/annual-calendar-qa/node_modules" node tests/trip-details-browser.cjs
       - name: Upload fictional preview and browser evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

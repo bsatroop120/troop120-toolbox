@@ -173,5 +173,13 @@ window.createBasecampEventResourcePacking=function({client,el,getUnit,getGenerat
   finally{if(valid(ticket,context)){loading=false;visibility();sync();}}
  }
  window.addEventListener("afterprint",clearPrint);
- return {open,reset,canLeave,setSuspended};
+ function references(context) {
+  if (ctx!==context || !state || expired()) return [];
+  return state.lists.map(({id,title})=>({title,open:()=>{
+   const card=listNodes.get(id);
+   if(ctx!==context || !card || panel.hidden || expired())return;
+   card.tabIndex=-1;card.focus();
+  }}));
+ }
+ return {open,reset,canLeave,setSuspended,references};
 };

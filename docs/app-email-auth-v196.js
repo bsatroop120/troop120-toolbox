@@ -355,7 +355,7 @@ async function start() {
     emailAuth.clearProfile();
     currentUser = null;
     postsChatsAvailable=false;
-    ownScoutId=null;ownAdultId=null;adultPositions.reset();el("profile-responsibility-card").hidden=true;el("profile-responsibility").textContent="";
+    ownScoutId=null;ownAdultId=null;adultPositions.reset();tripArchive.reset();el("profile-responsibility-card").hidden=true;el("profile-responsibility").textContent="";
     clearMyScouts(true);
     busy = false;
     adminUnit = null;siteAdminMode=false;rolePermissionState=null;unitAdminLabel="Troop Admin";
@@ -459,6 +459,7 @@ async function start() {
   const rsvp=window.createBasecampRSVP({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen});
   const rsvpSourceSettings=window.createBasecampRSVPSourceSettings({client,el,getAdminUnit:siteAdminUnit,getGeneration:()=>generation,onSaved:()=>void rsvp.refresh()});
   const eventChat=window.createBasecampEventChat({client,getUnit:()=>bandUnit,getGeneration:()=>generation,getActor:()=>currentUser});
+  const tripArchive=window.createBasecampTripDetailsArchive({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation});
   const eventDetails=window.createBasecampEventDetails({client,el,eventChat:eventChat.setDetail,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,openTripPlan:context=>{
     if(!bandUnit||bandUnit!==mealUnit||context.unit!==bandUnit||context.generation!==generation)return;
     openPanel("trip-planner-panel",{eventKey:context.key,annualYear:context.annualYear,back:()=>{
@@ -3107,6 +3108,8 @@ async function start() {
 
     const tabs=[];
     let roleDraft=null;
+    let adultDetails=null;
+    let adultDetailsLoaded=false;
     function activate(tab,focus=false) {
       if(!tab||adminBusy||roleDraft?.isSaving())return;
       if(tab.key!=="roles"&&roleDraft?.hasPending()){
@@ -3119,6 +3122,7 @@ async function start() {
         item.button.tabIndex=selected?0:-1;
         item.panel.hidden=!selected;
       }
+      if(tab.key==="adult-details"&&!adultDetailsLoaded){adultDetailsLoaded=true;void adultDetails.load();}
       content.scrollTop=0;
       if(focus)tab.button.focus();
       tab.button.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -3146,6 +3150,12 @@ async function start() {
       roleDraft=draft;
       addTab("member","Member details",settings);
       addTab("roles","Roles",roles);
+      if(row.member.member_type==="adult"&&row.member.active&&row.profileId!==directoryPermanentAdmin&&canDelegate("members")){
+        const unit=adminUnit;
+        adultDetails=window.createBasecampAdultTripDetails({client,unit,member:row.member,
+          isCurrent:()=>ticket===generation&&adminUnit===unit&&el("manage-dialog").open});
+        addTab("adult-details","Details",adultDetails.form);
+      }
       addTab("family","Family ("+familyLinks(row.member.id).length+")",familyTools(row.member,ticket));
       if(row.member.member_type==="youth")settings.append(consentTools(row.member,ticket));
     }

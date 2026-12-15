@@ -23,8 +23,8 @@
   return html.replace(csp,'<meta http-equiv="Content-Security-Policy" content="'+policy+'">')
    .replace(sdk,'<script defer src="./role-preview-fixture-v1.js"></script>')
    .replace(auth,"").replace(preview,"")
-   .replace(/<script src="\.\/mobile-(?:preview-start|install)-v[^"]+\.js"><\/script>/g,"")
-   .replace('<html lang="en">','<html lang="en" data-role-preview-mode="'+role+'" data-role-preview-positions="'+codes.join(",")+'" data-role-preview-patrol="'+patrol+'"'+(mobile?' data-mobile-preview="true"':'')+'>')
+   .replace(/<script src="\.\/mobile-(?:preview-start|install)-v[^"?]+\.js(?:\?[^"]*)?"><\/script>/g,"")
+   .replace(/<html lang="en"([^>]*)>/,(_tag,attributes)=>'<html lang="en" data-role-preview-mode="'+role+'" data-role-preview-positions="'+codes.join(",")+'" data-role-preview-patrol="'+patrol+'"'+(mobile?' data-mobile-preview="true"':'')+attributes+'>')
    .replace(/\b(src|href)="\.\/([^"]*)"/g,(_m,key,value)=>key+'="'+dir+value+'"');
  }
  async function linkedScouts(client,unit,adult){

@@ -1,0 +1,99 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+async function verify() {
+ const browser = await chromium.launch({headless:true});
+ try {
+  for (const mobile of [false,true]) {
+   for (const colorScheme of ["light","dark"]) {
+    const page = await browser.newPage({
+     viewport: mobile ? {width:390,height:844} : {width:1366,height:800},
+     isMobile:mobile, hasTouch:mobile, colorScheme
+    });
+    try {
+     const errors=[];
+     page.on("pageerror",error=>errors.push(error.message));
+     await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1">
+      <button id="event-detail-trip-details" hidden></button><div id="adult"></div>
+      <dialog id="trip-details-dialog">
+      <h2>Trip Details</h2><button id="trip-details-close">Close</button>
+      <div id="trip-details-fields"></div><p id="trip-details-status" role="status"></p>
+      <button id="trip-details-retry" hidden>Retry</button><button id="trip-details-delete">Delete</button>
+      </dialog>`);
+     const docs=path.resolve(__dirname,"../docs");
+     await page.addStyleTag({content:fs.readFileSync(path.join(docs,"trip-details-v1.css"),"utf8")});
+     for (const file of ["trip-details-model-v1.js","trip-details-autosave-v1.js","event-information-v11.js",
+       "adult-trip-details-v1.js","trip-details-layout-v1.js","trip-details-view-v1.js"]) {
+      await page.addScriptTag({path:path.join(docs,file)});
+     }
+     await page.evaluate(async ()=>{
+      const el=id=>document.getElementById(id);
+      const context={key:"fictional",unit:"fictional"};
+      const state={id:"trip",version:1,can_edit:true,can_delete:true,overrides:{},selections:{},
+       automatic:{title:"Fictional Trip",location:"Keowee",adults:[{name:"Fictional Leader",certifications:[{name:"First Aid"}]}]},
+       directory:[{id:"driver",name:"Fictional Leader",passenger_capacity:3}],
+       settings:{version:0,layout:window.BasecampTripDetailsModel.defaultLayout(),travel_defaults:{},can_publish:true}};
+      const adult={version:0,phone:"555-0100",share_phone:false,certifications:[],driver_eligible:false,passenger_capacity:0};
+      const client={rpc:async (name,args)=>{
+       if(name==="get_toolbox_adult_trip_details")return {data:adult};
+       if(name==="save_toolbox_adult_trip_details"){
+        window.savedAdult=args;
+        return {data:{...adult,share_phone:args.p_share_phone,version:1}};
+       }
+       if(name==="publish_toolbox_trip_details_settings"){
+        state.settings={...state.settings,version:1,layout:args.p_layout,travel_defaults:args.p_travel_defaults};
+        return {data:state.settings};
+       }
+       if(name==="write_toolbox_trip_details"){
+        for(const change of args.p_changes){
+         if(change.reset)delete state.overrides[change.field];
+         else if(change.field==="drivers") {
+          state.selections.drivers=change.value;
+          state.overrides.drivers=state.directory.filter(row=>change.value.includes(row.id));
+         }else state.overrides[change.field]=change.value;
+        }
+        state.version++;
+       }
+       return {data:structuredClone(state)};
+      }};
+      const details=window.createBasecampAdultTripDetails({client,unit:"fictional",member:{id:"driver"},isCurrent:()=>true});
+      el("adult").append(details.form);
+      await details.load();
+      window.print=()=>{window.printed=document.getElementById("trip-details-print-sheet").innerText;};
+      const trip=window.createBasecampTripDetails({client,el,isCurrent:()=>true,
+       getReferences:()=>({meal_plan:[{title:"Fictional Patrol",open:()=>{}}]})});
+      await trip.load(context);
+     });
+     const consent=page.getByLabel("Adult has consented to share this phone in Trip Details");
+     assert.equal(await consent.isChecked(),false);
+     await consent.check();
+     await page.getByRole("button",{name:"Save details",exact:true}).click();
+     await page.waitForFunction(()=>window.savedAdult?.p_share_phone===true);
+     await page.getByRole("button",{name:"Trip Details",exact:true}).click();
+     await page.getByLabel("Drivers",{exact:true}).selectOption("driver");
+     await page.getByRole("button",{name:"Print",exact:true}).click();
+     const print=await page.waitForFunction(()=>window.printed);
+     const printed=await print.jsonValue();
+     assert.match(printed,/Fictional Leader.*3 passenger seats/);
+     assert.match(printed,/First Aid/);
+     assert.match(printed,/Fictional Patrol/);
+     assert.doesNotMatch(printed,/555-0100|Reset to Automatic/);
+     await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+     await page.getByText("Layout Editor and travel defaults",{exact:true}).click();
+     await page.getByLabel("Section name",{exact:true}).first().fill("Trip Overview");
+     await page.getByRole("button",{name:"Preview",exact:true}).click();
+     await page.waitForFunction(()=>[...document.querySelectorAll("#trip-details-fields h3")].some(h=>h.textContent==="Trip Overview"));
+     await page.getByRole("button",{name:"Publish layout and defaults",exact:true}).click();
+     await page.getByText("Layout and travel defaults published.",{exact:true}).waitFor();
+     assert.equal(await page.locator("#trip-details-fields").getByText("Trip Overview",{exact:true}).count(),1);
+     assert.deepEqual(errors,[]);
+     console.log(`Trip Details browser fixture passed (${mobile?"mobile":"desktop"}, ${colorScheme})`);
+    } finally { await page.close(); }
+   }
+  }
+ } finally { await browser.close(); }
+}
+verify().catch(error=>{console.error(error);process.exitCode=1;});

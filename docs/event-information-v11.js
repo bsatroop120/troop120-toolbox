@@ -75,6 +75,9 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  const rules=window.BasecampEventInformationRules,body=el("event-detail-document"),toolbar=el("event-info-toolbar");
  let seq=0,tripSeq=0,current=null,record=null,baseline="",editing=false,busy=false,selection=null;
  const tripLink=el("event-detail-trip-plan");
+ const tripDetails=window.createBasecampTripDetails?.({
+  client,el,getReferences:tripReferences,isCurrent:context=>current===context&&valid(seq,context.unit,context.generation)
+ });
  const mealLink=el("event-detail-meal-plan"),mealChoices=el("event-meal-choices");
  let mealRows=[],mealSeq=0;
  const mealDescription="Meal Plan, Duty Roster, and Shopping List";
@@ -115,6 +118,18 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  const packingField=el("event-packing-field"),packingSelect=el("event-packing-select"),packingLink=el("event-packing-link");
  let draftPackingId=null,catalogSeq=0,catalogReady=false,packingChoices=new Map();
  const nativePacking=window.createBasecampEventResourcePacking?.({client,el,getUnit,getGeneration,onAttached:()=>{if(record?.version===0&&!busy&&!editing)void load();}})||null;
+ function tripReferences(context){
+  if (current!==context||!valid(seq,context.unit,context.generation)) return {};
+  const packing=nativePacking?.references(context)||[];
+  const published=savedPacking();
+  if(published)packing.unshift({title:published.title,open:()=>packingLink.click()});
+  return {
+   packing_list:packing,
+   meal_plan:mealRows.filter(row=>canOpenMeal(context,row.patrol_id)).map(row=>({
+    title:row.patrol_name,open:()=>{if(current===context&&canOpenMeal(context,row.patrol_id))openMealPlan(context,row);}
+   }))
+  };
+ }
  function savedPacking(){return record?.packing_list||null;}
  function supportsPacking(){return !!record&&Object.hasOwn(record,"packing_list");}
  function packingOptions(rows=[],masters=[],copies=[]){
@@ -181,6 +196,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   el("event-info-print").disabled=!ready||busy;
   toolbar.hidden=!editing;
   tripLink.disabled=busy||editing;
+  tripDetails?.setEditing(editing);
   mealLink.disabled=busy||editing;if(mealLink.disabled)closeMealChoices();
   for(const b of toolbar.querySelectorAll("button"))b.disabled=busy||!editing;
   for(const id of ["event-info-edit","event-info-save","event-info-cancel","event-detail-refresh","event-detail-back"])el(id).disabled=busy;
@@ -226,7 +242,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   try{window.print();}catch{clearPrintSheet();status("Unable to open the print dialog.",true);}
  }
  function reset(){
-  eventChat(null);clearPrintSheet();nativePacking?.reset();
+  eventChat(null);clearPrintSheet();nativePacking?.reset();void tripDetails?.load(null);
   tripLink.hidden=true;resetMealLink();
   showDescription(null);
   seq++;tripSeq++;catalogSeq++;current=null;record=null;baseline="";editing=false;busy=false;selection=null;draftPackingId=null;catalogReady=false;packingOptions();
@@ -260,7 +276,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   tripLink.hidden=true;
   busy=true;editing=false;selection=null;record=null;baseline="";catalogSeq++;catalogReady=false;draftPackingId=null;packingOptions();body.replaceChildren();el("event-detail-synced").textContent="";controls();status("Loading event information…");
   // A linked plan remains available when the separate event document cannot load.
-  void loadTripLink();void loadMealLink();nativePacking?.reset();
+  void loadTripLink();void loadMealLink();void tripDetails?.load(current);nativePacking?.reset();
   try{
    const {data,error}=await client.rpc("get_toolbox_event_information",{p_unit_id:unit,p_event_key:key});
    if(!valid(ticket,unit,generation))return;if(error)throw error;show(data);status("");void nativePacking?.open(current);
