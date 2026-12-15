@@ -36,7 +36,7 @@ jobs:
             sleep 1
           done
           exit 1
-      - name: Replay reviewed migrations and verify Event Chat access and lifecycle
+      - name: Replay reviewed migrations and verify Event Chat and Trip Details visibility
         run: |
           python3 - <<'PY'
           import json, pathlib, subprocess, sys
@@ -51,7 +51,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version'] in ('20261208010000','20261208010100'):
+                  if row['version'] in ('20261208010000','20261208010100','20261215190516'):
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
                       before=json.loads(sql(catalog))
                       assert forward.blob_hash(pathlib.Path(row['path']))==row['git_blob']
