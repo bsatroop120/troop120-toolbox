@@ -90,7 +90,7 @@ create trigger health_advisory_snapshot_invalidation
  execute function toolbox_private.invalidate_health_advisory_snoozes();
 
 create function toolbox_private.get_health_advisory_snoozes(p_unit_id uuid)
-returns jsonb language plpgsql volatile security definer set search_path='' as $
+returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare v_now timestamptz:=clock_timestamp(); reading record; active_rows jsonb; history_rows jsonb;
 begin
  if auth.uid() is null or not coalesce(toolbox_private.has_unit_admin_access(p_unit_id),false) then
@@ -109,7 +109,7 @@ begin
  return jsonb_build_object('unit_id',p_unit_id,'server_time',v_now,'records',active_rows,'history',history_rows);
 end;$$;
 create function public.get_toolbox_health_advisory_snoozes(p_unit_id uuid)
-returns jsonb language sql volatile security invoker set search_path='' as $
+returns jsonb language sql volatile security invoker set search_path='' as $$
  select toolbox_private.get_health_advisory_snoozes(p_unit_id);
 $$;
 
