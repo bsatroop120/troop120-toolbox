@@ -335,7 +335,19 @@ Deno.serve(async req=>{
             require(status==404 and json.loads(response)=={"error":"Resource unavailable"},"Unauthorized folder metadata exposed")
             status,response=action("list",parent,unit,resource_id=folder["id"])
             require(status==503 and json.loads(response)=={"error":"Folder connection not configured"},"Disconnected Google provider did not fail closed")
-            print("PASS: real Auth, admin capabilities and optional Drive fail-closed behavior.",flush=True)
+            # Navigation folder listing uses the member-view RPC, not the
+            # privileged Google identity or a URL supplied by the browser.
+            nav_button=str(uuid.uuid4())
+            nav_layout=[{"id":str(uuid.uuid4()),"label":"Fictional folder page","icon":"book","hidden":False,"roles":["everyone"],"sections":[{"id":str(uuid.uuid4()),"label":"Documents","hidden":False,"buttons":[{"id":nav_button,"label":"Folder","icon":"file","hidden":False,"roles":["parent"],"kind":"google-folder","target":"https://drive.google.com/drive/folders/fixture_folder_12345?usp=sharing"}]}]}]
+            initial=rpc("get_toolbox_admin_navigation_layout",admin,{"p_unit_id":unit,"p_edit":True})
+            rpc("save_toolbox_admin_navigation_layout",admin,{"p_unit_id":unit,"p_expected_revision":initial["revision"],"p_items":nav_layout})
+            rejected("list-navigation-folder",None,unit,button_id=nav_button)
+            rejected("list-navigation-folder",foreign,unit,button_id=nav_button)
+            rejected("list-navigation-folder",leader,unit,button_id=nav_button)
+            rejected("list-navigation-folder",parent,unit,button_id=str(uuid.uuid4()),target="https://drive.google.com/drive/folders/fixture_folder_12345")
+            status,response=action("list-navigation-folder",parent,unit,button_id=nav_button)
+            require(status==503 and json.loads(response)=={"error":"Folder connection not configured"},"Authorized navigation folder must fail closed when disconnected")
+            print("PASS: real Auth, admin capabilities, navigation-folder authorization and optional Drive fail-closed behavior.",flush=True)
             data=b"Fictional PLC minutes for local CI.\n"
             upload={"resource_id":card_id,"file_name":"minutes.txt","mime_type":"text/plain","file_bytes":data}
             rejected("upload",parent,unit,**upload)

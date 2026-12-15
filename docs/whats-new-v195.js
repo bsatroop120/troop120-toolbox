@@ -1070,7 +1070,8 @@ const basecampReleaseHistory=[
     "Create Trip Details in Upcoming Events to share one trip document with the troop. Leaders can select contacts and drivers, use the troop’s published layout and travel defaults, and review completed trips in Troop Desk.",
     "PR #273"
   ],
-  ["2026-12-15",false,"Compact event actions and Trip Details visibility","Upcoming Events uses smaller patrol and trip buttons. Event-linked meal plans return to Upcoming Events. Authorized editors can prepare Trip Details privately, then check Show Trip Details to share the document with the troop.","event-trip-details-polish"]
+  ["2026-12-15",false,"Compact event actions and Trip Details visibility","Upcoming Events uses smaller patrol and trip buttons. Event-linked meal plans return to Upcoming Events. Authorized editors can prepare Trip Details privately, then check Show Trip Details to share the document with the troop.","event-trip-details-polish"],
+  ["2026-12-15",true,"Google documents inside BASE C.A.M.P.","Google Document and Google Drive Folder buttons in Administration Pages now open an internal read-only viewer. Connected folders list their documents without leaving the site, and Back returns to the originating section. Original Google sharing permissions and existing button audiences still apply.","google-destination-viewer"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

@@ -8,6 +8,7 @@
     ["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]
   ];
   const referenceKinds = new Set(["resource","uploaded-documents","written","checklist"]);
+  const googleKinds = new Set(["google-document","google-folder"]);
   const displayLocations = [["page","Page Only"],["nav","Left Navigation Only"],["both","Both Page and Left Navigation"]];
   const locationOf = entry => displayLocations.some(([value])=>value===entry?.display) ? entry.display : "page";
   const onSurface = (entry,surface) => locationOf(entry)===surface || locationOf(entry)==="both";
@@ -117,7 +118,7 @@
   };
 
   function create({client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
-                   enter, listResources, openResource, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null}) {
+                   enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null}) {
     const doc = editor.ownerDocument;
     const make = (tag, label, className) => {
       const node = doc.createElement(tag);
@@ -266,13 +267,14 @@
         if(button.kind==="tool")result=tools[button.target].open();
         else if(button.kind==="packing-list")result=openPacking(button.target);
         else if(referenceKinds.has(button.kind))result=openResource(button.target);
+        else if(googleKinds.has(button.kind))result=openGoogle(current,()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&members.some(entry=>entry.id===item.id&&entry.sections.some(group=>group.id===section.id&&group.buttons.some(b=>b.id===button.id&&b.kind===button.kind&&b.target===button.target))));
         else {const url=safeDestinationUrl(button.kind,button.target);if(!url)return;root.open(url,"_blank","noopener,noreferrer");result=true;}
         const complete=success=>{if(success!==false&&unit===getUnit()&&generation===getGeneration()&&actor===getActor())activate(item,section,button);};
         if(result&&typeof result.then==="function")void result.then(complete).catch(()=>{});
         else complete(result);
       };
       if(preview){control=action(button.label,()=>{});control.disabled=true;}
-      else if(!sidebar&&!referenceKinds.has(button.kind)&&button.kind!=="tool"&&button.kind!=="packing-list"){
+      else if(!sidebar&&!referenceKinds.has(button.kind)&&!googleKinds.has(button.kind)&&button.kind!=="tool"&&button.kind!=="packing-list"){
         const url=safeDestinationUrl(button.kind,button.target);if(!url)return null;
         control=make("a",button.label,"secondary administration-module");
         control.href=url;control.target="_blank";control.rel="noopener noreferrer";
