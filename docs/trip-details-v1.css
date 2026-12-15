@@ -13,3 +13,23 @@
 .trip-details-grid label { display: block; font-weight: 600; }
 #trip-details-fields section + section { margin-top: 1rem; }
 @media (max-width: 38rem) { .trip-details-grid > div { grid-column: 1 / -1 !important; } }
+
+#trip-details-print-sheet { display: none; }
+@media print {
+ body.printing-trip-details > :not(#trip-details-print-sheet) { display: none !important; }
+ body.printing-trip-details { display: block !important; overflow: visible !important; }
+ body.printing-trip-details #trip-details-print-sheet {
+  display: block !important;
+  color: #000;
+  background: #fff;
+  font-size: 10pt;
+ }
+ #trip-details-print-sheet h1, #trip-details-print-sheet h3 { margin: .4em 0; }
+ #trip-details-print-sheet .trip-details-grid { gap: .25rem .5rem; }
+ #trip-details-print-sheet .trip-details-grid > div {
+  break-inside: avoid;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+ }
+ #trip-details-print-sheet label { break-after: avoid; }
+}

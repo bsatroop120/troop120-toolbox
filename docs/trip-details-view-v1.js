@@ -8,6 +8,11 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent }) {
  const remove = el("trip-details-delete");
  const retry = el("trip-details-retry");
  const model = window.BasecampTripDetailsModel;
+ const print = document.createElement("button");
+ print.type = "button";
+ print.className = "secondary";
+ print.textContent = "Print";
+ el("trip-details-close").before(print);
  let context = null, state = null, autosave = null, editing = false, busy = false;
  let request = 0;
 
@@ -140,6 +145,42 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent }) {
   } catch {
    if (isCurrent(current)) window.alert("Trip Details could not be opened. Refresh the event and try again.");
   } finally { busy = false; controls(); }
+ });
+ function clearPrint() {
+  document.body.classList.remove("printing-trip-details");
+  document.getElementById("trip-details-print-sheet")?.remove();
+ }
+ window.addEventListener("afterprint", clearPrint);
+ print.addEventListener("click", async () => {
+  if (print.disabled || !state?.id) return;
+  print.disabled = true;
+  try {
+   if (autosave && !await autosave.flush()) return;
+   if (!dialog.open) return;
+   const sheet = document.createElement("article");
+   sheet.id = "trip-details-print-sheet";
+   sheet.setAttribute("aria-hidden","true");
+   const heading = document.createElement("h1");
+   heading.textContent = "Trip Details";
+   sheet.append(heading);
+   const sections = fields.cloneNode(true);
+   sections.removeAttribute("id");
+   const inputs = fields.querySelectorAll("input,textarea");
+   sections.querySelectorAll("input,textarea").forEach((input,index) => {
+    const value = document.createElement("div");
+    value.textContent = inputs[index].value;
+    input.replaceWith(value);
+   });
+   sections.querySelectorAll("button").forEach(button => button.remove());
+   sheet.append(sections);
+   clearPrint();
+   document.body.append(sheet);
+   document.body.classList.add("printing-trip-details");
+   window.print();
+  } catch {
+   clearPrint();
+   status.textContent = "Unable to open the print dialog.";
+  } finally { print.disabled = false; }
  });
  async function close() {
   if (autosave?.hasUnsavedChanges() && !await autosave.flush() &&
