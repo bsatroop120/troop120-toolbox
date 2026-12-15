@@ -1,3 +1,5 @@
+import "./oauth_test.ts";
+import "./oauth_access_test.ts";
 import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{

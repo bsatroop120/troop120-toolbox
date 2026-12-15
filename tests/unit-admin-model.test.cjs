@@ -9,3 +9,11 @@ test("privileged member safeguards",()=>{assert.equal(m.protectedAccount(["admin
 test("Admin color scheme uses the existing settings delegation",()=>{const allowed=m.normalize(data);assert.equal(m.allows(allowed,"unit_admin","my-settings-panel"),true);const denied=m.normalize({...data,permissions:{...permissions,settings:false}});assert.equal(m.allows(denied,"unit_admin","my-settings-panel"),false);assert.equal(m.allows(allowed,"parent","my-settings-panel"),false);});
 
 test("System Health is independently available to both administrator roles",()=>{const state=m.normalize({...data,permissions:{...permissions,members:false,settings:false}});assert.equal(m.allows(state,"unit_admin","system-health-panel"),true);assert.equal(m.allows(state,"leader","system-health-panel"),false);assert.equal(m.allows(state,"parent","system-health-panel"),false);assert.equal(m.allows(null,"unit_admin","system-health-panel"),false);});
+
+test("Google Drive connection requires both unit settings and resource permissions",()=>{
+ const state={permissions:{...permissions,settings:true,resources:true}};
+ assert.equal(m.allows(state,"unit_admin","google-drive-admin-panel"),true);
+ assert.equal(m.allows({permissions:{...state.permissions,settings:false}},"unit_admin","google-drive-admin-panel"),false);
+ assert.equal(m.allows({permissions:{...state.permissions,resources:false}},"unit_admin","google-drive-admin-panel"),false);
+ assert.equal(m.allows(state,"parent","google-drive-admin-panel"),false);
+});

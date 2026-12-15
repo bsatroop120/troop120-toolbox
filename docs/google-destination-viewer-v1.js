@@ -1,6 +1,6 @@
 "use strict";
-// Google-hosted read-only previews preserve the viewer's original Google permissions.
-// Never proxy document bytes or request an arbitrary Drive folder from the server.
+// Saved unit resources may use a permission-checked private PDF export.
+// Original links and unsupported resources still use Google's own permissions.
 (function(root){
  const idPattern=/^[A-Za-z0-9_-]{10,200}$/;
  const resourceKey=/^[A-Za-z0-9_-]{1,200}$/;
@@ -87,7 +87,8 @@
   function reset(restore=false){
    ++serial;
    if(!active)return;
-   const {page,source,trigger,scrollTop}=active;
+   const {page,source,trigger,scrollTop,blob}=active;
+   if(blob)URL.revokeObjectURL(blob);
    active=null;
    page.remove();
    source?.classList.remove("google-destination-source");
@@ -131,17 +132,47 @@
    workspace.scrollTop=0;
    heading.focus();
    function error(message){if(valid())body.replaceChildren(make("p",message,"small"));}
-   function preview(title,links,back){
+   let previewSerial=0;
+   async function preview(title,links,back,child="",privateRequest=true){
     if(!valid())return;
     if(!links){error("This Google Drive file link is unavailable or unsupported.");return;}
+    const step=++previewSerial,stillValid=()=>valid()&&step===previewSerial;
+    if(active.blob){URL.revokeObjectURL(active.blob);active.blob=null;}
+    body.replaceChildren();
+    let pdfUrl=null,providerOnly=false;
+    if(privateRequest&&links.type!=="forms"&&(button.id||button.resourceId)){
+     const loading=make("p","Opening Google Drive document…","small");
+     if(back)body.append(action("Back to folder",back));
+     body.append(loading);
+     try{
+      const payload=button.resourceId?{action:"preview-resource-file",unit_id:unit,resource_id:button.resourceId,drive_child:child||button.child||""}:{action:"preview-navigation-file",unit_id:unit,button_id:button.id,drive_child:child};
+      const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:payload});
+      if(!stillValid())return;
+      if(failure)throw Error();
+      if(data instanceof Blob){
+       if(data.size>5000000||await data.slice(0,5).text()!=="%PDF-")throw Error();
+       if(!stillValid())return;
+       pdfUrl=URL.createObjectURL(new Blob([data],{type:"application/pdf"}));active.blob=pdfUrl;
+      }else if(data?.mode==="provider-only")providerOnly=true;
+      else if(data?.mode!=="provider")throw Error();
+     }catch{
+      if(stillValid()){
+       error("Unable to open this private Google Drive resource. Ask an administrator to check the unit’s connection, file access and format.");
+       if(back)body.append(action("Back to folder",back));
+       body.append(action("Retry",()=>void preview(title,links,back,child,privateRequest)));
+      }
+      return;
+     }
+    }
+    if(!stillValid())return;
     body.replaceChildren();
     const titleBar=make("div","","google-destination-header");
     if(title!==button.label)titleBar.append(make("h3",title));
     const documentActions=make("div","","google-destination-actions");
     if(back)documentActions.append(action("Back to folder",back));
-    if(links.print){
+    if(pdfUrl||!providerOnly&&links.print){
      const print=make("a","","secondary google-destination-original google-destination-print");
-     print.href=links.print;
+     print.href=pdfUrl||links.print;
      print.target="_blank";
      print.rel="noopener noreferrer";
      print.title="Open a printable PDF";
@@ -154,14 +185,17 @@
     original.href=links.original;original.target="_blank";original.rel="noopener noreferrer";
     documentActions.append(original);
     (back?titleBar:header).append(documentActions);
-    const frame=make("iframe","","google-destination-frame");
-    frame.title=title+(links.type==="forms"?" — Google Form":" — read-only Google preview");frame.referrerPolicy="no-referrer";frame.src=links.preview;
     if(back)body.append(titleBar);
-    body.append(frame,make("p",links.type==="forms"?"Responses go directly to Google Forms. If the form cannot be displayed, use View Original.":"Google Drive sharing permissions still apply. If the preview requires sign-in or does not display, use View Original.","small"));
+    if(providerOnly){body.append(make("p","This format requires access in Google Drive. Use View Original.","small"));return;}
+    const frame=make("iframe","","google-destination-frame");
+    frame.title=title+(links.type==="forms"?" — Google Form":pdfUrl?" — private PDF preview":" — read-only Google preview");frame.referrerPolicy="no-referrer";
+    if(pdfUrl){frame.setAttribute("sandbox","");frame.src=pdfUrl;}
+    else frame.src=links.preview;
+    body.append(frame,make("p",pdfUrl?"Private read-only preview. View Original uses your own Google account. If the preview is unavailable on your device, select Print to open the PDF.":links.type==="forms"?"Responses go directly to Google Forms. If the form cannot be displayed, use View Original.":"Google Drive sharing permissions still apply. If the preview requires sign-in or does not display, use View Original.","small"));
    }
    if(button.kind!=="google-folder"){
     const links=fileUrlLinks(button.target);
-    preview(button.label||links.label,links);return true;
+    void preview(button.label||links.label,links);return true;
    }
    async function list(){
     if(!valid())return;
@@ -171,16 +205,17 @@
      const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"list-navigation-folder",unit_id:unit,button_id:button.id}});
      if(!valid())return;
      if(failure||!Array.isArray(data?.files)||data.files.length>500)throw Error();
-     const files=data.files.map(f=>({name:f.name,links:fileLinks(f)}));
+     const files=data.files.map(f=>({id:f.id,name:f.name,links:fileLinks(f)}));
      if(files.some(f=>!f.links))throw Error();
      function showList(){
       if(!valid())return;
+      previewSerial++;if(active.blob){URL.revokeObjectURL(active.blob);active.blob=null;}
       body.replaceChildren();
       const bar=make("div","","google-destination-actions");
       bar.append(action("Refresh",()=>void list()));body.append(bar);
       if(!files.length){body.append(make("p","No supported documents in this folder.","small"));return;}
       const rows=make("div","","google-destination-list");
-      for(const f of files)rows.append(action(f.name,()=>preview(f.name,f.links,showList)));
+      for(const f of files)rows.append(action(f.name,()=>void preview(f.name,f.links,showList,f.id,data.private_preview===true)));
       body.append(rows);
      }
      showList();
@@ -198,7 +233,7 @@
    const label=link.getAttribute("aria-label")||link.textContent.trim();
    if(/\b(original|print|download|edit|test)\b/i.test(label)||!fileUrlLinks(link.href))return;
    if(modal===dialog)dialog.close();
-   if(open({kind:"google-document",label:label||"Google Drive file",target:link.href},()=>true))event.preventDefault();
+   if(open({kind:"google-document",label:label||"Google Drive file",target:link.href,resourceId:link.dataset.googleResourceId,child:link.dataset.googleDriveChild},()=>true))event.preventDefault();
    else if(modal===dialog&&!dialog.open)dialog.showModal();
   });
   return {open,reset};

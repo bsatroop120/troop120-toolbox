@@ -42,8 +42,8 @@ Deno.serve(withBasecampCors(async req=>{
    const stringField=(name:string)=>typeof fields[name]==="string"?fields[name] as string:"";
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
      file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),drive_code:stringField("drive_code"),drive_state:stringField("drive_state"),drive_child:stringField("drive_child")};
-   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","list","upload","download","delete","list-navigation-folder","preview-navigation-file","drive-status","drive-start","drive-finish","drive-test","drive-disconnect"].includes(input.action)||
-      ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","list","upload","download","delete","list-navigation-folder","preview-navigation-file","preview-resource-file","drive-status","drive-start","drive-finish","drive-test","drive-disconnect"].includes(input.action)||
+      ["list","upload","preview-resource-file"].includes(input.action)&&!uuid.test(input.resource_id)||
       ["list-navigation-folder","preview-navigation-file"].includes(input.action)&&!uuid.test(input.button_id)||
       ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
   }catch{return reply({error:"Invalid request or file too large"},400);}
@@ -200,6 +200,27 @@ Deno.serve(withBasecampCors(async req=>{
    const done=await rpc("delete_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:input.file_id,p_complete:true});
    if(done?.removed!==true)throw Error("Removal not verified");
    return reply({removed:true});
+  }
+  if(input.action==="preview-resource-file"){
+   const read=()=>getRow("toolbox_resources",{select:"id,unit_id,card_type,url,version",unit_id:"eq."+input.unit_id,id:"eq."+input.resource_id});
+   const card=await read();
+   if(!card||!["google-doc","link","connected-folder"].includes(card.card_type)||typeof card.url!=="string")return reply({error:"Resource unavailable"},404);
+   const connection=await getConnection();
+   if(!connected(connection)||!oauth){
+    if(connection!==null)return reply({error:"Google Drive disconnected"},503);
+    return reply({mode:"provider"});
+   }
+   const token=await refresh(oauth,connection,fetcher);
+   // The card came from the caller's RLS-filtered unit resource query. Resolve
+   // only that saved URL or a verified direct child of its saved folder.
+   const layout={items:[{sections:[{buttons:[{id:card.id,kind:card.card_type==="connected-folder"?"google-folder":"google-document",target:card.url}]}]}]};
+   const ref=await resolvePreview(layout,card.id,input.drive_child,token,fetcher);
+   if(!ref)return reply({error:"This file is unavailable for private preview"},404);
+   const bytes=await readPdf(ref,token,fetcher);
+   const latest=await read();
+   if(!latest||latest.url!==card.url||latest.version!==card.version||latest.card_type!==card.card_type||!await currentDrive(connection.revision))return reply({error:"Resource or connection changed; refresh"},409);
+   if(bytes===null)return reply({mode:"provider-only"});
+   return new Response(bytes as Uint8Array<ArrayBuffer>,{headers:{...cors,"Content-Type":"application/octet-stream","Content-Disposition":"attachment","X-Content-Type-Options":"nosniff"}});
   }
   if(input.action==="list-navigation-folder"||input.action==="preview-navigation-file"){
    // Re-resolve the saved destination using the caller's member-view
