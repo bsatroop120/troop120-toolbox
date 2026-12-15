@@ -190,6 +190,7 @@ async function start() {
     label,"leadership-reports-panel",tool,()=>leadershipSectionAllowed(tool)
       && !document.querySelector('[data-leadership-card="'+tool+'"]')?.hasAttribute("data-administration-hidden")
   );
+  const googleDriveIntegration=window.createBasecampGoogleDriveIntegration({client,el,getScope:()=>adminUnit&&currentUser&&canDelegate("settings")&&canDelegate("resources")?{unit:adminUnit,actor:currentUser,generation}:null});
   const googleDestinationViewer=window.createBasecampGoogleDestinationViewer({
     dialog:el("administration-resource-dialog"),container:el("administration-resource-content"),client,getUnit:()=>mealUnit,getGeneration:()=>generation
   });
@@ -363,7 +364,7 @@ async function start() {
     ownScoutId=null;ownAdultId=null;adultPositions.reset();tripArchive.reset();el("profile-responsibility-card").hidden=true;el("profile-responsibility").textContent="";
     clearMyScouts(true);
     busy = false;
-    adminUnit = null;siteAdminMode=false;rolePermissionState=null;unitAdminLabel="Troop Admin";
+    googleDriveIntegration.reset();adminUnit = null;siteAdminMode=false;rolePermissionState=null;unitAdminLabel="Troop Admin";
     mealUnit = null;resourceLegacyUnit=false;
     adminBusy = false;
     adminLoaded = false;
@@ -389,7 +390,7 @@ async function start() {
     emailAuth.resetLogin();authStorage.unlockChoice();
     message("status", text, error);
   }
-  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
+  const panelIds=["google-drive-admin-panel","merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
   panelIds.push("all-patrols-panel");
   const allowedPanels=new Set();
   const annualCalendarBackLabels={"overview-panel":"Upcoming Events","resource-center-panel":"Troop Desk","dashboard-panel":"Dashboard"};
@@ -841,6 +842,7 @@ async function start() {
       for(const view of ["band-home-events","dashboard-events"])for(const row of el(view).querySelectorAll("[data-supplemental-event]"))row.remove();
     }
     if(id==="dashboard-panel"||id==="overview-panel"||id==="band-admin-panel")void loadBand(generation);
+    if(id==="google-drive-admin-panel")void googleDriveIntegration.open();else googleDriveIntegration.reset();
     if(id==="google-calendar-admin-panel")void loadGoogleCalendarAdmin(generation);else clearGoogleCalendarAdmin();
     void rsvpSourceSettings.open(id);
     if(id==="eagles-panel")void loadEagles(generation);
@@ -4454,6 +4456,7 @@ async function start() {
       if(canDelegate("resources"))addNav("eagle-admin-panel","Eagle Honor Roll","admin-navigation","award",null,"admin");
       if(canDelegate("resources"))addNav("resource-admin-panel","Manage Resources","admin-navigation","book",null,"admin");
       if(canDelegate("resources"))addNav("resource-admin-panel","Position of Responsibility","admin-navigation","people","leadership-resources","admin");
+      if(canDelegate("settings")&&canDelegate("resources"))addNav("google-drive-admin-panel","Google Integrations","admin-navigation","folder",null,"admin");
       if(canDelegate("settings"))addNav("appearance-panel","Troop Settings","admin-navigation","settings",null,"admin");
       if(canDelegate("settings"))addNav("my-settings-panel","Color Scheme","admin-navigation","settings","color-scheme","admin");
       if(siteAdminMode)addNav("leadership-reports-panel","PLC Settings","admin-navigation","settings","plc","admin");
@@ -4546,7 +4549,7 @@ async function start() {
     clearMyScouts(true);
     currentUser = null;
     clearHeaderIdentity();
-    adminUnit = null;siteAdminMode=false;rolePermissionState=null;unitAdminLabel="Troop Admin";
+    googleDriveIntegration.reset();adminUnit = null;siteAdminMode=false;rolePermissionState=null;unitAdminLabel="Troop Admin";
     adminLoaded = false;
     clearDirectory(true);
     for (const id of ["admin-message","member-message","lifecycle-message"]) el(id).textContent = "";

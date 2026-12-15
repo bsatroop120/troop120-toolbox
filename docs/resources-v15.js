@@ -421,7 +421,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(nativeChecklist(row)){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(checklistCard(row));return details;}
     if(row.card_type==="written"){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(writtenBody(row.body));return details;}
     const url=safeUrl(row.url);
-    if(url){const link=node("a","resource-external-link");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.append(node("span","",row.title));addResourceGlyph(link,row);link.setAttribute("aria-label",row.title+" (opens in a new tab)");if(row.description||row.body)link.title=row.description||row.body;return link;}
+    if(url){const link=node("a","resource-external-link");link.href=url;link.target="_blank";link.rel="noopener noreferrer";if(googleFileLinks(url))link.dataset.googleResourceId=row.id;link.append(node("span","",row.title));addResourceGlyph(link,row);link.setAttribute("aria-label",row.title+" (opens in a new tab)");if(row.description||row.body)link.title=row.description||row.body;return link;}
     if(row.body){const details=node("details","resource-library-item");details.append(node("summary","",row.title),node("p","resource-text",row.body));return details;}
     return null;
   }
@@ -488,7 +488,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   }
   function deskResource(row){
     const checklist=nativeChecklist(row),source=isDocumentSource(row),url=checklist||source?null:safeUrl(row.url),card=node(url?"a":"article","resource-center-card");
-    if(url){card.href=url;card.target="_blank";card.rel="noopener noreferrer";}
+    if(url){card.href=url;card.target="_blank";card.rel="noopener noreferrer";if(googleFileLinks(url))card.dataset.googleResourceId=row.id;}
     card.append(node("span","resource-center-name",row.title));addResourceGlyph(card.firstElementChild,row);
     if(row.description)card.append(node("span","resource-center-description",row.description));
     if(source){card.classList.add("resource-checklist-card");card.append(documentSourceCard(row));}
@@ -708,9 +708,9 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
           if(error||!Array.isArray(data?.files)||data.files.length>500)throw Error("Folder unavailable");
           for(const file of data.files){
             if(typeof file.name!=="string"||!/^[A-Za-z0-9_-]{10,200}$/.test(file.id)||!safeUrl(file.url)||!new RegExp("^https://drive\\.google\\.com/open\\?id="+file.id+"(?:&resourcekey=[A-Za-z0-9_-]{1,200})?$").test(file.url))throw Error("Invalid file link");
-            const link=node("a","resource-external-link",file.name);link.href=file.url;link.target="_blank";link.rel="noopener noreferrer";list.append(link);
+            const link=node("a","resource-external-link",file.name);link.href=file.url;link.target="_blank";link.rel="noopener noreferrer";if(!admin&&data.private_preview===true){link.dataset.googleResourceId=row.id;link.dataset.googleDriveChild=file.id;}list.append(link);
           }
-          status.textContent=data.files.length?data.files.length+" file(s). Google controls access when opened.":"No supported files in this folder.";
+          status.textContent=data.files.length?data.files.length+(data.private_preview===true?" file(s). Supported documents open privately.":" file(s). Google controls access when opened."):"No supported files in this folder.";
         }else{
           const files=await fetchResourceFiles(unit,row);
           if(!valid())return;
@@ -814,7 +814,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     sourceLink.hidden=true;sourceLink.removeAttribute("href");
     if(type==="native-upload"){sourcePreview.hidden=false;sourceStatus.textContent="Save the resource first, then add its private files. Maximum 5 MB per file.";return;}
     if(sourcePreview.hidden){sourceStatus.textContent="";return;}
-    if(type==="connected-folder"){sourceStatus.textContent=folderURL(raw)?"Saved folder files will be listed here. Share a resource-only folder with the unit’s authorized Google connection; original file permissions apply.":"Paste a Google Drive folder URL (no Apps Script).";if(folderURL(raw)){sourceLink.href=raw;sourceLink.hidden=false;}return;}
+    if(type==="connected-folder"){sourceStatus.textContent=folderURL(raw)?"Legacy connected folders require the existing unit connection. For the new self-service Google Drive integration, use a saved Google Drive Folder button in Navigation & Resources. Original links still use Google permissions.":"Paste a Google Drive folder URL (no Apps Script).";if(folderURL(raw)){sourceLink.href=raw;sourceLink.hidden=false;}return;}
     if(!raw){sourceStatus.textContent="Paste an HTTPS link to a file, folder or website. External access is controlled by its owner.";return;}
     if(!url){sourceStatus.textContent="Enter a valid HTTPS link without embedded credentials.";return;}
     const parsed=new URL(url);
@@ -943,7 +943,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       if(nativeChecklist(row)){card.append(checklistCard(row));box.append(card);continue;}
       if(row.card_type==="written"){card.append(writtenBody(row.body));box.append(card);continue;}
       const url=safeUrl(row.url);
-      if(url){const link=node("a","","Open document or website");link.href=url;link.target="_blank";link.rel="noopener noreferrer";card.append(link)}
+      if(url){const link=node("a","","Open document or website");link.href=url;link.target="_blank";link.rel="noopener noreferrer";if(googleFileLinks(url))link.dataset.googleResourceId=row.id;card.append(link)}
       if(row.body){
         const body=node("p","resource-text",row.body);
         if(row.body.length>800){const details=node("details");details.append(node("summary","","Read more"),body);card.append(details)}

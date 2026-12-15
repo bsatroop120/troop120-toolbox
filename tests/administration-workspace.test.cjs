@@ -39,3 +39,9 @@ test("Administration preserves links added by existing authorized route builders
   const extension = button("unknown-authorized-panel", "settings");
   assert.deepEqual(groups(catalog([extension]), "system"), [extension]);
 });
+
+test("Google Drive is a unit-level integration without adding a new tab",()=>{
+ const drive=button("google-drive-admin-panel");
+ assert.deepEqual(groups(catalog([drive]),"unit"),[drive]);
+ assert.deepEqual(groups(catalog([button("google-drive-admin-panel",null,{hidden:true})]),"unit"),[]);
+});

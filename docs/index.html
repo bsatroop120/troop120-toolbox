@@ -63,7 +63,7 @@
 <script defer src="./patrol-patches-v1.js?v=crop-1"></script>
 <script defer src="./meal-planning-v26.js?v=event-back-1"></script>
 <link rel="stylesheet" href="./resource-management-v1.css?v=event-packing-2">
-<script defer src="./resources-v15.js?v=google-drive-file-1"></script>
+<script defer src="./resources-v15.js?v=unit-drive-oauth-1"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
@@ -154,22 +154,23 @@
 <script defer src="./annual-calendar-v1.js?v=native-one-page-pdf-1"></script>
 <script defer src="./calendar-sources-admin-v2.js?v=split-sources-1"></script>
 <link rel="stylesheet" href="./admin-navigation-v2.css">
-<script defer src="./admin-navigation-v6.js?v=split-sources-1"></script>
+<script defer src="./admin-navigation-v6.js?v=drive-oauth-1"></script>
 <link rel="stylesheet" href="./administration-workspace-v1.css?v=google-inline-3">
-<script defer src="./administration-workspace-v1.js?v=health-trail-1"></script>
+<script defer src="./administration-workspace-v1.js?v=drive-oauth-1"></script>
 <script defer src="./administration-visibility-v1.js?v=page-extensions-1"></script>
-<script defer src="./google-destination-viewer-v1.js?v=google-drive-file-1"></script>
-<script defer src="./administration-layout-v1.js?v=google-drive-file-1"></script>
+<script defer src="./google-destination-viewer-v1.js?v=unit-drive-oauth-1"></script>
+<script defer src="./administration-layout-v1.js?v=unit-drive-oauth-1"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js"></script>
 <script defer src="./adult-position-permissions-v5.js?v=permission-clarity-1"></script>
-<script defer src="./unit-admin-roles-v1.js?v=system-health-1"></script>
+<script defer src="./unit-admin-roles-v1.js?v=drive-oauth-1"></script>
 <script defer src="./merit-badge-library-v2.js"></script>
 <script defer src="./login-race-v1.js?v=historical-months-1"></script>
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
 <script defer src="./adult-trip-details-v1.js"></script>
-<script defer src="./app-email-auth-v196.js?v=google-reader-1"></script>
+<script defer src="./google-drive-integration-v1.js"></script>
+<script defer src="./app-email-auth-v196.js?v=google-drive-oauth-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
@@ -652,6 +653,14 @@
 </section>
 </section>
 
+<section id="google-drive-admin-panel" hidden>
+<div class="directory-header"><div><h2>Google Integrations — Google Drive</h2><p>Connect your unit’s own Google account. Your files stay in Google Drive; no public sharing or service account is needed.</p></div></div>
+<div class="calendar-source-card"><h3>Google Drive</h3><p id="google-drive-connection-status" class="status" role="status" aria-live="polite"></p><p id="google-drive-connected-account" class="small"></p>
+<div id="google-drive-setup-instructions"><h4>How to connect</h4><ol><li>Select Connect Google Drive below.</li><li>Sign in to your unit’s Google account in Google’s window.</li><li>Approve read-only Drive access, then return to BASE C.A.M.P.</li><li>Select Test Connection. Add file and folder buttons in Navigation &amp; Resources, then approve private access below.</li></ol></div>
+<p class="small">Connect a dedicated unit account, not a personal account. Google’s read-only permission covers files that account can access; BASE C.A.M.P. should display only the resources you add to your unit. Select the right audience when adding a resource. BASE C.A.M.P. never receives your Google password.</p>
+<div class="calendar-source-actions"><button type="button" id="google-drive-connect" disabled>Connect Google Drive</button><button type="button" class="secondary" id="google-drive-test" disabled>Test Connection</button><button type="button" class="secondary" id="google-drive-disconnect" disabled>Disconnect</button></div>
+<div id="google-drive-resource-review" hidden><h4>Private resources</h4><p class="small">Choose which saved Google Drive buttons the selected unit audience may open privately. Existing links do not gain access automatically. Changes to the navigation layout require a fresh review.</p><div class="calendar-source-actions"><button type="button" class="secondary" id="google-drive-review-refresh">Refresh resources</button></div><div id="google-drive-review-list" class="resource-document-list"></div></div>
+<p class="small"><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Manage Google account access</a></p></div></section>
 <section id="google-calendar-admin-panel" hidden>
 <button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Calendar Sources</button>
 <div class="directory-header"><div><h2>Google Calendar</h2><p>Import events from a dedicated troop calendar alongside BAND. Read-only synchronization.</p></div><button type="button" class="secondary" id="google-calendar-sync" disabled>Sync Now</button></div>

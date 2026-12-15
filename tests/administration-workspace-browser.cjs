@@ -62,7 +62,7 @@ async function run(){
         const pack=[{id:importedId,title:"Google source",display_title:"Imported backpack list",category:"backpacking"}];
         window.__draftWrites=[];window.__openedDestinations=[];
         window.__folderRequests=[];window.__externalOpens=[];window.open=(...args)=>window.__externalOpens.push(args);
-        const client={functions:{async invoke(name,args){window.__folderRequests.push({name,body:args.body});return {data:{files:[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}]}};}},async rpc(name,args){
+        const client={functions:{async invoke(name,args){if(args.body.action==="preview-navigation-file")return {data:window.__privateDriveFixture?new Blob(["%PDF-1.7 fixture"],{type:"application/octet-stream"}):{mode:"provider"}};window.__folderRequests.push({name,body:args.body});return {data:{files:[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}]}};}},async rpc(name,args){
           if(name.includes("save_")&&name.endsWith("visibility"))visibility={revision:1,hidden:args.p_hidden};
           if(name==="save_toolbox_admin_navigation_layout_with_resources"){
             window.__draftWrites.push(structuredClone(args.p_resources));
@@ -571,6 +571,7 @@ async function run(){
         await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
         await frontcountryLink.click();
         await reader.waitFor({state:"visible"});
+        await reader.locator("iframe").waitFor({state:"visible"});
         assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-frontcountry/preview");
         assert.ok(await reader.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
         assert.ok(await reader.evaluate(d=>{
@@ -588,10 +589,19 @@ async function run(){
       }
       await frontcountry.getByRole("button",{name:"Camping gear sheet",exact:true}).click();
       await reader.waitFor({state:"visible"});
+      await reader.locator("iframe").waitFor({state:"visible"});
       assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/spreadsheets/d/fictional-camping-gear/preview?gid=123#gid=123");
       assert.equal(await reader.getByRole("link",{name:"Print",exact:true}).getAttribute("href"),"https://docs.google.com/spreadsheets/d/fictional-camping-gear/export?gid=123&format=pdf");
       await reader.getByRole("button",{name:"Back to Packing Lists",exact:false}).click();
       await reader.waitFor({state:"hidden"});
+      await page.evaluate(()=>window.__privateDriveFixture=true);
+      await frontcountryLink.click();
+      await reader.locator("iframe").waitFor({state:"visible"});
+      assert.match(await reader.locator("iframe").getAttribute("src"),/^blob:/);
+      assert.match(await reader.getByRole("link",{name:"Print",exact:true}).getAttribute("href"),/^blob:/);
+      await reader.getByRole("button",{name:"Back to Packing Lists",exact:false}).click();
+      await reader.waitFor({state:"hidden"});
+      await page.evaluate(()=>window.__privateDriveFixture=false);
       await frontcountry.getByRole("button",{name:"Frontcountry Documents",exact:true}).click();
       const folderDoc=reader.getByRole("button",{name:"Folder document",exact:true});
       await folderDoc.waitFor({state:"visible"});
