@@ -1,0 +1,140 @@
+-- Event-linked Trip Details. Existing Trip Planner records are retained during rollout.
+create table toolbox_private.trip_details (
+ id uuid primary key default gen_random_uuid(),
+ unit_id uuid not null references public.units(id) on delete restrict,
+ overrides jsonb not null default '{}'::jsonb
+   check (jsonb_typeof(overrides)='object' and octet_length(overrides::text)<=65000),
+ version integer not null default 1 check (version>0),
+ unique (unit_id,id)
+);
+create table toolbox_private.trip_details_aliases (
+ unit_id uuid not null,
+ event_key text not null check (char_length(event_key) between 1 and 2000),
+ trip_id uuid not null,
+ primary key (unit_id,event_key),
+ foreign key (unit_id,trip_id) references toolbox_private.trip_details(unit_id,id) on delete cascade
+);
+alter table toolbox_private.trip_details enable row level security;
+alter table toolbox_private.trip_details_aliases enable row level security;
+revoke all on toolbox_private.trip_details, toolbox_private.trip_details_aliases from public,anon,authenticated,service_role;
+
+create function public.get_toolbox_trip_details(p_unit_id uuid,p_event_key text)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare
+ event_row record;
+ ids uuid[];
+ trip toolbox_private.trip_details%rowtype;
+ automatic jsonb;
+ attendance jsonb;
+ destination text;
+ can_edit boolean;
+begin
+ if not coalesce(toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false),false) then
+  raise exception 'Troop membership required' using errcode='42501';
+ end if;
+ if not coalesce(toolbox_private.rsvp_setup_visible(p_unit_id,split_part(p_event_key,':',1)),false) then return null; end if;
+ select * into event_row from toolbox_private.rsvp_groups(p_unit_id) where event_key=p_event_key;
+ if not found then return null; end if;
+ select array_agg(distinct trip_id) into ids from toolbox_private.trip_details_aliases
+ where unit_id=p_unit_id and event_key=any(event_row.keys);
+ if cardinality(ids)>1 then raise exception 'Conflicting Trip Details records'; end if;
+ select * into trip from toolbox_private.trip_details where unit_id=p_unit_id and id=ids[1];
+ can_edit:=coalesce(toolbox_private.event_position_staff(p_unit_id,2),false);
+ if trip.id is null then return jsonb_build_object('can_create',can_edit); end if;
+
+ with source_events as (
+  select e, 'band:'||coalesce(nullif(e->>'event_url',''),(e->>'starts_at')||'|'||(e->>'title')) as key
+  from public.toolbox_band_events b cross join lateral jsonb_array_elements(b.events) e where b.unit_id=p_unit_id
+  union all
+  select e,e->>'event_key' from public.toolbox_google_calendar_events b cross join lateral jsonb_array_elements(b.events) e where b.unit_id=p_unit_id and b.enabled
+  union all
+  select e,e->>'event_key' from public.toolbox_scoutbook_calendar_events b cross join lateral jsonb_array_elements(b.events) e where b.unit_id=p_unit_id and b.enabled
+ )
+ select nullif(btrim(e->>'location'),'') into destination from source_events
+ where key=any(event_row.keys) and nullif(btrim(e->>'location'),'') is not null
+ and toolbox_private.rsvp_setup_visible(p_unit_id,split_part(key,':',1))
+ order by key limit 1;
+
+ select array_agg(distinct event_id) into ids from toolbox_private.rsvp_aliases
+ where unit_id=p_unit_id and event_key=any(event_row.keys);
+ if cardinality(ids)>1 then raise exception 'Conflicting RSVP histories'; end if;
+ select jsonb_build_object(
+  'scouts',coalesce(jsonb_agg(jsonb_build_object('name',m.display_name) order by lower(m.display_name),m.id) filter(where m.member_type='youth'),'[]'::jsonb),
+  'adults',coalesce(jsonb_agg(jsonb_build_object('name',m.display_name) order by lower(m.display_name),m.id) filter(where m.member_type='adult'),'[]'::jsonb),
+  'scout_count',count(*) filter(where m.member_type='youth'),
+  'adult_count',count(*) filter(where m.member_type='adult'),
+  'attendee_count',count(*)
+ ) into attendance
+ from toolbox_private.rsvp_responses r
+ join public.members m on m.unit_id=r.unit_id and m.id=r.member_id
+ where r.unit_id=p_unit_id and r.event_id=ids[1] and r.status='going' and m.active
+ and m.member_type in ('adult','youth') and not toolbox_private.is_system_member(m.unit_id,m.id);
+ automatic:=attendance||jsonb_build_object(
+  'title',event_row.title,'starts_at',event_row.starts_at,'ends_at',event_row.ends_at,'location',destination);
+ return jsonb_build_object('id',trip.id,'version',trip.version,'overrides',trip.overrides,'automatic',automatic,
+  'can_edit',can_edit,'can_delete',can_edit and coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'events'),false));
+end;
+$$;
+
+create function public.write_toolbox_trip_details(
+ p_unit_id uuid,p_event_key text,p_operation text,p_expected_version integer,p_changes jsonb
+)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ state jsonb;
+ trip_id uuid;
+ event_keys text[];
+ next_overrides jsonb;
+ change jsonb;
+ field text;
+begin
+ perform 1 from public.units where id=p_unit_id for no key update;
+ if not found or not coalesce(toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false),false)
+  or not coalesce(toolbox_private.event_position_staff(p_unit_id,2),false) then
+  raise exception 'Event editing access required' using errcode='42501';
+ end if;
+ state:=public.get_toolbox_trip_details(p_unit_id,p_event_key);
+ if state is null then raise exception 'Calendar event unavailable'; end if;
+ trip_id:=(state->>'id')::uuid;
+ if p_operation='create' then
+  if trip_id is not null then return state; end if;
+  select keys into strict event_keys from toolbox_private.rsvp_groups(p_unit_id) where event_key=p_event_key;
+  insert into toolbox_private.trip_details(unit_id) values(p_unit_id) returning id into trip_id;
+  insert into toolbox_private.trip_details_aliases(unit_id,event_key,trip_id)
+  select p_unit_id,key,trip_id from unnest(event_keys) as k(key);
+ elsif p_operation in ('save','delete') then
+  if trip_id is null or (state->>'version')::integer is distinct from p_expected_version then
+   raise exception 'Trip Details changed. Reload before saving.' using errcode='40001';
+  end if;
+  if p_operation='delete' then
+   if not coalesce((state->>'can_delete')::boolean,false) then raise exception 'Event management access required' using errcode='42501'; end if;
+   delete from toolbox_private.trip_details where unit_id=p_unit_id and id=trip_id;
+  else
+   if p_changes is null or jsonb_typeof(p_changes)<>'array' or octet_length(p_changes::text)>65000 then
+    raise exception 'Invalid Trip Details changes';
+   end if;
+   next_overrides:=state->'overrides';
+   for change in select value from jsonb_array_elements(p_changes) loop
+    field:=change->>'field';
+    if field is null or field not in ('title','starts_at','ends_at','location','location_url','departure_location',
+      'departure_time','pickup_location','pickup_time','medical_facility','medical_phone','medical_address','medical_url','weather','notes')
+      or jsonb_typeof(change->'reset') is distinct from 'boolean' then raise exception 'Invalid Trip Details field'; end if;
+    if (change->>'reset')::boolean then
+     next_overrides:=next_overrides-field;
+    elsif jsonb_typeof(change->'value')='string' and char_length(change->>'value')<=6000 then
+     next_overrides:=jsonb_set(next_overrides,array[field],change->'value');
+    else raise exception 'Invalid Trip Details value';
+    end if;
+   end loop;
+   update toolbox_private.trip_details set overrides=next_overrides,version=version+1 where unit_id=p_unit_id and id=trip_id;
+  end if;
+ else raise exception 'Invalid Trip Details operation';
+ end if;
+ insert into public.audit_logs(unit_id,actor_profile_id,action,entity_type,entity_id)
+ values(p_unit_id,auth.uid(),'trip_details.'||p_operation,'trip_details',trip_id);
+ return public.get_toolbox_trip_details(p_unit_id,p_event_key);
+end;
+$$;
+
+revoke all on function public.get_toolbox_trip_details(uuid,text),public.write_toolbox_trip_details(uuid,text,text,integer,jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.get_toolbox_trip_details(uuid,text),public.write_toolbox_trip_details(uuid,text,text,integer,jsonb) to authenticated;

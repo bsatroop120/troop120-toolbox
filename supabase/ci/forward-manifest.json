@@ -6788,5 +6788,34 @@
       "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
     ],
     "test": "supabase/tests/205b_administration_page_extensions.sql"
+  },
+  {
+    "version": "20261215042000",
+    "path": "supabase/migrations/20261215042000_event_trip_details.sql",
+    "git_blob": "0ab9c18b1cdb937eb1a737d16cdac39b1f731699",
+    "requires": [
+      "table:public.units",
+      "table:public.members",
+      "table:public.audit_logs",
+      "table:public.toolbox_band_events",
+      "table:public.toolbox_google_calendar_events",
+      "table:public.toolbox_scoutbook_calendar_events",
+      "table:toolbox_private.rsvp_aliases",
+      "table:toolbox_private.rsvp_responses",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:toolbox_private.rsvp_groups(",
+      "function:toolbox_private.event_position_staff(",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.is_system_member("
+    ],
+    "creates": [
+      "table:toolbox_private.trip_details",
+      "table:toolbox_private.trip_details_aliases",
+      "function:public.get_toolbox_trip_details(p_unit_id uuid, p_event_key text)",
+      "function:public.write_toolbox_trip_details(p_unit_id uuid, p_event_key text, p_operation text, p_expected_version integer, p_changes jsonb)"
+    ],
+    "alters": [],
+    "test": "supabase/tests/20261215042000_event_trip_details.sql"
   }
 ]
