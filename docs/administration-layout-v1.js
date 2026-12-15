@@ -115,7 +115,7 @@
     const pendingResources=new Map();
     const originalLinks = new WeakMap();
     const parentBranches = new Map();
-    let activeDestination=null, expansionScope="", expanded={}, memberRequest=0;
+    let activeDestination=null, activePage=null, activeExtension=null, expansionScope="", expanded={}, memberRequest=0, permissionSignature="";
     const parentSelectors={
       packing:'[data-nav-key="packing"]',desk:'[data-nav-key="resources"]',
       leadership:'[data-nav-key="leadership-reports"]',advancement:'[data-nav-key="advancement"]',
@@ -146,8 +146,10 @@
     }
     function activate(item,section,button){
       activeDestination={item:item.id,section:section.id,button:button.id};
-      remember(item.id,true);remember(section.id,true);
-      for(const id of [item.id,section.id]){
+      if(nav.querySelector('[data-administration-toggle="'+section.id+'"]')&&onSurface(button,"nav")){
+        remember(item.id,true);remember(section.id,true);
+      }
+      for(const id of onSurface(button,"nav")?[item.id,section.id]:[]){
         const toggle=nav.querySelector('[data-administration-toggle="'+id+'"]');
         if(toggle?.getAttribute("aria-expanded")==="false")toggle.click();
       }
@@ -170,6 +172,8 @@
     };
     function field(label, input) {
       const node = make("label");
+      // Explicit names prevent option text from contaminating the control's label.
+      input.setAttribute("aria-label",label);
       if (input.type === "checkbox") {
         node.className = "administration-dialog-checkbox";
         node.append(input, make("span", label));
@@ -217,10 +221,17 @@
       control.prepend(icon(button.icon));
       return control;
     }
+    function previewAvailable(button,audience){
+      if(referenceKinds.has(button.kind)){
+        const resource=pendingResources.get(button.target)||resourceOptions.find(entry=>entry.id===button.target);
+        return !!resource&&!resource.hidden&&audienceAllows({roles:resource.visible_roles},audience);
+      }
+      return button.kind==="tool"||button.kind==="packing-list"||!!safeDestinationUrl(button.kind,button.target);
+    }
     function memberPage(item,preview=false,audience="everyone"){
       const content=make("div","","administration-navigation-page");
       content.append(make("h2",item.label));
-      for(const {section,buttons} of visibleGroups(item,"page",audience,preview?()=>true:destinationAvailable)){
+      for(const {section,buttons} of visibleGroups(item,"page",audience,preview?button=>previewAvailable(button,audience):destinationAvailable)){
         const box=make("section","","administration-group");
         box.append(make("h3",section.label));
         for(const button of buttons){const control=destinationControl(item,section,button,preview);if(control)box.append(control);}
@@ -230,7 +241,7 @@
     }
     function collapsible(id,label,body,preview,depth){
       const toggle=action(label,()=>{const next=toggle.getAttribute("aria-expanded")!=="true";sync(next);if(!preview)remember(id,next);});
-      toggle.className="administration-nav-toggle";toggle.dataset.administrationToggle=id;toggle.dataset.administrationDepth=String(depth);
+      toggle.className="administration-nav-toggle";toggle.setAttribute("aria-label",label);toggle.dataset.administrationToggle=id;toggle.dataset.administrationDepth=String(depth);
       const chevron=make("span","›","administration-nav-chevron");chevron.setAttribute("aria-hidden","true");toggle.prepend(chevron);
       const targetId=(preview?"preview-":"member-")+"administration-nav-"+id;body.id=targetId;
       toggle.setAttribute("aria-controls",targetId);
@@ -239,7 +250,7 @@
       return toggle;
     }
     function sidebarTree(item,preview=false,audience="everyone"){
-      const groups=visibleGroups(item,"nav",audience,preview?()=>true:destinationAvailable);
+      const groups=visibleGroups(item,"nav",audience,preview?button=>previewAvailable(button,audience):destinationAvailable);
       if(!groups.length)return null;
       const branch=make("div","","administration-nav-branch");
       const children=make("div","","administration-nav-sections");
@@ -260,7 +271,7 @@
       for(const [branch,parent] of parentBranches){
         if(!parent.isConnected){branch.remove();continue;}
         if(parent.nextElementSibling!==branch)parent.after(branch);
-        const hidden=parent.hidden||parent.hasAttribute("data-administration-hidden")||parent.hasAttribute("data-administration-layout-hidden");
+        const hidden=parent.hidden||parent.disabled===true||parent.hasAttribute("data-administration-hidden")||parent.hasAttribute("data-administration-layout-hidden");
         if(branch.hidden!==hidden)branch.hidden=hidden;
       }
     }
@@ -290,6 +301,7 @@
           for(const rootNode of roots){
             const control=action(item.label,()=>{
               if(!enter())return;
+              activePage=item.id;
               panel.replaceChildren(memberPage(item));
               panel.hidden=false;
               for(const link of doc.querySelectorAll('[data-administration-nav-item="'+item.id+'"]'))link.setAttribute("aria-current","page");
@@ -306,7 +318,19 @@
           if(branch){branch.dataset.administrationBranch=item.id;parentBranches.set(branch,parent);parent.after(branch);}
         }
       }
+      permissionSignature=JSON.stringify(members.flatMap(item=>item.sections.flatMap(section=>section.buttons.map(button=>[button.id,destinationAvailable(button)]))));
       repositionBranches();updateActive();
+    }
+    function updateOpenPage(){
+      if(activeDestination&&!members.some(item=>item.id===activeDestination.item&&item.sections.some(section=>section.id===activeDestination.section&&section.buttons.some(button=>button.id===activeDestination.button&&destinationAvailable(button)))))activeDestination=null;
+      if(activePage&&!panel.hidden){
+        const item=members.find(entry=>entry.id===activePage);
+        if(item){panel.replaceChildren(memberPage(item));for(const link of doc.querySelectorAll('[data-administration-nav-item="'+item.id+'"]'))link.setAttribute("aria-current","page");}
+        else {activePage=null;panel.replaceChildren(make("p","This page is no longer available."));}
+      }
+      for(const block of doc.querySelectorAll("[data-administration-extension]"))block.remove();
+      if(activeExtension){const {panelId,tool}=activeExtension;renderExtension(panelId,tool);}
+      updateActive();
     }
     // The existing member RPC enforces role and resource visibility; refresh it without
     // discarding any administrator draft. Never retain custom destinations after access fails.
@@ -319,16 +343,15 @@
         if(!matches())return;
         if(result.error||!Array.isArray(result.data?.items))throw Error("Navigation unavailable");
         const next=result.data.items,hidden=result.data.suppressed||[];
-        if(JSON.stringify(next)===JSON.stringify(members)&&JSON.stringify(hidden)===JSON.stringify(suppressed)){repositionBranches();return;}
-        members=next;suppressed=hidden;renderMembers();
-        if(!panel.hidden){panel.hidden=true;panel.replaceChildren();}
-        for(const block of doc.querySelectorAll("[data-administration-extension]"))block.remove();
+        const signature=JSON.stringify(next.flatMap(item=>item.sections.flatMap(section=>section.buttons.map(button=>[button.id,destinationAvailable(button)]))));
+        if(JSON.stringify(next)===JSON.stringify(members)&&JSON.stringify(hidden)===JSON.stringify(suppressed)&&signature===permissionSignature){repositionBranches();return;}
+        members=next;suppressed=hidden;renderMembers();updateOpenPage();
       }catch{
-        if(matches()){members=[];activeDestination=null;renderMembers();closeMember();}
+        if(matches()){members=[];activeDestination=null;renderMembers();updateOpenPage();}
       }
     }
     function closeMember() {
-      activeDestination=null;updateActive();
+      activeDestination=null;activePage=null;activeExtension=null;updateActive();
       panel.hidden = true;
       panel.replaceChildren();
       for (const button of doc.querySelectorAll("[data-administration-nav-item]")) button.removeAttribute("aria-current");
@@ -337,8 +360,9 @@
     function renderExtension(panelId,tool) {
       const builtin=builtins.find(([, , , ,target])=>target===panelId);
       if(!builtin||builtin[0]==="leadership"&&typeof tool==="string"&&tool!=="home")return;
+      activeExtension={panelId,tool};
       const item=members.find(entry=>entry.anchor===builtin[0]);
-      if(!item?.sections.length)return;
+      if(!item?.sections.length||doc.getElementById(panelId)?.hidden)return;
       const addition=memberPage(item);
       addition.firstElementChild.remove();
       if(!addition.children.length)return;
@@ -541,10 +565,10 @@
       const error=make("p","","administration-destination-error");
       error.setAttribute("role","alert");error.hidden=true;
       const showError=message=>{error.textContent=message;error.hidden=!message;};
-      const values=new Map();
+      const values=new Map(),searches=new Map(),localDrafts=new Map();
       if(entry?.kind)values.set(kind.value,entry.kind==="packing-list"?"packing:"+entry.target:entry.target);
-      let target, drawnKind, creating=null, newResource=null,refreshing=false;
-      const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...(newResource?[newResource]:[])];
+      let target, searchInput=null, drawnKind, creating=null, refreshing=false;
+      const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...localDrafts.values()];
       function sourceGroups(){
         if(kind.value==="tool")return [["Existing tools",Object.entries(tools).map(([key,tool])=>[key,tool.label])]];
         const valid=resource=>kind.value==="resource"||resource.card_type===({written:"written",checklist:"checklist","uploaded-documents":"native-upload"})[kind.value]||kind.value==="written"&&resource.card_type==null&&!resource.url;
@@ -560,7 +584,8 @@
         const available=placements.filter(p=>!isChecklist||p.area==="packing-lists");
         if(!available.length){showError("Resource sections could not be loaded. Reopen Administration and try again.");return;}
         const previous=values.get(kind.value)||"";
-        const initial=newResource&&newResource.card_type===(isChecklist?"checklist":"written")?structuredClone(newResource):null;
+        const selectedDraft=localDrafts.get(previous);
+        const initial=selectedDraft&&selectedDraft.card_type===(isChecklist?"checklist":"written")?structuredClone(selectedDraft):null;
         const model=initial||{id:root.crypto.randomUUID(),title:label.value.trim(),description:"",body:"",card_type:isChecklist?"checklist":"written",category:available[0].key,visible_roles:[roles.value||"everyone"],hidden:false,checklist_items:[],pending:true};
         creating=model;showError("");
         const group=make("section","","administration-inline-resource");
@@ -594,8 +619,9 @@
           if(isWritten&&!content){showError("Enter the written content.");return;}
           const visibility=audience.value();
           if(!visibility.visible_roles.length||visibility.visible_roles.length>5){showError("Choose Everyone or one to five resource roles.");return;}
-          newResource={...model,title,description:desc,body:isChecklist?"":content,category:category.value,...visibility,checklist_items:isChecklist?items:[]};
-          creating=null;values.set(kind.value,newResource.id);drawTarget(false);
+          const resource={...model,title,description:desc,body:isChecklist?"":content,category:category.value,...visibility,checklist_items:isChecklist?items:[]};
+          localDrafts.set(resource.id,resource);
+          creating=null;values.set(kind.value,resource.id);drawTarget(false);
         }));
         group.append(controls);destination.replaceChildren(group);kind.disabled=true;
       }
@@ -605,16 +631,27 @@
         const ok=await refreshCatalog();
         refreshing=false;
         if(!currentSession()||!dialog.open||creating)return;
-        if(ok){drawTarget();}else showError("The destination catalog could not be refreshed.");
+        if(ok){
+          if(kind.value==="tool"||referenceKinds.has(kind.value)){
+            const focused=doc.activeElement===searchInput?"search":doc.activeElement===target?"target":null;
+            drawTarget();
+            if(focused==="search")searchInput?.focus();
+            if(focused==="target")target?.focus();
+          }
+        }else showError("The destination catalog could not be refreshed.");
       }
       function drawTarget(remember=true) {
-        if(remember&&drawnKind&&target&&!creating)values.set(drawnKind,target.value);
-        drawnKind=kind.value;kind.disabled=false;showError("");
+        if(remember&&drawnKind&&target&&!creating){
+          values.set(drawnKind,target.value);
+          if(searchInput)searches.set(drawnKind,searchInput.value);
+        }
+        drawnKind=kind.value;kind.disabled=false;searchInput=null;showError("");
         const value=values.get(kind.value)||"";
         if (kind.value === "tool" || referenceKinds.has(kind.value)) {
           const groups=sourceGroups();
           const caption=kind.value==="checklist"?"Select checklist":kind.value==="tool"?"Select tool":kind.value==="written"?"Select written content":kind.value==="uploaded-documents"?"Select uploaded documents":"Select resource";
           const search=make("input");search.type="search";search.placeholder="Search by name";
+          searchInput=search;search.value=searches.get(kind.value)||"";
           target=make("select");
           const note=make("p","","administration-destination-help");
           const drawOptions=selected=>{
@@ -700,6 +737,7 @@
         event.preventDefault();
         const name=label.value.trim();
         if(!name||name.length>80||/[\x00-\x1f\x7f]/.test(name)){showError("Enter a valid name (1–80 characters).");label.focus();return;}
+        if(!currentSession()||busy)return;
         const attributes = {label:name,hidden:hidden.checked};
         if(type!=="Nav Item")attributes.display=display.value;
         if (type !== "Section") Object.assign(attributes,{icon:glyph.value,roles:[roles.value]});
@@ -717,7 +755,8 @@
             if(!selectedTarget){showError("Enter a valid HTTPS link for this destination type.");target.focus();return;}
           }
           Object.assign(attributes,{kind:selectedKind,target:selectedTarget});
-          if(newResource&&selectedTarget===newResource.id)pendingResources.set(newResource.id,newResource);
+          const staged=localDrafts.get(selectedTarget);
+          if(staged)pendingResources.set(staged.id,staged);
         }
         const rowEntry = entry || fresh(attributes.label,type === "Nav Item" ? {sections:[]} : type === "Section" ? {buttons:[]} : {});
         Object.assign(rowEntry,attributes);
@@ -761,7 +800,7 @@
         }
         if (!edit) return;
         const [manager, resources, imported, sections] = edit;
-        if (!matches() || manager.error || !Array.isArray(manager.data?.items)) return;
+        if (!matches() || getAdminUnit()!==unit || manager.error || !Array.isArray(manager.data?.items)) return;
         baseline=withBuiltins(manager.data.items);
         draft=structuredClone(baseline);
         revision=manager.data.revision;
@@ -826,7 +865,7 @@
     root.setInterval(()=>{if(!doc.hidden&&getUnit())void refreshMembers();},60000);
     // Hidden protected parents must never leave orphaned nested entries.
     const parentObserver=new root.MutationObserver(()=>repositionBranches());
-    parentObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:["hidden","data-administration-hidden","data-administration-layout-hidden"]});
+    parentObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:["hidden","disabled","data-administration-hidden","data-administration-layout-hidden"]});
     return {load, reset, closeMember, renderExtension, repositionBranches, refreshMembers};
   }
 

@@ -94,7 +94,10 @@
     menuEntries=sources.map(source=>{
       const button=node("button","mobile-troop-menu-item");button.type="button";button.disabled=source.disabled===true;
       const svg=source.querySelector("svg");if(svg){const image=svg.cloneNode(true);image.removeAttribute("id");button.append(image);}
-      button.append(node("span","",source.textContent.trim()));
+      if(source.dataset.administrationToggle){
+        const chevron=node("span","administration-nav-chevron","›");chevron.setAttribute("aria-hidden","true");button.append(chevron);
+      }
+      button.append(node("span","",source.dataset.administrationToggle?(source.getAttribute("aria-label")||source.textContent.trim()):source.textContent.trim()));
       const label=source.getAttribute("aria-label");if(label)button.setAttribute("aria-label",label);
       if(source.getAttribute("aria-current")==="page")button.setAttribute("aria-current","page");
       if(source.dataset.administrationDepth!==undefined)button.dataset.administrationDepth=source.dataset.administrationDepth;

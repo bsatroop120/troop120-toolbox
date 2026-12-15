@@ -85,6 +85,9 @@ jobs:
                       run(row['test'])
                       print('PASS: registered migration '+row['version']+' catalog and regression tests',flush=True)
                   else: run(row['path'])
+              # Draft only: exercise the candidate before registering its CLI-generated filename.
+              run('stabilization/resource-management/administration-navigation-placement-candidate.sql')
+              run('supabase/tests/204b_administration_navigation_placement.sql')
           except subprocess.CalledProcessError as exc:
               print(exc.stderr)
               raise

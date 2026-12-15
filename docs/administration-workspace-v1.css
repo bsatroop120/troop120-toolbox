@@ -1138,3 +1138,5 @@
 #mobile-troop-menu-list [data-administration-depth][aria-expanded="true"] { font-weight:700; }
 @media(max-width:700px){ .administration-placement-preview { grid-template-columns:1fr; } .administration-nav-branch button { min-height:44px; } }
 @media(prefers-reduced-motion:reduce){.administration-nav-chevron{transition:none;}}
+
+#mobile-troop-menu-list [data-administration-depth][aria-expanded="true"] .administration-nav-chevron { transform:rotate(90deg); }
