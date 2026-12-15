@@ -1320,7 +1320,7 @@
 }
 
 /* Google documents stay inside the existing Basecamp resource workspace. */
-#administration-resource-dialog[data-google-viewer="true"] {
+.google-destination-page {
  box-sizing: border-box;
  width: min(72rem, calc(100vw - 1rem));
  max-width: calc(100vw - 1rem);
@@ -1328,7 +1328,7 @@
  overflow-y: auto;
  padding: clamp(.65rem, 2vw, 1.1rem);
 }
-#administration-resource-dialog[data-google-viewer="true"] > form { display: none; }
+.google-destination-page > form { display: none; }
 .google-destination-header {
  display: flex; align-items: center; justify-content: space-between;
  flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .5rem;
@@ -1337,8 +1337,8 @@
  margin: 0; min-width: 0; overflow-wrap: anywhere; flex: 1 1 12rem;
 }
 .google-destination-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-#administration-resource-dialog[data-google-viewer="true"] button,
-#administration-resource-dialog[data-google-viewer="true"] .google-destination-original {
+.google-destination-page button,
+.google-destination-page .google-destination-original {
  display: inline-flex; align-items: center; justify-content: center;
  width: auto; min-height: 34px; padding: 6px 12px; font-size: 13px;
  max-width: 100%; white-space: normal; overflow-wrap: anywhere;
@@ -1349,11 +1349,19 @@
  background: white; box-sizing: border-box;
 }
 .google-destination-list { display: grid; gap: .35rem; }
-#administration-resource-dialog[data-google-viewer="true"] .google-destination-list button {
+.google-destination-page .google-destination-list button {
  width: 100%; justify-content: flex-start; text-align: left;
 }
 @media (max-width: 700px) {
- #administration-resource-dialog[data-google-viewer="true"] .google-destination-frame { height: 68dvh; }
- #administration-resource-dialog[data-google-viewer="true"] button,
- #administration-resource-dialog[data-google-viewer="true"] .google-destination-original { min-height: 44px; }
+ .google-destination-page .google-destination-frame { height: 68dvh; }
+ .google-destination-page button,
+ .google-destination-page .google-destination-original { min-height: 44px; }
 }
+
+.google-destination-source > :not(.google-destination-page, dialog) {
+ display: none !important;
+}
+.google-destination-page { min-width: 0; width: 100%; }
+.google-destination-page .google-destination-body { min-width: 0; }
+.google-destination-page .google-destination-print { gap: .3rem; }
+.google-destination-page .google-destination-original { text-decoration: none; }

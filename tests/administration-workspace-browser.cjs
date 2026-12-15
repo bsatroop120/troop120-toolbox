@@ -561,13 +561,16 @@ async function run(){
       assert.equal(await frontcountryLink.getAttribute("href"),null);
       assert.equal(await frontcountryLink.getAttribute("class"),"resource-center-card");
       assert.equal(await page.locator("#packing-reader").isVisible(),false);
-      const reader=page.locator("#administration-resource-dialog");
+      const reader=page.locator(".google-destination-page");
       for(const mode of ["light","dark"]){
         await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
         await frontcountryLink.click();
         await reader.waitFor({state:"visible"});
         assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-frontcountry/preview");
         assert.ok(await reader.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+        assert.equal(await page.locator("#administration-resource-dialog").isVisible(),false);
+        assert.equal(await reader.getByRole("link",{name:"Print",exact:true}).getAttribute("href"),"https://docs.google.com/document/d/fictional-frontcountry/export?format=pdf");
+        await reader.getByRole("link",{name:"View Original",exact:true}).waitFor({state:"visible"});
         await reader.getByRole("button",{name:"Back",exact:true}).click();
         await reader.waitFor({state:"hidden"});
         assert.equal(await frontcountryLink.isVisible(),true);
