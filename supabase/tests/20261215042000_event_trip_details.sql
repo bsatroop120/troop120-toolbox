@@ -18,6 +18,11 @@ begin
   insert into public.member_accounts(profile_id,unit_id,member_id) values(actor,u,member);
   insert into public.user_roles(profile_id,unit_id,role_code) values(actor,u,role_label);
   if role_label='scout' then scout:=member; end if;
+  if role_label='admin' then
+   perform set_config('trip_details.test.driver',member::text,true);
+   insert into toolbox_private.adult_trip_details(unit_id,member_id,phone,share_phone,driver_eligible,passenger_capacity)
+   values(u,member,'555-0109',false,true,3);
+  end if;
  end loop;
  insert into public.toolbox_google_calendar_events(unit_id,enabled,events,refreshed_at)
  values(u,true,jsonb_build_array(jsonb_build_object('event_key',key,'title','Fictional Overnight',
@@ -31,7 +36,7 @@ $$;
 set local role authenticated;
 do $$
 declare u uuid:=current_setting('trip_details.test.unit')::uuid; k text:='google:'||repeat('9',64);
- original jsonb; saved jsonb; member_view jsonb;
+ original jsonb; saved jsonb; member_view jsonb; driver text:=current_setting('trip_details.test.driver');
 begin
  perform set_config('request.jwt.claim.sub',current_setting('trip_details.test.admin'),true);
  if public.get_toolbox_trip_details(u,k)->>'id' is not null then raise exception 'Trip was created automatically'; end if;
@@ -52,13 +57,33 @@ begin
  end;
  saved:=public.write_toolbox_trip_details(u,k,'save',2,'[{"field":"location","reset":true}]');
  if (saved->'overrides') ? 'location' then raise exception 'Reset left a manual override'; end if;
+ begin
+  perform public.write_toolbox_trip_details(u,k,'save',3,jsonb_build_array(
+   jsonb_build_object('field','drivers','reset',false,'value',jsonb_build_array(gen_random_uuid()))
+  ));
+  raise exception 'Foreign driver was accepted';
+ exception when raise_exception then
+  if sqlerrm<>'Select eligible drivers from this troop' then raise; end if;
+ end;
+ saved:=public.write_toolbox_trip_details(u,k,'save',3,jsonb_build_array(
+  jsonb_build_object('field','drivers','reset',false,'value',jsonb_build_array(driver)),
+  jsonb_build_object('field','coordinator','reset',false,'value',jsonb_build_object('id',driver,'phone','555-9999')),
+  jsonb_build_object('field','emergency_contact','reset',false,'value',jsonb_build_object('name','Fictional Manual','phone','555-0110','share_phone',true))
+ ));
  perform set_config('request.jwt.claim.sub',current_setting('trip_details.test.parent'),true);
  member_view:=public.get_toolbox_trip_details(u,k);
  if member_view->'automatic' is distinct from saved->'automatic' or member_view->>'can_edit' is distinct from 'false' then
   raise exception 'Parent shared view differs or allows edit';
  end if;
+ if member_view->'overrides' is distinct from saved->'overrides'
+  or member_view->'directory'<>'null' or member_view->'selections'<>'null'
+  or member_view#>>'{overrides,coordinator,phone}' is not null
+  or member_view#>>'{overrides,drivers,0,phone}' is not null
+  or member_view#>>'{overrides,drivers,0,passenger_capacity}' is distinct from '3'
+  or member_view#>>'{overrides,emergency_contact,phone}' is distinct from '555-0110'
+ then raise exception 'Trip contact or driver sharing violated selection or privacy rules'; end if;
  begin
-  perform public.write_toolbox_trip_details(u,k,'delete',3,null);
+  perform public.write_toolbox_trip_details(u,k,'delete',4,null);
   raise exception 'Parent was able to delete Trip Details';
  exception when insufficient_privilege then null;
  end;

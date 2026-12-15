@@ -3107,6 +3107,8 @@ async function start() {
 
     const tabs=[];
     let roleDraft=null;
+    let adultDetails=null;
+    let adultDetailsLoaded=false;
     function activate(tab,focus=false) {
       if(!tab||adminBusy||roleDraft?.isSaving())return;
       if(tab.key!=="roles"&&roleDraft?.hasPending()){
@@ -3119,6 +3121,7 @@ async function start() {
         item.button.tabIndex=selected?0:-1;
         item.panel.hidden=!selected;
       }
+      if(tab.key==="adult-details"&&!adultDetailsLoaded){adultDetailsLoaded=true;void adultDetails.load();}
       content.scrollTop=0;
       if(focus)tab.button.focus();
       tab.button.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -3146,6 +3149,12 @@ async function start() {
       roleDraft=draft;
       addTab("member","Member details",settings);
       addTab("roles","Roles",roles);
+      if(row.member.member_type==="adult"&&row.member.active&&row.profileId!==directoryPermanentAdmin&&canDelegate("members")){
+        const unit=adminUnit;
+        adultDetails=window.createBasecampAdultTripDetails({client,unit,member:row.member,
+          isCurrent:()=>ticket===generation&&adminUnit===unit&&el("manage-dialog").open});
+        addTab("adult-details","Details",adultDetails.form);
+      }
       addTab("family","Family ("+familyLinks(row.member.id).length+")",familyTools(row.member,ticket));
       if(row.member.member_type==="youth")settings.append(consentTools(row.member,ticket));
     }

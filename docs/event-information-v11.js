@@ -76,7 +76,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  let seq=0,tripSeq=0,current=null,record=null,baseline="",editing=false,busy=false,selection=null;
  const tripLink=el("event-detail-trip-plan");
  const tripDetails=window.createBasecampTripDetails?.({
-  client,el,isCurrent:context=>current===context&&valid(seq,context.unit,context.generation)
+  client,el,getReferences:tripReferences,isCurrent:context=>current===context&&valid(seq,context.unit,context.generation)
  });
  const mealLink=el("event-detail-meal-plan"),mealChoices=el("event-meal-choices");
  let mealRows=[],mealSeq=0;
@@ -118,6 +118,18 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  const packingField=el("event-packing-field"),packingSelect=el("event-packing-select"),packingLink=el("event-packing-link");
  let draftPackingId=null,catalogSeq=0,catalogReady=false,packingChoices=new Map();
  const nativePacking=window.createBasecampEventResourcePacking?.({client,el,getUnit,getGeneration,onAttached:()=>{if(record?.version===0&&!busy&&!editing)void load();}})||null;
+ function tripReferences(context){
+  if (current!==context||!valid(seq,context.unit,context.generation)) return {};
+  const packing=nativePacking?.references(context)||[];
+  const published=savedPacking();
+  if(published)packing.unshift({title:published.title,open:()=>packingLink.click()});
+  return {
+   packing_list:packing,
+   meal_plan:mealRows.filter(row=>canOpenMeal(context,row.patrol_id)).map(row=>({
+    title:row.patrol_name,open:()=>{if(current===context&&canOpenMeal(context,row.patrol_id))openMealPlan(context,row);}
+   }))
+  };
+ }
  function savedPacking(){return record?.packing_list||null;}
  function supportsPacking(){return !!record&&Object.hasOwn(record,"packing_list");}
  function packingOptions(rows=[],masters=[],copies=[]){

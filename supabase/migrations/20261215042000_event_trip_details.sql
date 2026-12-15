@@ -28,6 +28,11 @@ declare
  attendance jsonb;
  destination text;
  can_edit boolean;
+ shared_overrides jsonb;
+ selection text;
+ selected jsonb;
+ directory jsonb;
+ through_date date;
 begin
  if not coalesce(toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false),false) then
   raise exception 'Troop membership required' using errcode='42501';
@@ -69,9 +74,39 @@ begin
  join public.members m on m.unit_id=r.unit_id and m.id=r.member_id
  where r.unit_id=p_unit_id and r.event_id=ids[1] and r.status='going' and m.active
  and m.member_type in ('adult','youth') and not toolbox_private.is_system_member(m.unit_id,m.id);
+ through_date:=coalesce(event_row.ends_at,event_row.starts_at)::date;
+ select coalesce(jsonb_agg(toolbox_private.trip_adult_projection(p_unit_id,m.id,through_date) order by lower(m.display_name),m.id),'[]')
+ into selected from toolbox_private.rsvp_responses r join public.members m on m.unit_id=r.unit_id and m.id=r.member_id
+ where r.unit_id=p_unit_id and r.event_id=ids[1] and r.status='going' and m.active
+ and m.member_type='adult' and not toolbox_private.is_system_member(m.unit_id,m.id);
+ attendance:=jsonb_set(attendance,'{adults}',selected);
+ shared_overrides:=trip.overrides-'coordinator'-'emergency_contact'-'drivers';
+ foreach selection in array array['coordinator','emergency_contact'] loop
+  if trip.overrides ? selection then
+   selected:=trip.overrides->selection;
+   if selected ? 'id' then
+    selected:=toolbox_private.trip_adult_projection(p_unit_id,(selected->>'id')::uuid,through_date);
+   end if;
+   shared_overrides:=jsonb_set(shared_overrides,array[selection],coalesce(selected,'null'));
+  end if;
+ end loop;
+ if trip.overrides ? 'drivers' then
+  select coalesce(jsonb_agg(projected.person order by chosen.position),'[]') into selected
+  from jsonb_array_elements_text(trip.overrides->'drivers') with ordinality chosen(member_id,position)
+  cross join lateral (select toolbox_private.trip_adult_projection(p_unit_id,chosen.member_id::uuid,through_date) as person) projected
+  where projected.person ? 'passenger_capacity';
+  shared_overrides:=jsonb_set(shared_overrides,'{drivers}',selected);
+ end if;
+ if can_edit then
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id',m.id,'name',m.display_name,
+   'passenger_capacity',case when d.driver_eligible then d.passenger_capacity end)) order by lower(m.display_name),m.id),'[]')
+  into directory from public.members m left join toolbox_private.adult_trip_details d on d.unit_id=m.unit_id and d.member_id=m.id
+  where m.unit_id=p_unit_id and m.active and m.member_type='adult' and not toolbox_private.is_system_member(m.unit_id,m.id);
+ end if;
  automatic:=attendance||jsonb_build_object(
   'title',event_row.title,'starts_at',event_row.starts_at,'ends_at',event_row.ends_at,'location',destination);
- return jsonb_build_object('id',trip.id,'version',trip.version,'overrides',trip.overrides,'automatic',automatic,
+ return jsonb_build_object('id',trip.id,'version',trip.version,'overrides',shared_overrides,'automatic',automatic,
+  'directory',directory,'selections',case when can_edit then trip.overrides-coalesce((select array_agg(k) from jsonb_object_keys(trip.overrides) k where k not in ('coordinator','emergency_contact','drivers')),array[]::text[]) end,
   'can_edit',can_edit,'can_delete',can_edit and coalesce(toolbox_private.can_manage_unit_permission(p_unit_id,'events'),false));
 end;
 $$;
@@ -87,6 +122,7 @@ declare
  next_overrides jsonb;
  change jsonb;
  field text;
+ selected jsonb;
 begin
  perform 1 from public.units where id=p_unit_id for no key update;
  if not found or not coalesce(toolbox_private.band_actor_allowed(p_unit_id,auth.uid(),false),false)
@@ -113,14 +149,36 @@ begin
    if p_changes is null or jsonb_typeof(p_changes)<>'array' or octet_length(p_changes::text)>65000 then
     raise exception 'Invalid Trip Details changes';
    end if;
-   next_overrides:=state->'overrides';
+   select overrides into next_overrides from toolbox_private.trip_details where unit_id=p_unit_id and id=trip_id;
    for change in select value from jsonb_array_elements(p_changes) loop
     field:=change->>'field';
     if field is null or field not in ('title','starts_at','ends_at','location','location_url','departure_location',
-      'departure_time','pickup_location','pickup_time','medical_facility','medical_phone','medical_address','medical_url','weather','notes')
+      'departure_time','pickup_location','pickup_time','medical_facility','medical_phone','medical_address','medical_url','weather','notes','coordinator','emergency_contact','drivers')
       or jsonb_typeof(change->'reset') is distinct from 'boolean' then raise exception 'Invalid Trip Details field'; end if;
     if (change->>'reset')::boolean then
      next_overrides:=next_overrides-field;
+    elsif field in ('coordinator','emergency_contact','drivers') then
+     selected:=change->'value';
+     if field='drivers' and jsonb_typeof(selected)='array' then
+      if jsonb_array_length(selected)>50 or exists(
+       select 1 from jsonb_array_elements_text(selected) x
+       where not exists(select 1 from jsonb_array_elements(state->'directory') d where d->>'id'=x and d ? 'passenger_capacity')
+      ) or (select count(distinct x) from jsonb_array_elements_text(selected) x)<>jsonb_array_length(selected)
+      then raise exception 'Select eligible drivers from this troop'; end if;
+     elsif field<>'drivers' and jsonb_typeof(selected)='object' and selected ? 'id' then
+      if not exists(select 1 from jsonb_array_elements(state->'directory') d where d->>'id'=selected->>'id')
+      then raise exception 'Select an adult from this troop'; end if;
+      selected:=jsonb_build_object('id',selected->'id');
+     elsif field<>'drivers' and selected='null'::jsonb then
+      null;
+     elsif field<>'drivers' and jsonb_typeof(selected)='object' and jsonb_typeof(selected->'name')='string'
+       and char_length(btrim(selected->>'name')) between 1 and 120
+       and (not selected ? 'phone' or (jsonb_typeof(selected->'phone')='string' and char_length(selected->>'phone')<=80)) then
+      selected:=jsonb_strip_nulls(jsonb_build_object('name',btrim(selected->>'name'),
+       'phone',case when selected->'share_phone'='true' then nullif(btrim(selected->>'phone'),'') end));
+     else raise exception 'Invalid Trip Details selection';
+     end if;
+     next_overrides:=jsonb_set(next_overrides,array[field],selected);
     elsif jsonb_typeof(change->'value')='string' and char_length(change->>'value')<=6000 then
      next_overrides:=jsonb_set(next_overrides,array[field],change->'value');
     else raise exception 'Invalid Trip Details value';
