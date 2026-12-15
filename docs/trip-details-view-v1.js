@@ -14,9 +14,25 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
  print.type = "button";
  print.className = "secondary";
  print.textContent = "Print";
- el("trip-details-close").before(print);
+ const closeButton = el("trip-details-close");
+ const actions = document.createElement("div");
+ actions.className = "trip-details-actions";
+ const editButton = document.createElement("button");
+ editButton.type = "button";
+ editButton.className = "secondary";
+ const heading = dialog.querySelector("h2");
+ const header = document.createElement("div");
+ header.className = "trip-details-header";
+ heading.before(header);
+ header.append(heading, actions);
+ actions.append(editButton, print, closeButton);
+ const dateFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric",
+  hour: "numeric", minute: "2-digit", timeZoneName: "short"
+ });
  let context = null, state = null, autosave = null, editing = false, busy = false;
  let request = 0;
+ let editingTrip = false;
 
  function controls() {
   button.hidden = !state || (editing ? !!state.id || !state.can_create : !state.id);
@@ -58,7 +74,11 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
   const capacity = person.passenger_capacity;
   return [person.name, person.phone, capacity == null ? "" : capacity + " passenger seats", certifications].filter(Boolean).join(" · ");
  }
- function displayValue(value) {
+ function displayValue(value, field) {
+  if (field?.type === "datetime" && typeof value === "string" &&
+      /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) && Number.isFinite(Date.parse(value))) {
+   return dateFormat.format(new Date(value));
+  }
   if (Array.isArray(value)) return value.map(displayValue).join(", ") || "None";
   if (value && typeof value === "object") return personText(value);
   return value ?? "";
@@ -131,8 +151,11 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
   status.textContent = data.archive_pending ? "This event has ended. Its archive record is pending." :
    data.archived ? "Archived Trip Details" : "";
   retry.hidden = true;
-  remove.hidden = !data.can_delete;
-  if (!draft) autosave = data.can_edit ? window.createBasecampTripDetailsAutosave({
+  const canEdit = data.can_edit && editingTrip && !draft;
+  editButton.hidden = !data.can_edit || !!draft;
+  editButton.textContent = editingTrip ? "Done editing" : "Edit trip";
+  remove.hidden = !data.can_delete || !canEdit;
+  if (!draft) autosave = canEdit ? window.createBasecampTripDetailsAutosave({
    version: data.version,
    save: async (version, changes) => {
     const updated = await write(current, "save", version, changes);
@@ -161,7 +184,7 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
   const layout = draft?.layout ?? data.settings?.layout ?? model.defaultLayout();
   if(!draft) {
    layoutPanel.replaceChildren();
-   if(data.settings?.can_publish) layoutPanel.append(window.createBasecampTripDetailsLayout({
+   if(canEdit && data.settings?.can_publish) layoutPanel.append(window.createBasecampTripDetailsLayout({
     client, unit: current.unit, settings: data.settings,
     preview: async (layout,defaults)=>{if(autosave&&!await autosave.flush())return false;render(state,current,{layout,defaults});return true;},
     endPreview: ()=>render(state,current),
@@ -170,10 +193,15 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
    }));
   }
   for (const section of layout.sections) {
-   const visible = section.fields.filter(field => field.type === "resource" ? references[field.id]?.length || (data.archived && automatic[field.id]?.length) : data.can_edit ? editable.has(field.type) || selections.has(field.id) ||
-    Object.hasOwn(automatic,field.id) : model.resolveField(field.id,automatic,data.overrides).value != null);
+   const visible = section.fields.filter(field => {
+    if (field.type === "resource") return references[field.id]?.length || (data.archived && automatic[field.id]?.length);
+    if (canEdit && (editable.has(field.type) || selections.has(field.id))) return true;
+    const value = model.resolveField(field.id,automatic,data.overrides).value;
+    return Array.isArray(value) ? value.length > 0 : value != null && value !== "";
+   });
    if (!visible.length) continue;
    const group = document.createElement("section");
+   group.className = "trip-details-section";
    const label = document.createElement("h3");
    label.textContent = section.label;
    group.append(label);
@@ -187,6 +215,7 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
     item.style.gridColumn = "span " + field.width;
     if(field.rows)item.style.minHeight=field.rows+"lh";
     const title = document.createElement("label");
+    title.className = "trip-details-field-label";
     title.textContent = field.label;
     item.append(title);
     grid.append(item);
@@ -245,16 +274,17 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
      continue;
     }
     const value = document.createElement("div");
+    value.className = "trip-details-value";
     const href = field.type === "link" && window.BasecampEventInformationRules.locationMapURL(resolved.value);
     if (href) {
      const anchor = document.createElement("a");
      anchor.href = href;
-     anchor.textContent = field.label;
+     anchor.textContent = field.id === "location_url" ? "Open map" : "Open directions";
      anchor.target = "_blank";
      anchor.rel = "noopener noreferrer";
      value.append(anchor);
     } else {
-     value.textContent = displayValue(resolved.value);
+     value.textContent = displayValue(resolved.value,field);
     }
     item.append(value);
    }
@@ -270,11 +300,22 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
    if (context !== current || !isCurrent(current)) return;
    state = data;
    if (!data?.id) return;
+   editingTrip = editing && !!data.can_edit;
    render(data,current);
    dialog.showModal();
   } catch {
    if (isCurrent(current)) window.alert("Trip Details could not be opened. Refresh the event and try again.");
   } finally { busy = false; controls(); }
+ });
+ editButton.addEventListener("click", async () => {
+  if (!dialog.open || !state?.can_edit || editButton.disabled) return;
+  editButton.disabled = true;
+  try {
+   if (autosave && !await autosave.flush()) return;
+   if (!dialog.open) return;
+   editingTrip = !editingTrip;
+   render(state,context);
+  } finally { editButton.disabled = false; }
  });
  function clearPrint() {
   document.body.classList.remove("printing-trip-details");
@@ -290,6 +331,8 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
    const fresh = await read(context);
    if (!dialog.open || !fresh?.id || fresh.id !== state?.id) return;
    state = fresh;
+   const wasEditing = editingTrip;
+   editingTrip = false;
    render(fresh,context);
    const sheet = document.createElement("article");
    sheet.id = "trip-details-print-sheet";
@@ -299,21 +342,6 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
    sheet.append(heading);
    const sections = fields.cloneNode(true);
    sections.removeAttribute("id");
-   const inputs = fields.querySelectorAll("input,textarea");
-   sections.querySelectorAll("input,textarea").forEach((input,index) => {
-    const value = document.createElement("div");
-    value.textContent = inputs[index].value;
-    input.replaceWith(value);
-   });
-   for (const item of sections.querySelectorAll("[data-field]")) {
-    const id = item.dataset.field;
-    if (!["coordinator","emergency_contact","drivers","adults","scouts","scout_count","adult_count","attendee_count"].includes(id)) continue;
-    const heading = item.querySelector("label");
-    const value = document.createElement("div");
-    value.textContent = displayValue(model.resolveField(id,fresh.automatic,fresh.overrides).value);
-    item.replaceChildren(heading,value);
-   }
-
    for (const id of ["packing_list","meal_plan"]) {
     const item = sections.querySelector('[data-field="' + id + '"]');
     if (!item) continue;
@@ -325,6 +353,7 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
    }
    sections.querySelectorAll("button,[data-lookup]").forEach(element => element.remove());
    sheet.append(sections);
+   if (wasEditing) { editingTrip = true; render(fresh,context); }
    clearPrint();
    document.body.append(sheet);
    document.body.classList.add("printing-trip-details");
