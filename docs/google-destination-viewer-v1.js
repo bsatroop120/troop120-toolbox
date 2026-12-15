@@ -76,13 +76,18 @@
    const heading=make("h2",button.label||"Google document");
    heading.tabIndex=-1;
    page.setAttribute("aria-label",heading.textContent);
-   const controls=make("div","","google-destination-actions");
-   controls.append(action("Back",()=>reset(true)));
-   header.append(heading,controls);
+   const sourceHeading=[...source.querySelectorAll("h1,h2")].find(node=>node.getClientRects().length);
+   const sourceName=source.id==="packing-panel"?"Packing Lists":sourceHeading?.textContent.trim();
+   const backButton=action(sourceName?"Back to "+sourceName:"Back",()=>reset(true));
+   backButton.className="resource-back-button";
+   const arrow=make("span","←");
+   arrow.setAttribute("aria-hidden","true");
+   backButton.prepend(arrow,doc.createTextNode(" "));
+   header.append(heading);
    const body=make("div","","google-destination-body");
    source.classList.add("google-destination-source");
    source.append(page);
-   page.append(header,body);
+   page.append(backButton,header,body);
    workspace.scrollTop=0;
    heading.focus();
    function error(message){if(valid())body.replaceChildren(make("p",message,"small"));}
@@ -108,10 +113,11 @@
     const original=make("a","View Original","secondary google-destination-original");
     original.href=links.original;original.target="_blank";original.rel="noopener noreferrer";
     documentActions.append(original);
-    titleBar.append(documentActions);
+    (back?titleBar:header).append(documentActions);
     const frame=make("iframe","","google-destination-frame");
     frame.title=title+" — read-only Google preview";frame.referrerPolicy="no-referrer";frame.src=links.preview;
-    body.append(titleBar,frame,make("p","Google Drive sharing permissions still apply. If the preview requires sign-in, use View Original.","small"));
+    if(back)body.append(titleBar);
+    body.append(frame,make("p","Google Drive sharing permissions still apply. If the preview requires sign-in, use View Original.","small"));
    }
    if(button.kind==="google-document"){
     preview(button.label||"Google document",docLinks(button.target));return true;
