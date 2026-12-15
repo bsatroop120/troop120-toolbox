@@ -78,7 +78,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await panel.locator('[data-health-provider="supabase"]').click();
   assert.equal(await panel.locator("#health-github-workspace").evaluate(e=>e.hidden),true);
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),false);
-  await panel.locator('[data-health-days="90"]').click();await page.waitForFunction(()=>window.healthCalls.at(-1).args.p_days===90);
+  await panel.locator('[data-health-days="90"]').click();await page.waitForFunction(()=>window.healthCalls.filter(c=>c.name==="get_toolbox_system_health").at(-1)?.args.p_days===90&&!document.querySelector("#health-refresh").disabled);
   await page.evaluate(async()=>{window.healthData.sample.database_bytes=375000000;await window.health.refresh(true);});
   assert.equal(await badge.getAttribute("data-level"),"warning");
   const accountHealth=page.locator('#account-navigation button[data-panel="system-health-panel"]');
