@@ -1,4 +1,4 @@
-import { visibleButton,fileRef,resolvePreview,readPdf } from "./oauth_access.ts";
+import { visibleButton,fileRef,resolvePreview,readPdf,approvalSignature,approvalCandidates } from "./oauth_access.ts";
 function assert(v:unknown){if(!v)throw Error("Assertion failed");}
 const id="file_123456789",button="button",other="file_987654321",folder="folder_123456789";
 const wrap=(buttons:unknown[])=>({revision:3,items:[{sections:[{buttons}]}]});
@@ -30,4 +30,15 @@ Deno.test("PDF read rechecks provider permissions and refuses HTML or oversized 
  assert((await readPdf(ref,"token",fetcher))?.length===16&&count===3);
  let rejected=false;try{await readPdf(ref,"token",async()=>Response.json({id,mimeType:"application/pdf",capabilities:{canDownload:false}}));}catch{rejected=true;}assert(rejected);
  rejected=false;try{await readPdf(ref,"token",async(url)=>url.includes("alt=media")?new Response("<html>",{headers:{"Content-Type":"text/html"}}):Response.json({id,mimeType:"application/pdf",capabilities:{canDownload:true}}));}catch{rejected=true;}assert(rejected);
+});
+
+Deno.test("private access requires explicit approval for the exact layout revision and destination",async()=>{
+ const b={id:button,kind:"google-document",target:"https://docs.google.com/document/d/"+id+"/edit",label:"Agenda",roles:["leader"]};
+ const layout=wrap([b]),list=await approvalCandidates(layout);
+ assert(list.length===1&&list[0].audience.includes("leader"));
+ const first=await approvalSignature(layout,b);
+ assert(list[0].signature===first);
+ assert(await approvalSignature({...layout,revision:4},b)!==first);
+ assert(await approvalSignature(layout,{...b,target:b.target.replace(id,other)})!==first);
+ assert(!(await approvalCandidates(wrap([{...b,hidden:true}]))).length);
 });

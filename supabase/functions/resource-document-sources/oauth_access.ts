@@ -84,3 +84,33 @@ export async function readPdf(ref:Ref,token:string,fetcher:Fetcher):Promise<Uint
  await metadata(ref,token,fetcher);
  return data;
 }
+
+/** Approvals bind an exact saved navigation destination to the entire layout
+ * revision. In particular a change to page/section/button visibility cannot
+ * widen the audience of a previously approved private Google resource. */
+export async function approvalSignature(layout:{revision?:unknown},b:Button){
+ if(!Number.isInteger(layout?.revision)||Number(layout.revision)<0)throw Error("Invalid layout revision");
+ const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([layout.revision,b.id,b.kind,b.target]))));
+ return Array.from(digest,x=>x.toString(16).padStart(2,"0")).join("");
+}
+export async function approvalCandidates(layout:unknown){
+ const value=layout as {revision?:unknown;items?:unknown};
+ if(!value||!Array.isArray(value.items)||!Number.isInteger(value.revision))throw Error("Invalid layout");
+ const result:{id:string;label:string;audience:string;signature:string}[]=[];
+ const roles=(r:unknown)=>Array.isArray(r)&&r.length?r.filter(x=>typeof x==="string").join(", "):"Everyone";
+ for(const item of value.items){
+  if(!item||item.hidden===true||!Array.isArray(item.sections))continue;
+  for(const section of item.sections){
+   if(!section||section.hidden===true||!Array.isArray(section.buttons))continue;
+   for(const entry of section.buttons){
+    if(!entry||entry.hidden===true||typeof entry.id!=="string")continue;
+    const b=visibleButton(value,entry.id);
+    if(!b||!(b.kind==="google-folder"?visibleNavigationFolder(value,b.id):fileRef(b.target)))continue;
+    result.push({id:b.id,label:[item.label,section.label,entry.label].map(x=>String(x||"")).join(" / "),
+     audience:"Page: "+roles(item.roles)+"; Button: "+roles(entry.roles),signature:await approvalSignature(value,b)});
+    if(result.length>500)throw Error("Review capacity exceeded");
+   }
+  }
+ }
+ return result;
+}

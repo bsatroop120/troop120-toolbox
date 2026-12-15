@@ -814,7 +814,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     sourceLink.hidden=true;sourceLink.removeAttribute("href");
     if(type==="native-upload"){sourcePreview.hidden=false;sourceStatus.textContent="Save the resource first, then add its private files. Maximum 5 MB per file.";return;}
     if(sourcePreview.hidden){sourceStatus.textContent="";return;}
-    if(type==="connected-folder"){sourceStatus.textContent=folderURL(raw)?"Connect your unit’s Google Drive in Administration → Google Integrations. Choose a folder intended for the selected BASE C.A.M.P. audience. Original links still use Google permissions.":"Paste a Google Drive folder URL (no Apps Script).";if(folderURL(raw)){sourceLink.href=raw;sourceLink.hidden=false;}return;}
+    if(type==="connected-folder"){sourceStatus.textContent=folderURL(raw)?"Legacy connected folders require the existing unit connection. For the new self-service Google Drive integration, use a saved Google Drive Folder button in Navigation & Resources. Original links still use Google permissions.":"Paste a Google Drive folder URL (no Apps Script).";if(folderURL(raw)){sourceLink.href=raw;sourceLink.hidden=false;}return;}
     if(!raw){sourceStatus.textContent="Paste an HTTPS link to a file, folder or website. External access is controlled by its owner.";return;}
     if(!url){sourceStatus.textContent="Enter a valid HTTPS link without embedded credentials.";return;}
     const parsed=new URL(url);

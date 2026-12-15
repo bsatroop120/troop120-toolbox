@@ -1,7 +1,7 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder } from "./drive.ts";
 import { config as driveConfig, start as driveStart, verifyState, exchange, refresh, revoke, identity, connected, type Connection } from "./oauth.ts";
-import { visibleButton, resolvePreview, readPdf } from "./oauth_access.ts";
+import { visibleButton, resolvePreview, readPdf, approvalSignature, approvalCandidates } from "./oauth_access.ts";
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -24,7 +24,7 @@ Deno.serve(withBasecampCors(async req=>{
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   stage="request";
-  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;drive_code:string;drive_state:string;drive_child:string};
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;drive_code:string;drive_state:string;drive_child:string;drive_signature:string;drive_decision:string};
   let uploadBytes:Uint8Array|null=null;
   try{
    const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
@@ -41,10 +41,10 @@ Deno.serve(withBasecampCors(async req=>{
    }
    const stringField=(name:string)=>typeof fields[name]==="string"?fields[name] as string:"";
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
-     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),drive_code:stringField("drive_code"),drive_state:stringField("drive_state"),drive_child:stringField("drive_child")};
-   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","list","upload","download","delete","list-navigation-folder","preview-navigation-file","preview-resource-file","drive-status","drive-start","drive-finish","drive-test","drive-disconnect"].includes(input.action)||
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),drive_code:stringField("drive_code"),drive_state:stringField("drive_state"),drive_child:stringField("drive_child"),drive_signature:stringField("drive_signature"),drive_decision:stringField("drive_decision")};
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","list","upload","download","delete","list-navigation-folder","preview-navigation-file","preview-resource-file","drive-status","drive-start","drive-finish","drive-test","drive-disconnect","drive-resources","drive-approve"].includes(input.action)||
       ["list","upload","preview-resource-file"].includes(input.action)&&!uuid.test(input.resource_id)||
-      ["list-navigation-folder","preview-navigation-file"].includes(input.action)&&!uuid.test(input.button_id)||
+      ["list-navigation-folder","preview-navigation-file","drive-approve"].includes(input.action)&&!uuid.test(input.button_id)||
       ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
   }catch{return reply({error:"Invalid request or file too large"},400);}
   async function rpc(name:string,params:Record<string,unknown>){
@@ -90,6 +90,15 @@ Deno.serve(withBasecampCors(async req=>{
    if(!row||!uuid.test(row.revision)||!((row.subject===null&&row.email===null&&row.refresh_token===null)||connected(row)))throw Error("Invalid connection");
    return row;
   }
+  async function approvals(){
+   if(!driveSchemaReady)return {};
+   const row=await serverRpc("read_toolbox_google_drive_approvals",{p_unit:input.unit_id});
+   if(!row||typeof row!=="object"||Array.isArray(row))throw Error("Invalid approval record");
+   return row as Record<string,string>;
+  }
+  async function approved(layout:{revision?:unknown},button:{id:string;kind:string;target:string}){
+   return (await approvals())[button.id]===await approvalSignature(layout,button);
+  }
   async function checkDriveAdmin(){
    try{const a=await rpc("get_toolbox_unit_admin_permissions",{p_unit_id:input.unit_id});
     return a?.site_admin===true||a?.permissions?.settings===true&&a?.permissions?.resources===true;
@@ -111,6 +120,22 @@ Deno.serve(withBasecampCors(async req=>{
     return reply({available:!!oauth,connected:false,revoked});
    }
    if(!oauth)return reply({error:"Google Drive connection is not enabled"},503);
+   if(input.action==="drive-resources"||input.action==="drive-approve"){
+    if(!connected(current))return reply({error:"Connect Google Drive first"},409);
+    const layout=await rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:true});
+    const candidates=await approvalCandidates(layout);
+    if(input.action==="drive-resources"){
+     const saved=await approvals();
+     if(!await checkDriveAdmin()||!await currentDrive(current.revision))return reply({error:"Connection changed; refresh"},409);
+     return reply({resources:candidates.map(b=>({...b,approved:saved[b.id]===b.signature}))});
+    }
+    const candidate=candidates.find(b=>b.id===input.button_id);
+    if(!candidate||candidate.signature!==input.drive_signature||!["approve","revoke"].includes(input.drive_decision))return reply({error:"Resource changed; refresh"},409);
+    if(!await checkDriveAdmin())return reply({error:"Unit administrator access required"},403);
+    const saved=await serverRpc("write_toolbox_google_drive_approval",{p_unit:input.unit_id,p_actor:id,p_expected:current.revision,p_button:candidate.id,p_signature:input.drive_decision==="approve"?candidate.signature:null});
+    if(saved!==true)return reply({error:"Connection changed; refresh"},409);
+    return reply({saved:true});
+   }
    if(input.action==="drive-start"){
     if(req.headers.get("Origin")!=="https://troop120b.org")return reply({error:"Open the production site to connect Google Drive"},403);
     return reply({authorization_url:await driveStart(oauth,input.unit_id,id,current?.revision||null)});
@@ -155,8 +180,7 @@ Deno.serve(withBasecampCors(async req=>{
    const res=await fetcher(api+"/storage/v1/bucket/"+bucket,{headers:privileged});
    let storageReady=false;
    if(res.ok){const b=await res.json();storageReady=b.id===bucket&&b.public===false&&b.file_size_limit===maxBytes&&Array.isArray(b.allowed_mime_types)&&JSON.stringify([...b.allowed_mime_types].sort())===JSON.stringify(allowedMimes);}
-   const connection=await getConnection();
-   return reply({native_upload:storageReady,connected_folder:connected(connection)||connection===null&&!!getAccount()});
+   return reply({native_upload:storageReady,connected_folder:!!getAccount()});
   }
   if(input.action==="upload"){
    const data=uploadBytes;
@@ -201,26 +225,12 @@ Deno.serve(withBasecampCors(async req=>{
    if(done?.removed!==true)throw Error("Removal not verified");
    return reply({removed:true});
   }
+  // Legacy resource cards keep the provider-hosted reader until their
+  // independent inherited audience approval can be reviewed and tested.
   if(input.action==="preview-resource-file"){
-   const read=()=>getRow("toolbox_resources",{select:"id,unit_id,card_type,url,version",unit_id:"eq."+input.unit_id,id:"eq."+input.resource_id});
-   const card=await read();
-   if(!card||!["google-doc","link","connected-folder"].includes(card.card_type)||typeof card.url!=="string")return reply({error:"Resource unavailable"},404);
-   const connection=await getConnection();
-   if(!connected(connection)||!oauth){
-    if(connection!==null)return reply({error:"Google Drive disconnected"},503);
-    return reply({mode:"provider"});
-   }
-   const token=await refresh(oauth,connection,fetcher);
-   // The card came from the caller's RLS-filtered unit resource query. Resolve
-   // only that saved URL or a verified direct child of its saved folder.
-   const layout={items:[{sections:[{buttons:[{id:card.id,kind:card.card_type==="connected-folder"?"google-folder":"google-document",target:card.url}]}]}]};
-   const ref=await resolvePreview(layout,card.id,input.drive_child,token,fetcher);
-   if(!ref)return reply({error:"This file is unavailable for private preview"},404);
-   const bytes=await readPdf(ref,token,fetcher);
-   const latest=await read();
-   if(!latest||latest.url!==card.url||latest.version!==card.version||latest.card_type!==card.card_type||!await currentDrive(connection.revision))return reply({error:"Resource or connection changed; refresh"},409);
-   if(bytes===null)return reply({mode:"provider-only"});
-   return new Response(bytes as Uint8Array<ArrayBuffer>,{headers:{...cors,"Content-Type":"application/octet-stream","Content-Disposition":"attachment","X-Content-Type-Options":"nosniff"}});
+   const card=await getRow("toolbox_resources",{select:"id,unit_id,card_type",unit_id:"eq."+input.unit_id,id:"eq."+input.resource_id});
+   if(!card||!["google-doc","link","connected-folder"].includes(card.card_type))return reply({error:"Resource unavailable"},404);
+   return reply({mode:"provider"});
   }
   if(input.action==="list-navigation-folder"||input.action==="preview-navigation-file"){
    // Re-resolve the saved destination using the caller's member-view
@@ -234,34 +244,38 @@ Deno.serve(withBasecampCors(async req=>{
      if(connection!==null)return reply({error:"Google Drive disconnected"},503);
      return reply({mode:"provider"});
     }
+    if(!await approved(before,button))return reply({mode:"provider"});
     const token=await refresh(oauth,connection,fetcher);
     const ref=await resolvePreview(before,input.button_id,input.drive_child,token,fetcher);
     if(!ref)return reply({error:"This file is unavailable for private preview"},404);
     const bytes=await readPdf(ref,token,fetcher);
     const after=await visible(),latest=visibleButton(after,input.button_id);
-    if(!latest||latest.kind!==button.kind||latest.target!==button.target||after.revision!==before.revision||!await currentDrive(connection.revision))return reply({error:"Resource or connection changed; refresh"},409);
+    if(!latest||latest.kind!==button.kind||latest.target!==button.target||after.revision!==before.revision||!await currentDrive(connection.revision)||!await approved(after,latest))return reply({error:"Resource or connection changed; refresh"},409);
     if(bytes===null)return reply({mode:"provider-only"});
     return new Response(bytes as Uint8Array<ArrayBuffer>,{headers:{...cors,"Content-Type":"application/octet-stream","Content-Disposition":"attachment","X-Content-Type-Options":"nosniff"}});
    }
    const folder=visibleNavigationFolder(before,input.button_id);
    if(!folder)return reply({error:"Folder unavailable"},404);
+   const connection=await getConnection();
+   if(connected(connection)&&!await approved(before,button))return reply({error:"An administrator must approve this folder for private unit access"},403);
    const access=await driveAccess();
    if(!access)return reply({error:"Folder connection not configured"},503);
    const files=await listFolder(folder,access.token,fetcher);
    const after=await visible(),latest=visibleNavigationFolder(after,input.button_id);
-   if(!latest||latest.id!==folder.id||latest.resourceKey!==folder.resourceKey||after.revision!==before.revision||!await currentDrive(access.revision))return reply({error:"Folder or connection changed; refresh"},409);
+   if(!latest||latest.id!==folder.id||latest.resourceKey!==folder.resourceKey||after.revision!==before.revision||!await currentDrive(access.revision)||access.privatePreview&&!await approved(after,button))return reply({error:"Folder or connection changed; refresh"},409);
    return reply({files,private_preview:access.privatePreview});
   }
   async function getCard(){
    return getRow("toolbox_resources",{select:"id,unit_id,card_type,url,version",id:"eq."+input.resource_id,unit_id:"eq."+input.unit_id,card_type:"eq.connected-folder"});
   }
   const card=await getCard();if(!card)return reply({error:"Resource unavailable"},404);
-  const folder=parseFolder(card.url),access=await driveAccess();
-  if(!folder||!access)return reply({error:"Folder connection not configured"},503);
-  const files=await listFolder(folder,access.token,fetcher);
+  const folder=parseFolder(card.url),account=getAccount();
+  if(!folder||!account)return reply({error:"Folder connection not configured"},503);
+  const token=await googleToken(account,fetcher);
+  const files=await listFolder(folder,token,fetcher);
   const latest=await getCard();
-  if(!latest||latest.url!==card.url||latest.version!==card.version||!await currentDrive(access.revision))return reply({error:"Resource or connection changed; refresh"},409);
-  return reply({files,private_preview:access.privatePreview});
+  if(!latest||latest.url!==card.url||latest.version!==card.version)return reply({error:"Resource changed; refresh"},409);
+  return reply({files});
  }catch(error){
   if(error instanceof DocumentOperationRejected)return reply({error:"Document access, capacity or current state does not permit this operation."},409);
   // A fixed operation-stage code helps troubleshoot the failing boundary
