@@ -84,13 +84,43 @@ begin
  perform public.save_toolbox_health_advisory_snooze(u,'cloudflare','incident0001',e,'snooze',null,now()+interval '2 days',null);
 end;$$;
 reset role;
+-- The collector upserts only the newest same-day measurement. Healthy updates
+-- preserve a multi-day snooze, while a collection gap revokes it.
+do $
+declare u uuid:=current_setting('snooze_test.unit')::uuid;
+ latest toolbox_private.provider_health_daily%rowtype;
+ midnight timestamptz:=date_trunc('day',now() at time zone 'UTC') at time zone 'UTC';
+ previous timestamptz:=midnight-interval '1 second'; sample_time timestamptz;
+begin
+ select * into strict latest from toolbox_private.provider_health_daily where provider='cloudflare';
+ sample_time:=greatest(midnight,latest.measured_at-interval '1 minute');
+ update toolbox_private.provider_health_daily set measured_at=sample_time,
+  metrics=jsonb_set(latest.metrics,'{measured_at}',to_jsonb(sample_time)) where provider='cloudflare';
+ insert into toolbox_private.provider_health_daily(provider,day,measured_at,metrics)
+ values(latest.provider,latest.day,latest.measured_at,latest.metrics)
+ on conflict(provider,day) do update set measured_at=excluded.measured_at,metrics=excluded.metrics
+ where excluded.measured_at>=provider_health_daily.measured_at;
+ if not exists(select 1 from toolbox_private.health_advisory_snoozes where unit_id=u and revoked_at is null)
+  then raise exception 'FAIL: same-day update invalidated snooze';end if;
+
+ -- Backfill while today's reading exists, then replay today's first sample.
+ -- A real UTC rollover preserves the record if its interval is within 12 hours.
+ insert into toolbox_private.provider_health_daily(provider,day,measured_at,metrics)
+ values('cloudflare',latest.day-1,previous,latest.metrics||jsonb_build_object('day',latest.day-1,'measured_at',previous));
+ delete from toolbox_private.provider_health_daily where provider='cloudflare' and day=latest.day;
+ insert into toolbox_private.provider_health_daily select latest.*;
+ if exists(select 1 from toolbox_private.health_advisory_snoozes where unit_id=u and revoked_at is null)
+    is distinct from (latest.measured_at<=previous+interval '12 hours')
+  then raise exception 'FAIL: UTC rollover snooze continuity';end if;
+ delete from toolbox_private.provider_health_daily where provider='cloudflare' and day<latest.day;
+end;$;
 -- Collector changes cannot revive a snooze, even if a provider reuses a revision.
 do $$
 declare u uuid:=current_setting('snooze_test.unit')::uuid; j jsonb;
 begin
  select metrics into j from toolbox_private.provider_health_daily where provider='cloudflare';
  update toolbox_private.provider_health_daily set metrics=jsonb_set(metrics,'{advisories,0,impact}','"critical"') where provider='cloudflare';
- if not exists(select 1 from toolbox_private.health_advisory_snoozes where unit_id=u and revoked_at is not null) then raise exception 'FAIL: escalation invalidation';end if;
+ if exists(select 1 from toolbox_private.health_advisory_snoozes where unit_id=u and revoked_at is null) then raise exception 'FAIL: escalation invalidation';end if;
  update toolbox_private.provider_health_daily set metrics=j where provider='cloudflare';
  if not exists(select 1 from public.audit_logs where unit_id=u and action='system_health.advisory_invalidated') then raise exception 'FAIL: automatic audit event';end if;
 end;$$;
@@ -104,11 +134,23 @@ begin
  perform public.save_toolbox_health_advisory_snooze(u,'cloudflare','incident0001',e,'snooze',10080,null,null);
 end;$$;
 reset role;
-do $$
+do $
 declare u uuid:=current_setting('snooze_test.unit')::uuid; j jsonb;
+ latest toolbox_private.provider_health_daily%rowtype;
 begin
+ select * into strict latest from toolbox_private.provider_health_daily where provider='cloudflare';
+ insert into toolbox_private.provider_health_daily(provider,day,measured_at,metrics)
+ values('cloudflare',latest.day-2,latest.measured_at-interval '48 hours',
+  latest.metrics||jsonb_build_object('day',latest.day-2,'measured_at',latest.measured_at-interval '48 hours'));
+ delete from toolbox_private.provider_health_daily where provider='cloudflare' and day=latest.day;
+ insert into toolbox_private.provider_health_daily select latest.*;
+ if exists(select 1 from toolbox_private.health_advisory_snoozes where unit_id=u and revoked_at is null) then
+  raise exception 'FAIL: collection gap did not revoke active snooze';
+ end if;
+ perform set_config('request.jwt.claim.sub',current_setting('snooze_test.site'),true);
+ perform public.save_toolbox_health_advisory_snooze(u,'cloudflare','incident0001',current_setting('snooze_test.episode'),'snooze',10080,null,null);
  update toolbox_private.health_advisory_snoozes set snoozed_at=now()-interval '2 hours',expires_at=now()-interval '1 hour' where unit_id=u;
- select metrics into j from toolbox_private.provider_health_daily where provider='cloudflare';
+ select metrics into j from toolbox_private.provider_health_daily where provider='cloudflare' order by day desc limit 1;
  if exists(select 1 from toolbox_private.snoozable_cloudflare_advisories(j,now()-interval '13 hours',now())) then raise exception 'FAIL: stale reading eligible';end if;
  if exists(select 1 from toolbox_private.snoozable_cloudflare_advisories(jsonb_set(j,'{dns_ok}','false'),now(),now())) then raise exception 'FAIL: failed DNS eligible';end if;
  if exists(select 1 from toolbox_private.snoozable_cloudflare_advisories(jsonb_set(j,'{advisories,0,affects_monitored_service}','null'),now(),now())) then raise exception 'FAIL: unknown scope eligible';end if;

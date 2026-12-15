@@ -132,9 +132,10 @@
   const providerModel=root.BasecampProviderHealth,snoozeModel=root.BasecampHealthSnooze;
   const panel=el("system-health-panel"),badge=el("system-health-badge"),workspace=el("health-workspace"),form=el("health-threshold-form"),warning=el("health-warning"),critical=el("health-critical"),save=el("health-save-thresholds"),cancel=el("health-cancel-thresholds"),formStatus=el("health-threshold-status"),status=el("health-status");
   let state=null,days=30,sequence=0,timer=null,loading=false,saving=false,opened=false,dirty=false,draftRevision=null,provider="overview",githubData=null,providerData={},githubAt=0,githubScope=null,githubDays=30;
-  let snoozeData=null,snoozeScope=null,snoozeAt=0,stateAt=0,snoozeTimer=null,snoozeMessage="";
+  let snoozeData=null,snoozeScope=null,snoozeAt=0,stateAt=0,snoozeTimer=null,panelRefreshTimer=null,snoozeMessage="";
   const clock=()=>root.performance.now();
   const snoozeMaxAge=300000;
+  const panelRefreshDelay=snoozeMaxAge-30000;
   function currentSnoozeData(){
    const age=clock()-snoozeAt;
    return snoozeData&&same(snoozeScope,getScope())&&age>=0&&age<snoozeMaxAge?snoozeData:null;
@@ -481,9 +482,26 @@
    for(const id of ["health-overview-cards","health-cloudflare-cards","health-brevo-cards","health-supabase-service","health-advisory-list","health-advisory-history"])el(id).replaceChildren();
    for(const id of ["health-overview-summary","health-cloudflare-alert","health-brevo-alert","health-cloudflare-measured-at","health-brevo-measured-at","health-advisory-status"])el(id).textContent="";
    for(const id of ["health-measured-at","health-github-measured-at","health-cloudflare-measured-at","health-brevo-measured-at","health-status"])markTrail(el(id),null);el("health-capacity-cards").replaceChildren();el("health-breakdown").replaceChildren();el("health-history-chart").replaceChildren();el("health-growth").textContent="";el("health-threshold-summary").textContent="";el("health-measured-at").textContent="";el("health-alert").hidden=true;el("health-github-cards").replaceChildren();el("health-github-chart").replaceChildren();el("health-github-count").textContent="";el("health-github-growth").textContent="";el("health-github-measured-at").textContent="";resetDraft();}
+  function stopPanelRefresh(){
+   if(panelRefreshTimer!==null)root.clearTimeout(panelRefreshTimer);
+   panelRefreshTimer=null;
+  }
+  function schedulePanelRefresh(scope,delay=panelRefreshDelay){
+   stopPanelRefresh();
+   if(!opened||!same(scope,getScope()))return;
+   panelRefreshTimer=root.setTimeout(()=>{
+    panelRefreshTimer=null;
+    if(!opened||!same(scope,getScope())||panel.ownerDocument.hidden)return;
+    if(loading||saving){schedulePanelRefresh(scope,5000);return;}
+    // Recheck provider readings along with the shared state before it expires.
+    githubAt=0;
+    void refresh();
+   },delay);
+  }
   async function refresh(force=false){
    const scope=getScope();if(!scope||saving||(!force&&loading))return false;
    const requested=opened?days:0,id=++sequence,valid=()=>id===sequence&&same(scope,getScope());
+   stopPanelRefresh();
    loading=true;el("health-refresh").disabled=true;syncForm();
    if(opened){markTrail(status,null);status.textContent="Loading System Health…";}
    try{
@@ -520,19 +538,20 @@
     if(valid()){clearGithubCache();clearView();setBadge("unknown");status.textContent="Supabase capacity readings unavailable. Refresh to retry.";
      markTrail(status,issue("unknown","Supabase monitoring request failed. Refresh to retry."));}
     return false;
-   }finally{if(valid()){loading=false;el("health-refresh").disabled=false;syncForm();}}
+   }finally{if(valid()){loading=false;el("health-refresh").disabled=false;syncForm();schedulePanelRefresh(scope);}}
   }
   function reset(){
+   stopPanelRefresh();
    sequence++;if(timer!==null)root.clearInterval(timer);timer=null;loading=saving=opened=false;days=30;githubDays=30;provider="overview";clearGithubCache();clearView();status.textContent="";setBadge(null);
    el("health-refresh").disabled=false;
    for(const b of panel.querySelectorAll("[data-health-days]"))b.setAttribute("aria-pressed",String(b.dataset.healthDays==="30"));
    for(const b of panel.querySelectorAll("[data-github-days]"))b.setAttribute("aria-pressed",String(b.dataset.githubDays==="30"));
   }
-  function start(){if(!getScope())return;void refresh(true);if(timer===null)timer=root.setInterval(()=>{if(!panel.ownerDocument.hidden&&getScope())void refresh();},300000);}
+  function start(){if(!getScope())return;void refresh(true);if(timer===null)timer=root.setInterval(()=>{if(!opened&&!panel.ownerDocument.hidden&&getScope())void refresh();},300000);}
   function open(){opened=true;if(saving)return Promise.resolve(false);return refresh(true);}
-  function close(){if(!opened)return;opened=false;sequence++;loading=false;clearView();void refresh();}
+  function close(){if(!opened)return;opened=false;stopPanelRefresh();sequence++;loading=false;clearView();void refresh();}
   function canLeave(id){return id==="system-health-panel"||!saving&&(!dirty||root.confirm("Discard unsaved capacity thresholds?"));}
-  panel.ownerDocument.addEventListener("visibilitychange",()=>{if(!panel.ownerDocument.hidden&&getScope())void refresh();});
+  panel.ownerDocument.addEventListener("visibilitychange",()=>{if(!panel.ownerDocument.hidden&&getScope()){if(opened)githubAt=0;void refresh();}});
   el("health-refresh").addEventListener("click",()=>{if(dirty&&!root.confirm("Discard unsaved thresholds and refresh?"))return;resetDraft();snoozeMessage="";clearGithubCache();void refresh(true);});
   for(const b of panel.querySelectorAll("[data-health-days]"))b.addEventListener("click",()=>{if(saving)return;days=Number(b.dataset.healthDays);for(const x of panel.querySelectorAll("[data-health-days]"))x.setAttribute("aria-pressed",String(x===b));void refresh(true);});
   for(const b of panel.querySelectorAll("[data-github-days]"))b.addEventListener("click",()=>{if(!state||provider!=="github")return;githubDays=Number(b.dataset.githubDays);for(const x of panel.querySelectorAll("[data-github-days]"))x.setAttribute("aria-pressed",String(x===b));drawGithubHistory();});
