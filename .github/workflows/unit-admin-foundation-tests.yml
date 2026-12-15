@@ -21,27 +21,6 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Install pinned local Supabase CLI for real document Storage tests
-        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
-        with:
-          version: 3.4.0
-      - name: Generate draft migration filename using the pinned CLI
-        env:
-          SUPABASE_TELEMETRY_DISABLED: '1'
-        run: |
-          set -euo pipefail
-          work="$(mktemp -d)"
-          trap 'rm -rf "$work"' EXIT
-          cd "$work"
-          supabase --version
-          supabase init --help
-          supabase init
-          supabase migration --help
-          supabase migration new --help
-          supabase migration new administration_button_destinations
-          filename="$(basename "$(find supabase/migrations -name '*_administration_button_destinations.sql' -type f -print -quit)")"
-          test -n "$filename"
-          echo "::notice file=stabilization/resource-management/administration-v6.md,line=1::CLI_GENERATED_MIGRATION=$filename"
       - name: Check role interface syntax and permission model
         run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
@@ -71,7 +50,7 @@ jobs:
               run('supabase/ci/reference-auth.sql')
               for row in json.loads(pathlib.Path('supabase/ci/manual-baseline.json').read_text()): run(row['path'])
               for row in json.loads(pathlib.Path('supabase/ci/forward-manifest.json').read_text()):
-                  if row['version'] in ('20261206015150','20261211160504','20261211194400','20261211210000','20261211214500','20261214031510','20261214074500','20261214074501','20261214212200','20261215011725'):
+                  if row['version'] in ('20261206015150','20261211160504','20261211194400','20261211210000','20261211214500','20261214031510','20261214074500','20261214074501','20261214212200','20261215011725','20261215032743'):
                       if row['version']=='20261211160504':
                           run('supabase/tests/176b_resource_sections.sql')
                       catalog=pathlib.Path('supabase/ci/catalog-audit.sql').read_text()
@@ -124,6 +103,10 @@ jobs:
         run: |
           npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/resource-document-sources/index.ts
           npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/resource-document-sources/drive_test.ts supabase/functions/resource-document-sources/files_test.ts
+      - name: Install pinned local Supabase CLI for real document Storage tests
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
+        with:
+          version: 3.4.0
       - name: Exercise real local Supabase Storage and Edge Function
         env:
           SUPABASE_TELEMETRY_DISABLED: '1'
