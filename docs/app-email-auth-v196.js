@@ -190,6 +190,9 @@ async function start() {
     label,"leadership-reports-panel",tool,()=>leadershipSectionAllowed(tool)
       && !document.querySelector('[data-leadership-card="'+tool+'"]')?.hasAttribute("data-administration-hidden")
   );
+  const googleDestinationViewer=window.createBasecampGoogleDestinationViewer({
+    dialog:el("administration-resource-dialog"),container:el("administration-resource-content"),client,getUnit:()=>mealUnit,getGeneration:()=>generation
+  });
   const administrationLayout=window.createBasecampAdministrationLayout({
     client, icon, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
     getGeneration:()=>generation, editor:el("administration-layout"), nav:el("navigation"), panel:el("custom-navigation-panel"),
@@ -233,6 +236,7 @@ async function start() {
       return data||[];
     },
     listPlacements:()=>resources.listConfiguredPlacements(),
+    openGoogle:(button,isCurrent)=>googleDestinationViewer.open(button,isCurrent),
     manageDocuments:(title,resume)=>{
       const unit=adminUnit,ticket=generation;
       if(!unit||unit!==mealUnit||!canDelegate("resources"))return false;
@@ -601,6 +605,7 @@ async function start() {
   function clearNavigation(){
     administrationVisibility.reset();
     administrationLayout.reset();
+    googleDestinationViewer.reset();
     if(el("administration-resource-dialog").open)el("administration-resource-dialog").close();
     el("administration-resource-content").replaceChildren();
     systemHealthUnit=null;systemHealth.reset();
