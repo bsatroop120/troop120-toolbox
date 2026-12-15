@@ -101,7 +101,7 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css?v=denim-linen-1">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v195.js?v=hosting-scope-1"></script>
+<script defer src="./whats-new-v195.js?v=unit-advisory-1"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js?v=base-camp-restore-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=base-camp-restore-1"></script>
@@ -133,9 +133,10 @@
 <script defer src="./login-announcements-v3.js"></script>
 <link rel="stylesheet" href="./announcement-expiration-v2.css">
 <script defer src="./backups-v1.js"></script>
-<link rel="stylesheet" href="./system-health-v1.css?v=production-health-1">
-<script defer src="./system-health-providers-v1.js?v=hosting-scope-1"></script>
-<script defer src="./system-health-v1.js?v=hosting-scope-1"></script>
+<link rel="stylesheet" href="./system-health-v1.css?v=unit-advisory-1">
+<script defer src="./system-health-providers-v1.js?v=unit-advisory-1"></script>
+<script defer src="./system-health-snooze-v1.js?v=unit-advisory-1"></script>
+<script defer src="./system-health-v1.js?v=unit-advisory-1"></script>
 <link rel="stylesheet" href="./role-preview-v3.css">
 <script defer src="./role-preview-v1.js"></script>
 <link rel="stylesheet" href="./annual-calendar-v1.css?v=compact-return-2">
@@ -1460,7 +1461,14 @@
 </div>
 <div id="health-cloudflare-workspace" hidden>
 <p class="small" id="health-cloudflare-measured-at"></p><div class="health-alert" id="health-cloudflare-alert" role="status" hidden></div>
-<div id="health-cloudflare-cards" class="health-capacity-grid"></div><p class="health-note">Cloudflare Pages serves troop120b.org. DNS and HTTPS checks are sampled; zone analytics may require optional read-only permissions. See <a href="https://www.cloudflarestatus.com/" target="_blank" rel="noopener noreferrer">Cloudflare status</a>. No paid monitoring is enabled.</p>
+<div id="health-cloudflare-cards" class="health-capacity-grid"></div>
+<section class="health-card health-advisories" aria-labelledby="health-advisory-title">
+<h3 id="health-advisory-title">Provider advisories</h3>
+<p class="health-note">Only verified, unrelated minor incidents and maintenance may be snoozed for the entire troop. Monitoring, critical warnings, actual hosting problems and unverified readings continue. Shared status refreshes with System Health.</p>
+<p id="health-advisory-status" role="status" aria-live="polite"></p>
+<div id="health-advisory-list"></div>
+<details class="health-advisory-history"><summary>Recent snooze history</summary><ul id="health-advisory-history"></ul></details>
+</section><p class="health-note">Cloudflare Pages serves troop120b.org. DNS and HTTPS checks are sampled; zone analytics may require optional read-only permissions. See <a href="https://www.cloudflarestatus.com/" target="_blank" rel="noopener noreferrer">Cloudflare status</a>. No paid monitoring is enabled.</p>
 </div>
 <div id="health-brevo-workspace" hidden>
 <p class="small" id="health-brevo-measured-at"></p><div class="health-alert" id="health-brevo-alert" role="status" hidden></div>

@@ -129,9 +129,37 @@
  if(typeof module!=="undefined"&&module.exports){module.exports=api;return;}
  root.BasecampSystemHealth=api;
  root.createBasecampSystemHealth=function({client,el,getScope,onBadgeChanged=()=>{},onDenied=()=>{}}){
-  const providerModel=root.BasecampProviderHealth;
+  const providerModel=root.BasecampProviderHealth,snoozeModel=root.BasecampHealthSnooze;
   const panel=el("system-health-panel"),badge=el("system-health-badge"),workspace=el("health-workspace"),form=el("health-threshold-form"),warning=el("health-warning"),critical=el("health-critical"),save=el("health-save-thresholds"),cancel=el("health-cancel-thresholds"),formStatus=el("health-threshold-status"),status=el("health-status");
   let state=null,days=30,sequence=0,timer=null,loading=false,saving=false,opened=false,dirty=false,draftRevision=null,provider="overview",githubData=null,providerData={},githubAt=0,githubScope=null,githubDays=30;
+  let snoozeData=null,snoozeScope=null,snoozeAt=0,stateAt=0,snoozeTimer=null,snoozeMessage="";
+  const clock=()=>root.performance.now();
+  const snoozeMaxAge=300000;
+  function currentSnoozeData(){
+   const age=clock()-snoozeAt;
+   return snoozeData&&same(snoozeScope,getScope())&&age>=0&&age<snoozeMaxAge?snoozeData:null;
+  }
+  function currentServerTime(){
+   const read=currentSnoozeData(),base=read?.server_time??state?.server_time;
+   const elapsed=Math.max(0,clock()-(read?snoozeAt:stateAt)),t=Date.parse(base)+elapsed;
+   return Number.isFinite(t)?new Date(t).toISOString():null;
+  }
+  function clearSnooze(){
+   if(snoozeTimer!==null)root.clearTimeout(snoozeTimer);
+   snoozeTimer=null;snoozeData=null;snoozeScope=null;snoozeAt=0;
+  }
+  function scheduleSnoozeExpiry(){
+   if(snoozeTimer!==null)root.clearTimeout(snoozeTimer);snoozeTimer=null;
+   const read=currentSnoozeData();if(!read||!read.records.length)return;
+   const now=Date.parse(currentServerTime());
+   const delays=read.records.map(r=>Date.parse(r.expires_at)-now).filter(n=>n>0);
+   const delay=Math.max(1,Math.min(snoozeMaxAge-(clock()-snoozeAt),...delays)+20);
+   snoozeTimer=root.setTimeout(()=>{
+    snoozeTimer=null;if(!state||!getScope()||!same(snoozeScope,getScope()))return;
+    updateCombinedBadge();if(opened){paintExternal();paintOverview();}
+    if(currentSnoozeData()&&currentSnoozeData().records.some(r=>Date.parse(r.expires_at)>Date.parse(currentServerTime())))scheduleSnoozeExpiry();
+   },delay);
+  }
   const providerTabs=el("health-provider-tabs");
   const workspaces={overview:el("health-overview-workspace"),supabase:workspace,github:el("health-github-workspace"),cloudflare:el("health-cloudflare-workspace"),brevo:el("health-brevo-workspace")};
   const providerNames={overview:"Overview",supabase:"Supabase",github:"GitHub",cloudflare:"Cloudflare",brevo:"Brevo"};
@@ -162,6 +190,21 @@
    const nav=el(id);
    if(nav)routeObserver.observe(nav,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","disabled"]});
   }
+  function advisoryRows(){
+   return snoozeModel.cloudflareEntries(providerData.cloudflare,currentServerTime());
+  }
+  function activeAdvisorySnooze(a){
+   return snoozeModel.activeSnooze(a,currentSnoozeData()?.records,getScope()?.unit,currentServerTime());
+  }
+  function advisoryProblems(){
+   const out={};
+   for(const a of advisoryRows()){
+    if(!a.current||a.impact==="none"||activeAdvisorySnooze(a))continue;
+    out["advisory:"+a.incident_id]=issue(a.impact==="critical"?"critical":"warning",
+     a.title+" — "+(a.affects_monitored_service===false?"provider advisory; unrelated to monitored hosting at collection":a.affects_monitored_service===true?"affects monitored hosting":"component relevance unverified")+".");
+   }
+   return out;
+  }
   function issuesFor(key){
    if(key==="github")return githubIssues(githubData,state.settings,state.server_time);
    const external=providerModel.issues(key,providerData[key],state.server_time);
@@ -169,7 +212,7 @@
     const {measurement,...other}=external;
     return {...supabaseIssues(state),...other,...(measurement?{service:measurement}:{})};
    }
-   return external;
+   return key==="cloudflare"?{...external,...advisoryProblems()}:external;
   }
   function githubLevel(){return state?issueLevel(issuesFor("github")):"unknown";}
   function overallLevel(){return Object.keys(providerNames).filter(k=>k!=="overview").reduce((l,key)=>combinedSeverity(l,issueLevel(issuesFor(key))),"healthy");}
@@ -181,7 +224,7 @@
    }
    setBadge(overall);
   }
-  function clearGithubCache(){githubData=null;providerData={};githubAt=0;githubScope=null;}
+  function clearGithubCache(){githubData=null;providerData={};githubAt=0;githubScope=null;clearSnooze();}
   function githubCard(title,value,detail,problem){
    const c=node("section","health-card health-github-card"),heading=node("h3","",title);
    markTrail(heading,problem);
@@ -217,6 +260,78 @@
    drawGithubHistory();
   }
   function externalCard(title,value,detail,problem){return githubCard(title,String(value??"Unavailable"),detail,problem);}
+  const localDateTime=v=>{const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+  const displayTime=v=>new Date(v).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
+  async function changeAdvisory(a,action,record,minutes,until){
+   const scope=getScope();
+   if(!scope||!state||saving||loading||!currentSnoozeData())return;
+   if(action==="snooze"&&(!snoozeModel.eligible(a)||activeAdvisorySnooze(a)))return;
+   if(action==="unsnooze"&&(!record||activeAdvisorySnooze(a)?.snoozed_at!==record.snoozed_at))return;
+   const id=++sequence,valid=()=>id===sequence&&same(scope,getScope());
+   saving=true;el("health-refresh").disabled=true;syncForm();
+   snoozeMessage=action==="snooze"?"Saving troop-wide snooze…":"Removing troop-wide snooze…";
+   paintAdvisories();
+   try{
+    const result=await client.rpc("save_toolbox_health_advisory_snooze",{
+     p_unit_id:scope.unit,p_provider:a.provider,p_incident_id:a.incident_id,p_episode_id:a.episode_id,
+     p_action:action,p_duration_minutes:minutes,p_custom_until:until,p_expected_snoozed_at:record?.snoozed_at??null
+    });
+    if(!valid())return;
+    if(result.error||result.data?.saved!==true)throw Error("Save not verified");
+    snoozeMessage=action==="snooze"?"Troop-wide snooze saved.":"Troop-wide snooze removed.";
+   }catch{
+    if(valid())snoozeMessage="Change could not be verified. Review the refreshed advisory before retrying.";
+   }finally{
+    if(valid()){
+     saving=false;clearSnooze();githubAt=0;updateCombinedBadge();paintExternal();paintOverview();
+     await refresh(true);
+    }
+   }
+  }
+  function paintAdvisories(){
+   if(!opened||!state)return;
+   const list=el("health-advisory-list"),history=el("health-advisory-history"),read=currentSnoozeData();
+   const rows=advisoryRows(),problems=advisoryProblems();
+   list.replaceChildren();history.replaceChildren();
+   el("health-advisory-status").textContent=snoozeMessage||(!read?"Shared snooze state unavailable. No advisory is suppressed.":"");
+   if(!rows.length)list.append(node("p","health-meta",Array.isArray(providerData.cloudflare?.advisories)?"No active Cloudflare advisories in the latest collection.":"Individual incident details are not available. No advisory is suppressed."));
+   for(const a of rows){
+    const record=activeAdvisorySnooze(a),c=node("section","health-card health-advisory-card"),heading=node("h3","",a.title);
+    c.dataset.advisoryId=a.incident_id;markTrail(heading,problems["advisory:"+a.incident_id]);
+    c.append(heading,node("p","health-meta",(a.current?"Provider-reported ":"Last recorded ")+a.impact+" · "+(a.affects_monitored_service===false?"Unrelated to monitored hosting":a.affects_monitored_service===true?"Affects monitored hosting":"Component relevance unverified")+" · Updated "+displayTime(a.updated_at)));
+    if(record){
+     c.append(node("p","health-advisory-snoozed","Snoozed for the troop by "+record.snoozed_by_label+" until "+displayTime(record.expires_at)+". Monitoring continues."));
+     const undo=node("button","secondary","Unsnooze");undo.type="button";undo.disabled=saving;
+     undo.addEventListener("click",()=>void changeAdvisory(a,"unsnooze",record,null,null));c.append(undo);
+    }else if(read&&snoozeModel.eligible(a)){
+     const form=node("form","health-advisory-controls"),label=node("label","","Snooze duration"),select=node("select");
+     for(const [value,text] of [["60","1 hour"],["1440","24 hours"],["10080","7 days"],["43200","30 days"],["custom","Custom expiration"]]){
+      const option=node("option","",text);option.value=value;select.append(option);
+     }
+     label.append(select);
+     const customLabel=node("label","","Custom expiration (local time)"),custom=node("input");custom.type="datetime-local";
+     customLabel.append(custom);customLabel.hidden=true;
+     const now=Date.parse(currentServerTime());
+     custom.min=localDateTime(now+60000);custom.max=localDateTime(now+snoozeModel.maxDuration);
+     const submit=node("button","secondary","Snooze for troop");submit.type="submit";
+     const validate=()=>{customLabel.hidden=select.value!=="custom";custom.required=!customLabel.hidden;
+      const t=Date.parse(custom.value),time=Date.parse(currentServerTime());
+      submit.disabled=saving||(!customLabel.hidden&&(!Number.isFinite(t)||t<=time||t>time+snoozeModel.maxDuration));};
+     select.disabled=custom.disabled=saving;select.addEventListener("change",validate);custom.addEventListener("input",validate);validate();
+     form.addEventListener("submit",e=>{e.preventDefault();validate();if(submit.disabled)return;
+      const isCustom=select.value==="custom";void changeAdvisory(a,"snooze",null,isCustom?null:Number(select.value),isCustom?new Date(custom.value).toISOString():null);});
+     form.append(label,customLabel,submit);c.append(form);
+    }else if(a.impact!=="none")c.append(node("p","health-meta",!a.current?"The reading is stale.":!read?"Shared snooze state could not be verified.":"Snoozing is not available for this incident or current hosting conditions."));
+    list.append(c);
+   }
+   const items=read?.history??[];
+   if(!items.length)history.append(node("p","health-meta",read?"No snooze activity recorded.":"Snooze history could not be verified."));
+   for(const h of items){
+    const action=({ "system_health.advisory_snoozed":"Snoozed","system_health.advisory_unsnoozed":"Unsnoozed","system_health.advisory_invalidated":"Automatically invalidated"})[h.action];
+    const row=node("li","",action+" — "+h.title+" · "+h.actor_label+" · "+displayTime(h.occurred_at)+(h.action==="system_health.advisory_snoozed"?" · Until "+displayTime(h.expires_at):""));
+    history.append(row);
+   }
+  }
   function paintExternal(){
    const present=v=>v===null||v===undefined?"Unavailable":String(v);
    const yesNo=(v,yes,no)=>v===true?yes:v===false?no:"Unavailable";
@@ -251,6 +366,7 @@
      );
     }
    }
+   paintAdvisories();
   }
   function paintOverview(){
    const out=el("health-overview-cards"),overall=overallLevel();
@@ -361,9 +477,9 @@
    el("health-supabase-service").replaceChildren(externalCard("Project database connectivity",service?.database_ok===true?"Verified at collection":service?.database_ok===false?"Connection failed":"Not yet verified",measuredAt(service)+" · successful capacity RPC also verifies current database access.",serviceProblem));
    if(!dirty||!d.can_edit)resetDraft();else syncForm();paintGithub();paintExternal();paintOverview();
   }
-  function clearView(){state=null;showProvider();
-   for(const id of ["health-overview-cards","health-cloudflare-cards","health-brevo-cards","health-supabase-service"])el(id).replaceChildren();
-   for(const id of ["health-overview-summary","health-cloudflare-alert","health-brevo-alert","health-cloudflare-measured-at","health-brevo-measured-at"])el(id).textContent="";
+  function clearView(){state=null;clearSnooze();snoozeMessage="";showProvider();
+   for(const id of ["health-overview-cards","health-cloudflare-cards","health-brevo-cards","health-supabase-service","health-advisory-list","health-advisory-history"])el(id).replaceChildren();
+   for(const id of ["health-overview-summary","health-cloudflare-alert","health-brevo-alert","health-cloudflare-measured-at","health-brevo-measured-at","health-advisory-status"])el(id).textContent="";
    for(const id of ["health-measured-at","health-github-measured-at","health-cloudflare-measured-at","health-brevo-measured-at","health-status"])markTrail(el(id),null);el("health-capacity-cards").replaceChildren();el("health-breakdown").replaceChildren();el("health-history-chart").replaceChildren();el("health-growth").textContent="";el("health-threshold-summary").textContent="";el("health-measured-at").textContent="";el("health-alert").hidden=true;el("health-github-cards").replaceChildren();el("health-github-chart").replaceChildren();el("health-github-count").textContent="";el("health-github-growth").textContent="";el("health-github-measured-at").textContent="";resetDraft();}
   async function refresh(force=false){
    const scope=getScope();if(!scope||saving||(!force&&loading))return false;
@@ -388,7 +504,18 @@
      providerData=Object.fromEntries(["cloudflare","brevo","supabase"].map(key=>[key,providerModel.normalize(key,readings?.[key])]));
      githubAt=Date.now();githubScope={...scope};
     }
-    state=next;markTrail(status,null);updateCombinedBadge();status.textContent="";paint();return true;
+    // Fetch the shared record on every authorized health refresh. A missing,
+    // denied, or malformed snooze read never hides an independent alert.
+    let read=null;
+    try{
+     const result=await client.rpc("get_toolbox_health_advisory_snoozes",{p_unit_id:scope.unit});
+     if(!valid())return false;
+     if(!result.error)read=snoozeModel.normalizeRead(result.data,scope.unit);
+    }catch{}
+    if(!valid())return false;
+    clearSnooze();
+    if(read){snoozeData=read;snoozeAt=clock();snoozeScope={...scope};}
+    state=next;stateAt=clock();markTrail(status,null);updateCombinedBadge();status.textContent="";paint();scheduleSnoozeExpiry();return true;
    }catch{
     if(valid()){clearGithubCache();clearView();setBadge("unknown");status.textContent="Supabase capacity readings unavailable. Refresh to retry.";
      markTrail(status,issue("unknown","Supabase monitoring request failed. Refresh to retry."));}
@@ -406,7 +533,7 @@
   function close(){if(!opened)return;opened=false;sequence++;loading=false;clearView();void refresh();}
   function canLeave(id){return id==="system-health-panel"||!saving&&(!dirty||root.confirm("Discard unsaved capacity thresholds?"));}
   panel.ownerDocument.addEventListener("visibilitychange",()=>{if(!panel.ownerDocument.hidden&&getScope())void refresh();});
-  el("health-refresh").addEventListener("click",()=>{if(dirty&&!root.confirm("Discard unsaved thresholds and refresh?"))return;resetDraft();clearGithubCache();void refresh(true);});
+  el("health-refresh").addEventListener("click",()=>{if(dirty&&!root.confirm("Discard unsaved thresholds and refresh?"))return;resetDraft();snoozeMessage="";clearGithubCache();void refresh(true);});
   for(const b of panel.querySelectorAll("[data-health-days]"))b.addEventListener("click",()=>{if(saving)return;days=Number(b.dataset.healthDays);for(const x of panel.querySelectorAll("[data-health-days]"))x.setAttribute("aria-pressed",String(x===b));void refresh(true);});
   for(const b of panel.querySelectorAll("[data-github-days]"))b.addEventListener("click",()=>{if(!state||provider!=="github")return;githubDays=Number(b.dataset.githubDays);for(const x of panel.querySelectorAll("[data-github-days]"))x.setAttribute("aria-pressed",String(x===b));drawGithubHistory();});
   for(const input of [warning,critical])input.addEventListener("input",()=>{dirty=!!state&&(Number(warning.value)!==state.settings.warning_percent||Number(critical.value)!==state.settings.critical_percent);formStatus.textContent="";syncForm();});
