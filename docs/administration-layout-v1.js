@@ -40,23 +40,56 @@
     }catch{return null;}
   }
   const builtins = [
-    ["dashboard","Dashboard","home","fixed"],["upcoming","Upcoming Events","calendar","fixed"],
+    ["dashboard","Dashboard","home","extendable","dashboard-panel"],["upcoming","Upcoming Events","calendar","fixed"],
     ["pictures","Pictures & Albums","image","photos"],["patrols","Patrols","people","extendable","patrol-center-panel"],
     ["packing","Packing Lists","pack","editable","packing-panel"],["leadership","PLC & Leadership","list","extendable","leadership-reports-panel"],
     ["advancement","My Advancement","award","extendable","advancement-panel"],["desk","Troop Desk","book","editable","resource-center-panel"],
-    ["new","New Scouts & Parents","people","extendable","welcome-panel"],["admin","Admin","settings","fixed"],
-    ["settings","My Settings","settings","fixed"]
+    ["new","New Scouts & Parents","people","extendable","welcome-panel"],["communications","Posts & Chats","list","extendable","posts-chats-panel"],
+    ["admin","Administration","settings","extendable","administration-workspace"],
+    ["settings","My Settings","settings","extendable","my-settings-panel"],
+    ["family","My Scouts / My Trail to Eagle","award","fixed"]
   ];
   const defaultSelection = "dashboard";
   const defaultFor = anchor => builtins.find(([key]) => key === anchor);
   const protectedSections = {
-    patrols:[["Patrol Tools",["Menu Planning"],["Patrol Roster"]]],
-    // Leadership and Troop Desk rows are managed by the visibility editor.
-    advancement:[
-      ["Rank",["Rank advancement"]],["Merit Badges",["Merit badge workbooks"]],["Playbook"]
+    dashboard: [
+      ["announcements","Announcements","#dashboard-announcements","article"],
+      ["quick-access","Quick Access","#dashboard-quick-customize","article"]
     ],
-    new:[
-      ["Welcome",["Welcome"]],["Orientation Slideshow",["Orientation Slideshow"]],["First Campout Gear",["First Campout Gear"]]
+    patrols: [
+      ["patrol-tools","Patrol Tools",".resource-center-grid",null,["Menu Planning","Patrol Roster"]]
+    ],
+    packing: [
+      ["directory","Packing List Directory"]
+    ],
+    leadership: [
+      ["plc","Patrol Leaders’ Council","[data-resource-builtin-section=plc]"],
+      ["operations","Troop Operations","[data-resource-builtin-section=troop-operations]"],
+      ["planning","Program Planning","[data-resource-builtin-section=program-planning]"]
+    ],
+    advancement: [
+      ["rank","Rank",null,null,["Rank advancement"]],
+      ["badges","Merit Badges",null,null,["Merit badge workbooks"]],
+      ["playbook","Playbook"]
+    ],
+    desk: [
+      ["information","Troop Information","[data-resource-builtin-section=troop-information]"],
+      ["planning","Planning & Preparation","[data-resource-builtin-section=planning-preparation]"],
+      ["services","Troop Services","[data-resource-builtin-section=troop-services]"]
+    ],
+    new: [
+      ["welcome","Welcome"],
+      ["orientation","Orientation Slideshow"],
+      ["campout","First Campout Gear"]
+    ],
+    communications: [
+      ["communication","Posts & Chats"]
+    ],
+    admin: [
+      ["tools","Administration Tools"]
+    ],
+    settings: [
+      ["preferences","Settings"]
     ]
   };
   const sidebarLinks = {
@@ -119,7 +152,9 @@
     const parentSelectors={
       packing:'[data-nav-key="packing"]',desk:'[data-nav-key="resources"]',
       leadership:'[data-nav-key="leadership-reports"]',advancement:'[data-nav-key="advancement"]',
-      new:'[data-nav-key="new-scouts-parents"]',patrols:'[data-nav-key="menus"]'
+      new:'[data-nav-key="new-scouts-parents"]',patrols:'[data-nav-key="menus"]',
+      dashboard:'[data-panel="dashboard-panel"]',communications:'[data-panel="posts-chats-panel"]',
+      admin:'[data-tool="administration-home"]',settings:'[data-panel="my-settings-panel"]'
     };
     function preferences(){
       const actor=getActor(),unit=getUnit();
@@ -161,9 +196,18 @@
     const current = () => draft.find(item => item.id === selected || item.anchor === selected);
     const editableCustom = () => draft.filter(item=>!item.anchor);
     function withBuiltins(items) {
-      return [...items,...builtins.filter(([anchor,,,mode]) => ["editable","extendable"].includes(mode)
-        && !items.some(item=>item.anchor===anchor)).map(([anchor,label,glyph])=>
-        fresh(label,{anchor,icon:glyph,roles:["everyone"],sections:[]}))];
+      const result=[...items];
+      for(const [anchor,label,glyph,mode] of builtins){
+        if(!["editable","extendable"].includes(mode))continue;
+        let item=result.find(entry=>entry.anchor===anchor);
+        if(!item){item=fresh(label,{anchor,icon:glyph,roles:["everyone"],sections:[]});result.push(item);}
+        for(const [builtin,title] of protectedSections[anchor]){
+          if(!item.sections.some(section=>section.builtin===builtin)){
+            item.sections.push(fresh(title,{builtin,display:"both",buttons:[]}));
+          }
+        }
+      }
+      return result;
     }
     const option = ([value, caption]) => {
       const node = make("option", caption);
@@ -235,6 +279,7 @@
       for(const {section,buttons} of visibleGroups(item,"page",audience,preview?button=>previewAvailable(button,audience):destinationAvailable)){
         const box=make("section","",grouped?"troop-desk-group":"administration-group");
         const heading=make("h3",section.label,grouped?"troop-desk-group-title":undefined);
+        if(section.builtin)box.dataset.builtinSection=section.builtin;
         box.append(heading);
         const grid=grouped?make("div","","resource-center-grid"):box;
         if(grouped){
@@ -312,7 +357,8 @@
         }
       }
       for(const item of members){
-        let parent=item.anchor?nav.querySelector(parentSelectors[item.anchor]||"[data-unknown-administration-anchor]"):null;
+        let parent=item.anchor&&parentSelectors[item.anchor]
+          ? roots.map(element=>element.querySelector(parentSelectors[item.anchor])).find(Boolean) : null;
         if(!item.anchor){
           for(const rootNode of roots){
             const control=action(item.label,()=>{
@@ -377,9 +423,9 @@
       const builtin=builtins.find(([, , , ,target])=>target===panelId);
       if(!builtin||builtin[0]==="leadership"&&typeof tool==="string"&&tool!=="home")return;
       const packingDirectory=builtin[0]==="packing";
-      const target=doc.getElementById(packingDirectory?"packing-center":panelId);
-      if(!target||target.closest("[hidden]"))return;
       activeExtension={panelId,tool};
+      const target=doc.getElementById(packingDirectory?"packing-center":builtin[0]==="leadership"?"leadership-center":panelId);
+      if(!target||target.closest("[hidden]"))return;
       const item=members.find(entry=>entry.anchor===builtin[0]);
       if(packingDirectory){
         const heading=doc.getElementById("packing-center-title");
@@ -390,7 +436,19 @@
       addition.firstElementChild.remove();
       if(!addition.children.length)return;
       addition.dataset.administrationExtension=builtin[0];
-      target.append(addition);
+      for(const box of [...addition.children]){
+        const [, ,selector,parentSelector]=protectedSections[builtin[0]].find(([key])=>key===box.dataset.builtinSection)||[];
+        if(!selector)continue;
+        const host=target.querySelector(selector);
+        const container=parentSelector?host?.closest(parentSelector):host;
+        if(!container||container.closest("[hidden]")){box.remove();continue;}
+        box.firstElementChild.remove();
+        box.classList.add("administration-attached-buttons");
+        box.dataset.administrationExtension=builtin[0];
+        if(container.matches(".resource-center-grid"))container.after(box);
+        else container.append(box);
+      }
+      if(addition.children.length)target.append(addition);
     }
     function move(items, index, direction) {
       const target = index + direction;
@@ -399,7 +457,9 @@
       if(first>=0&&second>=0){
         [draft[first],draft[second]]=[draft[second],draft[first]];
       }else{
-        [items[index],items[target]]=[items[target],items[index]];
+        const siblings=draft.find(item=>item.sections.includes(items[index]))?.sections||items;
+        const from=siblings.indexOf(items[index]),to=siblings.indexOf(items[target]);
+        [siblings[from],siblings[to]]=[siblings[to],siblings[from]];
       }
       render();
     }
@@ -514,32 +574,34 @@
         return;
       }
       if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
-      const sections = protectedSections[item.anchor] || [];
-      if(sections.length)body.append(make("h4","Built-in tools","administration-content-heading"));
-      for(const [name,...tools] of sections){
-        const box=make("section","","administration-group");
-        box.append(make("h4",name,"administration-section-heading"));
-        for(const [label,panelId,tool] of tools){
-          const row=make("div","","administration-layout-row");
-          row.append(make("span",label));
-          const settings=panelId&&authorizedSettings(panelId,tool);
-          if(settings)row.append(settings);
-          box.append(row);
-        }
-        body.append(box);
-      }
       const customHeader = make("div","","administration-custom-header");
       const customTitle = make("div");
       customTitle.append(make("h4",builtin?"Custom sections & buttons":"Sections & buttons","administration-content-heading"));
       const addSection = action("Add Section", () => editEntry("Section", item.sections, null));
+      addSection.prepend(make("span","+ ","administration-section-add-icon"));
+      addSection.setAttribute("aria-label","Add Section");
       addSection.disabled = busy;
       customHeader.append(customTitle,addSection);
       body.append(customHeader);
-      if(!item.sections.length)body.append(make("p","No custom sections yet.","administration-custom-empty"));
-      for (const [i, section] of item.sections.entries()) {
+      if(!item.sections.some(section=>!section.builtin))body.append(make("p","No custom sections yet.","administration-custom-empty"));
+      const ordered=[...item.sections.filter(section=>section.builtin),...item.sections.filter(section=>!section.builtin)];
+      for (const section of ordered) {
         const box = make("section", "", "administration-group administration-custom-section");
         box.setAttribute("aria-label","Section: "+section.label);
-        box.append(row(item.sections, section, i, () => editEntry("Section", item.sections, section)));
+        if(section.builtin){
+          const header=make("div","","administration-protected-section");
+          header.append(make("h4",section.label,"administration-section-heading"),make("small","Protected"));
+          box.append(header);
+          const definition=protectedSections[item.anchor].find(([key])=>key===section.builtin);
+          for(const label of definition?.[4]||[]){
+            const line=make("div","","administration-layout-row");
+            line.append(make("span",label));
+            box.append(line);
+          }
+        }else{
+          const siblings=item.sections.filter(entry=>!entry.builtin);
+          box.append(row(siblings,section,siblings.indexOf(section),()=>editEntry("Section",item.sections,section)));
+        }
         const children=make("div","","administration-section-children");
         const buttons=make("div","","administration-section-buttons");
         for (const [j, button] of section.buttons.entries()) {
@@ -749,7 +811,10 @@
       form.noValidate=true;
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
       if(type!=="Nav Item"){
-        if(!entry&&type==="Button")display.value=locationOf(item.sections.find(section=>section.id===placement.value));
+        if(!entry&&type==="Button"){
+          const section=item.sections.find(section=>section.id===placement.value);
+          display.value=section.builtin?"page":locationOf(section);
+        }
         form.append(field("Display Location",display));
         const hint=make("p","","administration-placement-hint");
         const explain=()=>{
@@ -765,7 +830,8 @@
         };
         display.addEventListener("change",explain);placement?.addEventListener("change",explain);explain();form.append(hint);
       }
-      if (type !== "Section") form.append(field("Icon",glyph), field("Visibility",roles));
+      if (type !== "Section") form.append(field("Icon",glyph));
+      form.append(field("Visibility",roles));
       if (type === "Button") {
         form.append(field("Destination type",kind), destination, field("Section",placement));
         kind.addEventListener("change",()=>drawTarget());
@@ -789,7 +855,7 @@
         const name=label.value.trim();
         if(!name||name.length>80||/[\x00-\x1f\x7f]/.test(name)){showError("Enter a valid name (1–80 characters).");label.focus();return;}
         if(!currentSession()||busy)return;
-        const attributes = {label:name,hidden:hidden.checked};
+        const attributes = {label:name,hidden:hidden.checked,roles:[roles.value]};
         if(type!=="Nav Item")attributes.display=display.value;
         if (type !== "Section") Object.assign(attributes,{icon:glyph.value,roles:[roles.value]});
         if(type==="Button"){
@@ -873,13 +939,15 @@
       try {
         const referenced=new Set(draft.flatMap(item=>item.sections.flatMap(section=>section.buttons.filter(button=>referenceKinds.has(button.kind)).map(button=>button.target))));
         const resources=[...pendingResources.values()].filter(r=>referenced.has(r.id)).map(({pending,...resource})=>resource);
-        const args={p_unit_id:unit,p_expected_revision:revision,p_items:draft};
+        const items=draft.map(item=>({...item,sections:item.sections.filter(section=>!section.builtin||section.buttons.length)}))
+          .filter(item=>!item.anchor||item.sections.length||["desk","packing"].includes(item.anchor));
+        const args={p_unit_id:unit,p_expected_revision:revision,p_items:items};
         const result=resources.length
           ? await client.rpc("save_toolbox_admin_navigation_layout_with_resources",{...args,p_resources:resources})
           : await client.rpc("save_toolbox_admin_navigation_layout",args);
         if (!matches()) return;
         if (result.error || !Array.isArray(result.data?.items)) throw result.error || Error();
-        baseline=result.data.items;
+        baseline=withBuiltins(result.data.items);
         draft=structuredClone(baseline);
         revision=result.data.revision;
         pendingResources.clear();

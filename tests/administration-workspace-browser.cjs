@@ -26,7 +26,8 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="calendar-sources-admin-panel">Annual Calendar</button>
     <button data-panel="google-calendar-admin-panel">Google Calendar</button>
   </nav>
-  <nav id="navigation"><button data-panel="photos-panel">Pictures &amp; Albums</button><button data-panel="welcome-panel">New Scouts &amp; Parents</button></nav>
+  <section id="dashboard-panel" hidden><h2>Dashboard</h2><article><h3>Announcements</h3><div id="dashboard-announcements"></div></article></section>
+  <nav id="navigation"><button data-panel="dashboard-panel">Dashboard</button><button data-panel="photos-panel">Pictures &amp; Albums</button><button data-panel="welcome-panel">New Scouts &amp; Parents</button></nav>
   <span id="system-health-badge" hidden></span>
   <nav id="account-navigation"><button data-panel="system-health-panel">System Health</button><button data-panel="admin-panel" data-tool="administration-home">Administration</button></nav>
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
@@ -85,6 +86,9 @@ async function run(){
           },listResources:async()=>resources,listPacking:async()=>pack,listPlacements:async()=>[{key:"builtin-backpacking",area:"packing-lists",title:"Packing Lists — Backpacking"}],
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
         window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
+        window.__openDashboardFixture=()=>{
+          layoutEditor.closeMember();el("dashboard-panel").hidden=false;layoutEditor.renderExtension("dashboard-panel",null);
+        };
         window.__openPackingFixture=()=>{
           // Match openPanel's actual transition from Administration to troop tools.
           el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
@@ -261,7 +265,7 @@ async function run(){
       await picker.getByRole("button",{name:/^Patrols/}).click();
       const patrolTools=page.locator(".administration-detail-body .administration-group").filter({hasText:"Patrol Tools"});
       assert.deepEqual(await patrolTools.locator(".administration-layout-row > span").allTextContents(),["Menu Planning","Patrol Roster"],"Both protected patrol tools appear as separate built-in rows");
-      assert.equal(await patrolTools.getByRole("button").count(),0,"Built-in patrol tools are read-only in the layout editor");
+      assert.deepEqual(await patrolTools.getByRole("button").allTextContents(),["+Add Button"],"Built-in patrol tools remain read-only and their section accepts new buttons");
       await picker.getByRole("button",{name:/New Scouts & Parents/}).click();
       assert.equal(await page.locator(".administration-detail-header > #administration-visibility").count(),1,"New Scouts & Parents uses the same inline header visibility editor");
       const welcomeHide=visibility.getByRole("checkbox",{name:"Hide from Left Nav",exact:true});
@@ -378,6 +382,28 @@ async function run(){
       assert.equal(await eagles.isChecked(),false);
       const editor=page.locator("#administration-layout");
       const editorActions=page.locator(".administration-layout-actions");
+      for(const title of ["Dashboard","Patrols","PLC & Leadership","My Advancement","New Scouts & Parents","Posts & Chats","Administration","My Settings"]){
+        await picker.getByRole("button",{name:new RegExp("^"+title)}).click();
+        assert.ok(await editor.getByRole("button",{name:"Add Section",exact:true}).isVisible(),title);
+        assert.ok(await editor.getByRole("button",{name:"Add Button",exact:true}).count(),title);
+      }
+      for(const title of ["Upcoming Events","Pictures & Albums","My Scouts / My Trail to Eagle"]){
+        await picker.getByRole("button",{name:new RegExp("^"+title)}).click();
+        assert.equal(await editor.getByRole("button",{name:"Add Section",exact:true}).count(),0,title);
+      }
+      await picker.getByRole("button",{name:/^Dashboard/}).click();
+      await editor.getByRole("region",{name:"Section: Announcements",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
+      await editor.getByLabel("Button label").fill("Fictional announcement reference");
+      await editor.getByLabel("Destination type").selectOption("website");
+      await editor.getByLabel("Website URL").fill("https://example.invalid/announcements");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await editorActions.getByRole("button",{name:"Save layout",exact:true}).click();
+      await editor.getByRole("status").filter({hasText:"Navigation layout saved."}).waitFor();
+      await page.evaluate(()=>window.__openDashboardFixture());
+      assert.ok(await page.locator("#dashboard-panel article").getByRole("link",{name:"Fictional announcement reference"}).isVisible());
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
+      await page.evaluate(()=>window.__openDashboardFixture());
+      assert.ok(await page.locator("#dashboard-panel article").getByRole("link",{name:"Fictional announcement reference"}).isVisible());
       // Reproduce a section saved under the protected, existing Packing Lists page,
       // with the legacy Page Only default and a Google document destination.
       await picker.getByRole("button",{name:"Packing Lists",exact:true}).click();
@@ -385,7 +411,7 @@ async function run(){
       await editor.getByLabel("Section name").fill("Frontcountry");
       assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
-      await editor.getByRole("button",{name:"Add Button",exact:true}).click();
+      await editor.getByRole("region",{name:"Section: Frontcountry",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Scout Frontcountry Pack List");
       assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
       await editor.getByLabel("Destination type").selectOption("google-document");
