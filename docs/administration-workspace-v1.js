@@ -5,6 +5,7 @@
   const tabs = [
     ["unit", "Unit & Members", [
       ["Unit", ["appearance-panel", "my-settings-panel:color-scheme"]],
+      ["Google Integrations", ["google-drive-admin-panel"]],
       ["Members & Patrols", ["admin-panel", "patrol-admin-panel"]],
       ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel"]]
     ]],
@@ -35,7 +36,8 @@
     "quartermaster-admin-panel": "Quartermaster Settings",
     "eagle-admin-panel": "Eagles Nest",
     "packing-admin-panel": "Packing Lists Manager",
-    "google-calendar-admin-panel": "Google Calendar"
+    "google-calendar-admin-panel": "Google Calendar",
+    "google-drive-admin-panel": "Google Drive"
   };
   const descriptions = {
     "appearance-panel": "Unit name, number, type and defaults.",
@@ -53,6 +55,7 @@
     "announcements-admin-panel": "Create and manage unit announcements.",
     "chat-admin-panel": "Manage posts and supervised chats.",
     "google-calendar-admin-panel": "Review Google connections and calendar integration.",
+    "google-drive-admin-panel": "Connect your unit’s own Google Drive account privately.",
     "system-health-panel": "Review service availability, storage usage and warnings.",
     "backups-panel": "Review existing backups.",
     "issue-admin-panel": "Review reported issues and support requests."

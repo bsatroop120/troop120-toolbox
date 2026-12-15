@@ -833,7 +833,7 @@
           const preview=make("a","Test link");preview.target="_blank";preview.rel="noopener noreferrer";
           const update=()=>{const url=safeDestinationUrl(kind.value,target.value.trim());preview.hidden=!url;if(url)preview.href=url;else preview.removeAttribute("href");showError("");};
           target.addEventListener("input",update);update();
-          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),make("p",kind.value==="google-document"?"Paste a full Google Docs, Sheets, Slides, Forms or Drive file link. Google sharing permissions still apply. Use Google Drive Folder for a folder.":"Use an HTTPS link. Access is controlled by the original provider."),preview);
+          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),make("p",kind.value==="google-document"||kind.value==="google-folder"?"Connect your unit’s Google Drive under Administration → Google Integrations. Keep files restricted in Google. When private access is enabled, the selected BASE C.A.M.P. audience can view supported resources; only add files intended for that audience. Forms and original links still follow Google’s sharing permissions.":"Use an HTTPS link. Access is controlled by the original provider."),preview);
         }
       }
       form.noValidate=true;

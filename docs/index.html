@@ -169,7 +169,8 @@
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
 <script defer src="./adult-trip-details-v1.js"></script>
-<script defer src="./app-email-auth-v196.js?v=google-reader-1"></script>
+<script defer src="./google-drive-integration-v1.js"></script>
+<script defer src="./app-email-auth-v196.js?v=google-drive-oauth-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
@@ -652,6 +653,13 @@
 </section>
 </section>
 
+<section id="google-drive-admin-panel" hidden>
+<div class="directory-header"><div><h2>Google Integrations — Google Drive</h2><p>Connect your unit’s own Google account. Your files stay in Google Drive; no public sharing or service account is needed.</p></div></div>
+<div class="calendar-source-card"><h3>Google Drive</h3><p id="google-drive-connection-status" class="status" role="status" aria-live="polite"></p><p id="google-drive-connected-account" class="small"></p>
+<div id="google-drive-setup-instructions"><h4>How to connect</h4><ol><li>Select Connect Google Drive below.</li><li>Sign in to your unit’s Google account in Google’s window.</li><li>Approve read-only Drive access, then return to BASE C.A.M.P.</li><li>Select Test Connection. Add file and folder links in Navigation &amp; Resources.</li></ol></div>
+<p class="small">Connect a dedicated unit account, not a personal account. Google’s read-only permission covers files that account can access; BASE C.A.M.P. should display only the resources you add to your unit. Select the right audience when adding a resource. BASE C.A.M.P. never receives your Google password.</p>
+<div class="calendar-source-actions"><button type="button" id="google-drive-connect" disabled>Connect Google Drive</button><button type="button" class="secondary" id="google-drive-test" disabled>Test Connection</button><button type="button" class="secondary" id="google-drive-disconnect" disabled>Disconnect</button></div>
+<p class="small"><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Manage Google account access</a></p></div></section>
 <section id="google-calendar-admin-panel" hidden>
 <button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Calendar Sources</button>
 <div class="directory-header"><div><h2>Google Calendar</h2><p>Import events from a dedicated troop calendar alongside BAND. Read-only synchronization.</p></div><button type="button" class="secondary" id="google-calendar-sync" disabled>Sync Now</button></div>

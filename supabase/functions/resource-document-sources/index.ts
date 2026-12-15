@@ -74,7 +74,8 @@ Deno.serve(withBasecampCors(async req=>{
   }
   const getAccount=()=>selectVerifiedUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),Deno.env.get("RESOURCE_DRIVE_VERIFIED_UNITS"),input.unit_id);
   stage=input.action;
-  const oauth=await driveConfig(input.unit_id,key=>Deno.env.get(key));
+  const driveSchemaReady=Deno.env.get("BASECAMP_DRIVE_OAUTH_SCHEMA_READY")==="true";
+  const oauth=driveSchemaReady?await driveConfig(input.unit_id,key=>Deno.env.get(key)):null;
   // Credentials are read only through service-role-only RPCs. Never include
   // token-bearing database or Google responses in logs or client responses.
   async function serverRpc(name:string,params:Record<string,unknown>){
@@ -83,7 +84,7 @@ Deno.serve(withBasecampCors(async req=>{
    return r.json();
   }
   async function getConnection():Promise<Connection|null>{
-   if(!oauth)return null;
+   if(!driveSchemaReady)return null;
    const row=await serverRpc("read_toolbox_google_drive_connection",{p_unit:input.unit_id});
    if(row===null)return null;
    if(!row||!uuid.test(row.revision)||!((row.subject===null&&row.email===null&&row.refresh_token===null)||connected(row)))throw Error("Invalid connection");
@@ -96,10 +97,20 @@ Deno.serve(withBasecampCors(async req=>{
   }
   if(input.action.startsWith("drive-")){
    if(!await checkDriveAdmin())return reply({error:"Unit administrator access required"},403);
-   if(!oauth)return reply({available:false,connected:false});
    const current=await getConnection();
-   const status=()=>({available:true,connected:connected(current),account:connected(current)?current.email:null});
+   const status=()=>({available:!!oauth,connected:connected(current),account:connected(current)?current.email:null});
    if(input.action==="drive-status")return reply(status());
+   if(input.action==="drive-disconnect"){
+    if(!connected(current))return reply({available:!!oauth,connected:false});
+    const saved=await serverRpc("write_toolbox_google_drive_connection",{p_unit:input.unit_id,p_actor:id,p_expected:current.revision,p_subject:null,p_email:null,p_refresh:null});
+    if(saved!==true)return reply({error:"Connection changed; refresh"},409);
+    // Local authorization is removed immediately. Revoke at Google only if
+    // the row is still disconnected; advise revocation in Google if it fails.
+    const latest=await getConnection();
+    const revoked=!connected(latest)&&await revoke(current,fetcher);
+    return reply({available:!!oauth,connected:false,revoked});
+   }
+   if(!oauth)return reply({error:"Google Drive connection is not enabled"},503);
    if(input.action==="drive-start"){
     if(req.headers.get("Origin")!=="https://troop120b.org")return reply({error:"Open the production site to connect Google Drive"},403);
     return reply({authorization_url:await driveStart(oauth,input.unit_id,id,current?.revision||null)});
@@ -122,16 +133,7 @@ Deno.serve(withBasecampCors(async req=>{
     if(saved!==true)return reply({error:"Connection changed; start again"},409);
     return reply({available:true,connected:true,account:account.email});
    }
-   if(input.action==="drive-disconnect"){
-    if(!connected(current))return reply({available:true,connected:false});
-    const saved=await serverRpc("write_toolbox_google_drive_connection",{p_unit:input.unit_id,p_actor:id,p_expected:current.revision,p_subject:null,p_email:null,p_refresh:null});
-    if(saved!==true)return reply({error:"Connection changed; refresh"},409);
-    // Local authorization is removed immediately. Revoke at Google only if
-    // the row is still disconnected; advise revocation in Google if it fails.
-    const latest=await getConnection();
-    const revoked=!connected(latest)&&await revoke(current,fetcher);
-    return reply({available:true,connected:false,revoked});
-   }
+
   }
   async function driveAccess(){
    const connection=await getConnection();
@@ -142,7 +144,7 @@ Deno.serve(withBasecampCors(async req=>{
    return account?{token:await googleToken(account,fetcher),revision:null,privatePreview:false}:null;
   }
   async function currentDrive(revision:string|null){
-   if(!oauth)return revision===null;
+   if(!driveSchemaReady)return revision===null;
    const latest=await getConnection();
    return (latest?.revision||null)===revision;
   }
