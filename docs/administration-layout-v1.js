@@ -4,11 +4,16 @@
   const audiences = [["everyone","Everyone"],["scout","Scouts"],["parent","Parents / Guardians"],["leader","Adult Leaders"],["admin","Administrators"]];
   const kinds = [
     ["tool","Existing BASE C.A.M.P. Tool"],["resource","Resource page"],["uploaded-documents","Uploaded documents"],
-    ["google-document","Google Document"],["google-folder","Google Drive Folder"],["website","External website"],
+    ["google-document","Google Drive File"],["google-folder","Google Drive Folder"],["website","External website"],
     ["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]
   ];
   const referenceKinds = new Set(["resource","uploaded-documents","written","checklist"]);
   const googleKinds = new Set(["google-document","google-folder"]);
+  const googleFileLinks=value=>root.BasecampGoogleDestinationLinks?.fileUrlLinks(value)||null;
+  // Preserve existing wire types and permissions: Docs keep their historical kind;
+  // other Google files use the existing safe HTTPS destination contract.
+  const isGoogleDestination=button=>googleKinds.has(button.kind)||(button.kind==="website"&&!!googleFileLinks(button.target));
+  const editorKind=entry=>entry?.kind==="packing-list"?"checklist":entry?.kind==="website"&&googleFileLinks(entry.target)?"google-document":entry?.kind||"resource";
   const displayLocations = [["page","Page Only"],["nav","Left Navigation Only"],["both","Both Page and Left Navigation"]];
   const locationOf = entry => displayLocations.some(([value])=>value===entry?.display) ? entry.display : "page";
   const onSurface = (entry,surface) => locationOf(entry)===surface || locationOf(entry)==="both";
@@ -22,20 +27,17 @@
     })).filter(group=>group.buttons.length);
   }
   root.BasecampNavigationPlacement={locationOf,onSurface,fits,visibleGroups};
-  const urlLabels={"google-document":"Google Docs URL","google-folder":"Google Drive folder URL",website:"Website URL",video:"Video URL"};
+  const urlLabels={"google-document":"Google Drive file URL","google-folder":"Google Drive folder URL",website:"Website URL",video:"Video URL"};
   const validId=value=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
   function safeDestinationUrl(kind,value){
     try{
       const url=new URL(value);
       if(url.protocol!=="https:"||url.username||url.password||value.length>2048||/[\s\\]/.test(value))return null;
-      if(kind==="google-document"||kind==="google-folder"){
-        if(kind==="google-document"&&url.origin==="https://docs.google.com"){
-          url.pathname=url.pathname.replace(/^\/document\/u\/\d+\/d\//,"/document/d/");
-          if(!/^\/document\/d\/[A-Za-z0-9_-]+(?:\/|$)/.test(url.pathname))return null;
-        }else if(kind==="google-folder"&&url.origin==="https://drive.google.com"){
-          url.pathname=url.pathname.replace(/^\/drive\/u\/\d+\/folders\//,"/drive/folders/");
-          if(!/^\/drive\/folders\/[A-Za-z0-9_-]+(?:\/|$)/.test(url.pathname))return null;
-        }else return null;
+      if(kind==="google-document")return googleFileLinks(value)?.original||null;
+      if(kind==="google-folder"){
+        if(url.origin!=="https://drive.google.com")return null;
+        url.pathname=url.pathname.replace(/^\/drive\/u\/\d+\/folders\//,"/drive/folders/");
+        if(!/^\/drive\/folders\/[A-Za-z0-9_-]+(?:\/|$)/.test(url.pathname))return null;
       }
       return url.href;
     }catch{return null;}
@@ -267,14 +269,14 @@
         if(button.kind==="tool")result=tools[button.target].open();
         else if(button.kind==="packing-list")result=openPacking(button.target);
         else if(referenceKinds.has(button.kind))result=openResource(button.target);
-        else if(googleKinds.has(button.kind))result=openGoogle(current,()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&members.some(entry=>entry.id===item.id&&entry.sections.some(group=>group.id===section.id&&group.buttons.some(b=>b.id===button.id&&b.kind===button.kind&&b.target===button.target))));
+        else if(isGoogleDestination(button))result=openGoogle(current,()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&members.some(entry=>entry.id===item.id&&entry.sections.some(group=>group.id===section.id&&group.buttons.some(b=>b.id===button.id&&b.kind===button.kind&&b.target===button.target))));
         else {const url=safeDestinationUrl(button.kind,button.target);if(!url)return;root.open(url,"_blank","noopener,noreferrer");result=true;}
         const complete=success=>{if(success!==false&&unit===getUnit()&&generation===getGeneration()&&actor===getActor())activate(item,section,button);};
         if(result&&typeof result.then==="function")void result.then(complete).catch(()=>{});
         else complete(result);
       };
       if(preview){control=action(button.label,()=>{});control.disabled=true;}
-      else if(!sidebar&&!referenceKinds.has(button.kind)&&!googleKinds.has(button.kind)&&button.kind!=="tool"&&button.kind!=="packing-list"){
+      else if(!sidebar&&!referenceKinds.has(button.kind)&&!isGoogleDestination(button)&&button.kind!=="tool"&&button.kind!=="packing-list"){
         const url=safeDestinationUrl(button.kind,button.target);if(!url)return null;
         control=make("a",button.label,"secondary administration-module");
         control.href=url;control.target="_blank";control.rel="noopener noreferrer";
@@ -500,7 +502,7 @@
         const metadata=make("span","","administration-entry-meta");
         const description=isSection
           ? "Section · "+entry.buttons.length+(entry.buttons.length===1?" button":" buttons")
-          : kinds.find(([value])=>value===(entry.kind==="packing-list"?"checklist":entry.kind))?.[1]||"Button";
+          : kinds.find(([value])=>value===editorKind(entry))?.[1]||"Button";
         metadata.append(make("span",description,"administration-entry-type"));
         const location=make("small",displayName(entry),"administration-location-badge");
         location.dataset.display=locationOf(entry);
@@ -695,7 +697,7 @@
       hidden.checked = entry?.hidden || false;
       const glyph = choose(icons.map(name => [name,name]), entry?.icon || "book");
       const roles = choose(audiences, entry?.roles?.[0] || "everyone");
-      const kind = choose(kinds, entry?.kind==="packing-list"?"checklist":entry?.kind || "resource");
+      const kind = choose(kinds,editorKind(entry));
       const destination = make("div", "", "administration-destination-editor");
       const display=choose(displayLocations,locationOf(entry));
       const placement = type === "Button"
@@ -831,7 +833,7 @@
           const preview=make("a","Test link");preview.target="_blank";preview.rel="noopener noreferrer";
           const update=()=>{const url=safeDestinationUrl(kind.value,target.value.trim());preview.hidden=!url;if(url)preview.href=url;else preview.removeAttribute("href");showError("");};
           target.addEventListener("input",update);update();
-          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),make("p","Use an HTTPS link. Access is controlled by the original provider."),preview);
+          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),make("p",kind.value==="google-document"?"Paste a full Google Docs, Sheets, Slides, Forms or Drive file link. Google sharing permissions still apply. Use Google Drive Folder for a folder.":"Use an HTTPS link. Access is controlled by the original provider."),preview);
         }
       }
       form.noValidate=true;
@@ -895,7 +897,8 @@
             if(selectedKind!=="tool"&&!validId(selectedTarget)){showError("Choose a valid saved resource.");return;}
           }else{
             selectedTarget=safeDestinationUrl(kind.value,value);
-            if(!selectedTarget){showError("Enter a valid HTTPS link for this destination type.");target.focus();return;}
+            if(!selectedTarget){showError(kind.value==="google-document"?"Paste a valid full Google Docs, Sheets, Slides, Forms or Drive file URL. Use Google Drive Folder for folders.":"Enter a valid HTTPS link for this destination type.");target.focus();return;}
+            if(kind.value==="google-document"&&googleFileLinks(selectedTarget)?.type!=="document")selectedKind="website";
           }
           Object.assign(attributes,{kind:selectedKind,target:selectedTarget});
           const staged=localDrafts.get(selectedTarget);

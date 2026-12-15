@@ -74,7 +74,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   const audienceLabel=row=>row.hidden?"Hidden":canonicalRoles(row.visible_roles).map(r=>roleLabels.get(r)).join(", ");
   const audienceEqual=(row,value)=>audienceRow(row)&&row.hidden===value.hidden&&JSON.stringify(canonicalRoles(row.visible_roles))===JSON.stringify(value.visible_roles);
   const missingColumn=error=>error&&["42703","PGRST204"].includes(error.code);
-  const cardTypes=new Map([["auto","Automatic (link or written)"],["link","Direct link (file, folder or website)"],["google-doc","Google Doc"],["written","Written content"],["checklist","Interactive checklist"],["video","Video link"],["native-upload","Upload file(s)"],["connected-folder","Connected Google Drive folder"]]);
+  const cardTypes=new Map([["auto","Automatic (link or written)"],["link","Direct link (file, folder or website)"],["google-doc","Google Drive File"],["written","Written content"],["checklist","Interactive checklist"],["video","Video link"],["native-upload","Upload file(s)"],["connected-folder","Connected Google Drive folder"]]);
   const cardIcons=new Map([["","Default"],["link","Link"],["book","Book"],["document","Document"],["video","Video"],["checklist","Checklist"],["info","Information"],["pack","Backpack"]]);
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const validItems=items=>Array.isArray(items)&&items.length<=200&&items.every(i=>i&&uuidPattern.test(i.id)&&typeof i.label==="string"&&i.label.trim().length>0&&i.label.length<=160)&&new Set(items.map(i=>i.id)).size===items.length;
@@ -326,6 +326,8 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     const printQuery=new URLSearchParams(query);printQuery.set("format","pdf");
     return {preview:base+"/preview"+suffix,original:base+"/edit"+suffix,print:base+"/export?"+printQuery.toString()};
   }
+  const googleFileLinks=value=>window.BasecampGoogleDestinationLinks?.fileUrlLinks(value)||handbookDocLinks(value)&&{...handbookDocLinks(value),type:"document",label:"Google Docs"}||null;
+  const resourceEditorType=row=>row?.card_type==="link"&&googleFileLinks(row.url)?"google-doc":row?.card_type||"auto";
   let active=null,rows=[],editing=null,loaded=false,busy=false,readSeq=0,adminSeq=0,baseline=null;
   let campingSheets=[],selectedSheet=null,playbookSeq=0,additionalSeq=0;
   const additionalAreas=new Map([["new-scouts-parents","welcome-panel"],["packing-lists","packing-panel"],["plc-leadership","leadership-center"]]);
@@ -817,7 +819,9 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(!url){sourceStatus.textContent="Enter a valid HTTPS link without embedded credentials.";return;}
     const parsed=new URL(url);
     const folder=parsed.hostname==="drive.google.com"&&/^\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]+\/?$/.test(parsed.pathname);
-    sourceStatus.textContent=folder
+    const google=googleFileLinks(raw);
+    if(type==="google-doc"&&!google){sourceStatus.textContent="Paste a full Google Docs, Sheets, Slides, Forms or Drive file URL. For a folder, use a folder destination.";return;}
+    sourceStatus.textContent=google?google.label+" — opens in the BASE C.A.M.P. viewer where supported. Original Google sharing permissions apply.":folder
       ?"Google Drive folder — opens the folder in Drive. This direct link does not list files inside BASE C.A.M.P."
       :"External link — the original provider controls access. Test it before saving.";
     sourceLink.href=url;sourceLink.hidden=false;
@@ -839,12 +843,15 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   for(const input of [typeField,descField,iconField]){input.addEventListener("input",()=>sync());input.addEventListener("change",()=>sync());}
   function typePayload(){
     const chosen=typeField.value,rawUrl=el("resource-url").value.trim(),rawBody=el("resource-body").value.trim();
-    const type=chosen==="auto"?(rawUrl?(handbookDocLinks(rawUrl)?"google-doc":"link"):"written"):chosen;
-    return {card_type:type,description:descField.value.trim(),card_icon:iconField.value||null,checklist_items:type==="checklist"?draftItems.map(i=>({id:i.id,label:i.label.trim()})):[],url:["written","checklist","native-upload"].includes(type)?"":rawUrl,body:type==="checklist"?"":type==="native-upload"?(rawBody||"Uploaded documents"):rawBody};
+    const google=googleFileLinks(rawUrl);
+    const type=chosen==="auto"?(rawUrl?(google?.type==="document"?"google-doc":"link"):"written"):chosen==="google-doc"&&google&&google.type!=="document"?"link":chosen;
+    // Keep server-supported card types while deriving a unified Google-file editor.
+    return {card_type:type,description:descField.value.trim(),card_icon:iconField.value||null,checklist_items:type==="checklist"?draftItems.map(i=>({id:i.id,label:i.label.trim()})):[],url:["written","checklist","native-upload"].includes(type)?"":type==="google-doc"&&google?google.original:rawUrl,body:type==="checklist"?"":type==="native-upload"?(rawBody||"Uploaded documents"):rawBody};
   }
   const payload=()=>({category:el("resource-category").value,title:el("resource-title").value.trim(),url:el("resource-url").value.trim(),body:el("resource-body").value.trim(),...(resourceAudienceReady?cardAudience.value():{}),...(resourceTypedReady?typePayload():{})});
   function validCardPayload(p){
     if(!resourceTypedReady)return !!(p.url||p.body);
+    if(typeField.value==="google-doc"&&!googleFileLinks(p.url))return false;
     if(!cardTypes.has(p.card_type)||p.card_type==="auto"||p.description.length>500||!validItems(p.checklist_items))return false;
     if(sourceTypes.has(p.card_type)&&!sourceCapabilities[sourceTypes.get(p.card_type)])return false;
     if(p.card_type==="native-upload")return !p.url;
@@ -905,7 +912,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     el("resource-form-title").textContent=row?"Edit Resource":"Add Resource";
     el("resource-cancel").hidden=!row;
     cardAudience.field.hidden=!resourceAudienceReady;cardAudience.set(row);
-    typeField.value=row?.card_type||"auto";descField.value=row?.description||"";iconField.value=row?.card_icon||"";
+    typeField.value=resourceEditorType(row);descField.value=row?.description||"";iconField.value=row?.card_icon||"";
     draftItems=validItems(row?.checklist_items)?row.checklist_items.map(i=>({...i})):[];renderChecklistEditor();
     baseline=JSON.stringify(payload());sync();renderSourceEditor();
   }
@@ -971,7 +978,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const item=node("div","resource-admin-row"),title=node("div","resource-row-title"),actions=node("div","resource-row-actions");
       title.append(node("strong","",row.title),node("small","",placementLabel(row.category)||"Unknown section"));addResourceGlyph(title.firstElementChild,row);
       if(audienceRow(row))title.append(node("small","resource-audience-summary","Visibility: "+audienceLabel(row)));
-      if(typedRow(row))title.append(node("small","",row.card_type?cardTypes.get(row.card_type):"Legacy link / text"));
+      if(typedRow(row))title.append(node("small","",row.card_type?cardTypes.get(resourceEditorType(row)):"Legacy link / text"));
       item.dataset.resourceCardId=row.id;
       const edit=button("Edit",()=>{
         if(busy||!loaded||dirty()&&!window.confirm("Discard unsaved resource changes?"))return;
