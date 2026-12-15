@@ -49,7 +49,7 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
 
  function controls() {
   button.hidden = !state || (editing
-   ? (state.id ? !(state.can_edit && state.show_trip_details === false) : !state.can_create)
+   ? (state.id ? !state.can_edit : !state.can_create)
    : !state.id || state.show_trip_details === false);
   button.textContent = editing ? (state?.id ? "Edit Trip Details" : "+ Create Trip Details") : "Trip Details";
   button.disabled = busy;
