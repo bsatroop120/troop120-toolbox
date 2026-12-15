@@ -285,7 +285,8 @@ async function start() {
   let rosterViewSeq=0,rosterViewRecord=null,rosterViewBusy=false;
   const mealPlanning=window.createToolboxMealPlanning({client,getUnit:()=>adminUnit,getMealUnit:()=>mealUnit,getGeneration:()=>generation,el,message,icon,
     onPatrolAccess:rows=>{patrolNavLoad++;setPatrolNavigation(rows)},
-    onPatrolChanged:()=>void loadPatrolNavigation(generation)
+    onPatrolChanged:()=>void loadPatrolNavigation(generation),
+    onEventBack:()=>openPanel("overview-panel",null,"troop")
   });
   let appearanceUnit=null,appearanceReady=false,appearanceLoading=false,appearanceBusy=false,appearanceSaved=[],appearanceDraft=[],appearanceDrag=null;
   const branding=window.createBasecampBranding({client,el,message,getUnit:()=>appearanceUnit,getAdminUnit:()=>canDelegate("settings")?adminUnit:null,getGeneration:()=>generation});
@@ -842,7 +843,7 @@ async function start() {
     if((id==="dashboard-panel"||id==="overview-panel"||id==="announcements-admin-panel")&&!announcementBusy)void loadAnnouncements(generation);
     if(id==="patrol-admin-panel")void mealPlanning.openPatrol();
     if(id==="all-patrols-panel")void renderAllPatrols();
-    if(id==="meal-planning-panel")void mealPlanning.open(patrolId,tool?.mealPlanId||null);
+    if(id==="meal-planning-panel")void mealPlanning.open(patrolId,tool?.mealPlanId||null,!!tool?.mealPlanId);
     if(id==="patrol-roster-panel"&&(!rosterViewRecord||rosterViewRecord.patrol_id!==patrolId))void loadRosterView(patrolId);
     if(id==="appearance-panel"){renderAppearance();if(!appearanceReady&&!appearanceLoading&&!appearanceBusy)void loadAppearance(generation);void branding.open();}else branding.close();
     if(id==="my-settings-panel"){mySettings.open(tool);quickAccess.open();}
