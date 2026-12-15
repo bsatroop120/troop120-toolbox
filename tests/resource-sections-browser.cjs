@@ -188,8 +188,10 @@ async function run(engine,mobile){
   for(const mode of ["light","dark"]){
     await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;document.documentElement.dataset.basecampButtonColors="navy-cream";},mode);
     const card=packingHome.getByRole("button",{name:"Backpacking Patrol Pack List",exact:true});
-    const visual=await card.evaluate(b=>({background:getComputedStyle(b).backgroundColor,height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}));
-    assert.equal(visual.background,"rgb(36, 59, 83)","Packing cards use the same personal palette");
+    // A preceding click can leave :hover active on desktop or touch emulation.
+    // Verify the appropriate exact palette color, rather than treating hover as a defect.
+    const visual=await card.evaluate(b=>({background:getComputedStyle(b).backgroundColor,hover:b.matches(":hover"),height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}));
+    assert.equal(visual.background,visual.hover?"rgb(52, 78, 104)":"rgb(36, 59, 83)","Packing cards use the same personal palette");
     assert.ok(visual.height>=44&&visual.width>0,"Packing directory tiles retain usable targets");
   }
   await page.evaluate(async()=>{document.getElementById("packing-panel").hidden=true;document.getElementById("leadership-reports-panel").hidden=false;document.getElementById("leadership-center").hidden=false;await resources.openAdditionalArea("plc-leadership");});
