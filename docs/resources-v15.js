@@ -60,7 +60,7 @@ window.createBasecampResourceAudienceEditor=function(doc,id,legend,onChange=()=>
     set(null);field.hidden=true;
     return {field,set,value};
 };
-window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration,getLegacyUnit=()=>true}){
+window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration,getLegacyUnit=()=>true,listPublishedPacking=async()=>[],openPublishedPacking=()=>false}){
   const categories=new Map([["electronic-use-policy","Electronic Use Policy"],["eagle-source","Trail to Eagle"],["leadership-resources","Position of Responsibility"],["advancement-resources","Playbook"],["camping-gear","Camping Gear"],["new-scouts-parents","New Scouts & Parents"]]);
   const dedicated=new Set(["leadership-resources","electronic-use-policy","camping-gear","new-scouts-parents","eagle-source"]);
   const placementLabels=new Map([["advancement-resources","My Advancement - Playbook"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"],["troop-services","Troop Desk - Troop Services"],["electronic-use-policy","Troop Desk - Electronic Use Policy"],["new-scouts-parents","New Scouts & Parents - Parent & Scout Handbook"],["leadership-resources","PLC & Leadership - Position of Responsibility"]]);
@@ -541,18 +541,22 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const panel=el(id);if(panel){resetBuiltinDisplay(panel);for(const group of panel.querySelectorAll("[data-saved-area-resource]"))group.remove();}
     }
     resetBuiltinDisplay(el("new-parents-navigation"));resetBuiltinDisplay(el("packing-navigation"));
+    el("packing-resource-groups")?.replaceChildren();
   }
   async function openAdditionalArea(area,parentPanel=null){
     closeAdditionalArea();
     const parentSections={"parent-handbook-panel":"handbook","orientation-panel":"orientation","first-campout-panel":"first-campout"};
     const section=area==="new-scouts-parents"?parentSections[parentPanel]:null;
     const panelId=section?parentPanel:additionalAreas.get(area),panel=panelId?el(panelId):null,u=getUnit(),g=getGeneration(),seq=additionalSeq;
-    if(!panel||!u||panel.closest("[hidden]"))return;
-    const valid=()=>seq===additionalSeq&&u===getUnit()&&g===getGeneration()&&!panel.closest("[hidden]");
+    const packingDirectory=area==="packing-lists";
+    const target=packingDirectory?el("packing-resource-groups"):panel;
+    if(!panel||!target||!u||target.closest("[hidden]"))return;
+    const valid=()=>seq===additionalSeq&&u===getUnit()&&g===getGeneration()&&!target.closest("[hidden]");
+    if(packingDirectory)target.append(node("p","small","Loading packing lists…"));
     const nav=area==="new-scouts-parents"?el("new-parents-navigation"):area==="packing-lists"?el("packing-navigation"):null;
     applyBuiltinDisplay(panel,null);
     try{
-      const [available,config]=await Promise.all([readSections(u),readBuiltinConfig(u)]);
+      const [available,config,published]=await Promise.all([readSections(u),readBuiltinConfig(u),packingDirectory?listPublishedPacking().catch(()=>null):Promise.resolve([])]);
       if(!valid())return;
       applyBuiltinDisplay(panel,config);applyBuiltinDisplay(nav,config);
       if(area==="new-scouts-parents"&&nav){
@@ -565,23 +569,36 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const builtinPlacements=config?builtinDefinitions.filter(s=>s.area===area&&(!section||s.id===section)&&builtinFor(config,s.id)?.allowed===true&&s.keys.length).map(s=>({id:s.id,title:builtinFor(config,s.id).title,keys:s.keys})):[];
       const groups=[...builtinPlacements,...placements.map(s=>({...s,keys:[sectionKey(s)]}))];
       const keys=groups.flatMap(s=>s.keys);
-      if(!keys.length)return;
-      const {data,error}=await readResourceRows(columns=>client.from("toolbox_resources").select(columns).eq("unit_id",u).in("category",keys),"id,category,title,url,body");
+      const {data,error}=keys.length?await readResourceRows(columns=>client.from("toolbox_resources").select(columns).eq("unit_id",u).in("category",keys),"id,category,title,url,body"):{data:[],error:null};
       if(!valid())return;
       if(error||!Array.isArray(data))throw error||Error();
+      if(packingDirectory)target.replaceChildren();
       // These are unit-owned resource groups, never new grants to protected tool routes.
       for(const section of groups){
         const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
         group.dataset.savedAreaResource=section.id;
         group.setAttribute("role","group");heading.id="area-resource-"+section.id;group.setAttribute("aria-labelledby",heading.id);
+        if(packingDirectory&&Array.isArray(published)){
+          // Only builtin groups authorized by the existing section configuration
+          // receive their published, unit-scoped lists. Never copy checklist data.
+          for(const row of published.filter(row=>row.category===section.id)){
+            const card=button("",()=>{if(valid()&&card.isConnected)openPublishedPacking(row.category,row.id);},"resource-center-card");
+            card.dataset.publishedPackingList=row.id;
+            const label=node("span","resource-center-name",row.title);
+            card.append(icon("pack"),label);grid.append(card);
+          }
+        }
         for(const row of data.filter(r=>section.keys.includes(r.category)&&(r.category.startsWith("builtin-")||r.category.startsWith("custom-")||isDocumentSource(r)))){
           const card=deskResource(row);delete card.dataset.savedDeskResource;grid.append(card);
         }
         if(!grid.children.length){if(builtinDefinition(section.id))continue;grid.append(node("p","small","No resources have been added to this section yet."));}
-        group.append(heading,grid);panel.append(group);
+        group.append(heading,grid);target.append(group);
+      }
+      if(packingDirectory&&(!config||published===null)){
+        const status=node("p","small","Some published packing lists could not be loaded. Reopen Packing Lists to retry.");status.dataset.savedAreaResource="error";target.append(status);
       }
     }catch{
-      if(valid()){const status=node("p","small","Additional resources could not be loaded. Reopen this area to retry.");status.dataset.savedAreaResource="error";panel.append(status);}
+      if(valid()){if(packingDirectory)target.replaceChildren();const status=node("p","small","Additional resources could not be loaded. Reopen this area to retry.");status.dataset.savedAreaResource="error";target.append(status);}
     }
   }
   function clearCampingPreview(){

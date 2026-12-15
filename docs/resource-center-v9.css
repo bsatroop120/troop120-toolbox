@@ -106,3 +106,27 @@ body.mobile-basecamp #leadership-center .troop-desk-group{margin-bottom:16px}
 /* Add breathing room between categories without resizing the cards. */
 :is(#resource-center-panel,#leadership-center) .troop-desk-group:not(:last-child){margin-bottom:32px}
 body.mobile-basecamp :is(#resource-center-panel,#leadership-center) .troop-desk-group:not(:last-child){margin-bottom:24px}
+
+
+/* Packing Lists directory shares the compact Troop Desk/Leadership card layout.
+   The original document reader and print layout remain separate. */
+#packing-center .resource-center-heading{margin:0 0 18px}
+#packing-center .troop-desk-group{max-width:960px;margin:0 0 32px}
+#packing-center .troop-desk-group-title{font-size:15px;font-weight:700;color:var(--theme-deep,#173b32);margin:0 0 9px;padding-bottom:7px;border-bottom:1px solid var(--theme-border,#d5dfd2)}
+#packing-center .resource-center-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));max-width:960px;gap:10px}
+#packing-panel #packing-center .resource-center-card{box-sizing:border-box;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;text-align:left;min-width:0;min-height:54px;width:100%;padding:10px 14px;gap:10px;border:1px solid #c4a96c;border-radius:8px;box-shadow:none;background:#173b32;color:#e7c66d;font:inherit;line-height:1.35;text-decoration:none;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#packing-panel #packing-center .resource-center-card:hover{background:#245b45;color:#e7c66d}
+#packing-center .resource-center-card svg{width:21px;height:21px;flex:none;color:inherit}
+#packing-center .resource-center-name{font-size:14px;line-height:1.3;font-weight:650;color:inherit;overflow-wrap:anywhere}
+#packing-center .resource-center-description,#packing-center .resource-center-action{display:none}
+#packing-center .resource-center-card[hidden],#packing-center[hidden],#packing-reader[hidden]{display:none!important}
+#packing-center .resource-center-card:focus-visible{outline:2px solid var(--theme-primary,#bd952f);outline-offset:3px}
+#packing-center [data-administration-extension="packing"]{display:contents}
+#packing-center .resource-checklist-card{grid-column:1/-1;cursor:default}
+#packing-panel #packing-center-back{min-height:44px;justify-content:flex-start}
+:root[data-basecamp-appearance="dark"] #packing-center .troop-desk-group-title{color:var(--night-text,#edf3f5)}
+@media(max-width:700px){#packing-center .troop-desk-group{margin-bottom:24px}}
+body.mobile-basecamp #packing-center .resource-center-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body.mobile-basecamp #packing-panel #packing-center .resource-center-card{min-height:58px;padding:9px;gap:7px}
+body.mobile-basecamp #packing-center .resource-center-name{font-size:13px}
+@media(max-width:360px){body.mobile-basecamp #packing-center .resource-center-grid{grid-template-columns:1fr}}

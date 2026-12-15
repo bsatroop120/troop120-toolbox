@@ -31,6 +31,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
   <nav id="account-navigation"><button data-panel="system-health-panel">System Health</button><button data-panel="admin-panel" data-tool="administration-home">Administration</button></nav>
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
+  <section id="packing-panel" hidden><div id="packing-center"><h2>Packing Lists</h2></div><div id="packing-reader" hidden></div></section>
   <section id="admin-panel">Member directory</section>
   ${photos}
   <section id="calendar-sources-admin-panel" hidden><h2 id="calendar-sources-title">Annual Calendar</h2><div id="annual-type-management">Event types</div><div id="calendar-source-management" hidden><section class="calendar-source-card"><h3>Connected calendars</h3><div class="calendar-source-actions"><button data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section></div></section>
@@ -84,6 +85,10 @@ async function run(){
           },listResources:async()=>resources,listPacking:async()=>pack,listPlacements:async()=>[{key:"builtin-backpacking",area:"packing-lists",title:"Packing Lists — Backpacking"}],
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
         window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
+        window.__openPackingFixture=()=>{
+          el("packing-panel").hidden=false;el("packing-center").hidden=false;el("packing-reader").hidden=true;
+          layoutEditor.closeMember();layoutEditor.renderExtension("packing-panel",null);
+        };
         window.__photoLoads=0;
         window.__toolOpens=[];
         for(const b of el("admin-navigation").querySelectorAll('[data-panel="leadership-reports-panel"],[data-panel="attendance-admin-panel"],[data-panel="quartermaster-admin-panel"]')){

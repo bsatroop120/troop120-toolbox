@@ -229,14 +229,29 @@
       }
       return button.kind==="tool"||button.kind==="packing-list"||!!safeDestinationUrl(button.kind,button.target);
     }
-    function memberPage(item,preview=false,audience="everyone"){
+    function memberPage(item,preview=false,audience="everyone",grouped=false){
       const content=make("div","","administration-navigation-page");
       content.append(make("h2",item.label));
       for(const {section,buttons} of visibleGroups(item,"page",audience,preview?button=>previewAvailable(button,audience):destinationAvailable)){
-        const box=make("section","","administration-group");
-        box.append(make("h3",section.label));
-        for(const button of buttons){const control=destinationControl(item,section,button,preview);if(control)box.append(control);}
-        if(box.children.length>1)content.append(box);
+        const box=make("section","",grouped?"troop-desk-group":"administration-group");
+        const heading=make("h3",section.label,grouped?"troop-desk-group-title":undefined);
+        box.append(heading);
+        const grid=grouped?make("div","","resource-center-grid"):box;
+        if(grouped){
+          heading.id="configured-section-"+section.id;
+          box.setAttribute("role","group");box.setAttribute("aria-labelledby",heading.id);
+        }
+        for(const button of buttons){
+          const control=destinationControl(item,section,button,preview);
+          if(!control)continue;
+          if(grouped){
+            control.className="resource-center-card";
+            control.replaceChildren(icon(button.icon),make("span",button.label,"resource-center-name"));
+          }
+          grid.append(control);
+        }
+        if(grouped){if(grid.children.length){box.append(grid);content.append(box);}}
+        else if(box.children.length>1)content.append(box);
       }
       return content;
     }
@@ -361,14 +376,17 @@
     function renderExtension(panelId,tool) {
       const builtin=builtins.find(([, , , ,target])=>target===panelId);
       if(!builtin||builtin[0]==="leadership"&&typeof tool==="string"&&tool!=="home")return;
+      const packingDirectory=builtin[0]==="packing";
+      const target=doc.getElementById(packingDirectory?"packing-center":panelId);
+      if(!target||target.closest("[hidden]"))return;
       activeExtension={panelId,tool};
       const item=members.find(entry=>entry.anchor===builtin[0]);
-      if(!item?.sections.length||doc.getElementById(panelId)?.hidden)return;
-      const addition=memberPage(item);
+      if(!item?.sections.length)return;
+      const addition=memberPage(item,false,"everyone",packingDirectory);
       addition.firstElementChild.remove();
       if(!addition.children.length)return;
       addition.dataset.administrationExtension=builtin[0];
-      doc.getElementById(panelId).append(addition);
+      target.append(addition);
     }
     function move(items, index, direction) {
       const target = index + direction;

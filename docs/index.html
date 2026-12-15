@@ -57,14 +57,14 @@
 <script defer src="./patrol-patches-v1.js?v=crop-1"></script>
 <script defer src="./meal-planning-v26.js?v=troop-only-2"></script>
 <link rel="stylesheet" href="./resource-management-v1.css?v=event-packing-2">
-<script defer src="./resources-v15.js?v=expandable-navigation-2"></script>
+<script defer src="./resources-v15.js?v=packing-directory-1"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
 <link rel="stylesheet" href="./eagle-mobile-workbook-v1.css">
 <script defer src="./issue-reports-v2.js"></script>
 <script defer src="./mobile-packing-checks-v1.js"></script>
-<script defer src="./packing-lists-v11.js?v=readable-print-1"></script>
+<script defer src="./packing-lists-v11.js?v=packing-directory-1"></script>
 <script defer src="./plc-agendas-v4.js?v=plc-settings-2"></script>
 <script defer src="./plc-archive-admin-v1.js?v=minutes-cleanup-1"></script>
 <script defer src="./meeting-plan-preview-v1.js"></script>
@@ -152,7 +152,7 @@
 <link rel="stylesheet" href="./administration-workspace-v1.css?v=section-button-hierarchy-1">
 <script defer src="./administration-workspace-v1.js?v=health-trail-1"></script>
 <script defer src="./administration-visibility-v1.js?v=patrol-dialog-1"></script>
-<script defer src="./administration-layout-v1.js?v=section-button-hierarchy-1"></script>
+<script defer src="./administration-layout-v1.js?v=packing-directory-1"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js"></script>
 <script defer src="./adult-position-permissions-v5.js?v=permission-clarity-1"></script>
@@ -161,7 +161,7 @@
 <script defer src="./login-race-v1.js?v=historical-months-1"></script>
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
-<script defer src="./app-email-auth-v196.js?v=expandable-navigation-2"></script>
+<script defer src="./app-email-auth-v196.js?v=packing-directory-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
@@ -172,13 +172,13 @@
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
 <link rel="stylesheet" href="./mobile-shell-v16.css?v=learning-center-menu-1">
 <link rel="stylesheet" href="./mobile-communications-v4.css?v=unread-theme-1">
-<link rel="stylesheet" href="./resource-center-v9.css">
+<link rel="stylesheet" href="./resource-center-v9.css?v=packing-directory-1">
 <link rel="stylesheet" href="./leadership-reports-v3.css?v=mobile-toolbar-1">
 <script defer src="./mobile-shell-v16.js?v=expandable-navigation-2"></script>
 <script defer src="./mobile-communications-v2.js"></script>
 <link rel="stylesheet" href="./mobile-section-cards-v13.css?v=resource-placement-2">
 <link rel="stylesheet" href="./mobile-home-colors-v2.css">
-<link rel="stylesheet" href="./personal-button-colors-v3.css?v=denim-palette-1">
+<link rel="stylesheet" href="./personal-button-colors-v3.css?v=packing-directory-1">
 <script defer src="./mobile-section-cards-v7.js?v=resource-builtins-2"></script>
 <link rel="stylesheet" href="./mobile-chat-feed-v1.css">
 <link rel="stylesheet" href="./dashboard-personal-metrics-v5.css?v=mobile-overview-1">
@@ -922,9 +922,16 @@
 </section>
 <section id="packing-panel" hidden>
 <button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
+<div id="packing-center" class="resource-center-layout">
+<header class="resource-center-heading"><h2 id="packing-center-title">Packing Lists</h2></header>
+<div id="packing-resource-groups" aria-live="polite"></div>
+</div>
+<div id="packing-reader" hidden>
+<button type="button" id="packing-center-back" class="resource-back-button" hidden><span aria-hidden="true">←</span> Back to Packing Lists</button>
 <div id="packing-patch-header" class="packing-heading patrol-subpage-header"><h2 id="packing-title">Packing Lists</h2><button type="button" id="packing-refresh" class="secondary">Refresh</button></div>
 <p id="packing-status" class="status" role="status" aria-live="polite"></p>
 <div id="packing-documents"></div>
+</div>
 </section>
 <section id="packing-admin-panel" hidden>
 <div class="packing-heading"><h2>Packing List Management</h2><button type="button" id="packing-admin-refresh" class="secondary">Refresh</button></div>

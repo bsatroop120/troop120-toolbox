@@ -176,7 +176,8 @@ async function start() {
   }
   const responsibilityPositions=new Map([["senior-patrol-leader","Senior Patrol Leader"],["assistant-senior-patrol-leader","Assistant Senior Patrol Leader"],["troop-guide","Troop Guide"],["quartermaster","Quartermaster"],["scribe","Scribe"],["historian","Historian"],["librarian","Librarian"],["chaplain-aide","Chaplain's Aide"],["instructor","Instructor"],["den-chief","Den Chief"],["outdoor-ethics","Outdoor Ethics Guide"],["webmaster","Webmaster"],["bugler","Bugler"],["oa-representative","Order of the Arrow Representative"],["junior-assistant-scoutmaster","Junior Assistant Scoutmaster"]]);
   const patrolResponsibilityPositions=new Map([["patrol-leader","Patrol Leader"],["assistant-patrol-leader","Assistant Patrol Leader"]]);
-  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation,getLegacyUnit:()=>resourceLegacyUnit});
+  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation,getLegacyUnit:()=>resourceLegacyUnit,
+    listPublishedPacking:()=>packing.listPublished(),openPublishedPacking:(category,id)=>openPanel("packing-panel",category,"troop",null,null,id)});
   const administrationVisibility=window.createBasecampAdministrationVisibility({
     client, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null,
     getGeneration:()=>generation, editor:el("administration-visibility"), nav:el("navigation")
@@ -692,8 +693,10 @@ async function start() {
       const first=el("resources-navigation").querySelector("nav button");
       if(first){first.click();return;}
     }
-    const packingPanel=id==="packing-panel",packingCategory=packingPanel?(typeof tool==="string"?tool:"backpacking"):null;
-    if(packingPanel&&!packing.hasCategory(packingCategory))return;
+    const packingPanel=id==="packing-panel",packingCategory=packingPanel&&typeof tool==="string"?tool:null;
+    const packingHome=packingPanel&&packingCategory===null;
+    if(packingPanel&&!packingHome&&!packing.hasCategory(packingCategory))return;
+    if(packingHome&&(packingListId||patrolId))return;
     const patrolChecklist=packingPanel&&packingCategory==="chuck-box"&&!!patrolId&&mode!=="admin";
     const patrolPanel=id==="patrol-center-panel"||id==="meal-planning-panel"||id==="patrol-roster-panel"||patrolChecklist;
     const googleAdminPanel=!!adminUnit&&mode==="admin"&&(["bylaws-panel","electronic-policy-panel","parent-handbook-panel","eagle-resources-admin-panel","packing-admin-panel","trip-drive-admin-panel","google-calendar-admin-panel"].includes(id)||(id==="resource-admin-panel"&&["camping-gear","eagle-source"].includes(tool))||(id==="leadership-reports-panel"&&["plc","meetings"].includes(tool)));
@@ -744,7 +747,11 @@ async function start() {
     if(id==="resource-center-panel")void resources.openDesk();else resources.closeDesk();
     resources.closeAdditionalArea();
     if(newParentsPanel)void resources.openAdditionalArea("new-scouts-parents",id);
-    if(packingPanel&&!patrolChecklist)void resources.openAdditionalArea("packing-lists");
+    // The normal Packing Lists route is a section-and-button directory.
+    // Explicit category/list routes continue to use the existing checklist reader.
+    el("packing-center").hidden=!packingHome;
+    el("packing-reader").hidden=!packingPanel||packingHome;
+    if(packingHome)void resources.openAdditionalArea("packing-lists");
     if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview","study-guide"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
     el("leadership-navigation").hidden=true;
     if(id!=="trip-planner-panel"&&id!=="trip-drive-admin-panel")tripPlanner.close();
@@ -760,8 +767,9 @@ async function start() {
     el("campout-packing-link").hidden=!allowedPanels.has("packing-panel");
     for(const [button,panel] of [["welcome-nav","welcome-panel"],["parent-handbook-nav","parent-handbook-panel"],["orientation-nav","orientation-panel"],["first-campout-nav","first-campout-panel"]]){if(newParentsPanel&&id===panel)el(button).setAttribute("aria-current","page");else el(button).removeAttribute("aria-current");}
     if(id==="orientation-panel")orientation.open(resourceLegacyUnit);else orientation.close();
-    el("packing-navigation").hidden=!packingPanel||patrolChecklist;
-    if(!packingPanel)packing.closeReader();
+    el("packing-navigation").hidden=!packingPanel||packingHome||patrolChecklist||!!packingListId;
+    el("packing-center-back").hidden=!packingPanel||packingHome||patrolChecklist;
+    if(!packingPanel||packingHome)packing.closeReader();
     if(id!=="electronic-policy-panel")electronicPolicy.close();
     if(id!=="parent-handbook-panel")parentHandbook.close();
     if(id!=="venmo-panel")venmo.close();
@@ -803,7 +811,7 @@ async function start() {
     if(id==="venmo-panel")void venmo.open(resourceAdminPanel);
     if(id==="eagle-resources-panel")void eagleResources.open(tool==="official-workbook");
     if(id==="eagle-resources-admin-panel")void eagleResources.openAdmin();
-    if(id==="packing-panel")void packing.open(packingCategory,packingListId);
+    if(packingPanel&&!packingHome)void packing.open(packingCategory,packingListId);
     if(id==="packing-admin-panel")void packing.openAdmin();
     if(id==="resource-library-panel")void resources.open(tool);
     if(id==="resource-admin-panel")void resources.openAdmin(tool,false,resourceDraft);
@@ -853,7 +861,8 @@ async function start() {
   }
   for(const b of el("packing-navigation").querySelectorAll("[data-packing-category]"))b.addEventListener("click",()=>openPanel("packing-panel",b.dataset.packingCategory,"troop"));
   el("resources-center-nav").addEventListener("click",()=>openPanel("resource-center-panel",null,"troop"));
-  for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back):not(#annual-calendar-back)"))back.addEventListener("click",()=>el("resources-center-nav").click());
+  el("packing-center-back").addEventListener("click",()=>openPanel("packing-panel",null,"troop"));
+  for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back):not(#annual-calendar-back):not(#packing-center-back)"))back.addEventListener("click",()=>el("resources-center-nav").click());
   el("annual-calendar-back").addEventListener("click",()=>{if(!el("annual-calendar-panel").hidden)openPanel(annualCalendarBackPanel,null,"troop");});
   for(const card of el("resource-center-panel").querySelectorAll("[data-resource-target]"))card.addEventListener("click",()=>{if(!el("resource-center-panel").hidden&&allowedPanels.has("resource-center-panel"))el(card.dataset.resourceTarget).click();});
   el("resources-eagles-nav").addEventListener("click",()=>openPanel("eagles-panel",null,"troop"));
