@@ -1,0 +1,25 @@
+name: Merit badge text batch preparation checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/prepare-merit-text-batches.cjs'
+      - 'tests/merit-text-batch-preparation.test.cjs'
+      - '.github/workflows/merit-text-batch-preparation.yml'
+      - 'docs/merit-badge-catalog-v1.json'
+      - 'docs/merit-badge-history-v1.json'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/prepare-merit-text-batches.cjs'
+      - 'tests/merit-text-batch-preparation.test.cjs'
+      - '.github/workflows/merit-text-batch-preparation.yml'
+      - 'docs/merit-badge-catalog-v1.json'
+      - 'docs/merit-badge-history-v1.json'
+permissions:
+  contents: read
+jobs:
+  fictional-batch-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - run: node --test tests/merit-text-batch-preparation.test.cjs
