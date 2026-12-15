@@ -43,4 +43,5 @@ jobs:
           node tests/patrol-signed-in-browser.cjs
           node tests/patrol-theme-role-browser.cjs
           node tests/patrol-database.cjs
+          node tests/trip-details-browser.cjs
           SCRIPT
