@@ -33,7 +33,7 @@ async function verify() {
       const el=id=>document.getElementById(id);
       const context={key:"fictional",unit:"fictional"};
       const state={id:"trip",version:1,can_edit:true,can_delete:true,overrides:{},selections:{},
-       automatic:{title:"Fictional Trip",location:"Keowee",adults:[{name:"Fictional Leader",certifications:[{name:"First Aid"}]}]},
+       automatic:{title:"Fictional Trip",location:"Keowee",starts_at:"2026-12-18T16:00:00Z",adults:[{name:"Fictional Leader",certifications:[{name:"First Aid"}]}]},
        directory:[{id:"driver",name:"Fictional Leader",passenger_capacity:3}],
        settings:{version:0,layout:window.BasecampTripDetailsModel.defaultLayout(),travel_defaults:{},can_publish:true}};
       const adult={version:0,phone:"555-0100",share_phone:false,certifications:[],driver_eligible:false,passenger_capacity:0};
@@ -73,12 +73,16 @@ async function verify() {
      await page.getByRole("button",{name:"Save details",exact:true}).click();
      await page.waitForFunction(()=>window.savedAdult?.p_share_phone===true);
      await page.getByRole("button",{name:"Trip Details",exact:true}).click();
+     assert.equal(await page.getByLabel("Drivers",{exact:true}).count(),0);
+     await page.getByText("Dec 18, 2026, 11:00 AM EST",{exact:true}).waitFor();
+     await page.getByRole("button",{name:"Edit trip",exact:true}).click();
      await page.getByLabel("Drivers",{exact:true}).selectOption("driver");
      await page.getByRole("button",{name:"Print",exact:true}).click();
      const print=await page.waitForFunction(()=>window.printed);
      const printed=await print.jsonValue();
      assert.match(printed,/Fictional Leader.*3 passenger seats/);
      assert.match(printed,/First Aid/);
+     assert.match(printed,/11:00 AM EST/);
      assert.match(printed,/Fictional Patrol/);
      assert.doesNotMatch(printed,/555-0100|Reset to Automatic/);
      await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
@@ -89,6 +93,8 @@ async function verify() {
      await page.getByRole("button",{name:"Publish layout and defaults",exact:true}).click();
      await page.getByText("Layout and travel defaults published.",{exact:true}).waitFor();
      assert.equal(await page.locator("#trip-details-fields").getByText("Trip Overview",{exact:true}).count(),1);
+     await page.getByRole("button",{name:"Done editing",exact:true}).click();
+     assert.equal(await page.getByLabel("Drivers",{exact:true}).count(),0);
      assert.deepEqual(errors,[]);
      console.log(`Trip Details browser fixture passed (${mobile?"mobile":"desktop"}, ${colorScheme})`);
     } finally { await page.close(); }
