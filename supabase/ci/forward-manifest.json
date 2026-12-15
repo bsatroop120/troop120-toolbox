@@ -6957,5 +6957,35 @@
     ],
     "alters": [],
     "test": "supabase/tests/20261215042000_event_trip_details.sql"
+  },
+  {
+    "version": "20261215190516",
+    "path": "supabase/migrations/20261215190516_trip_details_visibility.sql",
+    "git_blob": "1ca4cfa1a1570895fafc777d38d484b31058298e",
+    "requires": [
+      "table:toolbox_private.trip_details",
+      "table:toolbox_private.trip_details_archive",
+      "table:toolbox_private.trip_details_aliases",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.event_position_staff(",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.trip_details_groups(",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:toolbox_private.resolve_trip_details(p_unit_id uuid, p_event_key text, p_background boolean)",
+      "function:public.get_toolbox_trip_details(p_unit_id uuid, p_event_key text)",
+      "function:public.list_toolbox_trip_details_archive(p_unit_id uuid, p_before timestamp with time zone, p_before_id uuid)",
+      "function:public.write_toolbox_trip_details(p_unit_id uuid, p_event_key text, p_operation text, p_expected_version integer, p_changes jsonb)"
+    ],
+    "creates": [
+      "column:toolbox_private.trip_details.show_trip_details",
+      "constraint:toolbox_private.trip_details.trip_details_show_trip_details_not_null"
+    ],
+    "alters": [
+      "function:toolbox_private.resolve_trip_details(p_unit_id uuid, p_event_key text, p_background boolean)",
+      "function:public.get_toolbox_trip_details(p_unit_id uuid, p_event_key text)",
+      "function:public.list_toolbox_trip_details_archive(p_unit_id uuid, p_before timestamp with time zone, p_before_id uuid)",
+      "function:public.write_toolbox_trip_details(p_unit_id uuid, p_event_key text, p_operation text, p_expected_version integer, p_changes jsonb)"
+    ],
+    "test": "supabase/tests/20261215190516_trip_details_visibility.sql"
   }
 ]
