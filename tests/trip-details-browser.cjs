@@ -5,7 +5,7 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 async function verify() {
- const browser = await chromium.launch({headless:true});
+ const browser = await chromium.launch({headless:true, executablePath:process.env.BASECAMP_CHROME||undefined, args:process.env.BASECAMP_CHROME?["--no-sandbox"]:[]});
  try {
   for (const mobile of [false,true]) {
    for (const colorScheme of ["light","dark"]) {
