@@ -1,4 +1,4 @@
-import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder } from "./drive.ts";
+import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{
  const folder="folder_123456789";
@@ -34,4 +34,20 @@ Deno.test("listing follows pagination and verifies each direct child",async()=>{
    try{await listFolder({id,resourceKey:null},"fixture",async()=>{if(first){first=false;return Response.json({id,mimeType:"application/vnd.google-apps.folder"});}return Response.json({files:[invalid]});});}catch{rejected=true;}
    assert(rejected,"unexpected child rejected");
  }
+});
+
+Deno.test("navigation folders resolve only authorized saved destinations",()=>{
+ const id="fictional-button",target="https://drive.google.com/drive/u/1/folders/fictional-folder?usp=sharing&resourcekey=fictional_key";
+ const button={id,kind:"google-folder",target};
+ const wrap=(buttons:unknown[])=>({revision:3,items:[{sections:[{buttons}]}]});
+ const folder=visibleNavigationFolder(wrap([button]),id);
+ assert(folder?.id==="fictional-folder"&&folder.resourceKey==="fictional_key","normalize shared folder URLs without losing resource key");
+ assert(!visibleNavigationFolder(wrap([button]),"different-button"),"no arbitrary folder access");
+ assert(!visibleNavigationFolder(wrap([button,button]),id),"duplicate IDs rejected");
+ assert(!visibleNavigationFolder(wrap([{...button,hidden:true}]),id),"hidden button denied");
+ assert(!visibleNavigationFolder(wrap([{...button,kind:"website"}]),id),"external links do not authorize listing");
+ assert(!visibleNavigationFolder(wrap([{...button,target:"https://drive.google.com.evil.invalid/drive/folders/fictional-folder"}]),id),"foreign origins rejected");
+ assert(!visibleNavigationFolder(wrap([{...button,target:"https://drive.google.com/file/d/fictional-folder"}]),id),"only real folder URL shapes");
+ assert(!visibleNavigationFolder({items:[{hidden:true,sections:[{buttons:[button]}]}]},id),"hidden parent denied");
+ assert(!visibleNavigationFolder({items:[{sections:[{hidden:true,buttons:[button]}]}]},id),"hidden section denied");
 });
