@@ -355,7 +355,7 @@ async function start() {
     emailAuth.clearProfile();
     currentUser = null;
     postsChatsAvailable=false;
-    ownScoutId=null;ownAdultId=null;adultPositions.reset();el("profile-responsibility-card").hidden=true;el("profile-responsibility").textContent="";
+    ownScoutId=null;ownAdultId=null;adultPositions.reset();tripArchive.reset();el("profile-responsibility-card").hidden=true;el("profile-responsibility").textContent="";
     clearMyScouts(true);
     busy = false;
     adminUnit = null;siteAdminMode=false;rolePermissionState=null;unitAdminLabel="Troop Admin";
@@ -459,6 +459,7 @@ async function start() {
   const rsvp=window.createBasecampRSVP({client,el,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen});
   const rsvpSourceSettings=window.createBasecampRSVPSourceSettings({client,el,getAdminUnit:siteAdminUnit,getGeneration:()=>generation,onSaved:()=>void rsvp.refresh()});
   const eventChat=window.createBasecampEventChat({client,getUnit:()=>bandUnit,getGeneration:()=>generation,getActor:()=>currentUser});
+  const tripArchive=window.createBasecampTripDetailsArchive({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation});
   const eventDetails=window.createBasecampEventDetails({client,el,eventChat:eventChat.setDetail,getUnit:()=>bandUnit,getGeneration:()=>generation,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvp,personalDashboardLabel,openTripPlan:context=>{
     if(!bandUnit||bandUnit!==mealUnit||context.unit!==bandUnit||context.generation!==generation)return;
     openPanel("trip-planner-panel",{eventKey:context.key,annualYear:context.annualYear,back:()=>{

@@ -1062,7 +1062,14 @@ const basecampReleaseHistory=[
   ["2026-12-14",false,"Easier button destinations","Administrators can search saved destinations, link original interactive checklists and imported packing lists, and create a checklist or written resource while editing a button. New resource drafts are saved together with the layout. Document uploads continue to use the private resource editor, and original access permissions still apply.","administration-button-destinations"],
   ["2026-12-14",false,"Expandable troop navigation","Administrators can choose whether custom sections and buttons appear on their page, in expandable left navigation, or in both locations. Existing layouts retain their page-only defaults, and permissions continue to apply.","administration-expandable-navigation"],
   ["2026-12-14",false,"Packing Lists directory","Packing Lists now opens to a grouped directory like Troop Desk and PLC & Leadership. Published packing lists and saved custom sections are available from the same page, while the original checklist reader remains available.","packing-directory"],
-  ["2026-12-14",true,"Customize more pages in Administration","Administrators can add sections to existing pages and place buttons alongside built-in tools. Built-in and custom sections use the same destination picker, with placement and audience controls.","administration-page-extensions"]
+  ["2026-12-14",true,"Customize more pages in Administration","Administrators can add sections to existing pages and place buttons alongside built-in tools. Built-in and custom sections use the same destination picker, with placement and audience controls.","administration-page-extensions"],
+  [
+    "2026-12-15",
+    true,
+    "Event Trip Details",
+    "Create Trip Details in Upcoming Events to share one trip document with the troop. Leaders can select contacts and drivers, use the troop’s published layout and travel defaults, and review completed trips in Troop Desk.",
+    "PR #273"
+  ]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

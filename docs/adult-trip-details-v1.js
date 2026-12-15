@@ -32,6 +32,7 @@ window.createBasecampAdultTripDetails = function ({client, unit, member, isCurre
  const phone = control(fields, "Contact phone", "tel", "");
  phone.maxLength = 80;
  const share = control(fields, "Adult has consented to share this phone in Trip Details", "checkbox", false);
+ phone.addEventListener("input",()=>{share.checked=false;});
  const driver = control(fields, "Eligible to drive", "checkbox", false);
  const capacity = control(fields, "Passenger seats, excluding the driver", "number", "0");
  capacity.min = 0;

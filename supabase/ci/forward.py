@@ -110,6 +110,11 @@ def verify_packing_cron(env):
     if active!="t": fail("Event packing cleanup job is missing or inactive.")
     print("PASS: hosted event packing expiration job is active.",flush=True)
 
+def verify_trip_details_cron(env):
+    active=query("select count(*)=1 from cron.job where jobname='basecamp-trip-details-archive' and active and schedule='* * * * *' and database=current_database() and username='postgres' and command like 'select toolbox_private.archive_trip_details();%';",env)
+    if active!="t": fail("Trip Details archive job is missing or inactive.")
+    print("PASS: hosted Trip Details archive job is active.",flush=True)
+
 def main(preflight=False):
     url,env=connection()
     local,legacy=local_versions()
@@ -140,6 +145,8 @@ def main(preflight=False):
         cron_ready=query("select exists(select 1 from pg_available_extensions where name='pg_cron') and current_setting('cron.database_name',true)=current_database() and current_user='postgres';",env)
         if cron_ready!="t": fail("Event packing requires the existing hosted pg_cron worker. No migration applied.")
         if not packing_pending: verify_packing_cron(env)
+    trip_archive_version="20261215042000"
+    if trip_archive_version in remote: verify_trip_details_cron(env)
     if not pending and not preflight: return
     major=query("select current_setting('server_version_num')::int / 10000;",env)
     if major not in ("15","16","17","18"): fail("Unsupported PostgreSQL version.")
@@ -214,6 +221,7 @@ def main(preflight=False):
         for row in pending:
             compare(expected_after,actual,row["creates"]+row.get("alters",[]),"Hosted postconditions for "+row["version"])
         if packing_registered: verify_packing_cron(env)
+        if trip_archive_version in versions: verify_trip_details_cron(env)
         if any(row["version"]=="20261129004100" for row in pending):
             protected=query("select toolbox_private.permanent_administrator_ready(id) from public.units where slug='troop-120';",env)
             if protected=="t":

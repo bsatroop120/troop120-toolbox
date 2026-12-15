@@ -95,4 +95,74 @@ begin
  end;
 end;
 $$;
+
+reset role;
+do $$
+declare u uuid:=current_setting('trip_details.test.unit')::uuid;
+begin
+ if toolbox_private.archive_trip_details()<>0 then raise exception 'Upcoming trip archived early'; end if;
+ update public.toolbox_google_calendar_events set events=jsonb_set(events,'{0,starts_at}',to_jsonb(now()-interval '2 days'))
+ where unit_id=u;
+ update public.toolbox_google_calendar_events set events=jsonb_set(events,'{0,ends_at}',to_jsonb(now()-interval '1 day'))
+ where unit_id=u;
+ update public.toolbox_google_calendar_events set events=jsonb_set(events,'{0,status}','"cancelled"')
+ where unit_id=u;
+ if toolbox_private.archive_trip_details()<>0 then raise exception 'Cancelled trip archived'; end if;
+ update public.toolbox_google_calendar_events set events=events#-'{0,status}' where unit_id=u;
+ if toolbox_private.archive_trip_details()<>1 then raise exception 'Missed capture was not recovered'; end if;
+ if toolbox_private.archive_trip_details()<>0 then raise exception 'Archive replay duplicated a trip'; end if;
+end
+$$;
+set local role authenticated;
+do $$
+declare u uuid:=current_setting('trip_details.test.unit')::uuid; k text:='google:'||repeat('9',64);
+ row jsonb; trip uuid;
+begin
+ perform set_config('request.jwt.claim.sub',current_setting('trip_details.test.admin'),true);
+ row:=public.list_toolbox_trip_details_archive(u)->0;
+ if row#>>'{values,location}' is distinct from 'Fictional Park' or row->'layout' is null then
+  raise exception 'Archive did not preserve resolved fields and layout';
+ end if;
+ if row->>'can_correct' is distinct from 'true' then raise exception 'Archive correction missing'; end if;
+ trip:=(row->>'id')::uuid;
+ perform public.correct_toolbox_trip_details_archive(u,trip,0,'location','Fictional corrected park','Corrected the location name');
+ if public.get_toolbox_trip_details(u,k)#>>'{automatic,location}' is distinct from 'Fictional corrected park' then
+  raise exception 'Audited correction is not visible';
+ end if;
+ begin
+  perform public.correct_toolbox_trip_details_archive(u,trip,0,'location','Stale value','Outdated edit');
+  raise exception 'Stale archive correction succeeded';
+ exception when serialization_failure then null;
+ end;
+ begin
+  perform public.write_toolbox_trip_details(u,k,'save',4,'[]');
+  raise exception 'Archived trip remained editable';
+ exception when insufficient_privilege then null;
+ end;
+ perform set_config('request.jwt.claim.sub',current_setting('trip_details.test.parent'),true);
+ if public.list_toolbox_trip_details_archive(u)->0->>'can_correct' is distinct from 'false' then
+  raise exception 'Parent archive permissions incorrect';
+ end if;
+ begin
+  perform public.correct_toolbox_trip_details_archive(u,trip,1,'location','Fictional','Unauthorized');
+  raise exception 'Parent archive correction succeeded';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  perform public.list_toolbox_trip_details_archive(gen_random_uuid());
+  raise exception 'Foreign unit archive accessible';
+ exception when insufficient_privilege then null;
+ end;
+end
+$$;
+reset role;
+do $$
+begin
+ if not exists(select 1 from public.audit_logs where action='trip_details.archive_corrected'
+  and details->>'reason'='Corrected the location name') then raise exception 'Correction audit record was not created'; end if;
+ if not exists(select 1 from toolbox_private.trip_details_archive where document_values->>'location'='Fictional Park') then
+  raise exception 'Correction overwrote the original snapshot';
+ end if;
+end
+$$;
 rollback;
