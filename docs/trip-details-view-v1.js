@@ -25,7 +25,20 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
  header.className = "trip-details-header";
  heading.before(header);
  header.append(heading, actions);
+ const visibilityLabel = document.createElement("label");
+ visibilityLabel.className = "trip-details-visibility";
+ const visibility = document.createElement("input");
+ visibility.type = "checkbox";
+ visibility.id = "trip-details-show";
+ visibilityLabel.append(visibility, document.createTextNode("Show Trip Details"));
+ visibilityLabel.hidden = true;
+ header.insertBefore(visibilityLabel, actions);
  actions.append(editButton, print, closeButton);
+ visibility.addEventListener("change", () => {
+  if (autosave && state?.can_edit && Object.hasOwn(state,"show_trip_details")) {
+   autosave.set("show_trip_details", visibility.checked);
+  }
+ });
  const dateFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric",
   hour: "numeric", minute: "2-digit", timeZoneName: "short"
@@ -35,8 +48,10 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
  let editingTrip = false;
 
  function controls() {
-  button.hidden = !state || (editing ? !!state.id || !state.can_create : !state.id);
-  button.textContent = editing ? "+ Create Trip Details" : "Trip Details";
+  button.hidden = !state || (editing
+   ? (state.id ? !(state.can_edit && state.show_trip_details === false) : !state.can_create)
+   : !state.id || state.show_trip_details === false);
+  button.textContent = editing ? (state?.id ? "Edit Trip Details" : "+ Create Trip Details") : "Trip Details";
   button.disabled = busy;
  }
  async function read(current) {
@@ -152,6 +167,8 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
    data.archived ? "Archived Trip Details" : "";
   retry.hidden = true;
   const canEdit = data.can_edit && editingTrip && !draft;
+  visibilityLabel.hidden = !canEdit || !Object.hasOwn(data,"show_trip_details");
+  visibility.checked = data.show_trip_details !== false;
   editButton.hidden = !data.can_edit || !!draft;
   editButton.textContent = editingTrip ? "Done editing" : "Edit trip";
   remove.hidden = !data.can_delete || !canEdit;
@@ -159,7 +176,7 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
    version: data.version,
    save: async (version, changes) => {
     const updated = await write(current, "save", version, changes);
-    if (context === current && state?.id === updated.id) state = updated;
+    if (context === current && state?.id === updated.id) { state = updated; controls(); }
     return updated.version;
    },
    onStatus: (phase) => {
@@ -296,7 +313,7 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
   busy = true;
   controls();
   try {
-   const data = editing ? await write(current,"create") : await read(current);
+   const data = editing && !state?.id ? await write(current,"create") : await read(current);
    if (context !== current || !isCurrent(current)) return;
    state = data;
    if (!data?.id) return;
