@@ -1,7 +1,7 @@
 "use strict";
 // Canonical persisted meal-plan identity, shared with Upcoming Events.
 window.BasecampMealPlanEventKey=e=>/^(google|scoutbook):[a-f0-9]{64}$/.test(e?.event_key||"")&&e.event_key.startsWith(e.source+":")?e.event_key:e?.event_url||(e?.starts_at&&e?.title?e.starts_at+"|"+e.title:"");
-window.createToolboxMealPlanning = function createToolboxMealPlanning({client,getUnit,getMealUnit,getGeneration,el,message,icon,onPatrolAccess=()=>{},onPatrolChanged=()=>{}}){
+window.createToolboxMealPlanning = function createToolboxMealPlanning({client,getUnit,getMealUnit,getGeneration,el,message,icon,onPatrolAccess=()=>{},onPatrolChanged=()=>{},onEventBack=()=>{}}){
   const duties=[
     ["head-cook","Head Cook","Plan and execute meal preparation, coordinate the Assistant Cook, operate stoves or cook fires, handle seasoning, and ensure food hygiene and safety."],
     ["assistant-cook","Assistant Cook","Assist with meal preparation, chop ingredients, season food, operate cooking equipment as appropriate, and follow food hygiene and safety rules."],
@@ -130,7 +130,9 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     const dialog=$("meal-create-dialog");if(dialog.open)dialog.close();
     message("meal-create-status","");$("meal-event-preview").hidden=true;$("meal-event-preview").replaceChildren();
   }
+  let returnToEvents=false;
   function reset(){
+    returnToEvents=false;
     void releaseLock();lockBusy=false;polling=false;
     mealPatrols=[];mealRoster=[];selectedPatrolId=null;
     loadSeq++;patrolSeq++;patrols=[];scouts=[];assignments=[];plans=[];events=[];editor=null;dirty=false;busy=false;patrolBusy=false;patrolEdit=null;patrolReady=false;mealReady=false;removing=false;
@@ -156,6 +158,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     }
     if(removing||lockBusy||busy){message("meal-status","Wait for the current meal plan action to finish.");return false}
     if(editor&&dirty&&!window.confirm("Discard unsaved changes to this meal plan?"))return false;
+    returnToEvents=false;
     ++loadSeq;closeCreate();void releaseLock();
     editor=null;dirty=false;$("meal-tab-content").replaceChildren();$("meal-editor").hidden=true;return true;
   }
@@ -336,8 +339,11 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
       if(validMeal(u,g)&&selectedPatrolId===patrol&&!$("meal-planning-panel").hidden&&mealReady)message("meal-status",reason,true);
     }finally{if(valid()){removing=false;renderList()}}
   }
-  async function open(patrolId=selectedPatrolId,planId=null){
+  async function open(patrolId=selectedPatrolId,planId=null,fromEvent=undefined){
     if(removing||lockBusy)return;
+    if(fromEvent!==undefined) returnToEvents=fromEvent===true;
+    else if(patrolId!==selectedPatrolId) returnToEvents=false;
+    $("meal-back").textContent=returnToEvents?"← Back to Upcoming Events":"← Saved Meal Plans";
     if(editor&&!$("meal-editor").hidden&&patrolId===selectedPatrolId)return;
     if(lease)await releaseLock();lockInfo=null;
     selectedPatrolId=patrolId;
@@ -766,7 +772,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     try{await releaseLock();}finally{lockBusy=false;}
     if(validMeal(u,g)&&selectedPatrolId===patrol&&!$("meal-planning-panel").hidden)await open(patrol);
   }
-  $("meal-back").addEventListener("click",()=>{if(busy||lockBusy||dirty&&!window.confirm("Discard unsaved changes and release the editing lock?"))return;void finishEditing()});
+  $("meal-back").addEventListener("click",()=>{if(busy||lockBusy)return;if(returnToEvents){onEventBack();return;}if(dirty&&!window.confirm("Discard unsaved changes and release the editing lock?"))return;void finishEditing()});
   $("meal-save").addEventListener("click",async()=>{
     const u=getMealUnit(),g=getGeneration();if(!u||!editor||busy||!canEditCurrent())return;
     if(!dirty){void finishEditing();return}
