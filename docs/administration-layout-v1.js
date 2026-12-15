@@ -8,6 +8,24 @@
     ["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]
   ];
   const referenceKinds = new Set(["resource","uploaded-documents","written","checklist"]);
+  const urlLabels={"google-document":"Google Docs URL","google-folder":"Google Drive folder URL",website:"Website URL",video:"Video URL"};
+  const validId=value=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
+  function safeDestinationUrl(kind,value){
+    try{
+      const url=new URL(value);
+      if(url.protocol!=="https:"||url.username||url.password||value.length>2048||/[\s\\]/.test(value))return null;
+      if(kind==="google-document"||kind==="google-folder"){
+        if(kind==="google-document"&&url.origin==="https://docs.google.com"){
+          url.pathname=url.pathname.replace(/^\/document\/u\/\d+\/d\//,"/document/d/");
+          if(!/^\/document\/d\/[A-Za-z0-9_-]+(?:\/|$)/.test(url.pathname))return null;
+        }else if(kind==="google-folder"&&url.origin==="https://drive.google.com"){
+          url.pathname=url.pathname.replace(/^\/drive\/u\/\d+\/folders\//,"/drive/folders/");
+          if(!/^\/drive\/folders\/[A-Za-z0-9_-]+(?:\/|$)/.test(url.pathname))return null;
+        }else return null;
+      }
+      return url.href;
+    }catch{return null;}
+  }
   const builtins = [
     ["dashboard","Dashboard","home","fixed"],["upcoming","Upcoming Events","calendar","fixed"],
     ["pictures","Pictures & Albums","image","photos"],["patrols","Patrols","people","extendable","patrol-center-panel"],
@@ -34,7 +52,7 @@
   };
 
   function create({client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
-                   enter, listResources, openResource}) {
+                   enter, listResources, openResource, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null}) {
     const doc = editor.ownerDocument;
     const make = (tag, label, className) => {
       const node = doc.createElement(tag);
@@ -79,7 +97,9 @@
     if (!topActions) editor.append(controls);
     editor.append(workspace, footer, status, dialog);
     let revision = 0, serial = 0, loaded = false, busy = false;
-    let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], suppressed = [];
+    let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [];
+    let catalogWarning="",editSession=0,catalogRequest=0;
+    const pendingResources=new Map();
     const originalLinks = new WeakMap();
 
     const dirty = () => JSON.stringify(baseline) !== JSON.stringify(draft);
@@ -98,6 +118,8 @@
     };
     function field(label, input) {
       const node = make("label");
+      // Explicit names prevent option text from contaminating the control's label.
+      input.setAttribute("aria-label",label);
       if (input.type === "checkbox") {
         node.className = "administration-dialog-checkbox";
         node.append(input, make("span", label));
@@ -126,6 +148,9 @@
             const tool = tools[button.target];
             if (!tool?.allowed()) continue;
             control = action(button.label, tool.open);
+          } else if (button.kind === "packing-list") {
+            if (!tools["packing-lists"]?.allowed()) continue;
+            control = action(button.label, () => void openPacking(button.target));
           } else if (referenceKinds.has(button.kind)) {
             control = action(button.label, () => openResource(button.target));
           } else {
@@ -240,7 +265,7 @@
       const item = current();
       const add = action("Add Nav Item", () => editEntry("Nav Item", draft, null));
       const preview = action("Preview", () => showPreview(item));
-      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); render(); });
+      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); pendingResources.clear(); render(); });
       const save = action("Save layout", () => void saveLayout());
       add.disabled = busy;
       preview.disabled = !item || busy;
@@ -337,6 +362,7 @@
     }
     function showPreview(item) {
       if (!item) return;
+      editSession++;
       dialogTitle.textContent = "Member preview";
       const role = choose(audiences, "everyone");
       const area = make("div");
@@ -353,6 +379,8 @@
     }
     function editEntry(type, entries, entry, item) {
       if (busy) return;
+      const session=++editSession,unit=getUnit(),generation=getGeneration(),request=serial;
+      const currentSession=()=>session===editSession&&unit===getUnit()&&unit===getAdminUnit()&&generation===getGeneration()&&request===serial;
       dialogTitle.textContent = (entry ? "Edit " : "Add ") + type;
       const label = make("input");
       label.required = true;
@@ -363,35 +391,153 @@
       hidden.checked = entry?.hidden || false;
       const glyph = choose(icons.map(name => [name,name]), entry?.icon || "book");
       const roles = choose(audiences, entry?.roles?.[0] || "everyone");
-      const kind = choose(kinds, entry?.kind || "resource");
-      const destination = make("div");
+      const kind = choose(kinds, entry?.kind==="packing-list"?"checklist":entry?.kind || "resource");
+      const destination = make("div", "", "administration-destination-editor");
       const placement = type === "Button"
         ? choose(item.sections.map(section => [section.id,section.label]), item.sections.find(section => section.buttons === entries).id)
         : null;
-      let target;
-      function drawTarget() {
-        const value = kind.value === entry?.kind ? entry.target : "";
-        if (kind.value === "tool") {
-          target = choose(Object.entries(tools).map(([key, tool]) => [key, tool.label]), value);
-        } else if (referenceKinds.has(kind.value)) {
-          const valid = resource => kind.value === "resource" || resource.card_type === ({written:"written",checklist:"checklist","uploaded-documents":"native-upload"})[kind.value];
-          target = choose([["","Select a saved resource"],...resourceOptions.filter(valid).map(resource => [resource.id,resource.title])], value);
-        } else {
-          target = make("input");
-          target.type = "url";
-          target.maxLength = 2048;
-          target.value = value;
-        }
-        target.required = true;
-        destination.replaceChildren(field("Destination", target));
+      const error=make("p","","administration-destination-error");
+      error.setAttribute("role","alert");error.hidden=true;
+      const showError=message=>{error.textContent=message;error.hidden=!message;};
+      const values=new Map(),searches=new Map(),localDrafts=new Map();
+      if(entry?.kind)values.set(kind.value,entry.kind==="packing-list"?"packing:"+entry.target:entry.target);
+      let target, searchInput=null, drawnKind, creating=null, refreshing=false;
+      const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...localDrafts.values()];
+      function sourceGroups(){
+        if(kind.value==="tool")return [["Existing tools",Object.entries(tools).map(([key,tool])=>[key,tool.label])]];
+        const valid=resource=>kind.value==="resource"||resource.card_type===({written:"written",checklist:"checklist","uploaded-documents":"native-upload"})[kind.value]||kind.value==="written"&&resource.card_type==null&&!resource.url;
+        const available=[...new Map(draftCatalog().filter(valid).map(r=>[r.id,r])).values()];
+        const saved=available.filter(r=>!r.pending).map(r=>[r.id,r.title+(r.hidden?" (hidden)":"")]);
+        const staged=available.filter(r=>r.pending).map(r=>[r.id,r.title+" (new — not saved yet)"]);
+        const imported=kind.value==="checklist"?packingOptions.map(r=>["packing:"+r.id,(r.display_title||r.title)+" — "+r.category.replace(/-/g," ")]):[];
+        return [[kind.value==="checklist"?"Resource Management checklists":"Saved resources",saved],["Packing Lists Manager (imported Google lists)",imported],["New resources in this layout draft",staged]];
       }
+      function createResourceDraft(){
+        const isChecklist=kind.value==="checklist",isWritten=kind.value==="written"||kind.value==="resource";
+        if(!isChecklist&&!isWritten)return;
+        const available=placements.filter(p=>!isChecklist||p.area==="packing-lists");
+        if(!available.length){showError("Resource sections could not be loaded. Reopen Administration and try again.");return;}
+        const previous=values.get(kind.value)||"";
+        const selectedDraft=localDrafts.get(previous);
+        const initial=selectedDraft&&selectedDraft.card_type===(isChecklist?"checklist":"written")?structuredClone(selectedDraft):null;
+        const model=initial||{id:root.crypto.randomUUID(),title:label.value.trim(),description:"",body:"",card_type:isChecklist?"checklist":"written",category:available[0].key,visible_roles:[roles.value||"everyone"],hidden:false,checklist_items:[],pending:true};
+        creating=model;showError("");
+        const group=make("section","","administration-inline-resource");
+        group.append(make("h4",isChecklist?"Create interactive checklist":"Create written resource"),make("p","This resource will be created only when you save the layout."));
+        const name=make("input");name.maxLength=160;name.value=model.title;
+        const category=choose(available.map(p=>[p.key,p.title]),model.category);
+        const description=make("input");description.maxLength=500;description.value=model.description;
+        const audience=root.createBasecampResourceAudienceEditor(doc,null,"Resource visibility",()=>showError(""));
+        audience.set(model);audience.field.hidden=false;
+        const body=make("textarea");body.rows=5;body.maxLength=30000;body.value=model.body;
+        group.append(field("Resource name",name),field("Resource section",category),field("Description / instructions",description),audience.field);
+        if(isChecklist){
+          const rows=make("div","","administration-inline-checklist-items");
+          const add=action("Add checklist item",()=>{
+            if(model.checklist_items.length>=200)return;
+            model.checklist_items.push({id:root.crypto.randomUUID(),label:""});
+            drawItems();rows.lastElementChild?.querySelector("input")?.focus();
+          });
+          function drawItems(){
+            root.renderBasecampChecklistItemEditor({container:rows,items:model.checklist_items,onChange:()=>{add.disabled=model.checklist_items.length>=200;}});
+            add.disabled=model.checklist_items.length>=200;
+          }
+          group.append(make("p","Add and reorder the items on the master list."),rows,add);drawItems();
+        }else group.append(field("Written content",body));
+        const controls=make("div","","administration-dialog-actions");
+        controls.append(action("Cancel new resource",()=>{creating=null;values.set(kind.value,previous);drawTarget(false);}),action("Use new resource",()=>{
+          const title=name.value.trim(),desc=description.value.trim(),content=body.value.trim();
+          if(!title||title.length>160||/[\x00-\x1f\x7f]/.test(title+desc)||!category.value){showError("Enter a valid resource name, section and description.");return;}
+          const items=model.checklist_items.map(i=>({id:i.id,label:i.label.trim()}));
+          if(isChecklist&&(!items.length||items.some(i=>!i.label||i.label.length>160||/[\x00-\x1f\x7f]/.test(i.label)))){showError("Enter at least one checklist item, and complete every item.");return;}
+          if(isWritten&&!content){showError("Enter the written content.");return;}
+          const visibility=audience.value();
+          if(!visibility.visible_roles.length||visibility.visible_roles.length>5){showError("Choose Everyone or one to five resource roles.");return;}
+          const resource={...model,title,description:desc,body:isChecklist?"":content,category:category.value,...visibility,checklist_items:isChecklist?items:[]};
+          localDrafts.set(resource.id,resource);
+          creating=null;values.set(kind.value,resource.id);drawTarget(false);
+        }));
+        group.append(controls);destination.replaceChildren(group);kind.disabled=true;
+      }
+      async function refreshChoices(){
+        if(refreshing||!currentSession())return;
+        refreshing=true;
+        const ok=await refreshCatalog();
+        refreshing=false;
+        if(!currentSession()||!dialog.open||creating)return;
+        if(ok){
+          if(kind.value==="tool"||referenceKinds.has(kind.value)){
+            const focused=doc.activeElement===searchInput?"search":doc.activeElement===target?"target":null;
+            drawTarget();
+            if(focused==="search")searchInput?.focus();
+            if(focused==="target")target?.focus();
+          }
+        }else showError("The destination catalog could not be refreshed.");
+      }
+      function drawTarget(remember=true) {
+        if(remember&&drawnKind&&target&&!creating){
+          values.set(drawnKind,target.value);
+          if(searchInput)searches.set(drawnKind,searchInput.value);
+        }
+        drawnKind=kind.value;kind.disabled=false;searchInput=null;showError("");
+        const value=values.get(kind.value)||"";
+        if (kind.value === "tool" || referenceKinds.has(kind.value)) {
+          const groups=sourceGroups();
+          const caption=kind.value==="checklist"?"Select checklist":kind.value==="tool"?"Select tool":kind.value==="written"?"Select written content":kind.value==="uploaded-documents"?"Select uploaded documents":"Select resource";
+          const search=make("input");search.type="search";search.placeholder="Search by name";
+          searchInput=search;search.value=searches.get(kind.value)||"";
+          target=make("select");
+          const note=make("p","","administration-destination-help");
+          const drawOptions=selected=>{
+            target.replaceChildren(option(["",caption]));
+            const query=search.value.trim().toLowerCase();let count=0,found=false;
+            for(const [heading,entries] of groups){
+              const matches=entries.filter(([id,title])=>id===selected||title.toLowerCase().includes(query));
+              if(!matches.length)continue;
+              const group=make("optgroup");group.label=heading;group.append(...matches.map(option));target.append(group);count+=matches.length;
+              if(matches.some(([id])=>id===selected))found=true;
+            }
+            if(selected&&!found)target.append(option([selected,"Unavailable destination — choose a replacement"]));
+            target.value=selected||"";
+            note.textContent=catalogWarning||(count?"Choose a saved destination. Its own permissions still apply.":query?"No matching destinations.":"No eligible saved destinations. Refresh choices or create a resource where available.");
+          };
+          drawOptions(value);search.addEventListener("input",()=>drawOptions(target.value));
+          target.addEventListener("change",()=>showError(""));
+          destination.replaceChildren(field("Search destinations",search),field(caption,target),note);
+          if(["checklist","written","resource"].includes(kind.value))destination.append(action(kind.value==="checklist"?"Create new interactive checklist":"Create written content",()=>{
+            values.set(kind.value,target.value);createResourceDraft();
+          }));
+          const refresh=action("Refresh choices",()=>void refreshChoices());refresh.disabled=refreshing;
+          destination.append(refresh);
+          if(kind.value==="uploaded-documents"){
+            destination.append(make("p","Upload private files using the existing resource editor. Saved document resources can be reused by multiple buttons."));
+            if(manageDocuments)destination.append(action("Manage / upload documents",()=>{
+              values.set(kind.value,target.value);
+              dialog.close();
+              const opened=manageDocuments(label.value.trim(),()=>{
+                if(!currentSession())return;
+                drawTarget(false);dialog.showModal();void refreshChoices();
+              });
+              if(!opened&&currentSession()){drawTarget(false);dialog.showModal();showError("Document management is unavailable for this account.");}
+            }));
+          }
+        } else {
+          target = make("input");target.type = "url";target.maxLength = 2048;target.value = value;
+          const preview=make("a","Test link");preview.target="_blank";preview.rel="noopener noreferrer";
+          const update=()=>{const url=safeDestinationUrl(kind.value,target.value.trim());preview.hidden=!url;if(url)preview.href=url;else preview.removeAttribute("href");showError("");};
+          target.addEventListener("input",update);update();
+          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),make("p","Use an HTTPS link. Access is controlled by the original provider."),preview);
+        }
+      }
+      form.noValidate=true;
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
       if (type !== "Section") form.append(field("Icon",glyph), field("Visibility",roles));
       if (type === "Button") {
         form.append(field("Destination type",kind), destination, field("Section",placement));
-        kind.addEventListener("change",drawTarget);
-        drawTarget();
+        kind.addEventListener("change",()=>drawTarget());
+        drawTarget(false);
       }
+      form.append(error);
       form.append(field(type === "Nav Item" ? "Hide from Left Nav" : "Hide "+type,hidden));
       const submit = make("button", "Apply");
       submit.type = "submit";
@@ -406,10 +552,28 @@
       form.append(dialogActions);
       form.onsubmit = event => {
         event.preventDefault();
-        if (!label.value.trim()) return;
-        const attributes = {label:label.value.trim(),hidden:hidden.checked};
+        const name=label.value.trim();
+        if(!name||name.length>80||/[\x00-\x1f\x7f]/.test(name)){showError("Enter a valid name (1–80 characters).");label.focus();return;}
+        if(!currentSession()||busy)return;
+        const attributes = {label:name,hidden:hidden.checked};
         if (type !== "Section") Object.assign(attributes,{icon:glyph.value,roles:[roles.value]});
-        if (type === "Button") Object.assign(attributes,{kind:kind.value,target:target.value.trim()});
+        if(type==="Button"){
+          if(creating){showError("Finish or cancel the new resource first.");return;}
+          const value=target.value.trim();
+          let selectedKind=kind.value,selectedTarget=value;
+          if(kind.value==="checklist"&&value.startsWith("packing:")){selectedKind="packing-list";selectedTarget=value.slice(8);}
+          if(referenceKinds.has(kind.value)||kind.value==="tool"){
+            const known=sourceGroups().some(([,entries])=>entries.some(([id])=>id===value));
+            if(!value||!known){showError("Select an available destination or create a new resource.");target.focus();return;}
+            if(selectedKind!=="tool"&&!validId(selectedTarget)){showError("Choose a valid saved resource.");return;}
+          }else{
+            selectedTarget=safeDestinationUrl(kind.value,value);
+            if(!selectedTarget){showError("Enter a valid HTTPS link for this destination type.");target.focus();return;}
+          }
+          Object.assign(attributes,{kind:selectedKind,target:selectedTarget});
+          const staged=localDrafts.get(selectedTarget);
+          if(staged)pendingResources.set(staged.id,staged);
+        }
         const rowEntry = entry || fresh(attributes.label,type === "Nav Item" ? {sections:[]} : type === "Section" ? {buttons:[]} : {});
         Object.assign(rowEntry,attributes);
         const destinationEntries = placement ? item.sections.find(section => section.id === placement.value).buttons : entries;
@@ -420,6 +584,18 @@
         render();
       };
       dialog.showModal();
+      if(type==="Button")void refreshChoices();
+    }
+    async function refreshCatalog(){
+      const unit=getUnit(),generation=getGeneration(),request=serial,call=++catalogRequest;
+      if(!unit||unit!==getAdminUnit())return false;
+      const [resources,imported,sections]=await Promise.all([listResources().catch(()=>null),listPacking().catch(()=>null),listPlacements().catch(()=>null)]);
+      if(request!==serial||call!==catalogRequest||unit!==getUnit()||unit!==getAdminUnit()||generation!==getGeneration())return false;
+      resourceOptions=Array.isArray(resources)?resources:[];
+      packingOptions=Array.isArray(imported)?imported:[];
+      placements=Array.isArray(sections)?sections:[];
+      catalogWarning=resources===null||imported===null||sections===null?"Some destination sources are unavailable. Refresh choices to retry.":"";
+      return true;
     }
     async function load() {
       reset();
@@ -430,7 +606,7 @@
       try {
         const [result, edit] = await Promise.all([
           read(false),
-          getAdminUnit()===unit ? Promise.all([read(true),listResources()]) : null
+          getAdminUnit()===unit ? Promise.all([read(true),listResources().catch(()=>null),listPacking().catch(()=>null),listPlacements().catch(()=>null)]) : null
         ]);
         if (matches() && !result.error && Array.isArray(result.data?.items)) {
           members = result.data.items;
@@ -438,12 +614,15 @@
           renderMembers();
         }
         if (!edit) return;
-        const [manager, resources] = edit;
-        if (!matches() || manager.error || !Array.isArray(manager.data?.items)) return;
+        const [manager, resources, imported, sections] = edit;
+        if (!matches() || getAdminUnit()!==unit || manager.error || !Array.isArray(manager.data?.items)) return;
         baseline=withBuiltins(manager.data.items);
         draft=structuredClone(baseline);
         revision=manager.data.revision;
-        resourceOptions=resources;
+        resourceOptions=Array.isArray(resources)?resources:[];
+        packingOptions=Array.isArray(imported)?imported:[];
+        placements=Array.isArray(sections)?sections:[];
+        catalogWarning=resources===null||imported===null||sections===null?"Some destination sources are unavailable. Reopen Administration to retry.":"";
         loaded=true;
         render();
       } catch {}
@@ -456,14 +635,20 @@
       render();
       status.textContent="Saving navigation layout…";
       try {
-        const result = await client.rpc("save_toolbox_admin_navigation_layout",{
-          p_unit_id:unit,p_expected_revision:revision,p_items:draft
-        });
+        const referenced=new Set(draft.flatMap(item=>item.sections.flatMap(section=>section.buttons.filter(button=>referenceKinds.has(button.kind)).map(button=>button.target))));
+        const resources=[...pendingResources.values()].filter(r=>referenced.has(r.id)).map(({pending,...resource})=>resource);
+        const args={p_unit_id:unit,p_expected_revision:revision,p_items:draft};
+        const result=resources.length
+          ? await client.rpc("save_toolbox_admin_navigation_layout_with_resources",{...args,p_resources:resources})
+          : await client.rpc("save_toolbox_admin_navigation_layout",args);
         if (!matches()) return;
         if (result.error || !Array.isArray(result.data?.items)) throw result.error || Error();
         baseline=result.data.items;
         draft=structuredClone(baseline);
         revision=result.data.revision;
+        pendingResources.clear();
+        if(resources.length){try{const refreshed=await listResources();if(matches()&&Array.isArray(refreshed))resourceOptions=refreshed;}catch{}}
+        if(!matches())return;
         const member=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
         if (!matches()) return;
         if (!member.error && Array.isArray(member.data?.items)) {
@@ -480,10 +665,11 @@
       }
     }
     function reset() {
-      serial++;
+      serial++;editSession++;catalogRequest++;
       loaded=busy=false;
       selected=defaultSelection;
-      draft=baseline=members=resourceOptions=suppressed=[];
+      draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
+      pendingResources.clear();catalogWarning="";
       status.textContent="";
       if (dialog.open) dialog.close();
       closeMember();

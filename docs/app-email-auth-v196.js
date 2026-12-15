@@ -220,9 +220,48 @@ async function start() {
       "first-campout":administrationTool("First Campout Gear","first-campout-panel")
     },
     listResources:async()=>{
-      const {data,error}=await client.from("toolbox_resources").select("id,title,card_type")
-        .eq("unit_id",mealUnit).order("title").limit(500);
-      return error?[]:data||[];
+      const {data,error}=await client.from("toolbox_resources").select("id,title,card_type,category,hidden,url")
+        .eq("unit_id",mealUnit).order("title").limit(200);
+      if(error)throw error;
+      return data||[];
+    },
+    listPacking:async()=>{
+      const {data,error}=await client.from("toolbox_packing_lists").select("id,title,display_title,category")
+        .eq("unit_id",mealUnit).order("title").limit(100);
+      if(error)throw error;
+      return data||[];
+    },
+    listPlacements:()=>resources.listConfiguredPlacements(),
+    manageDocuments:(title,resume)=>{
+      const unit=adminUnit,ticket=generation;
+      if(!unit||unit!==mealUnit||!canDelegate("resources"))return false;
+      if(openPanel("resource-admin-panel",null,"admin",null,{kind:"native-upload",title})!==true)return false;
+      const header=el("resource-admin-panel").querySelector(".resource-heading");
+      const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="Return to button";
+      const cleanup=()=>{back.remove();el("administration-workspace").removeEventListener("administration-route-changing",cleanup);};
+      header.append(back);
+      el("administration-workspace").addEventListener("administration-route-changing",cleanup,{once:true});
+      back.addEventListener("click",()=>{
+        if(ticket!==generation||unit!==adminUnit||unit!==mealUnit||!canDelegate("resources")){cleanup();return;}
+        if(openPanel("admin-panel","administration-home","admin")!==true)return;
+        cleanup();
+        el("administration-workspace").querySelector('[data-admin-tab="navigation"]')?.click();
+        resume();
+      });
+      return true;
+    },
+    openPacking:async id=>{
+      const unit=mealUnit,ticket=generation;
+      if(!unit||!allowedPanels.has("packing-panel"))return;
+      const {data,error}=await client.from("toolbox_packing_lists").select("id,category").eq("unit_id",unit).eq("id",id).maybeSingle();
+      if(ticket!==generation||unit!==mealUnit)return;
+      if(error||!data||!allowedPanels.has("packing-panel")){
+        el("administration-resource-content").textContent="This packing list is unavailable.";
+        el("administration-resource-dialog").showModal();return;
+      }
+      if(openPanel("packing-panel",data.category,"troop",null,null,id)===true){
+        document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:data.category}}));
+      }
     },
     openResource:id=>{
       const dialog=el("administration-resource-dialog");

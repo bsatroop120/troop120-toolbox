@@ -6728,5 +6728,29 @@
       "function:public.save_toolbox_health_advisory_snooze("
     ],
     "test": "supabase/tests/202b_unit_health_advisory_snooze.sql"
+  },
+  {
+    "version": "20261215032743",
+    "path": "supabase/migrations/20261215032743_administration_button_destinations.sql",
+    "git_blob": "b5987db38cba6d855626513108b99a25d33d6b45",
+    "requires": [
+      "table:public.toolbox_packing_lists",
+      "table:public.toolbox_resources",
+      "table:toolbox_private.admin_navigation_layout",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)",
+      "function:toolbox_private.can_read_album_archive(p_unit_id uuid)",
+      "function:public.get_toolbox_admin_navigation_layout(",
+      "function:public.save_toolbox_admin_navigation_layout(",
+      "function:public.save_toolbox_resource_card("
+    ],
+    "creates": [
+      "function:public.save_toolbox_admin_navigation_layout_with_resources("
+    ],
+    "alters": [
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
+    ],
+    "test": "supabase/tests/203b_administration_button_destinations.sql"
   }
 ]
