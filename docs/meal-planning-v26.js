@@ -133,6 +133,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
   let returnToEvents=false;
   function reset(){
     returnToEvents=false;
+    delete $("meal-planning-panel").dataset.eventReturn;
     void releaseLock();lockBusy=false;polling=false;
     mealPatrols=[];mealRoster=[];selectedPatrolId=null;
     loadSeq++;patrolSeq++;patrols=[];scouts=[];assignments=[];plans=[];events=[];editor=null;dirty=false;busy=false;patrolBusy=false;patrolEdit=null;patrolReady=false;mealReady=false;removing=false;
@@ -159,6 +160,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     if(removing||lockBusy||busy){message("meal-status","Wait for the current meal plan action to finish.");return false}
     if(editor&&dirty&&!window.confirm("Discard unsaved changes to this meal plan?"))return false;
     returnToEvents=false;
+    delete $("meal-planning-panel").dataset.eventReturn;
     ++loadSeq;closeCreate();void releaseLock();
     editor=null;dirty=false;$("meal-tab-content").replaceChildren();$("meal-editor").hidden=true;return true;
   }
@@ -344,6 +346,7 @@ window.createToolboxMealPlanning = function createToolboxMealPlanning({client,ge
     if(fromEvent!==undefined) returnToEvents=fromEvent===true;
     else if(patrolId!==selectedPatrolId) returnToEvents=false;
     $("meal-back").textContent=returnToEvents?"← Back to Upcoming Events":"← Saved Meal Plans";
+    $("meal-planning-panel").dataset.eventReturn=String(returnToEvents);
     if(editor&&!$("meal-editor").hidden&&patrolId===selectedPatrolId)return;
     if(lease)await releaseLock();lockInfo=null;
     selectedPatrolId=patrolId;
