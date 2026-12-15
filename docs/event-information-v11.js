@@ -73,33 +73,61 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  let seq=0,tripSeq=0,current=null,record=null,baseline="",editing=false,busy=false,selection=null;
  const tripLink=el("event-detail-trip-plan");
  const packingField=el("event-packing-field"),packingSelect=el("event-packing-select"),packingLink=el("event-packing-link");
- let draftPackingId=null,catalogSeq=0,catalogReady=false;
+ let draftPackingId=null,catalogSeq=0,catalogReady=false,packingChoices=new Map();
  const nativePacking=window.createBasecampEventResourcePacking?.({client,el,getUnit,getGeneration,onAttached:()=>{if(record?.version===0&&!busy&&!editing)void load();}})||null;
  function savedPacking(){return record?.packing_list||null;}
  function supportsPacking(){return !!record&&Object.hasOwn(record,"packing_list");}
- function packingOptions(rows=[]){
-  const options=new Map(rows.map(row=>[row.id,row.display_title||row.title]));
+ function packingOptions(rows=[],masters=[],copies=[]){
+  packingChoices=new Map(rows.map(row=>[row.id,{title:row.display_title||row.title}]));
   const saved=savedPacking();
-  if(saved&&!options.has(saved.id))options.set(saved.id,saved.title);
+  if(saved&&!packingChoices.has(saved.id))packingChoices.set(saved.id,{title:saved.title});
+  for(const m of masters)packingChoices.set("native:"+m.id,{title:m.title+" (attach interactive copy)",master:m});
+  for(const c of copies)packingChoices.set("copy:"+c.id,{title:c.title+" (already attached)",disabled:true});
   const empty=document.createElement("option");empty.value="";empty.textContent="None";
   packingSelect.replaceChildren(empty);
-  for(const [id,title] of [...options].sort((a,b)=>a[1].localeCompare(b[1])||a[0].localeCompare(b[0]))){
-   const option=document.createElement("option");option.value=id;option.textContent=title;packingSelect.append(option);
+  for(const [id,entry] of [...packingChoices].sort((a,b)=>a[1].title.localeCompare(b[1].title)||a[0].localeCompare(b[0]))){
+   const option=document.createElement("option");option.value=id;option.textContent=entry.title;option.disabled=!!entry.disabled;packingSelect.append(option);
   }
   packingSelect.value=draftPackingId||"";
  }
- async function loadPackingOptions(){
-  const ticket=++catalogSeq,{unit,generation}=current,request=seq;
-  catalogReady=false;packingOptions();controls();
-  try{
-   const {data,error}=await client.from("toolbox_packing_lists").select("id,title,display_title").eq("unit_id",unit).order("title").limit(100);
-   if(ticket!==catalogSeq||!editing||!valid(request,unit,generation))return;
-   if(error||!Array.isArray(data))throw Error("Packing lists unavailable");
-   packingOptions(data.filter(row=>typeof row.id==="string"&&typeof row.title==="string"));
-   catalogReady=true;controls();
-  }catch{
-   if(ticket===catalogSeq&&editing&&valid(request,unit,generation)){status("Packing lists unavailable. The existing selection will be retained.",true);controls();}
+ async function publishedPackingOptions(unit){
+  const [result,config]=await Promise.all([
+   client.from("toolbox_packing_lists").select("id,title,display_title,category").eq("unit_id",unit).order("title").limit(100),
+   client.rpc("get_toolbox_resource_builtin_sections",{p_unit_id:unit})
+  ]);
+  if(result.error||!Array.isArray(result.data))throw Error("Packing lists unavailable");
+  // Match the directory's visible built-in groups. Only fall back when the
+  // section configuration RPC is absent, not on a permission/network failure.
+  let allowed=null;
+  if(!config.error&&Array.isArray(config.data?.sections)){
+   allowed=new Set(config.data.sections.filter(s=>s.area==="packing-lists"&&s.allowed===true).map(s=>s.key));
+  }else if(!["PGRST202","42883"].includes(config.error?.code))throw Error("Packing list sections unavailable");
+  return result.data.filter(row=>typeof row.id==="string"&&typeof row.title==="string"&&(!allowed||allowed.has(row.category)));
+ }
+ async function interactivePackingOptions(unit,key){
+  if(!nativePacking)return {masters:[],copies:[]};
+  const {data,error}=await client.rpc("get_toolbox_event_resource_packing",{p_unit_id:unit,p_event_key:key});
+  if(error){
+   if(["PGRST202","42883"].includes(error.code)||error.message==="Event packing has ended")return {masters:[],copies:[]};
+   throw error;
   }
+  if(!data||typeof data.can_manage!=="boolean"||!Array.isArray(data.masters)||!Array.isArray(data.lists))throw Error("Interactive packing lists unavailable");
+  const validMaster=m=>typeof m.id==="string"&&typeof m.title==="string"&&Number.isInteger(m.version)&&m.version>0;
+  const validCopy=c=>typeof c.id==="string"&&typeof c.title==="string";
+  if(!data.masters.every(validMaster)||!data.lists.every(validCopy))throw Error("Invalid packing list catalog");
+  return {masters:data.can_manage&&data.lists.length<12?data.masters:[],copies:data.lists};
+ }
+ async function loadPackingOptions(){
+  const ticket=++catalogSeq,{unit,key,generation}=current,request=seq;
+  catalogReady=false;packingOptions();controls();
+  const [published,interactive]=await Promise.allSettled([publishedPackingOptions(unit),interactivePackingOptions(unit,key)]);
+  if(ticket!==catalogSeq||!editing||!valid(request,unit,generation))return;
+  const rows=published.status==="fulfilled"?published.value:[];
+  const {masters,copies}=interactive.status==="fulfilled"?interactive.value:{masters:[],copies:[]};
+  packingOptions(rows,masters,copies);
+  catalogReady=published.status==="fulfilled"||interactive.status==="fulfilled"&&masters.length>0;
+  controls();
+  if(published.status==="rejected"||interactive.status==="rejected")status("Some packing lists could not be loaded. Existing selections are retained; reopen Edit to retry.",true);
  }
  function status(text,error=false){const n=el("event-detail-status");n.textContent=text;n.dataset.error=String(error);}
  function snapshot(){const sanitized=rules.clean(body.innerHTML);return sanitized.textContent.trim()||sanitized.querySelector("hr")?sanitized.innerHTML:"";}
@@ -229,11 +257,28 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   const html=snapshot();
   if(html.length>100000){status("Event information is too long (100,000 characters including formatting).",true);return;}
   const {key,unit,generation}=current,ticket=++seq;
+  const master=packingChoices.get(draftPackingId)?.master;
+  // Adding an independent interactive copy must not discard an imported link
+  // or another event copy. Existing copies remain editable in the event panel.
+  const publishedId=master?(savedPacking()?.id||null):draftPackingId;
   busy=true;controls();status("Saving event information…");
   try{
    const args={p_unit_id:unit,p_event_key:key,p_body_html:html,p_expected_version:record.version};
-   const {data,error}=await (supportsPacking()?client.rpc("save_toolbox_event_information_with_packing",{...args,p_packing_list_id:draftPackingId}):client.rpc("save_toolbox_event_information",args));
-   if(!valid(ticket,unit,generation))return;if(error)throw error;show(data);status("Event information saved.");
+   const {data,error}=await (supportsPacking()?client.rpc("save_toolbox_event_information_with_packing",{...args,p_packing_list_id:publishedId}):client.rpc("save_toolbox_event_information",args));
+   if(!valid(ticket,unit,generation))return;if(error)throw error;
+   show(data);
+   if(master){
+    // Reuse the server's permission, unit, source version and capacity checks.
+    // Attach only after the optimistic document save succeeds.
+    let attached=false;
+    try{
+     const result=await client.rpc("attach_toolbox_event_resource_packing",{p_unit_id:unit,p_event_key:key,p_card_id:master.id,p_expected_version:master.version});
+     attached=!result.error&&Array.isArray(result.data?.lists);
+    }catch{/* The document is saved; attachment outcome is not confirmed. */}
+    if(!valid(ticket,unit,generation))return;
+    void nativePacking?.open(current);
+    status(attached?"Event information saved. Independent packing checklist attached.":"Event information saved, but the interactive checklist attachment was not confirmed. Refresh before retrying.",!attached);
+   }else status("Event information saved.");
   }catch(error){if(valid(ticket,unit,generation)){
    status(error?.message==="Event information changed; refresh before saving"?"Another leader saved changes. Copy your edits before refreshing; your draft is still here.":knownErrors.has(error?.message)?error.message+" Your draft is still here.":"Unable to save. Your draft is still here.",true);
   }}finally{if(valid(ticket,unit,generation)){busy=false;controls();}}
@@ -270,7 +315,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  });
  el("event-detail-back").addEventListener("click",()=>goBack(current?.back||"overview-panel",current?.annualYear??null));
  el("event-detail-refresh").addEventListener("click",()=>{if(canLeave())void load();});
- packingSelect.addEventListener("change",()=>{if(editing&&!busy&&catalogReady)draftPackingId=packingSelect.value||null;});
+ packingSelect.addEventListener("change",()=>{if(editing&&!busy&&catalogReady){const value=packingSelect.value||null,choice=packingChoices.get(value);if(value===null||(choice&&!choice.disabled))draftPackingId=value;else packingSelect.value=draftPackingId||"";}});
  packingLink.addEventListener("click",()=>{const row=savedPacking();if(!editing&&!busy&&row&&current&&valid(seq,current.unit,current.generation))openPacking?.(row.category,row.id);});
  el("event-info-edit").addEventListener("click",edit);
  el("event-info-cancel").addEventListener("click",cancel);
