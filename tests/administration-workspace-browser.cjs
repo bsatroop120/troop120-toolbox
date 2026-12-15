@@ -26,7 +26,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="calendar-sources-admin-panel">Annual Calendar</button>
     <button data-panel="google-calendar-admin-panel">Google Calendar</button>
   </nav>
-  <section id="dashboard-panel" hidden><h2>Dashboard</h2><article><h3>Announcements</h3><div id="dashboard-announcements"></div></article></section>
+  <section id="dashboard-panel" hidden><h2>Dashboard</h2><div class="dashboard-card-grid"><article class="dashboard-card"><h3>Announcements</h3><div id="dashboard-announcements"></div></article></div></section>
   <nav id="navigation"><button data-panel="dashboard-panel">Dashboard</button><button data-panel="photos-panel">Pictures &amp; Albums</button><button data-panel="welcome-panel">New Scouts &amp; Parents</button></nav>
   <span id="system-health-badge" hidden></span>
   <nav id="account-navigation"><button data-panel="system-health-panel">System Health</button><button data-panel="admin-panel" data-tool="administration-home">Administration</button></nav>
@@ -87,6 +87,8 @@ async function run(){
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
         window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
         window.__openDashboardFixture=()=>{
+          el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
+          el("admin-navigation").hidden=true;el("admin-panel").hidden=true;
           layoutEditor.closeMember();el("dashboard-panel").hidden=false;layoutEditor.renderExtension("dashboard-panel",null);
         };
         window.__openPackingFixture=()=>{
@@ -107,7 +109,7 @@ async function run(){
           for(const b of el("admin-navigation").querySelectorAll("button[data-panel]")){
             if(b.dataset.panel===id&&(b.dataset.tool||null)===tool)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
           }
-          for(const name of ["admin-panel","calendar-sources-admin-panel","google-calendar-admin-panel","photos-panel"])el(name).hidden=name!==id;
+          for(const name of ["dashboard-panel","admin-panel","calendar-sources-admin-panel","google-calendar-admin-panel","photos-panel"])el(name).hidden=name!==id;
           if(id==="photos-panel"){
             window.__photoLoads++;
             for(const name of ["photos-categories","photos-add","photos-upload-settings"])el(name).hidden=el("admin-navigation").hidden;
@@ -400,10 +402,12 @@ async function run(){
       await editorActions.getByRole("button",{name:"Save layout",exact:true}).click();
       await editor.getByRole("status").filter({hasText:"Navigation layout saved."}).waitFor();
       await page.evaluate(()=>window.__openDashboardFixture());
-      assert.ok(await page.locator("#dashboard-panel article").getByRole("link",{name:"Fictional announcement reference"}).isVisible());
+      await page.locator("#dashboard-panel article").getByRole("link",{name:"Fictional announcement reference"}).waitFor({state:"visible",timeout:5000});
       await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
       await page.evaluate(()=>window.__openDashboardFixture());
-      assert.ok(await page.locator("#dashboard-panel article").getByRole("link",{name:"Fictional announcement reference"}).isVisible());
+      await page.locator("#dashboard-panel article").getByRole("link",{name:"Fictional announcement reference"}).waitFor({state:"visible",timeout:5000});
+      await page.evaluate(()=>window.__openAdminHome());
+      await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
       // Reproduce a section saved under the protected, existing Packing Lists page,
       // with the legacy Page Only default and a Google document destination.
       await picker.getByRole("button",{name:"Packing Lists",exact:true}).click();
