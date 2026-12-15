@@ -539,7 +539,7 @@
         const entry = draft.find(item => item.anchor === anchor);
         const link=action("",()=>{selected=anchor;render();});
         link.append(...navLabel(entry?.label || label, entry?.icon || glyph, entry?.hidden ? "Hidden from Left Nav" :
-          {fixed:"Protected",extendable:"Protected · expandable",photos:"Albums & visibility"}[mode]));
+          {fixed:"Dedicated page",extendable:"Built-in page",photos:"Albums & visibility"}[mode]));
         link.setAttribute("aria-pressed",String(selected===anchor));
         return link;
       });
@@ -576,7 +576,7 @@
       if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
       const customHeader = make("div","","administration-custom-header");
       const customTitle = make("div");
-      customTitle.append(make("h4",builtin?"Custom sections & buttons":"Sections & buttons","administration-content-heading"));
+      customTitle.append(make("h4",builtin?"Custom sections":"Sections & buttons","administration-content-heading"));
       const addSection = action("Add Section", () => editEntry("Section", item.sections, null));
       addSection.prepend(make("span","+ ","administration-section-add-icon"));
       addSection.setAttribute("aria-label","Add Section");
@@ -585,10 +585,13 @@
       body.append(customHeader);
       if(!item.sections.some(section=>!section.builtin))body.append(make("p","No custom sections yet.","administration-custom-empty"));
       const ordered=[...item.sections.filter(section=>section.builtin),...item.sections.filter(section=>!section.builtin)];
+      for(const old of (visibility?.querySelectorAll("[data-layout-section-buttons]")||[]))old.remove();
       for (const section of ordered) {
+        const existingGroup=section.builtin&&[...(visibility?.querySelectorAll("[data-layout-section]")||[])]
+          .find(group=>group.dataset.layoutSection===item.anchor+"/"+section.builtin);
         const box = make("section", "", "administration-group administration-custom-section");
         box.setAttribute("aria-label","Section: "+section.label);
-        if(section.builtin){
+        if(section.builtin&&!existingGroup){
           const header=make("div","","administration-protected-section");
           header.append(make("h4",section.label,"administration-section-heading"),make("small","Protected"));
           box.append(header);
@@ -598,7 +601,7 @@
             line.append(make("span",label));
             box.append(line);
           }
-        }else{
+        }else if(!section.builtin){
           const siblings=item.sections.filter(entry=>!entry.builtin);
           box.append(row(siblings,section,siblings.indexOf(section),()=>editEntry("Section",item.sections,section)));
         }
@@ -616,17 +619,15 @@
         addButton.prepend(plus);
         addButton.setAttribute("aria-label","Add Button");
         children.append(buttons,addButton);
-        box.append(children);
-        body.append(box);
+        if(existingGroup){
+          box.dataset.layoutSectionButtons="";
+          box.append(children);
+          existingGroup.append(box);
+        }else{
+          box.append(children);
+          body.append(box);
+        }
       }
-    }
-    function authorizedSettings(panelId,tool="") {
-      const source=[...doc.querySelectorAll('#admin-navigation button[data-panel]')].find(button=>
-        button.dataset.panel===panelId&&(button.dataset.tool||"")===tool&&!button.hidden&&!button.disabled);
-      if(!source)return null;
-      return action("Settings",()=>{
-        if(source.isConnected&&!source.hidden&&!source.disabled)source.click();
-      });
     }
     function showPreview(item) {
       if (!item) return;
@@ -857,7 +858,7 @@
         if(!currentSession()||busy)return;
         const attributes = {label:name,hidden:hidden.checked,roles:[roles.value]};
         if(type!=="Nav Item")attributes.display=display.value;
-        if (type !== "Section") Object.assign(attributes,{icon:glyph.value,roles:[roles.value]});
+        if (type !== "Section") attributes.icon=glyph.value;
         if(type==="Button"){
           if(creating){showError("Finish or cancel the new resource first.");return;}
           const value=target.value.trim();

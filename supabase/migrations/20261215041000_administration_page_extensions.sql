@@ -56,7 +56,7 @@ begin
     end if;
     for section in select value from jsonb_array_elements(item->'sections') loop
       if not toolbox_private.admin_layout_entry_valid(section,array['id','label','hidden','buttons'])
-         or not toolbox_private.valid_resource_audience(toolbox_private.admin_layout_roles(section))
+         or (section ? 'roles' and not toolbox_private.valid_resource_audience(toolbox_private.admin_layout_roles(section)))
          or section->>'id'=any(seen)
          or jsonb_typeof(section->'buttons') is distinct from 'array'
          or jsonb_array_length(section->'buttons')>50
@@ -149,7 +149,7 @@ begin
     end if;
     visible_sections:='[]';
     for section in select value from jsonb_array_elements(item->'sections') loop
-      continue when (section->>'hidden')::boolean or not toolbox_private.resource_audience_matches(p_unit_id,toolbox_private.admin_layout_roles(section));
+      continue when (section->>'hidden')::boolean or (section ? 'roles' and not toolbox_private.resource_audience_matches(p_unit_id,toolbox_private.admin_layout_roles(section)));
       visible_buttons:='[]';
       for button in select value from jsonb_array_elements(section->'buttons') loop
         continue when (button->>'hidden')::boolean or not toolbox_private.resource_audience_matches(p_unit_id,toolbox_private.admin_layout_roles(button));
