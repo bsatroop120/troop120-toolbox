@@ -31,7 +31,10 @@
    {id:"medical_url",label:"Directions",type:"link",width:4}]},
   {id:"attendance",label:"Attending",fields:[
    {id:"scouts",label:"Scouts",type:"people",width:6},
-   {id:"adults",label:"Adults",type:"people",width:6}]},
+   {id:"adults",label:"Adults",type:"people",width:6},
+   {id:"scout_count",label:"Scout Count",type:"number",width:4},
+   {id:"adult_count",label:"Adult Count",type:"number",width:4},
+   {id:"attendee_count",label:"Total Attending",type:"number",width:4}]},
   {id:"preparation",label:"Preparation",fields:[
    {id:"packing_list",label:"Packing List",type:"resource",width:6},
    {id:"meal_plan",label:"Meal Plan",type:"resource",width:6},
@@ -79,12 +82,16 @@
    if(r.type==="adult"){
     // Only an explicitly shareable contact projection belongs in the common view.
     if(r.share_phone===true&&typeof r.phone==="string")p.phone=r.phone;
-    if(Array.isArray(r.certifications))p.certifications=r.certifications.filter(c=>c&&c.current===true&&typeof c.name==="string").map(c=>({name:c.name}));
+    if(Array.isArray(r.certifications))p.certifications=r.certifications.filter(c=>c&&c.current===true&&c.share_with_troop===true&&typeof c.name==="string").map(c=>({name:c.name}));
     if(Number.isInteger(r.passenger_capacity)&&r.passenger_capacity>=0)p.passenger_capacity=r.passenger_capacity;
    }
    people[r.type==="adult"?"adults":"scouts"].push(p);
   }
   return people;
+ }
+ function attendanceFields(rows){
+  const {scouts,adults}=attending(rows);
+  return {scouts,adults,scout_count:scouts.length,adult_count:adults.length,attendee_count:scouts.length+adults.length};
  }
  // Preserve original display layout and resolved values. Persist on the server
  // using authoritative sources; this helper is not an authorization boundary.
@@ -95,5 +102,5 @@
   for(const s of savedLayout.sections)for(const f of s.fields)values[f.id]=resolveField(f.id,automatic,overrides);
   return {layout:savedLayout,values,capturedAt};
  }
- return {defaultLayout:()=>clone(defaultLayout),validateLayout,resolveField,setOverride,resetOverride,attending,snapshot};
+ return {defaultLayout:()=>clone(defaultLayout),validateLayout,resolveField,setOverride,resetOverride,attending,attendanceFields,snapshot};
 });
