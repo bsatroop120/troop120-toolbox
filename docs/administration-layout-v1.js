@@ -539,7 +539,7 @@
         const entry = draft.find(item => item.anchor === anchor);
         const link=action("",()=>{selected=anchor;render();});
         link.append(...navLabel(entry?.label || label, entry?.icon || glyph, entry?.hidden ? "Hidden from Left Nav" :
-          {fixed:"Dedicated page",extendable:"Built-in page",photos:"Albums & visibility"}[mode]));
+          {fixed:"Dedicated page",photos:"Albums & visibility"}[mode]));
         link.setAttribute("aria-pressed",String(selected===anchor));
         return link;
       });

@@ -1311,3 +1311,10 @@
   margin-block: .5rem 0;
 }
 .administration-attached-buttons .administration-module { max-inline-size: 100%; overflow-wrap: anywhere; }
+
+@media (min-width: 701px) and (pointer: fine) {
+  #main #administration-workspace .administration-layout-list > button[aria-pressed] {
+    min-block-size: 34px;
+    margin-block: 0;
+  }
+}
