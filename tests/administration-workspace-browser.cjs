@@ -68,7 +68,8 @@ async function run(){
           }else if(name.includes("save_")&&name.endsWith("layout"))layout={revision:layout.revision+1,items:args.p_items};
           return {data:name.endsWith("visibility")?visibility:layout};
         }};
-        const common={client,getUnit:()=>"fictional",getAdminUnit:()=>"fictional",getGeneration:()=>1,nav:el("navigation")};
+        let actor="fictional-admin-a";
+        const common={client,getUnit:()=>"fictional",getAdminUnit:()=>"fictional",getGeneration:()=>1,getActor:()=>actor,nav:el("navigation")};
         let unitInitialized=false;
         const visibilityEditor=window.createBasecampAdministrationVisibility({...common,getUnit:()=>{
           if(!unitInitialized)throw new Error("Unit state accessed before application initialization");
@@ -82,6 +83,7 @@ async function run(){
             return true;
           },listResources:async()=>resources,listPacking:async()=>pack,listPlacements:async()=>[{key:"builtin-backpacking",area:"packing-lists",title:"Packing Lists — Backpacking"}],
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
+        window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
         window.__photoLoads=0;
         window.__toolOpens=[];
         for(const b of el("admin-navigation").querySelectorAll('[data-panel="leadership-reports-panel"],[data-panel="attendance-admin-panel"],[data-panel="quartermaster-admin-panel"]')){
@@ -388,9 +390,11 @@ async function run(){
       assert.equal(await hideSection.isChecked(),true);
       await hideSection.uncheck();
       await editor.getByLabel("Section name").fill("Sources");
+      await editor.getByLabel("Display Location",{exact:true}).selectOption("both");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Fictional website");
+      await editor.getByLabel("Display Location",{exact:true}).selectOption("both");
       await editor.getByLabel("Destination type").selectOption("website");
       await editor.getByLabel("Website URL",{exact:true}).fill("https://example.invalid/help");
       await editor.getByLabel("Destination type").selectOption("checklist");
@@ -400,6 +404,7 @@ async function run(){
       const addButton=async title=>{
         await editor.getByRole("button",{name:"Add Button",exact:true}).click();
         await editor.getByLabel("Button label").fill(title);
+        await editor.getByLabel("Display Location",{exact:true}).selectOption(title==="Imported destination"?"nav":"page");
         await editor.getByLabel("Destination type").selectOption("checklist");
         await editor.getByLabel("Select checklist",{exact:true}).waitFor();
       };
@@ -454,12 +459,30 @@ async function run(){
       const member=page.locator("#custom-navigation-panel");
       assert.equal(await member.getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");
       await member.getByRole("button",{name:"Native destination",exact:true}).click();
-      await member.getByRole("button",{name:"Imported destination",exact:true}).click();
+      assert.equal(await member.getByRole("button",{name:"Imported destination",exact:true}).count(),0,"Left-navigation-only destination is absent from the page");
+      const nested=page.locator("#navigation .administration-nav-branch").filter({has:page.getByRole("button",{name:"Training sections",exact:true})});
+      const parentToggle=nested.getByRole("button",{name:"Training sections",exact:true});
+      if(await parentToggle.getAttribute("aria-expanded")!=="true")await parentToggle.click();
+      const sectionToggle=nested.getByRole("button",{name:"Sources",exact:true});
+      if(await sectionToggle.getAttribute("aria-expanded")!=="true")await sectionToggle.click();
+      assert.equal(await nested.getByRole("button",{name:"Fictional website",exact:true}).isVisible(),true);
+      await nested.getByRole("button",{name:"Imported destination",exact:true}).click();
+      assert.equal(await nested.getByRole("button",{name:"Imported destination",exact:true}).getAttribute("aria-current"),"page");
+      await parentToggle.click();
+      assert.equal(await nested.getByRole("button",{name:"Imported destination",exact:true}).isVisible(),false);
+      await parentToggle.click();
+      assert.equal(await nested.getByRole("button",{name:"Imported destination",exact:true}).isVisible(),true);
       await member.getByRole("button",{name:"New checklist",exact:true}).click();
       await member.getByRole("button",{name:"Same new checklist",exact:true}).click();
       const opened=await page.evaluate(()=>window.__openedDestinations);
       assert.deepEqual(opened.slice(0,2),[["resource","00000000-0000-4000-8000-000000000101"],["packing","00000000-0000-4000-8000-000000000102"]]);
       assert.equal(opened[2][1],opened[3][1],"Both buttons reference the same saved master");
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
+      assert.equal(await parentToggle.getAttribute("aria-expanded"),"true","Same actor restores expansion after reload");
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-b"));
+      assert.equal(await parentToggle.getAttribute("aria-expanded"),"false","Different actor does not inherit expansion");
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
+      assert.equal(await parentToggle.getAttribute("aria-expanded"),"true","Original actor retains independent preferences");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Workspace should fit the viewport");
       await page.evaluate(()=>{
         const nav=document.getElementById("admin-navigation");nav.hidden=false;

@@ -183,14 +183,14 @@ async function start() {
   });
   const administrationTool=(label,panel,tool=null,permitted=()=>true)=>({
     label, allowed:()=>allowedPanels.has(panel)&&permitted(),
-    open:()=>openPanel(panel,tool,"troop")
+    open:()=>openPanel(panel,tool,"troop")===true
   });
   const leadershipDestination=(label,tool)=>administrationTool(
     label,"leadership-reports-panel",tool,()=>leadershipSectionAllowed(tool)
       && !document.querySelector('[data-leadership-card="'+tool+'"]')?.hasAttribute("data-administration-hidden")
   );
   const administrationLayout=window.createBasecampAdministrationLayout({
-    client, icon, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null,
+    client, icon, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
     getGeneration:()=>generation, editor:el("administration-layout"), nav:el("navigation"), panel:el("custom-navigation-panel"),
     enter:()=>{
       if(!mealUnit||!allowedPanels.has("dashboard-panel"))return false;
@@ -220,7 +220,7 @@ async function start() {
       "first-campout":administrationTool("First Campout Gear","first-campout-panel")
     },
     listResources:async()=>{
-      const {data,error}=await client.from("toolbox_resources").select("id,title,card_type,category,hidden,url")
+      const {data,error}=await client.from("toolbox_resources").select("id,title,card_type,category,hidden,url,visible_roles")
         .eq("unit_id",mealUnit).order("title").limit(200);
       if(error)throw error;
       return data||[];
@@ -252,16 +252,17 @@ async function start() {
     },
     openPacking:async id=>{
       const unit=mealUnit,ticket=generation;
-      if(!unit||!allowedPanels.has("packing-panel"))return;
+      if(!unit||!allowedPanels.has("packing-panel"))return false;
       const {data,error}=await client.from("toolbox_packing_lists").select("id,category").eq("unit_id",unit).eq("id",id).maybeSingle();
-      if(ticket!==generation||unit!==mealUnit)return;
+      if(ticket!==generation||unit!==mealUnit)return false;
       if(error||!data||!allowedPanels.has("packing-panel")){
         el("administration-resource-content").textContent="This packing list is unavailable.";
-        el("administration-resource-dialog").showModal();return;
+        el("administration-resource-dialog").showModal();return false;
       }
       if(openPanel("packing-panel",data.category,"troop",null,null,id)===true){
-        document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:data.category}}));
+        document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:data.category}}));return true;
       }
+      return false;
     },
     openResource:id=>{
       const dialog=el("administration-resource-dialog");
@@ -1254,11 +1255,12 @@ async function start() {
   }
   function applyAppearanceOrder(){
     const nav=el("navigation");
-    const buttons=new Map(Array.from(nav.children,b=>[b.dataset.navKey,b]));
+    const buttons=new Map(Array.from(nav.children).filter(b=>!b.dataset.administrationBranch).map(b=>[b.dataset.navKey,b]));
     const order=normalizeNavigationOrder(mySettings.effectiveOrder(),Array.from(buttons.keys()));
     for(const key of order)nav.append(buttons.get(key));
     const pinned=buttons.get("dashboard-panel");if(pinned)nav.prepend(pinned);
     const preview=buttons.get("posts-chats-panel");if(preview)nav.append(preview);
+    administrationLayout.repositionBranches();
     mySettings.sync();
   }
   function appearanceDirty(){return JSON.stringify(appearanceSaved)!==JSON.stringify(appearanceDraft);}
