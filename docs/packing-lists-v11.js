@@ -7,7 +7,7 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
   function displayName(row){return row.display_title||row.title}
   function compareNames(a,b){return displayName(a).localeCompare(displayName(b))||String(a.id).localeCompare(String(b.id))}
   function sortAdminRows(data){return data.sort((a,b)=>a.category.localeCompare(b.category)||compareNames(a,b))}
-  let active=null,selected=null,readerSeq=0,adminSeq=0,rows=[],candidates=[],source=null,ready=false,busy=false,sourceBaseline="",renameAvailable=false;
+  let active=null,selected=null,directId=null,readerSeq=0,adminSeq=0,rows=[],candidates=[],source=null,ready=false,busy=false,sourceBaseline="",renameAvailable=false;
   const categoryDrafts=new Map();
   function updateCategoryDraft(drafts,row,category,categories){
     if(!categories.has(category)||category===row.category)drafts.delete(row.id);
@@ -182,7 +182,7 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
     el("packing-list-navigation-title").textContent="Lists";
   }
   function closeReader(){
-    stopReaderLayout();readerSeq++;active=null;selected=null;clearReaderNav();
+    stopReaderLayout();readerSeq++;active=null;selected=null;directId=null;clearReaderNav();
     el("packing-documents").replaceChildren();
   }
   function renderDocument(row){
@@ -206,7 +206,7 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
     if(!data.length){selected=null;root.append(node("p","small","No packing lists have been published for this activity yet."));return}
     data=[...data].sort(compareNames);
     const row=data.find(item=>item.id===selected)||data[0];
-    if(data.length>1){
+    if(data.length>1&&directId===null){
       const nav=el("packing-list-links"),seq=readerSeq,category=active;
       el("packing-list-navigation-title").textContent=categories.get(category)+" Lists";
       for(const item of data){
@@ -233,9 +233,18 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
     }
     return {...result,renameAvailable:!result.error};
   }
+  async function listPublished(){
+    const unit=getUnit(),generation=getGeneration();
+    if(!unit)return [];
+    const {data,error}=await readLists(unit);
+    if(unit!==getUnit()||generation!==getGeneration())return [];
+    if(error||!Array.isArray(data))throw Error("Packing list directory unavailable");
+    return data.filter(row=>categories.has(row.category)).map(row=>({id:row.id,category:row.category,title:displayName(row)})).sort((a,b)=>a.title.localeCompare(b.title)||String(a.id).localeCompare(String(b.id)));
+  }
   async function open(category,preferredId=null){
     if(!categories.has(category)||!getUnit())return;
     if(active!==category)selected=null;
+    directId=preferredId;
     if(preferredId!==null)selected=preferredId;
     active=category;stopReaderLayout();clearReaderNav();
     const u=getUnit(),g=getGeneration(),seq=++readerSeq,valid=()=>u===getUnit()&&g===getGeneration()&&seq===readerSeq&&active===category&&!el("packing-panel").hidden;
@@ -448,8 +457,8 @@ window.createBasecampPacking=function({client,el,message,getUnit,getAdminUnit,ge
     }catch{if(valid())message("packing-admin-status","Unable to save folder. Remove published lists before switching to a different folder.",true)}
     finally{if(valid()){busy=false;sync()}}
   });
-  el("packing-refresh").addEventListener("click",()=>{if(active)void open(active)});
+  el("packing-refresh").addEventListener("click",()=>{if(active)void open(active,directId)});
   el("packing-scan").addEventListener("click",()=>void scan());
   el("packing-admin-refresh").addEventListener("click",()=>{if(!busy&&(!(dirty()||categoryDrafts.size)||window.confirm("Discard unsaved packing list management changes?")))void openAdmin(true)});
-  return {reset,closeReader,open,openAdmin,canLeave,hasCategory:key=>categories.has(key)};
+  return {reset,closeReader,open,openAdmin,canLeave,listPublished,hasCategory:key=>categories.has(key)};
 };

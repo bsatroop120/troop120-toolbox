@@ -31,6 +31,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
   <nav id="account-navigation"><button data-panel="system-health-panel">System Health</button><button data-panel="admin-panel" data-tool="administration-home">Administration</button></nav>
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
+  <section id="packing-panel" hidden><div id="packing-center"><h2>Packing Lists</h2></div><div id="packing-reader" hidden></div></section>
   <section id="admin-panel">Member directory</section>
   ${photos}
   <section id="calendar-sources-admin-panel" hidden><h2 id="calendar-sources-title">Annual Calendar</h2><div id="annual-type-management">Event types</div><div id="calendar-source-management" hidden><section class="calendar-source-card"><h3>Connected calendars</h3><div class="calendar-source-actions"><button data-calendar-integration="google-calendar-admin-panel">Google Calendar</button></div></section></div></section>
@@ -84,6 +85,14 @@ async function run(){
           },listResources:async()=>resources,listPacking:async()=>pack,listPlacements:async()=>[{key:"builtin-backpacking",area:"packing-lists",title:"Packing Lists — Backpacking"}],
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
         window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
+        window.__openPackingFixture=()=>{
+          // Match openPanel's actual transition from Administration to troop tools.
+          el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
+          el("admin-navigation").hidden=true;
+          el("admin-panel").hidden=true;
+          el("packing-panel").hidden=false;el("packing-center").hidden=false;el("packing-reader").hidden=true;
+          layoutEditor.closeMember();layoutEditor.renderExtension("packing-panel",null);
+        };
         window.__photoLoads=0;
         window.__toolOpens=[];
         for(const b of el("admin-navigation").querySelectorAll('[data-panel="leadership-reports-panel"],[data-panel="attendance-admin-panel"],[data-panel="quartermaster-admin-panel"]')){
@@ -369,6 +378,19 @@ async function run(){
       assert.equal(await eagles.isChecked(),false);
       const editor=page.locator("#administration-layout");
       const editorActions=page.locator(".administration-layout-actions");
+      // Reproduce a section saved under the protected, existing Packing Lists page,
+      // with the legacy Page Only default and a Google document destination.
+      await picker.getByRole("button",{name:"Packing Lists",exact:true}).click();
+      await editor.getByRole("button",{name:"Add Section",exact:true}).click();
+      await editor.getByLabel("Section name").fill("Frontcountry");
+      assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await editor.getByRole("button",{name:"Add Button",exact:true}).click();
+      await editor.getByLabel("Button label").fill("Scout Frontcountry Pack List");
+      assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
+      await editor.getByLabel("Destination type").selectOption("google-document");
+      await editor.getByLabel("Google Docs URL",{exact:true}).fill("https://docs.google.com/document/d/fictional-frontcountry/edit");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Nav Item",exact:true}).click();
       await editor.getByLabel("Nav Item name").fill("Training");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
@@ -489,6 +511,17 @@ async function run(){
       assert.equal(staged.length,1,"Multiple references create only one draft and cancelled work is excluded");
       assert.deepEqual(staged[0].checklist_items.map(i=>i.label),["Food","Water"]);
       assert.deepEqual(staged[0].visible_roles,["scout","parent"]);
+      await page.evaluate(()=>window.__openPackingFixture());
+      const packingHome=page.locator("#packing-center");
+      const frontcountry=packingHome.getByRole("group",{name:"Frontcountry",exact:true});
+      const frontcountryLink=frontcountry.getByRole("link",{name:"Scout Frontcountry Pack List",exact:true});
+      await page.locator("#administration-workspace").waitFor({state:"hidden"});
+      assert.equal(await frontcountryLink.isVisible(),true,"Saved page-only section is visible on the Packing Lists directory");
+      assert.equal(await frontcountryLink.getAttribute("href"),"https://docs.google.com/document/d/fictional-frontcountry/edit");
+      assert.equal(await frontcountryLink.getAttribute("class"),"resource-center-card");
+      assert.equal(await page.locator("#packing-reader").isVisible(),false);
+      assert.equal(await page.locator("#navigation").getByRole("button",{name:"Scout Frontcountry Pack List",exact:true}).count(),0,"Page-only button does not leak into the sidebar");
+      await page.evaluate(()=>{const el=id=>document.getElementById(id);el("packing-panel").hidden=true;});
       await page.locator("#navigation").getByRole("button",{name:"Training",exact:true}).click();
       const member=page.locator("#custom-navigation-panel");
       assert.equal(await member.getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");

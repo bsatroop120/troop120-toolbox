@@ -75,7 +75,10 @@ async function run(engine,mobile){
    function assertTransferPayload(p){
     if(Object.keys(p).sort().join(",")!=="p_copy,p_destination,p_expected_version,p_resource_id,p_unit_id")throw Error("Transfer must not accept client-supplied content or permissions");
    }
-   window.sectionTest={client:{functions:{invoke:fakeDocumentInvoke},from(table){let result=table==="toolbox_resource_sections"?sections.slice():table==="toolbox_resource_files"?uploadedFiles.slice():rows.slice();return {select(){return this;},eq(k,v){if(k!=="unit_id")result=result.filter(x=>x[k]===v);return this;},in(k,v){result=result.filter(x=>v.includes(x[k]));return this;},order(){return this;},limit(){return Promise.resolve({data:result,error:null});}};},rpc(name,p){
+   const publishedPacking=[{id:"fictional-patrol-pack",category:"backpacking",title:"Backpacking Patrol Pack List"},{id:"fictional-scout-pack",category:"backpacking",title:"Backpacking Scout Pack List"},{id:"fictional-truck-pack",category:"truck-camping",title:"Truck Camp Pack List"}];
+   window.openedPublishedPacking=null;
+   window.hideFixturePacking=hidden=>{builtins.find(s=>s.key==="truck-camping").allowed=!hidden;};
+   window.sectionTest={listPublishedPacking:async()=>publishedPacking,openPublishedPacking:(category,id)=>{window.openedPublishedPacking=[category,id];},client:{functions:{invoke:fakeDocumentInvoke},from(table){let result=table==="toolbox_resource_sections"?sections.slice():table==="toolbox_resource_files"?uploadedFiles.slice():rows.slice();return {select(){return this;},eq(k,v){if(k!=="unit_id")result=result.filter(x=>x[k]===v);return this;},in(k,v){result=result.filter(x=>v.includes(x[k]));return this;},order(){return this;},limit(){return Promise.resolve({data:result,error:null});}};},rpc(name,p){
     if(name==="get_toolbox_resource_builtin_sections")return Promise.resolve({data:{sections:builtins.map(x=>({...x})),legacy_unit:legacy,can_initialize:!legacy&&!initialized},error:null});
     if(name==="save_toolbox_resource_builtin_section"){
       const row=builtins.find(s=>s.key===p.p_section_key);
@@ -144,6 +147,8 @@ async function run(engine,mobile){
   },mobile);
   await page.addStyleTag({path:"docs/"+activeAsset("mobile-section-cards","css")});
   await page.addStyleTag({path:"docs/resource-management-v1.css"});
+  await page.addStyleTag({path:"docs/resource-center-v9.css"});
+  await page.addStyleTag({path:"docs/personal-button-colors-v3.css"});
   await page.addScriptTag({path:"docs/"+activeAsset("resources")});
   await page.evaluate(()=>{window.resources=window.createToolboxResources(window.sectionTest);});
   if(mobile)await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
@@ -171,6 +176,24 @@ async function run(engine,mobile){
   await page.evaluate(async()=>{document.getElementById("welcome-panel").hidden=true;document.getElementById("packing-panel").hidden=false;await resources.openAdditionalArea("packing-lists");});
   assert.equal(await page.locator('#welcome-panel [data-saved-area-resource]').count(),0);
   assert.equal(await page.locator('#packing-panel [data-saved-area-resource] a[href="https://example.invalid/packing"]').count(),1);
+  const packingHome=page.locator("#packing-center");
+  assert.equal(await packingHome.getByRole("group",{name:"Backpacking",exact:true}).getByRole("button",{name:"Backpacking Scout Pack List",exact:true}).count(),1);
+  await packingHome.getByRole("button",{name:"Backpacking Patrol Pack List",exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>window.openedPublishedPacking),["backpacking","fictional-patrol-pack"]);
+  await page.evaluate(async()=>{window.hideFixturePacking(true);await resources.openAdditionalArea("packing-lists");});
+  assert.equal(await packingHome.getByRole("button",{name:"Truck Camp Pack List",exact:true}).count(),0,"Hidden builtin sections do not expose their imported lists");
+  await page.evaluate(async()=>{window.hideFixturePacking(false);await resources.openAdditionalArea("packing-lists");});
+  assert.equal(await packingHome.getByRole("button",{name:"Truck Camp Pack List",exact:true}).count(),1);
+  assert.equal(await page.locator("#packing-reader").isVisible(),false,"Opening directory never auto-opens a checklist");
+  for(const mode of ["light","dark"]){
+    await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;document.documentElement.dataset.basecampButtonColors="navy-cream";},mode);
+    const card=packingHome.getByRole("button",{name:"Backpacking Patrol Pack List",exact:true});
+    // A preceding click can leave :hover active on desktop or touch emulation.
+    // Verify the appropriate exact palette color, rather than treating hover as a defect.
+    const visual=await card.evaluate(b=>({background:getComputedStyle(b).backgroundColor,hover:b.matches(":hover"),height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}));
+    assert.equal(visual.background,visual.hover?"rgb(52, 78, 104)":"rgb(36, 59, 83)","Packing cards use the same personal palette");
+    assert.ok(visual.height>=44&&visual.width>0,"Packing directory tiles retain usable targets");
+  }
   await page.evaluate(async()=>{document.getElementById("packing-panel").hidden=true;document.getElementById("leadership-reports-panel").hidden=false;document.getElementById("leadership-center").hidden=false;await resources.openAdditionalArea("plc-leadership");});
   assert.equal(await page.locator('#packing-panel [data-saved-area-resource]').count(),0);
   assert.equal(await page.locator('#leadership-center [data-saved-area-resource] a[href="https://example.invalid/leadership"]').count(),1);
