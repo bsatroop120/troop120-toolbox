@@ -6775,7 +6775,7 @@
   {
     "version": "20261215041000",
     "path": "supabase/migrations/20261215041000_administration_page_extensions.sql",
-    "git_blob": "7f8125721b9239e8748da50d0cb6a30f73e93c5d",
+    "git_blob": "bb32269520ee7d81b5498f9f6a5c12789c0c0916",
     "requires": [
       "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
       "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",

@@ -53,6 +53,11 @@
   const defaultFor = anchor => builtins.find(([key]) => key === anchor);
   const protectedSections = {
     dashboard: [
+      ["upcoming-card","Upcoming Events","#dashboard-events","article"],
+      ["meeting-plans","Meeting Plans","#dashboard-meeting-title","article"],
+      ["plc-agenda","PLC Agenda","#dashboard-plc-title","article"],
+      ["plc-minutes","PLC Minutes","#dashboard-minutes-title","article"],
+      ["scoutbook-reports","Scoutbook Reports","#dashboard-advancement-report-date","article"],
       ["announcements","Announcements","#dashboard-announcements","article"],
       ["quick-access","Quick Access","#dashboard-quick-customize","article"]
     ],
@@ -78,6 +83,7 @@
       ["services","Troop Services","[data-resource-builtin-section=troop-services]"]
     ],
     new: [
+      ["handbook","Parent & Scout Handbook"],
       ["welcome","Welcome"],
       ["orientation","Orientation Slideshow"],
       ["campout","First Campout Gear"]
@@ -89,8 +95,21 @@
       ["tools","Administration Tools"]
     ],
     settings: [
+      ["scrolling-announcements","Scrolling Announcements","#my-settings-scrolling-announcements"],
+      ["appearance","Appearance","#my-settings-appearance"],
+      ["color-scheme","Color Scheme","#my-settings-color-scheme"],
+      ["button-colors","Button Colors","#my-settings-button-colors"],
+      ["quick-access","Quick Access","#my-settings-quick-access"],
+      ["notifications","Notifications","#my-settings-notifications"],
+      ["navigation-order","Navigation Order","#my-settings-navigation-order"],
       ["preferences","Settings"]
     ]
+  };
+  const onboardingSections = {
+    "welcome-panel":"welcome",
+    "parent-handbook-panel":"handbook",
+    "orientation-panel":"orientation",
+    "first-campout-panel":"campout"
   };
   const sidebarLinks = {
     packing:'#navigation [data-nav-key="packing"], #account-navigation [data-panel="packing-panel"]',
@@ -420,7 +439,8 @@
       for (const block of doc.querySelectorAll("[data-administration-extension]")) block.remove();
     }
     function renderExtension(panelId,tool) {
-      const builtin=builtins.find(([, , , ,target])=>target===panelId);
+      const onboarding=onboardingSections[panelId];
+      const builtin=onboarding?defaultFor("new"):builtins.find(([, , , ,target])=>target===panelId);
       if(!builtin||builtin[0]==="leadership"&&typeof tool==="string"&&tool!=="home")return;
       const packingDirectory=builtin[0]==="packing";
       activeExtension={panelId,tool};
@@ -432,7 +452,8 @@
         if(heading)heading.textContent=item?.label||"Packing Lists";
       }
       if(!item?.sections.length)return;
-      const addition=memberPage(item,false,"everyone",packingDirectory);
+      const sections=onboarding?item.sections.filter(section=>section.builtin===onboarding||(!section.builtin&&onboarding==="welcome")):item.sections;
+      const addition=memberPage({...item,sections},false,"everyone",packingDirectory);
       addition.firstElementChild.remove();
       if(!addition.children.length)return;
       addition.dataset.administrationExtension=builtin[0];
@@ -441,7 +462,9 @@
         if(!selector)continue;
         const host=target.querySelector(selector);
         const container=parentSelector?host?.closest(parentSelector):host;
-        if(!container||container.closest("[hidden]")){box.remove();continue;}
+        // Settings tabs switch panes in place. Attach within the pane so its
+        // existing visibility controls when the buttons are displayed.
+        if(!container||(builtin[0]!=="settings"&&container.closest("[hidden]"))){box.remove();continue;}
         box.firstElementChild.remove();
         box.classList.add("administration-attached-buttons");
         box.dataset.administrationExtension=builtin[0];
