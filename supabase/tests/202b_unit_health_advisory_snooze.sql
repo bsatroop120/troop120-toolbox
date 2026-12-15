@@ -86,7 +86,7 @@ end;$$;
 reset role;
 -- The collector upserts only the newest same-day measurement. Healthy updates
 -- preserve a multi-day snooze, while a collection gap revokes it.
-do $
+do $$
 declare u uuid:=current_setting('snooze_test.unit')::uuid;
  latest toolbox_private.provider_health_daily%rowtype;
  midnight timestamptz:=date_trunc('day',now() at time zone 'UTC') at time zone 'UTC';
@@ -113,7 +113,7 @@ begin
     is distinct from (latest.measured_at<=previous+interval '12 hours')
   then raise exception 'FAIL: UTC rollover snooze continuity';end if;
  delete from toolbox_private.provider_health_daily where provider='cloudflare' and day<latest.day;
-end;$;
+end;$$;
 -- Collector changes cannot revive a snooze, even if a provider reuses a revision.
 do $$
 declare u uuid:=current_setting('snooze_test.unit')::uuid; j jsonb;
@@ -134,7 +134,7 @@ begin
  perform public.save_toolbox_health_advisory_snooze(u,'cloudflare','incident0001',e,'snooze',10080,null,null);
 end;$$;
 reset role;
-do $
+do $$
 declare u uuid:=current_setting('snooze_test.unit')::uuid; j jsonb;
  latest toolbox_private.provider_health_daily%rowtype;
 begin

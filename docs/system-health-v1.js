@@ -495,6 +495,7 @@
     if(loading||saving){schedulePanelRefresh(scope,5000);return;}
     // Recheck provider readings along with the shared state before it expires.
     githubAt=0;
+    snoozeMessage="";
     void refresh();
    },delay);
   }
