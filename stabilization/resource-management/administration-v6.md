@@ -19,3 +19,9 @@ Open **Administration → Navigation & Resources** to add a Nav Item. Add Sectio
 Create documents, written resources and checklists in **Sections & Buttons** before selecting them as Destinations. Their original audiences and document permissions still apply. Removing a Button leaves its source resource in place.
 
 Use **Visibility** to hide optional protected Buttons or the Pictures & Albums and New Scouts & Parents links. These choices control display while existing functional permissions still apply.
+
+## Button destinations
+
+In Navigation & Resources, Add/Edit Button now searches original saved resources and imported packing lists. Interactive checklist creation and written content use the same resource model; Apply only stages the new content. Save layout creates referenced masters and updates navigation in one database transaction. Discard, cancellation or validation failure must not create a resource. The resource section and audience remain independent of the button's visibility.
+
+For uploaded documents, open the existing private-file editor using Manage / upload documents, save and upload the intended resource, then Return to button and choose it from the refreshed list. These independently saved file resources remain in Resource Management even if a button is discarded. Imported Google lists retain their original reader, print and existing progress behavior. Native item grouping and required/optional flags are not supported by the existing checklist schema; resource section placement is supported without adding a parallel checklist model.

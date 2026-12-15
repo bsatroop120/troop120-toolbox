@@ -24,6 +24,42 @@ window.renderBasecampChecklistItemEditor=function({container,items,onChange,isBu
   }
   draw();
 };
+window.createBasecampResourceAudienceEditor=function(doc,id,legend,onChange=()=>{}){
+    const roleLabels=new Map([["everyone","Everyone"],["scout","Scouts"],["parent","Parents / Guardians"],["leader","Adult Leaders"],["youth-leadership","Youth Leadership"],["admin","Administrators"]]);
+    const validAudience=roles=>Array.isArray(roles)&&roles.length>0&&roles.length<=5&&roles.every(r=>roleLabels.has(r))&&new Set(roles).size===roles.length&&(!roles.includes("everyone")||roles.length===1);
+    const audienceRow=row=>row&&validAudience(row.visible_roles)&&typeof row.hidden==="boolean";
+    const node=(tag,cls,text)=>{const n=doc.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+    const field=node("fieldset","resource-audience");if(id)field.id=id;
+    field.append(node("legend","",legend));
+    const choices=node("div","resource-audience-options"),controls=new Map();
+    for(const [role,label] of roleLabels){
+      const wrapper=node("label","resource-audience-option"),input=node("input");
+      input.type="checkbox";input.dataset.audienceRole=role;controls.set(role,input);
+      wrapper.append(input,node("span","",label));choices.append(wrapper);
+      input.addEventListener("change",()=>{
+        if(input.checked){
+          if(role==="everyone"){
+            for(const [other,control] of controls)if(other!=="everyone")control.checked=false;
+          }else controls.get("everyone").checked=false;
+        }
+        onChange();
+      });
+    }
+    field.append(choices);
+    const hiddenLabel=node("label","resource-audience-option"),hidden=node("input");
+    hidden.type="checkbox";hidden.dataset.audienceHidden="true";
+    hiddenLabel.append(hidden,node("span","","Hide from members"));field.append(hiddenLabel);
+    hidden.addEventListener("change",onChange);
+    field.append(node("p","small","Choose Everyone or one or more roles. Section restrictions also apply. Authorized resource administrators can manage hidden items."));
+    const set=row=>{
+      const value=audienceRow(row)?row:{visible_roles:["everyone"],hidden:false};
+      for(const [role,input] of controls)input.checked=value.visible_roles.includes(role);
+      hidden.checked=value.hidden;
+    };
+    const value=()=>({visible_roles:[...controls].filter(([,input])=>input.checked).map(([role])=>role),hidden:hidden.checked});
+    set(null);field.hidden=true;
+    return {field,set,value};
+};
 window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration,getLegacyUnit=()=>true}){
   const categories=new Map([["electronic-use-policy","Electronic Use Policy"],["eagle-source","Trail to Eagle"],["leadership-resources","Position of Responsibility"],["advancement-resources","Playbook"],["camping-gear","Camping Gear"],["new-scouts-parents","New Scouts & Parents"]]);
   const dedicated=new Set(["leadership-resources","electronic-use-policy","camping-gear","new-scouts-parents","eagle-source"]);
@@ -244,38 +280,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   }
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
   const button=(text,fn,cls="secondary")=>{const b=node("button",cls,text);b.type="button";b.addEventListener("click",fn);return b};
-  function makeAudienceEditor(id,legend,onChange=()=>{}){
-    const field=node("fieldset","resource-audience");if(id)field.id=id;
-    field.append(node("legend","",legend));
-    const choices=node("div","resource-audience-options"),controls=new Map();
-    for(const [role,label] of roleLabels){
-      const wrapper=node("label","resource-audience-option"),input=node("input");
-      input.type="checkbox";input.dataset.audienceRole=role;controls.set(role,input);
-      wrapper.append(input,node("span","",label));choices.append(wrapper);
-      input.addEventListener("change",()=>{
-        if(input.checked){
-          if(role==="everyone"){
-            for(const [other,control] of controls)if(other!=="everyone")control.checked=false;
-          }else controls.get("everyone").checked=false;
-        }
-        onChange();
-      });
-    }
-    field.append(choices);
-    const hiddenLabel=node("label","resource-audience-option"),hidden=node("input");
-    hidden.type="checkbox";hidden.dataset.audienceHidden="true";
-    hiddenLabel.append(hidden,node("span","","Hide from members"));field.append(hiddenLabel);
-    hidden.addEventListener("change",onChange);
-    field.append(node("p","small","Choose Everyone or one or more roles. Section restrictions also apply. Authorized resource administrators can manage hidden items."));
-    const set=row=>{
-      const value=audienceRow(row)?row:{visible_roles:["everyone"],hidden:false};
-      for(const [role,input] of controls)input.checked=value.visible_roles.includes(role);
-      hidden.checked=value.hidden;
-    };
-    const value=()=>({visible_roles:[...controls].filter(([,input])=>input.checked).map(([role])=>role),hidden:hidden.checked});
-    set(null);field.hidden=true;
-    return {field,set,value};
-  }
+  const makeAudienceEditor=(id,legend,onChange)=>window.createBasecampResourceAudienceEditor(document,id,legend,onChange);
   const cardAudience=makeAudienceEditor("resource-card-audience","Resource visibility",()=>sync());
   const sectionAudience=makeAudienceEditor("resource-new-section-audience","Section visibility");
   el("resource-admin-form").insertBefore(cardAudience.field,el("resource-admin-form").querySelector(".resource-form-actions"));
@@ -1163,6 +1168,11 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       if(!valid())return;
       sourceCapabilities=capabilities;refreshSourceOptions();
       loaded=true;rows=result.data;form();renderAdmin();message("resource-admin-status","");
+      if(scope===null&&draft?.kind==="native-upload"&&sourceCapabilities.native_upload){
+        el("resource-title").value=typeof draft.title==="string"?draft.title.trim().slice(0,160):"";
+        typeField.value="native-upload";sync();
+        message("resource-admin-status","Choose a resource section, save the document resource, and upload its files. Return to the button when finished.");
+      }
       if(scope==="new-scouts-parents"&&draft&&typeof draft.title==="string"&&draft.title.trim()&&draft.title.length<=160&&handbookDocLinks(draft.url)){
         const doc=handbookDocLinks(draft.url);
         const existing=rows.find(row=>handbookDocLinks(row.url)?.original===doc.original);

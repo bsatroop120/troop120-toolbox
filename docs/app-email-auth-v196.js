@@ -232,6 +232,24 @@ async function start() {
       return data||[];
     },
     listPlacements:()=>resources.listConfiguredPlacements(),
+    manageDocuments:(title,resume)=>{
+      const unit=adminUnit,ticket=generation;
+      if(!unit||unit!==mealUnit||!canDelegate("resources"))return false;
+      if(openPanel("resource-admin-panel",null,"admin",null,{kind:"native-upload",title})!==true)return false;
+      const header=el("resource-admin-panel").querySelector(".resource-heading");
+      const back=document.createElement("button");back.type="button";back.className="secondary";back.textContent="Return to button";
+      const cleanup=()=>{back.remove();el("administration-workspace").removeEventListener("administration-route-changing",cleanup);};
+      header.append(back);
+      el("administration-workspace").addEventListener("administration-route-changing",cleanup,{once:true});
+      back.addEventListener("click",()=>{
+        if(ticket!==generation||unit!==adminUnit||unit!==mealUnit||!canDelegate("resources")){cleanup();return;}
+        if(openPanel("admin-panel","administration-home","admin")!==true)return;
+        cleanup();
+        el("administration-workspace").querySelector('[data-admin-tab="navigation"]')?.click();
+        resume();
+      });
+      return true;
+    },
     openPacking:async id=>{
       const unit=mealUnit,ticket=generation;
       if(!unit||!allowedPanels.has("packing-panel"))return;

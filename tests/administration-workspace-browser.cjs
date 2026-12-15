@@ -47,12 +47,25 @@ async function run(){
       await page.goto("https://fixture.example.invalid/");
       for(const content of styles)await page.addStyleTag({content});
       for(const file of files)await page.addScriptTag({content:fs.readFileSync("docs/"+file+"-v1.js","utf8")});
+      await page.addScriptTag({content:fs.readFileSync("docs/resources-v15.js","utf8")});
       await page.evaluate(async()=>{
         const el=id=>document.getElementById(id);
         let visibility={revision:0,hidden:[]},layout={revision:0,items:[]};
+        const nativeId="00000000-0000-4000-8000-000000000101",importedId="00000000-0000-4000-8000-000000000102";
+        const resources=[{id:nativeId,title:"Native backpack checklist",card_type:"checklist",category:"builtin-backpacking",hidden:false,url:null}];
+        const pack=[{id:importedId,title:"Google source",display_title:"Imported backpack list",category:"backpacking"}];
+        window.__draftWrites=[];window.__openedDestinations=[];
         const client={async rpc(name,args){
           if(name.includes("save_")&&name.endsWith("visibility"))visibility={revision:1,hidden:args.p_hidden};
-          if(name.includes("save_")&&name.endsWith("layout"))layout={revision:1,items:args.p_items};
+          if(name==="save_toolbox_admin_navigation_layout_with_resources"){
+            window.__draftWrites.push(structuredClone(args.p_resources));
+            const items=structuredClone(args.p_items),mapping=new Map();
+            for(const resource of args.p_resources){
+              const id=crypto.randomUUID();mapping.set(resource.id,id);resources.push({...resource,id});
+            }
+            for(const item of items)for(const section of item.sections)for(const button of section.buttons)if(mapping.has(button.target))button.target=mapping.get(button.target);
+            layout={revision:layout.revision+1,items};
+          }else if(name.includes("save_")&&name.endsWith("layout"))layout={revision:layout.revision+1,items:args.p_items};
           return {data:name.endsWith("visibility")?visibility:layout};
         }};
         const common={client,getUnit:()=>"fictional",getAdminUnit:()=>"fictional",getGeneration:()=>1,nav:el("navigation")};
@@ -62,12 +75,13 @@ async function run(){
           return common.getUnit();
         },editor:el("administration-visibility")});
         unitInitialized=true;
-        const layoutEditor=window.createBasecampAdministrationLayout({...common,tools:{},icon:()=>document.createElement("span"),
+        const layoutEditor=window.createBasecampAdministrationLayout({...common,tools:{"packing-lists":{label:"Packing Lists",allowed:()=>true,open(){}}},icon:()=>document.createElement("span"),
           editor:el("administration-layout"),panel:el("custom-navigation-panel"),enter:()=>{
             el("admin-navigation").hidden=true;
             el("admin-panel").hidden=true;
             return true;
-          },listResources:async()=>[],openResource(){}});
+          },listResources:async()=>resources,listPacking:async()=>pack,listPlacements:async()=>[{key:"builtin-backpacking",area:"packing-lists",title:"Packing Lists — Backpacking"}],
+          openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
         window.__photoLoads=0;
         window.__toolOpens=[];
         for(const b of el("admin-navigation").querySelectorAll('[data-panel="leadership-reports-panel"],[data-panel="attendance-admin-panel"],[data-panel="quartermaster-admin-panel"]')){
@@ -379,13 +393,73 @@ async function run(){
       await editor.getByLabel("Button label").fill("Fictional website");
       await editor.getByLabel("Destination type").selectOption("website");
       await editor.getByLabel("Website URL",{exact:true}).fill("https://example.invalid/help");
+      await editor.getByLabel("Destination type").selectOption("checklist");
+      await editor.getByLabel("Destination type").selectOption("website");
+      assert.equal(await editor.getByLabel("Website URL",{exact:true}).inputValue(),"https://example.invalid/help");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      const addButton=async title=>{
+        await editor.getByRole("button",{name:"Add Button",exact:true}).click();
+        await editor.getByLabel("Button label").fill(title);
+        await editor.getByLabel("Destination type").selectOption("checklist");
+        await editor.getByLabel("Select checklist",{exact:true}).waitFor();
+      };
+      await addButton("Native destination");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await editor.getByRole("alert").filter({hasText:"Select an available destination"}).waitFor();
+      await editor.getByLabel("Search destinations").fill("Native");
+      assert.equal(await editor.getByLabel("Select checklist",{exact:true}).locator("option").count(),2);
+      await editor.getByLabel("Select checklist",{exact:true}).selectOption("00000000-0000-4000-8000-000000000101");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await addButton("Imported destination");
+      await editor.getByLabel("Search destinations").fill("Imported");
+      await editor.getByLabel("Select checklist",{exact:true}).selectOption("packing:00000000-0000-4000-8000-000000000102");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await addButton("Cancelled destination");
+      await editor.getByRole("button",{name:"Create new interactive checklist"}).click();
+      await editor.getByRole("button",{name:"Add checklist item"}).click();
+      await editor.getByLabel("Checklist item 1",{exact:true}).fill("Cancelled item");
+      await editor.getByRole("button",{name:"Cancel new resource"}).click();
+      await editor.getByRole("button",{name:"Cancel",exact:true}).click();
+      await addButton("New checklist");
+      await editor.getByRole("button",{name:"Create new interactive checklist"}).click();
+      assert.equal(await editor.getByLabel("Resource name").inputValue(),"New checklist");
+      await editor.getByLabel("Description / instructions").fill("Bring water.");
+      await editor.getByRole("button",{name:"Add checklist item"}).click();
+      await editor.getByLabel("Checklist item 1",{exact:true}).fill("Water");
+      await editor.getByRole("button",{name:"Add checklist item"}).click();
+      await editor.getByLabel("Checklist item 2",{exact:true}).fill("Food");
+      await editor.getByRole("button",{name:"Move item 2 up",exact:true}).click();
+      assert.equal(await editor.getByLabel("Checklist item 1",{exact:true}).inputValue(),"Food");
+      const audience=editor.getByRole("group",{name:"Resource visibility"});
+      await audience.getByRole("checkbox",{name:"Parents / Guardians",exact:true}).check();
+      await audience.getByRole("checkbox",{name:"Scouts",exact:true}).check();
+      await editor.getByRole("button",{name:"Use new resource"}).click();
+      assert.ok(await editor.getByLabel("Select checklist",{exact:true}).inputValue());
+      const stagedId=await editor.getByLabel("Select checklist",{exact:true}).inputValue();
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await addButton("Same new checklist");
+      await editor.getByLabel("Select checklist",{exact:true}).selectOption(stagedId);
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      assert.equal(await page.evaluate(()=>window.__draftWrites.length),0,"Apply and Cancel must not write resources");
       await editorActions.getByRole("button",{name:"Preview",exact:true}).click();
       await editor.locator("dialog").getByRole("heading",{name:"Sources"}).waitFor({state:"visible"});
       await editor.getByRole("button",{name:"Back to Admin",exact:true}).click();
       await editorActions.getByRole("button",{name:"Save layout",exact:true}).click();
+      await page.waitForFunction(()=>window.__draftWrites.length===1);
+      const staged=await page.evaluate(()=>window.__draftWrites[0]);
+      assert.equal(staged.length,1,"Multiple references create only one draft and cancelled work is excluded");
+      assert.deepEqual(staged[0].checklist_items.map(i=>i.label),["Food","Water"]);
+      assert.deepEqual(staged[0].visible_roles,["scout","parent"]);
       await page.locator("#navigation").getByRole("button",{name:"Training",exact:true}).click();
-      assert.equal(await page.locator("#custom-navigation-panel").getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");
+      const member=page.locator("#custom-navigation-panel");
+      assert.equal(await member.getByRole("link",{name:"Fictional website"}).getAttribute("href"),"https://example.invalid/help");
+      await member.getByRole("button",{name:"Native destination",exact:true}).click();
+      await member.getByRole("button",{name:"Imported destination",exact:true}).click();
+      await member.getByRole("button",{name:"New checklist",exact:true}).click();
+      await member.getByRole("button",{name:"Same new checklist",exact:true}).click();
+      const opened=await page.evaluate(()=>window.__openedDestinations);
+      assert.deepEqual(opened.slice(0,2),[["resource","00000000-0000-4000-8000-000000000101"],["packing","00000000-0000-4000-8000-000000000102"]]);
+      assert.equal(opened[2][1],opened[3][1],"Both buttons reference the same saved master");
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Workspace should fit the viewport");
       await page.evaluate(()=>{
         const nav=document.getElementById("admin-navigation");nav.hidden=false;

@@ -1104,3 +1104,11 @@
     #main #administration-layout .administration-inline-checklist-items input {grid-column:1/-1;}
   }
 }
+
+@media screen {
+  #main #administration-layout .administration-inline-resource .resource-audience {min-width:0;margin:0;padding:.4rem;}
+  #main #administration-layout .administration-inline-resource .resource-audience-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.25rem;}
+  #main #administration-layout .administration-inline-resource .resource-audience-option {display:flex;align-items:center;gap:.4rem;min-height:2rem;}
+  #main #administration-layout .administration-inline-resource .resource-audience-option input {width:18px;height:18px;min-width:18px;min-height:18px;margin:0;}
+  #main #administration-layout .administration-inline-resource .resource-audience-option span {min-width:0;overflow-wrap:anywhere;}
+}
