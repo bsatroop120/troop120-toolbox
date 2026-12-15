@@ -32,6 +32,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
   <nav id="account-navigation"><button data-panel="system-health-panel">System Health</button><button data-panel="admin-panel" data-tool="administration-home">Administration</button></nav>
   <section id="administration-workspace" hidden><div id="administration-layout" hidden></div><div id="administration-visibility" hidden></div></section>
   <section id="custom-navigation-panel" hidden></section>
+  <dialog id="administration-resource-dialog" aria-label="Resource"><div id="administration-resource-content"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
   <section id="packing-panel" hidden><div id="packing-center"><h2>Packing Lists</h2></div><div id="packing-reader" hidden></div></section>
   <section id="admin-panel">Member directory</section>
   ${photos}
@@ -46,10 +47,13 @@ async function run(){
       const page=await browser.newPage({viewport});
       page.on("pageerror", error=>{throw error;});
       await page.route("https://fixture.example.invalid/",route=>route.fulfill({contentType:"text/html",body}));
+      await page.route("https://docs.google.com/**",route=>route.fulfill({contentType:"text/html",body:"<p>Fictional read-only preview</p>"}));
+      await page.route("https://drive.google.com/**",route=>route.fulfill({contentType:"text/html",body:"<p>Fictional Drive preview</p>"}));
       await page.goto("https://fixture.example.invalid/");
       for(const content of styles)await page.addStyleTag({content});
       for(const file of files)await page.addScriptTag({content:fs.readFileSync("docs/"+file+"-v1.js","utf8")});
       await page.addScriptTag({content:fs.readFileSync("docs/resources-v15.js","utf8")});
+      await page.addScriptTag({content:fs.readFileSync("docs/google-destination-viewer-v1.js","utf8")});
       await page.evaluate(async()=>{
         const el=id=>document.getElementById(id);
         let visibility={revision:0,hidden:[]},layout={revision:0,items:[]};
@@ -57,7 +61,8 @@ async function run(){
         const resources=[{id:nativeId,title:"Native backpack checklist",card_type:"checklist",category:"builtin-backpacking",hidden:false,url:null}];
         const pack=[{id:importedId,title:"Google source",display_title:"Imported backpack list",category:"backpacking"}];
         window.__draftWrites=[];window.__openedDestinations=[];
-        const client={async rpc(name,args){
+        window.__folderRequests=[];window.__externalOpens=[];window.open=(...args)=>window.__externalOpens.push(args);
+        const client={functions:{async invoke(name,args){window.__folderRequests.push({name,body:args.body});return {data:{files:[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}]}};}},async rpc(name,args){
           if(name.includes("save_")&&name.endsWith("visibility"))visibility={revision:1,hidden:args.p_hidden};
           if(name==="save_toolbox_admin_navigation_layout_with_resources"){
             window.__draftWrites.push(structuredClone(args.p_resources));
@@ -78,7 +83,8 @@ async function run(){
           return common.getUnit();
         },editor:el("administration-visibility")});
         unitInitialized=true;
-        const layoutEditor=window.createBasecampAdministrationLayout({...common,tools:{"packing-lists":{label:"Packing Lists",allowed:()=>true,open(){}}},icon:()=>document.createElement("span"),
+        const viewer=window.createBasecampGoogleDestinationViewer({...common,dialog:el("administration-resource-dialog"),container:el("administration-resource-content")});
+        const layoutEditor=window.createBasecampAdministrationLayout({...common,openGoogle:viewer.open,tools:{"packing-lists":{label:"Packing Lists",allowed:()=>true,open(){}}},icon:()=>document.createElement("span"),
           editor:el("administration-layout"),panel:el("custom-navigation-panel"),enter:()=>{
             el("admin-navigation").hidden=true;
             el("admin-panel").hidden=true;
@@ -419,7 +425,12 @@ async function run(){
       await editor.getByLabel("Button label").fill("Scout Frontcountry Pack List");
       assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
       await editor.getByLabel("Destination type").selectOption("google-document");
-      await editor.getByLabel("Google Docs URL",{exact:true}).fill("https://docs.google.com/document/d/fictional-frontcountry/edit");
+      await editor.getByLabel("Google Docs URL",{exact:true}).fill("https://docs.google.com/document/d/fictional-frontcountry/edit?usp=sharing");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await editor.getByRole("region",{name:"Section: Frontcountry",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
+      await editor.getByLabel("Button label").fill("Frontcountry Documents");
+      await editor.getByLabel("Destination type").selectOption("google-folder");
+      await editor.getByLabel("Google Drive folder URL",{exact:true}).fill("https://drive.google.com/drive/folders/fictional-frontcountry-folder?usp=sharing");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Nav Item",exact:true}).click();
       await editor.getByLabel("Nav Item name").fill("Training");
@@ -544,12 +555,37 @@ async function run(){
       await page.evaluate(()=>window.__openPackingFixture());
       const packingHome=page.locator("#packing-center");
       const frontcountry=packingHome.getByRole("group",{name:"Frontcountry",exact:true});
-      const frontcountryLink=frontcountry.getByRole("link",{name:"Scout Frontcountry Pack List",exact:true});
+      const frontcountryLink=frontcountry.getByRole("button",{name:"Scout Frontcountry Pack List",exact:true});
       await page.locator("#administration-workspace").waitFor({state:"hidden"});
       assert.equal(await frontcountryLink.isVisible(),true,"Saved page-only section is visible on the Packing Lists directory");
-      assert.equal(await frontcountryLink.getAttribute("href"),"https://docs.google.com/document/d/fictional-frontcountry/edit");
+      assert.equal(await frontcountryLink.getAttribute("href"),null);
       assert.equal(await frontcountryLink.getAttribute("class"),"resource-center-card");
       assert.equal(await page.locator("#packing-reader").isVisible(),false);
+      const reader=page.locator("#administration-resource-dialog");
+      for(const mode of ["light","dark"]){
+        await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
+        await frontcountryLink.click();
+        await reader.waitFor({state:"visible"});
+        assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-frontcountry/preview");
+        assert.ok(await reader.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+        await reader.getByRole("button",{name:"Back",exact:true}).click();
+        await reader.waitFor({state:"hidden"});
+        assert.equal(await frontcountryLink.isVisible(),true);
+      }
+      await frontcountry.getByRole("button",{name:"Frontcountry Documents",exact:true}).click();
+      const folderDoc=reader.getByRole("button",{name:"Folder document",exact:true});
+      await folderDoc.waitFor({state:"visible"});
+      await folderDoc.click();
+      assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-folder-document/preview");
+      await reader.getByRole("button",{name:"Back to folder",exact:true}).click();
+      await folderDoc.waitFor({state:"visible"});
+      await reader.getByRole("button",{name:"Back",exact:true}).click();
+      await reader.waitFor({state:"hidden"});
+      const request=await page.evaluate(()=>window.__folderRequests[0]);
+      assert.equal(request.name,"resource-document-sources");
+      assert.deepEqual(Object.keys(request.body).sort(),["action","button_id","unit_id"]);
+      assert.equal(request.body.action,"list-navigation-folder");
+      assert.equal(await page.evaluate(()=>window.__externalOpens.length),0,"Google destinations never open external tabs by default");
       assert.equal(await page.locator("#navigation").getByRole("button",{name:"Scout Frontcountry Pack List",exact:true}).count(),0,"Page-only button does not leak into the sidebar");
       await page.evaluate(()=>{const el=id=>document.getElementById(id);el("packing-panel").hidden=true;});
       await page.locator("#navigation").getByRole("button",{name:"Training",exact:true}).click();
