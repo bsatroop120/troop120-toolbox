@@ -6698,5 +6698,35 @@
       "function:public.get_toolbox_provider_health("
     ],
     "test": "supabase/tests/201b_provider_health_snapshots.sql"
+  },
+  {
+    "version": "20261215011725",
+    "path": "supabase/migrations/20261215011725_unit_health_advisory_snooze.sql",
+    "git_blob": "59f9c9ec3d84b53d03e847450fc1986a387f107a",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "table:public.audit_logs",
+      "column:public.audit_logs.details",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:toolbox_private.provider_health_daily",
+      "column:toolbox_private.provider_health_daily.",
+      "function:toolbox_private.has_unit_admin_access(p_unit_id uuid)"
+    ],
+    "creates": [
+      "table:toolbox_private.health_advisory_snoozes",
+      "column:toolbox_private.health_advisory_snoozes.",
+      "constraint:toolbox_private.health_advisory_snoozes.",
+      "index:toolbox_private.health_advisory_snoozes_pkey",
+      "function:toolbox_private.snoozable_cloudflare_advisories(",
+      "function:toolbox_private.invalidate_health_advisory_snoozes()",
+      "trigger:toolbox_private.provider_health_daily.health_advisory_snapshot_invalidation",
+      "function:toolbox_private.get_health_advisory_snoozes(",
+      "function:public.get_toolbox_health_advisory_snoozes(",
+      "function:toolbox_private.save_health_advisory_snooze(",
+      "function:public.save_toolbox_health_advisory_snooze("
+    ],
+    "test": "supabase/tests/202b_unit_health_advisory_snooze.sql"
   }
 ]
