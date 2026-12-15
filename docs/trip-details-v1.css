@@ -166,4 +166,4 @@
 }
 
 /* The event-origin Back control remains accessible after save or a missing plan. */
-#meal-planning-panel[data-event-return="true"] #meal-back { display: inline-flex; width: auto; max-width: 100%; }
+#meal-planning-panel[data-event-return="true"]:has(#meal-editor[hidden]) #meal-back, #meal-planning-panel[data-event-return="true"] #meal-back { display: inline-flex; width: auto; max-width: 100%; }
