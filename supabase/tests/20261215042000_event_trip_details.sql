@@ -48,7 +48,11 @@ begin
    or original#>>'{automatic,scouts,0,name}' is distinct from 'Fictional Trip Details scout' then
   raise exception 'Going RSVP was not projected';
  end if;
- saved:=public.write_toolbox_trip_details(u,k,'save',1,'[{"field":"location","reset":false,"value":""}]');
+ -- The final combined replay also runs this historical fixture after the
+ -- publication feature. Publish explicitly when that feature is installed.
+ saved:=public.write_toolbox_trip_details(u,k,'save',1,
+  '[{"field":"location","reset":false,"value":""}]'::jsonb ||
+  case when original ? 'show_trip_details' then '[{"field":"show_trip_details","reset":false,"value":true}]'::jsonb else '[]'::jsonb end);
  if saved#>>'{overrides,location}' is distinct from '' then raise exception 'Explicit blank was lost'; end if;
  begin
   perform public.write_toolbox_trip_details(u,k,'save',1,'[]');
