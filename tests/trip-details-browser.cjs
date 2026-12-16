@@ -17,14 +17,14 @@ async function verify() {
      const errors=[];
      page.on("pageerror",error=>errors.push(error.message));
      await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1">
-      <div id="event-details-panel"><div class="event-detail-actions"><button id="event-detail-trip-details" hidden></button></div><div id="event-meal-choices"><button>Fictional Patrol</button></div></div><div id="adult"></div>
+      <div id="event-details-panel"><div class="event-detail-actions"><button id="event-detail-trip-details" hidden></button></div><div id="event-meal-choices"><button>Fictional Patrol</button></div></div><div id="manage-dialog"><div id="adult" class="manage-body"></div></div>
       <dialog id="trip-details-dialog">
       <h2>Trip Details</h2><button id="trip-details-close">Close</button>
       <div id="trip-details-fields"></div><p id="trip-details-status" role="status"></p>
       <button id="trip-details-retry" hidden>Retry</button><button id="trip-details-delete">Delete</button>
       </dialog>`);
      const docs=path.resolve(__dirname,"../docs");
-     for(const style of ["styles-v149.css","event-information-v15.css","trip-details-v1.css"]) await page.addStyleTag({content:fs.readFileSync(path.join(docs,style),"utf8")});
+     for(const style of ["styles-v149.css","event-information-v15.css","family-directory-v4.css","trip-details-v1.css"]) await page.addStyleTag({content:fs.readFileSync(path.join(docs,style),"utf8")});
      for (const file of ["trip-details-model-v1.js","trip-details-autosave-v1.js","event-information-v11.js",
        "adult-trip-details-v1.js","trip-details-layout-v1.js","trip-details-view-v1.js"]) {
       await page.addScriptTag({path:path.join(docs,file)});
@@ -71,6 +71,21 @@ async function verify() {
       await trip.load(context);
      });
      const consent=page.getByLabel("Adult has consented to share this phone in Trip Details");
+     const adultForm=page.locator(".adult-trip-details");
+     await adultForm.getByRole("button",{name:"Add training or certification"}).click();
+     for (const checkbox of await adultForm.getByRole("checkbox").all()) {
+      const geometry=await checkbox.evaluate(input=>{
+       const box=input.getBoundingClientRect();
+       const label=input.closest("label").getBoundingClientRect();
+       return {width:box.width,height:box.height,offset:box.left-label.left};
+      });
+      assert.ok(geometry.width<=20 && geometry.height<=20 && geometry.offset<=2);
+     }
+     await adultForm.getByRole("button",{name:"Remove record"}).click();
+     const formWidth=(await adultForm.boundingBox()).width;
+     for (const button of await adultForm.getByRole("button").all()) {
+      assert.ok((await button.boundingBox()).width<formWidth*.85);
+     }
      assert.equal(await consent.isChecked(),false);
      await consent.check();
      await page.getByRole("button",{name:"Save details",exact:true}).click();

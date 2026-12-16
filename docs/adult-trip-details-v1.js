@@ -15,10 +15,13 @@ window.createBasecampAdultTripDetails = function ({client, unit, member, isCurre
   const wrapper = document.createElement("label");
   const input = document.createElement("input");
   input.type = type;
-  if (type === "checkbox") input.checked = value;
-  else input.value = value;
+  if (type === "checkbox") {
+   wrapper.className = "adult-trip-details-check";
+   input.checked = value;
+  } else input.value = value;
   if (max && type === "text") input.maxLength = max;
-  wrapper.append(document.createTextNode(label), input);
+  if (type === "checkbox") wrapper.append(input, document.createTextNode(label));
+  else wrapper.append(document.createTextNode(label), input);
   container.append(wrapper);
   return input;
  }
@@ -64,8 +67,13 @@ window.createBasecampAdultTripDetails = function ({client, unit, member, isCurre
   }));
   records.append(row);
  }
- button(fields, "Add training or certification").addEventListener("click", () => addRecord());
- button(fields, "Save details", "submit");
+ const actions = document.createElement("div");
+ actions.className = "adult-trip-details-actions";
+ const addCertification = button(actions, "Add training or certification");
+ addCertification.className = "secondary";
+ addCertification.addEventListener("click", () => addRecord());
+ button(actions, "Save details", "submit");
+ fields.append(actions);
  form.append(fields, status);
 
  function render(data) {
