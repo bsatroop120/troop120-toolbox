@@ -7,6 +7,17 @@
     ["google-document","Google Drive File"],["google-folder","Google Drive Folder"],["website","External website"],
     ["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]
   ];
+  const destinationGuidance = {
+    tool:"Open an existing BASE C.A.M.P. tool without creating a resource.",
+    resource:"Reuse a saved resource page. Its original permissions and content remain unchanged.",
+    "uploaded-documents":"Choose a saved private document resource or manage uploads in Resource Management.",
+    "google-document":"Link to a Google Drive file, including Docs, Sheets, Slides and Forms.",
+    "google-folder":"Link to a Google Drive folder, not an individual file.",
+    website:"Link to an external HTTPS website.",
+    written:"Reuse saved written content or prepare a new written resource.",
+    checklist:"Reuse a native checklist or an imported packing list, or prepare a new checklist.",
+    video:"Link to a video using its HTTPS address."
+  };
   const referenceKinds = new Set(["resource","uploaded-documents","written","checklist"]);
   const googleKinds = new Set(["google-document","google-folder"]);
   const googleFileLinks=value=>root.BasecampGoogleDestinationLinks?.fileUrlLinks(value)||null;
@@ -781,10 +792,29 @@
         : null;
       const error=make("p","","administration-destination-error");
       error.setAttribute("role","alert");error.hidden=true;
+      const errorId="administration-entry-error";
+      error.id=errorId;
       const showError=message=>{error.textContent=message;error.hidden=!message;};
       const values=new Map(),searches=new Map(),localDrafts=new Map();
       if(entry?.kind)values.set(kind.value,entry.kind==="packing-list"?"packing:"+entry.target:entry.target);
-      let target, searchInput=null, drawnKind, creating=null, refreshing=false;
+      let target, searchInput=null, drawnKind, creating=null, refreshing=false, submit;
+      const guide=make("p","","administration-destination-guide");
+      const summary=make("div","","administration-destination-summary");
+      summary.setAttribute("role","status");
+      function updateSummary(){
+        if(!target)return;
+        const reference=kind.value==="tool"||referenceKinds.has(kind.value);
+        const selected=reference?sourceGroups().flatMap(([,rows])=>rows).find(([id])=>id===target.value):null;
+        const url=reference?null:safeDestinationUrl(kind.value,target.value.trim());
+        const title=reference?selected?.[1]:url?new URL(url).hostname:null;
+        summary.replaceChildren(make("strong",title?"Selected destination":"Destination not selected"),
+          make("span",title||"Choose an available resource or enter a valid link."));
+        summary.dataset.ready=String(!!title);
+      }
+      function setCreating(value){
+        creating=value;
+        if(submit)submit.disabled=!!value;
+      }
       const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...localDrafts.values()];
       function sourceGroups(){
         if(kind.value==="tool")return [["Existing tools",Object.entries(tools).map(([key,tool])=>[key,tool.label])]];
@@ -804,7 +834,7 @@
         const selectedDraft=localDrafts.get(previous);
         const initial=selectedDraft&&selectedDraft.card_type===(isChecklist?"checklist":"written")?structuredClone(selectedDraft):null;
         const model=initial||{id:root.crypto.randomUUID(),title:label.value.trim(),description:"",body:"",card_type:isChecklist?"checklist":"written",category:available[0].key,visible_roles:[roles.value||"everyone"],hidden:false,checklist_items:[],pending:true};
-        creating=model;showError("");
+        setCreating(model);showError("");
         const group=make("section","","administration-inline-resource");
         group.append(make("h4",isChecklist?"Create interactive checklist":"Create written resource"),make("p","This resource will be created only when you save the layout."));
         const name=make("input");name.maxLength=160;name.value=model.title;
@@ -828,7 +858,7 @@
           group.append(make("p","Add and reorder the items on the master list."),rows,add);drawItems();
         }else group.append(field("Written content",body));
         const controls=make("div","","administration-dialog-actions");
-        controls.append(action("Cancel new resource",()=>{creating=null;values.set(kind.value,previous);drawTarget(false);}),action("Use new resource",()=>{
+        controls.append(action("Cancel new resource",()=>{setCreating(null);values.set(kind.value,previous);drawTarget(false);}),action("Use new resource",()=>{
           const title=name.value.trim(),desc=description.value.trim(),content=body.value.trim();
           if(!title||title.length>160||/[\x00-\x1f\x7f]/.test(title+desc)||!category.value){showError("Enter a valid resource name, section and description.");return;}
           const items=model.checklist_items.map(i=>({id:i.id,label:i.label.trim()}));
@@ -838,9 +868,9 @@
           if(!visibility.visible_roles.length||visibility.visible_roles.length>5){showError("Choose Everyone or one to five resource roles.");return;}
           const resource={...model,title,description:desc,body:isChecklist?"":content,category:category.value,...visibility,checklist_items:isChecklist?items:[]};
           localDrafts.set(resource.id,resource);
-          creating=null;values.set(kind.value,resource.id);drawTarget(false);
+          setCreating(null);values.set(kind.value,resource.id);drawTarget(false);
         }));
-        group.append(controls);destination.replaceChildren(group);kind.disabled=true;
+        group.append(controls);destination.replaceChildren(guide,group);kind.disabled=true;name.focus();
       }
       async function refreshChoices(){
         if(refreshing||!currentSession())return;
@@ -862,7 +892,7 @@
           values.set(drawnKind,target.value);
           if(searchInput)searches.set(drawnKind,searchInput.value);
         }
-        drawnKind=kind.value;kind.disabled=false;searchInput=null;showError("");
+        drawnKind=kind.value;kind.disabled=false;searchInput=null;showError("");guide.textContent=destinationGuidance[kind.value]||"";
         const value=values.get(kind.value)||"";
         if (kind.value === "tool" || referenceKinds.has(kind.value)) {
           const groups=sourceGroups();
@@ -884,17 +914,19 @@
             target.value=selected||"";
             note.textContent=catalogWarning||(count?"Choose a saved destination. Its own permissions still apply.":query?"No matching destinations.":"No eligible saved destinations. Refresh choices or create a resource where available.");
           };
-          drawOptions(value);search.addEventListener("input",()=>drawOptions(target.value));
-          target.addEventListener("change",()=>showError(""));
-          destination.replaceChildren(field("Search destinations",search),field(caption,target),note);
-          if(["checklist","written","resource"].includes(kind.value))destination.append(action(kind.value==="checklist"?"Create new interactive checklist":"Create written content",()=>{
+          drawOptions(value);search.addEventListener("input",()=>{drawOptions(target.value);updateSummary();});
+          target.addEventListener("change",()=>{showError("");updateSummary();});
+          destination.replaceChildren(guide,field("Search destinations",search),field(caption,target),note,summary);
+          const resourceActions=make("div","","administration-destination-actions");
+          destination.append(resourceActions);
+          if(["checklist","written","resource"].includes(kind.value))resourceActions.append(action(kind.value==="checklist"?"Create new interactive checklist":"Create written content",()=>{
             values.set(kind.value,target.value);createResourceDraft();
           }));
           const refresh=action("Refresh choices",()=>void refreshChoices());refresh.disabled=refreshing;
-          destination.append(refresh);
+          resourceActions.append(refresh);
           if(kind.value==="uploaded-documents"){
             destination.append(make("p","Upload private files using the existing resource editor. Saved document resources can be reused by multiple buttons."));
-            if(manageDocuments)destination.append(action("Manage / upload documents",()=>{
+            if(manageDocuments)resourceActions.append(action("Manage / upload documents",()=>{
               values.set(kind.value,target.value);
               dialog.close();
               const opened=manageDocuments(label.value.trim(),()=>{
@@ -908,9 +940,11 @@
           target = make("input");target.type = "url";target.maxLength = 2048;target.value = value;
           const preview=make("a","Test link");preview.target="_blank";preview.rel="noopener noreferrer";
           const update=()=>{const url=safeDestinationUrl(kind.value,target.value.trim());preview.hidden=!url;if(url)preview.href=url;else preview.removeAttribute("href");showError("");};
-          target.addEventListener("input",update);update();
-          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),make("p",kind.value==="google-document"?"Paste a full Google Docs, Sheets, Slides, Forms or Drive file link. Google sharing permissions still apply. Use Google Drive Folder for a folder.":"Use an HTTPS link. Access is controlled by the original provider."),preview);
+          target.addEventListener("input",()=>{update();updateSummary();});update();
+          destination.replaceChildren(guide,field(urlLabels[kind.value]||"Destination URL",target),make("p",kind.value==="google-document"?"Paste a full Google Docs, Sheets, Slides, Forms or Drive file link. Google sharing permissions still apply. Use Google Drive Folder for a folder.":"Use an HTTPS link. Access is controlled by the original provider."),preview,summary);
         }
+        target.setAttribute("aria-describedby",errorId);
+        updateSummary();
       }
       form.noValidate=true;
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
@@ -943,9 +977,10 @@
         kind.addEventListener("change",()=>drawTarget());
         drawTarget(false);
       }
+      if(type==="Button")form.append(make("p","Apply updates this button in the layout draft. Save layout publishes the changes. Cancel closes this editor without applying changes.","administration-destination-help"));
       form.append(error);
       form.append(field(type === "Nav Item" ? "Hide from Left Nav" : "Hide "+type,hidden));
-      const submit = make("button", "Apply");
+      submit = make("button", "Apply");
       submit.type = "submit";
       const dialogActions = make("div", "", "administration-dialog-actions");
       if (entry && !entry.anchor) {
