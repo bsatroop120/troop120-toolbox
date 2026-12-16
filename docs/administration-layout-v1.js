@@ -18,6 +18,10 @@
   const locationOf = entry => displayLocations.some(([value])=>value===entry?.display) ? entry.display : "page";
   const onSurface = (entry,surface) => locationOf(entry)===surface || locationOf(entry)==="both";
   const displayName = entry => displayLocations.find(([value])=>value===locationOf(entry))[1];
+  // Describe the stored audience, without claiming a member has access to its destination.
+  const audienceName = entry => !entry.roles?.length || entry.roles.includes("everyone")
+    ? "Everyone" : entry.roles.map(role=>audiences.find(([value])=>value===role)?.[1]||"Configured audience").join(", ");
+  const countLabel = (count, noun) => count+" "+noun+(count===1?"":"s");
   const audienceAllows=(entry,audience)=>!entry.hidden&&(!entry.roles||audience==="everyone"||entry.roles.includes("everyone")||entry.roles.includes(audience));
   const fits=(section,button)=>["page","nav"].every(surface=>!onSurface(button,surface)||onSurface(section,surface));
   function visibleGroups(item,surface,audience="everyone",canOpen=()=>true){
@@ -137,10 +141,31 @@
     const picker = make("section", "", "administration-layout-picker");
     const pickerHeader = make("header", "", "administration-picker-header");
     const pickerTitle = make("div");
-    pickerTitle.append(make("h3", "Nav Items"), make("p", "Choose an item to edit."));
+    pickerTitle.append(make("h3", "Nav Items"));
     const addSlot = make("div");
     pickerHeader.append(pickerTitle, addSlot);
     const list = make("div", "", "administration-layout-list");
+    const filterBar = make("div", "", "administration-picker-filter");
+    const filter = make("input");
+    filter.type="search";
+    filter.placeholder="Find a page…";
+    filter.setAttribute("aria-label","Find a navigation item");
+    const filterFeedback=make("span","","administration-picker-feedback");
+    filterFeedback.setAttribute("role","status");
+    filterBar.append(filter,filterFeedback);
+    const filterList=()=>{
+      const query=filter.value.trim().toLocaleLowerCase();
+      let count=0;
+      for(const child of list.children){
+        if(!child.dataset.pageLabel)continue;
+        child.hidden=!child.dataset.pageLabel.toLocaleLowerCase().includes(query);
+        if(!child.hidden)count++;
+      }
+      const customHeading=list.querySelector(".administration-custom-nav-heading");
+      if(customHeading)customHeading.hidden=![...list.children].some(child=>child.dataset.customPage==="true"&&!child.hidden);
+      filterFeedback.textContent=query?(count?(count+" "+(count===1?"match":"matches")):"No matching pages."):"";
+    };
+    filter.addEventListener("input",filterList);
     const detail = make("section", "", "administration-layout-detail");
     const photoSlot = make("div", "", "administration-inline-photos");
     photoSlot.setAttribute("aria-label", "Album management");
@@ -151,7 +176,8 @@
     if (topActions) topActions.append(controls);
     const status = make("p");
     status.setAttribute("role", "status");
-    const changes = make("span");
+    const changes = make("span","","administration-layout-save-state");
+    changes.setAttribute("role","status");
     const footer = make("div", "", "administration-editor-footer");
     const dialog = make("dialog");
     const dialogTitle = make("h3");
@@ -160,7 +186,7 @@
     const form = make("form");
     dialog.append(dialogTitle, form);
     const workspace = make("div", "", "administration-layout-workspace");
-    picker.append(pickerHeader, list);
+    picker.append(pickerHeader, filterBar, list);
     workspace.append(picker, detail);
     if (!topActions) editor.append(controls);
     editor.append(workspace, footer, status, dialog);
@@ -478,6 +504,7 @@
       if(addition.children.length)target.append(addition);
     }
     function move(items, index, direction) {
+      if (busy) return;
       const target = index + direction;
       if (target < 0 || target >= items.length) return;
       const first=draft.indexOf(items[index]), second=draft.indexOf(items[target]);
@@ -501,21 +528,29 @@
         const text=make("span","","administration-entry-text");
         const metadata=make("span","","administration-entry-meta");
         const description=isSection
-          ? "Section · "+entry.buttons.length+(entry.buttons.length===1?" button":" buttons")
+          ? "Section · "+countLabel(entry.buttons.length,"button")
           : kinds.find(([value])=>value===editorKind(entry))?.[1]||"Button";
         metadata.append(make("span",description,"administration-entry-type"));
         const location=make("small",displayName(entry),"administration-location-badge");
         location.dataset.display=locationOf(entry);
-        metadata.append(location);
+        const audience=make("small",audienceName(entry),"administration-audience-badge");
+        audience.title="Configured audience; actual destination access still depends on permissions.";
+        metadata.append(location,audience);
+        metadata.id="administration-entry-meta-"+entry.id;
         text.append(label,metadata);
+        editButton.setAttribute("aria-describedby",metadata.id);
         const glyph=icon(isSection?"list":entry.icon||"file");
         glyph.classList.add("administration-entry-icon");
         glyph.setAttribute("aria-hidden","true");
         editButton.replaceChildren(glyph,text);
         editButton.setAttribute("aria-label",entry.label+(entry.hidden?" (Hidden)":""));
         editButton.title="Edit "+(isSection?"section":"button");
+        const editHint=make("small","Edit","administration-entry-edit-hint");
+        editHint.setAttribute("aria-hidden","true");
+        metadata.append(editHint);
       }
       element.append(editButton);
+      editButton.dataset.layoutFocus="edit-"+entry.id;
       const handle=make("span","↕","administration-drag-handle");
       handle.setAttribute("aria-hidden","true");
       handle.draggable=!busy;
@@ -534,6 +569,8 @@
         const button = action(direction === -1 ? "↑" : "↓", () => move(items,index,direction));
         button.disabled = busy || !items[index+direction];
         button.setAttribute("aria-label", label + " " + entry.label);
+        button.title=label+" "+entry.label;
+        button.dataset.layoutFocus=(direction===-1?"up-":"down-")+entry.id;
         element.append(button);
       }
       return element;
@@ -543,10 +580,19 @@
       controls.hidden = editor.hidden;
       if (editor.hidden || selected !== "pictures") closeInlinePhotos();
       if (editor.hidden) return;
+      const focused=doc.activeElement?.dataset?.layoutFocus;
+      const restoreFocus=()=>{
+        if(!focused)return;
+        const candidates=[...editor.querySelectorAll("[data-layout-focus]")];
+        const same=candidates.find(node=>node.dataset.layoutFocus===focused&&!node.disabled&&!node.closest("[hidden]"));
+        const id=focused.replace(/^(?:up|down|edit)-/,"");
+        const fallback=candidates.find(node=>node.dataset.layoutFocus==="edit-"+id&&!node.disabled&&!node.closest("[hidden]"));
+        (same||fallback)?.focus({preventScroll:true});
+      };
       const item = current();
       const add = action("Add Nav Item", () => editEntry("Nav Item", draft, null));
       const preview = action("Preview", () => showPreview(item));
-      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); pendingResources.clear(); render(); });
+      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); pendingResources.clear(); if(!current()&&!defaultFor(selected))selected=defaultSelection; render(); });
       const save = action("Save layout", () => void saveLayout());
       add.disabled = busy;
       preview.disabled = !item || busy;
@@ -554,7 +600,8 @@
       save.classList.remove("secondary");
       addSlot.replaceChildren(add);
       controls.replaceChildren(preview, save);
-      changes.textContent = dirty() ? "Unsaved layout changes" : "Layout saved";
+      changes.textContent = busy ? "Saving layout…" : dirty() ? "Unsaved layout changes" : "Layout saved";
+      changes.dataset.dirty=String(dirty());
       footer.replaceChildren(changes, discard);
       const navLabel = (label, glyph, description) => {
         const text = make("span", "", "administration-nav-label");
@@ -568,22 +615,39 @@
         link.append(...navLabel(entry?.label || label, entry?.icon || glyph, entry?.hidden ? "Hidden from Left Nav" :
           {fixed:"Dedicated page",photos:"Albums & visibility"}[mode]));
         link.setAttribute("aria-pressed",String(selected===anchor));
+        link.dataset.pageLabel=entry?.label||label;
+        link.dataset.layoutFocus="edit-"+anchor;
         return link;
       });
       const custom = editableCustom();
-      list.replaceChildren(...builtinRows,...custom.map((entry, i) => {
+      const customHeading=make("h4","Custom pages","administration-custom-nav-heading");
+      list.replaceChildren(...builtinRows,...(custom.length?[customHeading]:[]),...custom.map((entry, i) => {
         const line = row(custom, entry, i, () => { selected = entry.id; render(); });
         const link = line.firstElementChild;
         link.setAttribute("aria-pressed",String(selected===entry.id));
         link.replaceChildren(...navLabel(entry.label, entry.icon, entry.hidden ? "Hidden from Left Nav" : "Custom"));
+        line.dataset.pageLabel=entry.label;
+        line.dataset.customPage="true";
         return line;
       }));
+      filterList();
       const builtin=defaultFor(selected);
       const header = make("header", "", "administration-detail-header");
       const title = make("div");
       const name = make("h3");
       if (item || builtin) name.append(icon(item?.icon || builtin[2]), doc.createTextNode(item?.label || builtin[1]));
       title.append(name);
+      if(selected!=="pictures"&&selected!=="new"&&(item||builtin)){
+        const mode=builtin?.[3];
+        const summary=make("p","","administration-selected-summary");
+        const type=make("span",!builtin?"Custom page":mode==="fixed"?"Protected page":mode==="editable"?"Editable built-in page":"Extendable built-in page","administration-page-type");
+        summary.append(type);
+        if(item){
+          summary.append(make("span",countLabel(item.sections.filter(section=>!section.builtin).length,"custom section")+" · "+countLabel(item.sections.reduce((total,section)=>total+section.buttons.length,0),"configured button")));
+          if(!builtin||mode==="editable")summary.append(make("span",item.hidden?"Hidden from Left Nav":"Audience: "+audienceName(item)));
+        }
+        title.append(summary);
+      }
       header.append(title);
       const body = make("div", "", "administration-detail-body");
       detail.dataset.navItem = selected;
@@ -597,20 +661,24 @@
         if(selected==="pictures"){
           body.append(make("h4","Album management","administration-detail-caption"),photoSlot);
           editor.dispatchEvent(new CustomEvent("administration-inline-photos-open", {bubbles:true,detail:photoSlot}));
-        }else if(builtin)body.append(make("p","The existing Nav Item and tool are protected."));
+        }else if(builtin)body.append(make("p","This built-in page keeps its dedicated tools and layout. Custom sections cannot be added here.","administration-dedicated-page"));
+        restoreFocus();
         return;
       }
       if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
       const customHeader = make("div","","administration-custom-header");
       const customTitle = make("div");
-      customTitle.append(make("h4",builtin?"Custom sections":"Sections & buttons","administration-content-heading"));
+      customTitle.append(make("h4","Sections & buttons","administration-content-heading"));
+      if(builtin)customTitle.append(make("p","Add sections or buttons without replacing built-in tools.","administration-page-hint"));
       const addSection = action("Add Section", () => editEntry("Section", item.sections, null));
       addSection.prepend(make("span","+ ","administration-section-add-icon"));
       addSection.setAttribute("aria-label","Add Section");
       addSection.disabled = busy;
       customHeader.append(customTitle,addSection);
       body.append(customHeader);
-      if(!item.sections.some(section=>!section.builtin))body.append(make("p","No custom sections yet.","administration-custom-empty"));
+      const customSections=item.sections.filter(section=>!section.builtin);
+      const builtInHeading=make("h4","Built-in sections","administration-section-category");
+      const customSectionsHeading=make("h4","Custom sections","administration-section-category");
       const ordered=[...item.sections.filter(section=>section.builtin),...item.sections.filter(section=>!section.builtin)];
       for(const old of (visibility?.querySelectorAll("[data-layout-section-buttons]")||[]))old.remove();
       for (const section of ordered) {
@@ -619,6 +687,8 @@
         const box = make("section", "", "administration-group administration-custom-section");
         box.setAttribute("aria-label","Section: "+section.label);
         if(section.builtin&&!existingGroup){
+          if(!builtInHeading.isConnected)body.append(builtInHeading);
+          box.dataset.protectedSection="true";
           const header=make("div","","administration-protected-section");
           header.append(make("h4",section.label,"administration-section-heading"),make("small","Protected"));
           box.append(header);
@@ -629,7 +699,8 @@
             box.append(line);
           }
         }else if(!section.builtin){
-          const siblings=item.sections.filter(entry=>!entry.builtin);
+          if(builtin&&!customSectionsHeading.isConnected)body.append(customSectionsHeading);
+          const siblings=customSections;
           box.append(row(siblings,section,siblings.indexOf(section),()=>editEntry("Section",item.sections,section)));
         }
         const children=make("div","","administration-section-children");
@@ -637,7 +708,7 @@
         for (const [j, button] of section.buttons.entries()) {
           buttons.append(row(section.buttons, button, j, () => editEntry("Button", section.buttons, button, item)));
         }
-        if(!section.buttons.length)buttons.append(make("p","No buttons yet.","administration-section-empty"));
+        if(!section.buttons.length)buttons.append(make("p",section.builtin?"No added buttons.":"No buttons yet.","administration-section-empty"));
         const addButton=action("Add Button", () => editEntry("Button", section.buttons, null, item));
         addButton.classList.add("administration-section-add");
         addButton.disabled=busy;
@@ -655,6 +726,11 @@
           body.append(box);
         }
       }
+      if(!customSections.length){
+        if(builtin)body.append(customSectionsHeading);
+        body.append(make("p","No custom sections yet. Use Add Section to create one.","administration-custom-empty"));
+      }
+      restoreFocus();
     }
     function showPreview(item) {
       if (!item) return;
@@ -860,6 +936,8 @@
       }
       if (type !== "Section") form.append(field("Icon",glyph));
       form.append(field("Visibility",roles));
+      const audienceHint=make("p","Audience controls who sees this item. Existing tool and resource permissions still apply.","administration-page-hint");
+      form.append(audienceHint);
       if (type === "Button") {
         form.append(field("Destination type",kind), destination, field("Section",placement));
         kind.addEventListener("change",()=>drawTarget());
@@ -870,12 +948,18 @@
       const submit = make("button", "Apply");
       submit.type = "submit";
       const dialogActions = make("div", "", "administration-dialog-actions");
-      if (entry && !entry.anchor) dialogActions.append(action("Remove "+type, () => {
-        if (!root.confirm("Remove this "+type+" from the layout?")) return;
-        entries.splice(entries.indexOf(entry),1);
-        dialog.close();
-        render();
-      }));
+      if (entry && !entry.anchor) {
+        const remove=action("Remove "+type, () => {
+          if (!currentSession()||busy||!entries.includes(entry)||!root.confirm("Remove this "+type+" from the layout?")) return;
+          entries.splice(entries.indexOf(entry),1);
+          if(type==="Nav Item"&&selected===entry.id){selected=defaultSelection;filter.value="";}
+          dialog.close();
+          render();
+        });
+        remove.classList.remove("secondary");
+        remove.classList.add("danger");
+        dialogActions.append(remove);
+      }
       dialogActions.append(action("Cancel",()=>dialog.close()), submit);
       form.append(dialogActions);
       form.onsubmit = event => {
@@ -910,7 +994,7 @@
         const destinationEntries = placement ? item.sections.find(section => section.id === placement.value).buttons : entries;
         if (entry && entries !== destinationEntries) entries.splice(entries.indexOf(entry),1);
         if (!entry || entries !== destinationEntries) destinationEntries.push(rowEntry);
-        if (type === "Nav Item") selected = rowEntry.anchor||rowEntry.id;
+        if (type === "Nav Item") { selected = rowEntry.anchor||rowEntry.id; filter.value=""; }
         dialog.close();
         render();
       };
@@ -1005,6 +1089,7 @@
       serial++;editSession++;catalogRequest++;memberRequest++;
       loaded=busy=false;
       selected=defaultSelection;
+      filter.value="";
       draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
       pendingResources.clear();catalogWarning="";
       status.textContent="";
