@@ -239,7 +239,7 @@ async function run(){
             const failure=window.__draftFailure;window.__draftFailure=null;
             if(failure==="network")throw Error("Fictional connection interrupted");
             if(failure==="server")return {error:{code:"XX000",message:"Fictional server error"}};
-            if(failure==="conflict" || args.p_expected_revision!==layout.revision)return {error:{code:"40001",message:"Fictional stale revision"}};
+            if(args.p_expected_revision!==layout.revision)return {error:{code:"40001",message:"Fictional stale revision"}};
             window.__draftWrites.push(structuredClone(args.p_resources));
             const items=structuredClone(args.p_items),mapping=new Map();
             for(const resource of args.p_resources){
@@ -247,6 +247,7 @@ async function run(){
             }
             for(const item of items)for(const section of item.sections)for(const button of section.buttons)if(mapping.has(button.target))button.target=mapping.get(button.target);
             layout={revision:layout.revision+1,items};
+            if(failure==="lost-response")throw Error("Fictional response lost after commit");
           }else if(name.includes("save_")&&name.endsWith("layout"))layout={revision:layout.revision+1,items:args.p_items};
           return {data:name.endsWith("visibility")?visibility:layout};
         }};
@@ -746,11 +747,10 @@ async function run(){
       await editor.locator("dialog").getByRole("heading",{name:"Sources"}).waitFor({state:"visible"});
       await editor.getByRole("button",{name:"Back to Admin",exact:true}).click();
       const saveDraft=editorActions.getByRole("button",{name:"Save layout",exact:true});
-      for(const failure of ["server","network","conflict"]){
+      for(const failure of ["server","network"]){
         await page.evaluate(failure=>window.__draftFailure=failure,failure);
         await saveDraft.click();
-        const message=failure==="conflict"?"The layout changed. Your unsaved edits are retained.":"Save could not be confirmed. Your edits are retained.";
-        await editor.locator('p[role="status"]').filter({hasText:message}).waitFor();
+        await editor.locator('p[role="status"]').filter({hasText:"Save could not be confirmed. Your edits are retained."}).waitFor();
         assert.equal(await saveDraft.isEnabled(),true,"Save recovers after "+failure);
         assert.equal(await editor.getByRole("button",{name:"Discard layout changes",exact:true}).isEnabled(),true);
         assert.equal(await editor.locator(".administration-layout-save-state").textContent(),"Unsaved layout changes");
@@ -758,11 +758,24 @@ async function run(){
         assert.equal(await sectionCard.getByRole("button",{name:"Same new checklist",exact:true}).count(),1);
         assert.equal(await page.evaluate(()=>window.__draftWrites.length),0,"Failed attempt created no master");
       }
+      // The server commits, but the client never receives the response.
+      // Repeating the exact expected revision must not create a second master.
+      await page.evaluate(()=>window.__draftFailure="lost-response");
       await saveDraft.click();
       await page.waitForFunction(()=>window.__draftWrites.length===1);
+      await editor.locator('p[role="status"]').filter({hasText:"Save could not be confirmed. Your edits are retained."}).waitFor();
+      assert.equal(await saveDraft.isEnabled(),true);
+      await saveDraft.click();
+      await editor.locator('p[role="status"]').filter({hasText:"The layout changed. Your unsaved edits are retained."}).waitFor();
+      assert.equal(await saveDraft.isEnabled(),true);
+      assert.equal(await editor.locator(".administration-layout-save-state").textContent(),"Unsaved layout changes");
+      assert.equal(await sectionCard.getByRole("button",{name:"New checklist",exact:true}).count(),1);
+      assert.equal(await page.evaluate(()=>window.__draftWrites.length),1,"A retry after a lost response does not create another master");
       const attempts=await page.evaluate(()=>window.__draftAttempts);
       assert.equal(attempts.length,4);
       for(const attempt of attempts.slice(1))assert.deepEqual(attempt,attempts[0],"Recovery retains identical revision, layout and draft IDs");
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
+      assert.equal(await editor.locator(".administration-layout-save-state").textContent(),"Layout saved");
       const staged=await page.evaluate(()=>window.__draftWrites[0]);
       assert.equal(staged.length,1,"Multiple references create only one draft and cancelled work is excluded");
       assert.deepEqual(staged[0].checklist_items.map(i=>i.label),["Food","Water"]);
