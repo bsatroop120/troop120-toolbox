@@ -305,7 +305,7 @@ async function run(){
         el("calendar-sources-admin-panel").querySelector("[data-calendar-integration]").addEventListener("click",()=>showCalendar("google-calendar-admin-panel"));
         await Promise.all([visibilityEditor.load(),layoutEditor.load()]);
       });
-      assert.equal(await page.locator(".administration-tabs button").count(),6);
+      assert.equal(await page.locator(".administration-tabs button").count(),7);
       await page.evaluate(()=>window.__openAdminHome());
       const directory=page.locator(".administration-directory");
       await directory.waitFor({state:"visible"});
@@ -317,7 +317,19 @@ async function run(){
       await page.evaluate(()=>window.__openAdminHome());
       assert.equal(await directory.locator("h2").textContent(),"Unit & Members");
       assert.equal(await directory.isVisible(),true);
-      assert.equal(await page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true}).count(),0);
+      const integrationTab=page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true});
+      assert.equal(await integrationTab.count(),1);
+      await integrationTab.click();
+      const googleModule=page.locator(".administration-groups").getByRole("button",{name:/Google Calendar/});
+      assert.equal(await googleModule.count(),1);
+      await page.evaluate(()=>document.querySelector('#admin-navigation button[data-panel="google-calendar-admin-panel"]').disabled=true);
+      await googleModule.waitFor({state:"detached"});
+      assert.match(await page.locator(".administration-groups").textContent(),/No tools are available/);
+      await page.evaluate(()=>document.querySelector('#admin-navigation button[data-panel="google-calendar-admin-panel"]').disabled=false);
+      await googleModule.waitFor({state:"visible"});
+      await googleModule.click();
+      await page.locator("#google-calendar-admin-panel").waitFor({state:"visible"});
+      assert.equal(await integrationTab.getAttribute("aria-pressed"),"true");
       await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).click();
       assert.equal(await page.locator(".administration-groups").getByRole("button",{name:/Google Calendar/}).count(),0);
       const eventTools=page.locator(".administration-groups .administration-module");
@@ -331,7 +343,7 @@ async function run(){
       assert.equal(await page.locator("#calendar-source-management").isVisible(),true);
       await page.locator("#calendar-sources-admin-panel").getByRole("button",{name:"Google Calendar",exact:true}).click();
       await page.locator("#google-calendar-admin-panel").waitFor({state:"visible"});
-      assert.equal(await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).getAttribute("aria-pressed"),"true");
+      assert.equal(await integrationTab.getAttribute("aria-pressed"),"true");
       for(const mode of ["light","dark"]){
         const surface=await page.evaluate(mode=>{
           document.documentElement.dataset.basecampAppearance=mode;
