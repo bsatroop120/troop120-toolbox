@@ -355,7 +355,25 @@ async function start() {
   let directoryConsent = new Map();
   const filterIds = ["directory-search","directory-role","directory-type","directory-status","directory-link","directory-request","directory-family"];
 
+  let profileAdultDetailsSeq=0;
+  function clearProfileAdultDetails(){
+    profileAdultDetailsSeq++;
+    el("profile-adult-details").hidden=true;
+    el("profile-adult-details-content").replaceChildren();
+  }
+  function openProfileAdultDetails(){
+    clearProfileAdultDetails();
+    const unit=mealUnit, memberId=ownAdultId, ticket=generation, actor=currentUser, seq=profileAdultDetailsSeq;
+    if(!unit||!memberId||!actor)return;
+    const isCurrent=()=>seq===profileAdultDetailsSeq&&ticket===generation&&unit===mealUnit&&memberId===ownAdultId&&actor===currentUser&&!el("profile-panel").hidden;
+    const details=window.createBasecampAdultTripDetails({client,unit,member:{id:memberId},isCurrent});
+    el("profile-adult-details-content").append(details.form);
+    el("profile-adult-details").hidden=false;
+    void details.load();
+  }
+
   function clearWorkspace() {
+    clearProfileAdultDetails();
     setAccessLoading(false);
     emailAuth.clearProfile();
     currentUser = null;
@@ -852,7 +870,7 @@ async function start() {
     if(id==="patrol-roster-panel"&&(!rosterViewRecord||rosterViewRecord.patrol_id!==patrolId))void loadRosterView(patrolId);
     if(id==="appearance-panel"){renderAppearance();if(!appearanceReady&&!appearanceLoading&&!appearanceBusy)void loadAppearance(generation);void branding.open();}else branding.close();
     if(id==="my-settings-panel"){mySettings.open(tool);quickAccess.open();}
-    if(id==="profile-panel"){void loadOwnResponsibility(generation);void adultPositions.loadOwn(generation);void loadHeaderPosition(generation);}
+    if(id==="profile-panel"){void loadOwnResponsibility(generation);void adultPositions.loadOwn(generation);void loadHeaderPosition(generation);openProfileAdultDetails();}else clearProfileAdultDetails();
     if(id==="my-scouts-panel")void loadMyScouts(generation,scoutTarget);
     else clearMyScouts(false);
     if(id==="planned-panel"&&tool){
