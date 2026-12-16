@@ -6997,7 +6997,8 @@
       "table:public.member_accounts",
       "table:public.user_roles",
       "function:toolbox_private.can_manage_unit_permission(",
-      "function:toolbox_private.is_system_member("
+      "function:toolbox_private.is_system_member(",
+      "function:toolbox_private.require_adult_trip_admin(p_unit_id uuid, p_member_id uuid)"
     ],
     "creates": [],
     "alters": [
