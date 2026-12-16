@@ -32,6 +32,8 @@ window.createBasecampAdultTripDetails = function ({client, unit, member, isCurre
   container.append(element);
   return element;
  }
+ const email = control(fields, "Contact email", "email", "");
+ email.maxLength = 254;
  const phone = control(fields, "Contact phone", "tel", "");
  phone.maxLength = 80;
  const share = control(fields, "Adult has consented to share this phone in Trip Details", "checkbox", false);
@@ -78,6 +80,7 @@ window.createBasecampAdultTripDetails = function ({client, unit, member, isCurre
 
  function render(data) {
   version = data.version;
+  email.value = data.contact_email ?? "";
   phone.value = data.phone;
   share.checked = data.share_phone;
   driver.checked = data.driver_eligible;
@@ -105,7 +108,7 @@ window.createBasecampAdultTripDetails = function ({client, unit, member, isCurre
   status.textContent = "Saving adult details.";
   try {
    const {data,error} = await client.rpc("save_toolbox_adult_trip_details", {
-    ...args, p_expected_version: version, p_phone: phone.value, p_share_phone: share.checked,
+    ...args, p_expected_version: version, p_contact_email: email.value, p_phone: phone.value, p_share_phone: share.checked,
     p_driver_eligible: driver.checked, p_passenger_capacity: Number(capacity.value),
     p_certifications: [...certifications.values()].map(value => value())
    });

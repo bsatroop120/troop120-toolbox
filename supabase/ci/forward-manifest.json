@@ -7005,5 +7005,27 @@
       "function:toolbox_private.require_adult_trip_admin(p_unit_id uuid, p_member_id uuid)"
     ],
     "test": "supabase/tests/20261216172000_adult_own_trip_details.sql"
+  },
+  {
+    "version": "20261216180000",
+    "path": "supabase/migrations/20261216180000_adult_contact_email.sql",
+    "git_blob": "acd200588f667283480307bdc21e8060584275ca",
+    "requires": [
+      "table:toolbox_private.adult_trip_details",
+      "table:public.member_accounts",
+      "table:auth.users",
+      "function:toolbox_private.require_adult_trip_admin(p_unit_id uuid, p_member_id uuid)",
+      "function:public.get_toolbox_adult_trip_details(p_unit_id uuid, p_member_id uuid)",
+      "function:public.save_toolbox_adult_trip_details(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_phone text, p_share_phone boolean, p_certifications jsonb, p_driver_eligible boolean, p_passenger_capacity integer)"
+    ],
+    "creates": [
+      "column:toolbox_private.adult_trip_details.contact_email",
+      "function:public.save_toolbox_adult_trip_details(p_unit_id uuid, p_member_id uuid, p_expected_version integer, p_phone text, p_share_phone boolean, p_certifications jsonb, p_driver_eligible boolean, p_passenger_capacity integer, p_contact_email text)",
+      "constraint:toolbox_private.adult_trip_details.adult_trip_details_contact_email_check"
+    ],
+    "alters": [
+      "function:public.get_toolbox_adult_trip_details(p_unit_id uuid, p_member_id uuid)"
+    ],
+    "test": "supabase/tests/20261216180000_adult_contact_email.sql"
   }
 ]
