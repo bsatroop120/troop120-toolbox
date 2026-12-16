@@ -8,6 +8,8 @@ const files=["system-health","administration-workspace","administration-visibili
 const html=fs.readFileSync("docs/index.html","utf8");
 const photos=html.match(/<section id="photos-panel" hidden>[\s\S]*?<\/section>/)?.[0];
 assert.ok(photos,"Use the real Pictures & Albums panel markup");
+const leadership=html.slice(html.indexOf('<div id="leadership-center"'),html.indexOf('<button type="button" id="leadership-center-back"'));
+assert.ok(leadership.includes('data-leadership-card="reports"'),"Use actual leadership grid markup");
 const styles=linkedAssets(html)
   .filter(file=>file.endsWith(".css")).map(file=>fs.readFileSync("docs/"+file,"utf8"));
 const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class="workspace"><div class="panel">
@@ -28,6 +30,7 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="calendar-sources-admin-panel">Annual Calendar</button>
     <button data-panel="google-calendar-admin-panel">Google Calendar</button>
   </nav>
+  <section id="leadership-reports-panel" hidden>${leadership}</section>
   <section id="dashboard-panel" hidden><h2>Dashboard</h2><div class="dashboard-card-grid"><article class="dashboard-card"><h3>Announcements</h3><div id="dashboard-announcements"></div></article></div></section>
   <nav id="navigation"><button data-panel="dashboard-panel">Dashboard</button><button data-panel="photos-panel">Pictures &amp; Albums</button><button data-panel="welcome-panel">New Scouts &amp; Parents</button></nav>
   <span id="system-health-badge" hidden></span>
@@ -274,6 +277,13 @@ async function run(){
           },listResources:async()=>resources,listPacking:async()=>pack,listPlacements:async()=>[{key:"builtin-backpacking",area:"packing-lists",title:"Packing Lists — Backpacking"}],
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
         window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
+        window.__openLeadershipFixture=()=>{
+          el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
+          el("admin-navigation").hidden=true;el("admin-panel").hidden=true;
+          layoutEditor.closeMember();el("dashboard-panel").hidden=true;
+          el("leadership-reports-panel").hidden=false;el("leadership-center").hidden=false;
+          layoutEditor.renderExtension("leadership-reports-panel","home");
+        };
         window.__openDashboardFixture=()=>{
           el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
           el("admin-navigation").hidden=true;el("admin-panel").hidden=true;
@@ -639,6 +649,36 @@ async function run(){
       await page.evaluate(()=>window.__openDashboardFixture());
       await page.locator("#dashboard-panel article").getByRole("link",{name:"Fictional announcement reference"}).waitFor({state:"visible",timeout:5000});
       await page.evaluate(()=>window.__openAdminHome());
+      await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      await picker.getByRole("button",{name:/^PLC & Leadership/}).click();
+      await editor.getByRole("region",{name:"Section: Patrol Leaders’ Council",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
+      await editor.getByLabel("Button label").fill("PLC Agenda #2");
+      await editor.getByLabel("Destination type").selectOption("website");
+      await editor.getByLabel("Website URL").fill("https://example.invalid/plc");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await editorActions.getByRole("button",{name:"Save layout",exact:true}).click();
+      await editor.getByRole("status").filter({hasText:"Navigation layout saved."}).waitFor();
+      await page.evaluate(()=>window.__openLeadershipFixture());
+      const plcGrid=page.locator('#leadership-center [data-resource-builtin-section="plc"] > .resource-center-grid');
+      const plcCustom=plcGrid.getByRole("link",{name:"PLC Agenda #2",exact:true});
+      await plcCustom.waitFor({state:"visible"});
+      assert.equal(await plcGrid.locator(":scope > .resource-center-card").count(),4);
+      assert.equal(await plcGrid.locator(":scope > .resource-center-card").last().textContent(),"PLC Agenda #2");
+      assert.equal(await page.locator('#leadership-center [data-resource-builtin-section="plc"] .administration-attached-buttons').count(),0);
+      for(const mode of ["light","dark"]){
+        await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
+        const geometry=await plcGrid.evaluate(grid=>{
+          const cards=[...grid.children],rect=cards.map(c=>c.getBoundingClientRect());
+          return {widths:rect.map(r=>r.width),tops:rect.map(r=>r.top),colors:cards.map(c=>getComputedStyle(c).backgroundColor),fits:grid.scrollWidth<=grid.clientWidth+1,columns:getComputedStyle(grid).gridTemplateColumns.split(" ").length};
+        });
+        assert.ok(geometry.fits);
+        assert.equal(new Set(geometry.colors).size,1,"Custom PLC card inherits the native section color");
+        assert.ok(Math.max(...geometry.widths)-Math.min(...geometry.widths)<2,"Native and custom cards share grid sizing");
+        if(geometry.columns>=4)assert.equal(new Set(geometry.tops).size,1,"Fourth card remains on first row when space permits");
+      }
+      await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
+      assert.equal(await plcGrid.locator(":scope > .resource-center-card").count(),4,"Refresh does not duplicate or remove native cards");
+      await page.evaluate(()=>{document.getElementById("leadership-reports-panel").hidden=true;window.__openAdminHome();});
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
       // Reproduce a section saved under the protected, existing Packing Lists page,
       // with the legacy Page Only default and a Google document destination.
