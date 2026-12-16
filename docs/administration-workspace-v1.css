@@ -1478,3 +1478,25 @@
     #main #administration-layout .administration-layout-list .administration-drag-handle { display: none; }
   }
 }
+
+/* Batch 3: destination editor, scoped to Administration. */
+#main #administration-layout .administration-destination-guide {
+  margin:0; line-height:1.45; overflow-wrap:anywhere;
+}
+#main #administration-layout .administration-destination-summary {
+  display:grid; gap:.2rem; min-width:0; padding:.65rem;
+  border:1px solid var(--bc-admin-border, currentColor);
+  border-radius:.45rem; overflow-wrap:anywhere;
+}
+#main #administration-layout .administration-destination-summary span {
+  font-size:.875rem; line-height:1.4;
+}
+#main #administration-layout .administration-destination-actions {
+  display:flex; flex-wrap:wrap; gap:.4rem; align-items:center;
+}
+#main #administration-layout .administration-destination-actions > button {
+  min-width:0; max-width:100%; white-space:normal; min-height:var(--bc-admin-action-height, 36px);
+}
+@media (max-width:700px) {
+  #main #administration-layout .administration-destination-actions > button { flex:1 1 10rem; min-height:44px; }
+}
