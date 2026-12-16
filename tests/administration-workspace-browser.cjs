@@ -21,6 +21,8 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
     <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
     <button data-panel="system-accounts-panel">System Accounts</button>
+    <button data-panel="announcements-admin-panel">Announcements</button>
+    <button data-panel="chat-admin-panel">Posts &amp; Chats</button>
     <button data-panel="system-health-panel">System Health</button>
     <button data-panel="calendar-sources-admin-panel" data-tool="sources">Calendar Sources</button>
     <button data-panel="calendar-sources-admin-panel">Annual Calendar</button>
@@ -213,7 +215,7 @@ async function run(){
   await runPagesEditor();
   const browser=await chromium.launch({headless:true});
   try{
-    for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:700}]){
+    for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:390,height:844},{width:320,height:700}]){
       const page=await browser.newPage({viewport});
       page.on("pageerror", error=>{throw error;});
       await page.route("https://fixture.example.invalid/",route=>route.fulfill({contentType:"text/html",body}));
@@ -228,9 +230,13 @@ async function run(){
         const el=id=>document.getElementById(id);
         let visibility={revision:0,hidden:[]},layout={revision:0,items:[]};
         const nativeId="00000000-0000-4000-8000-000000000101",importedId="00000000-0000-4000-8000-000000000102";
-        const resources=[{id:nativeId,title:"Native backpack checklist",card_type:"checklist",category:"builtin-backpacking",hidden:false,url:null}];
+        const resources=[
+          {id:nativeId,title:"Native backpack checklist",card_type:"checklist",category:"builtin-backpacking",hidden:false,url:null},
+          {id:"00000000-0000-4000-8000-000000000103",title:"Fictional written resource",card_type:"written",category:"builtin-backpacking",hidden:false,url:null},
+          {id:"00000000-0000-4000-8000-000000000104",title:"Fictional document resource",card_type:"native-upload",category:"builtin-backpacking",hidden:false,url:null}
+        ];
         const pack=[{id:importedId,title:"Google source",display_title:"Imported backpack list",category:"backpacking"}];
-        window.__draftWrites=[];window.__draftAttempts=[];window.__draftFailure=null;window.__openedDestinations=[];
+        window.__draftWrites=[];window.__draftAttempts=[];window.__draftFailure=null;window.__openedDestinations=[];window.__openedTools=[];
         window.__folderRequests=[];window.__externalOpens=[];window.open=(...args)=>window.__externalOpens.push(args);
         const client={functions:{async invoke(name,args){window.__folderRequests.push({name,body:args.body});return {data:{files:[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}]}};}},async rpc(name,args){
           if(name.includes("save_")&&name.endsWith("visibility"))visibility={revision:1,hidden:args.p_hidden};
@@ -260,7 +266,7 @@ async function run(){
         },editor:el("administration-visibility")});
         unitInitialized=true;
         const viewer=window.createBasecampGoogleDestinationViewer({...common,dialog:el("administration-resource-dialog"),container:el("administration-resource-content")});
-        const layoutEditor=window.createBasecampAdministrationLayout({...common,openGoogle:viewer.open,tools:{"packing-lists":{label:"Packing Lists",allowed:()=>true,open(){}}},icon:()=>document.createElement("span"),
+        const layoutEditor=window.createBasecampAdministrationLayout({...common,openGoogle:viewer.open,tools:{"packing-lists":{label:"Packing Lists",allowed:()=>true,open(){window.__openedTools.push("packing-lists");}}},icon:()=>document.createElement("span"),
           editor:el("administration-layout"),panel:el("custom-navigation-panel"),enter:()=>{
             el("admin-navigation").hidden=true;
             el("admin-panel").hidden=true;
@@ -335,6 +341,38 @@ async function run(){
       await page.evaluate(()=>window.__openAdminHome());
       assert.equal(await directory.locator("h2").textContent(),"Unit & Members");
       assert.equal(await directory.isVisible(),true);
+      // Exercise every Administration directory with keyboard navigation, actual
+      // authorized fixture routes, responsive geometry, and personal themes.
+      for(const name of ["Unit & Members","Navigation & Resources","Roles & Permissions","Events & Calendars","Communications","Integrations","System Health"]){
+        const tab=page.locator(".administration-tabs").getByRole("button",{name,exact:true});
+        await tab.focus();
+        await tab.press("Enter");
+        assert.equal(await directory.locator("h2").first().textContent(),name);
+        assert.equal(await tab.getAttribute("aria-pressed"),"true");
+        assert.equal(await tab.evaluate(node=>node===document.activeElement),true,"Keyboard focus is retained on "+name);
+        assert.ok(await directory.locator(".administration-groups .administration-module").count()>0,"Authorized directory for "+name);
+        const checks=await page.evaluate(()=>{
+          const root=document.documentElement,rows=[...document.querySelectorAll(".administration-groups .administration-module")];
+          const active=document.querySelector('.administration-tabs [aria-pressed="true"]');
+          const themes=["forest","denim-linen","heather"],palettes=["green-gold","navy-cream","plum-lavender"];
+          const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});canvas.width=canvas.height=1;
+          const lum=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);};
+          const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+          const checks=[];
+          for(const theme of themes)for(const mode of ["light","dark"])for(const palette of palettes){
+            if(theme==="forest")delete root.dataset.basecampTheme;else root.dataset.basecampTheme=theme;
+            root.dataset.basecampAppearance=mode;root.dataset.basecampButtonColors=palette;
+            const cs=getComputedStyle(active);
+            checks.push({theme,mode,palette,contrast:contrast(cs.color,cs.backgroundColor),
+              fits:root.scrollWidth<=innerWidth+1&&rows.every(row=>row.scrollWidth<=row.clientWidth+1),
+              targets:rows.every(row=>row.getBoundingClientRect().height>=(innerWidth<=700?44:36)-.5)});
+          }
+          root.dataset.basecampTheme="denim-linen";root.dataset.basecampAppearance="light";delete root.dataset.basecampButtonColors;
+          return checks;
+        });
+        for(const check of checks)assert.ok(check.fits&&check.targets&&check.contrast>=4.5,name+" directory: "+JSON.stringify(check));
+      }
+      await page.evaluate(()=>window.__openAdminHome());
       const integrationTab=page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true});
       assert.equal(await integrationTab.count(),1);
       await integrationTab.click();
@@ -657,7 +695,10 @@ async function run(){
       assert.equal(await destinationSummary.getAttribute("data-ready"),"false");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       assert.ok(await editor.locator(".administration-destination-error").isVisible());
+      assert.equal(await editor.getByLabel("Website URL",{exact:true}).getAttribute("aria-invalid"),"true");
+      assert.equal(await editor.getByLabel("Website URL",{exact:true}).evaluate(node=>node===document.activeElement),true);
       await editor.getByLabel("Website URL",{exact:true}).fill("https://example.invalid/help");
+      assert.equal(await editor.getByLabel("Website URL",{exact:true}).getAttribute("aria-invalid"),null);
       assert.equal(await destinationSummary.getAttribute("data-ready"),"true");
       assert.match(await destinationSummary.textContent(),/example\.invalid/);
       await editor.getByLabel("Destination type").selectOption("checklist");
@@ -717,10 +758,13 @@ async function run(){
       await editor.getByLabel("Select checklist",{exact:true}).selectOption("packing:00000000-0000-4000-8000-000000000102");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await addButton("Cancelled destination");
+      await editor.getByLabel("Search destinations").fill("Native");
       await editor.getByRole("button",{name:"Create new interactive checklist"}).click();
       await editor.getByRole("button",{name:"Add checklist item"}).click();
       await editor.getByLabel("Checklist item 1",{exact:true}).fill("Cancelled item");
       await editor.getByRole("button",{name:"Cancel new resource"}).click();
+      assert.equal(await editor.getByLabel("Search destinations").inputValue(),"Native","Nested cancel retains the search filter");
+      assert.equal(await editor.getByLabel("Select checklist",{exact:true}).evaluate(node=>node===document.activeElement),true,"Nested cancel restores destination focus");
       await editor.getByRole("button",{name:"Cancel",exact:true}).click();
       await addButton("New checklist");
       await editor.getByRole("button",{name:"Create new interactive checklist"}).click();
@@ -736,12 +780,31 @@ async function run(){
       await audience.getByRole("checkbox",{name:"Parents / Guardians",exact:true}).check();
       await audience.getByRole("checkbox",{name:"Scouts",exact:true}).check();
       await editor.getByRole("button",{name:"Use new resource"}).click();
+      assert.equal(await editor.getByLabel("Select checklist",{exact:true}).evaluate(node=>node===document.activeElement),true,"Nested apply restores destination focus");
       assert.ok(await editor.getByLabel("Select checklist",{exact:true}).inputValue());
       const stagedId=await editor.getByLabel("Select checklist",{exact:true}).inputValue();
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await addButton("Same new checklist");
       await editor.getByLabel("Select checklist",{exact:true}).selectOption(stagedId);
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      // Exercise the five additional supported destination kinds using the
+      // same layout save and authorized member routes, not a duplicate editor.
+      for(const [title,kind,field,value] of [
+        ["Existing tool","tool","Select tool","packing-lists"],
+        ["Saved resource","resource","Select resource","00000000-0000-4000-8000-000000000103"],
+        ["Saved written content","written","Select written content","00000000-0000-4000-8000-000000000103"],
+        ["Saved documents","uploaded-documents","Select uploaded documents","00000000-0000-4000-8000-000000000104"],
+        ["Fictional video","video","Video URL","https://example.invalid/video"]
+      ]){
+        await editor.getByRole("button",{name:"Add Button",exact:true}).click();
+        await editor.getByLabel("Button label").fill(title);
+        await editor.getByLabel("Destination type").selectOption(kind);
+        const input=editor.getByLabel(field,{exact:true});
+        if(kind==="video")await input.fill(value);else await input.selectOption(value);
+        assert.equal(await destinationSummary.getAttribute("data-ready"),"true",kind);
+        await editor.getByRole("button",{name:"Apply",exact:true}).click();
+        assert.equal(await sectionCard.getByRole("button",{name:title,exact:true}).count(),1);
+      }
       assert.equal(await page.evaluate(()=>window.__draftWrites.length),0,"Apply and Cancel must not write resources");
       await editorActions.getByRole("button",{name:"Preview",exact:true}).click();
       await editor.locator("dialog").getByRole("heading",{name:"Sources"}).waitFor({state:"visible"});
@@ -853,6 +916,15 @@ async function run(){
       const opened=await page.evaluate(()=>window.__openedDestinations);
       assert.deepEqual(opened.slice(0,2),[["resource","00000000-0000-4000-8000-000000000101"],["packing","00000000-0000-4000-8000-000000000102"]]);
       assert.equal(opened[2][1],opened[3][1],"Both buttons reference the same saved master");
+      assert.equal(await member.getByRole("link",{name:"Fictional video",exact:true}).getAttribute("href"),"https://example.invalid/video");
+      await member.getByRole("button",{name:"Existing tool",exact:true}).click();
+      assert.deepEqual(await page.evaluate(()=>window.__openedTools),["packing-lists"]);
+      for(const title of ["Saved resource","Saved written content","Saved documents"])await member.getByRole("button",{name:title,exact:true}).click();
+      assert.deepEqual(await page.evaluate(()=>window.__openedDestinations.slice(-3)),[
+        ["resource","00000000-0000-4000-8000-000000000103"],
+        ["resource","00000000-0000-4000-8000-000000000103"],
+        ["resource","00000000-0000-4000-8000-000000000104"]
+      ]);
       await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
       assert.equal(await parentToggle.getAttribute("aria-expanded"),"true","Same actor restores expansion after reload");
       await page.evaluate(()=>window.__reloadLayout("fictional-admin-b"));

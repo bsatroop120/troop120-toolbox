@@ -794,10 +794,18 @@
       error.setAttribute("role","alert");error.hidden=true;
       const errorId="administration-entry-error";
       error.id=errorId;
-      const showError=message=>{error.textContent=message;error.hidden=!message;};
+      let invalidField=null;
+      const showError=(message,control=null)=>{
+        invalidField?.removeAttribute("aria-invalid");
+        invalidField=message?control:null;
+        if(invalidField)invalidField.setAttribute("aria-invalid","true");
+        error.textContent=message;error.hidden=!message;
+      };
+      label.setAttribute("aria-describedby",errorId);
+      label.addEventListener("input",()=>{if(invalidField===label)showError("");});
       const values=new Map(),searches=new Map(),localDrafts=new Map();
       if(entry?.kind)values.set(kind.value,entry.kind==="packing-list"?"packing:"+entry.target:entry.target);
-      let target, searchInput=null, drawnKind, creating=null, refreshing=false, submit;
+      let target, searchInput=null, refreshAction=null, drawnKind, creating=null, refreshing=false, submit;
       const guide=make("p","","administration-destination-guide");
       const summary=make("div","","administration-destination-summary");
       summary.setAttribute("role","status");
@@ -858,7 +866,7 @@
           group.append(make("p","Add and reorder the items on the master list."),rows,add);drawItems();
         }else group.append(field("Written content",body));
         const controls=make("div","","administration-dialog-actions");
-        controls.append(action("Cancel new resource",()=>{setCreating(null);values.set(kind.value,previous);drawTarget(false);}),action("Use new resource",()=>{
+        controls.append(action("Cancel new resource",()=>{setCreating(null);values.set(kind.value,previous);drawTarget(false);target?.focus();}),action("Use new resource",()=>{
           const title=name.value.trim(),desc=description.value.trim(),content=body.value.trim();
           if(!title||title.length>160||/[\x00-\x1f\x7f]/.test(title+desc)||!category.value){showError("Enter a valid resource name, section and description.");return;}
           const items=model.checklist_items.map(i=>({id:i.id,label:i.label.trim()}));
@@ -868,31 +876,34 @@
           if(!visibility.visible_roles.length||visibility.visible_roles.length>5){showError("Choose Everyone or one to five resource roles.");return;}
           const resource={...model,title,description:desc,body:isChecklist?"":content,category:category.value,...visibility,checklist_items:isChecklist?items:[]};
           localDrafts.set(resource.id,resource);
-          setCreating(null);values.set(kind.value,resource.id);drawTarget(false);
+          setCreating(null);values.set(kind.value,resource.id);drawTarget(false);target?.focus();
         }));
         group.append(controls);destination.replaceChildren(guide,group);kind.disabled=true;name.focus();
       }
       async function refreshChoices(){
         if(refreshing||!currentSession())return;
         refreshing=true;
-        const ok=await refreshCatalog();
-        refreshing=false;
+        let ok=false;
+        try { ok=await refreshCatalog(); } catch {} finally { refreshing=false; }
         if(!currentSession()||!dialog.open||creating)return;
         if(ok){
           if(kind.value==="tool"||referenceKinds.has(kind.value)){
-            const focused=doc.activeElement===searchInput?"search":doc.activeElement===target?"target":null;
+            const focused=doc.activeElement===searchInput?"search":doc.activeElement===target?"target":doc.activeElement===refreshAction?"refresh":null;
+            const message=invalidField===target?error.textContent:null;
             drawTarget();
+            if(message)showError(message,target);
             if(focused==="search")searchInput?.focus();
             if(focused==="target")target?.focus();
+            if(focused==="refresh")refreshAction?.focus();
           }
-        }else showError("The destination catalog could not be refreshed.");
+        }else showError("The destination catalog could not be refreshed. Try Refresh choices again.");
       }
       function drawTarget(remember=true) {
         if(remember&&drawnKind&&target&&!creating){
           values.set(drawnKind,target.value);
           if(searchInput)searches.set(drawnKind,searchInput.value);
         }
-        drawnKind=kind.value;kind.disabled=false;searchInput=null;showError("");guide.textContent=destinationGuidance[kind.value]||"";
+        drawnKind=kind.value;kind.disabled=false;searchInput=null;refreshAction=null;showError("");guide.textContent=destinationGuidance[kind.value]||"";
         const value=values.get(kind.value)||"";
         if (kind.value === "tool" || referenceKinds.has(kind.value)) {
           const groups=sourceGroups();
@@ -920,18 +931,18 @@
           const resourceActions=make("div","","administration-destination-actions");
           destination.append(resourceActions);
           if(["checklist","written","resource"].includes(kind.value))resourceActions.append(action(kind.value==="checklist"?"Create new interactive checklist":"Create written content",()=>{
-            values.set(kind.value,target.value);createResourceDraft();
+            values.set(kind.value,target.value);searches.set(kind.value,searchInput?.value||"");createResourceDraft();
           }));
-          const refresh=action("Refresh choices",()=>void refreshChoices());refresh.disabled=refreshing;
-          resourceActions.append(refresh);
+          refreshAction=action("Refresh choices",()=>void refreshChoices());refreshAction.disabled=refreshing;
+          resourceActions.append(refreshAction);
           if(kind.value==="uploaded-documents"){
             destination.append(make("p","Upload private files using the existing resource editor. Saved document resources can be reused by multiple buttons."));
             if(manageDocuments)resourceActions.append(action("Manage / upload documents",()=>{
-              values.set(kind.value,target.value);
+              values.set(kind.value,target.value);searches.set(kind.value,searchInput?.value||"");
               dialog.close();
               const opened=manageDocuments(label.value.trim(),()=>{
                 if(!currentSession())return;
-                drawTarget(false);dialog.showModal();void refreshChoices();
+                drawTarget(false);dialog.showModal();target?.focus();void refreshChoices();
               });
               if(!opened&&currentSession()){drawTarget(false);dialog.showModal();showError("Document management is unavailable for this account.");}
             }));
@@ -1000,7 +1011,7 @@
       form.onsubmit = event => {
         event.preventDefault();
         const name=label.value.trim();
-        if(!name||name.length>80||/[\x00-\x1f\x7f]/.test(name)){showError("Enter a valid name (1–80 characters).");label.focus();return;}
+        if(!name||name.length>80||/[\x00-\x1f\x7f]/.test(name)){showError("Enter a valid name (1–80 characters).",label);label.focus();return;}
         if(!currentSession()||busy)return;
         const attributes = {label:name,hidden:hidden.checked,roles:[roles.value]};
         if(type!=="Nav Item")attributes.display=display.value;
@@ -1012,11 +1023,11 @@
           if(kind.value==="checklist"&&value.startsWith("packing:")){selectedKind="packing-list";selectedTarget=value.slice(8);}
           if(referenceKinds.has(kind.value)||kind.value==="tool"){
             const known=sourceGroups().some(([,entries])=>entries.some(([id])=>id===value));
-            if(!value||!known){showError("Select an available destination or create a new resource.");target.focus();return;}
-            if(selectedKind!=="tool"&&!validId(selectedTarget)){showError("Choose a valid saved resource.");return;}
+            if(!value||!known){showError("Select an available destination or create a new resource.",target);target.focus();return;}
+            if(selectedKind!=="tool"&&!validId(selectedTarget)){showError("Choose a valid saved resource.",target);target.focus();return;}
           }else{
             selectedTarget=safeDestinationUrl(kind.value,value);
-            if(!selectedTarget){showError(kind.value==="google-document"?"Paste a valid full Google Docs, Sheets, Slides, Forms or Drive file URL. Use Google Drive Folder for folders.":"Enter a valid HTTPS link for this destination type.");target.focus();return;}
+            if(!selectedTarget){showError(kind.value==="google-document"?"Paste a valid full Google Docs, Sheets, Slides, Forms or Drive file URL. Use Google Drive Folder for folders.":"Enter a valid HTTPS link for this destination type.",target);target.focus();return;}
             if(kind.value==="google-document"&&googleFileLinks(selectedTarget)?.type!=="document")selectedKind="website";
           }
           Object.assign(attributes,{kind:selectedKind,target:selectedTarget});
