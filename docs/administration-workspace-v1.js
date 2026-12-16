@@ -19,10 +19,13 @@
       ["Access", ["roles-permissions-panel", "leadership-permissions-panel", "system-accounts-panel"]]
     ]],
     ["events", "Events & Calendars", [
-      ["Calendars & planning", ["calendar-sources-admin-panel:sources", "calendar-sources-admin-panel", "scoutbook-calendar-admin-panel", "band-admin-panel", "google-calendar-admin-panel", "trip-drive-admin-panel"]]
+      ["Calendars & planning", ["calendar-sources-admin-panel:sources", "calendar-sources-admin-panel", "scoutbook-calendar-admin-panel", "band-admin-panel", "trip-drive-admin-panel"]]
     ]],
     ["communications", "Communications", [
       ["Communication tools", ["announcements-admin-panel", "chat-admin-panel"]]
+    ]],
+    ["integrations", "Integrations", [
+      ["Connected services", ["google-calendar-admin-panel"]]
     ]],
     ["system", "System Health", [
       ["System", ["system-health-panel", "backups-panel", "issue-admin-panel"]]
@@ -61,16 +64,15 @@
 
   function catalog(buttons) {
     const byKey = new Map(buttons.filter(button => !button.hidden && !button.disabled).map(button => [routeKey(button), button]));
-    // The Calendar Sources settings contain the Google Calendar route.
-    // Keep the standalone route as a fallback when that hub is unavailable.
-    const redundantGoogle = byKey.has("calendar-sources-admin-panel:sources") || byKey.has("calendar-sources-admin-panel");
+    // Integrations reuses the authorized Google route. Calendar Sources retains
+    // its contextual shortcut to the same panel, not another configuration.
     const assigned = new Set(tabs.flatMap(([, , groups]) => groups.flatMap(([, keys]) => keys)));
     const entries = tabs.map(([id, label, groups]) => ({
       id,
       label,
       groups: groups.map(([name, keys]) => ({
         name,
-        routes: keys.filter(key => byKey.has(key) && !(redundantGoogle && key === "google-calendar-admin-panel")).map(key => byKey.get(key))
+        routes: keys.filter(key => byKey.has(key)).map(key => byKey.get(key))
       })).filter(group => group.routes.length)
     }));
     const extra = [...byKey].filter(([key]) => !assigned.has(key)).map(([, button]) => button);
@@ -189,7 +191,7 @@
       }
       if (active && active !== lastActive) {
         selected = data.find(entry => entry.groups.some(group => group.routes.includes(active)))?.id
-          || (active.dataset.panel === "google-calendar-admin-panel" ? "events" : selected);
+          || selected;
         lastActive = active;
         browsing = false;
       }
