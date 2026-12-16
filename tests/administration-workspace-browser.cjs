@@ -68,8 +68,12 @@ async function runPagesEditor(){
           let layout={revision:3,items:[navItem(1,"Training",[section(2,"First section",[button(3,"First button","parent"),button(4,"Second button")],["leader"]),section(5,"Second section")]),navItem(6,"Resources",[])]};
           let authorized=true;
           window.__layoutWrites=[];
+          window.__failMemberRefresh=false;
           const client={async rpc(name,args){
-            if(name==="get_toolbox_admin_navigation_layout")return {data:structuredClone(layout)};
+            if(name==="get_toolbox_admin_navigation_layout"){
+              if(!args.p_edit && window.__failMemberRefresh){window.__failMemberRefresh=false;throw Error("Fictional read interruption");}
+              return {data:structuredClone(layout)};
+            }
             if(name==="save_toolbox_admin_navigation_layout"){
               window.__layoutWrites.push(structuredClone(args));
               layout={revision:layout.revision+1,items:structuredClone(args.p_items)};
@@ -181,6 +185,14 @@ async function runPagesEditor(){
         assert.deepEqual(saved.buttons[1].roles,["parent"]);
         assert.equal(saved.buttons[1].target,"https://example.invalid/3");
         assert.equal(await state.textContent(),"Layout saved");
+        // A confirmed commit followed by a rejected member read is not a failed save.
+        await first.getByRole("button",{name:"Move up First button",exact:true}).click();
+        await page.evaluate(()=>window.__failMemberRefresh=true);
+        await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).click();
+        await editor.locator('p[role="status"]').filter({hasText:"Layout saved. Member navigation could not refresh"}).waitFor();
+        assert.equal(await state.textContent(),"Layout saved");
+        assert.equal(await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).isDisabled(),true);
+        assert.equal(await page.evaluate(()=>window.__layoutWrites.length),2,"Confirmed save must not be retried");
         // A deleted draft page must not leave a blank selected-page editor.
         await detail.getByRole("button",{name:"Edit Nav Item",exact:true}).click();
         page.once("dialog",dialog=>dialog.accept());
@@ -218,11 +230,16 @@ async function run(){
         const nativeId="00000000-0000-4000-8000-000000000101",importedId="00000000-0000-4000-8000-000000000102";
         const resources=[{id:nativeId,title:"Native backpack checklist",card_type:"checklist",category:"builtin-backpacking",hidden:false,url:null}];
         const pack=[{id:importedId,title:"Google source",display_title:"Imported backpack list",category:"backpacking"}];
-        window.__draftWrites=[];window.__openedDestinations=[];
+        window.__draftWrites=[];window.__draftAttempts=[];window.__draftFailure=null;window.__openedDestinations=[];
         window.__folderRequests=[];window.__externalOpens=[];window.open=(...args)=>window.__externalOpens.push(args);
         const client={functions:{async invoke(name,args){window.__folderRequests.push({name,body:args.body});return {data:{files:[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}]}};}},async rpc(name,args){
           if(name.includes("save_")&&name.endsWith("visibility"))visibility={revision:1,hidden:args.p_hidden};
           if(name==="save_toolbox_admin_navigation_layout_with_resources"){
+            window.__draftAttempts.push(structuredClone(args));
+            const failure=window.__draftFailure;window.__draftFailure=null;
+            if(failure==="network")throw Error("Fictional connection interrupted");
+            if(failure==="server")return {error:{code:"XX000",message:"Fictional server error"}};
+            if(failure==="conflict" || args.p_expected_revision!==layout.revision)return {error:{code:"40001",message:"Fictional stale revision"}};
             window.__draftWrites.push(structuredClone(args.p_resources));
             const items=structuredClone(args.p_items),mapping=new Map();
             for(const resource of args.p_resources){
@@ -728,8 +745,24 @@ async function run(){
       await editorActions.getByRole("button",{name:"Preview",exact:true}).click();
       await editor.locator("dialog").getByRole("heading",{name:"Sources"}).waitFor({state:"visible"});
       await editor.getByRole("button",{name:"Back to Admin",exact:true}).click();
-      await editorActions.getByRole("button",{name:"Save layout",exact:true}).click();
+      const saveDraft=editorActions.getByRole("button",{name:"Save layout",exact:true});
+      for(const failure of ["server","network","conflict"]){
+        await page.evaluate(failure=>window.__draftFailure=failure,failure);
+        await saveDraft.click();
+        const message=failure==="conflict"?"The layout changed. Your unsaved edits are retained.":"Save could not be confirmed. Your edits are retained.";
+        await editor.locator('p[role="status"]').filter({hasText:message}).waitFor();
+        assert.equal(await saveDraft.isEnabled(),true,"Save recovers after "+failure);
+        assert.equal(await editor.getByRole("button",{name:"Discard layout changes",exact:true}).isEnabled(),true);
+        assert.equal(await editor.locator(".administration-layout-save-state").textContent(),"Unsaved layout changes");
+        assert.equal(await sectionCard.getByRole("button",{name:"New checklist",exact:true}).count(),1);
+        assert.equal(await sectionCard.getByRole("button",{name:"Same new checklist",exact:true}).count(),1);
+        assert.equal(await page.evaluate(()=>window.__draftWrites.length),0,"Failed attempt created no master");
+      }
+      await saveDraft.click();
       await page.waitForFunction(()=>window.__draftWrites.length===1);
+      const attempts=await page.evaluate(()=>window.__draftAttempts);
+      assert.equal(attempts.length,4);
+      for(const attempt of attempts.slice(1))assert.deepEqual(attempt,attempts[0],"Recovery retains identical revision, layout and draft IDs");
       const staged=await page.evaluate(()=>window.__draftWrites[0]);
       assert.equal(staged.length,1,"Multiple references create only one draft and cancelled work is excluded");
       assert.deepEqual(staged[0].checklist_items.map(i=>i.label),["Food","Water"]);
