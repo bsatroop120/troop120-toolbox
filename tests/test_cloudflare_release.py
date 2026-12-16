@@ -188,5 +188,34 @@ class ReleaseChecks(unittest.TestCase):
         self.assertFalse(cr.cache_revalidates("max-age=0, must-revalidate", marker=True))
         self.assertFalse(cr.cache_revalidates("public, max-age=14400"))
 
+    def test_custom_shell_allows_only_cloudflare_analytics_tag(self):
+        import tempfile
+        marker = b'<meta name="basecamp-release" content="' + b"d"*40 + b'">\n'
+        exact = marker + b'<script src="app.js?asset=approved"></script>\n</body>\n'
+        beacon = (b'<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v123" '
+                  b'integrity="sha512-abcDEF123==" data-cf-beacon=\'{"version":"2024.11.0",'
+                  b'"token":"0123456789abcdef0123456789abcdef","r":1,"spa":2}\' '
+                  b'crossorigin="anonymous"></script>\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            (bundle/"index.html").write_bytes(exact)
+            with patch.object(cr,"public_asset_bytes",return_value=exact+beacon):
+                cr.verify_asset("", "index.html", "d"*40, bundle, host=cr.CUSTOM_SITE)
+            for payload, host in [
+                (exact+beacon, cr.SITE),
+                (exact+beacon+beacon, cr.CUSTOM_SITE),
+                (exact+beacon.replace(b"static.cloudflareinsights.com",b"other.invalid"), cr.CUSTOM_SITE),
+                (exact+beacon.replace(b'crossorigin=',b'onload="evil()" crossorigin='), cr.CUSTOM_SITE),
+                (exact.replace(b"d"*40,b"e"*40)+beacon, cr.CUSTOM_SITE),
+                (exact.replace(b"asset=approved",b"asset=stale")+beacon, cr.CUSTOM_SITE),
+                (exact+beacon+b"<script>other()</script>", cr.CUSTOM_SITE),
+            ]:
+                with self.subTest(host=host, payload=payload[:100]), patch.object(cr,"public_asset_bytes",return_value=payload), patch.object(cr.time,"sleep"):
+                    with self.assertRaisesRegex(RuntimeError,"differs from the uploaded release"):
+                        cr.verify_asset("", "index.html", "d"*40, bundle, host=host)
+            with patch.object(cr,"public_asset_bytes",return_value=exact+beacon), patch.object(cr.time,"sleep"):
+                with self.assertRaisesRegex(RuntimeError,"differs from the uploaded release"):
+                    cr.verify_asset("index.html", "index.html", "d"*40, bundle, host=cr.CUSTOM_SITE)
+
 if __name__ == "__main__":
     unittest.main()

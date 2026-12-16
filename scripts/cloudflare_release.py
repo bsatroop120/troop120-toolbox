@@ -355,11 +355,32 @@ def public_asset_bytes(remote, head, host=SITE, canonical=False, require_cache=F
         raise RuntimeError(f"Public asset {label} could not be reached.") from None
 
 
+def strip_cloudflare_analytics(received):
+    # The custom domain's Cloudflare Web Analytics adds one standalone script.
+    # Do not accept arbitrary HTML rewriting: only this exact provider tag shape
+    # may be ignored, and the complete remainder must still hash identically.
+    pattern = (
+        rb'(?m)^<script type="module" '
+        rb'src="https://static\.cloudflareinsights\.com/beacon\.min\.js/[a-zA-Z0-9]+" '
+        rb'integrity="sha512-[A-Za-z0-9+/]+={0,2}" '
+        rb'data-cf-beacon=\'\{"version":"[0-9.]+","token":"[0-9a-f]{32}",'
+        rb'"r":1,"spa":2\}\' crossorigin="anonymous"></script>\r?\n'
+    )
+    matches = list(re.finditer(pattern, received))
+    if len(matches) != 1:
+        return received
+    match = matches[0]
+    return received[:match.start()] + received[match.end():]
+
+
 def verify_asset(remote, local, head, asset_root=None, **request_options):
     expected = hashlib.sha256(((asset_root or ROOT / "docs") / local).read_bytes()).digest()
     for attempt in range(6):
         try:
             received = public_asset_bytes(remote, head, **request_options)
+            if (request_options.get("host") == CUSTOM_SITE and remote == "" and
+                    local == "index.html" and hashlib.sha256(received).digest() != expected):
+                received = strip_cloudflare_analytics(received)
             require(hashlib.sha256(received).digest() == expected,
                     "Public static asset differs from the uploaded release: " + local)
             print("PASS: public asset bytes match: " + local, flush=True)
@@ -394,7 +415,7 @@ def live():
                           ("basecamp-mobile-qr-cloudflare-v1.svg", "basecamp-mobile-qr-cloudflare-v1.svg"),
                           ("basecamp-mobile-qr-domain-v1.svg", "basecamp-mobile-qr-domain-v1.svg")):
         verify_asset(remote, local, head, bundle)
-    print("PASS: Cloudflare production commit, canonical hosts, cache policy and public static asset bytes match.")
+    print("PASS: Cloudflare production commit, canonical hosts, cache policy and public static asset bytes match (allowing only the custom-domain analytics tag).")
 
 
 if __name__ == "__main__":
