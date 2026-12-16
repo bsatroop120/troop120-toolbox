@@ -241,7 +241,7 @@ async function run(){
         const pack=[{id:importedId,title:"Google source",display_title:"Imported backpack list",category:"backpacking"}];
         window.__draftWrites=[];window.__draftAttempts=[];window.__draftFailure=null;window.__openedDestinations=[];window.__openedTools=[];
         window.__folderRequests=[];window.__externalOpens=[];window.open=(...args)=>window.__externalOpens.push(args);
-        const client={functions:{async invoke(name,args){window.__folderRequests.push({name,body:args.body});return {data:{files:[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}]}};}},async rpc(name,args){
+        const client={functions:{async invoke(name,args){window.__folderRequests.push({name,body:args.body});const files=[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}];if(!args.body.folder_path?.length)files.push({id:"fictional-year-folder",name:"2026",mime_type:"application/vnd.google-apps.folder",url:"https://drive.google.com/drive/folders/fictional-year-folder"});return {data:{files}};}},async rpc(name,args){
           if(name.includes("save_")&&name.endsWith("visibility"))visibility={revision:1,hidden:args.p_hidden};
           if(name==="save_toolbox_admin_navigation_layout_with_resources"){
             window.__draftAttempts.push(structuredClone(args));
@@ -933,11 +933,25 @@ async function run(){
       assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-folder-document/preview");
       await reader.getByRole("button",{name:"Back to folder",exact:true}).click();
       await folderDoc.waitFor({state:"visible"});
+      const yearFolder=reader.getByRole("button",{name:"Open folder 2026",exact:true});
+      await yearFolder.click();
+      await folderDoc.waitFor({state:"visible"});
+      assert.equal(await yearFolder.count(),0,"Child listing differs from root");
+      assert.ok(await reader.evaluate(d=>d.scrollWidth<=d.clientWidth+1),"Nested view fits the viewport");
+      await folderDoc.click();
+      assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-folder-document/preview");
+      await reader.getByRole("button",{name:"Back to folder",exact:true}).click();
+      await folderDoc.waitFor({state:"visible"});
+      await reader.getByRole("button",{name:"Back to parent folder",exact:true}).click();
+      await yearFolder.waitFor({state:"visible"});
       await reader.getByRole("button",{name:"Back to Packing Lists",exact:false}).click();
       await reader.waitFor({state:"hidden"});
       const request=await page.evaluate(()=>window.__folderRequests[0]);
       assert.equal(request.name,"resource-document-sources");
-      assert.deepEqual(Object.keys(request.body).sort(),["action","button_id","unit_id"]);
+      assert.deepEqual(Object.keys(request.body).sort(),["action","button_id","folder_path","unit_id"]);
+      assert.deepEqual(request.body.folder_path,[]);
+      const paths=await page.evaluate(()=>window.__folderRequests.map(r=>r.body.folder_path));
+      assert.deepEqual(paths.slice(-3),[["fictional-year-folder"],["fictional-year-folder"],[]]);
       assert.equal(request.body.action,"list-navigation-folder");
       assert.equal(await page.evaluate(()=>window.__externalOpens.length),0,"Google destinations never open external tabs by default");
       assert.equal(await page.locator("#navigation").getByRole("button",{name:"Scout Frontcountry Pack List",exact:true}).count(),0,"Page-only button does not leak into the sidebar");
