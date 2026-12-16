@@ -507,10 +507,26 @@
         // existing visibility controls when the buttons are displayed.
         if(!container||(builtin[0]!=="settings"&&container.closest("[hidden]"))){box.remove();continue;}
         box.firstElementChild.remove();
-        box.classList.add("administration-attached-buttons");
-        box.dataset.administrationExtension=builtin[0];
-        if(container.matches(".resource-center-grid"))container.after(box);
-        else container.append(box);
+        // Built-in card sections share one grid with their configured buttons.
+        // Mark only the added controls so refreshing never removes native cards.
+        const grid=container.matches(".resource-center-grid")?container
+          :container.querySelector(":scope > .resource-center-grid");
+        if(grid){
+          for(const control of [...box.children]){
+            const label=control.textContent;
+            const glyph=control.querySelector("svg");
+            control.className="resource-center-card";
+            control.replaceChildren(...(glyph?[glyph]:[]),make("span",label,"resource-center-name"));
+            control.dataset.administrationExtension=builtin[0];
+            grid.append(control);
+          }
+          box.remove();
+        }else{
+          box.classList.remove("administration-group");
+          box.classList.add("administration-attached-buttons");
+          box.dataset.administrationExtension=builtin[0];
+          container.append(box);
+        }
       }
       if(addition.children.length)target.append(addition);
     }
