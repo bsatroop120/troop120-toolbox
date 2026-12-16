@@ -676,8 +676,15 @@ async function run(){
         assert.ok(Math.max(...geometry.widths)-Math.min(...geometry.widths)<2,"Native and custom cards share grid sizing");
         if(geometry.columns>=4)assert.equal(new Set(geometry.tops).size,1,"Fourth card remains on first row when space permits");
       }
+      // load() deliberately closes the current member view and clears its
+      // extension state; navigating back must reattach only the configured
+      // cards, leaving the three hard-coded PLC cards untouched.
       await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
-      assert.equal(await plcGrid.locator(":scope > .resource-center-card").count(),4,"Refresh does not duplicate or remove native cards");
+      assert.equal(await plcGrid.locator(":scope > .resource-center-card").count(),3,"Closing the member view removes only configured cards");
+      await page.evaluate(()=>window.__openLeadershipFixture());
+      assert.equal(await plcGrid.locator(":scope > .resource-center-card").count(),4,"Reopening after refresh restores the configured card");
+      await page.evaluate(()=>window.__openLeadershipFixture());
+      assert.equal(await plcGrid.locator(":scope > .resource-center-card").count(),4,"Repeated navigation never duplicates cards");
       await page.evaluate(()=>{document.getElementById("leadership-reports-panel").hidden=true;window.__openAdminHome();});
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
       // Reproduce a section saved under the protected, existing Packing Lists page,
