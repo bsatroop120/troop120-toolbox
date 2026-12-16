@@ -321,5 +321,33 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(layout.progress,"60%");assert.equal(layout.trailer,"./access-packed-trailer-v2.webp");assert.equal(layout.unit,"{unit}");assert.match(layout.caption,/Loading BASE C\.A\.M\.P\./);
   }
   console.log("Current loading-screen logo, trailer, unit label and progress verified at four viewport sizes.");
+  // Simulate a new public release without touching production, credentials or storage.
+  const releaseScript=fs.readFileSync("docs/release-update-v1.js","utf8");
+  const releaseCss=fs.readFileSync("docs/release-update-v1.css","utf8");
+  const previous="a".repeat(40),latest="b".repeat(40);
+  for(const width of [320,1440]){
+   const session=await browser.newPage({viewport:{width,height:850}});
+   try{
+    await session.route("https://release-fixture.invalid/**",async route=>{
+     const url=new URL(route.request().url());
+     if(url.pathname==="/release-info.json")return route.fulfill({json:{release:latest}});
+     if(url.pathname==="/release-update.js")return route.fulfill({body:releaseScript,contentType:"application/javascript"});
+     if(url.pathname==="/release-update.css")return route.fulfill({body:releaseCss,contentType:"text/css"});
+     const id=url.searchParams.get("release")===latest?latest:previous;
+     return route.fulfill({contentType:"text/html",body:'<!doctype html><meta name="basecamp-release" content="'+id+'"><link rel="stylesheet" href="/release-update.css"><script defer src="/release-update.js"></script><input aria-label="Unsaved field">'});
+    });
+    await session.goto("https://release-fixture.invalid/?mobile=1");
+    const notice=session.getByRole("complementary",{name:"Application update"});
+    await notice.waitFor({state:"visible"});
+    await session.getByRole("textbox",{name:"Unsaved field"}).fill("Do not discard me");
+    assert.equal(await session.getByRole("textbox",{name:"Unsaved field"}).inputValue(),"Do not discard me");
+    assert.ok(await notice.evaluate(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;}),"Release notice fits "+width);
+    await session.getByRole("button",{name:"Load update"}).click();
+    await session.waitForURL("https://release-fixture.invalid/?mobile=1&release="+latest);
+    assert.equal(await session.locator('meta[name="basecamp-release"]').getAttribute("content"),latest);
+    assert.equal(await notice.count(),0,"Current release does not prompt again");
+   }finally{await session.close();}
+  }
+  console.log("Release update notification and explicit reload passed at desktop and mobile widths.");
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,0 +1,6 @@
+# Pages serves mutable app assets; browsers must revalidate before reuse.
+/*
+  Cache-Control: no-cache, max-age=0, must-revalidate
+/release-info.json
+  ! Cache-Control
+  Cache-Control: no-store

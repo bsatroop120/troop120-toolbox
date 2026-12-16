@@ -61,12 +61,17 @@ jobs:
       - name: Install pinned Wrangler without deployment credentials
         if: github.event_name == 'push' || inputs.deploy
         run: npm install --prefix "$RUNNER_TEMP/basecamp-wrangler" --no-audit --no-fund --no-save --package-lock=false wrangler@4.173.1
+      - name: Stage the verified app release with deterministic asset fingerprints
+        if: github.event_name == 'push' || inputs.deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/cloudflare_release.py stage
       - name: Recheck current main immediately before upload
         if: github.event_name == 'push' || inputs.deploy
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/cloudflare_release.py current
-      - name: Upload only the approved docs directory
+      - name: Upload only the staged approved docs directory
         if: github.event_name == 'push' || inputs.deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -74,7 +79,7 @@ jobs:
           PAGES_PROJECT: ${{ steps.project.outputs.name }}
           WRANGLER_SEND_METRICS: "false"
         run: |
-          "$RUNNER_TEMP/basecamp-wrangler/node_modules/.bin/wrangler" pages deploy docs --project-name "$PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=false
+          "$RUNNER_TEMP/basecamp-wrangler/node_modules/.bin/wrangler" pages deploy "$RUNNER_TEMP/basecamp-verified-docs" --project-name "$PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=false
       - name: Verify deployed release and public static assets
         if: github.event_name == 'push' || inputs.deploy
         env:

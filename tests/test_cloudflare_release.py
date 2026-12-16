@@ -130,5 +130,63 @@ class ReleaseChecks(unittest.TestCase):
             with patch.object(cr,"ROOT",root), patch.object(cr,"public_asset_bytes",return_value=b"expected"):
                 cr.verify_asset("sample.js","sample.js","d"*40)
 
+    def test_staged_release_fingerprints_exact_assets_and_preserves_source(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "docs"
+            source.mkdir()
+            index = cr.RELEASE_PLACEHOLDER + '\n<script src="./app.js?v=old"></script><link rel="stylesheet" href="./style.css"><script src="https://example.com/other.js"></script>'
+            (source / "index.html").write_text(index, encoding="utf-8")
+            (source / "app.js").write_bytes(b"old code")
+            (source / "style.css").write_bytes(b"unchanged style")
+            (source / "basecamp-sw-v1.js").write_bytes(b"existing worker")
+            one, two = root / "one", root / "two"
+            cr.build_staged_release(source, one, "a"*40)
+            (source / "app.js").write_bytes(b"new code")
+            cr.build_staged_release(source, two, "b"*40)
+            self.assertEqual((source / "index.html").read_text(), index)
+            self.assertFalse((source / "release-info.json").exists())
+            self.assertEqual((one / "basecamp-sw-v1.js").read_bytes(), b"existing worker")
+            first, second = [(d / "index.html").read_text() for d in (one, two)]
+            self.assertIn("app.js?v=old&amp;asset=" + cr.hashlib.sha256(b"old code").hexdigest()[:24], first)
+            self.assertIn("app.js?v=old&amp;asset=" + cr.hashlib.sha256(b"new code").hexdigest()[:24], second)
+            unchanged = "style.css?asset=" + cr.hashlib.sha256(b"unchanged style").hexdigest()[:24]
+            self.assertIn(unchanged, first)
+            self.assertIn(unchanged, second)
+            self.assertIn('src="https://example.com/other.js"', second)
+            self.assertIn('content="' + "b"*40 + '"', second)
+            self.assertEqual(cr.json.loads((two / "release-info.json").read_text()), {"release":"b"*40})
+            with self.assertRaises(RuntimeError):
+                cr.build_staged_release(source, two, "b"*40)
+            with self.assertRaises(RuntimeError):
+                cr.render_release_index(index.replace("app.js", "missing.js"), source, "a"*40)
+
+    def test_current_reviewed_index_can_be_stamped(self):
+        docs = cr.ROOT / "docs"
+        index = (docs / "index.html").read_text(encoding="utf-8")
+        stamped = cr.render_release_index(index, docs, "e"*40)
+        self.assertIn('content="' + "e"*40 + '"', stamped)
+        self.assertGreater(stamped.count("asset="), 100)
+        self.assertNotIn(cr.RELEASE_PLACEHOLDER, stamped)
+        self.assertIn("release-update-v1.js?asset=", stamped)
+
+    def test_canonical_custom_host_requires_revalidation(self):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.geturl.return_value = "https://" + cr.CUSTOM_SITE + "/"
+        response.status = 200
+        response.read.return_value = b"fictional"
+        response.headers = {"Cache-Control":"no-cache, max-age=0, must-revalidate"}
+        with patch.object(cr, "urlopen", return_value=response) as open_url:
+            self.assertEqual(cr.public_asset_bytes("", "d"*40, host=cr.CUSTOM_SITE, canonical=True, require_cache=True), b"fictional")
+            self.assertEqual(open_url.call_args.args[0].full_url, "https://" + cr.CUSTOM_SITE + "/")
+            response.headers = {"Cache-Control":"public, max-age=14400"}
+            with self.assertRaisesRegex(RuntimeError, "cache policy"):
+                cr.public_asset_bytes("", "d"*40, host=cr.CUSTOM_SITE, canonical=True, require_cache=True)
+        self.assertTrue(cr.cache_revalidates("no-store", marker=True))
+        self.assertFalse(cr.cache_revalidates("max-age=0, must-revalidate", marker=True))
+        self.assertFalse(cr.cache_revalidates("public, max-age=14400"))
+
 if __name__ == "__main__":
     unittest.main()
