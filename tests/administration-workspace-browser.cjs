@@ -40,7 +40,165 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
   <section id="google-calendar-admin-panel" hidden><div class="directory-header"><div><h2>Google Calendar</h2><p>Read-only synchronization.</p></div><button>Sync Now</button></div><div class="rsvp-source-settings">Show Calendar</div></section>
 </div></main></body></html>`;
 
+// Exercise the real Pages editor with only fictional data and no navigation to
+// an external origin. The existing workspace/browser fixture still runs below.
+async function runPagesEditor(){
+  const browser=await chromium.launch({headless:true});
+  try{
+    for(const settings of [
+      {viewport:{width:1440,height:900}},
+      {viewport:{width:390,height:844},hasTouch:true,isMobile:true},
+      {viewport:{width:320,height:700},hasTouch:true,isMobile:true},
+      {viewport:{width:1024,height:768},hasTouch:true}
+    ]){
+      const page=await browser.newPage(settings);
+      try{
+        await page.setContent(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="main" class="workspace"><div class="panel"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout" hidden></div></section><section id="custom-navigation-panel" hidden></section></div></main></body></html>`);
+        for(const content of styles)await page.addStyleTag({content});
+        await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v1.js","utf8")});
+        await page.evaluate(async()=>{
+          const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
+          let next=1000;
+          // about:blank is an opaque origin in some browser runners. Only
+          // substitute deterministic fictional IDs when randomUUID is absent.
+          if(!crypto.randomUUID)Object.defineProperty(crypto,"randomUUID",{value:()=>id(next++)});
+          const button=(n,label,role="everyone")=>({id:id(n),label,hidden:false,kind:"website",target:"https://example.invalid/"+n,icon:"file",roles:[role],display:"page"});
+          const section=(n,label,buttons=[],roles=["everyone"])=>({id:id(n),label,hidden:false,display:"page",buttons,roles});
+          const navItem=(n,label,sections)=>({id:id(n),label,hidden:false,icon:"book",roles:["everyone"],sections});
+          let layout={revision:3,items:[navItem(1,"Training",[section(2,"First section",[button(3,"First button","parent"),button(4,"Second button")],["leader"]),section(5,"Second section")]),navItem(6,"Resources",[])]};
+          let authorized=true;
+          window.__layoutWrites=[];
+          const client={async rpc(name,args){
+            if(name==="get_toolbox_admin_navigation_layout")return {data:structuredClone(layout)};
+            if(name==="save_toolbox_admin_navigation_layout"){
+              window.__layoutWrites.push(structuredClone(args));
+              layout={revision:layout.revision+1,items:structuredClone(args.p_items)};
+              return {data:structuredClone(layout)};
+            }
+            throw Error("Unexpected RPC in Pages fixture: "+name);
+          }};
+          const el=id=>document.getElementById(id);
+          const layoutEditor=window.createBasecampAdministrationLayout({client,getUnit:()=>"fictional",getAdminUnit:()=>authorized?"fictional":null,getGeneration:()=>1,getActor:()=>"fixture-admin",tools:{},icon:()=>document.createElementNS("http://www.w3.org/2000/svg","svg"),editor:el("administration-layout"),nav:el("navigation"),panel:el("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:()=>false});
+          window.__revokePageEditor=async()=>{authorized=false;await layoutEditor.load();};
+          await layoutEditor.load();
+        });
+        const editor=page.locator("#administration-layout");
+        await editor.waitFor({state:"visible"});
+        const picker=editor.locator(".administration-layout-list");
+        const filter=editor.getByRole("searchbox",{name:"Find a navigation item"});
+        const detail=editor.locator(".administration-layout-detail");
+        const selected=detail.locator(".administration-detail-header h3");
+        const searchStatus=editor.locator(".administration-picker-feedback");
+        const state=editor.locator(".administration-layout-save-state");
+        assert.equal(await selected.textContent(),"Dashboard");
+        assert.equal(await detail.getByText("Built-in sections",{exact:true}).isVisible(),true);
+        assert.ok(await detail.locator("[data-protected-section]").count()>0,"Built-in sections remain protected and separate");
+        await filter.fill("TrAiN");
+        assert.equal(await picker.locator("[data-page-label]:visible").count(),1);
+        assert.equal(await searchStatus.textContent(),"1 match");
+        await filter.fill("nothing-matches");
+        assert.equal(await searchStatus.textContent(),"No matching pages.");
+        assert.equal(await picker.locator("[data-page-label]:visible").count(),0);
+        assert.equal(await selected.textContent(),"Dashboard","Filtering does not change the active page");
+        await filter.fill("upcoming");
+        await picker.getByRole("button",{name:/Upcoming Events/}).click();
+        assert.equal(await detail.locator(".administration-page-type").textContent(),"Protected page");
+        assert.equal(await detail.getByRole("button",{name:"Add Section",exact:true}).count(),0);
+        await filter.fill("training");
+        await picker.getByRole("button",{name:/^Training/}).click();
+        assert.equal(await selected.textContent(),"Training");
+        assert.equal(await picker.locator('[aria-pressed="true"]').count(),1);
+        assert.equal(await detail.locator(".administration-page-type").textContent(),"Custom page");
+        assert.match(await detail.locator(".administration-selected-summary").textContent(),/2 custom sections · 2 configured buttons/);
+        const first=detail.getByRole("region",{name:"Section: First section",exact:true});
+        assert.equal(await first.locator(".administration-section-row .administration-audience-badge").textContent(),"Adult Leaders");
+        assert.equal(await first.locator(".administration-button-row .administration-audience-badge").first().textContent(),"Parents / Guardians");
+        assert.equal(await state.textContent(),"Layout saved");
+        await filter.fill("");
+        assert.equal(await picker.locator("[data-page-label]:visible").count(),15);
+        assert.equal(await picker.locator(".administration-custom-nav-heading").isVisible(),true);
+        const sectionLabels=()=>detail.locator(".administration-section-row .administration-entry-title").allTextContents();
+        const buttonLabels=()=>first.locator(".administration-button-row .administration-entry-title").allTextContents();
+        await first.getByRole("button",{name:"Move down First section",exact:true}).click();
+        assert.deepEqual(await sectionLabels(),["Second section","First section"]);
+        assert.equal(await page.evaluate(()=>document.activeElement.getAttribute("aria-label")),"First section","Focus remains on the moved entry when its down action becomes disabled");
+        await first.getByRole("button",{name:"Move down First button",exact:true}).click();
+        assert.deepEqual(await buttonLabels(),["Second button","First button"]);
+        assert.equal(await state.textContent(),"Unsaved layout changes");
+        assert.equal(await page.evaluate(()=>window.__layoutWrites.length),0,"Reordering only edits the draft");
+        const customRows=()=>picker.locator('[data-custom-page="true"] .administration-nav-label strong').allTextContents();
+        await picker.getByRole("button",{name:"Move down Training",exact:true}).click();
+        assert.deepEqual(await customRows(),["Resources","Training"]);
+        await editor.getByRole("button",{name:"Discard layout changes",exact:true}).click();
+        assert.deepEqual(await sectionLabels(),["First section","Second section"]);
+        assert.deepEqual(await buttonLabels(),["First button","Second button"]);
+        assert.deepEqual(await customRows(),["Training","Resources"]);
+        assert.equal(await state.textContent(),"Layout saved");
+        await first.getByRole("button",{name:"First section",exact:true}).click();
+        await editor.getByLabel("Section name").fill("Not applied");
+        await editor.getByRole("button",{name:"Cancel",exact:true}).click();
+        assert.deepEqual(await sectionLabels(),["First section","Second section"]);
+        await first.getByRole("button",{name:"First section",exact:true}).click();
+        const remove=editor.getByRole("button",{name:"Remove Section",exact:true});
+        assert.equal(await remove.evaluate(node=>node.classList.contains("danger")),true);
+        page.once("dialog",dialog=>dialog.dismiss());
+        await remove.click();
+        assert.equal(await editor.getByRole("dialog",{name:"Edit Section",exact:true}).isVisible(),true);
+        await editor.getByRole("button",{name:"Cancel",exact:true}).click();
+        assert.equal(await state.textContent(),"Layout saved");
+        // Test presentation with the real saved-entry fixture, not just synthetic CSS.
+        const themeChecks=await page.evaluate(()=>{
+          const root=document.documentElement,search=document.querySelector(".administration-picker-filter input"),detail=document.querySelector(".administration-layout-detail"),section=detail.querySelector(".administration-section-row"),meta=section.querySelector(".administration-audience-badge");
+          const themes=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","denim-linen"];
+          const palettes=["green-gold","gold-green","navy-cream","sage-forest","slate-white","burgundy-cream","teal-white","sand-brown","plum-lavender","ice-navy","denim-linen"];
+          const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});canvas.width=canvas.height=1;
+          const lum=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);};
+          const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+          const touch=matchMedia("(max-width:700px), (pointer:coarse)").matches;
+          const checks=[];
+          for(const theme of themes)for(const mode of ["light","dark"])for(const palette of palettes){
+            if(theme==="forest")delete root.dataset.basecampTheme;else root.dataset.basecampTheme=theme;
+            root.dataset.basecampAppearance=mode;root.dataset.basecampButtonColors=palette;
+            const cs=getComputedStyle(search),ms=getComputedStyle(meta),ss=getComputedStyle(section);
+            checks.push({theme,mode,palette,contrast:contrast(cs.color,cs.backgroundColor),audience:contrast(ms.color,ss.backgroundColor),fit:document.documentElement.scrollWidth<=innerWidth+1&&detail.scrollWidth<=detail.clientWidth+1,fieldHeight:search.getBoundingClientRect().height,touch});
+          }
+          return checks;
+        });
+        assert.equal(themeChecks.length,198);
+        for(const check of themeChecks){
+          assert.ok(check.fit&&check.contrast>=4.5&&check.audience>=4.5&&check.fieldHeight>=(check.touch?44:36)-.5,"Pages editor responsive contrast: "+JSON.stringify(check));
+        }
+        // Apply an edit and verify that save preserves the existing audience and target.
+        await first.getByRole("button",{name:"Move down First button",exact:true}).click();
+        await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).click();
+        await editor.locator('p[role="status"]').filter({hasText:"Navigation layout saved."}).waitFor();
+        const writes=await page.evaluate(()=>window.__layoutWrites);
+        assert.equal(writes.length,1);
+        assert.equal(writes[0].p_expected_revision,3);
+        const saved=writes[0].p_items.find(item=>item.label==="Training").sections[0];
+        assert.deepEqual(saved.roles,["leader"]);
+        assert.deepEqual(saved.buttons.map(b=>b.label),["Second button","First button"]);
+        assert.deepEqual(saved.buttons[1].roles,["parent"]);
+        assert.equal(saved.buttons[1].target,"https://example.invalid/3");
+        assert.equal(await state.textContent(),"Layout saved");
+        // A deleted draft page must not leave a blank selected-page editor.
+        await detail.getByRole("button",{name:"Edit Nav Item",exact:true}).click();
+        page.once("dialog",dialog=>dialog.accept());
+        await editor.getByRole("button",{name:"Remove Nav Item",exact:true}).click();
+        assert.equal(await selected.textContent(),"Dashboard");
+        assert.equal(await state.textContent(),"Unsaved layout changes");
+        await editor.getByRole("button",{name:"Discard layout changes",exact:true}).click();
+        assert.deepEqual(await customRows(),["Training","Resources"]);
+        await page.evaluate(()=>window.__revokePageEditor());
+        assert.equal(await editor.isVisible(),false,"Existing server-authorized editor remains inaccessible after permission loss");
+        console.log(`PASS: Pages editor ${settings.viewport.width}px, filtering, protected sections, ordering, draft/cancel/remove/save, 198 theme combinations and permission loss.`);
+      }finally{await page.close();}
+    }
+  }finally{await browser.close();}
+}
+
 async function run(){
+  await runPagesEditor();
   const browser=await chromium.launch({headless:true});
   try{
     for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:700}]){
@@ -658,4 +816,4 @@ async function run(){
 }
 
 module.exports=run;
-if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});
+if(require.main===module)(process.argv.includes("--pages-only")?runPagesEditor():run()).catch(error=>{console.error(error);process.exitCode=1;});
