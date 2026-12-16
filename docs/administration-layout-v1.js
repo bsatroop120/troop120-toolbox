@@ -603,7 +603,7 @@
       const item = current();
       const add = action("Add Nav Item", () => editEntry("Nav Item", draft, null));
       const preview = action("Preview", () => showPreview(item));
-      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); pendingResources.clear(); if(!current()&&!defaultFor(selected))selected=defaultSelection; render(); });
+      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); pendingResources.clear(); if(!current()&&!defaultFor(selected))selected=defaultSelection; status.textContent="Unsaved layout changes discarded."; render(); });
       const save = action("Save layout", () => void saveLayout());
       add.disabled = busy;
       preview.disabled = !item || busy;
@@ -1102,9 +1102,11 @@
         if(resources.length){try{const refreshed=await listResources();if(matches()&&Array.isArray(refreshed))resourceOptions=refreshed;}catch{}}
         if(!matches())return;
         ++memberRequest; // invalidate older background reads before fetching the saved layout
-        const member=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
+        // A failed follow-up read must not report a committed save as failed.
+        let member;
+        try { member=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false}); } catch {}
         if (!matches()) return;
-        if (!member.error && Array.isArray(member.data?.items)) {
+        if (member && !member.error && Array.isArray(member.data?.items)) {
           members=member.data.items;
           suppressed=member.data.suppressed||[];
           renderMembers();updateOpenPage();
@@ -1115,7 +1117,8 @@
         }
       } catch (error) {
         if (matches()) status.textContent=error?.code==="40001"
-          ? "The layout changed. Refresh before saving again." : "Could not save. Check the Destinations and try again.";
+          ? "The layout changed. Your unsaved edits are retained. Copy any needed edits before reloading."
+          : "Save could not be confirmed. Your edits are retained. Retry or reload to check the saved layout.";
       } finally {
         if (matches()) { busy=false; render(); }
       }
