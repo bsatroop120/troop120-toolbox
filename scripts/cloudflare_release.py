@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,8 @@ from urllib.request import Request, urlopen
 
 REPO = "bsatroop120/troop120-toolbox"
 SITE = "basecamp-76q.pages.dev"
+CUSTOM_SITE = "troop120b.org"
+RELEASE_PLACEHOLDER = '<meta name="basecamp-release" content="development">'
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -281,19 +284,68 @@ def live_deployment_matches(project_data, head):
             metadata.get("commit_dirty") is not True)
 
 
-def public_asset_bytes(remote, head):
+def render_release_index(source, manifest_root, head):
+    """Deterministic, reviewed transformation: only release ID and local JS/CSS URLs."""
+    require(sha(head) and source.count(RELEASE_PLACEHOLDER) == 1,
+            "Release index must have exactly one reviewed placeholder.")
+    html = source.replace(RELEASE_PLACEHOLDER, '<meta name="basecamp-release" content="' + head + '">')
+    pattern = re.compile(r'(<(?:script|link)\b[^>]*?\b(?:src|href)=")(\./[^"?#]+\.(?:js|css))([^"]*)(")', re.I)
+    def fingerprint(match):
+        prefix, relative, suffix, quote = match.groups()
+        path = (manifest_root / relative[2:]).resolve()
+        require(path.is_relative_to(manifest_root.resolve()) and path.is_file() and
+                "#" not in suffix and (not suffix or suffix.startswith("?")) and "asset=" not in suffix,
+                "Invalid linked application asset.")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()[:24]
+        return prefix + relative + suffix + ("&amp;" if suffix else "?") + "asset=" + digest + quote
+    return pattern.sub(fingerprint, html)
+
+
+def build_staged_release(source_dir, output_dir, head):
+    require(sha(head) and not output_dir.exists() and not (source_dir / "release-info.json").exists(),
+            "Release staging directory must be new and marker generated, not checked in.")
+    html = render_release_index((source_dir / "index.html").read_text(encoding="utf-8"), source_dir, head)
+    shutil.copytree(source_dir, output_dir)
+    (output_dir / "index.html").write_text(html, encoding="utf-8", newline="\n")
+    (output_dir / "release-info.json").write_text(json.dumps({"release": head}, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+
+
+def staged_dir():
+    return Path(os.environ["RUNNER_TEMP"]) / "basecamp-verified-docs"
+
+
+def stage():
+    head = current()
+    build_staged_release(ROOT / "docs", staged_dir(), head)
+    print("PASS: staged verified docs with content fingerprints and release marker.")
+
+
+def cache_revalidates(value, marker=False):
+    directives = [v.strip().lower() for v in (value or "").split(",")]
+    if marker:
+        return "no-store" in directives
+    return ("no-cache" in directives or "no-store" in directives or
+            ("max-age=0" in directives and "must-revalidate" in directives))
+
+
+def public_asset_bytes(remote, head, host=SITE, canonical=False, require_cache=False):
     # Cloudflare Pages documents that its non-disableable Browser Integrity
     # Check rejects the default Python-urllib user agent. Identify our release
     # checker honestly; never impersonate a browser or weaken security rules.
     label = remote or "index.html"
-    request = Request(f"https://{SITE}/{remote}?release={head}",
+    require(host in (SITE, CUSTOM_SITE), "Unapproved verification host.")
+    suffix = "" if canonical else "?release=" + head
+    request = Request(f"https://{host}/{remote}{suffix}",
                       headers={"Cache-Control": "no-cache", "Accept-Encoding": "identity",
                                "User-Agent": "Basecamp-Release-Verification/1.0"})
     try:
         with urlopen(request, timeout=20) as response:
             final = urlsplit(response.geturl())
-            require(final.scheme == "https" and final.netloc == SITE and response.status == 200,
+            require(final.scheme == "https" and final.netloc == host and response.status == 200,
                     "Public asset " + label + " did not return HTTP 200 on the approved host.")
+            if require_cache:
+                require(cache_revalidates(response.headers.get("Cache-Control"), remote == "release-info.json"),
+                        "Public cache policy does not require fresh release data on " + host + ": " + label)
             return response.read()
     except HTTPError as exc:
         code = exc.code
@@ -303,11 +355,11 @@ def public_asset_bytes(remote, head):
         raise RuntimeError(f"Public asset {label} could not be reached.") from None
 
 
-def verify_asset(remote, local, head):
-    expected = hashlib.sha256((ROOT / "docs" / local).read_bytes()).digest()
+def verify_asset(remote, local, head, asset_root=None, **request_options):
+    expected = hashlib.sha256(((asset_root or ROOT / "docs") / local).read_bytes()).digest()
     for attempt in range(6):
         try:
-            received = public_asset_bytes(remote, head)
+            received = public_asset_bytes(remote, head, **request_options)
             require(hashlib.sha256(received).digest() == expected,
                     "Public static asset differs from the uploaded release: " + local)
             print("PASS: public asset bytes match: " + local, flush=True)
@@ -328,7 +380,12 @@ def live():
     else:
         raise RuntimeError("Cloudflare did not confirm the requested production commit.")
     print("PASS: canonical Cloudflare production deployment matches main.", flush=True)
-    for remote, local in (("", "index.html"), ("app-email-auth-v196.js", "app-email-auth-v196.js"),
+    bundle = staged_dir()
+    require(bundle.is_dir(), "Verified release staging directory missing.")
+    for host in (SITE, CUSTOM_SITE):
+        for remote, local in (("", "index.html"), ("release-info.json", "release-info.json"), ("release-update-v1.js", "release-update-v1.js")):
+            verify_asset(remote, local, head, bundle, host=host, canonical=True, require_cache=True)
+    for remote, local in (("app-email-auth-v196.js", "app-email-auth-v196.js"),
                           ("basecamp-sw-v1.js", "basecamp-sw-v1.js"),
                           ("basecamp-preview.webmanifest", "basecamp-preview.webmanifest"),
                           ("posts-chats-v10.js", "posts-chats-v10.js"),
@@ -336,12 +393,12 @@ def live():
                           ("host-mobile-qr-v1.js", "host-mobile-qr-v1.js"),
                           ("basecamp-mobile-qr-cloudflare-v1.svg", "basecamp-mobile-qr-cloudflare-v1.svg"),
                           ("basecamp-mobile-qr-domain-v1.svg", "basecamp-mobile-qr-domain-v1.svg")):
-        verify_asset(remote, local, head)
-    print("PASS: Cloudflare production commit and public static asset bytes match.")
+        verify_asset(remote, local, head, bundle)
+    print("PASS: Cloudflare production commit, canonical hosts, cache policy and public static asset bytes match.")
 
 
 if __name__ == "__main__":
-    modes = {"proof": proof, "verify": verify, "database": database, "project": project, "current": current, "live": live, "dependencies": dependencies}
+    modes = {"proof": proof, "verify": verify, "database": database, "project": project, "current": current, "stage": stage, "live": live, "dependencies": dependencies}
     try:
         require(len(sys.argv) == 2 and sys.argv[1] in modes, "Unknown release step.")
         modes[sys.argv[1]]()
