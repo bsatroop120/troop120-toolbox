@@ -25,7 +25,7 @@
       ["Communication tools", ["announcements-admin-panel", "chat-admin-panel"]]
     ]],
     ["integrations", "Integrations", [
-      ["Connected services", ["google-calendar-admin-panel"]]
+      ["Connected services", ["google-calendar-admin-panel", "google-drive-admin-panel"]]
     ]],
     ["system", "System Health", [
       ["System", ["system-health-panel", "backups-panel", "issue-admin-panel"]]
@@ -38,7 +38,8 @@
     "quartermaster-admin-panel": "Quartermaster Settings",
     "eagle-admin-panel": "Eagles Nest",
     "packing-admin-panel": "Packing Lists Manager",
-    "google-calendar-admin-panel": "Google Calendar"
+    "google-calendar-admin-panel": "Google Calendar",
+    "google-drive-admin-panel": "Google Drive"
   };
   const descriptions = {
     "appearance-panel": "Unit name, number, type and defaults.",
@@ -56,6 +57,7 @@
     "announcements-admin-panel": "Create and manage unit announcements.",
     "chat-admin-panel": "Manage posts and supervised chats.",
     "google-calendar-admin-panel": "Review Google connections and calendar integration.",
+    "google-drive-admin-panel": "Check the unit’s Drive connection and folder sharing.",
     "system-health-panel": "Review service availability, storage usage and warnings.",
     "backups-panel": "Review existing backups.",
     "issue-admin-panel": "Review reported issues and support requests."

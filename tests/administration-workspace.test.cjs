@@ -40,3 +40,11 @@ test("Administration preserves links added by existing authorized route builders
   const extension = button("unknown-authorized-panel", "settings");
   assert.deepEqual(groups(catalog([extension]), "system"), [extension]);
 });
+
+test("Google Drive is a separate authorized integration without changing Calendar", () => {
+  const calendar=button("google-calendar-admin-panel");
+  const drive=button("google-drive-admin-panel");
+  assert.deepEqual(groups(catalog([calendar,drive]),"integrations"),[calendar,drive]);
+  assert.deepEqual(groups(catalog([calendar,{...drive,hidden:true}]),"integrations"),[calendar]);
+  assert.deepEqual(groups(catalog([drive]),"integrations"),[drive]);
+});

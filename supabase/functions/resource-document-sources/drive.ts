@@ -31,6 +31,16 @@ export function selectVerifiedUnitAccount(raw:string|undefined,verified:string|u
   return selectUnitAccount(raw,unit);
  }catch{return null;}
 }
+// Only return safe account metadata to authorized unit administrators.
+export async function driveConnectionStatus(raw:string|undefined,verified:string|undefined,unit:string,fetcher:Fetcher){
+ const account=selectUnitAccount(raw,unit);
+ if(!account)return {status:"missing_credentials",service_account_email:null};
+ const email=account.client_email;
+ if(!selectVerifiedUnitAccount(raw,verified,unit))return {status:"unverified_unit",service_account_email:email};
+ try{await googleToken(account,fetcher);return {status:"connected",service_account_email:email};}
+ catch{return {status:"authentication_failed",service_account_email:email};}
+}
+export class DriveFolderAccessError extends Error {}
 const bytes=(s:string)=>new TextEncoder().encode(s);
 const b64url=(a:Uint8Array)=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const json64=(v:unknown)=>b64url(bytes(JSON.stringify(v)));
@@ -51,7 +61,8 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher){
   const headers:Record<string,string>={Authorization:"Bearer "+token};
   if(folder.resourceKey)headers["X-Goog-Drive-Resource-Keys"]=folder.id+"/"+folder.resourceKey;
   const root=await fetcher("https://www.googleapis.com/drive/v3/files/"+folder.id+"?fields=id,mimeType,trashed&supportsAllDrives=true",{headers});
-  if(!root.ok)throw Error("Folder inaccessible");
+  if(root.status===403||root.status===404)throw new DriveFolderAccessError("Folder inaccessible");
+  if(!root.ok)throw Error("Folder lookup failed");
   const meta=await root.json();
   if(meta.id!==folder.id||meta.trashed===true||meta.mimeType!==folderMime)throw Error("Invalid folder");
   const result:{id:string;name:string;url:string;mime_type:string}[]=[];
@@ -60,6 +71,7 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher){
     const q=new URLSearchParams({q:"'"+folder.id+"' in parents and trashed = false and ("+[...allowed].map(t=>"mimeType = '"+t+"'").join(" or ")+")",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,parents,resourceKey)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
     if(pageToken)q.set("pageToken",pageToken);
     const response=await fetcher("https://www.googleapis.com/drive/v3/files?"+q,{headers});
+    if(response.status===403||response.status===404)throw new DriveFolderAccessError("Folder inaccessible");
     if(!response.ok)throw Error("Listing failed");
     const data=await response.json();
     if(data.incompleteSearch||!Array.isArray(data.files))throw Error("Incomplete listing");
