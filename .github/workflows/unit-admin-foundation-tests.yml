@@ -112,6 +112,8 @@ jobs:
           SUPABASE_TELEMETRY_DISABLED: '1'
         run: |
           python3 supabase/ci/document_sources_integration.py
+      - name: Exercise concurrent navigation and resource saves
+        run: python3 supabase/ci/administration_concurrent_save.py
       - name: Dispose of test database
         if: always()
         run: docker rm -f role-ci || true
