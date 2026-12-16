@@ -329,6 +329,10 @@ Deno.serve(async req=>{
             rejected("capabilities",None,unit)
             rejected("capabilities",parent,unit)
             rejected("capabilities",foreign,unit)
+            rejected("drive-status",None,unit)
+            rejected("drive-status",parent,unit)
+            rejected("drive-status",foreign,unit)
+            require(json.loads(success("drive-status",admin,unit))=={"status":"missing_credentials","service_account_email":None},"Disconnected Drive status must expose no credentials")
             # Distinguish authorization failure from an authorized member
             # encountering an unconfigured optional Google connection.
             status,response=action("list",outside,unit,resource_id=folder["id"])
@@ -346,7 +350,7 @@ Deno.serve(async req=>{
             rejected("list-navigation-folder",leader,unit,button_id=nav_button)
             rejected("list-navigation-folder",parent,unit,button_id=str(uuid.uuid4()),target="https://drive.google.com/drive/folders/fixture_folder_12345")
             status,response=action("list-navigation-folder",parent,unit,button_id=nav_button)
-            require(status==503 and json.loads(response)=={"error":"Folder connection not configured"},"Authorized navigation folder must fail closed when disconnected")
+            require(status==503 and json.loads(response)=={"error":"Folder connection not configured","code":"drive_not_ready"},"Authorized navigation folder must fail closed when disconnected")
             print("PASS: real Auth, admin capabilities, navigation-folder authorization and optional Drive fail-closed behavior.",flush=True)
             data=b"Fictional PLC minutes for local CI.\n"
             upload={"resource_id":card_id,"file_name":"minutes.txt","mime_type":"text/plain","file_bytes":data}
