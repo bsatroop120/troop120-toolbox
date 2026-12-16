@@ -622,7 +622,14 @@ async function run(){
       await editor.getByLabel("Button label").fill("Fictional website");
       await editor.getByLabel("Display Location",{exact:true}).selectOption("both");
       await editor.getByLabel("Destination type").selectOption("website");
+      await editor.getByLabel("Website URL",{exact:true}).fill("javascript:alert(1)");
+      const destinationSummary=editor.locator(".administration-destination-summary");
+      assert.equal(await destinationSummary.getAttribute("data-ready"),"false");
+      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      assert.ok(await editor.locator(".administration-destination-error").isVisible());
       await editor.getByLabel("Website URL",{exact:true}).fill("https://example.invalid/help");
+      assert.equal(await destinationSummary.getAttribute("data-ready"),"true");
+      assert.match(await destinationSummary.textContent(),/example\.invalid/);
       await editor.getByLabel("Destination type").selectOption("checklist");
       await editor.getByLabel("Destination type").selectOption("website");
       assert.equal(await editor.getByLabel("Website URL",{exact:true}).inputValue(),"https://example.invalid/help");
