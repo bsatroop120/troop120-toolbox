@@ -1,5 +1,5 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
-import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError } from "./drive.ts";
+import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder } from "./drive.ts";
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -22,7 +22,7 @@ Deno.serve(withBasecampCors(async req=>{
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   stage="request";
-  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string};
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[]};
   let uploadBytes:Uint8Array|null=null;
   try{
    const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
@@ -38,8 +38,10 @@ Deno.serve(withBasecampCors(async req=>{
     fields=value as Record<string,unknown>;
    }
    const stringField=(name:string)=>typeof fields[name]==="string"?fields[name] as string:"";
+   const folderPath=parseFolderPath(fields.folder_path);
+   if(folderPath===null)throw Error();
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
-     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id")};
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),folder_path:folderPath};
    if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","list","upload","download","delete","list-navigation-folder"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
       input.action==="list-navigation-folder"&&!uuid.test(input.button_id)||
@@ -139,7 +141,7 @@ Deno.serve(withBasecampCors(async req=>{
    let token:string;
    try{token=await googleToken(account,fetcher);}catch{return reply({error:"Google Drive authentication failed",code:"drive_authentication_failed"},502);}
    let files:Awaited<ReturnType<typeof listFolder>>;
-   try{files=await listFolder(folder,token,fetcher);}catch(error){
+   try{files=await listNavigationFolder(folder,input.folder_path,token,fetcher);}catch(error){
     if(error instanceof DriveFolderAccessError)return reply({error:"Google Drive folder inaccessible",code:"drive_folder_inaccessible"},403);
     throw error;
    }

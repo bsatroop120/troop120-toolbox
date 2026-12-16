@@ -1,4 +1,4 @@
-import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError } from "./drive.ts";
+import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{
  const folder="folder_123456789";
@@ -75,4 +75,47 @@ Deno.test("Drive folder sharing failures are distinct from service failure",asyn
   try{await listFolder({id:"folder_123456789",resourceKey:null},"fixture",async()=>new Response(null,{status}));}catch(e){error=e;}
   assert((error instanceof DriveFolderAccessError)===(status!==503),"distinguish access failure from temporary service failure");
  }
+});
+
+Deno.test("nested navigation follows only direct folders beneath the saved root",async()=>{
+ const root="root_folder_12345",year="year_folder_12345",month="month_folder_12345",other="unshared_folder_12345",doc="document_12345";
+ const entry=(id:string,parent:string,mimeType="application/vnd.google-apps.folder",resourceKey?:string)=>({id,name:id,mimeType,parents:[parent],resourceKey});
+ const rootFolder={id:root,resourceKey:"root_key"};
+ const parents:Record<string,string[]>={[root]:[],[year]:[root],[month]:[year],[other]:[]};
+ const children:Record<string,unknown[]>={[root]:[entry(year,root,undefined,"year_key"),entry(doc,root,"application/pdf")],[year]:[entry(month,year)],[month]:[entry(doc,month,"application/pdf")]};
+ const calls:string[]=[];
+ const fake=async(url:string,options?:RequestInit)=>{
+  const u=new URL(url),headers=options?.headers as Record<string,string>;
+  if(u.pathname.endsWith("/files")){
+   const id=u.searchParams.get("q")?.match(/^'([^']+)' in parents/)?.[1]||"";
+   calls.push("list:"+id);
+   assert(id in children,"no arbitrary folder listing");
+   assert(u.searchParams.get("q")?.includes("application/vnd.google-apps.folder"),"folders included for navigation");
+   return Response.json({files:children[id]});
+  }
+  const id=u.pathname.split("/").pop()||"";
+  calls.push("meta:"+id);
+  if(id===year)assert(headers["X-Goog-Drive-Resource-Keys"]===year+"/year_key","provider-derived resource key");
+  return Response.json({id,mimeType:"application/vnd.google-apps.folder",trashed:false,parents:parents[id]});
+ };
+ const first=await listNavigationFolder(rootFolder,[],"token",fake);
+ assert(first.length===2&&first[0].url.endsWith(year+"?resourcekey=year_key"),"mixed folder/document root");
+ const nested=await listNavigationFolder(rootFolder,[year,month],"token",fake);
+ assert(nested.length===1&&nested[0].id===doc,"nested document listing");
+ for(const path of [[other],[doc],[month],[year,other],[year,year],[root]]){
+  let denied=false;try{await listNavigationFolder(rootFolder,path,"token",fake);}catch(e){denied=e instanceof DriveFolderAccessError;}
+  assert(denied,"invalid path denied");
+ }
+ assert(!calls.includes("meta:"+other)&&!calls.includes("list:"+other),"unrelated folder not queried");
+ parents[year]=[other];
+ let moved=false;try{await listNavigationFolder(rootFolder,[year],"token",fake);}catch(e){moved=e instanceof DriveFolderAccessError;}
+ assert(moved,"moved folder denied before returning children");
+ for(const invalid of [null,{},year,[123],["bad/id"],Array(9).fill(year),[year,year]])assert(parseFolderPath(invalid)===null,"invalid path");
+ assert(parseFolderPath(undefined)?.length===0&&parseFolderPath([year,month])?.length===2,"root compatibility and nested path");
+ const legacy=await listFolder(rootFolder,"token",async(url)=>{
+  if(!new URL(url).pathname.endsWith("/files"))return Response.json({id:root,mimeType:"application/vnd.google-apps.folder"});
+  assert(!new URL(url).searchParams.get("q")?.includes("application/vnd.google-apps.folder"),"legacy resource listing remains document-only");
+  return Response.json({files:[entry(doc,root,"application/pdf")]});
+ });
+ assert(legacy.length===1,"legacy card listing preserved");
 });

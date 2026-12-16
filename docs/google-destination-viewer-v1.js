@@ -78,6 +78,11 @@
    return fileUrlLinks(base+(native?"/edit":"/view")+suffix);
   }catch{return null;}
  }
+ const folderMime="application/vnd.google-apps.folder";
+ function folderEntry(file){
+  if(!file||file.mime_type!==folderMime||typeof file.id!=="string"||!idPattern.test(file.id)||typeof file.name!=="string"||!file.name.trim()||file.name.length>1024||/[\u0000-\u001f\u007f]/.test(file.name))return null;
+  return {id:file.id,name:file.name};
+ }
  function create({dialog,container,client,getUnit,getGeneration}){
   let serial=0, active=null;
   const doc=container.ownerDocument;
@@ -163,13 +168,31 @@
     const links=fileUrlLinks(button.target);
     preview(button.label||links.label,links);return true;
    }
+   let listing=0;
+   const trail=[];
+   const current=()=>trail[trail.length-1];
+   function folderControls(){
+    const bar=make("div","","google-destination-actions");
+    if(trail.length){
+     bar.append(action("Back to parent folder",()=>{trail.pop();void list();}));
+     const name=make("strong",current().name);
+     name.setAttribute("aria-label","Current folder: "+current().name);
+     bar.append(name);
+    }
+    body.append(bar);
+    return bar;
+   }
    async function list(){
     if(!valid())return;
-    body.replaceChildren(make("p","Loading Google Drive documents…","small"));
+    const request=++listing;
+    const live=()=>valid()&&request===listing;
+    body.replaceChildren();
+    folderControls();
+    body.append(make("p","Loading Google Drive documents…","small"));
     try{
      // The function looks up the visible saved button using the caller's token.
-     const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"list-navigation-folder",unit_id:unit,button_id:button.id}});
-     if(!valid())return;
+     const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"list-navigation-folder",unit_id:unit,button_id:button.id,folder_path:trail.map(f=>f.id)}});
+     if(!live())return;
      if(failure){
       let code;
       try{code=(await failure.context?.json())?.code;}catch{}
@@ -178,24 +201,28 @@
        drive_authentication_failed:"Google Drive authentication failed. Ask an administrator to check the connection.",
        drive_folder_inaccessible:"This folder is inaccessible to the unit’s Google Drive account. Ask an administrator to verify folder sharing."
       };
-      if(valid()&&Object.hasOwn(messages,code)){error(messages[code]);body.append(action("Retry",()=>void list()));return;}
+      if(live()&&Object.hasOwn(messages,code)){body.replaceChildren();folderControls();body.append(make("p",messages[code],"small"),action("Retry",()=>void list()));return;}
       throw Error();
      }
      if(!Array.isArray(data?.files)||data.files.length>500)throw Error();
-     const files=data.files.map(f=>({name:f.name,links:fileLinks(f)}));
-     if(files.some(f=>!f.links))throw Error();
-     function showList(){
-      if(!valid())return;
-      body.replaceChildren();
-      const bar=make("div","","google-destination-actions");
-      bar.append(action("Refresh",()=>void list()));body.append(bar);
-      if(!files.length){body.append(make("p","No supported documents in this folder.","small"));return;}
-      const rows=make("div","","google-destination-list");
-      for(const f of files)rows.append(action(f.name,()=>preview(f.name,f.links,showList)));
-      body.append(rows);
+     const files=data.files.map(f=>f?.mime_type===folderMime?{folder:folderEntry(f)}:{name:f?.name,links:fileLinks(f)});
+     if(files.some(f=>!f.folder&&!f.links))throw Error();
+     if(!live())return;
+     body.replaceChildren();
+     const bar=folderControls();
+     bar.append(action("Refresh",()=>void list()));
+     if(!files.length){body.append(make("p","No supported documents or subfolders in this folder.","small"));return;}
+     const rows=make("div","","google-destination-list");
+     for(const f of files.filter(f=>f.folder)){
+      const entry=f.folder;
+      const b=action("📁 "+entry.name,()=>{if(live()&&trail.length<8){trail.push(entry);void list();}});
+      b.setAttribute("aria-label","Open folder "+entry.name);
+      if(trail.length>=8){b.disabled=true;b.title="Maximum folder depth reached";}
+      rows.append(b);
      }
-     showList();
-    }catch{if(valid()){error("Unable to list this folder. Ask an administrator to verify the troop's Google Drive connection and folder sharing.");body.append(action("Retry",()=>void list()));}}
+     for(const f of files.filter(f=>f.links))rows.append(action(f.name,()=>{if(live())preview(f.name,f.links,()=>void list());}));
+     body.append(rows);
+    }catch{if(live()){body.replaceChildren();folderControls();body.append(make("p","Unable to list this folder. Ask an administrator to verify the troop's Google Drive connection and folder sharing.","small"),action("Retry",()=>void list()));}}
    }
    void list();return true;
   }
@@ -214,7 +241,7 @@
   });
   return {open,reset};
  }
- root.BasecampGoogleDestinationLinks={docLinks,fileLinks,fileUrlLinks};
+ root.BasecampGoogleDestinationLinks={docLinks,fileLinks,fileUrlLinks,folderEntry};
  root.createBasecampGoogleDestinationViewer=create;
- if(typeof module==="object"&&module.exports)module.exports={docLinks,fileLinks,fileUrlLinks};
+ if(typeof module==="object"&&module.exports)module.exports={docLinks,fileLinks,fileUrlLinks,folderEntry};
 })(typeof window==="object"?window:globalThis);
