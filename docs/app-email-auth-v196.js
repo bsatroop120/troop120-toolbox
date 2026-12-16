@@ -373,6 +373,7 @@ async function start() {
   }
 
   function clearWorkspace() {
+    clearGoogleDriveAdmin();
     clearProfileAdultDetails();
     setAccessLoading(false);
     emailAuth.clearProfile();
@@ -407,7 +408,7 @@ async function start() {
     emailAuth.resetLogin();authStorage.unlockChoice();
     message("status", text, error);
   }
-  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
+  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","google-drive-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
   panelIds.push("all-patrols-panel");
   const allowedPanels=new Set();
   const annualCalendarBackLabels={"overview-panel":"Upcoming Events","resource-center-panel":"Troop Desk","dashboard-panel":"Dashboard"};
@@ -691,6 +692,7 @@ async function start() {
     if(panel){panel.scrollTop=0;panel.scrollLeft=0;}
   }
   function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null){
+    if(id==="google-drive-admin-panel"&&(mode!=="admin"||!siteAdminMode||!adminUnit))return;
     if(id==="system-health-panel"&&!systemHealthUnit)return;
     if(!systemHealth.canLeave(id))return;
     if(mode==="admin"&&(!adminUnit||!unitAdminRoute(id)))return;
@@ -860,6 +862,7 @@ async function start() {
     }
     if(id==="dashboard-panel"||id==="overview-panel"||id==="band-admin-panel")void loadBand(generation);
     if(id==="google-calendar-admin-panel")void loadGoogleCalendarAdmin(generation);else clearGoogleCalendarAdmin();
+    if(id==="google-drive-admin-panel")void loadGoogleDriveAdmin();else clearGoogleDriveAdmin();
     void rsvpSourceSettings.open(id);
     if(id==="eagles-panel")void loadEagles(generation);
     if(id==="eagle-admin-panel"&&!eagleAdminBusy){clearEagleEdit();void loadEagleAdmin(generation); }
@@ -2399,6 +2402,37 @@ async function start() {
   });
 
   let googleCalendarAdminSeq=0,googleCalendarAdminBusy=false,googleCalendarAdminState=null;
+  let googleDriveAdminSeq=0;
+  function clearGoogleDriveAdmin(){
+    googleDriveAdminSeq++;
+    el("google-drive-email").textContent="";
+    el("google-drive-status").textContent="";
+    el("google-drive-check").disabled=true;
+  }
+  async function loadGoogleDriveAdmin(){
+    if(!siteAdminMode||!adminUnit||el("google-drive-admin-panel").hidden)return;
+    const unit=adminUnit,ticket=generation,call=++googleDriveAdminSeq;
+    const valid=()=>call===googleDriveAdminSeq&&ticket===generation&&unit===adminUnit&&siteAdminMode&&!el("google-drive-admin-panel").hidden;
+    el("google-drive-check").disabled=true;
+    el("google-drive-email").textContent="";
+    el("google-drive-status").textContent="Checking Google Drive…";
+    try{
+      const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"drive-status",unit_id:unit}});
+      if(!valid())return;
+      if(error||!data)throw Error();
+      const labels={
+        missing_credentials:"Not configured — no valid dedicated service account is assigned to this unit.",
+        unverified_unit:"Configured, awaiting verification — share the intended folder and ask the site operator to verify access.",
+        authentication_failed:"Authentication failed — ask the site operator to check the assigned credentials and Drive API access.",
+        connected:"Connected and verified — open a saved folder button to check folder sharing."
+      };
+      if(!Object.hasOwn(labels,data.status))throw Error();
+      el("google-drive-status").textContent=labels[data.status];
+      el("google-drive-email").textContent=typeof data.service_account_email==="string"?data.service_account_email:"Not available until an account is configured.";
+    }catch{if(valid())el("google-drive-status").textContent="Unable to check the connection. Try again or contact the site operator.";}
+    finally{if(valid())el("google-drive-check").disabled=false;}
+  }
+  el("google-drive-check").addEventListener("click",()=>void loadGoogleDriveAdmin());
   function clearGoogleCalendarAdmin(){
     googleCalendarAdminSeq++;googleCalendarAdminBusy=false;googleCalendarAdminState=null;
     el("google-calendar-url").value="";el("google-calendar-enabled").checked=false;
@@ -4487,6 +4521,7 @@ async function start() {
         addNav("band-admin-panel","BAND Calendar","admin-navigation","calendar",null,"admin");
       }
       addNav("google-calendar-admin-panel","Google Integrations","admin-navigation","calendar",null,"admin");
+      addNav("google-drive-admin-panel","Google Drive","admin-navigation","folder",null,"admin");
       addNav("trip-drive-admin-panel","Trip Planner","admin-navigation","tent",null,"admin");
       addNav("eagle-resources-admin-panel","Trail to Eagle","admin-navigation","book",null,"admin");
       addNav("bylaws-panel","Troop Bylaws","admin-navigation","book",null,"admin");

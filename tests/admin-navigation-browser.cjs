@@ -50,7 +50,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(mobile){await page.locator("#mobile-admin-navigation>.mobile-section-toggle").waitFor({state:"visible"});await page.locator("#mobile-admin-navigation>.mobile-section-toggle").click();}
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
-   assert.equal(await nav.locator("button[data-panel]").count(),33);
+   assert.equal(await nav.locator("button[data-panel]").count(),34);
+   assert.equal(await nav.locator('button[data-panel="google-drive-admin-panel"]').count(),1);
    assert.equal(await nav.locator('details[data-admin-group="troop"] button[data-tool="color-scheme"] + button[data-tool="plc"]').count(),1,"PLC Settings directly follows Color Scheme");
    assert.equal(await nav.locator("details[open]").count(),1);
    // Verify actual computed colors for all eight palettes and both appearances.
@@ -97,6 +98,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     ["System Administration","system","System Accounts","system-accounts-panel",null],
     ["Advancement","advancement","Merit Badge Library","merit-badge-library-panel",null],
     ["System Administration","system","System Health","system-health-panel",null],
+    ["System Administration","system","Google Drive","google-drive-admin-panel",null],
     ["System Administration","system","Backups","backups-panel",null]
    ]){
     const d=nav.locator('details[data-admin-group="'+group+'"]');
@@ -126,7 +128,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem(window.BasecampAdminNavigation.preferenceKey("fictional-admin","fictional-unit"))||"[]").join(",")==="system");
    await page.evaluate(()=>window.__renderAdminRoutes(false));
    for(const id of ["admin-panel","patrol-admin-panel","roles-permissions-panel","appearance-panel","scoutbook-admin-panel","system-health-panel"])assert.ok(await nav.locator('button[data-panel="'+id+'"]').count(),id+" delegated");
-   for(const id of ["merit-badge-library-panel","leadership-permissions-panel","system-accounts-panel","backups-panel","calendar-sources-admin-panel","trip-drive-admin-panel","chat-admin-panel","issue-admin-panel"])assert.equal(await nav.locator('button[data-panel="'+id+'"]').count(),0,id+" not delegated");
+   for(const id of ["merit-badge-library-panel","leadership-permissions-panel","system-accounts-panel","backups-panel","calendar-sources-admin-panel","trip-drive-admin-panel","google-drive-admin-panel","chat-admin-panel","issue-admin-panel"])assert.equal(await nav.locator('button[data-panel="'+id+'"]').count(),0,id+" not delegated");
    assert.equal(await nav.getByRole("button",{name:"PLC Settings",exact:true}).count(),0,"PLC settings remain Site Admin only");
    await page.evaluate(()=>window.__renderAdminRoutes(false,false));
    assert.equal(await nav.locator('button[data-panel="announcements-admin-panel"]').count(),0,"Denied announcement view must not expose the route");
@@ -135,7 +137,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator('button[data-panel="quartermaster-admin-panel"]').evaluate(e=>e.hidden),false,"Allowed equipment route remains available");
    await page.close();
   }
-  console.log("PASS: six real administration groups, all 33 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
+  console.log("PASS: six real administration groups, all 34 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
  }finally{await browser.close();}
  await require("./administration-design-browser.cjs")();
  await require("./administration-workspace-browser.cjs")();

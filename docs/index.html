@@ -156,9 +156,9 @@
 <link rel="stylesheet" href="./admin-navigation-v2.css?v=admin-foundation-1">
 <script defer src="./admin-navigation-v6.js?v=split-sources-1"></script>
 <link rel="stylesheet" href="./administration-workspace-v1.css?v=20261215-batch3">
-<script defer src="./administration-workspace-v1.js?v=admin-integrations-1"></script>
+<script defer src="./administration-workspace-v1.js?v=drive-integrations-1"></script>
 <script defer src="./administration-visibility-v1.js?v=page-extensions-1"></script>
-<script defer src="./google-destination-viewer-v1.js?v=google-drive-file-1"></script>
+<script defer src="./google-destination-viewer-v1.js?v=google-drive-folder-status-1"></script>
 <script defer src="./administration-layout-v1.js?v=20261216-inline-cards"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js"></script>
@@ -169,7 +169,7 @@
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
 <script defer src="./adult-trip-details-v1.js?v=adult-contact-email-1"></script>
-<script defer src="./app-email-auth-v196.js?v=adult-profile-1"></script>
+<script defer src="./app-email-auth-v196.js?v=drive-integrations-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
@@ -653,6 +653,14 @@
 </section>
 </section>
 
+<section id="google-drive-admin-panel" hidden>
+<div class="directory-header"><div><h2>Google Drive</h2><p>Browse documents in selected Google Drive folders from custom buttons.</p></div><button type="button" class="secondary" id="google-drive-check">Check Connection</button></div>
+<p id="google-drive-status" class="status" role="status" aria-live="polite"></p>
+<div class="field"><p><strong>Folder sharing email</strong></p><p id="google-drive-email" style="overflow-wrap:anywhere"></p></div>
+<h3>Setup</h3>
+<ol><li>Have the unit’s dedicated Google Drive service account configured by the site operator.</li><li>In Google Drive, share only the intended resource folders with the sharing email above as a Viewer.</li><li>Ask the site operator to verify access and enable the unit’s connection. Check the connection again, then open the saved folder button to test its actual folder access.</li></ol>
+<p class="small">A connection check verifies Google authentication. Folder sharing and individual file permissions are separate. Never paste credentials into Basecamp.</p>
+</section>
 <section id="google-calendar-admin-panel" hidden>
 <button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Calendar Sources</button>
 <div class="directory-header"><div><h2>Google Calendar</h2><p>Import events from a dedicated troop calendar alongside BAND. Read-only synchronization.</p></div><button type="button" class="secondary" id="google-calendar-sync" disabled>Sync Now</button></div>

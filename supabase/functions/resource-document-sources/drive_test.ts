@@ -1,4 +1,4 @@
-import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder } from "./drive.ts";
+import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{
  const folder="folder_123456789";
@@ -50,4 +50,29 @@ Deno.test("navigation folders resolve only authorized saved destinations",()=>{
  assert(!visibleNavigationFolder(wrap([{...button,target:"https://drive.google.com/file/d/fictional-folder"}]),id),"only real folder URL shapes");
  assert(!visibleNavigationFolder({items:[{hidden:true,sections:[{buttons:[button]}]}]},id),"hidden parent denied");
  assert(!visibleNavigationFolder({items:[{sections:[{hidden:true,buttons:[button]}]}]},id),"hidden section denied");
+});
+
+Deno.test("Drive status exposes only unit email and distinguishes configuration and authentication",async()=>{
+ const key=await crypto.subtle.generateKey({name:"RSASSA-PKCS1-v1_5",modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["sign","verify"]);
+ const pem="-----BEGIN PRIVATE KEY-----\n"+btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey("pkcs8",key.privateKey))))+"\n-----END PRIVATE KEY-----";
+ const email="unit@fixture.iam.gserviceaccount.com";
+ const raw=JSON.stringify({unit:{type:"service_account",client_email:email,private_key:pem}});
+ let calls=0;
+ const fake=async()=>{calls++;return Response.json({access_token:"test-token"});};
+ const missing=await driveConnectionStatus(raw,'["other"]',"other",fake);
+ assert(missing.status==="missing_credentials"&&missing.service_account_email===null,"other unit denied");
+ const pending=await driveConnectionStatus(raw,"[]","unit",fake);
+ assert(pending.status==="unverified_unit"&&pending.service_account_email===email&&calls===0,"verification not bypassed");
+ const connected=await driveConnectionStatus(raw,'["unit"]',"unit",fake);
+ assert(connected.status==="connected"&&connected.service_account_email===email&&calls===1,"verified account authenticates");
+ assert(Object.keys(connected).sort().join(",")==="service_account_email,status","no private key or token returned");
+ const error=await driveConnectionStatus(raw,'["unit"]',"unit",async()=>new Response(null,{status:401}));
+ assert(error.status==="authentication_failed","provider failure distinct");
+});
+Deno.test("Drive folder sharing failures are distinct from service failure",async()=>{
+ for(const status of [403,404,503]){
+  let error:unknown;
+  try{await listFolder({id:"folder_123456789",resourceKey:null},"fixture",async()=>new Response(null,{status}));}catch(e){error=e;}
+  assert((error instanceof DriveFolderAccessError)===(status!==503),"distinguish access failure from temporary service failure");
+ }
 });

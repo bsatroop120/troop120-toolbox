@@ -170,7 +170,18 @@
      // The function looks up the visible saved button using the caller's token.
      const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"list-navigation-folder",unit_id:unit,button_id:button.id}});
      if(!valid())return;
-     if(failure||!Array.isArray(data?.files)||data.files.length>500)throw Error();
+     if(failure){
+      let code;
+      try{code=(await failure.context?.json())?.code;}catch{}
+      const messages={
+       drive_not_ready:"Google Drive is not configured or verified for this unit. Ask an administrator to check Administration → Integrations → Google Drive.",
+       drive_authentication_failed:"Google Drive authentication failed. Ask an administrator to check the connection.",
+       drive_folder_inaccessible:"This folder is inaccessible to the unit’s Google Drive account. Ask an administrator to verify folder sharing."
+      };
+      if(valid()&&Object.hasOwn(messages,code)){error(messages[code]);body.append(action("Retry",()=>void list()));return;}
+      throw Error();
+     }
+     if(!Array.isArray(data?.files)||data.files.length>500)throw Error();
      const files=data.files.map(f=>({name:f.name,links:fileLinks(f)}));
      if(files.some(f=>!f.links))throw Error();
      function showList(){
