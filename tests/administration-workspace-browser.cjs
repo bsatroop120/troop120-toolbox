@@ -736,6 +736,7 @@ async function run(){
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Fictional website");
+      await editor.locator(".administration-button-advanced > summary").click();
       await editor.getByLabel("Display Location",{exact:true}).selectOption("both");
       await editor.getByLabel("Destination type").selectOption("website");
       await editor.getByLabel("Website URL",{exact:true}).fill("javascript:alert(1)");
@@ -789,6 +790,12 @@ async function run(){
       await editor.getByRole("button",{name:"Cancel",exact:true}).click();
       const addButton=async title=>{
         await editor.getByRole("button",{name:"Add Button",exact:true}).click();
+        const advanced=editor.locator(".administration-button-advanced");
+        assert.equal(await advanced.evaluate(node=>node.open),false,"Secondary button settings start collapsed");
+        assert.equal(await editor.getByLabel("Button label").isVisible(),true);
+        assert.equal(await editor.getByLabel("Destination type").isVisible(),true);
+        assert.equal(await editor.getByLabel("Icon").isVisible(),true);
+        await advanced.locator("summary").click();
         await editor.getByLabel("Button label").fill(title);
         await editor.getByLabel("Display Location",{exact:true}).selectOption(title==="Imported destination"?"nav":"page");
         await editor.getByLabel("Destination type").selectOption("checklist");
@@ -797,15 +804,18 @@ async function run(){
       await addButton("Native destination");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("alert").filter({hasText:"Select an available destination"}).waitFor();
+      await editor.locator(".administration-destination-search > summary").click();
       await editor.getByLabel("Search destinations").fill("Native");
       assert.equal(await editor.getByLabel("Select checklist",{exact:true}).locator("option").count(),2);
       await editor.getByLabel("Select checklist",{exact:true}).selectOption("00000000-0000-4000-8000-000000000101");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await addButton("Imported destination");
+      await editor.locator(".administration-destination-search > summary").click();
       await editor.getByLabel("Search destinations").fill("Imported");
       await editor.getByLabel("Select checklist",{exact:true}).selectOption("packing:00000000-0000-4000-8000-000000000102");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await addButton("Cancelled destination");
+      await editor.locator(".administration-destination-search > summary").click();
       await editor.getByLabel("Search destinations").fill("Native");
       await editor.getByRole("button",{name:"Create new interactive checklist"}).click();
       await editor.getByRole("button",{name:"Add checklist item"}).click();
