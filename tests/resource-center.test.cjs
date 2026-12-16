@@ -89,3 +89,60 @@ test("Google Drive File recognizes full Google file URLs and rejects unsafe or f
  assert.equal(fileLinks({id,name:"Fixture sheet",url:"https://drive.google.com/open?id="+id,mime_type:"application/vnd.google-apps.spreadsheet"}).type,"spreadsheets");
  for(const bad of ["https://drive.google.com/drive/folders/"+id,"http://docs.google.com/document/d/"+id,"https://docs.google.com.invalid/document/d/"+id,"https://user@docs.google.com/document/d/"+id,"https://docs.google.com/spreadsheets/d/"+id+"/edit?gid=1#gid=2","https://drive.google.com/open?id="+id+"&id=another-file-id","https://docs.google.com/document/d/"+id+"/edit?resourcekey=a&resourcekey=b"])assert.equal(fileUrlLinks(bad),null,bad);
 });
+
+test("Google folder viewer navigates nested paths, previews documents and ignores stale responses",async()=>{
+ class Element{
+  constructor(tag){this.tagName=tag;this.children=[];this.textContent="";this.attrs={};this.hidden=false;this.isConnected=true;this.classList={add(){},remove(){}};}
+  append(...nodes){this.children.push(...nodes);}
+  prepend(...nodes){this.children.unshift(...nodes);}
+  replaceChildren(...nodes){this.children=nodes;}
+  setAttribute(k,v){this.attrs[k]=v;}
+  addEventListener(k,f){this[k]=f;}
+  getClientRects(){return [1];}
+  matches(){return true;}
+  contains(){return true;}
+  querySelectorAll(){return [];}
+  focus(){}
+  remove(){this.isConnected=false;}
+ }
+ const source=new Element("section"),workspace=new Element("main"),container=new Element("div"),dialog=new Element("dialog");
+ workspace.append(source);
+ const document={activeElement:new Element("button"),createElement:t=>new Element(t),createTextNode:t=>t,querySelector:()=>workspace,addEventListener(){}};
+ container.ownerDocument=document;
+ const context={document,URL,URLSearchParams,MutationObserver:class{observe(){}}};
+ vm.runInNewContext(read("google-destination-viewer-v1.js"),context);
+ const year="year_folder_12345",month="month_folder_12345",file="document_12345";
+ const f=(id,name,mime_type)=>({id,name,mime_type,url:"https://drive.google.com/open?id="+id});
+ const folder=(id,name)=>f(id,name,"application/vnd.google-apps.folder");
+ const pdf=f(file,"Agenda.pdf","application/pdf");
+ const calls=[],pending=[];
+ const client={functions:{invoke:(_name,{body})=>{calls.push(JSON.parse(JSON.stringify(body.folder_path)));return new Promise(resolve=>pending.push(resolve));}}};
+ const viewer=context.createBasecampGoogleDestinationViewer({dialog,container,client,getUnit:()=>"unit",getGeneration:()=>1});
+ const tick=()=>new Promise(resolve=>setImmediate(resolve));
+ const reply=async files=>{pending.shift()({data:{files}});await tick();};
+ const find=(node,fn)=>node&&typeof node==="object"&&(fn(node)?node:node.children?.map(c=>find(c,fn)).find(Boolean));
+ const button=label=>find(source,n=>n.tagName==="button"&&(n.attrs["aria-label"]===label||n.textContent===label));
+ const click=label=>{const b=button(label);assert.ok(b,label);b.click();};
+ assert.ok(viewer.open({kind:"google-folder",id:"button",label:"PLC Agenda #2"},()=>true));
+ await reply([folder(year,"2026")]);
+ click("Open folder 2026");await reply([folder(month,"December"),pdf]);
+ click("Open folder December");await reply([pdf]);
+ click("Agenda.pdf");
+ const frame=find(source,n=>n.tagName==="iframe");
+ assert.equal(frame.src,"https://drive.google.com/file/d/"+file+"/preview");
+ click("Back to folder");await reply([pdf]);
+ click("Back to parent folder");await reply([folder(month,"December"),pdf]);
+ click("Open folder December");
+ // A parent click while the child request is unresolved must win.
+ click("Back to parent folder");
+ await reply([pdf]);await reply([folder(month,"December"),pdf]);
+ assert.ok(button("Open folder December"));
+ click("Back to parent folder");await reply([folder(year,"2026")]);
+ assert.ok(button("Open folder 2026"));
+ assert.deepEqual(calls,[[],[year],[year,month],[year,month],[year],[year,month],[year],[]]);
+ click("Open folder 2026");
+ pending.shift()({error:{context:{json:async()=>({code:"drive_folder_inaccessible"})}}});
+ await tick();
+ assert.ok(button("Back to parent folder"));assert.ok(button("Retry"));
+ click("Back to parent folder");await reply([]);assert.ok(find(source,n=>n.textContent==="No supported documents or subfolders in this folder."));
+});

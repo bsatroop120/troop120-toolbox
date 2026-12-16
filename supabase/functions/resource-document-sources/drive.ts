@@ -56,19 +56,21 @@ export async function googleToken(account:Account,fetcher:Fetcher){
   if(typeof token!=="string"||!token)throw Error("Google token unavailable");
   return token;
 }
-export async function listFolder(folder:Folder,token:string,fetcher:Fetcher){
+export async function listFolder(folder:Folder,token:string,fetcher:Fetcher,includeFolders=false,expectedParent?:string){
+  const types=includeFolders?new Set([...allowed,folderMime]):allowed;
   if(!idPattern.test(folder.id)||folder.resourceKey!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(folder.resourceKey))throw Error("Invalid folder");
   const headers:Record<string,string>={Authorization:"Bearer "+token};
   if(folder.resourceKey)headers["X-Goog-Drive-Resource-Keys"]=folder.id+"/"+folder.resourceKey;
-  const root=await fetcher("https://www.googleapis.com/drive/v3/files/"+folder.id+"?fields=id,mimeType,trashed&supportsAllDrives=true",{headers});
+  const root=await fetcher("https://www.googleapis.com/drive/v3/files/"+folder.id+"?fields=id,mimeType,trashed,parents&supportsAllDrives=true",{headers});
   if(root.status===403||root.status===404)throw new DriveFolderAccessError("Folder inaccessible");
   if(!root.ok)throw Error("Folder lookup failed");
   const meta=await root.json();
   if(meta.id!==folder.id||meta.trashed===true||meta.mimeType!==folderMime)throw Error("Invalid folder");
+  if(expectedParent&&(!Array.isArray(meta.parents)||!meta.parents.includes(expectedParent)))throw new DriveFolderAccessError("Folder moved");
   const result:{id:string;name:string;url:string;mime_type:string}[]=[];
   const seen=new Set<string>();let pageToken:string|undefined;
   for(let page=0;page<5;page++){
-    const q=new URLSearchParams({q:"'"+folder.id+"' in parents and trashed = false and ("+[...allowed].map(t=>"mimeType = '"+t+"'").join(" or ")+")",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,parents,resourceKey)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
+    const q=new URLSearchParams({q:"'"+folder.id+"' in parents and trashed = false and ("+[...types].map(t=>"mimeType = '"+t+"'").join(" or ")+")",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,parents,resourceKey)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
     if(pageToken)q.set("pageToken",pageToken);
     const response=await fetcher("https://www.googleapis.com/drive/v3/files?"+q,{headers});
     if(response.status===403||response.status===404)throw new DriveFolderAccessError("Folder inaccessible");
@@ -77,9 +79,11 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher){
     if(data.incompleteSearch||!Array.isArray(data.files))throw Error("Incomplete listing");
     for(const f of data.files){
       if(!f||typeof f.id!=="string"||!idPattern.test(f.id)||typeof f.name!=="string"||!f.name.trim()||f.name.length>1024||
-        /[\u0000-\u001f\u007f]/.test(f.name)||!allowed.has(f.mimeType)||!Array.isArray(f.parents)||!f.parents.includes(folder.id)||seen.has(f.id))throw Error("Unexpected listing");
+        /[\u0000-\u001f\u007f]/.test(f.name)||!types.has(f.mimeType)||!Array.isArray(f.parents)||!f.parents.includes(folder.id)||seen.has(f.id))throw Error("Unexpected listing");
       seen.add(f.id);
-      const url="https://drive.google.com/open?id="+f.id+(typeof f.resourceKey==="string"&&/^[A-Za-z0-9_-]{1,200}$/.test(f.resourceKey)?"&resourcekey="+f.resourceKey:"");
+      const key=typeof f.resourceKey==="string"&&/^[A-Za-z0-9_-]{1,200}$/.test(f.resourceKey)?f.resourceKey:null;
+      const isFolder=f.mimeType===folderMime;
+      const url=isFolder?"https://drive.google.com/drive/folders/"+f.id+(key?"?resourcekey="+key:""):"https://drive.google.com/open?id="+f.id+(key?"&resourcekey="+key:"");
       result.push({id:f.id,name:f.name,url,mime_type:f.mimeType});
     }
     if(result.length>500)throw Error("Folder capacity exceeded");
@@ -88,6 +92,25 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher){
     pageToken=data.nextPageToken;
   }
   throw Error("Folder capacity exceeded");
+}
+
+// Each hop must be a real direct child of the previous folder; no shortcuts or arbitrary folder IDs.
+export function parseFolderPath(value:unknown):string[]|null{
+ if(value===undefined)return [];
+ if(!Array.isArray(value)||value.length>8||!value.every(x=>typeof x==="string"&&idPattern.test(x))||new Set(value).size!==value.length)return null;
+ return value;
+}
+export async function listNavigationFolder(root:Folder,path:string[],token:string,fetcher:Fetcher){
+ if(!parseFolderPath(path)||path.includes(root.id))throw new DriveFolderAccessError("Invalid folder path");
+ let current=root,parent:string|undefined;
+ for(const id of path){
+  const entries=await listFolder(current,token,fetcher,true,parent);
+  const entry=entries.find(f=>f.id===id&&f.mime_type===folderMime);
+  const next=entry&&parseFolder(entry.url);
+  if(!next)throw new DriveFolderAccessError("Folder not under saved destination");
+  parent=current.id;current=next;
+ }
+ return listFolder(current,token,fetcher,true,parent);
 }
 
  // Resolve only a saved folder destination returned by the member-view RPC.
