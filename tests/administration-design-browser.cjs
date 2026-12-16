@@ -1,0 +1,132 @@
+"use strict";
+// Presentation-only fixture: real linked styles, no network, credentials, or writes.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { chromium } = require("playwright");
+const { linkedAssets } = require("./active-assets.cjs");
+const html = fs.readFileSync("docs/index.html", "utf8");
+const styles = linkedAssets(html).filter(file => file.endsWith(".css"))
+  .map(file => fs.readFileSync("docs/" + file, "utf8"));
+const fixture = `<main id="main" class="workspace"><div class="panel">
+  <section id="administration-workspace">
+    <header class="administration-heading"><div><h1>Administration</h1><p>Manage your unit.</p></div>
+      <div class="administration-heading-actions"><div class="administration-layout-actions">
+        <button id="action" class="secondary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/></svg>Preview</button>
+        <button id="save">Save layout</button><button id="disabled" disabled>Unavailable</button>
+      </div></div>
+    </header>
+    <nav class="administration-tabs" aria-label="Administration sections">
+      <button id="inactive-tab" class="secondary" aria-pressed="false">Unit &amp; Members</button>
+      <button id="active-tab" class="secondary" aria-pressed="true">Navigation &amp; Resources</button>
+    </nav>
+    <div class="administration-groups"><section class="administration-group"><h3>Tools</h3>
+      <button id="module" class="secondary administration-module"><span class="administration-module-label"><strong>Members</strong><small>Manage accounts.</small></span></button>
+    </section></div>
+    <div id="administration-layout">
+      <div class="administration-layout-workspace">
+        <section class="administration-layout-picker"><header class="administration-picker-header"><h3>Nav Items</h3><button id="add" class="secondary">Add item</button></header>
+          <div class="administration-layout-list"><button id="picker" class="secondary" aria-pressed="true"><span class="administration-nav-label"><strong>Dashboard</strong><small>Built-in</small></span></button></div>
+        </section>
+        <section class="administration-layout-detail"><header class="administration-detail-header"><h3>Selected item</h3></header><div class="administration-detail-body">
+          <div class="administration-layout-row"><button id="edit" class="secondary">Edit</button><button id="remove" class="danger">Delete</button></div>
+          <button id="hidden-action" class="secondary" hidden>Hidden</button>
+        </div></section>
+      </div>
+      <p id="message" role="status">Navigation layout saved.</p><p id="empty-status" role="status"></p>
+      <dialog id="editor" aria-labelledby="editor-title"><h3 id="editor-title">Edit item</h3><form method="dialog">
+        <label>Name<input id="name" value="New item"></label>
+        <label>Destination<select id="destination"><option>Existing resource</option></select></label>
+        <label>Notes<textarea id="notes">Example notes</textarea></label>
+        <label class="administration-dialog-checkbox" id="check-label"><input id="check" type="checkbox">Hide from members</label>
+        <p id="error" class="administration-destination-error" role="alert" hidden>Choose a destination.</p>
+        <div class="administration-dialog-actions"><button id="cancel" class="secondary">Cancel</button><button id="apply">Apply</button></div>
+      </form></dialog>
+    </div>
+  </section>
+  <section id="tool-panel"><button id="back" class="secondary admin-calendar-back">&#8592; Calendar Sources</button>
+    <div class="directory-header"><div><h2>Calendar sources</h2></div><button id="sync" class="secondary">Sync Now</button></div>
+  </section>
+</div></main>`;
+
+async function run() {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    for (const settings of [
+      { viewport: { width: 1440, height: 900 } },
+      { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+      { viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true },
+      { viewport: { width: 1024, height: 768 }, hasTouch: true }
+    ]) {
+      const page = await browser.newPage(settings);
+      try {
+        await page.setContent(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>${fixture}</body></html>`);
+        for (const content of styles) await page.addStyleTag({ content });
+        const result = await page.evaluate(() => {
+          const root = document.documentElement, get = id => document.getElementById(id);
+          const canvas = document.createElement("canvas"); canvas.width = canvas.height = 1;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          const rgb = value => { ctx.clearRect(0,0,1,1); ctx.fillStyle=value; ctx.fillRect(0,0,1,1); return [...ctx.getImageData(0,0,1,1).data].slice(0,3); };
+          const lum = color => rgb(color).map(v => { v/=255; return v<=.04045?v/12.92:((v+.055)/1.055)**2.4; }).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+          const contrast = (fg,bg) => (Math.max(lum(fg),lum(bg))+.05)/(Math.min(lum(fg),lum(bg))+.05);
+          const css = id => getComputedStyle(get(id));
+          const height = id => get(id).getBoundingClientRect().height;
+          const size = id => [get(id).getBoundingClientRect().width,height(id)];
+          const touch = matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+          const themes = ["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","denim-linen"];
+          const buttonPalettes = ["green-gold","gold-green","navy-cream","sage-forest","slate-white","burgundy-cream","teal-white","sand-brown","plum-lavender","ice-navy","denim-linen"];
+          const checks = [];
+          for (const theme of themes) for (const mode of ["light","dark"]) {
+            if (theme === "forest") delete root.dataset.basecampTheme; else root.dataset.basecampTheme = theme;
+            root.dataset.basecampAppearance = mode;
+            for (const palette of buttonPalettes) {
+              root.dataset.basecampButtonColors = palette;
+              const normal = css("inactive-tab"), active = css("active-tab");
+              checks.push({ theme,mode,palette,normal:contrast(normal.color,normal.backgroundColor),active:contrast(active.color,active.backgroundColor),distinct:rgb(normal.backgroundColor).join()!==rgb(active.backgroundColor).join() });
+            }
+          }
+          const heights = Object.fromEntries(["action","save","inactive-tab","module","add","picker","edit","back","sync"].map(id=>[id,height(id)]));
+          const hidden = css("hidden-action").display === "none";
+          const disabled = get("disabled").disabled;
+          const status = { border:css("message").borderInlineStartWidth, wrap:css("message").overflowWrap, role:get("message").getAttribute("role"), emptyRole:get("empty-status").getAttribute("role") };
+          const icon = get("action").querySelector("svg").getBoundingClientRect().width;
+          const back = get("back").getBoundingClientRect(), panel = get("tool-panel").getBoundingClientRect();
+          const backLeft = back.left-panel.left;
+          const fits = document.documentElement.scrollWidth<=innerWidth+1;
+          get("editor").showModal();
+          const fields = Object.fromEntries(["name","destination","notes","check-label","cancel","apply"].map(id=>[id,height(id)]));
+          const checkbox = size("check"), dialogFits = get("editor").getBoundingClientRect().width<=innerWidth;
+          const alertHidden = css("error").display === "none";
+          get("editor").close();
+          // Same route's ordinary presentation must no longer receive the shared Admin overrides.
+          const adminSyncHeight = css("sync").minHeight;
+          get("administration-workspace").hidden = true;
+          const memberSyncHeight = css("sync").minHeight;
+          get("administration-workspace").hidden = false;
+          return { touch,checks,heights,hidden,disabled,status,icon,backLeft,fits,fields,checkbox,dialogFits,alertHidden,adminSyncHeight,memberSyncHeight };
+        });
+        for (const c of result.checks) {
+          assert.ok(c.distinct && c.normal>=4.5 && c.active>=4.5, "Admin tab contrast: "+JSON.stringify(c));
+        }
+        assert.equal(result.checks.length,198);
+        for (const [id,height] of Object.entries(result.heights)) {
+          assert.ok(height>=(result.touch?44:30)-0.5, `${id} target: ${height}`);
+          if (!result.touch) assert.ok(height<=45, `${id} desktop density: ${height}`);
+        }
+        for (const [id,height] of Object.entries(result.fields)) assert.ok(height>=(result.touch?44:30)-0.5, `${id} dialog target: ${height}`);
+        assert.ok(result.checkbox.every(value=>Math.abs(value-18)<0.5),"Checkbox stays native-sized");
+        assert.ok(result.hidden && result.disabled && result.alertHidden,"Hidden, disabled and error semantics preserved");
+        assert.deepEqual(result.status,{border:"3px",wrap:"anywhere",role:"status",emptyRole:"status"});
+        assert.ok(result.icon>=15 && result.icon<=20,"Shared action icon size");
+        assert.ok(result.backLeft>=0 && result.backLeft<25,"Back action stays at the left edge");
+        assert.ok(result.fits && result.dialogFits,"Workspace and dialog fit viewport");
+        assert.notEqual(result.adminSyncHeight,result.memberSyncHeight,"Admin toolbar sizing does not leak to ordinary navigation");
+        await page.keyboard.press("Tab");
+        await page.locator("#active-tab").focus();
+        assert.equal(await page.locator("#active-tab").evaluate(e=>getComputedStyle(e).outlineStyle),"solid","Keyboard focus remains visible");
+        console.log(`PASS: shared Admin design ${settings.viewport.width}px${result.touch?" touch":" desktop"}; 198 theme/appearance/palette combinations`);
+      } finally { await page.close(); }
+    }
+  } finally { await browser.close(); }
+}
+module.exports = run;
+if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

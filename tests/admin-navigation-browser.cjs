@@ -137,5 +137,6 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   }
   console.log("PASS: six real administration groups, all 33 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
  }finally{await browser.close();}
+ await require("./administration-design-browser.cjs")();
  await require("./administration-workspace-browser.cjs")();
 })().catch(e=>{console.error(e);process.exitCode=1;});
