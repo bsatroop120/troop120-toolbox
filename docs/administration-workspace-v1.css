@@ -1386,3 +1386,95 @@
     white-space: normal;
   }
 }
+
+/* Batch 2: Pages editor only. Existing dialogs, destination types and member
+   rendering stay authoritative. Shared sizing and palette come from Batch 1. */
+@media screen {
+  #main #administration-layout .administration-picker-filter {
+    display: grid;
+    gap: .2rem;
+    padding: .3rem .5rem 0;
+    min-width: 0;
+  }
+  #main #administration-layout .administration-picker-filter > input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--bc-admin-field-height);
+    padding: var(--bc-admin-action-padding);
+    border: 1px solid var(--admin-edge);
+    border-radius: var(--bc-admin-action-radius);
+    background: var(--admin-card);
+    color: var(--admin-ink);
+    font-size: var(--bc-admin-action-font);
+  }
+  #main #administration-layout .administration-picker-filter > input::placeholder { color: var(--admin-muted); opacity: 1; }
+  #main #administration-layout .administration-picker-feedback:empty { display: none; }
+  #main #administration-layout .administration-picker-feedback,
+  #main #administration-layout .administration-page-hint {
+    color: var(--admin-muted);
+    font-size: var(--bc-admin-action-font);
+    line-height: 1.35;
+    margin: .1rem 0 0;
+  }
+  #main #administration-layout .administration-layout-list > [hidden] { display: none !important; }
+  #main #administration-layout :is(.administration-custom-nav-heading,.administration-section-category) {
+    color: var(--admin-ink);
+    font-size: var(--bc-admin-action-font);
+    font-weight: 700;
+    margin: .4rem 0 .2rem;
+    padding: .3rem .4rem 0;
+    border-top: 1px solid var(--admin-edge);
+  }
+  #main #administration-layout .administration-custom-nav-heading { grid-column: 1 / -1; }
+  #main #administration-layout .administration-detail-header > div:first-child { min-width: 0; }
+  #main #administration-layout .administration-selected-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .2rem .55rem;
+    margin: .25rem 0 0;
+    color: var(--admin-muted);
+    font-size: var(--bc-admin-action-font);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  #main #administration-layout .administration-page-type { font-weight: 700; color: var(--admin-ink); }
+  #main #administration-layout .administration-detail-body { padding: .5rem .6rem; }
+  #main #administration-layout .administration-custom-header { gap: var(--bc-admin-toolbar-gap); }
+  #main #administration-layout .administration-custom-header > div { min-width: 0; }
+  #main #administration-layout .administration-custom-section[data-protected-section] .administration-protected-section {
+    background: var(--admin-header);
+    padding: .4rem .55rem;
+    border-bottom: 1px solid var(--admin-edge);
+    border-radius: var(--bc-admin-action-radius) var(--bc-admin-action-radius) 0 0;
+  }
+  #main #administration-layout .administration-protected-section small { color: var(--admin-ink); font-weight: 650; }
+  #main #administration-layout .administration-audience-badge {
+    display: inline-block;
+    color: var(--admin-ink);
+    font-size: .7rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  #main #administration-layout .administration-entry-edit-hint {
+    color: var(--admin-muted);
+    font-size: .7rem;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+  #main #administration-layout .administration-layout-save-state { color: var(--admin-muted); }
+  #main #administration-layout .administration-layout-save-state[data-dirty="true"] { color: var(--admin-ink); font-weight: 700; }
+  #main #administration-layout .administration-layout-row > button[data-layout-focus^="up-"],
+  #main #administration-layout .administration-layout-row > button[data-layout-focus^="down-"] {
+    min-width: var(--bc-admin-action-height);
+    flex: none;
+    padding-inline: .3rem;
+  }
+  #main #administration-layout .administration-layout-row > button[data-layout-focus^="edit-"]:not(.administration-entry-edit) { min-width: 0; }
+  @media (max-width: 480px) {
+    #main #administration-layout .administration-selected-summary { gap: .15rem .4rem; }
+    #main #administration-layout .administration-detail-body { padding: .4rem; }
+    #main #administration-layout .administration-layout-list .administration-drag-handle { display: none; }
+  }
+}
