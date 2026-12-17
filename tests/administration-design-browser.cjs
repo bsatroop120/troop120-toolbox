@@ -67,6 +67,7 @@ async function run() {
       try {
         await page.setContent(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body>${fixture}</body></html>`);
         for (const content of styles) await page.addStyleTag({ content });
+        await page.locator("#picker").hover();
         const result = await page.evaluate(() => {
           const root = document.documentElement, get = id => document.getElementById(id);
           const canvas = document.createElement("canvas"); canvas.width = canvas.height = 1;
@@ -90,7 +91,8 @@ async function run() {
               const header=css("protected-header"), child=css("custom-button"), builtIn=css("builtin-row"), badge=css("protected-label");
               const separation=rgb(header.backgroundColor).join()!==rgb(child.backgroundColor).join();
               const hierarchy=separation&&rgb(builtIn.backgroundColor).join()!==rgb(child.backgroundColor).join()&&contrast(header.color,header.backgroundColor)>=4.5&&contrast(badge.color,badge.backgroundColor)>=4.5&&contrast(css("button-type").color,child.backgroundColor)>=4.5&&child.borderTopWidth==="0px"&&css("custom-section-header").borderInlineStartWidth==="3px";
-              checks.push({ theme,mode,palette,hierarchy,normal:contrast(normal.color,normal.backgroundColor),active:contrast(active.color,active.backgroundColor),distinct:rgb(normal.backgroundColor).join()!==rgb(active.backgroundColor).join() });
+              const picker=css("picker"),pickerLabel=getComputedStyle(get("picker").querySelector("strong"));
+              checks.push({ theme,mode,palette,hierarchy,picker:contrast(pickerLabel.color,picker.backgroundColor),normal:contrast(normal.color,normal.backgroundColor),active:contrast(active.color,active.backgroundColor),distinct:rgb(normal.backgroundColor).join()!==rgb(active.backgroundColor).join() });
             }
           }
           const heights = Object.fromEntries(["action","save","inactive-tab","module","add","picker","edit","back","sync"].map(id=>[id,height(id)]));
@@ -114,7 +116,7 @@ async function run() {
           return { touch,checks,heights,hidden,disabled,status,icon,backLeft,fits,fields,checkbox,dialogFits,alertHidden,adminSyncHeight,memberSyncHeight };
         });
         for (const c of result.checks) {
-          assert.ok(c.distinct && c.hierarchy && c.normal>=4.5 && c.active>=4.5, "Admin tab contrast: "+JSON.stringify(c));
+          assert.ok(c.distinct && c.hierarchy && c.normal>=4.5 && c.active>=4.5 && c.picker>=4.5, "Admin tab contrast: "+JSON.stringify(c));
         }
         assert.equal(result.checks.length,198);
         for (const [id,height] of Object.entries(result.heights)) {
@@ -135,6 +137,39 @@ async function run() {
         console.log(`PASS: shared Admin design ${settings.viewport.width}px${result.touch?" touch":" desktop"}; 198 theme/appearance/palette combinations`);
       } finally { await page.close(); }
     }
+
+    const readerPage=await browser.newPage();
+    try{
+      await readerPage.setContent('<main id="workspace"><div class="panel"><section><h2>Troop Desk</h2><button id="launch">Open</button></section></div></main><dialog id="dialog"><div id="container"></div></dialog>');
+      await readerPage.addScriptTag({path:"docs/structured-document-viewer-v1.js"});
+      await readerPage.addScriptTag({path:"docs/google-destination-viewer-v1.js"});
+      await readerPage.route("https://docs.google.com/**",route=>route.fulfill({body:"ordinary preview"}));
+      await readerPage.evaluate(()=>{
+        const button={id:"fixture-button",label:"Bylaws",kind:"google-document",target:"https://docs.google.com/document/d/fictional-document/edit",structured:true};
+        window.calls=[];
+        const viewer=window.createBasecampGoogleDestinationViewer({dialog:document.querySelector("#dialog"),container:document.querySelector("#container"),getUnit:()=>"fixture-unit",getGeneration:()=>1,client:{functions:{invoke:async(name,{body})=>{window.calls.push(body);return {data:{text:"1. Membership\nScouts participate.\n2. Meetings\nWeekly meetings."}};}}}});
+        document.querySelector("#launch").onclick=()=>viewer.open(button,()=>true);
+        window.standard=()=>viewer.open({...button,structured:false},()=>true);
+      });
+      await readerPage.locator("#launch").click();
+      const reader=readerPage.locator(".google-destination-page");
+      const search=reader.getByRole("searchbox");await search.waitFor();
+      assert.equal(await reader.locator("iframe").count(),0);
+      assert.equal(await reader.locator(".structured-document-toc button").count(),2);
+      await reader.locator(".structured-document-toc button").last().click();
+      await search.fill("participate");
+      assert.equal(await reader.locator(".structured-document-content mark").textContent(),"participate");
+      assert.equal(await reader.locator(".structured-document-toc button").count(),1);
+      assert.equal(await reader.getByRole("link",{name:"View Original"}).getAttribute("href"),"https://docs.google.com/document/d/fictional-document/edit");
+      assert.ok(await reader.getByRole("link",{name:"Print"}).isVisible());
+      await reader.getByRole("button",{name:/Back to Troop Desk/}).click();
+      assert.equal(await reader.count(),0);
+      assert.deepEqual(await readerPage.evaluate(()=>window.calls),[{action:"read-navigation-document",unit_id:"fixture-unit",button_id:"fixture-button"}]);
+      await readerPage.evaluate(()=>window.standard());
+      assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-document/preview");
+      assert.equal(await readerPage.evaluate(()=>window.calls.length),1);
+      console.log("PASS: structured Google document search, highlighting, contents and unchanged ordinary preview");
+    }finally{await readerPage.close();}
   } finally { await browser.close(); }
 }
 module.exports = run;

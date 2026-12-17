@@ -1,4 +1,4 @@
-import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder } from "./drive.ts";
+import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, exportStructuredDocument } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{
  const folder="folder_123456789";
@@ -118,4 +118,31 @@ Deno.test("nested navigation follows only direct folders beneath the saved root"
   return Response.json({files:[entry(doc,root,"application/pdf")]});
  });
  assert(legacy.length===1,"legacy card listing preserved");
+});
+
+Deno.test("structured Google document resolves only the saved visible structured button",()=>{
+ const id="fictional-button",target="https://docs.google.com/document/d/fictional-document/edit?resourcekey=key";
+ const button={id,kind:"google-document",structured:true,target};
+ const wrap=(buttons:unknown[])=>({items:[{sections:[{buttons}]}]});
+ const doc=visibleStructuredDocument(wrap([button]),id);
+ assert(doc?.id==="fictional-document"&&doc.resourceKey==="key","saved document and resource key");
+ for(const denied of [{...button,structured:false},{...button,hidden:true},{...button,kind:"website"},{...button,target:"https://docs.google.com.evil.invalid/document/d/fictional-document/edit"}]){
+  assert(!visibleStructuredDocument(wrap([denied]),id),"invalid or standard destination denied");
+ }
+ assert(!visibleStructuredDocument(wrap([button,button]),id),"duplicate IDs denied");
+ assert(!visibleStructuredDocument(wrap([button]),"unrelated"),"unsaved document denied");
+ assert(!visibleStructuredDocument({items:[{hidden:true,sections:[{buttons:[button]}]}]},id),"hidden page denied");
+});
+Deno.test("structured document text export is read-only and rejects inaccessible or oversized files",async()=>{
+ const doc={id:"fictional-document",resourceKey:"key"};
+ const fake=async(url:string,options?:RequestInit)=>{
+  const headers=options?.headers as Record<string,string>;
+  assert(headers.Authorization==="Bearer token"&&headers["X-Goog-Drive-Resource-Keys"]===doc.id+"/key","unit token and resource key");
+  if(url.includes("/export?")){assert(url.includes("text%2Fmarkdown"),"heading-preserving export");return new Response("# Membership\r\nBe prepared.");}
+  return Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",trashed:false,capabilities:{canDownload:true}});
+ };
+ assert(await exportStructuredDocument(doc,"token",fake)==="# Membership\nBe prepared.","heading text with normalized lines");
+ for(const invalid of [new Response(null,{status:403}),Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",capabilities:{canDownload:false}})]){
+  let denied=false;try{await exportStructuredDocument(doc,"token",async()=>invalid);}catch{denied=true;}assert(denied,"inaccessible export rejected");
+ }
 });

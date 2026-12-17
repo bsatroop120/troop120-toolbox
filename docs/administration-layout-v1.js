@@ -930,6 +930,7 @@
         const value=values.get(kind.value)||"";
         const structured=kind.value==="structured-document";
         if(structured&&value.startsWith("https://")){
+          guide.textContent="For Google Docs, read-only text is shared with the selected BASE C.A.M.P. audience when accessible to your unit’s connected Google Drive account. Choose Google Drive File to retain Google-only viewing.";
           target=make("input");target.type="url";target.value=value==="https://"?"":value;
           target.addEventListener("input",updateSummary);
           destination.replaceChildren(field("Google Drive file URL",target),action("Use saved document",()=>{values.delete(kind.value);drawTarget(false);}),summary);

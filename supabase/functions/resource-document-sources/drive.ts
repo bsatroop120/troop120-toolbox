@@ -44,11 +44,11 @@ export class DriveFolderAccessError extends Error {}
 const bytes=(s:string)=>new TextEncoder().encode(s);
 const b64url=(a:Uint8Array)=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const json64=(v:unknown)=>b64url(bytes(JSON.stringify(v)));
-export async function googleToken(account:Account,fetcher:Fetcher){
+export async function googleToken(account:Account,fetcher:Fetcher,readContent=false){
   const pem=account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
   const key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const iat=Math.floor(Date.now()/1000);
-  const assertion=json64({alg:"RS256",typ:"JWT"})+"."+json64({iss:account.client_email,scope:"https://www.googleapis.com/auth/drive.metadata.readonly",aud:"https://oauth2.googleapis.com/token",iat,exp:iat+300});
+  const assertion=json64({alg:"RS256",typ:"JWT"})+"."+json64({iss:account.client_email,scope:readContent?"https://www.googleapis.com/auth/drive.readonly":"https://www.googleapis.com/auth/drive.metadata.readonly",aud:"https://oauth2.googleapis.com/token",iat,exp:iat+300});
   const signature=new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,bytes(assertion)));
   const response=await fetcher("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:assertion+"."+b64url(signature)})});
   if(!response.ok)throw Error("Google authentication failed");
@@ -139,4 +139,55 @@ export async function listNavigationFolder(root:Folder,path:string[],token:strin
    if(key!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(key))return null;
    return {id:m[1],resourceKey:key};
   }catch{return null;}
+ }
+
+ // Structured content is an explicit saved destination; resolve only the
+ // member-visible layout, never client-supplied document IDs.
+ export function parseGoogleDocument(value:unknown):Folder|null {
+  if(typeof value!=="string")return null;
+  try{
+   const u=new URL(value);
+   if(u.origin!=="https://docs.google.com"||u.username||u.password)return null;
+   const match=u.pathname.match(/^\/document\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{10,200})(?:\/(?:edit|view|preview|mobilebasic))?\/?$/);
+   const keys=u.searchParams.getAll("resourcekey");
+   if(!match||keys.length>1||keys.some(k=>!/^[A-Za-z0-9_-]{1,200}$/.test(k)))return null;
+   return {id:match[1],resourceKey:keys[0]||null};
+  }catch{return null;}
+ }
+ export function visibleStructuredDocument(layout:unknown,buttonId:string):Folder|null {
+  if(!layout||typeof layout!=="object")return null;
+  const items=(layout as {items?:unknown}).items;
+  if(!Array.isArray(items))return null;
+  const matches:Record<string,unknown>[]=[];
+  for(const item of items){
+   if(!item||item.hidden===true||!Array.isArray(item.sections))continue;
+   for(const section of item.sections){
+    if(!section||section.hidden===true||!Array.isArray(section.buttons))continue;
+    for(const b of section.buttons)if(b?.id===buttonId)matches.push(b);
+   }
+  }
+  if(matches.length!==1)return null;
+  const b=matches[0];
+  return b.hidden!==true&&b.structured===true&&b.kind==="google-document"?parseGoogleDocument(b.target):null;
+ }
+ export async function exportStructuredDocument(doc:Folder,token:string,fetcher:Fetcher){
+  const headers:Record<string,string>={Authorization:"Bearer "+token};
+  if(doc.resourceKey)headers["X-Goog-Drive-Resource-Keys"]=doc.id+"/"+doc.resourceKey;
+  const base="https://www.googleapis.com/drive/v3/files/"+doc.id;
+  const meta=await fetcher(base+"?fields=id,mimeType,trashed,capabilities(canDownload)&supportsAllDrives=true",{headers});
+  if(!meta.ok)throw new DriveFolderAccessError("Document inaccessible");
+  const m=await meta.json();
+  if(m.id!==doc.id||m.mimeType!=="application/vnd.google-apps.document"||m.trashed===true||m.capabilities?.canDownload!==true)throw new DriveFolderAccessError("Document export unavailable");
+  // Markdown retains Google Docs headings for the existing structured parser.
+  let response=await fetcher(base+"/export?mimeType=text%2Fmarkdown",{headers});
+  if(response.status===400)response=await fetcher(base+"/export?mimeType=text%2Fplain",{headers});
+  if(!response.ok||!response.body)throw new DriveFolderAccessError("Document export unavailable");
+  const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let text="",size=0;
+  try{
+   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>120000)throw Error("Document too large");text+=decoder.decode(value,{stream:true});}
+   text+=decoder.decode();
+  }finally{await reader.cancel();}
+  text=text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
+  if(!text.trim()||text.length>30000)throw Error("Document empty or too large");
+  return text;
  }
