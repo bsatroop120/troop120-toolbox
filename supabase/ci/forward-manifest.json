@@ -7074,5 +7074,35 @@
       "function:public.save_toolbox_dashboard_resource_assignment(p_unit_id uuid, p_slot text, p_resource_id uuid, p_expected_version integer)"
     ],
     "test": "supabase/tests/20261216223000_dashboard_document_buttons.sql"
+  },
+  {
+    "version": "20261217183544",
+    "path": "supabase/migrations/20261217183544_button_resource_cleanup.sql",
+    "git_blob": "1e879d0e54fd53dda269f2e92a3768cc5624928a",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.units",
+      "table:public.toolbox_resources",
+      "table:toolbox_private.admin_navigation_layout",
+      "table:public.toolbox_dashboard_resource_assignments",
+      "table:toolbox_private.resource_event_packing_lists",
+      "table:public.toolbox_resource_files",
+      "function:toolbox_private.lock_unit_permission("
+    ],
+    "creates": [
+      "table:toolbox_private.button_resource_cleanup",
+      "column:toolbox_private.button_resource_cleanup.",
+      "constraint:toolbox_private.button_resource_cleanup.",
+      "index:toolbox_private.button_resource_cleanup_",
+      "trigger:toolbox_private.admin_navigation_layout.button_resource_cleanup_guard",
+      "trigger:public.toolbox_dashboard_resource_assignments.button_resource_cleanup_guard",
+      "trigger:public.toolbox_resource_files.button_resource_cleanup_guard",
+      "trigger:public.toolbox_resources.button_resource_cleanup_guard",
+      "function:toolbox_private.button_resource_cleanup_guard(",
+      "function:toolbox_private.cleanup_button_resource(",
+      "function:public.cleanup_toolbox_button_resource("
+    ],
+    "alters": [],
+    "test": "supabase/tests/20261217183544_button_resource_cleanup.sql"
   }
 ]

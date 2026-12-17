@@ -205,7 +205,7 @@
     let revision = 0, serial = 0, loaded = false, busy = false;
     let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [];
     let catalogWarning="",editSession=0,catalogRequest=0;
-    const pendingResources=new Map();
+    const pendingResources=new Map(),pendingUploads=new Set();
     const originalLinks = new WeakMap();
     const parentBranches = new Map();
     let activeDestination=null, activePage=null, activeExtension=null, expansionScope="", expanded={}, memberRequest=0, permissionSignature="";
@@ -620,7 +620,18 @@
       const item = current();
       const add = action("Add Nav Item", () => editEntry("Nav Item", draft, null));
       const preview = action("Preview", () => showPreview(item));
-      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); pendingResources.clear(); if(!current()&&!defaultFor(selected))selected=defaultSelection; status.textContent="Unsaved layout changes discarded."; render(); });
+      const discard = action("Discard layout changes", async () => {
+        if(busy)return;
+        draft = structuredClone(baseline); pendingResources.clear();
+        if(!current()&&!defaultFor(selected))selected=defaultSelection;
+        status.textContent="Unsaved layout changes discarded.";
+        const unit=getAdminUnit(),generation=getGeneration(),request=serial;
+        const matches=()=>unit===getAdminUnit()&&generation===getGeneration()&&request===serial;
+        const abandoned=[...pendingUploads];pendingUploads.clear();
+        busy=true;render();
+        try{for(const id of abandoned){if(!matches())return;const note=await cleanupButtonResource(unit,id,matches);if(matches())status.textContent+=note;}}
+        finally{if(matches()){busy=false;render();}}
+      });
       const save = action("Save layout", () => void saveLayout());
       add.disabled = busy;
       preview.disabled = !item || busy;
@@ -805,7 +816,9 @@
       hidden.checked = entry?.hidden || false;
       const glyph = choose(icons.map(name => [name,name]), entry?.icon || "book");
       const roles = choose(audiences, entry?.roles?.[0] || "everyone");
-      const kind = choose(kinds,editorKind(entry));
+      const currentKind=entry?editorKind(entry):"google-document";
+      const newKinds=["google-document","google-folder","structured-document","checklist","website"];
+      const kind=choose([...newKinds.map(key=>kinds.find(([value])=>value===key)),...kinds.filter(([key])=>key===currentKind&&!newKinds.includes(key))],currentKind);
       const destination = make("div", "", "administration-destination-editor");
       const display=choose(displayLocations,locationOf(entry));
       const placement = type === "Button"
@@ -826,7 +839,14 @@
       label.addEventListener("input",()=>{if(invalidField===label)showError("");});
       const values=new Map(),searches=new Map(),localDrafts=new Map();
       if(entry?.kind)values.set(kind.value,entry.kind==="packing-list"?"packing:"+entry.target:entry.target);
-      let target, searchInput=null, refreshAction=null, drawnKind, creating=null, refreshing=false, submit;
+      let target, searchInput=null, refreshAction=null, drawnKind, creating=null, refreshing=false, submit, finishResource=null, sourceMode=null;
+      const modes=new Map();
+      let uploadInput=null,uploadResource=null,uploaded=false,uploadFile=null,editingWritten=null,originalWritten=null,savingResource=false;
+      let automaticIcon=!entry;
+      glyph.addEventListener("change",()=>{automaticIcon=false;});
+      const suggestIcon=()=>{if(automaticIcon)glyph.value=({"google-document":"file","google-folder":"pack","structured-document":"book",checklist:"checklist",website:"link"})[kind.value]||"book";};
+      const suggestLabel=title=>{if(!label.value.trim()&&title)label.value=title.slice(0,80);};
+      const confirmLayout=()=>!dirty()||root.confirm("Save pending layout changes along with this button?");
       const guide=make("p","","administration-destination-guide");
       const summary=make("div","","administration-destination-summary");
       summary.setAttribute("role","status");
@@ -843,7 +863,7 @@
       }
       function setCreating(value){
         creating=value;
-        if(submit)submit.disabled=!!value;
+        if(!value)finishResource=null;
       }
       const structuredSource=r=>["written","native-upload","google-doc"].includes(r.card_type)||(!r.card_type&&!r.url)||(["link",null].includes(r.card_type)&&!!googleFileLinks(r.url));
       const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...localDrafts.values()];
@@ -867,14 +887,16 @@
         const model=initial||{id:root.crypto.randomUUID(),title:label.value.trim(),description:"",body:"",card_type:isChecklist?"checklist":"written",category:available[0].key,visible_roles:[roles.value||"everyone"],hidden:false,checklist_items:[],pending:true};
         setCreating(model);showError("");
         const group=make("section","","administration-inline-resource");
-        group.append(make("h4",isChecklist?"Create interactive checklist":"Create written resource"),make("p","This resource will be created only when you save the layout."));
+
         const name=make("input");name.maxLength=160;name.value=model.title;
         const category=choose(available.map(p=>[p.key,p.title]),model.category);
         const description=make("input");description.maxLength=500;description.value=model.description;
         const audience=root.createBasecampResourceAudienceEditor(doc,null,"Resource visibility",()=>showError(""));
         audience.set(model);audience.field.hidden=false;
         const body=make("textarea");body.rows=5;body.maxLength=30000;body.value=model.body;
-        group.append(field("Resource name",name),field("Resource section",category),field("Description / instructions",description),audience.field);
+        const resourceAdvanced=make("details");
+        resourceAdvanced.append(make("summary","Resource settings"),field("Resource section",category),field("Description / instructions",description),audience.field);
+        group.append(resourceAdvanced);
         if(isChecklist){
           const rows=make("div","","administration-inline-checklist-items");
           const add=action("Add checklist item",()=>{
@@ -888,27 +910,29 @@
           }
           group.append(make("p","Add and reorder the items on the master list."),rows,add);drawItems();
         }else group.append(field("Written content",body));
-        const controls=make("div","","administration-dialog-actions");
-        controls.append(action("Cancel new resource",()=>{setCreating(null);values.set(kind.value,previous);drawTarget(false);target?.focus();}),action("Use new resource",()=>{
+        finishResource=()=>{
+          name.value=label.value.trim();
           const title=name.value.trim(),desc=description.value.trim(),content=body.value.trim();
-          if(!title||title.length>160||/[\x00-\x1f\x7f]/.test(title+desc)||!category.value){showError("Enter a valid resource name, section and description.");return;}
+          if(!title||title.length>160||/[\x00-\x1f\x7f]/.test(title+desc)||!category.value){showError("Enter a valid resource name, section and description.");return false;}
           const items=model.checklist_items.map(i=>({id:i.id,label:i.label.trim()}));
-          if(isChecklist&&(!items.length||items.some(i=>!i.label||i.label.length>160||/[\x00-\x1f\x7f]/.test(i.label)))){showError("Enter at least one checklist item, and complete every item.");return;}
-          if(isWritten&&!content){showError("Enter the written content.");return;}
+          if(isChecklist&&(!items.length||items.some(i=>!i.label||i.label.length>160||/[\x00-\x1f\x7f]/.test(i.label)))){showError("Enter at least one checklist item, and complete every item.");return false;}
+          if(isWritten&&!content){showError("Enter the written content.");return false;}
           const visibility=audience.value();
-          if(!visibility.visible_roles.length||visibility.visible_roles.length>5){showError("Choose Everyone or one to five resource roles.");return;}
+          if(!visibility.visible_roles.length||visibility.visible_roles.length>5){showError("Choose Everyone or one to five resource roles.");return false;}
           const resource={...model,title,description:desc,body:isChecklist?"":content,category:category.value,...visibility,checklist_items:isChecklist?items:[]};
           localDrafts.set(resource.id,resource);
-          setCreating(null);values.set(kind.value,resource.id);drawTarget(false);target?.focus();
-        }));
-        group.append(controls);destination.replaceChildren(guide,group);kind.disabled=true;name.focus();
+          values.set(kind.value,resource.id);
+          target=make("input");target.value=resource.id;
+          return true;
+        };
+        destination.append(group);
       }
       async function refreshChoices(){
         if(refreshing||!currentSession())return;
         refreshing=true;
         let ok=false;
         try { ok=await refreshCatalog(); } catch {} finally { refreshing=false; }
-        if(!currentSession()||!dialog.open||creating)return;
+        if(!currentSession()||!dialog.open||creating||savingResource||["upload","legacy"].includes(sourceMode?.value))return;
         if(ok){
           if(kind.value==="tool"||referenceKinds.has(kind.value)){
             const focused=doc.activeElement===searchInput?"search":doc.activeElement===target?"target":doc.activeElement===refreshAction?"refresh":null;
@@ -929,15 +953,46 @@
         drawnKind=kind.value;kind.disabled=false;searchInput=null;refreshAction=null;showError("");guide.textContent=destinationGuidance[kind.value]||"";
         const value=values.get(kind.value)||"";
         const structured=kind.value==="structured-document";
-        if(structured&&value.startsWith("https://")){
-          guide.textContent="For Google Docs, read-only text is shared with the selected BASE C.A.M.P. audience when accessible to your unit’s connected Google Drive account. Choose Google Drive File to retain Google-only viewing.";
-          target=make("input");target.type="url";target.value=value==="https://"?"":value;
-          target.addEventListener("input",updateSummary);
-          destination.replaceChildren(field("Google Drive file URL",target),action("Use saved document",()=>{values.delete(kind.value);drawTarget(false);}),summary);
-          updateSummary();return;
+        destination.replaceChildren();sourceMode=null;uploadInput=null;editingWritten=null;
+        if(structured||kind.value==="checklist"){
+          const saved=structured&&entry?.structured&&!googleFileLinks(entry.target)&&entry.target;
+          const savedResource=saved&&draftCatalog().find(r=>r.id===saved);
+          const choices=structured?[["google","Google Drive File"],["upload","Upload Document"],["create","Create Written Content"]]:[["packing","Existing Packing List"],["native","Existing Interactive Checklist"],["create","Create New Checklist"]];
+          if(saved)choices.push(["legacy","Current document"]);
+          sourceMode=choose(choices,modes.get(kind.value)||(structured?(saved?"legacy":"google"):(value.startsWith("packing:")?"packing":"native")));
+          sourceMode.addEventListener("change",()=>{
+            modes.set(kind.value,sourceMode.value);setCreating(null);values.delete(kind.value);drawTarget(false);
+          });
+          destination.append(field("Source",sourceMode));
+          if(sourceMode.value==="create"){createResourceDraft();return;}
+          if(sourceMode.value==="legacy"&&savedResource?.card_type==="written"&&typeof savedResource.body==="string"){
+            target=make("input");target.value=savedResource.id;
+            editingWritten=make("textarea");editingWritten.rows=8;editingWritten.maxLength=30000;
+            if(originalWritten?.id!==savedResource.id)originalWritten={id:savedResource.id,body:savedResource.body};
+            editingWritten.value=originalWritten.body;
+            destination.append(field("Written content",editingWritten));return;
+          }
+          if(sourceMode.value==="upload"){
+            target=make("input");target.value=uploadResource?.id||"";
+            uploadInput=make("input");uploadInput.type="file";uploadInput.accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.txt";
+            uploadInput.addEventListener("change",()=>{
+              const file=uploadInput.files[0];
+              if(file)suggestLabel(file.name.replace(/\.[^.]+$/,""));
+              showError("");
+            });
+            destination.append(field("Document file",uploadInput),make("p","One PDF, Office document, image or text file, up to 5 MB. Do not upload confidential Scout records."));
+            return;
+          }
+          if(structured&&sourceMode.value==="google"){
+            target=make("input");target.type="url";target.maxLength=2048;target.value=googleFileLinks(value)?value:"";
+            const preview=make("a","Test link");preview.target="_blank";preview.rel="noopener noreferrer";
+            const update=()=>{const url=googleFileLinks(target.value)?.original;preview.hidden=!url;if(url)preview.href=url;else preview.removeAttribute("href");showError("");};
+            target.addEventListener("input",update);update();
+            destination.append(field("Google Drive file URL",target),preview);return;
+          }
         }
         if (kind.value === "tool" || referenceKinds.has(kind.value)) {
-          const groups=sourceGroups();
+          const groups=sourceGroups().map(([name,rows])=>[name,rows.filter(([id])=>sourceMode?.value==="packing"?id.startsWith("packing:"):sourceMode?.value==="native"?!id.startsWith("packing:"):sourceMode?.value==="legacy"?id===entry?.target:true)]);
           const caption=kind.value==="structured-document"?"Select document":kind.value==="checklist"?"Select checklist":kind.value==="tool"?"Select tool":kind.value==="written"?"Select written content":kind.value==="uploaded-documents"?"Select uploaded documents":"Select resource";
           const search=make("input");search.type="search";search.placeholder="Search by name";
           searchInput=search;search.value=searches.get(kind.value)||"";
@@ -957,32 +1012,10 @@
             note.textContent=catalogWarning||(count?"Choose a saved destination. Its own permissions still apply.":query?"No matching destinations.":"No eligible saved destinations. Refresh choices or create a resource where available.");
           };
           drawOptions(value);search.addEventListener("input",()=>{drawOptions(target.value);updateSummary();});
-          target.addEventListener("change",()=>{showError("");updateSummary();});
-          const destinationSearch=make("details","","administration-destination-search");
-          destinationSearch.append(make("summary","Find a saved destination"),field("Search destinations",search));
-          const destinationHelp=make("details","","administration-destination-help-details");
-          destinationHelp.append(make("summary","About this destination"),guide,note);
-          destination.replaceChildren(field(caption,target),destinationSearch,destinationHelp,summary);
-          const resourceActions=make("div","","administration-destination-actions");
-          destination.append(resourceActions);
-          if(structured)resourceActions.append(action("Use Google Drive file",()=>{values.set(kind.value,"https://");drawTarget(false);target.focus();}));
-          if(["checklist","written","resource","structured-document"].includes(kind.value))resourceActions.append(action(kind.value==="checklist"?"Create new interactive checklist":"Create written content",()=>{
-            values.set(kind.value,target.value);searches.set(kind.value,searchInput?.value||"");createResourceDraft();
-          }));
+          target.addEventListener("change",()=>{showError("");suggestLabel(groups.flatMap(([,rows])=>rows).find(([id])=>id===target.value)?.[1]);});
+          destination.append(field(caption,target),field("Search destinations",search),note);
           refreshAction=action("Refresh choices",()=>void refreshChoices());refreshAction.disabled=refreshing;
-          resourceActions.append(refreshAction);
-          if(["uploaded-documents","structured-document"].includes(kind.value)){
-            destination.append(make("p","Upload private files using the existing resource editor. Saved document resources can be reused by multiple buttons."));
-            if(manageDocuments)resourceActions.append(action("Manage / upload documents",()=>{
-              values.set(kind.value,target.value);searches.set(kind.value,searchInput?.value||"");
-              dialog.close();
-              const opened=manageDocuments(label.value.trim(),()=>{
-                if(!currentSession())return;
-                drawTarget(false);dialog.showModal();target?.focus();void refreshChoices();
-              });
-              if(!opened&&currentSession()){drawTarget(false);dialog.showModal();showError("Document management is unavailable for this account.");}
-            }));
-          }
+          destination.append(refreshAction);
         } else {
           target = make("input");target.type = "url";target.maxLength = 2048;target.value = value;
           const preview=make("a","Test link");preview.target="_blank";preview.rel="noopener noreferrer";
@@ -990,20 +1023,21 @@
           target.addEventListener("input",()=>{update();updateSummary();});update();
           const destinationHelp=make("details","","administration-destination-help-details");
           destinationHelp.append(make("summary","About this destination"),guide,make("p",kind.value==="google-document"?"Paste a full Google Docs, Sheets, Slides, Forms or Drive file link. Google sharing permissions still apply. Use Google Drive Folder for a folder.":"Use an HTTPS link. Access is controlled by the original provider."));
-          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),destinationHelp,preview,summary);
+          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),preview);
         }
         target.setAttribute("aria-describedby",errorId);
         updateSummary();
       }
       let hint;
       form.noValidate=true;
+      form.classList.toggle("administration-button-editor",type==="Button");
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
       if(type!=="Nav Item"){
         if(!entry&&type==="Button"){
           const section=item.sections.find(section=>section.id===placement.value);
           display.value=section.builtin?"page":locationOf(section);
         }
-        form.append(field("Display Location",display));
+
         hint=make("p","","administration-placement-hint");
         const explain=()=>{
           if(type==="Section"){
@@ -1024,11 +1058,13 @@
         kind.addEventListener("change",()=>{
           if(kind.value==="structured-document"&&!values.has(kind.value)&&entry&&
             (googleFileLinks(entry.target)||draftCatalog().some(r=>r.id===entry.target&&structuredSource(r))))values.set(kind.value,entry.target);
-          drawTarget();
+          setCreating(null);suggestIcon();drawTarget();
         });
-        drawTarget(false);
+        suggestIcon();drawTarget(false);
         const advanced=make("details","","administration-button-advanced");
-        advanced.append(make("summary","Advanced Settings"),field("Display Location",display),hint,field("Section",placement),field("Visibility",roles),field("Hide Button",hidden));
+        advanced.append(make("summary","Advanced Settings"));
+        if(entry)advanced.append(field("Display Location",display),hint,field("Section",placement));
+        advanced.append(field("Audience",roles),field("Hide Button",hidden));
         advanced.append(make("p","Audience controls who sees this button. Existing tool and resource permissions still apply.","administration-page-hint"));
         form.append(advanced);
       }else{
@@ -1037,36 +1073,96 @@
         const audienceHint=make("p","Audience controls who sees this item. Existing tool and resource permissions still apply.","administration-page-hint");
         form.append(audienceHint);
       }
-      if(type==="Button")form.append(make("p","Apply updates this button in the layout draft. Save layout publishes the changes. Cancel closes this editor without applying changes.","administration-destination-help"));
+
       form.append(error);
       if(type!=="Button")form.append(field(type === "Nav Item" ? "Hide from Left Nav" : "Hide "+type,hidden));
-      submit = make("button", "Apply");
+      submit = make("button", type==="Button"?"Save Button":"Apply");
       submit.type = "submit";
       const dialogActions = make("div", "", "administration-dialog-actions");
       if (entry && !entry.anchor) {
         const remove=action("Remove "+type, () => {
-          if (!currentSession()||busy||!entries.includes(entry)||!root.confirm("Remove this "+type+" from the layout?")) return;
+          if (!currentSession()||busy||!entries.includes(entry)||!root.confirm("Remove this "+type+" from the layout?")||(type==="Button"&&!confirmLayout())) return;
           entries.splice(entries.indexOf(entry),1);
           if(type==="Nav Item"&&selected===entry.id){selected=defaultSelection;filter.value="";}
           dialog.close();
           render();
+          if(type==="Button")void saveLayout();
         });
         remove.classList.remove("secondary");
         remove.classList.add("danger");
         dialogActions.append(remove);
       }
-      dialogActions.append(action("Cancel",()=>dialog.close()), submit);
+      const cancelEditor=async()=>{
+        if(savingResource)return;
+        if(uploadResource){
+          savingResource=true;
+          try{
+            const note=await cleanupButtonResource(unit,uploadResource.id,currentSession);
+            if(!currentSession())return;
+            pendingUploads.delete(uploadResource.id);
+            if(note)status.textContent=note.trim();
+          }finally{savingResource=false;}
+        }
+        if(currentSession())dialog.close();
+      };
+      dialogActions.append(action("Cancel",()=>void cancelEditor()), submit);
       form.append(dialogActions);
-      form.onsubmit = event => {
+      form.onsubmit = async event => {
         event.preventDefault();
         const name=label.value.trim();
         if(!name||name.length>80||/[\x00-\x1f\x7f]/.test(name)){showError("Enter a valid name (1–80 characters).",label);label.focus();return;}
-        if(!currentSession()||busy)return;
-        const attributes = {label:name,hidden:hidden.checked,roles:[roles.value]};
+        if(!currentSession()||busy||savingResource)return;
+        const attributes = {label:name,hidden:hidden.checked,roles:entry&&roles.value===(entry.roles?.[0]||"everyone")?(entry.roles||["everyone"]):[roles.value]};
         if(type!=="Nav Item")attributes.display=display.value;
         if (type !== "Section") attributes.icon=glyph.value;
         if(type==="Button"){
-          if(creating){showError("Finish or cancel the new resource first.");return;}
+          if(creating&&(!finishResource||!finishResource()))return;
+          let confirmed=false;
+          if(uploadInput||editingWritten&&editingWritten.value!==originalWritten.body){
+            if(!confirmLayout())return;
+            confirmed=true;
+            savingResource=true;
+            const controls=[...form.querySelectorAll("input,select,textarea,button")];
+            const disabled=controls.map(node=>node.disabled);
+            controls.forEach(node=>node.disabled=true);
+            try{
+              if(uploadInput){
+                const file=uploadInput.files[0]||uploadFile;
+                const mime=({"pdf":"application/pdf","docx":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","xlsx":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","pptx":"application/vnd.openxmlformats-officedocument.presentationml.presentation","jpg":"image/jpeg","jpeg":"image/jpeg","png":"image/png","txt":"text/plain"})[file?.name.toLowerCase().split(".").pop()];
+                if(!file||!mime||file.size<1||file.size>5000000||file.name.length>160||/[\x00-\x1f\x7f/\\]/.test(file.name))throw Error("Choose one supported document no larger than 5 MB.");
+                if(uploadFile&&file!==uploadFile)throw Error("Retry the original document or reopen the editor.");
+                const category=placements.find(p=>p.area!=="packing-lists")?.key||placements[0]?.key;
+                if(!category)throw Error("Resource sections unavailable. Reopen the editor and retry.");
+                if(!uploadResource){
+                  const created=await client.rpc("save_toolbox_resource_card",{p_unit_id:unit,p_resource_id:null,p_expected_version:0,p_category:category,p_title:name,p_url:null,p_body:file.name,p_visible_roles:attributes.roles,p_hidden:false,p_card_type:"native-upload",p_description:"",p_card_icon:"document",p_checklist_items:[]});
+                  if(!created.data?.id||created.error)throw Error("Document resource could not be created.");
+                  uploadResource=created.data;uploadFile=file;
+                  if(!currentSession())return;
+                  resourceOptions.push(uploadResource);pendingUploads.add(uploadResource.id);
+                }
+                if(!uploaded){
+                  const metadata=new TextEncoder().encode(JSON.stringify({action:"upload",unit_id:unit,resource_id:uploadResource.id,file_name:file.name,mime_type:mime}));
+                  const head=new Uint8Array(4);new DataView(head.buffer).setUint32(0,metadata.length);
+                  const done=await client.functions.invoke("resource-document-sources",{body:new Blob([head,metadata,file],{type:"application/octet-stream"}),headers:{"Content-Type":"application/octet-stream"}});
+                  if(done.error||done.data?.uploaded!==true)throw Error("Upload could not be verified. The resource is retained; retry or inspect it in Resource Management.");
+                  uploaded=true;
+                }
+                if(!currentSession())return;
+                target.value=uploadResource.id;
+              }else{
+                const saved=draftCatalog().find(r=>r.id===originalWritten.id);
+                const body=editingWritten.value.trim();
+                if(!saved||!body||body.length>30000)throw Error("Enter valid written content.");
+                if(!root.confirm("Save changes to this document? Other buttons using it will show the updated content."))return;
+                const updated=await client.rpc("save_toolbox_resource_card",{p_unit_id:unit,p_resource_id:saved.id,p_expected_version:saved.version,p_category:saved.category,p_title:saved.title,p_url:saved.url||null,p_body:body,p_visible_roles:saved.visible_roles,p_hidden:saved.hidden,p_card_type:"written",p_description:saved.description||"",p_card_icon:saved.card_icon||"book",p_checklist_items:[]});
+                if(updated.error||!updated.data?.id)throw Error("Document changed or could not be saved. Reopen the editor and try again.");
+                if(!currentSession())return;
+                resourceOptions=resourceOptions.map(r=>r.id===saved.id?updated.data:r);
+                originalWritten.body=body;
+              }
+            }catch(err){if(currentSession())showError(err.message||"Resource save failed.");return;}
+            finally{savingResource=false;controls.forEach((node,i)=>node.disabled=disabled[i]);}
+          }
           const value=target.value.trim();
           let selectedKind=kind.value,selectedTarget=value;
           if(kind.value==="checklist"&&value.startsWith("packing:")){selectedKind="packing-list";selectedTarget=value.slice(8);}
@@ -1085,6 +1181,7 @@
             if(kind.value==="google-document"&&googleFileLinks(selectedTarget)?.type!=="document")selectedKind="website";
           }
           Object.assign(attributes,{kind:selectedKind,target:selectedTarget});
+          if(!confirmed&&!confirmLayout())return;
           const staged=localDrafts.get(selectedTarget);
           if(staged)pendingResources.set(staged.id,staged);
         }
@@ -1101,7 +1198,9 @@
         if (type === "Nav Item") { selected = rowEntry.anchor||rowEntry.id; filter.value=""; }
         dialog.close();
         render();
+        if(type==="Button"){if(dirty())void saveLayout();else status.textContent="Navigation layout saved.";}
       };
+      dialog.oncancel=event=>{event.preventDefault();void cancelEditor();};
       dialog.showModal();
       if(type==="Button")void refreshChoices();
     }
@@ -1146,6 +1245,36 @@
         render();
       } catch {}
     }
+    // Delete only after a committed layout update and a second explicit confirmation.
+    // The server rechecks all references under the same unit lock used by assignments.
+    async function cleanupButtonResource(unit,id,matches){
+      if(!matches()||!validId(id))return "";
+      const call=(operation,version=null)=>client.rpc("cleanup_toolbox_button_resource",{p_unit_id:unit,p_resource_id:id,p_expected_version:version,p_operation:operation});
+      try{
+        const inspected=await call("inspect");
+        if(!matches())return "";
+        if(inspected.error)throw inspected.error;
+        const candidate=inspected.data;
+        if(!candidate?.eligible)return candidate?.reason==="shared"?" Shared resource retained.":"";
+        if(!root.confirm("Permanently delete the unused resource ‘"+candidate.title+"’ and any uploaded files? This cannot be undone."))return " Resource retained.";
+        const started=await call("begin",candidate.version);
+        if(!matches())return "";
+        if(started.error||!started.data?.eligible)throw Error("Cleanup unavailable");
+        if(!started.data.removed){
+          for(const fileId of started.data.files||[]){
+            if(!matches())return "";
+            const removed=await client.functions.invoke("resource-document-sources",{body:{action:"delete",unit_id:unit,file_id:fileId}});
+            if(removed.error||removed.data?.removed!==true)throw Error("File removal not confirmed");
+          }
+          if(!matches())return "";
+          const done=await call("finish",candidate.version);
+          if(done.error||done.data?.removed!==true)throw Error("Resource removal not confirmed");
+        }
+        if(!matches())return "";
+        resourceOptions=resourceOptions.filter(r=>r.id!==id);
+        return " Unused resource removed.";
+      }catch{return " Resource cleanup could not be confirmed. Review Resource Management; shared resources are retained.";}
+    }
     async function saveLayout() {
       const unit = getAdminUnit(), generation = getGeneration(), request = serial;
       if (!unit || !loaded || busy || !dirty()) return;
@@ -1155,6 +1284,8 @@
       status.textContent="Saving navigation layout…";
       try {
         const referenced=new Set(draft.flatMap(item=>item.sections.flatMap(section=>section.buttons.filter(button=>referenceKinds.has(button.kind)).map(button=>button.target))));
+        const before=new Set(baseline.flatMap(item=>item.sections.flatMap(section=>section.buttons.filter(button=>referenceKinds.has(button.kind)).map(button=>button.target))));
+        const removedResources=[...new Set([...before,...pendingUploads])].filter(id=>!referenced.has(id)&&resourceOptions.some(r=>r.id===id&&["written","checklist","native-upload"].includes(r.card_type)));
         const resources=[...pendingResources.values()].filter(r=>referenced.has(r.id)).map(({pending,...resource})=>resource);
         const items=draft.map(item=>({...item,sections:item.sections.filter(section=>!section.builtin||section.buttons.length)}))
           .filter(item=>!item.anchor||item.sections.length||["desk","packing"].includes(item.anchor));
@@ -1167,7 +1298,7 @@
         baseline=withBuiltins(result.data.items);
         draft=structuredClone(baseline);
         revision=result.data.revision;
-        pendingResources.clear();
+        pendingResources.clear();pendingUploads.clear();
         if(resources.length){try{const refreshed=await listResources();if(matches()&&Array.isArray(refreshed))resourceOptions=refreshed;}catch{}}
         if(!matches())return;
         ++memberRequest; // invalidate older background reads before fetching the saved layout
@@ -1184,6 +1315,11 @@
           members=[];activeDestination=null;renderMembers();updateOpenPage();
           status.textContent="Layout saved. Member navigation could not refresh; reload to verify.";
         }
+        for(const id of removedResources){
+          if(!matches())return;
+          const note=await cleanupButtonResource(unit,id,matches);
+          if(matches())status.textContent+=note;
+        }
       } catch (error) {
         if (matches()) status.textContent=error?.code==="40001"
           ? "The layout changed. Your unsaved edits are retained. Copy any needed edits before reloading."
@@ -1198,7 +1334,7 @@
       selected=defaultSelection;
       filter.value="";
       draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
-      pendingResources.clear();catalogWarning="";
+      pendingResources.clear();pendingUploads.clear();catalogWarning="";
       status.textContent="";
       if (dialog.open) dialog.close();
       closeMember();
