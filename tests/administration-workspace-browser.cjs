@@ -61,6 +61,7 @@ async function runPagesEditor(){
         await page.setContent(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="main" class="workspace"><div class="panel"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout" hidden></div></section><section id="custom-navigation-panel" hidden></section></div></main></body></html>`);
         for(const content of styles)await page.addStyleTag({content});
         await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v1.js","utf8")});
+        await page.addScriptTag({content:fs.readFileSync("docs/dashboard-resource-assignments-v1.js","utf8")});
         await page.evaluate(async()=>{
           const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
           let next=1000;
@@ -71,6 +72,9 @@ async function runPagesEditor(){
           const section=(n,label,buttons=[],roles=["everyone"])=>({id:id(n),label,hidden:false,display:"page",buttons,roles});
           const navItem=(n,label,sections)=>({id:id(n),label,hidden:false,icon:"book",roles:["everyone"],sections});
           let layout={revision:3,items:[navItem(1,"Training",[section(2,"First section",[button(3,"First button","parent"),button(4,"Second button")],["leader"]),section(5,"Second section")]),navItem(6,"Resources",[])]};
+          const dashboardResources=[{id:id(901),title:"Fictional Meeting Plan",card_type:"written",body:"Agenda",hidden:false},{id:id(902),title:"Fictional Google Agenda",card_type:"google-doc",url:"https://docs.google.com/document/d/fixture",hidden:false}];
+          const dashboardAssignments=new Map();
+          window.__dashboardAssignmentWrites=[];
           let authorized=true;
           window.__layoutWrites=[];
           window.__failMemberRefresh=false;
@@ -84,10 +88,21 @@ async function runPagesEditor(){
               layout={revision:layout.revision+1,items:structuredClone(args.p_items)};
               return {data:structuredClone(layout)};
             }
+            if(name==="get_toolbox_dashboard_resource_assignments")return {data:[...dashboardAssignments.values()].map(structuredClone)};
+            if(name==="save_toolbox_dashboard_resource_assignment"){
+              const previous=dashboardAssignments.get(args.p_slot);
+              if((previous?.version||0)!==args.p_expected_version)return {error:{code:"40001"}};
+              const next={slot:args.p_slot,resource_id:args.p_resource_id,version:(previous?.version||0)+1};
+              dashboardAssignments.set(args.p_slot,next);window.__dashboardAssignmentWrites.push(structuredClone(args));return {data:next};
+            }
             throw Error("Unexpected RPC in Pages fixture: "+name);
+          },from(name){
+            if(name!=="toolbox_resources")throw Error("Unexpected table in Pages fixture: "+name);
+            return {select(){return {eq(){return {order(){return {limit:async()=>({data:structuredClone(dashboardResources),error:null})};}};}};}};
           }};
           const el=id=>document.getElementById(id);
-          const layoutEditor=window.createBasecampAdministrationLayout({client,getUnit:()=>"fictional",getAdminUnit:()=>authorized?"fictional":null,getGeneration:()=>1,getActor:()=>"fixture-admin",tools:{},icon:()=>document.createElementNS("http://www.w3.org/2000/svg","svg"),editor:el("administration-layout"),nav:el("navigation"),panel:el("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:()=>false});
+          const dashboardAssignmentEditor=window.createBasecampDashboardResourceAssignments({client,getAdminUnit:()=>authorized?"fictional":null,getGeneration:()=>1});
+          const layoutEditor=window.createBasecampAdministrationLayout({client,getUnit:()=>"fictional",getAdminUnit:()=>authorized?"fictional":null,getGeneration:()=>1,getActor:()=>"fixture-admin",tools:{},icon:()=>document.createElementNS("http://www.w3.org/2000/svg","svg"),editor:el("administration-layout"),nav:el("navigation"),panel:el("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:()=>false,dashboardAssignments:dashboardAssignmentEditor});
           window.__revokePageEditor=async()=>{authorized=false;await layoutEditor.load();};
           await layoutEditor.load();
         });
@@ -101,6 +116,13 @@ async function runPagesEditor(){
         const state=editor.locator(".administration-layout-save-state");
         assert.equal(await selected.textContent(),"Dashboard");
         assert.equal(await detail.getByText("Built-in sections",{exact:true}).isVisible(),true);
+        const dashboardAssignmentSelects=detail.locator("[data-dashboard-assignment]");
+        await dashboardAssignmentSelects.first().waitFor();
+        assert.equal(await dashboardAssignmentSelects.count(),3,"Dashboard configuration has exactly the three document cards");
+        await dashboardAssignmentSelects.first().selectOption({label:"Fictional Meeting Plan"});
+        await detail.getByRole("button",{name:"Save dashboard assignments",exact:true}).click();
+        await detail.locator(".dashboard-resource-assignments .status").filter({hasText:"Dashboard assignments saved."}).waitFor();
+        assert.equal(await page.evaluate(()=>window.__dashboardAssignmentWrites.length),1,"Dashboard assignment is saved separately from navigation layout");
         assert.ok(await detail.locator("[data-protected-section]").count()>0,"Built-in sections remain protected and separate");
         await filter.fill("TrAiN");
         assert.equal(await picker.locator("[data-page-label]:visible").count(),1);
