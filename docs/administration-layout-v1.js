@@ -68,7 +68,7 @@
     ["settings","My Settings","settings","extendable","my-settings-panel"],
     ["family","My Scouts / My Trail to Eagle","award","fixed"]
   ];
-  const defaultSelection = "dashboard";
+  const defaultSelection = null;
   const defaultFor = anchor => builtins.find(([key]) => key === anchor);
   const protectedSections = {
     dashboard: [
@@ -253,7 +253,7 @@
 
     const dirty = () => JSON.stringify(baseline) !== JSON.stringify(draft);
     const fresh = (label, defaults = {}) => ({id: root.crypto.randomUUID(), label, hidden: false, ...defaults});
-    const current = () => draft.find(item => item.id === selected || item.anchor === selected);
+    const current = () => selected ? draft.find(item => item.id === selected || item.anchor === selected) : undefined;
     const editableCustom = () => draft.filter(item=>!item.anchor);
     function withBuiltins(items) {
       const result=[...items];
@@ -605,7 +605,8 @@
     }
     function render() {
       editor.hidden = !loaded || getUnit() !== getAdminUnit();
-      controls.hidden = editor.hidden;
+      controls.hidden = editor.hidden || (!selected && !dirty() && !busy);
+      footer.hidden = !selected && !dirty() && !busy;
       if (editor.hidden || selected !== "pictures") closeInlinePhotos();
       if (editor.hidden) return;
       const focused=doc.activeElement?.dataset?.layoutFocus;
@@ -671,6 +672,16 @@
       }));
       filterList();
       const builtin=defaultFor(selected);
+      detail.hidden = !item && !builtin;
+      if (detail.hidden) {
+        detail.removeAttribute("data-nav-item");
+        if (visibility) {
+          visibility.dispatchEvent(new CustomEvent("administration-nav-item", {detail:null}));
+          detail.replaceChildren(visibility);
+        } else detail.replaceChildren();
+        restoreFocus();
+        return;
+      }
       const header = make("header", "", "administration-detail-header");
       const title = make("div");
       const name = make("h3");
@@ -1341,6 +1352,11 @@
       renderMembers();
       render();
     }
+    editor.addEventListener("administration-selection-reset", () => {
+      selected=defaultSelection;
+      filter.value="";
+      render();
+    });
     doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)void refreshMembers();});
     root.setInterval(()=>{if(!doc.hidden&&getUnit())void refreshMembers();},60000);
     // Hidden protected parents must never leave orphaned nested entries.

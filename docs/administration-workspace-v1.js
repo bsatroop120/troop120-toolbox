@@ -207,6 +207,7 @@
         button.setAttribute("aria-pressed", String(entry.id === selected));
         button.addEventListener("click", () => {
           if (entry.id !== "navigation") closeInlinePhotos();
+          else if (!browsing || selected !== "navigation") host.querySelector("#administration-layout")?.dispatchEvent(new CustomEvent("administration-selection-reset"));
           selected = entry.id;
           browsing = true;
           render();

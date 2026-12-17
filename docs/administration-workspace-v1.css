@@ -1691,3 +1691,7 @@
 #main #administration-layout dialog .administration-button-editor .administration-destination-editor button:not(.danger) {
   background: var(--admin-hover); color: var(--admin-ink);
 }
+
+/* Preserve the Nav Items column without drawing an empty detail card. */
+#main #administration-workspace .administration-layout-detail[hidden],
+#main #administration-workspace .administration-editor-footer[hidden] { display: none; }
