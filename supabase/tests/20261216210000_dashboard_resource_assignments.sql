@@ -55,7 +55,9 @@ begin
   begin
     perform public.save_toolbox_dashboard_resource_assignment(u,'meeting-plans',null,1);
     raise exception 'Parent Dashboard write accepted';
-  exception when insufficient_privilege then null;end;
+  exception when raise_exception then
+    if sqlerrm not like 'Unit administration permission required%' then raise;end if;
+  end;
   perform set_config('request.jwt.claim.sub',current_setting('dashboard.other_admin'),true);
   begin
     perform public.get_toolbox_dashboard_resource_assignments(u);
