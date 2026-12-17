@@ -1671,3 +1671,23 @@
     background: var(--admin-card);
   }
 }
+
+#main #administration-layout dialog .administration-button-editor .administration-dialog-actions > button,
+#main #administration-layout dialog .administration-button-editor .administration-destination-editor button,
+#main #administration-layout dialog .administration-button-editor .administration-destination-editor a {
+  border-radius: 999px; width: auto; flex: 0 0 auto; min-height: 32px; padding: 6px 14px;
+}
+#main #administration-layout dialog .administration-button-editor .administration-destination-editor a {
+  display: inline-flex; align-items: center; align-self: flex-start; background: var(--admin-hover);
+  color: inherit; text-decoration: none;
+}
+#main #administration-layout dialog .administration-button-editor .administration-destination-editor a[hidden] { display:none; }
+@media (max-width: 600px) {
+  #main #administration-layout dialog .administration-button-editor button,
+  #main #administration-layout dialog .administration-button-editor .administration-destination-editor a { min-height: 44px; }
+}
+
+#main #administration-layout dialog .administration-button-editor .administration-dialog-actions > button:not(.danger),
+#main #administration-layout dialog .administration-button-editor .administration-destination-editor button:not(.danger) {
+  background: var(--admin-hover); color: var(--admin-ink);
+}

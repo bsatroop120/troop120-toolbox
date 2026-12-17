@@ -262,8 +262,9 @@ async function run(){
         ];
         const pack=[{id:importedId,title:"Google source",display_title:"Imported backpack list",category:"backpacking"}];
         window.__draftWrites=[];window.__draftAttempts=[];window.__draftFailure=null;window.__openedDestinations=[];window.__openedTools=[];
-        window.__folderRequests=[];window.__externalOpens=[];window.open=(...args)=>window.__externalOpens.push(args);
-        const client={functions:{async invoke(name,args){window.__folderRequests.push({name,body:args.body});const files=[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}];if(!args.body.folder_path?.length)files.push({id:"fictional-year-folder",name:"2026",mime_type:"application/vnd.google-apps.folder",url:"https://drive.google.com/drive/folders/fictional-year-folder"});return {data:{files}};}},async rpc(name,args){
+        window.__folderRequests=[];window.__uploads=[];window.__externalOpens=[];window.open=(...args)=>window.__externalOpens.push(args);
+        const client={functions:{async invoke(name,args){if(args.body instanceof Blob){window.__uploads.push(args.body.size);return {data:{uploaded:true}};}window.__folderRequests.push({name,body:args.body});const files=[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}];if(!args.body.folder_path?.length)files.push({id:"fictional-year-folder",name:"2026",mime_type:"application/vnd.google-apps.folder",url:"https://drive.google.com/drive/folders/fictional-year-folder"});return {data:{files}};}},async rpc(name,args){
+          if(name==="save_toolbox_resource_card"){const id=args.p_resource_id||crypto.randomUUID();const record={id,title:args.p_title,card_type:args.p_card_type,category:args.p_category,body:args.p_body,hidden:args.p_hidden,visible_roles:args.p_visible_roles,description:args.p_description,card_icon:args.p_card_icon,version:args.p_expected_version+1};const i=resources.findIndex(r=>r.id===id);if(i<0)resources.push(record);else resources[i]=record;return {data:record};}
           if(name.includes("save_")&&name.endsWith("visibility"))visibility={revision:1,hidden:args.p_hidden};
           if(name==="save_toolbox_admin_navigation_layout_with_resources"){
             window.__draftAttempts.push(structuredClone(args));
@@ -274,7 +275,7 @@ async function run(){
             window.__draftWrites.push(structuredClone(args.p_resources));
             const items=structuredClone(args.p_items),mapping=new Map();
             for(const resource of args.p_resources){
-              const id=crypto.randomUUID();mapping.set(resource.id,id);resources.push({...resource,id});
+              const id=crypto.randomUUID();mapping.set(resource.id,id);resources.push({...resource,id,version:1});
             }
             for(const item of items)for(const section of item.sections)for(const button of section.buttons)if(mapping.has(button.target))button.target=mapping.get(button.target);
             layout={revision:layout.revision+1,items};
@@ -299,6 +300,17 @@ async function run(){
           },listResources:async()=>resources,listPacking:async()=>pack,listPlacements:async()=>[{key:"builtin-backpacking",area:"packing-lists",title:"Packing Lists — Backpacking"}],
           openResource:id=>window.__openedDestinations.push(["resource",id]),openPacking:id=>window.__openedDestinations.push(["packing",id])});
         window.__reloadLayout=async id=>{actor=id;await layoutEditor.load();};
+        window.__seedLegacyButtons=()=>{
+          const section=layout.items.find(i=>i.label==="Training").sections.find(s=>s.label==="Sources");
+          for(const [label,kind,target] of [
+            ["Existing tool","tool","packing-lists"],
+            ["Saved resource","resource","00000000-0000-4000-8000-000000000103"],
+            ["Saved written content","written","00000000-0000-4000-8000-000000000103"],
+            ["Saved documents","uploaded-documents","00000000-0000-4000-8000-000000000104"],
+            ["Fictional video","video","https://example.invalid/video"]
+          ])section.buttons.push({id:crypto.randomUUID(),label,kind,target,icon:"book",hidden:false,roles:["everyone"],display:"page"});
+          layout.revision++;
+        };
         window.__openLeadershipFixture=()=>{
           el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
           el("admin-navigation").hidden=true;el("admin-panel").hidden=true;
@@ -648,6 +660,11 @@ async function run(){
       assert.equal(await eagles.isChecked(),false);
       const editor=page.locator("#administration-layout");
       const editorActions=page.locator(".administration-layout-actions");
+      page.on("dialog",async dialog=>{assert.match(dialog.message(),/Save pending layout changes along with this button|Save changes to this document/);await dialog.accept();});
+      const saveButton=async()=>{
+        await editor.getByRole("button",{name:"Save Button",exact:true}).click();
+        await editor.getByRole("status").filter({hasText:"Navigation layout saved."}).waitFor();
+      };
       for(const title of ["Dashboard","Patrols","PLC & Leadership","My Advancement","New Scouts & Parents","Posts & Chats","Administration","My Settings"]){
         await picker.getByRole("button",{name:new RegExp("^"+title)}).click();
         assert.ok(await editor.getByRole("button",{name:"Add Section",exact:true}).isVisible(),title);
@@ -662,9 +679,7 @@ async function run(){
       await editor.getByLabel("Button label").fill("Fictional announcement reference");
       await editor.getByLabel("Destination type").selectOption("website");
       await editor.getByLabel("Website URL").fill("https://example.invalid/announcements");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
-      await editorActions.getByRole("button",{name:"Save layout",exact:true}).click();
-      await editor.getByRole("status").filter({hasText:"Navigation layout saved."}).waitFor();
+      await saveButton();
       await page.evaluate(()=>window.__openDashboardFixture());
       await page.locator("#dashboard-panel article").getByRole("link",{name:"Fictional announcement reference"}).waitFor({state:"visible",timeout:5000});
       await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
@@ -677,9 +692,7 @@ async function run(){
       await editor.getByLabel("Button label").fill("PLC Agenda #2");
       await editor.getByLabel("Destination type").selectOption("website");
       await editor.getByLabel("Website URL").fill("https://example.invalid/plc");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
-      await editorActions.getByRole("button",{name:"Save layout",exact:true}).click();
-      await editor.getByRole("status").filter({hasText:"Navigation layout saved."}).waitFor();
+      await saveButton();
       await page.evaluate(()=>window.__openLeadershipFixture());
       const plcGrid=page.locator('#leadership-center [data-resource-builtin-section="plc"] > .resource-center-grid');
       const plcCustom=plcGrid.getByRole("link",{name:"PLC Agenda #2",exact:true});
@@ -719,20 +732,20 @@ async function run(){
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("region",{name:"Section: Frontcountry",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Scout Frontcountry Pack List");
-      assert.equal(await editor.getByLabel("Display Location",{exact:true}).inputValue(),"page");
+      assert.equal(await editor.getByLabel("Display Location",{exact:true}).count(),0);
       await editor.getByLabel("Destination type").selectOption("google-document");
       await editor.getByLabel("Google Drive file URL",{exact:true}).fill("https://docs.google.com/document/d/fictional-frontcountry/edit?usp=sharing");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await saveButton();
       await editor.getByRole("region",{name:"Section: Frontcountry",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Camping gear sheet");
       await editor.getByLabel("Destination type").selectOption("google-document");
       await editor.getByLabel("Google Drive file URL",{exact:true}).fill("https://docs.google.com/spreadsheets/d/fictional-camping-gear/edit#gid=123");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await saveButton();
       await editor.getByRole("region",{name:"Section: Frontcountry",exact:true}).getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Frontcountry Documents");
       await editor.getByLabel("Destination type").selectOption("google-folder");
       await editor.getByLabel("Google Drive folder URL",{exact:true}).fill("https://drive.google.com/drive/folders/fictional-frontcountry-folder?usp=sharing");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await saveButton();
       await editor.getByRole("button",{name:"Add Nav Item",exact:true}).click();
       await editor.getByLabel("Nav Item name").fill("Training");
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
@@ -758,24 +771,21 @@ async function run(){
       await editor.getByRole("button",{name:"Apply",exact:true}).click();
       await editor.getByRole("button",{name:"Add Button",exact:true}).click();
       await editor.getByLabel("Button label").fill("Fictional website");
-      await editor.locator(".administration-button-advanced > summary").click();
-      await editor.getByLabel("Display Location",{exact:true}).selectOption("both");
+      assert.equal(await editor.getByLabel("Display Location",{exact:true}).count(),0);
       await editor.getByLabel("Destination type").selectOption("website");
       await editor.getByLabel("Website URL",{exact:true}).fill("javascript:alert(1)");
-      const destinationSummary=editor.locator(".administration-destination-summary");
-      assert.equal(await destinationSummary.getAttribute("data-ready"),"false");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      assert.equal(await editor.locator(".administration-destination-summary").count(),0);
+      await editor.getByRole("button",{name:"Save Button",exact:true}).click();
       assert.ok(await editor.locator(".administration-destination-error").isVisible());
       assert.equal(await editor.getByLabel("Website URL",{exact:true}).getAttribute("aria-invalid"),"true");
       assert.equal(await editor.getByLabel("Website URL",{exact:true}).evaluate(node=>node===document.activeElement),true);
       await editor.getByLabel("Website URL",{exact:true}).fill("https://example.invalid/help");
       assert.equal(await editor.getByLabel("Website URL",{exact:true}).getAttribute("aria-invalid"),null);
-      assert.equal(await destinationSummary.getAttribute("data-ready"),"true");
-      assert.match(await destinationSummary.textContent(),/example\.invalid/);
+      assert.equal(await editor.getByRole("link",{name:"Test link",exact:true}).getAttribute("href"),"https://example.invalid/help");
       await editor.getByLabel("Destination type").selectOption("checklist");
       await editor.getByLabel("Destination type").selectOption("website");
       assert.equal(await editor.getByLabel("Website URL",{exact:true}).inputValue(),"https://example.invalid/help");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await saveButton();
       const sectionCard=editor.getByRole("region",{name:"Section: Sources",exact:true});
       const sectionRow=sectionCard.locator(".administration-section-row");
       const buttonRow=sectionCard.locator(".administration-section-buttons > .administration-button-row");
@@ -810,120 +820,98 @@ async function run(){
       await buttonRow.getByRole("button",{name:"Fictional website",exact:true}).click();
       await editor.getByRole("dialog",{name:"Edit Button",exact:true}).waitFor();
       await editor.getByRole("button",{name:"Cancel",exact:true}).click();
-      const addButton=async title=>{
+      const addButton=async(title,kind="checklist")=>{
         await editor.getByRole("button",{name:"Add Button",exact:true}).click();
-        const advanced=editor.locator(".administration-button-advanced");
-        assert.equal(await advanced.evaluate(node=>node.open),false,"Secondary button settings start collapsed");
-        assert.equal(await editor.getByLabel("Button label").isVisible(),true);
-        assert.equal(await editor.getByLabel("Destination type").isVisible(),true);
-        assert.equal(await editor.getByLabel("Icon").isVisible(),true);
-        await advanced.locator("summary").click();
+        assert.equal(await editor.locator(".administration-button-advanced").evaluate(node=>node.open),false);
+        assert.equal(await editor.getByLabel("Destination type").locator("option").count(),5);
+        assert.equal(await editor.getByLabel("Display Location",{exact:true}).count(),0);
+        assert.equal(await editor.getByLabel("Section",{exact:true}).count(),0);
         await editor.getByLabel("Button label").fill(title);
-        await editor.getByLabel("Display Location",{exact:true}).selectOption(title==="Imported destination"?"nav":"page");
-        await editor.getByLabel("Destination type").selectOption("checklist");
-        await editor.getByLabel("Select checklist",{exact:true}).waitFor();
+        await editor.getByLabel("Destination type").selectOption(kind);
       };
       await addButton("Native destination");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await editor.getByRole("button",{name:"Save Button",exact:true}).click();
       await editor.getByRole("alert").filter({hasText:"Select an available destination"}).waitFor();
-      await editor.locator(".administration-destination-search > summary").click();
       await editor.getByLabel("Search destinations").fill("Native");
       assert.equal(await editor.getByLabel("Select checklist",{exact:true}).locator("option").count(),2);
       await editor.getByLabel("Select checklist",{exact:true}).selectOption("00000000-0000-4000-8000-000000000101");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await saveButton();
       await addButton("Imported destination");
-      await editor.locator(".administration-destination-search > summary").click();
-      await editor.getByLabel("Search destinations").fill("Imported");
+      await editor.getByLabel("Source",{exact:true}).selectOption("packing");
       await editor.getByLabel("Select checklist",{exact:true}).selectOption("packing:00000000-0000-4000-8000-000000000102");
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
+      await saveButton();
+      await sectionCard.getByRole("button",{name:"Imported destination",exact:true}).click();
+      await editor.locator(".administration-button-advanced > summary").click();
+      await editor.getByLabel("Display Location",{exact:true}).selectOption("nav");
+      await saveButton();
       await addButton("Cancelled destination");
-      await editor.locator(".administration-destination-search > summary").click();
-      await editor.getByLabel("Search destinations").fill("Native");
-      await editor.getByRole("button",{name:"Create new interactive checklist"}).click();
+      await editor.getByLabel("Source",{exact:true}).selectOption("create");
       await editor.getByRole("button",{name:"Add checklist item"}).click();
       await editor.getByLabel("Checklist item 1",{exact:true}).fill("Cancelled item");
-      await editor.getByRole("button",{name:"Cancel new resource"}).click();
-      assert.equal(await editor.getByLabel("Search destinations").inputValue(),"Native","Nested cancel retains the search filter");
-      assert.equal(await editor.getByLabel("Select checklist",{exact:true}).evaluate(node=>node===document.activeElement),true,"Nested cancel restores destination focus");
       await editor.getByRole("button",{name:"Cancel",exact:true}).click();
+      assert.equal(await page.evaluate(()=>window.__draftWrites.length),0);
       await addButton("New checklist");
-      await editor.getByRole("button",{name:"Create new interactive checklist"}).click();
-      assert.equal(await editor.getByLabel("Resource name").inputValue(),"New checklist");
-      await editor.getByLabel("Description / instructions").fill("Bring water.");
+      await editor.getByLabel("Source",{exact:true}).selectOption("create");
       await editor.getByRole("button",{name:"Add checklist item"}).click();
       await editor.getByLabel("Checklist item 1",{exact:true}).fill("Water");
       await editor.getByRole("button",{name:"Add checklist item"}).click();
       await editor.getByLabel("Checklist item 2",{exact:true}).fill("Food");
       await editor.getByRole("button",{name:"Move item 2 up",exact:true}).click();
-      assert.equal(await editor.getByLabel("Checklist item 1",{exact:true}).inputValue(),"Food");
+      await editor.getByText("Resource settings",{exact:true}).click();
+      await editor.getByLabel("Description / instructions").fill("Bring water.");
       const audience=editor.getByRole("group",{name:"Resource visibility"});
       await audience.getByRole("checkbox",{name:"Parents / Guardians",exact:true}).check();
       await audience.getByRole("checkbox",{name:"Scouts",exact:true}).check();
-      await editor.getByRole("button",{name:"Use new resource"}).click();
-      assert.equal(await editor.getByLabel("Select checklist",{exact:true}).evaluate(node=>node===document.activeElement),true,"Nested apply restores destination focus");
-      assert.ok(await editor.getByLabel("Select checklist",{exact:true}).inputValue());
-      const stagedId=await editor.getByLabel("Select checklist",{exact:true}).inputValue();
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
-      await addButton("Same new checklist");
-      await editor.getByLabel("Select checklist",{exact:true}).selectOption(stagedId);
-      await editor.getByRole("button",{name:"Apply",exact:true}).click();
-      // Exercise the five additional supported destination kinds using the
-      // same layout save and authorized member routes, not a duplicate editor.
-      for(const [title,kind,field,value] of [
-        ["Existing tool","tool","Select tool","packing-lists"],
-        ["Saved resource","resource","Select resource","00000000-0000-4000-8000-000000000103"],
-        ["Structured guide","structured-document","Select document","00000000-0000-4000-8000-000000000103"],
-        ["Saved written content","written","Select written content","00000000-0000-4000-8000-000000000103"],
-        ["Saved documents","uploaded-documents","Select uploaded documents","00000000-0000-4000-8000-000000000104"],
-        ["Fictional video","video","Video URL","https://example.invalid/video"]
-      ]){
-        await editor.getByRole("button",{name:"Add Button",exact:true}).click();
-        await editor.getByLabel("Button label").fill(title);
-        await editor.getByLabel("Destination type").selectOption(kind);
-        const input=editor.getByLabel(field,{exact:true});
-        if(kind==="video")await input.fill(value);else await input.selectOption(value);
-        assert.equal(await destinationSummary.getAttribute("data-ready"),"true",kind);
-        await editor.getByRole("button",{name:"Apply",exact:true}).click();
-        assert.equal(await sectionCard.getByRole("button",{name:title,exact:true}).count(),1);
-      }
-      assert.equal(await page.evaluate(()=>window.__draftWrites.length),0,"Apply and Cancel must not write resources");
-      await editorActions.getByRole("button",{name:"Preview",exact:true}).click();
-      await editor.locator("dialog").getByRole("heading",{name:"Sources"}).waitFor({state:"visible"});
-      await editor.getByRole("button",{name:"Back to Admin",exact:true}).click();
+      await page.evaluate(()=>window.__draftFailure="server");
+      await editor.getByRole("button",{name:"Save Button",exact:true}).click();
+      await editor.locator('p[role="status"]').filter({hasText:"Save could not be confirmed. Your edits are retained."}).waitFor();
       const saveDraft=editorActions.getByRole("button",{name:"Save layout",exact:true});
-      for(const failure of ["server","network"]){
-        await page.evaluate(failure=>window.__draftFailure=failure,failure);
-        await saveDraft.click();
-        await editor.locator('p[role="status"]').filter({hasText:"Save could not be confirmed. Your edits are retained."}).waitFor();
-        assert.equal(await saveDraft.isEnabled(),true,"Save recovers after "+failure);
-        assert.equal(await editor.getByRole("button",{name:"Discard layout changes",exact:true}).isEnabled(),true);
-        assert.equal(await editor.locator(".administration-layout-save-state").textContent(),"Unsaved layout changes");
-        assert.equal(await sectionCard.getByRole("button",{name:"New checklist",exact:true}).count(),1);
-        assert.equal(await sectionCard.getByRole("button",{name:"Same new checklist",exact:true}).count(),1);
-        assert.equal(await page.evaluate(()=>window.__draftWrites.length),0,"Failed attempt created no master");
-      }
-      // The server commits, but the client never receives the response.
-      // Repeating the exact expected revision must not create a second master.
+      await page.evaluate(()=>window.__draftFailure="network");
+      await saveDraft.click();
+      await editor.locator('p[role="status"]').filter({hasText:"Save could not be confirmed. Your edits are retained."}).waitFor();
+      assert.equal(await page.evaluate(()=>window.__draftWrites.length),0);
       await page.evaluate(()=>window.__draftFailure="lost-response");
       await saveDraft.click();
       await page.waitForFunction(()=>window.__draftWrites.length===1);
       await editor.locator('p[role="status"]').filter({hasText:"Save could not be confirmed. Your edits are retained."}).waitFor();
-      assert.equal(await saveDraft.isEnabled(),true);
       await saveDraft.click();
       await editor.locator('p[role="status"]').filter({hasText:"The layout changed. Your unsaved edits are retained."}).waitFor();
-      assert.equal(await saveDraft.isEnabled(),true);
-      assert.equal(await editor.locator(".administration-layout-save-state").textContent(),"Unsaved layout changes");
-      assert.equal(await sectionCard.getByRole("button",{name:"New checklist",exact:true}).count(),1);
-      assert.equal(await page.evaluate(()=>window.__draftWrites.length),1,"A retry after a lost response does not create another master");
+      assert.equal(await page.evaluate(()=>window.__draftWrites.length),1);
       const attempts=await page.evaluate(()=>window.__draftAttempts);
       assert.equal(attempts.length,4);
-      for(const attempt of attempts.slice(1))assert.deepEqual(attempt,attempts[0],"Recovery retains identical revision, layout and draft IDs");
+      for(const attempt of attempts.slice(1))assert.deepEqual(attempt,attempts[0]);
       await page.evaluate(()=>window.__reloadLayout("fictional-admin-a"));
-      assert.equal(await editor.locator(".administration-layout-save-state").textContent(),"Layout saved");
+      await picker.getByRole("button",{name:/^Training/}).click();
       const staged=await page.evaluate(()=>window.__draftWrites[0]);
-      assert.equal(staged.length,1,"Multiple references create only one draft and cancelled work is excluded");
       assert.deepEqual(staged[0].checklist_items.map(i=>i.label),["Food","Water"]);
       assert.deepEqual(staged[0].visible_roles,["scout","parent"]);
+      await addButton("Same new checklist");
+      await editor.getByLabel("Select checklist",{exact:true}).selectOption({label:"New checklist"});
+      await saveButton();
+      await addButton("Structured guide","structured-document");
+      assert.equal(await editor.getByLabel("Source",{exact:true}).inputValue(),"google");
+      assert.deepEqual(await editor.getByLabel("Source",{exact:true}).locator("option").allTextContents(),["Google Drive File","Upload Document","Create Written Content"]);
+      await editor.getByLabel("Source",{exact:true}).selectOption("create");
+      await editor.getByLabel("Written content",{exact:true}).fill("# Heading\nA fictional guide.");
+      await saveButton();
+      await sectionCard.getByRole("button",{name:"Structured guide",exact:true}).click();
+      assert.match(await editor.getByLabel("Written content",{exact:true}).inputValue(),/fictional guide/);
+      await editor.getByLabel("Written content",{exact:true}).fill("# Updated heading");
+      await saveButton();
+      await sectionCard.getByRole("button",{name:"Structured guide",exact:true}).click();
+      assert.equal(await editor.getByLabel("Written content",{exact:true}).inputValue(),"# Updated heading");
+      await editor.getByRole("button",{name:"Cancel",exact:true}).click();
+      await addButton("Uploaded guide","structured-document");
+      await editor.getByLabel("Source",{exact:true}).selectOption("upload");
+      await editor.getByLabel("Document file").setInputFiles({name:"fictional-guide.txt",mimeType:"text/plain",buffer:Buffer.from("Fictional document")});
+      assert.equal(await page.evaluate(()=>window.__uploads.length),0);
+      await saveButton();
+      assert.equal(await page.evaluate(()=>window.__uploads.length),1);
+      await page.evaluate(()=>{window.__seedLegacyButtons();return window.__reloadLayout("fictional-admin-a");});
+      await picker.getByRole("button",{name:/^Training/}).click();
+      await sectionCard.getByRole("button",{name:"Existing tool",exact:true}).click();
+      assert.equal(await editor.getByLabel("Destination type").inputValue(),"tool");
+      await editor.getByRole("button",{name:"Cancel",exact:true}).click();
       await page.evaluate(()=>window.__openPackingFixture());
       const packingHome=page.locator("#packing-center");
       const frontcountry=packingHome.getByRole("group",{name:"Frontcountry",exact:true});

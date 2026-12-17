@@ -226,7 +226,7 @@ async function start() {
       "first-campout":administrationTool("First Campout Gear","first-campout-panel")
     },
     listResources:async()=>{
-      const {data,error}=await client.from("toolbox_resources").select("id,title,card_type,category,hidden,url,visible_roles")
+      const {data,error}=await client.from("toolbox_resources").select("id,title,card_type,category,hidden,url,visible_roles,body,version,description,card_icon")
         .eq("unit_id",mealUnit).order("title").limit(200);
       if(error)throw error;
       return data||[];
