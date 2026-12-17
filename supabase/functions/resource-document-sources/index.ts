@@ -1,5 +1,5 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
-import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, parseGoogleDocument, exportStructuredDocument } from "./drive.ts";
+import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, parseGoogleDocument, exportStructuredDocument, structuredDocumentTextAllowed } from "./drive.ts";
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -147,7 +147,7 @@ Deno.serve(withBasecampCors(async req=>{
     try{text=await exportStructuredDocument(doc,await googleToken(account,fetcher,true),fetcher);}
     catch{return reply({error:"Google document inaccessible",code:"drive_document_inaccessible"},403);}
    }
-   if(!text.trim()||text.length>30000)return reply({error:"Document is empty or too large"},422);
+   if(!structuredDocumentTextAllowed(text))return reply({error:"Document is empty or too large"},422);
    const after=await visible(),latest=visibleStructuredDocument(after,input.button_id);
    if(!latest||latest.id!==doc.id||latest.resourceKey!==doc.resourceKey||after.revision!==before.revision)return reply({error:"Document changed; refresh"},409);
    return reply({text});

@@ -170,6 +170,9 @@ export async function listNavigationFolder(root:Folder,path:string[],token:strin
   const b=matches[0];
   return b.hidden!==true&&b.structured===true&&b.kind==="google-document"?parseGoogleDocument(b.target):null;
  }
+ // Match the existing bylaws archive capacity and bound provider responses.
+ export const maxStructuredDocumentChars=250000;
+ export const structuredDocumentTextAllowed=(text:string)=>!!text.trim()&&text.length<=maxStructuredDocumentChars;
  export async function exportStructuredDocument(doc:Folder,token:string,fetcher:Fetcher){
   const headers:Record<string,string>={Authorization:"Bearer "+token};
   if(doc.resourceKey)headers["X-Goog-Drive-Resource-Keys"]=doc.id+"/"+doc.resourceKey;
@@ -184,10 +187,10 @@ export async function listNavigationFolder(root:Folder,path:string[],token:strin
   if(!response.ok||!response.body)throw new DriveFolderAccessError("Document export unavailable");
   const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let text="",size=0;
   try{
-   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>120000)throw Error("Document too large");text+=decoder.decode(value,{stream:true});}
+   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxStructuredDocumentChars*4)throw Error("Document too large");text+=decoder.decode(value,{stream:true});}
    text+=decoder.decode();
   }finally{await reader.cancel();}
   text=text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
-  if(!text.trim()||text.length>30000)throw Error("Document empty or too large");
+  if(!structuredDocumentTextAllowed(text))throw Error("Document empty or too large");
   return text;
  }

@@ -147,7 +147,7 @@ async function run() {
       await readerPage.evaluate(()=>{
         const button={id:"fixture-button",label:"Bylaws",kind:"google-document",target:"https://docs.google.com/document/d/fictional-document/edit",structured:true};
         window.calls=[];
-        const viewer=window.createBasecampGoogleDestinationViewer({dialog:document.querySelector("#dialog"),container:document.querySelector("#container"),getUnit:()=>"fixture-unit",getGeneration:()=>1,client:{functions:{invoke:async(name,{body})=>{window.calls.push(body);return {data:{text:"1. Membership\nScouts participate.\n2. Meetings\nWeekly meetings."}};}}}});
+        const viewer=window.createBasecampGoogleDestinationViewer({dialog:document.querySelector("#dialog"),container:document.querySelector("#container"),getUnit:()=>"fixture-unit",getGeneration:()=>1,client:{functions:{invoke:async(name,{body})=>{window.calls.push(body);return {data:{text:"1. Membership\n"+"a".repeat(42518)+"\nScouts participate.\n2. Meetings\nWeekly meetings."}};}}}});
         document.querySelector("#launch").onclick=()=>viewer.open(button,()=>true);
         window.standard=()=>viewer.open({...button,structured:false},()=>true);
       });

@@ -3,7 +3,7 @@
 // fetches or renders arbitrary document bytes; file/Drive viewers keep their
 // existing permission and download behavior.
 (function(root){
-  const clean=value=>String(value||"").replace(/\r\n?/g,"\n").slice(0,30000);
+  const clean=value=>String(value||"").replace(/\r\n?/g,"\n").slice(0,250000);
   const heading=line=>{
     const value=line.trim();
     let match=value.match(/^(#{1,6})\s+(.{1,160})$/);
