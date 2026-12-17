@@ -1,4 +1,4 @@
-import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, exportStructuredDocument } from "./drive.ts";
+import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, exportStructuredDocument, structuredDocumentTextAllowed } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{
  const folder="folder_123456789";
@@ -145,4 +145,15 @@ Deno.test("structured document text export is read-only and rejects inaccessible
  for(const invalid of [new Response(null,{status:403}),Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",capabilities:{canDownload:false}})]){
   let denied=false;try{await exportStructuredDocument(doc,"token",async()=>invalid);}catch{denied=true;}assert(denied,"inaccessible export rejected");
  }
+});
+
+Deno.test("structured Google documents support the existing 250,000-character archive limit",async()=>{
+ const doc={id:"fictional-document",resourceKey:null};
+ const archived="# Membership\n"+"a".repeat(42518)+"\n# Meetings\nEnd of document";
+ assert(structuredDocumentTextAllowed(archived),"production-sized archived bylaws accepted");
+ assert(structuredDocumentTextAllowed("x".repeat(250000)),"archive limit accepted");
+ assert(!structuredDocumentTextAllowed("x".repeat(250001))&&!structuredDocumentTextAllowed("  "),"oversized or blank documents rejected");
+ const fake=(text:string)=>async(url:string)=>url.includes("/export?")?new Response(text):Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",trashed:false,capabilities:{canDownload:true}});
+ assert(await exportStructuredDocument(doc,"fixture",fake(archived))===archived,"complete Google export preserved");
+ let rejected=false;try{await exportStructuredDocument(doc,"fixture",fake("x".repeat(250001)));}catch{rejected=true;}assert(rejected,"bounded direct export");
 });

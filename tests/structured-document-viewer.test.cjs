@@ -11,3 +11,10 @@ test("unstructured text has a safe single-section fallback",()=>{
  const result=parse("A simple note\nwithout a recognizable heading.");
  assert.equal(result.structured,false);assert.equal(result.sections.length,1);assert.equal(result.sections[0].heading,"Document");
 });
+
+test("structured document retains headings and text beyond the former 30,000-character cap",()=>{
+ const text="# Introduction\n"+"a".repeat(42518)+"\n## Final section\nSearchable closing content";
+ const result=parse(text);
+ assert.deepEqual(result.sections.map(s=>s.heading),["Introduction","Final section"]);
+ assert.equal(result.sections[1].lines[0],"Searchable closing content");
+});
