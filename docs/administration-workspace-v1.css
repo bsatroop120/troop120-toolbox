@@ -1483,13 +1483,65 @@
 #main #administration-layout .administration-destination-guide {
   margin:0; line-height:1.45; overflow-wrap:anywhere;
 }
-#main #administration-layout .administration-destination-summary {
-  display:grid; gap:.2rem; min-width:0; padding:.65rem;
-  border:1px solid var(--bc-admin-border, currentColor);
-  border-radius:.45rem; overflow-wrap:anywhere;
+#main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details) {
+  min-width:0;
+  border:1px solid var(--admin-edge, var(--bc-admin-border, currentColor));
+  border-radius:var(--bc-admin-action-radius, .45rem);
+  background:var(--admin-canvas, transparent);
 }
+#main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details) > summary {
+  min-height:var(--bc-admin-action-height, 36px);
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  cursor:pointer;
+  padding:.3rem .6rem;
+  color:var(--admin-ink, currentColor);
+  font-size:var(--bc-admin-action-font, .8125rem);
+  font-weight:650;
+  list-style:none;
+}
+#main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details) > summary::-webkit-details-marker { display:none; }
+#main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details):not([open]) > :not(summary) { display:none; }
+#main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details) > summary::before {
+  content:"›";
+  display:inline-block;
+  width:.85rem;
+  font-size:1.2em;
+  line-height:1;
+  transition:transform .12s ease;
+}
+#main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details)[open] > summary {
+  border-bottom:1px solid var(--admin-edge, var(--bc-admin-border, currentColor));
+  background:var(--admin-header, transparent);
+}
+#main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details)[open] > summary::before { transform:rotate(90deg); }
+#main #administration-layout .administration-button-advanced > :not(summary),
+#main #administration-layout .administration-destination-search > :not(summary),
+#main #administration-layout .administration-destination-help-details > :not(summary) {
+  margin-inline:.6rem;
+}
+#main #administration-layout .administration-button-advanced > :last-child,
+#main #administration-layout .administration-destination-search > :last-child,
+#main #administration-layout .administration-destination-help-details > :last-child { margin-bottom:.6rem; }
+#main #administration-layout .administration-button-advanced {
+  display:grid;
+  gap:.55rem;
+  padding-bottom:.6rem;
+}
+#main #administration-layout .administration-button-advanced > summary { margin:0 0 -.05rem; }
+#main #administration-layout .administration-button-advanced > label { margin-inline:.6rem; }
+#main #administration-layout .administration-button-advanced .administration-placement-hint { margin:.05rem .6rem 0; }
+#main #administration-layout .administration-destination-search > label { display:grid; gap:var(--bc-admin-field-gap, .3rem); }
+#main #administration-layout .administration-destination-help-details :is(p,.administration-destination-guide) { margin-top:.55rem; }
+#main #administration-layout .administration-destination-summary {
+  display:grid; gap:.1rem; min-width:0; overflow-wrap:anywhere;
+  color:var(--admin-muted, currentColor); font-size:var(--bc-admin-action-font, .8125rem);
+}
+#main #administration-layout .administration-destination-summary[data-ready="false"] { display:none; }
+#main #administration-layout .administration-destination-summary strong { color:var(--admin-ink, currentColor); font-size:inherit; }
 #main #administration-layout .administration-destination-summary span {
-  font-size:.875rem; line-height:1.4;
+  font-size:inherit; line-height:1.35;
 }
 #main #administration-layout .administration-destination-actions {
   display:flex; flex-wrap:wrap; gap:.4rem; align-items:center;
@@ -1498,5 +1550,9 @@
   min-width:0; max-width:100%; white-space:normal; min-height:var(--bc-admin-action-height, 36px);
 }
 @media (max-width:700px) {
+  #main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details) > summary { min-height:44px; }
   #main #administration-layout .administration-destination-actions > button { flex:1 1 10rem; min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce){
+  #main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details) > summary::before { transition:none; }
 }

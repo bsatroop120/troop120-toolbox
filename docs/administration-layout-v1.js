@@ -943,7 +943,11 @@
           };
           drawOptions(value);search.addEventListener("input",()=>{drawOptions(target.value);updateSummary();});
           target.addEventListener("change",()=>{showError("");updateSummary();});
-          destination.replaceChildren(guide,field("Search destinations",search),field(caption,target),note,summary);
+          const destinationSearch=make("details","","administration-destination-search");
+          destinationSearch.append(make("summary","Find a saved destination"),field("Search destinations",search));
+          const destinationHelp=make("details","","administration-destination-help-details");
+          destinationHelp.append(make("summary","About this destination"),guide,note);
+          destination.replaceChildren(field(caption,target),destinationSearch,destinationHelp,summary);
           const resourceActions=make("div","","administration-destination-actions");
           destination.append(resourceActions);
           if(["checklist","written","resource"].includes(kind.value))resourceActions.append(action(kind.value==="checklist"?"Create new interactive checklist":"Create written content",()=>{
@@ -968,11 +972,14 @@
           const preview=make("a","Test link");preview.target="_blank";preview.rel="noopener noreferrer";
           const update=()=>{const url=safeDestinationUrl(kind.value,target.value.trim());preview.hidden=!url;if(url)preview.href=url;else preview.removeAttribute("href");showError("");};
           target.addEventListener("input",()=>{update();updateSummary();});update();
-          destination.replaceChildren(guide,field(urlLabels[kind.value]||"Destination URL",target),make("p",kind.value==="google-document"?"Paste a full Google Docs, Sheets, Slides, Forms or Drive file link. Google sharing permissions still apply. Use Google Drive Folder for a folder.":"Use an HTTPS link. Access is controlled by the original provider."),preview,summary);
+          const destinationHelp=make("details","","administration-destination-help-details");
+          destinationHelp.append(make("summary","About this destination"),guide,make("p",kind.value==="google-document"?"Paste a full Google Docs, Sheets, Slides, Forms or Drive file link. Google sharing permissions still apply. Use Google Drive Folder for a folder.":"Use an HTTPS link. Access is controlled by the original provider."));
+          destination.replaceChildren(field(urlLabels[kind.value]||"Destination URL",target),destinationHelp,preview,summary);
         }
         target.setAttribute("aria-describedby",errorId);
         updateSummary();
       }
+      let hint;
       form.noValidate=true;
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
       if(type!=="Nav Item"){
@@ -981,7 +988,7 @@
           display.value=section.builtin?"page":locationOf(section);
         }
         form.append(field("Display Location",display));
-        const hint=make("p","","administration-placement-hint");
+        hint=make("p","","administration-placement-hint");
         const explain=()=>{
           if(type==="Section"){
             const affected=entry?.buttons.filter(button=>!fits({display:display.value},button)).length||0;
@@ -993,20 +1000,26 @@
             hint.textContent="Button locations must be available in the selected section. Edit that section to add another location.";
           }
         };
-        display.addEventListener("change",explain);placement?.addEventListener("change",explain);explain();form.append(hint);
+        display.addEventListener("change",explain);placement?.addEventListener("change",explain);explain();
+        if(type!=="Button")form.append(field("Display Location",display),hint);
       }
-      if (type !== "Section") form.append(field("Icon",glyph));
-      form.append(field("Visibility",roles));
-      const audienceHint=make("p","Audience controls who sees this item. Existing tool and resource permissions still apply.","administration-page-hint");
-      form.append(audienceHint);
       if (type === "Button") {
-        form.append(field("Destination type",kind), destination, field("Section",placement));
+        form.append(field("Destination type",kind), destination, field("Icon",glyph));
         kind.addEventListener("change",()=>drawTarget());
         drawTarget(false);
+        const advanced=make("details","","administration-button-advanced");
+        advanced.append(make("summary","Advanced Settings"),field("Display Location",display),hint,field("Section",placement),field("Visibility",roles),field("Hide Button",hidden));
+        advanced.append(make("p","Audience controls who sees this button. Existing tool and resource permissions still apply.","administration-page-hint"));
+        form.append(advanced);
+      }else{
+        if (type !== "Section") form.append(field("Icon",glyph));
+        form.append(field("Visibility",roles));
+        const audienceHint=make("p","Audience controls who sees this item. Existing tool and resource permissions still apply.","administration-page-hint");
+        form.append(audienceHint);
       }
       if(type==="Button")form.append(make("p","Apply updates this button in the layout draft. Save layout publishes the changes. Cancel closes this editor without applying changes.","administration-destination-help"));
       form.append(error);
-      form.append(field(type === "Nav Item" ? "Hide from Left Nav" : "Hide "+type,hidden));
+      if(type!=="Button")form.append(field(type === "Nav Item" ? "Hide from Left Nav" : "Hide "+type,hidden));
       submit = make("button", "Apply");
       submit.type = "submit";
       const dialogActions = make("div", "", "administration-dialog-actions");
