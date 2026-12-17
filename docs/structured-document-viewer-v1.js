@@ -43,7 +43,86 @@
     }
     target.append(doc.createTextNode(source.slice(from)));
   }
-  function render({document:doc,toc,content,search,count,text,prefix="structured-document",discardLeadingDocument=false}){
+
+  // Google Docs export is Markdown, not the legacy numbered-heading text format.
+  // Parse tokens, then construct only explicitly permitted DOM nodes. No raw HTML.
+  function renderMarkdown({document:doc,toc,content,search,count,text,prefix,format}){
+    const query=String(search?.value||"").trim(),needle=query.toLocaleLowerCase();
+    const md= root.markdownit({html:false,linkify:false,typographer:false});
+    const tokens=format==="google-plain"?null:md.parse(clean(text),{});
+    const allowed=new Set(["p","blockquote","ul","ol","li","table","thead","tbody","tr","th","td","em","strong","s","a","h1","h2","h3","h4","h5","h6"]);
+    const redact=value=>String(value||"").replace(/data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+/gi,"[Embedded image]");
+    function safeLink(value){
+      try{const u=new URL(value);return ["https:","http:","mailto:"].includes(u.protocol)&&!u.username&&!u.password?u.href:null;}catch{return null;}
+    }
+    function appendTokens(parent,list){
+      const stack=[parent],current=()=>stack[stack.length-1];
+      for(const t of list){
+        if(t.type==="inline"){appendTokens(current(),t.children||[]);continue;}
+        if(t.type==="text"){current().append(doc.createTextNode(redact(t.content)));continue;}
+        if(t.type==="softbreak"){current().append(doc.createTextNode("\n"));continue;}
+        if(t.type==="hardbreak"||t.type==="hr"){current().append(doc.createElement(t.type==="hr"?"hr":"br"));continue;}
+        if(t.type==="code_inline"||t.type==="code_block"||t.type==="fence"){
+          const code=doc.createElement("code");code.textContent=redact(t.content);
+          if(t.type==="code_inline")current().append(code);else{const pre=doc.createElement("pre");pre.append(code);current().append(pre);}continue;
+        }
+        if(t.type==="image"){
+          const src=t.attrGet("src")||"",alt=redact((t.children||[]).map(x=>x.content||"").join("")||t.content||"Document image");
+          // Only embedded raster images from the authorized export; never request
+          // third-party image URLs or accept executable SVG or HTML data.
+          if(src.length<=250000&&/^data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(src)){
+            const image=doc.createElement("img");image.src=src;image.alt=alt;image.decoding="async";image.className="structured-document-image";current().append(image);
+          }else{const note=doc.createElement("span");note.textContent="["+alt+"]";current().append(note);}
+          continue;
+        }
+        if(t.nesting===1){
+          if(!allowed.has(t.tag)){stack.push(current());continue;}
+          const el=doc.createElement(t.tag);
+          if(t.tag==="a"){
+            const href=safeLink(t.attrGet("href"));
+            if(href){el.href=href;el.target="_blank";el.rel="noopener noreferrer";}
+          }
+          if(t.tag==="ol"){const start=t.attrGet("start");if(/^\d{1,9}$/.test(start||""))el.start=Number(start);}
+          current().append(el);stack.push(el);
+        }else if(t.nesting===-1&&stack.length>1)stack.pop();
+      }
+    }
+    const groups=[];
+    if(tokens){
+      let group={heading:false,tokens:[]};
+      for(const token of tokens){
+        if(token.type==="heading_open"&&token.level===0){if(group.tokens.length)groups.push(group);group={heading:true,tokens:[]};}
+        group.tokens.push(token);
+      }
+      if(group.tokens.length)groups.push(group);
+    }else groups.push({heading:false,plain:clean(text),tokens:[]});
+    const sections=groups.map((group,index)=>{
+      const node=doc.createElement("section");node.id=prefix+"-section-"+index;node.className="structured-document-section";
+      if(group.plain!==undefined){for(const line of group.plain.split("\n")){if(line.trim()){const p=doc.createElement("p");p.textContent=redact(line);node.append(p);}}}
+      else appendTokens(node,group.tokens);
+      const title=group.heading?node.querySelector("h1,h2,h3,h4,h5,h6")?.textContent||"": "";
+      return {node,title,searchText:node.textContent+" "+[...node.querySelectorAll("img")].map(img=>img.alt).join(" ")};
+    });
+    const matches=sections.filter(s=>!needle||s.searchText.toLocaleLowerCase().includes(needle));
+    toc.replaceChildren();content.replaceChildren();
+    if(count)count.textContent=query?matches.length+" matching section"+(matches.length===1?"":"s"):"";
+    for(const {node,title} of matches){
+      if(title){
+        const button=doc.createElement("button");button.type="button";button.className="secondary structured-document-toc-link";
+        mark(doc,button,title,query);button.addEventListener("click",()=>node.scrollIntoView({block:"start",behavior:"smooth"}));toc.append(button);
+      }
+      if(query){
+        const walker=doc.createTreeWalker(node,4),nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+        for(const n of nodes)if(n.nodeValue.toLocaleLowerCase().includes(needle)){const fragment=doc.createDocumentFragment();mark(doc,fragment,n.nodeValue,query);n.replaceWith(fragment);}
+      }
+      content.append(node);
+    }
+    if(!matches.length){const empty=doc.createElement("p");empty.className="small";empty.textContent="No matching sections. Try a shorter keyword.";content.append(empty);}
+    toc.hidden=!toc.childElementCount;
+    return {structured:sections.some(s=>s.title),sections};
+  }
+  function render({document:doc,toc,content,search,count,text,prefix="structured-document",discardLeadingDocument=false,format="plain"}){
+    if(format==="markdown"||format==="google-plain")return renderMarkdown({document:doc,toc,content,search,count,text,prefix,format});
     const query=String(search?.value||"").trim();
     const model=parse(text),sections=discardLeadingDocument&&model.structured&&model.sections[0]?.heading==="Document"?model.sections.slice(1):model.sections;
     const matches=sections.filter(section=>!query||[section.heading,...section.lines].join("\n").toLocaleLowerCase().includes(query.toLocaleLowerCase()));

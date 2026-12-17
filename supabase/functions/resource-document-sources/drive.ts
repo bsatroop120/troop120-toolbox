@@ -182,8 +182,8 @@ export async function listNavigationFolder(root:Folder,path:string[],token:strin
   const m=await meta.json();
   if(m.id!==doc.id||m.mimeType!=="application/vnd.google-apps.document"||m.trashed===true||m.capabilities?.canDownload!==true)throw new DriveFolderAccessError("Document export unavailable");
   // Markdown retains Google Docs headings for the existing structured parser.
-  let response=await fetcher(base+"/export?mimeType=text%2Fmarkdown",{headers});
-  if(response.status===400)response=await fetcher(base+"/export?mimeType=text%2Fplain",{headers});
+  let response=await fetcher(base+"/export?mimeType=text%2Fmarkdown",{headers}),format="markdown";
+  if(response.status===400){response=await fetcher(base+"/export?mimeType=text%2Fplain",{headers});format="google-plain";}
   if(!response.ok||!response.body)throw new DriveFolderAccessError("Document export unavailable");
   const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});let text="",size=0;
   try{
@@ -192,5 +192,5 @@ export async function listNavigationFolder(root:Folder,path:string[],token:strin
   }finally{await reader.cancel();}
   text=text.replace(/^\uFEFF/,"").replace(/\r\n?/g,"\n");
   if(!structuredDocumentTextAllowed(text))throw Error("Document empty or too large");
-  return text;
+  return {text,format};
  }

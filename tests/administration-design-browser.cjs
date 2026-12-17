@@ -141,13 +141,14 @@ async function run() {
     const readerPage=await browser.newPage();
     try{
       await readerPage.setContent('<main id="workspace"><div class="panel"><section><h2>Troop Desk</h2><button id="launch">Open</button></section></div></main><dialog id="dialog"><div id="container"></div></dialog>');
+      await readerPage.addScriptTag({path:"docs/markdown-it-14.3.4.min.js"});
       await readerPage.addScriptTag({path:"docs/structured-document-viewer-v1.js"});
       await readerPage.addScriptTag({path:"docs/google-destination-viewer-v1.js"});
       await readerPage.route("https://docs.google.com/**",route=>route.fulfill({body:"ordinary preview"}));
       await readerPage.evaluate(()=>{
         const button={id:"fixture-button",label:"Bylaws",kind:"google-document",target:"https://docs.google.com/document/d/fictional-document/edit",structured:true};
         window.calls=[];
-        const viewer=window.createBasecampGoogleDestinationViewer({dialog:document.querySelector("#dialog"),container:document.querySelector("#container"),getUnit:()=>"fixture-unit",getGeneration:()=>1,client:{functions:{invoke:async(name,{body})=>{window.calls.push(body);return {data:{text:"1. Membership\n"+"a".repeat(42518)+"\nScouts participate.\n2. Meetings\nWeekly meetings."}};}}}});
+        const viewer=window.createBasecampGoogleDestinationViewer({dialog:document.querySelector("#dialog"),container:document.querySelector("#container"),getUnit:()=>"fixture-unit",getGeneration:()=>1,client:{functions:{invoke:async(name,{body})=>{window.calls.push(body);if(window.richMode)return {data:{text:window.richText,format:"markdown"}};return {data:{text:"1. Membership\n"+"a".repeat(42518)+"\nScouts participate.\n2. Meetings\nWeekly meetings."}};}}}});
         document.querySelector("#launch").onclick=()=>viewer.open(button,()=>true);
         window.standard=()=>viewer.open({...button,structured:false},()=>true);
       });
@@ -169,6 +170,57 @@ async function run() {
       assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-document/preview");
       assert.equal(await readerPage.evaluate(()=>window.calls.length),1);
       console.log("PASS: structured Google document search, highlighting, contents and unchanged ordinary preview");
+      await reader.getByRole("button",{name:/Back to Troop Desk/}).click();
+      await readerPage.setViewportSize({width:390,height:844});
+      await readerPage.addStyleTag({path:"docs/structured-document-viewer-v1.css"});
+      await readerPage.evaluate(()=>{
+        window.richMode=true;
+        window.richText=String.raw`# Actual heading
+
+1. Requirement one
+2. Requirement two
+
+![Creek illustration][image1]
+
+**Bold text** and *italic text*; Signature: \_\_\_\_
+
+[Safe link](https://example.test) [Unsafe](javascript:alert%281%29)
+
+| Item | Value |
+| --- | --- |
+| Test | Searchable |
+
+## Final heading
+
+Closing phrase.
+
+![External](https://example.test/tracker.png)
+
+<svg onload="alert(1)"></svg>
+
+[image1]: <data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP9sAAAAASUVORK5CYII=>
+`;
+      });
+      await readerPage.locator("#launch").click();
+      await search.waitFor();
+      const rich=reader.locator(".structured-document-content");
+      assert.deepEqual(await reader.locator(".structured-document-toc button").allTextContents(),["Actual heading","Final heading"]);
+      assert.equal(await rich.locator("ol li").count(),2);
+      assert.equal(await rich.locator("table td").count(),2);
+      assert.equal(await rich.locator("strong").textContent(),"Bold text");
+      assert.equal(await rich.locator("em").textContent(),"italic text");
+      assert.ok((await rich.textContent()).includes("Signature: ____"));
+      assert.ok(!(await rich.textContent()).includes("base64"));
+      assert.equal(await rich.locator("img").count(),1);
+      await readerPage.waitForFunction(()=>{const image=document.querySelector(".structured-document-content img");return image?.complete&&image.naturalWidth>0;});
+      assert.equal(await rich.locator("a").count(),1);
+      assert.equal(await rich.locator("a").getAttribute("href"),"https://example.test/");
+      assert.equal(await rich.locator("svg,script").count(),0);
+      await reader.locator(".structured-document-toc button").last().click();
+      await search.fill("Closing phrase");
+      assert.equal(await rich.locator("mark").textContent(),"Closing phrase");
+      assert.equal(await reader.locator(".structured-document-toc button").count(),1);
+      console.log("PASS: rich Google Markdown image, lists, actual headings, table, safe links, escapes and search");
     }finally{await readerPage.close();}
   } finally { await browser.close(); }
 }
