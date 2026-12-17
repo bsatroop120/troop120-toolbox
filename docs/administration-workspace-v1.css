@@ -1556,3 +1556,117 @@
 @media (prefers-reduced-motion:reduce){
   #main #administration-layout :is(.administration-button-advanced, .administration-destination-search, .administration-destination-help-details) > summary::before { transition:none; }
 }
+
+/* Navigation & Resources: distinguish the navigation rail, selected page,
+   section headings, built-in tools and editable buttons using the shared
+   theme tokens. Keep the mobile grid and existing interaction targets. */
+@media screen {
+  #main #administration-workspace #administration-layout .administration-layout-picker {
+    background: var(--admin-canvas);
+  }
+  #main #administration-workspace #administration-layout .administration-layout-list button[aria-pressed="false"]:not(:hover) {
+    background: transparent;
+  }
+  #main #administration-workspace #administration-layout .administration-detail-header {
+    background: color-mix(in srgb, var(--admin-header) 90%, var(--admin-focus));
+    border-inline-start: 4px solid var(--admin-focus);
+  }
+  #main #administration-workspace #administration-layout .administration-detail-header h3 {
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  #main #administration-workspace #administration-layout :is(.administration-custom-header,.administration-section-category) {
+    margin-block-start: .85rem;
+  }
+  #main #administration-workspace #administration-layout :is(.administration-custom-nav-heading,.administration-section-category) {
+    color: var(--admin-muted);
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    font-size: .75rem;
+    border: 0;
+    padding-inline: 0;
+  }
+  #main #administration-workspace #administration-layout .administration-custom-section {
+    border: 0;
+    border-radius: 0;
+    margin-block: .55rem 1rem;
+    padding: 0;
+    background: transparent;
+  }
+  #main #administration-workspace #administration-layout .administration-custom-section :is(.administration-section-row,.administration-protected-section) {
+    background: var(--admin-header);
+    border: 0;
+    border-inline-start: 3px solid var(--admin-focus);
+    border-radius: .25rem;
+    padding-inline-start: .55rem;
+  }
+  #main #administration-workspace #administration-layout .administration-custom-section .administration-protected-section {
+    border-inline-start-color: var(--admin-edge);
+    padding-block: .45rem;
+  }
+  #main #administration-workspace #administration-layout .administration-protected-section :is(.administration-section-heading,small) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  #main #administration-workspace #administration-layout .administration-protected-section .administration-section-heading {
+    font-size: 1rem;
+    font-weight: 750;
+  }
+  #main #administration-workspace #administration-layout .administration-protected-section small {
+    color: var(--admin-muted);
+    background: var(--admin-card);
+    padding: .12rem .4rem;
+    border-radius: .25rem;
+    font-size: .7rem;
+    white-space: nowrap;
+  }
+  #main #administration-workspace #administration-layout .administration-custom-section[data-protected-section] > .administration-layout-row,
+  #main #administration-workspace #administration-layout .administration-tool-row {
+    background: var(--admin-canvas);
+    color: var(--admin-ink);
+  }
+  #main #administration-workspace #administration-layout .administration-custom-section[data-protected-section] > .administration-layout-row {
+    padding: .4rem .65rem;
+    margin: .15rem 0;
+    font-size: .8125rem;
+  }
+  #main #administration-workspace #administration-layout .administration-tool-group {
+    border: 0;
+    border-radius: .25rem;
+  }
+  #main #administration-workspace #administration-layout .administration-tool-group-title {
+    border: 0;
+    border-inline-start: 3px solid var(--admin-edge);
+    font-size: 1rem;
+    font-weight: 750;
+  }
+  #main #administration-workspace #administration-layout .administration-tool-row + .administration-tool-row {
+    border-top-color: var(--admin-card);
+  }
+  #main #administration-workspace #administration-layout .administration-section-children {
+    margin-block: .3rem .4rem;
+    border-inline-start-width: 1px;
+  }
+  #main #administration-workspace #administration-layout .administration-section-buttons {
+    gap: 0;
+  }
+  #main #administration-workspace #administration-layout .administration-section-buttons .administration-button-row {
+    background: var(--admin-card);
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--admin-edge) 40%, var(--admin-card));
+    border-radius: 0;
+    padding-block: .2rem;
+  }
+  #main #administration-workspace #administration-layout .administration-entry-meta .administration-location-badge {
+    border: 0;
+  }
+  #main #administration-workspace #administration-layout .administration-button-row .administration-entry-type {
+    color: var(--admin-ink);
+    font-weight: 600;
+  }
+  #main #administration-workspace #administration-layout .administration-section-add {
+    border-style: solid;
+    background: var(--admin-card);
+  }
+}

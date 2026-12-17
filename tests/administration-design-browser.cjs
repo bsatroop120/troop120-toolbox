@@ -29,6 +29,12 @@ const fixture = `<main id="main" class="workspace"><div class="panel">
         </section>
         <section class="administration-layout-detail"><header class="administration-detail-header"><h3>Selected item</h3></header><div class="administration-detail-body">
           <div class="administration-layout-row"><button id="edit" class="secondary">Edit</button><button id="remove" class="danger">Delete</button></div>
+          <section class="administration-group administration-custom-section" id="protected-section" data-protected-section="true">
+          <div class="administration-protected-section" id="protected-header"><h4 class="administration-section-heading">Protected tools</h4><small id="protected-label">Protected</small></div>
+          <div class="administration-layout-row" id="builtin-row"><span>Troop Bylaws</span></div>
+          <div class="administration-section-children"><div class="administration-section-buttons"><div class="administration-layout-row administration-button-row" id="custom-button"><button class="secondary administration-entry-edit"><span class="administration-entry-text"><strong class="administration-entry-title" id="button-title">Custom document</strong><span class="administration-entry-meta"><span class="administration-entry-type" id="button-type">Structured Document</span><small class="administration-location-badge">Page Only</small></span></span></button></div></div></div>
+        </section>
+        <section class="administration-group administration-custom-section"><div class="administration-layout-row administration-section-row" id="custom-section-header"><button class="secondary administration-entry-edit"><strong class="administration-entry-title">Custom section</strong></button></div></section>
           <button id="hidden-action" class="secondary" hidden>Hidden</button>
         </div></section>
       </div>
@@ -81,7 +87,10 @@ async function run() {
             for (const palette of buttonPalettes) {
               root.dataset.basecampButtonColors = palette;
               const normal = css("inactive-tab"), active = css("active-tab");
-              checks.push({ theme,mode,palette,normal:contrast(normal.color,normal.backgroundColor),active:contrast(active.color,active.backgroundColor),distinct:rgb(normal.backgroundColor).join()!==rgb(active.backgroundColor).join() });
+              const header=css("protected-header"), child=css("custom-button"), builtIn=css("builtin-row"), badge=css("protected-label");
+              const separation=rgb(header.backgroundColor).join()!==rgb(child.backgroundColor).join();
+              const hierarchy=separation&&rgb(builtIn.backgroundColor).join()!==rgb(child.backgroundColor).join()&&contrast(header.color,header.backgroundColor)>=4.5&&contrast(badge.color,badge.backgroundColor)>=4.5&&contrast(css("button-type").color,child.backgroundColor)>=4.5&&child.borderTopWidth==="0px"&&css("custom-section-header").borderInlineStartWidth==="3px";
+              checks.push({ theme,mode,palette,hierarchy,normal:contrast(normal.color,normal.backgroundColor),active:contrast(active.color,active.backgroundColor),distinct:rgb(normal.backgroundColor).join()!==rgb(active.backgroundColor).join() });
             }
           }
           const heights = Object.fromEntries(["action","save","inactive-tab","module","add","picker","edit","back","sync"].map(id=>[id,height(id)]));
@@ -105,7 +114,7 @@ async function run() {
           return { touch,checks,heights,hidden,disabled,status,icon,backLeft,fits,fields,checkbox,dialogFits,alertHidden,adminSyncHeight,memberSyncHeight };
         });
         for (const c of result.checks) {
-          assert.ok(c.distinct && c.normal>=4.5 && c.active>=4.5, "Admin tab contrast: "+JSON.stringify(c));
+          assert.ok(c.distinct && c.hierarchy && c.normal>=4.5 && c.active>=4.5, "Admin tab contrast: "+JSON.stringify(c));
         }
         assert.equal(result.checks.length,198);
         for (const [id,height] of Object.entries(result.heights)) {
