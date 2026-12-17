@@ -696,7 +696,8 @@
     border-color: var(--admin-edge);
   }
 
-  #main #administration-workspace .administration-layout-list button[aria-pressed="true"] {
+  #main #administration-workspace .administration-layout-list button[aria-pressed="true"],
+  #main #administration-workspace .administration-layout-list button[aria-pressed="true"]:hover {
     background: var(--admin-active-bg);
     color: var(--admin-active-fg);
     border-color: var(--admin-active-bg);

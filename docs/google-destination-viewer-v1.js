@@ -1,6 +1,6 @@
 "use strict";
 // Google-hosted read-only previews preserve the viewer's original Google permissions.
-// Never proxy document bytes or request an arbitrary Drive folder from the server.
+// Structured text is fetched only for explicitly configured, saved member-visible buttons.
 (function(root){
  const idPattern=/^[A-Za-z0-9_-]{10,200}$/;
  const resourceKey=/^[A-Za-z0-9_-]{1,200}$/;
@@ -166,6 +166,33 @@
    }
    if(button.kind!=="google-folder"){
     const links=fileUrlLinks(button.target);
+    if(button.structured===true&&links?.type==="document"&&button.id){
+     const original=make("a","View Original","secondary google-destination-original");
+     original.href=links.original;original.target="_blank";original.rel="noopener noreferrer";
+     const actions=make("div","","google-destination-actions");
+     const print=make("a","Print","secondary google-destination-original google-destination-print");
+     print.href=links.print;print.target="_blank";print.rel="noopener noreferrer";
+     actions.append(print,original);header.append(actions);
+     async function read(){
+      if(!valid())return;
+      body.replaceChildren(make("p","Loading document…","small"));
+      try{
+       const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"read-navigation-document",unit_id:unit,button_id:button.id}});
+       if(!valid())return;
+       if(failure||typeof data?.text!=="string"||!data.text.trim()||!root.BasecampStructuredDocumentViewer?.render)throw Error();
+       const field=make("label","Search document","field structured-document-search");
+       const search=make("input");search.type="search";search.placeholder="Search by topic, keyword or section number";field.append(search);
+       const count=make("p","","small");count.setAttribute("role","status");
+       const toc=make("nav","","structured-document-toc");toc.setAttribute("aria-label",heading.textContent+" table of contents");
+       const content=make("article","","structured-document-content");
+       const layout=make("div","","structured-document-layout");layout.append(toc,content);
+       body.replaceChildren(field,count,layout);
+       const draw=()=>root.BasecampStructuredDocumentViewer.render({document:doc,toc,content,search,count,text:data.text,prefix:"google-structured-document"});
+       search.addEventListener("input",draw);draw();
+      }catch{if(valid())body.replaceChildren(make("p","Unable to read document text. Ask an administrator to check Google Drive sharing, or use View Original.","small"),action("Retry",()=>void read()));}
+     }
+     void read();return true;
+    }
     preview(button.label||links.label,links);return true;
    }
    let listing=0;

@@ -1,5 +1,5 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
-import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder } from "./drive.ts";
+import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, parseGoogleDocument, exportStructuredDocument } from "./drive.ts";
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -42,9 +42,9 @@ Deno.serve(withBasecampCors(async req=>{
    if(folderPath===null)throw Error();
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
      file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),folder_path:folderPath};
-   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","list","upload","download","delete","list-navigation-folder"].includes(input.action)||
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","list","upload","download","delete","list-navigation-folder","read-navigation-document"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
-      input.action==="list-navigation-folder"&&!uuid.test(input.button_id)||
+      ["list-navigation-folder","read-navigation-document"].includes(input.action)&&!uuid.test(input.button_id)||
       ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
   }catch{return reply({error:"Invalid request or file too large"},400);}
   async function rpc(name:string,params:Record<string,unknown>){
@@ -130,6 +130,27 @@ Deno.serve(withBasecampCors(async req=>{
    const done=await rpc("delete_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:input.file_id,p_complete:true});
    if(done?.removed!==true)throw Error("Removal not verified");
    return reply({removed:true});
+  }
+  if(input.action==="read-navigation-document"){
+   const visible=()=>rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:false});
+   const before=await visible(),doc=visibleStructuredDocument(before,input.button_id);
+   if(!doc)return reply({error:"Document unavailable"},404);
+   // The existing bylaws archive is already an authorized, unit-scoped text
+   // source. Reuse it only for the exact configured source document.
+   const snapshot=await getRow("toolbox_bylaws",{select:"source_url,body_text",unit_id:"eq."+input.unit_id});
+   let text:string;
+   if(snapshot&&parseGoogleDocument(snapshot.source_url)?.id===doc.id&&typeof snapshot.body_text==="string"){
+    text=snapshot.body_text;
+   }else{
+    const account=getAccount();
+    if(!account)return reply({error:"Document connection not configured",code:"drive_not_ready"},503);
+    try{text=await exportStructuredDocument(doc,await googleToken(account,fetcher,true),fetcher);}
+    catch{return reply({error:"Google document inaccessible",code:"drive_document_inaccessible"},403);}
+   }
+   if(!text.trim()||text.length>30000)return reply({error:"Document is empty or too large"},422);
+   const after=await visible(),latest=visibleStructuredDocument(after,input.button_id);
+   if(!latest||latest.id!==doc.id||latest.resourceKey!==doc.resourceKey||after.revision!==before.revision)return reply({error:"Document changed; refresh"},409);
+   return reply({text});
   }
   if(input.action==="list-navigation-folder"){
    // Member-mode RPC applies unit, page, section and button audiences using

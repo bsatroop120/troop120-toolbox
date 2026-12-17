@@ -6,7 +6,7 @@
   const clean=value=>String(value||"").replace(/\r\n?/g,"\n").slice(0,30000);
   const heading=line=>{
     const value=line.trim();
-    let match=value.match(/^(#{1,3})\s+(.{1,160})$/);
+    let match=value.match(/^(#{1,6})\s+(.{1,160})$/);
     if(match)return {title:match[2].trim(),level:match[1].length};
     match=value.match(/^(?:article\s+)?([IVXLC]{1,12}|[1-9]\d{0,2})[.)]\s+(.{1,150})$/i);
     if(match)return {title:value,level:1};
