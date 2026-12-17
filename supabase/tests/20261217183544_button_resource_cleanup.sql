@@ -51,7 +51,7 @@ begin
  if public.cleanup_toolbox_button_resource(u,c,null,'inspect')->>'eligible' is distinct from 'true' then raise exception 'Orphan not offered';end if;
  if public.cleanup_toolbox_button_resource(u,c,v,'begin')->>'removed' is distinct from 'true' then raise exception 'Orphan not removed';end if;
  if exists(select 1 from public.toolbox_resources where id=c) then raise exception 'Orphan card remained';end if;
- x:=public.save_toolbox_resource_card(u,null,0,'advancement-resources','Fictional upload',null,'guide.txt',array['everyone'],false,'native-upload','','file','[]');
+ x:=public.save_toolbox_resource_card(u,null,0,'advancement-resources','Fictional upload',null,'guide.txt',array['everyone'],false,'native-upload','','document','[]');
  perform set_config('cleanup.upload',x->>'id',true);perform set_config('cleanup.version',x->>'version',true);
 end $$;
 reset role;

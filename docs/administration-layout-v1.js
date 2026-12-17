@@ -1134,7 +1134,7 @@
                 const category=placements.find(p=>p.area!=="packing-lists")?.key||placements[0]?.key;
                 if(!category)throw Error("Resource sections unavailable. Reopen the editor and retry.");
                 if(!uploadResource){
-                  const created=await client.rpc("save_toolbox_resource_card",{p_unit_id:unit,p_resource_id:null,p_expected_version:0,p_category:category,p_title:name,p_url:null,p_body:file.name,p_visible_roles:attributes.roles,p_hidden:false,p_card_type:"native-upload",p_description:"",p_card_icon:"file",p_checklist_items:[]});
+                  const created=await client.rpc("save_toolbox_resource_card",{p_unit_id:unit,p_resource_id:null,p_expected_version:0,p_category:category,p_title:name,p_url:null,p_body:file.name,p_visible_roles:attributes.roles,p_hidden:false,p_card_type:"native-upload",p_description:"",p_card_icon:"document",p_checklist_items:[]});
                   if(!created.data?.id||created.error)throw Error("Document resource could not be created.");
                   uploadResource=created.data;uploadFile=file;
                   if(!currentSession())return;
