@@ -1,6 +1,6 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
-window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,openResource=()=>false}){
+window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,openAssignment=()=>false,openResource=()=>false}){
  let seq=0,hasEvents=false,assignedResources=new Map();
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -136,8 +136,12 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
   try{
    const {data,error}=await client.rpc("get_toolbox_dashboard_resource_assignments",{p_unit_id:unit});
    if(!valid())return;if(error||!Array.isArray(data))throw Error();
-   const rows=data.filter(validAssignment);if(!rows.length)return;
-   const ids=rows.map(row=>row.resource_id),result=await client.from("toolbox_resources").select("id,title,description").eq("unit_id",unit).in("id",ids).limit(3);
+   for(const row of data){
+    if(Object.hasOwn(cardIds,row.slot)&&row.button?.id===row.button_id&&row.button_id&&row.button.label)
+     assignedResources.set(row.slot,{button:row.button,title:row.button.label});
+   }
+   const rows=data.filter(validAssignment);if(!rows.length&&!assignedResources.size)return;
+   const ids=rows.map(row=>row.resource_id),result=!ids.length?{data:[]}:await client.from("toolbox_resources").select("id,title,description").eq("unit_id",unit).in("id",ids).limit(3);
    if(!valid())return;if(result.error||!Array.isArray(result.data))throw Error();
    const resources=new Map(result.data.filter(row=>typeof row?.id==="string"&&validTitle(row)).map(row=>[row.id,row]));
    for(const assignment of rows){const resource=resources.get(assignment.resource_id);if(resource)assignedResources.set(assignment.slot,resource);}
@@ -240,7 +244,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
  for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.addEventListener("click",()=>{
    const key=button.dataset.dashboardRoute,route=routes[key];
    const slot={meetings:"meeting-plans",plc:"plc-agenda",minutes:"plc-minutes"}[key],resource=slot?assignedResources.get(slot):null;
-   if(resource){if(visible())void openResource(resource.id);return;}
+   if(resource){if(visible()){if(resource.button)void openAssignment(resource.button);else void openResource(resource.id);}return;}
    if(!visible()||!route||!canOpen(route[0]))return;
    navigate(...route);
    if(document.documentElement.dataset.mobilePreview==="true"&&!el(route[0]).hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:route[0],tool:route[1]??null,key}}));

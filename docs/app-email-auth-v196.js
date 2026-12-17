@@ -194,6 +194,7 @@ async function start() {
   const googleDestinationViewer=window.createBasecampGoogleDestinationViewer({
     dialog:el("administration-resource-dialog"),container:el("administration-resource-content"),client,getUnit:()=>mealUnit,getGeneration:()=>generation
   });
+  el("administration-resource-dialog").addEventListener("close",()=>{if(el("administration-resource-dialog").querySelector(".structured-document-page"))window.BasecampStructuredDocumentViewer?.close();});
   const administrationLayout=window.createBasecampAdministrationLayout({
     client, icon, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
     getGeneration:()=>generation, editor:el("administration-layout"), nav:el("navigation"), panel:el("custom-navigation-panel"),
@@ -270,10 +271,10 @@ async function start() {
       }
       return false;
     },
-    openResource:id=>{
+    openResource:(id,structured=false)=>{
       const dialog=el("administration-resource-dialog");
       dialog.showModal();
-      void resources.openConfiguredResource(id,el("administration-resource-content"));
+      void resources.openConfiguredResource(id,el("administration-resource-content"),structured);
     },
     dashboardAssignments:dashboardResourceAssignments
   });
@@ -506,8 +507,8 @@ async function start() {
     openPanel("event-details-panel",null,"troop");
     if(!el("event-details-panel").hidden)eventDetails.open(e,back,{annualYear,sourceName,summaryOnly});
   }
-  const dashboard=window.createBasecampDashboard({client,el,icon,getUnit:()=>mealUnit,getGeneration:()=>generation,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool=null)=>openPanel(panel,tool,panel==="scoutbook-admin-panel"?"admin":"troop"),dateKey:bandLocalDateKey,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvpButton:rsvp.button,eventOpen:e=>showEventDetails(e,"dashboard-panel"),openResource:id=>{
-    const dialog=el("administration-resource-dialog"),content=el("administration-resource-content");content.dataset.resourceViewerSource="";dialog.showModal();void resources.openConfiguredResource(id,content);return true;
+  const dashboard=window.createBasecampDashboard({client,el,icon,getUnit:()=>mealUnit,getGeneration:()=>generation,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool=null)=>openPanel(panel,tool,panel==="scoutbook-admin-panel"?"admin":"troop"),dateKey:bandLocalDateKey,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvpButton:rsvp.button,eventOpen:e=>showEventDetails(e,"dashboard-panel"),openAssignment:button=>administrationLayout.openAssignment(button),openResource:id=>{
+    const dialog=el("administration-resource-dialog"),content=el("administration-resource-content");content.dataset.resourceViewerSource="";dialog.showModal();void resources.openConfiguredResource(id,content,true);return true;
   }});
   const loginRace=window.createBasecampLoginRace({client,el,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation});
   const personalDashboard=window.createBasecampPersonalDashboard({client,el,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,getOwnScoutId:()=>ownScoutId,getOwnAdultId:()=>ownAdultId,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool,scoutId)=>{openPanel(panel,tool,"troop",null,null,null,scoutId);if(!el(panel).hidden&&document.documentElement.dataset.mobilePreview==="true")document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel,tool}}));},openEvent:showEventDetails,openPacking:(category,id)=>{openPanel("packing-panel",category,"troop",null,null,id);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));},eventWhen:bandEventWhen,dateKey:bandLocalDateKey,readResponsibility,responsibilityText,positionName:code=>responsibilityPositions.get(code)||patrolResponsibilityPositions.get(code)||code});

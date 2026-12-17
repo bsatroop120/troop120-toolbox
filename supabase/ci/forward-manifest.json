@@ -7050,5 +7050,29 @@
     ],
     "alters": [],
     "test": "supabase/tests/20261216210000_dashboard_resource_assignments.sql"
+  },
+  {
+    "version": "20261216223000",
+    "path": "supabase/migrations/20261216223000_dashboard_document_buttons.sql",
+    "git_blob": "5df0ab6fb0bf587df4dcc9950979b22d6902efe6",
+    "requires": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:public.get_toolbox_dashboard_resource_assignments(p_unit_id uuid)",
+      "function:public.save_toolbox_dashboard_resource_assignment(p_unit_id uuid, p_slot text, p_resource_id uuid, p_expected_version integer)",
+      "table:public.toolbox_dashboard_resource_assignments",
+      "function:toolbox_private.get_admin_layout(",
+      "function:toolbox_private.dashboard_resource_compatible("
+    ],
+    "creates": [
+      "column:public.toolbox_dashboard_resource_assignments.button_id",
+      "function:toolbox_private.dashboard_document_button(",
+      "function:public.save_toolbox_dashboard_button_assignment("
+    ],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:public.get_toolbox_dashboard_resource_assignments(p_unit_id uuid)",
+      "function:public.save_toolbox_dashboard_resource_assignment(p_unit_id uuid, p_slot text, p_resource_id uuid, p_expected_version integer)"
+    ],
+    "test": "supabase/tests/20261216223000_dashboard_document_buttons.sql"
   }
 ]
