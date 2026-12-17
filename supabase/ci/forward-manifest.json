@@ -7027,5 +7027,28 @@
       "function:public.get_toolbox_adult_trip_details(p_unit_id uuid, p_member_id uuid)"
     ],
     "test": "supabase/tests/20261216180000_adult_contact_email.sql"
+  },
+  {
+    "version": "20261216210000",
+    "path": "supabase/migrations/20261216210000_dashboard_resource_assignments.sql",
+    "git_blob": "321e87fa5205d73513336aff15b69db05061c52a",
+    "requires": [
+      "table:public.units",
+      "table:public.toolbox_resources",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.resource_audience_matches(",
+      "function:toolbox_private.admin_layout_resource_visible("
+    ],
+    "creates": [
+      "table:public.toolbox_dashboard_resource_assignments",
+      "column:public.toolbox_dashboard_resource_assignments.",
+      "constraint:public.toolbox_dashboard_resource_assignments.",
+      "index:public.toolbox_dashboard_resource_assignments_",
+      "function:toolbox_private.dashboard_resource_compatible(",
+      "function:public.get_toolbox_dashboard_resource_assignments(",
+      "function:public.save_toolbox_dashboard_resource_assignment("
+    ],
+    "alters": [],
+    "test": "supabase/tests/20261216210000_dashboard_resource_assignments.sql"
   }
 ]
