@@ -979,6 +979,7 @@
         target.setAttribute("aria-describedby",errorId);
         updateSummary();
       }
+      let hint;
       form.noValidate=true;
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
       if(type!=="Nav Item"){
@@ -987,7 +988,7 @@
           display.value=section.builtin?"page":locationOf(section);
         }
         form.append(field("Display Location",display));
-        const hint=make("p","","administration-placement-hint");
+        hint=make("p","","administration-placement-hint");
         const explain=()=>{
           if(type==="Section"){
             const affected=entry?.buttons.filter(button=>!fits({display:display.value},button)).length||0;
