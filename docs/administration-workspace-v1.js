@@ -4,14 +4,14 @@
   // evaluating role, delegation and position permissions for the current unit.
   const tabs = [
     ["unit", "Unit & Members", [
-      ["Unit", ["appearance-panel", "my-settings-panel:color-scheme"]],
+      ["Unit", ["appearance-panel", "my-settings-panel:color-scheme", "venmo-panel"]],
       ["Members & Patrols", ["admin-panel", "patrol-admin-panel"]],
       ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel"]]
     ]],
     ["navigation", "Navigation & Resources", [
       ["Resource tools", ["resource-admin-panel", "photos-panel"]],
       ["PLC & Leadership", ["leadership-reports-panel:plc", "attendance-admin-panel", "quartermaster-admin-panel", "resource-admin-panel:leadership-resources"]],
-      ["Troop Desk", ["eagle-admin-panel", "eagle-resources-admin-panel", "bylaws-panel", "electronic-policy-panel", "resource-admin-panel:camping-gear", "venmo-panel"]],
+      ["Troop Desk", ["eagle-admin-panel", "eagle-resources-admin-panel", "bylaws-panel", "electronic-policy-panel", "resource-admin-panel:camping-gear"]],
       ["New Scouts & Parents", ["parent-handbook-panel"]],
       ["Sections & Buttons", ["packing-admin-panel", "leadership-reports-panel:meetings"]]
     ]],
@@ -44,6 +44,7 @@
   const descriptions = {
     "appearance-panel": "Unit name, number, type and defaults.",
     "my-settings-panel:color-scheme": "Unit appearance and default theme.",
+    "venmo-panel": "Manage Venmo payment details and QR code.",
     "admin-panel": "Manage members, pending accounts and linked families.",
     "patrol-admin-panel": "Manage patrols, assignments and membership.",
     "scoutbook-admin-panel": "Review and import advancement records.",
