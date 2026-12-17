@@ -872,6 +872,7 @@ async function run(){
       for(const [title,kind,field,value] of [
         ["Existing tool","tool","Select tool","packing-lists"],
         ["Saved resource","resource","Select resource","00000000-0000-4000-8000-000000000103"],
+        ["Structured guide","structured-document","Select document","00000000-0000-4000-8000-000000000103"],
         ["Saved written content","written","Select written content","00000000-0000-4000-8000-000000000103"],
         ["Saved documents","uploaded-documents","Select uploaded documents","00000000-0000-4000-8000-000000000104"],
         ["Fictional video","video","Video URL","https://example.invalid/video"]

@@ -506,15 +506,21 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(url)card.append(node("span","resource-center-action",row.card_type==="video"?"Watch video ↗":"Open resource ↗"));
     card.dataset.savedDeskResource="true";return card;
   }
-  async function openConfiguredResource(target,container){
+  async function openConfiguredResource(target,container,structured=false){
+    container.dataset.resourceViewerSource="";
+    const ticket=container.dataset.resourceRequest=crypto.randomUUID();
     const unit=getUnit(),generation=getGeneration();
     if(!unit||!uuidPattern.test(target))return;
     container.replaceChildren(node("p","small","Loading resource…"));
     try{
       const result=await readResourceRows(columns=>client.from("toolbox_resources").select(columns).eq("unit_id",unit).eq("id",target),"id,category,title,url,body");
-      if(unit!==getUnit()||generation!==getGeneration()||!container.isConnected)return;
+      if(unit!==getUnit()||generation!==getGeneration()||!container.isConnected||container.dataset.resourceRequest!==ticket)return;
       if(result.error||result.data.length!==1)throw Error();
-      container.replaceChildren(deskResource(result.data[0]));
+      const row=result.data[0];
+      container.replaceChildren(deskResource(row));
+      if(structured&&row.body?.trim()&&!row.url&&(!row.card_type||row.card_type==="written")&&container.closest("dialog")?.open){
+        window.BasecampStructuredDocumentViewer?.open({source:container,title:row.title,text:row.body,backLabel:"Back to resource"});
+      }
     }catch{
       if(unit===getUnit()&&generation===getGeneration()&&container.isConnected)container.replaceChildren(node("p","small","This resource is unavailable."));
     }

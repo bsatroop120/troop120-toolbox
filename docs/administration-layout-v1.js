@@ -3,12 +3,13 @@
   const icons = ["home","calendar","image","people","pack","list","award","book","settings","file","video","link","checklist","star"];
   const audiences = [["everyone","Everyone"],["scout","Scouts"],["parent","Parents / Guardians"],["leader","Adult Leaders"],["admin","Administrators"]];
   const kinds = [
-    ["tool","Existing BASE C.A.M.P. Tool"],["resource","Resource page"],["uploaded-documents","Uploaded documents"],
+    ["tool","Existing BASE C.A.M.P. Tool"],["resource","Resource page"],["structured-document","Structured Document"],["uploaded-documents","Uploaded documents"],
     ["google-document","Google Drive File"],["google-folder","Google Drive Folder"],["website","External website"],
     ["written","Written content"],["checklist","Interactive checklist"],["video","Video link"]
   ];
   const destinationGuidance = {
     tool:"Open an existing BASE C.A.M.P. tool without creating a resource.",
+    "structured-document":"Read written content with search and a table of contents. Files without readable text open in their original viewer.",
     resource:"Reuse a saved resource page. Its original permissions and content remain unchanged.",
     "uploaded-documents":"Choose a saved private document resource or manage uploads in Resource Management.",
     "google-document":"Link to a Google Drive file, including Docs, Sheets, Slides and Forms.",
@@ -18,13 +19,13 @@
     checklist:"Reuse a native checklist or an imported packing list, or prepare a new checklist.",
     video:"Link to a video using its HTTPS address."
   };
-  const referenceKinds = new Set(["resource","uploaded-documents","written","checklist"]);
+  const referenceKinds = new Set(["structured-document","resource","uploaded-documents","written","checklist"]);
   const googleKinds = new Set(["google-document","google-folder"]);
   const googleFileLinks=value=>root.BasecampGoogleDestinationLinks?.fileUrlLinks(value)||null;
   // Preserve existing wire types and permissions: Docs keep their historical kind;
   // other Google files use the existing safe HTTPS destination contract.
   const isGoogleDestination=button=>googleKinds.has(button.kind)||(button.kind==="website"&&!!googleFileLinks(button.target));
-  const editorKind=entry=>entry?.kind==="packing-list"?"checklist":entry?.kind==="website"&&googleFileLinks(entry.target)?"google-document":entry?.kind||"resource";
+  const editorKind=entry=>entry?.structured?"structured-document":entry?.kind==="packing-list"?"checklist":entry?.kind==="website"&&googleFileLinks(entry.target)?"google-document":entry?.kind||"resource";
   const displayLocations = [["page","Page Only"],["nav","Left Navigation Only"],["both","Both Page and Left Navigation"]];
   const locationOf = entry => displayLocations.some(([value])=>value===entry?.display) ? entry.display : "page";
   const onSurface = (entry,surface) => locationOf(entry)===surface || locationOf(entry)==="both";
@@ -305,7 +306,7 @@
         let result;
         if(button.kind==="tool")result=tools[button.target].open();
         else if(button.kind==="packing-list")result=openPacking(button.target);
-        else if(referenceKinds.has(button.kind))result=openResource(button.target);
+        else if(referenceKinds.has(button.kind))result=openResource(button.target,!!current.structured);
         else if(isGoogleDestination(button))result=openGoogle(current,()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&members.some(entry=>entry.id===item.id&&entry.sections.some(group=>group.id===section.id&&group.buttons.some(b=>b.id===button.id&&b.kind===button.kind&&b.target===button.target))));
         else {const url=safeDestinationUrl(button.kind,button.target);if(!url)return;root.open(url,"_blank","noopener,noreferrer");result=true;}
         const complete=success=>{if(success!==false&&unit===getUnit()&&generation===getGeneration()&&actor===getActor())activate(item,section,button);};
@@ -694,7 +695,7 @@
       }
       if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
       if(item.anchor==="dashboard"&&dashboardAssignments?.mount){
-        const assignments=dashboardAssignments.mount();
+        const assignments=dashboardAssignments.mount(baseline);
         if(assignments)body.append(assignments);
       }
       const customHeader = make("div","","administration-custom-header");
@@ -831,9 +832,10 @@
       summary.setAttribute("role","status");
       function updateSummary(){
         if(!target)return;
-        const reference=kind.value==="tool"||referenceKinds.has(kind.value);
+        const direct=kind.value==="structured-document"&&target.type==="url";
+        const reference=!direct&&(kind.value==="tool"||referenceKinds.has(kind.value));
         const selected=reference?sourceGroups().flatMap(([,rows])=>rows).find(([id])=>id===target.value):null;
-        const url=reference?null:safeDestinationUrl(kind.value,target.value.trim());
+        const url=reference?null:safeDestinationUrl(direct?"google-document":kind.value,target.value.trim());
         const title=reference?selected?.[1]:url?new URL(url).hostname:null;
         summary.replaceChildren(make("strong",title?"Selected destination":"Destination not selected"),
           make("span",title||"Choose an available resource or enter a valid link."));
@@ -843,10 +845,11 @@
         creating=value;
         if(submit)submit.disabled=!!value;
       }
+      const structuredSource=r=>["written","native-upload","google-doc"].includes(r.card_type)||(!r.card_type&&!r.url)||(["link",null].includes(r.card_type)&&!!googleFileLinks(r.url));
       const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...localDrafts.values()];
       function sourceGroups(){
         if(kind.value==="tool")return [["Existing tools",Object.entries(tools).map(([key,tool])=>[key,tool.label])]];
-        const valid=resource=>kind.value==="resource"||resource.card_type===({written:"written",checklist:"checklist","uploaded-documents":"native-upload"})[kind.value]||kind.value==="written"&&resource.card_type==null&&!resource.url;
+        const valid=resource=>kind.value==="structured-document"?structuredSource(resource):kind.value==="resource"||resource.card_type===({written:"written",checklist:"checklist","uploaded-documents":"native-upload"})[kind.value]||kind.value==="written"&&resource.card_type==null&&!resource.url;
         const available=[...new Map(draftCatalog().filter(valid).map(r=>[r.id,r])).values()];
         const saved=available.filter(r=>!r.pending).map(r=>[r.id,r.title+(r.hidden?" (hidden)":"")]);
         const staged=available.filter(r=>r.pending).map(r=>[r.id,r.title+" (new — not saved yet)"]);
@@ -854,7 +857,7 @@
         return [[kind.value==="checklist"?"Resource Management checklists":"Saved resources",saved],["Packing Lists Manager (imported Google lists)",imported],["New resources in this layout draft",staged]];
       }
       function createResourceDraft(){
-        const isChecklist=kind.value==="checklist",isWritten=kind.value==="written"||kind.value==="resource";
+        const isChecklist=kind.value==="checklist",isWritten=kind.value==="structured-document"||kind.value==="written"||kind.value==="resource";
         if(!isChecklist&&!isWritten)return;
         const available=placements.filter(p=>!isChecklist||p.area==="packing-lists");
         if(!available.length){showError("Resource sections could not be loaded. Reopen Administration and try again.");return;}
@@ -925,9 +928,16 @@
         }
         drawnKind=kind.value;kind.disabled=false;searchInput=null;refreshAction=null;showError("");guide.textContent=destinationGuidance[kind.value]||"";
         const value=values.get(kind.value)||"";
+        const structured=kind.value==="structured-document";
+        if(structured&&value.startsWith("https://")){
+          target=make("input");target.type="url";target.value=value==="https://"?"":value;
+          target.addEventListener("input",updateSummary);
+          destination.replaceChildren(field("Google Drive file URL",target),action("Use saved document",()=>{values.delete(kind.value);drawTarget(false);}),summary);
+          updateSummary();return;
+        }
         if (kind.value === "tool" || referenceKinds.has(kind.value)) {
           const groups=sourceGroups();
-          const caption=kind.value==="checklist"?"Select checklist":kind.value==="tool"?"Select tool":kind.value==="written"?"Select written content":kind.value==="uploaded-documents"?"Select uploaded documents":"Select resource";
+          const caption=kind.value==="structured-document"?"Select document":kind.value==="checklist"?"Select checklist":kind.value==="tool"?"Select tool":kind.value==="written"?"Select written content":kind.value==="uploaded-documents"?"Select uploaded documents":"Select resource";
           const search=make("input");search.type="search";search.placeholder="Search by name";
           searchInput=search;search.value=searches.get(kind.value)||"";
           target=make("select");
@@ -954,12 +964,13 @@
           destination.replaceChildren(field(caption,target),destinationSearch,destinationHelp,summary);
           const resourceActions=make("div","","administration-destination-actions");
           destination.append(resourceActions);
-          if(["checklist","written","resource"].includes(kind.value))resourceActions.append(action(kind.value==="checklist"?"Create new interactive checklist":"Create written content",()=>{
+          if(structured)resourceActions.append(action("Use Google Drive file",()=>{values.set(kind.value,"https://");drawTarget(false);target.focus();}));
+          if(["checklist","written","resource","structured-document"].includes(kind.value))resourceActions.append(action(kind.value==="checklist"?"Create new interactive checklist":"Create written content",()=>{
             values.set(kind.value,target.value);searches.set(kind.value,searchInput?.value||"");createResourceDraft();
           }));
           refreshAction=action("Refresh choices",()=>void refreshChoices());refreshAction.disabled=refreshing;
           resourceActions.append(refreshAction);
-          if(kind.value==="uploaded-documents"){
+          if(["uploaded-documents","structured-document"].includes(kind.value)){
             destination.append(make("p","Upload private files using the existing resource editor. Saved document resources can be reused by multiple buttons."));
             if(manageDocuments)resourceActions.append(action("Manage / upload documents",()=>{
               values.set(kind.value,target.value);searches.set(kind.value,searchInput?.value||"");
@@ -1009,7 +1020,11 @@
       }
       if (type === "Button") {
         form.append(field("Destination type",kind), destination, field("Icon",glyph));
-        kind.addEventListener("change",()=>drawTarget());
+        kind.addEventListener("change",()=>{
+          if(kind.value==="structured-document"&&!values.has(kind.value)&&entry&&
+            (googleFileLinks(entry.target)||draftCatalog().some(r=>r.id===entry.target&&structuredSource(r))))values.set(kind.value,entry.target);
+          drawTarget();
+        });
         drawTarget(false);
         const advanced=make("details","","administration-button-advanced");
         advanced.append(make("summary","Advanced Settings"),field("Display Location",display),hint,field("Section",placement),field("Visibility",roles),field("Hide Button",hidden));
@@ -1054,7 +1069,12 @@
           const value=target.value.trim();
           let selectedKind=kind.value,selectedTarget=value;
           if(kind.value==="checklist"&&value.startsWith("packing:")){selectedKind="packing-list";selectedTarget=value.slice(8);}
-          if(referenceKinds.has(kind.value)||kind.value==="tool"){
+          if(kind.value==="structured-document"&&target.type==="url"){
+            const file=googleFileLinks(value);
+            if(!file){showError("Choose a Google Drive file.",target);return;}
+            selectedKind=file.type==="document"?"google-document":"website";selectedTarget=file.original;
+          }else if(referenceKinds.has(kind.value)||kind.value==="tool"){
+            if(kind.value==="structured-document")selectedKind="resource";
             const known=sourceGroups().some(([,entries])=>entries.some(([id])=>id===value));
             if(!value||!known){showError("Select an available destination or create a new resource.",target);target.focus();return;}
             if(selectedKind!=="tool"&&!validId(selectedTarget)){showError("Choose a valid saved resource.",target);target.focus();return;}
@@ -1069,6 +1089,10 @@
         }
         const rowEntry = entry || fresh(attributes.label,type === "Nav Item" ? {sections:[]} : type === "Section" ? {buttons:[]} : {});
         Object.assign(rowEntry,attributes);
+        if(type==="Button"){
+          if(kind.value==="structured-document")rowEntry.structured=true;
+          else delete rowEntry.structured;
+        }
         if(type==="Section")for(const button of rowEntry.buttons)if(!fits(rowEntry,button))button.display=locationOf(rowEntry);
         const destinationEntries = placement ? item.sections.find(section => section.id === placement.value).buttons : entries;
         if (entry && entries !== destinationEntries) entries.splice(entries.indexOf(entry),1);
@@ -1185,7 +1209,16 @@
     // Hidden protected parents must never leave orphaned nested entries.
     const parentObserver=new root.MutationObserver(()=>repositionBranches());
     parentObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:["hidden","disabled","data-administration-hidden","data-administration-layout-hidden"]});
-    return {load, reset, closeMember, renderExtension, repositionBranches, refreshMembers};
+    async function openAssignment(button){
+      const unit=getUnit(),generation=getGeneration(),actor=getActor();
+      const live=()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&members.some(item=>item.sections.some(group=>group.buttons.some(b=>b.id===button.id&&b.kind===button.kind&&b.target===button.target)));
+      await refreshMembers();
+      if(!live())return false;
+      if(isGoogleDestination(button))return openGoogle(button,live);
+      if(button.kind==="resource"&&button.structured)return openResource(button.target,true);
+      return false;
+    }
+    return {openAssignment,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers};
   }
 
   root.createBasecampAdministrationLayout = create;
