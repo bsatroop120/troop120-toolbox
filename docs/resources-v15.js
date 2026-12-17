@@ -353,7 +353,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   }
   function structuredDocumentOpen(row){
     const open=button("Open document",()=>{
-      const source=open.closest("#resource-center-panel,#leadership-center,#packing-center,#advancement-panel,#welcome-panel")||open.closest("section");
+      const source=open.closest("#resource-center-panel,#leadership-center,#packing-center,#advancement-panel,#welcome-panel,[data-resource-viewer-source]")||open.closest("section");
       if(!source||!window.BasecampStructuredDocumentViewer?.open)return;
       window.BasecampStructuredDocumentViewer.open({source,title:row.title,text:row.body,backLabel:"Back to resources"});
     });

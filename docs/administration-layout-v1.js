@@ -135,7 +135,7 @@
   };
 
   function create({client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
-                   enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null}) {
+                   enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, dashboardAssignments=null, getActor=()=>null}) {
     const doc = editor.ownerDocument;
     const make = (tag, label, className) => {
       const node = doc.createElement(tag);
@@ -693,6 +693,10 @@
         return;
       }
       if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
+      if(item.anchor==="dashboard"&&dashboardAssignments?.mount){
+        const assignments=dashboardAssignments.mount();
+        if(assignments)body.append(assignments);
+      }
       const customHeader = make("div","","administration-custom-header");
       const customTitle = make("div");
       customTitle.append(make("h4","Sections & buttons","administration-content-heading"));
