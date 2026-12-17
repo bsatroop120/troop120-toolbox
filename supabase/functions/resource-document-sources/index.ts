@@ -138,19 +138,19 @@ Deno.serve(withBasecampCors(async req=>{
    // The existing bylaws archive is already an authorized, unit-scoped text
    // source. Reuse it only for the exact configured source document.
    const snapshot=await getRow("toolbox_bylaws",{select:"source_url,body_text",unit_id:"eq."+input.unit_id});
-   let text:string;
+   let text:string,format="plain";
    if(snapshot&&parseGoogleDocument(snapshot.source_url)?.id===doc.id&&typeof snapshot.body_text==="string"){
     text=snapshot.body_text;
    }else{
     const account=getAccount();
     if(!account)return reply({error:"Document connection not configured",code:"drive_not_ready"},503);
-    try{text=await exportStructuredDocument(doc,await googleToken(account,fetcher,true),fetcher);}
+    try{({text,format}=await exportStructuredDocument(doc,await googleToken(account,fetcher,true),fetcher));}
     catch{return reply({error:"Google document inaccessible",code:"drive_document_inaccessible"},403);}
    }
    if(!structuredDocumentTextAllowed(text))return reply({error:"Document is empty or too large"},422);
    const after=await visible(),latest=visibleStructuredDocument(after,input.button_id);
    if(!latest||latest.id!==doc.id||latest.resourceKey!==doc.resourceKey||after.revision!==before.revision)return reply({error:"Document changed; refresh"},409);
-   return reply({text});
+   return reply({text,format});
   }
   if(input.action==="list-navigation-folder"){
    // Member-mode RPC applies unit, page, section and button audiences using

@@ -187,7 +187,7 @@
        const content=make("article","","structured-document-content");
        const layout=make("div","","structured-document-layout");layout.append(toc,content);
        body.replaceChildren(field,count,layout);
-       const draw=()=>root.BasecampStructuredDocumentViewer.render({document:doc,toc,content,search,count,text:data.text,prefix:"google-structured-document"});
+       const draw=()=>root.BasecampStructuredDocumentViewer.render({document:doc,toc,content,search,count,text:data.text,format:data.format||"plain",prefix:"google-structured-document"});
        search.addEventListener("input",draw);draw();
       }catch{if(valid())body.replaceChildren(make("p","Unable to read document text. Ask an administrator to check Google Drive sharing, or use View Original.","small"),action("Retry",()=>void read()));}
      }

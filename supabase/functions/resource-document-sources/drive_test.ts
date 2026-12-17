@@ -141,7 +141,7 @@ Deno.test("structured document text export is read-only and rejects inaccessible
   if(url.includes("/export?")){assert(url.includes("text%2Fmarkdown"),"heading-preserving export");return new Response("# Membership\r\nBe prepared.");}
   return Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",trashed:false,capabilities:{canDownload:true}});
  };
- assert(await exportStructuredDocument(doc,"token",fake)==="# Membership\nBe prepared.","heading text with normalized lines");
+ assert((await exportStructuredDocument(doc,"token",fake)).text==="# Membership\nBe prepared.","heading text with normalized lines");
  for(const invalid of [new Response(null,{status:403}),Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",capabilities:{canDownload:false}})]){
   let denied=false;try{await exportStructuredDocument(doc,"token",async()=>invalid);}catch{denied=true;}assert(denied,"inaccessible export rejected");
  }
@@ -154,6 +154,6 @@ Deno.test("structured Google documents support the existing 250,000-character ar
  assert(structuredDocumentTextAllowed("x".repeat(250000)),"archive limit accepted");
  assert(!structuredDocumentTextAllowed("x".repeat(250001))&&!structuredDocumentTextAllowed("  "),"oversized or blank documents rejected");
  const fake=(text:string)=>async(url:string)=>url.includes("/export?")?new Response(text):Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",trashed:false,capabilities:{canDownload:true}});
- assert(await exportStructuredDocument(doc,"fixture",fake(archived))===archived,"complete Google export preserved");
+ assert((await exportStructuredDocument(doc,"fixture",fake(archived))).text===archived,"complete Google export preserved");
  let rejected=false;try{await exportStructuredDocument(doc,"fixture",fake("x".repeat(250001)));}catch{rejected=true;}assert(rejected,"bounded direct export");
 });
