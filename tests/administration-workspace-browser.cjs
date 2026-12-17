@@ -114,6 +114,9 @@ async function runPagesEditor(){
         const selected=detail.locator(".administration-detail-header h3");
         const searchStatus=editor.locator(".administration-picker-feedback");
         const state=editor.locator(".administration-layout-save-state");
+        assert.equal(await detail.isVisible(),false,"Initial workspace has no detail card");
+        assert.equal(await picker.locator("button[aria-pressed=true]").count(),0);
+        await picker.getByRole("button",{name:"Dashboard",exact:true}).click();
         assert.equal(await selected.textContent(),"Dashboard");
         assert.equal(await detail.getByText("Built-in sections",{exact:true}).isVisible(),true);
         const dashboardAssignmentSelects=detail.locator("[data-dashboard-assignment]");
@@ -220,11 +223,12 @@ async function runPagesEditor(){
         assert.equal(await state.textContent(),"Layout saved");
         assert.equal(await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).isDisabled(),true);
         assert.equal(await page.evaluate(()=>window.__layoutWrites.length),2,"Confirmed save must not be retried");
-        // A deleted draft page must not leave a blank selected-page editor.
+        // A deleted draft page returns to the unselected workspace.
         await detail.getByRole("button",{name:"Edit Nav Item",exact:true}).click();
         page.once("dialog",dialog=>dialog.accept());
         await editor.getByRole("button",{name:"Remove Nav Item",exact:true}).click();
-        assert.equal(await selected.textContent(),"Dashboard");
+        assert.equal(await detail.isVisible(),false);
+        assert.equal(await picker.locator("button[aria-pressed=true]").count(),0);
         assert.equal(await state.textContent(),"Unsaved layout changes");
         await editor.getByRole("button",{name:"Discard layout changes",exact:true}).click();
         assert.deepEqual(await customRows(),["Training","Resources"]);
@@ -479,6 +483,9 @@ async function run(){
       }
       assert.equal(new Set(shortcuts.map(button=>button.top)).size,3,"Tools appear as rows within the group");
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      assert.equal(await page.locator(".administration-layout-detail").isVisible(),false,"No initial detail card");
+      assert.equal(await page.locator(".administration-layout-list button[aria-pressed=true]").count(),0);
+      await page.locator(".administration-layout-list").getByRole("button",{name:"Dashboard",exact:true}).click();
       const panes=await page.locator(".administration-layout-workspace").evaluate(workspace=>{
         const [picker, detail]=workspace.children;
         return {picker:picker.getBoundingClientRect().right,detail:detail.getBoundingClientRect().left,
@@ -486,7 +493,7 @@ async function run(){
       });
       assert.equal(panes.columns,viewport.width>700?2:1);
       if(viewport.width>700)assert.ok(panes.detail>panes.picker,"Selected item appears beside the Nav Items card");
-      assert.equal(await page.locator(".administration-detail-header > div:first-child > h3").textContent(),"Dashboard","Dashboard is the initial navigation selection");
+      assert.equal(await page.locator(".administration-detail-header > div:first-child > h3").textContent(),"Dashboard","Dashboard appears after selection");
       assert.equal(await page.locator(".administration-layout-list button[aria-pressed=true]").count(),1);
       assert.match(await page.locator(".administration-layout-list button[aria-pressed=true]").textContent(),/Dashboard/);
       for(const mode of ["light","dark"]){
@@ -596,8 +603,10 @@ async function run(){
       assert.equal(await inline.count(),0,"Switching tabs restores the standalone panel");
       assert.equal(await page.locator("#photos-panel").isVisible(),false);
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      assert.equal(await page.locator(".administration-layout-detail").isVisible(),false,"Returning starts unselected");
+      await picker.getByRole("button",{name:/Pictures & Albums/}).click();
       await inline.waitFor({state:"visible"});
-      assert.equal(await page.evaluate(()=>window.__photoLoads),2,"Returning reloads the existing route");
+      assert.equal(await page.evaluate(()=>window.__photoLoads),2,"Reselecting reloads the existing route");
       await page.evaluate(()=>{document.querySelector('#admin-navigation [data-panel="photos-panel"]').disabled=true;});
       await page.waitForFunction(()=>!document.querySelector(".administration-inline-photos #photos-panel"));
       assert.equal(await page.locator("#photos-panel").isVisible(),false,"Revoked route cannot leave embedded controls visible");
@@ -612,6 +621,8 @@ async function run(){
       assert.equal(await page.locator("#photos-categories").isVisible(),false);
       await page.evaluate(()=>window.__openAdmin());
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      assert.equal(await page.locator(".administration-layout-detail").isVisible(),false);
+      await picker.getByRole("button",{name:/Pictures & Albums/}).click();
       await inline.waitFor({state:"visible"});
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Inline album management fits the viewport");
       assert.equal(await visibility.getByRole("checkbox").count(),1);
