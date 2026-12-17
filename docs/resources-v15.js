@@ -351,6 +351,14 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     }
     return root;
   }
+  function structuredDocumentOpen(row){
+    const open=button("Open document",()=>{
+      const source=open.closest("#resource-center-panel,#leadership-center,#packing-center,#advancement-panel,#welcome-panel")||open.closest("section");
+      if(!source||!window.BasecampStructuredDocumentViewer?.open)return;
+      window.BasecampStructuredDocumentViewer.open({source,title:row.title,text:row.body,backLabel:"Back to resources"});
+    });
+    open.classList.add("structured-document-open");open.setAttribute("aria-label","Open "+row.title+" in document reader");return open;
+  }
   function printChecklist(row){
     document.getElementById("resource-checklist-print")?.remove();
     const sheet=node("section");sheet.id="resource-checklist-print";sheet.append(node("h1","",row.title));
@@ -419,7 +427,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
   function navResource(row){
     if(isDocumentSource(row)){const details=node("details","resource-library-item");details.append(node("summary","",row.title),documentSourceCard(row));return details;}
     if(nativeChecklist(row)){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(checklistCard(row));return details;}
-    if(row.card_type==="written"){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(writtenBody(row.body));return details;}
+    if(row.card_type==="written"){const details=node("details","resource-library-item");details.append(node("summary","",row.title));addResourceGlyph(details.firstElementChild,row);if(row.description)details.append(node("p","small",row.description));details.append(writtenBody(row.body),structuredDocumentOpen(row));return details;}
     const url=safeUrl(row.url);
     if(url){const link=node("a","resource-external-link");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.append(node("span","",row.title));addResourceGlyph(link,row);link.setAttribute("aria-label",row.title+" (opens in a new tab)");if(row.description||row.body)link.title=row.description||row.body;return link;}
     if(row.body){const details=node("details","resource-library-item");details.append(node("summary","",row.title),node("p","resource-text",row.body));return details;}
@@ -493,7 +501,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     if(row.description)card.append(node("span","resource-center-description",row.description));
     if(source){card.classList.add("resource-checklist-card");card.append(documentSourceCard(row));}
     else if(checklist){card.classList.add("resource-checklist-card");card.append(checklistCard(row));}
-    else if(row.card_type==="written")card.append(writtenBody(row.body));
+    else if(row.card_type==="written")card.append(writtenBody(row.body),structuredDocumentOpen(row));
     else if(row.body)card.append(node("span","resource-center-description",row.body));
     if(url)card.append(node("span","resource-center-action",row.card_type==="video"?"Watch video ↗":"Open resource ↗"));
     card.dataset.savedDeskResource="true";return card;
@@ -812,6 +820,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     const type=typeField.value,raw=urlField.value.trim(),url=safeUrl(raw);
     sourcePreview.hidden=urlField.closest("label").hidden;
     sourceLink.hidden=true;sourceLink.removeAttribute("href");
+    if(type==="written"){sourcePreview.hidden=false;sourceStatus.textContent="Written content opens in the Basecamp document reader. Use # headings, numbered headings or Article/Section headings to create a clickable table of contents automatically.";return;}
     if(type==="native-upload"){sourcePreview.hidden=false;sourceStatus.textContent="Save the resource first, then add its private files. Maximum 5 MB per file.";return;}
     if(sourcePreview.hidden){sourceStatus.textContent="";return;}
     if(type==="connected-folder"){sourceStatus.textContent=folderURL(raw)?"Saved folder files will be listed here. Share a resource-only folder with the unit’s authorized Google connection; original file permissions apply.":"Paste a Google Drive folder URL (no Apps Script).";if(folderURL(raw)){sourceLink.href=raw;sourceLink.hidden=false;}return;}

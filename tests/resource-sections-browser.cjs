@@ -17,7 +17,7 @@ async function run(engine,mobile){
    $("workspace").hidden=false;
    if(!$("mobile-bottom-nav")){const b=document.createElement("nav");b.id="mobile-bottom-nav";document.body.append(b);}
    const sections=[{id:"11111111-1111-1111-1111-111111111111",area:"advancement",title:"Skills Practice",sort_order:0,version:1},{id:"22222222-2222-2222-2222-222222222222",area:"troop-desk",title:"Forms",sort_order:0,version:1}];
-   const rows=[{id:"p",category:"advancement-resources",title:"Saved Playbook",url:"https://example.invalid/playbook",body:"",version:1},{id:"s",category:"troop-services",title:"Saved Service",url:"https://example.invalid/service",body:"",version:1},{id:"c",category:"custom-"+sections[0].id,title:"Saved Skill",url:"https://example.invalid/skill",body:"",version:1},{id:"d",category:"custom-"+sections[1].id,title:"Saved Form",url:"https://example.invalid/form",body:"",version:1}];
+   const rows=[{id:"p",category:"advancement-resources",title:"Saved Playbook",url:"https://example.invalid/playbook",body:"",version:1},{id:"s",category:"troop-services",title:"Saved Service",url:"https://example.invalid/service",body:"",version:1},{id:"written",category:"troop-services",title:"Written Field Guide",url:null,body:"# Field Guide\nBring water\n## Arrival\n- Check in",card_type:"written",version:1},{id:"c",category:"custom-"+sections[0].id,title:"Saved Skill",url:"https://example.invalid/skill",body:"",version:1},{id:"d",category:"custom-"+sections[1].id,title:"Saved Form",url:"https://example.invalid/form",body:"",version:1}];
    for(const [n,area,title,link] of [["4","new-scouts-parents","Family Tips","family"],["5","packing-lists","Packing Tips","packing"],["6","plc-leadership","Leadership Tips","leadership"]]){
     const id=n.repeat(8)+"-"+n.repeat(4)+"-"+n.repeat(4)+"-"+n.repeat(4)+"-"+n.repeat(12);
     sections.push({id,area,title,sort_order:0,version:1});
@@ -36,7 +36,7 @@ async function run(engine,mobile){
    window.useNewResourceUnit=()=>{legacy=false;};
    window.useLegacyResourceUnit=()=>{legacy=true;};
    rows.push({id:"starter-preview",category:"builtin-welcome",title:"Generic welcome card",url:null,body:"Fictional generic content",version:1,visible_roles:["everyone"],hidden:false});
-   rows.forEach((r,i)=>Object.assign(r,{card_type:null,description:"",card_icon:null,checklist_items:[],sort_order:i}));
+   rows.forEach((r,i)=>Object.assign(r,{card_type:r.card_type||null,description:"",card_icon:null,checklist_items:[],sort_order:i}));
    const checks=new Map();
    let documentSourcesEnabled=false;
    const uploadedFiles=[];
@@ -148,8 +148,10 @@ async function run(engine,mobile){
   await page.addStyleTag({path:"docs/"+activeAsset("mobile-section-cards","css")});
   await page.addStyleTag({path:"docs/resource-management-v1.css"});
   await page.addStyleTag({path:"docs/resource-center-v9.css"});
+  await page.addStyleTag({path:"docs/structured-document-viewer-v1.css"});
   await page.addStyleTag({path:"docs/personal-button-colors-v3.css"});
   await page.addStyleTag({path:"docs/"+activeAsset("section-resource-buttons","css")});
+  await page.addScriptTag({path:"docs/structured-document-viewer-v1.js"});
   await page.addScriptTag({path:"docs/"+activeAsset("resources")});
   await page.evaluate(()=>{window.resources=window.createToolboxResources(window.sectionTest);});
   if(mobile)await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
@@ -166,6 +168,12 @@ async function run(engine,mobile){
   await page.evaluate(async()=>{resources.closePlaybook();document.getElementById("advancement-navigation").hidden=true;document.getElementById("resource-center-panel").hidden=false;await resources.openDesk();});
   assert.equal(await page.locator('#troop-desk-services-grid a[href="https://example.invalid/service"]').count(),1);
   assert.equal(await page.locator('#resource-center-panel a[href="https://example.invalid/form"]').count(),1);
+  await page.getByRole("button",{name:"Open Written Field Guide in document reader",exact:true}).click();
+  await page.getByRole("heading",{name:"Written Field Guide",exact:true}).waitFor();
+  assert.equal(await page.locator(".structured-document-toc").isVisible(),true);
+  assert.equal(await page.locator("#resource-center-panel").isVisible(),false);
+  await page.getByRole("button",{name:"← Back to resources",exact:true}).click();
+  assert.equal(await page.locator("#resource-center-panel").isVisible(),true);
   await page.evaluate(async()=>{resources.closeDesk();document.getElementById("resource-center-panel").hidden=true;document.getElementById("welcome-panel").hidden=false;await resources.openAdditionalArea("new-scouts-parents");});
   assert.equal(await page.locator('#welcome-panel [data-saved-area-resource] a[href="https://example.invalid/family"]').count(),1);
   assert.match(await page.locator('#welcome-panel [data-saved-area-resource="welcome"]').textContent(),/Generic welcome card/);

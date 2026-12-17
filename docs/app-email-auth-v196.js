@@ -2594,6 +2594,10 @@ async function start() {
   function renderBylaws(){
     const toc=el("bylaws-toc"),content=el("bylaws-content");toc.replaceChildren();content.replaceChildren();
     if(!bylawsData)return;
+    if(window.BasecampStructuredDocumentViewer?.render){
+      window.BasecampStructuredDocumentViewer.render({document,toc,content,search:el("bylaws-search"),count:el("bylaws-count"),text:bylawsData.body_text,prefix:"bylaws",discardLeadingDocument:true});
+      return;
+    }
     const query=el("bylaws-search").value.trim().toLowerCase(),sections=splitBylaws(bylawsData.body_text);
     const matching=sections.filter(s=>!query||[s.heading,...s.lines].join("\n").toLowerCase().includes(query));
     el("bylaws-count").textContent=query?matching.length+" matching section"+(matching.length===1?"":"s"):"";
