@@ -261,9 +261,18 @@ async function run(){
           {id:"00000000-0000-4000-8000-000000000104",title:"Fictional document resource",card_type:"native-upload",category:"builtin-backpacking",hidden:false,url:null}
         ];
         const pack=[{id:importedId,title:"Google source",display_title:"Imported backpack list",category:"backpacking"}];
-        window.__draftWrites=[];window.__draftAttempts=[];window.__draftFailure=null;window.__openedDestinations=[];window.__openedTools=[];
+        window.__cleanupCalls=[];window.__draftWrites=[];window.__draftAttempts=[];window.__draftFailure=null;window.__openedDestinations=[];window.__openedTools=[];
         window.__folderRequests=[];window.__uploads=[];window.__externalOpens=[];window.open=(...args)=>window.__externalOpens.push(args);
         const client={functions:{async invoke(name,args){if(args.body instanceof Blob){window.__uploads.push(args.body.size);return {data:{uploaded:true}};}window.__folderRequests.push({name,body:args.body});const files=[{id:"fictional-folder-document",name:"Folder document",mime_type:"application/vnd.google-apps.document",url:"https://drive.google.com/open?id=fictional-folder-document"}];if(!args.body.folder_path?.length)files.push({id:"fictional-year-folder",name:"2026",mime_type:"application/vnd.google-apps.folder",url:"https://drive.google.com/drive/folders/fictional-year-folder"});return {data:{files}};}},async rpc(name,args){
+          if(name==="cleanup_toolbox_button_resource"){
+            window.__cleanupCalls.push(args);
+            const resource=resources.find(r=>r.id===args.p_resource_id);
+            if(!resource)return {data:{eligible:false,reason:"unavailable"}};
+            if(layout.items.some(i=>i.sections.some(s=>s.buttons.some(b=>b.target===resource.id))))return {data:{eligible:false,reason:"shared"}};
+            if(args.p_operation==="inspect")return {data:{eligible:true,title:resource.title,version:resource.version}};
+            if(args.p_operation==="begin"){resources.splice(resources.indexOf(resource),1);return {data:{eligible:true,removed:true}};}
+            return {error:{message:"Unexpected cleanup operation"}};
+          }
           if(name==="save_toolbox_resource_card"){const id=args.p_resource_id||crypto.randomUUID();const record={id,title:args.p_title,card_type:args.p_card_type,category:args.p_category,body:args.p_body,hidden:args.p_hidden,visible_roles:args.p_visible_roles,description:args.p_description,card_icon:args.p_card_icon,version:args.p_expected_version+1};const i=resources.findIndex(r=>r.id===id);if(i<0)resources.push(record);else resources[i]=record;return {data:record};}
           if(name.includes("save_")&&name.endsWith("visibility"))visibility={revision:1,hidden:args.p_hidden};
           if(name==="save_toolbox_admin_navigation_layout_with_resources"){
@@ -660,7 +669,7 @@ async function run(){
       assert.equal(await eagles.isChecked(),false);
       const editor=page.locator("#administration-layout");
       const editorActions=page.locator(".administration-layout-actions");
-      page.on("dialog",async dialog=>{assert.match(dialog.message(),/Save pending layout changes along with this button|Save changes to this document/);await dialog.accept();});
+      page.on("dialog",async dialog=>{assert.match(dialog.message(),/Save pending layout changes along with this button|Save changes to this document|Remove this Button|Permanently delete the unused resource/);await dialog.accept();});
       const saveButton=async()=>{
         await editor.getByRole("button",{name:"Save Button",exact:true}).click();
         await editor.getByRole("status").filter({hasText:"Navigation layout saved."}).waitFor();
@@ -907,6 +916,10 @@ async function run(){
       assert.equal(await page.evaluate(()=>window.__uploads.length),0);
       await saveButton();
       assert.equal(await page.evaluate(()=>window.__uploads.length),1);
+      await sectionCard.getByRole("button",{name:"Uploaded guide",exact:true}).click();
+      await editor.getByRole("button",{name:"Remove Button",exact:true}).click();
+      await editor.getByRole("status").filter({hasText:"Unused resource removed."}).waitFor();
+      assert.deepEqual(await page.evaluate(()=>window.__cleanupCalls.map(c=>c.p_operation)),["inspect","begin"]);
       await page.evaluate(()=>{window.__seedLegacyButtons();return window.__reloadLayout("fictional-admin-a");});
       await picker.getByRole("button",{name:/^Training/}).click();
       await sectionCard.getByRole("button",{name:"Existing tool",exact:true}).click();

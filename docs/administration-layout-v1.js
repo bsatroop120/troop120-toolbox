@@ -205,7 +205,7 @@
     let revision = 0, serial = 0, loaded = false, busy = false;
     let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [];
     let catalogWarning="",editSession=0,catalogRequest=0;
-    const pendingResources=new Map();
+    const pendingResources=new Map(),pendingUploads=new Set();
     const originalLinks = new WeakMap();
     const parentBranches = new Map();
     let activeDestination=null, activePage=null, activeExtension=null, expansionScope="", expanded={}, memberRequest=0, permissionSignature="";
@@ -620,7 +620,18 @@
       const item = current();
       const add = action("Add Nav Item", () => editEntry("Nav Item", draft, null));
       const preview = action("Preview", () => showPreview(item));
-      const discard = action("Discard layout changes", () => { draft = structuredClone(baseline); pendingResources.clear(); if(!current()&&!defaultFor(selected))selected=defaultSelection; status.textContent="Unsaved layout changes discarded."; render(); });
+      const discard = action("Discard layout changes", async () => {
+        if(busy)return;
+        draft = structuredClone(baseline); pendingResources.clear();
+        if(!current()&&!defaultFor(selected))selected=defaultSelection;
+        status.textContent="Unsaved layout changes discarded.";
+        const unit=getAdminUnit(),generation=getGeneration(),request=serial;
+        const matches=()=>unit===getAdminUnit()&&generation===getGeneration()&&request===serial;
+        const abandoned=[...pendingUploads];pendingUploads.clear();
+        busy=true;render();
+        try{for(const id of abandoned){if(!matches())return;const note=await cleanupButtonResource(unit,id,matches);if(matches())status.textContent+=note;}}
+        finally{if(matches()){busy=false;render();}}
+      });
       const save = action("Save layout", () => void saveLayout());
       add.disabled = busy;
       preview.disabled = !item || busy;
@@ -1081,7 +1092,20 @@
         remove.classList.add("danger");
         dialogActions.append(remove);
       }
-      dialogActions.append(action("Cancel",()=>{if(!savingResource&&(!uploadResource||root.confirm("An upload resource has already been created. Canceling leaves it in Resource Management. Continue?")))dialog.close();}), submit);
+      const cancelEditor=async()=>{
+        if(savingResource)return;
+        if(uploadResource){
+          savingResource=true;
+          try{
+            const note=await cleanupButtonResource(unit,uploadResource.id,currentSession);
+            if(!currentSession())return;
+            pendingUploads.delete(uploadResource.id);
+            if(note)status.textContent=note.trim();
+          }finally{savingResource=false;}
+        }
+        if(currentSession())dialog.close();
+      };
+      dialogActions.append(action("Cancel",()=>void cancelEditor()), submit);
       form.append(dialogActions);
       form.onsubmit = async event => {
         event.preventDefault();
@@ -1114,7 +1138,7 @@
                   if(!created.data?.id||created.error)throw Error("Document resource could not be created.");
                   uploadResource=created.data;uploadFile=file;
                   if(!currentSession())return;
-                  resourceOptions.push(uploadResource);
+                  resourceOptions.push(uploadResource);pendingUploads.add(uploadResource.id);
                 }
                 if(!uploaded){
                   const metadata=new TextEncoder().encode(JSON.stringify({action:"upload",unit_id:unit,resource_id:uploadResource.id,file_name:file.name,mime_type:mime}));
@@ -1176,7 +1200,7 @@
         render();
         if(type==="Button"){if(dirty())void saveLayout();else status.textContent="Navigation layout saved.";}
       };
-      dialog.oncancel=event=>{if(savingResource||(uploadResource&&!root.confirm("An upload resource has already been created. Canceling leaves it in Resource Management. Continue?")))event.preventDefault();};
+      dialog.oncancel=event=>{event.preventDefault();void cancelEditor();};
       dialog.showModal();
       if(type==="Button")void refreshChoices();
     }
@@ -1221,6 +1245,36 @@
         render();
       } catch {}
     }
+    // Delete only after a committed layout update and a second explicit confirmation.
+    // The server rechecks all references under the same unit lock used by assignments.
+    async function cleanupButtonResource(unit,id,matches){
+      if(!matches()||!validId(id))return "";
+      const call=(operation,version=null)=>client.rpc("cleanup_toolbox_button_resource",{p_unit_id:unit,p_resource_id:id,p_expected_version:version,p_operation:operation});
+      try{
+        const inspected=await call("inspect");
+        if(!matches())return "";
+        if(inspected.error)throw inspected.error;
+        const candidate=inspected.data;
+        if(!candidate?.eligible)return candidate?.reason==="shared"?" Shared resource retained.":"";
+        if(!root.confirm("Permanently delete the unused resource ‘"+candidate.title+"’ and any uploaded files? This cannot be undone."))return " Resource retained.";
+        const started=await call("begin",candidate.version);
+        if(!matches())return "";
+        if(started.error||!started.data?.eligible)throw Error("Cleanup unavailable");
+        if(!started.data.removed){
+          for(const fileId of started.data.files||[]){
+            if(!matches())return "";
+            const removed=await client.functions.invoke("resource-document-sources",{body:{action:"delete",unit_id:unit,file_id:fileId}});
+            if(removed.error||removed.data?.removed!==true)throw Error("File removal not confirmed");
+          }
+          if(!matches())return "";
+          const done=await call("finish",candidate.version);
+          if(done.error||done.data?.removed!==true)throw Error("Resource removal not confirmed");
+        }
+        if(!matches())return "";
+        resourceOptions=resourceOptions.filter(r=>r.id!==id);
+        return " Unused resource removed.";
+      }catch{return " Resource cleanup could not be confirmed. Review Resource Management; shared resources are retained.";}
+    }
     async function saveLayout() {
       const unit = getAdminUnit(), generation = getGeneration(), request = serial;
       if (!unit || !loaded || busy || !dirty()) return;
@@ -1230,6 +1284,8 @@
       status.textContent="Saving navigation layout…";
       try {
         const referenced=new Set(draft.flatMap(item=>item.sections.flatMap(section=>section.buttons.filter(button=>referenceKinds.has(button.kind)).map(button=>button.target))));
+        const before=new Set(baseline.flatMap(item=>item.sections.flatMap(section=>section.buttons.filter(button=>referenceKinds.has(button.kind)).map(button=>button.target))));
+        const removedResources=[...new Set([...before,...pendingUploads])].filter(id=>!referenced.has(id)&&resourceOptions.some(r=>r.id===id&&["written","checklist","native-upload"].includes(r.card_type)));
         const resources=[...pendingResources.values()].filter(r=>referenced.has(r.id)).map(({pending,...resource})=>resource);
         const items=draft.map(item=>({...item,sections:item.sections.filter(section=>!section.builtin||section.buttons.length)}))
           .filter(item=>!item.anchor||item.sections.length||["desk","packing"].includes(item.anchor));
@@ -1242,7 +1298,7 @@
         baseline=withBuiltins(result.data.items);
         draft=structuredClone(baseline);
         revision=result.data.revision;
-        pendingResources.clear();
+        pendingResources.clear();pendingUploads.clear();
         if(resources.length){try{const refreshed=await listResources();if(matches()&&Array.isArray(refreshed))resourceOptions=refreshed;}catch{}}
         if(!matches())return;
         ++memberRequest; // invalidate older background reads before fetching the saved layout
@@ -1259,6 +1315,11 @@
           members=[];activeDestination=null;renderMembers();updateOpenPage();
           status.textContent="Layout saved. Member navigation could not refresh; reload to verify.";
         }
+        for(const id of removedResources){
+          if(!matches())return;
+          const note=await cleanupButtonResource(unit,id,matches);
+          if(matches())status.textContent+=note;
+        }
       } catch (error) {
         if (matches()) status.textContent=error?.code==="40001"
           ? "The layout changed. Your unsaved edits are retained. Copy any needed edits before reloading."
@@ -1273,7 +1334,7 @@
       selected=defaultSelection;
       filter.value="";
       draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
-      pendingResources.clear();catalogWarning="";
+      pendingResources.clear();pendingUploads.clear();catalogWarning="";
       status.textContent="";
       if (dialog.open) dialog.close();
       closeMember();
