@@ -12,7 +12,7 @@ begin
     insert into public.profiles(id,display_name) values(actor,'Fictional dashboard actor');
     insert into public.members(unit_id,display_name,member_type,active) values(target_unit,'Fictional dashboard member','adult',true) returning id into member_id;
     insert into public.member_accounts(profile_id,unit_id,member_id) values(actor,target_unit,member_id);
-    insert into public.user_roles(profile_id,unit_id,role_code) values(actor,target_unit,case when kind='parent' then 'parent' else 'admin' end);
+    insert into public.user_roles(profile_id,unit_id,role_code) values(actor,target_unit,case when kind='parent' then 'leader' else 'admin' end);
     perform set_config('dashboard.'||kind,actor::text,true);
   end loop;
 end $$;
