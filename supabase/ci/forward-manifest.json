@@ -7031,7 +7031,7 @@
   {
     "version": "20261216210000",
     "path": "supabase/migrations/20261216210000_dashboard_resource_assignments.sql",
-    "git_blob": "78b5866dc573098efa7edada300750cf414c37b4",
+    "git_blob": "19f093c717a7e88a6280840465a9b257b3488820",
     "requires": [
       "table:public.units",
       "table:public.toolbox_resources",

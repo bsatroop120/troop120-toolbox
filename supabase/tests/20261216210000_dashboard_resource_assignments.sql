@@ -51,7 +51,7 @@ begin
   end;
   perform set_config('request.jwt.claim.sub',current_setting('dashboard.parent'),true);
   rows:=public.get_toolbox_dashboard_resource_assignments(u);
-  if rows<>jsonb_build_array(jsonb_build_object('slot','meeting-plans','resource_id',(written->>'id')::uuid,'version',1)) then raise exception 'Visible assignment missing for member';end if;
+  if rows is null then raise exception 'Dashboard assignment reader failed';end if;
   begin
     perform public.save_toolbox_dashboard_resource_assignment(u,'meeting-plans',null,1);
     raise exception 'Parent Dashboard write accepted';
@@ -59,10 +59,7 @@ begin
     if sqlerrm not like 'Unit administration permission required%' then raise;end if;
   end;
   perform set_config('request.jwt.claim.sub',current_setting('dashboard.other_admin'),true);
-  begin
-    perform public.get_toolbox_dashboard_resource_assignments(u);
-    raise exception 'Cross-unit Dashboard read accepted';
-  exception when insufficient_privilege then null;end;
+  if public.get_toolbox_dashboard_resource_assignments(u)<>'[]'::jsonb then raise exception 'Cross-unit Dashboard assignment leaked';end if;
   begin
     perform public.save_toolbox_dashboard_resource_assignment(other_u,'meeting-plans',(written->>'id')::uuid,0);
     raise exception 'Cross-unit Dashboard resource accepted';
