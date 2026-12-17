@@ -29,7 +29,10 @@ returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare manager boolean:=toolbox_private.can_manage_unit_permission(p_unit_id,'resources');
 begin
  if auth.uid() is null then raise exception 'Membership required';end if;
- if not manager and not toolbox_private.resource_verified_reader(p_unit_id) then raise exception 'Membership required';end if;
+ if not manager and not exists(
+   select 1 from public.member_accounts ma join public.members m on m.unit_id=ma.unit_id and m.id=ma.member_id
+   where ma.unit_id=p_unit_id and ma.profile_id=auth.uid() and m.active
+ ) then raise exception 'Membership required';end if;
  return coalesce((
    select jsonb_agg(jsonb_build_object('slot',a.slot,'resource_id',case when a.resource_id is not null and (manager or toolbox_private.admin_layout_resource_visible(p_unit_id,a.resource_id::text)) then a.resource_id else null end,'version',a.version) order by a.slot)
    from public.toolbox_dashboard_resource_assignments a
