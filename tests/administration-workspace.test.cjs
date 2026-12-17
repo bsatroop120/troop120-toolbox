@@ -24,7 +24,9 @@ test("Administration reuses only available routes, including independently gated
   const google = button("google-calendar-admin-panel");
   const data = catalog([reports, meetings, attendance, health, admin, appointments, google, sources]);
   assert.deepEqual(groups(data, "unit"), [admin]);
-  assert.deepEqual(groups(data, "navigation"), [reports, meetings]);
+  assert.deepEqual(data.find(tab => tab.id === "navigation").groups, [{name: "Quick Links", routes: [reports]}]);
+  assert.deepEqual(groups(data, "navigation"), [reports]);
+  assert.equal(data.flatMap(tab => tab.groups.flatMap(group => group.routes)).includes(meetings), false);
   assert.deepEqual(groups(data, "permissions"), []);
   assert.deepEqual(groups(data, "events"), [sources, appointments]);
   assert.deepEqual(groups(data, "integrations"), [google]);
@@ -34,6 +36,17 @@ test("Administration reuses only available routes, including independently gated
   assert.deepEqual(groups(catalog([button("google-calendar-admin-panel", null, {hidden:true})]), "integrations"), []);
   assert.deepEqual(groups(catalog([button("google-calendar-admin-panel", null, {disabled:true})]), "integrations"), []);
   assert.deepEqual(groups(data, "system"), []);
+});
+
+test("Navigation & Resources shows only the three authorized Quick Links without duplicating retired shortcuts", () => {
+  const attendance = button("attendance-admin-panel");
+  const quartermaster = button("quartermaster-admin-panel");
+  const reports = button("leadership-reports-panel", "plc");
+  const retired = [button("photos-panel"), button("resource-admin-panel"), button("packing-admin-panel"), button("resource-admin-panel", "leadership-resources")];
+  const data = catalog([retired[0], reports, attendance, ...retired.slice(1), quartermaster]);
+  assert.deepEqual(data.find(tab => tab.id === "navigation").groups, [{name: "Quick Links", routes: [attendance, quartermaster, reports]}]);
+  for (const route of retired) assert.equal(data.some(tab => tab.groups.some(group => group.routes.includes(route))), false);
+  assert.deepEqual(groups(catalog([{...attendance, disabled:true}, quartermaster, reports]), "navigation"), [quartermaster, reports]);
 });
 
 test("Administration preserves links added by existing authorized route builders", () => {

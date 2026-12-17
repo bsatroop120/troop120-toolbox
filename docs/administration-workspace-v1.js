@@ -9,11 +9,7 @@
       ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel"]]
     ]],
     ["navigation", "Navigation & Resources", [
-      ["Resource tools", ["resource-admin-panel", "photos-panel"]],
-      ["PLC & Leadership", ["leadership-reports-panel:plc", "attendance-admin-panel", "quartermaster-admin-panel", "resource-admin-panel:leadership-resources"]],
-      ["Troop Desk", ["eagle-admin-panel", "eagle-resources-admin-panel", "bylaws-panel", "electronic-policy-panel", "resource-admin-panel:camping-gear"]],
-      ["New Scouts & Parents", ["parent-handbook-panel"]],
-      ["Sections & Buttons", ["packing-admin-panel", "leadership-reports-panel:meetings"]]
+      ["Quick Links", ["attendance-admin-panel", "quartermaster-admin-panel", "leadership-reports-panel:plc"]]
     ]],
     ["permissions", "Roles & Permissions", [
       ["Access", ["roles-permissions-panel", "leadership-permissions-panel", "system-accounts-panel"]]
@@ -63,6 +59,14 @@
     "backups-panel": "Review existing backups.",
     "issue-admin-panel": "Review reported issues and support requests."
   };
+  // These are legacy directory shortcuts only. Their actual routes, resources,
+  // left-navigation assignments and data remain intact and independently managed.
+  const retiredDirectoryShortcuts = new Set([
+    "resource-admin-panel", "photos-panel", "resource-admin-panel:leadership-resources",
+    "eagle-admin-panel", "eagle-resources-admin-panel", "bylaws-panel",
+    "electronic-policy-panel", "resource-admin-panel:camping-gear",
+    "parent-handbook-panel", "packing-admin-panel", "leadership-reports-panel:meetings"
+  ]);
   const routeKey = button => [button.dataset.panel, button.dataset.tool].filter(Boolean).join(":");
 
   function catalog(buttons) {
@@ -78,7 +82,7 @@
         routes: keys.filter(key => byKey.has(key)).map(key => byKey.get(key))
       })).filter(group => group.routes.length)
     }));
-    const extra = [...byKey].filter(([key]) => !assigned.has(key)).map(([, button]) => button);
+    const extra = [...byKey].filter(([key]) => !assigned.has(key) && !retiredDirectoryShortcuts.has(key)).map(([, button]) => button);
     if (extra.length) entries.at(-1).groups.push({name: "Additional tools", routes: extra});
     return entries;
   }
