@@ -430,6 +430,21 @@ async function run(){
         for(const check of checks)assert.ok(check.fits&&check.targets&&check.contrast>=4.5,name+" directory: "+JSON.stringify(check));
       }
       await page.evaluate(()=>window.__openAdminHome());
+      await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
+      const quickLinks=page.locator(".administration-directory .administration-groups");
+      assert.deepEqual(await quickLinks.locator(".administration-module strong").allTextContents(),[
+        "Quartermaster Settings","Reports & PLC Settings","Photo & Album Settings"
+      ]);
+      assert.equal(await page.locator('#admin-navigation [data-panel="attendance-admin-panel"]').isHidden(),true,"Hidden attendance shortcut is not exposed");
+      assert.ok(await quickLinks.evaluate(node=>node.getBoundingClientRect().width<=351),"Quick Links retains the 350px maximum");
+      await quickLinks.getByRole("button",{name:"Photo & Album Settings",exact:true}).click();
+      const quickPhoto=page.locator(".administration-inline-photos #photos-panel");
+      await quickPhoto.waitFor({state:"visible"});
+      assert.equal(await page.locator("#photos-panel").count(),1,"Quick Link reuses the existing photo panel");
+      assert.equal(await page.locator(".administration-detail-header > div:first-child > h3").textContent(),"Pictures & Albums");
+      await page.getByRole("button",{name:"Unit & Members",exact:true}).click();
+      await page.evaluate(()=>window.__photoLoads=0);
+      await page.evaluate(()=>window.__openAdminHome());
       const integrationTab=page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true});
       assert.equal(await integrationTab.count(),1);
       await integrationTab.click();
