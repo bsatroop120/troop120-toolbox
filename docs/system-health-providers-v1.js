@@ -104,7 +104,7 @@
    // Direct website, DNS, TLS and release checks above still flag actual site issues.
    const hosting=hostingStatus(r);
    if(hosting===null)add("service","unknown","Cloudflare Pages or CDN/Cache component status could not be verified.");
-   else if(hosting!=="operational")add("service",hosting==="major_outage"?"critical":"warning","Cloudflare hosting: Pages "+componentLabel(r.pages_status)+"; CDN/Cache "+componentLabel(r.cdn_status)+".");
+   else if(hosting!=="operational")add("service","warning","Cloudflare hosting: Pages "+componentLabel(r.pages_status)+"; CDN/Cache "+componentLabel(r.cdn_status)+".");
    // No unsupported analytics data is converted to zero or used to infer an outage.
    if(r.errors!==null&&r.requests!==null&&r.requests>=20&&r.errors/r.requests>=0.05)add("traffic","warning","At least 5% of sampled requests returned 5xx errors in the last 24 hours.");
   }else if(provider==="brevo"){

@@ -148,21 +148,26 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),"warning");
   await page.evaluate(()=>{window.providerData.cloudflare.pages_status="operational";window.providerData.cloudflare.cdn_status="major_outage";});
   await panel.locator("#health-refresh").click();
-  await page.waitForFunction(()=>document.querySelector('[data-health-provider="cloudflare"]').dataset.healthTrailLevel==="critical");
-  assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),"critical");
+  await page.waitForFunction(()=>document.querySelector('[data-health-provider="cloudflare"]').dataset.healthTrailLevel==="warning");
+  assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),"warning");
+   await page.evaluate(()=>{window.providerData.cloudflare.http_status=503;});
+   await panel.locator("#health-refresh").click();
+   await page.waitForFunction(()=>document.querySelector("#system-health-badge").dataset.level==="critical");
+   assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),"critical");
+   await page.evaluate(()=>{window.providerData.cloudflare.http_status=200;});
   await page.evaluate(()=>{window.providerData.cloudflare.cdn_status="operational";});
   await panel.locator("#health-refresh").click();
   await page.waitForFunction(()=>document.querySelector('#system-health-badge').hidden);
   assert.equal(await cloudflareTab.getAttribute("data-health-trail-level"),null);
   assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),null);
-  assert.match(await hosting.textContent(),/Overall Cloudflare: Minor incident/);
-  assert.match(await hosting.textContent(),/Pages: Operational/);
+   assert.match(await hosting.textContent(),/Production checks passed/);
+   assert.doesNotMatch(await hosting.textContent(),/Overall Cloudflare:/);
   // Independently identified, unrelated advisory; all direct hosting checks remain healthy.
   await page.evaluate(()=>{const revision=new Date().toISOString();window.providerData.cloudflare.advisories=[{incident_id:"incident0001",episode_id:"incident0001:"+revision,impact:"minor",affects_monitored_service:false,title:"Fictional Workers advisory",updated_at:revision}];});
   await panel.locator("#health-refresh").click();
   const advisory=panel.locator('[data-advisory-id="incident0001"]');
   await advisory.getByRole("button",{name:"Snooze for troop"}).waitFor();
-  assert.equal(await badge.getAttribute("data-level"),"warning");
+   assert.equal(await badge.evaluate(e=>e.hidden),true);
   assert.equal(await hosting.locator("h3").getAttribute("data-health-trail-level"),null);
   await advisory.getByLabel("Snooze duration").selectOption("custom");
   assert.equal(await advisory.getByRole("button",{name:"Snooze for troop"}).isDisabled(),true);
@@ -175,10 +180,10 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await page.evaluate(async()=>{window.healthScope={unit:"fictional",actor:"site",generation:3};await window.health.open();});
   assert.match(await advisory.textContent(),/Snoozed for the troop by delegate/);
   assert.equal(await badge.evaluate(e=>e.hidden),true);
-  // A failure to read snoozes must immediately restore the advisory warning.
+   // A failed snooze read restores the advisory controls, not an unrelated warning.
   await page.evaluate(()=>{window.snoozeReadFailed=true;});
   await panel.locator("#health-refresh").click();
-  await page.waitForFunction(()=>document.querySelector("#system-health-badge").dataset.level==="warning");
+   await page.waitForFunction(()=>document.querySelector("#health-advisory-status").textContent.includes("unavailable"));
   assert.equal(await advisory.getByRole("button",{name:"Unsnooze",exact:true}).count(),0);
   await page.evaluate(()=>{window.snoozeReadFailed=false;});
   await panel.locator("#health-refresh").click();
@@ -193,18 +198,19 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor();
   await advisory.getByRole("button",{name:"Unsnooze",exact:true}).click();
   await advisory.getByRole("button",{name:"Snooze for troop"}).waitFor();
-  assert.equal(await badge.getAttribute("data-level"),"warning");
+   assert.equal(await badge.evaluate(e=>e.hidden),true);
   assert.match(await panel.locator("#health-advisory-history").textContent(),/Unsnoozed.*site/);
   await advisory.getByRole("button",{name:"Snooze for troop"}).click();
   await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor();
   await page.evaluate(()=>{window.providerData.cloudflare.advisories[0].impact="critical";});
   await panel.locator("#health-refresh").click();
-  await page.waitForFunction(()=>document.querySelector("#system-health-badge").dataset.level==="critical");
+   await advisory.getByRole("button",{name:"Unsnooze",exact:true}).waitFor({state:"hidden"});
   assert.equal(await advisory.getByRole("button").count(),0);
+   assert.equal(await badge.evaluate(e=>e.hidden),true);
   await page.evaluate(()=>{const a=window.providerData.cloudflare.advisories[0];a.impact="minor";a.updated_at=new Date(Date.now()+1000).toISOString();a.episode_id=a.incident_id+":"+a.updated_at;});
   await panel.locator("#health-refresh").click();
   await advisory.getByRole("button",{name:"Snooze for troop"}).waitFor();
-  assert.equal(await badge.getAttribute("data-level"),"warning");
+   assert.equal(await badge.evaluate(e=>e.hidden),true);
   assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),"Advisory controls fit viewport");
   await page.evaluate(async()=>{window.healthDenied=true;await window.health.refresh(true);});
   assert.equal(await panel.locator("#health-workspace").evaluate(e=>e.hidden),true);assert.equal(await badge.evaluate(e=>e.hidden),true);
@@ -249,7 +255,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
    });
    await page.waitForFunction(()=>window.finishedSnoozeRead);
    assert.equal(await advisory.getByRole("button",{name:"Unsnooze",exact:true}).count(),0);
-   assert.equal(await badge.getAttribute("data-level"),"warning");
+   assert.equal(await badge.evaluate(e=>e.hidden),true);
    await page.evaluate(()=>window.health.close());
    await page.waitForFunction(()=>!document.querySelector("#health-refresh").disabled);
    const closed=await readCount();

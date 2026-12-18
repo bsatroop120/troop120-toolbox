@@ -102,7 +102,7 @@ test("Cloudflare warning scope follows actual hosting components without suppres
  assert.deepEqual(check({}),{});
  assert.equal(check({pages_status:"degraded_performance"}).service.level,"warning");
  assert.equal(check({cdn_status:"partial_outage",pages_status:null}).service.level,"warning");
- assert.equal(check({cdn_status:"major_outage",service_status:"none"}).service.level,"critical");
+ assert.equal(check({cdn_status:"major_outage",service_status:"none"}).service.level,"warning");
  assert.equal(check({pages_status:"under_maintenance"}).service.level,"warning");
  assert.equal(check({pages_status:null}).service.level,"unknown");
  assert.equal(check({pages_status:undefined,cdn_status:undefined}).service.level,"unknown");
@@ -132,7 +132,7 @@ test("individual public incident identity, scope, resolution and revision are co
  assert.equal(cloudflareAdvisories({...summary,incidents:[]},now).length,0);
  assert.equal(cloudflareAdvisories({...summary,incidents:[incident,incident]},now),null);
  assert.equal(cloudflareAdvisories({...summary,page:{id:"other"}},now),null);
- assert.equal(cloudflareAdvisories({...summary,components:[]},now)[0].affects_monitored_service,null);
+ assert.equal(cloudflareAdvisories({...summary,components:[]},now)[0].affects_monitored_service,false);
  assert.equal(normalizeAdvisories([first,first]),null);
  assert.equal(normalizeAdvisories([{...first,title:"<script>"}]),null);
  assert.deepEqual(normalizeAdvisories([first]),[first]);
@@ -142,4 +142,36 @@ test("individual public incident identity, scope, resolution and revision are co
  assert.ok(JSON.stringify(maxRows).length<6000,"Advisory details leave space in the 8 KiB snapshot");
  assert.equal(cloudflareAdvisories({...summary,incidents:makeIncidents(13)},now),null);
  assert.equal(normalizeAdvisories([...maxRows,{...first,incident_id:"incident9999"}]),null);
+});
+
+
+const geographicFixture=(ids,config)=>{
+ const north="4l01sk5cdn5c",asia="77867vxkttgw";
+ const components=[{id:"northcity001",group:false,group_id:north},{id:"asiacity0001",group:false,group_id:asia},{id:"unknowncity1",group:false,group_id:"unknownreg01"}];
+ const incident={id:"incident0001",name:"Geographic advisory",status:"identified",impact:"major",created_at:"2026-11-10T01:53:58.905Z",updated_at:"2026-11-11T05:05:06.331Z",resolved_at:null,components:ids.map(id=>({id}))};
+ return cloudflareAdvisories({page:{id:"yh6f0r4529hb"},components,incidents:[incident]},now,config)[0].affects_monitored_service;
+};
+test("geographic filtering respects configured regions and official group IDs",()=>{
+ assert.equal(geographicFixture(["northcity001"],"North America"),true);
+ assert.equal(geographicFixture(["asiacity0001"],"North America"),false);
+ assert.equal(geographicFixture(["77867vxkttgw"],"North America"),false);
+ assert.equal(geographicFixture(["4l01sk5cdn5c"],"Asia"),false);
+ assert.equal(geographicFixture(["asiacity0001"],"77867vxkttgw"),true);
+ assert.equal(geographicFixture(["asiacity0001"]," North America, Asia "),true);
+});
+test("global, unknown and mixed geographic incidents are not incorrectly excluded",()=>{
+ assert.equal(geographicFixture(["vgxj684rcw7t"],"North America"),true);
+ assert.equal(geographicFixture([],"North America"),null);
+ assert.equal(geographicFixture(["unknowncity1"],"North America"),null);
+ assert.equal(geographicFixture(["asiacity0001","unknowncity1"],"North America"),null);
+ assert.equal(geographicFixture(["asiacity0001","vgxj684rcw7t"],"North America"),true);
+ assert.equal(geographicFixture(["asiacity0001","northcity001"],"North America"),true);
+ assert.equal(geographicFixture(["asiacity0001","77867vxkttgw"],"North America"),false);
+});
+test("missing or invalid geographic configuration disables regional exclusions",()=>{
+ for(const config of [""," ","invalid region","North America,invalid region",null]){
+  assert.equal(geographicFixture(["asiacity0001"],config),null);
+  assert.equal(geographicFixture(["vgxj684rcw7t"],config),true);
+  assert.equal(geographicFixture(["57srcl8zcn7c"],config),false);
+ }
 });

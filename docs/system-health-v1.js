@@ -200,9 +200,9 @@
   function advisoryProblems(){
    const out={};
    for(const a of advisoryRows()){
-    if(!a.current||a.impact==="none"||activeAdvisorySnooze(a))continue;
-    out["advisory:"+a.incident_id]=issue(a.impact==="critical"?"critical":"warning",
-     a.title+" — "+(a.affects_monitored_service===false?"provider advisory; unrelated to monitored hosting at collection":a.affects_monitored_service===true?"affects monitored hosting":"component relevance unverified")+".");
+    if(!a.current||a.impact==="none"||a.affects_monitored_service!==true||activeAdvisorySnooze(a))continue;
+    out["advisory:"+a.incident_id]=issue("warning",
+     a.title+" - potential hosting disruption; production impact not confirmed.");
    }
    return out;
   }
@@ -336,25 +336,31 @@
   function paintExternal(){
    const present=v=>v===null||v===undefined?"Unavailable":String(v);
    const yesNo=(v,yes,no)=>v===true?yes:v===false?no:"Unavailable";
-   const overallCloudflareLabel=r=>({none:"Operational",minor:"Minor incident",major:"Major incident",critical:"Critical incident",maintenance:"Maintenance"})[r?.service_status]??"Unavailable";
    for(const key of ["cloudflare","brevo"]){
     const r=providerData[key],problems=issuesFor(key),level=issueLevel(problems);
     const measured=el("health-"+key+"-measured-at"),alert=el("health-"+key+"-alert"),cards=el("health-"+key+"-cards");
     measured.textContent=measuredAt(r);markTrail(measured,problems.measurement);
     alert.hidden=level==="healthy";alert.dataset.level=level;
     alert.textContent=problems.measurement?.detail??(key==="brevo"&&r?.api_error&&problems.service?problems.service.detail:level==="healthy"?"":"Follow the marked readings below.");
-    if(key==="cloudflare")cards.replaceChildren(
+    if(key==="cloudflare"){
+     const direct=[problems.website,problems.dns,problems.tls].filter(Boolean);
+     const failed=direct.filter(p=>p.level==="critical"||p.level==="warning");
+     const verified=!problems.measurement&&r?.http_status===200&&r?.dns_ok===true&&r?.tls_ok===true;
+     const potential=problems.service?.level==="warning"||Object.keys(problems).some(k=>k.startsWith("advisory:"));
+     const hostingLabel=failed.length?"Production check failed":verified?"Production checks passed":"Production health unverified";
+     const hostingDetail=(failed.length?failed.map(p=>p.detail).join(" "):verified?"HTTP, DNS and TLS passed at last measurement.":"Review the direct checks below.")+(potential?" Potential provider disruption; see advisories.":"");
+     const hostingProblem=failed.sort((a,b)=>severityRank[b.level]-severityRank[a.level])[0]||problems.measurement||(!verified?issue("unknown","Production health could not be verified."):potential?issue("warning","Potential provider disruption."):problems.service);
+     cards.replaceChildren(
+      externalCard("Cloudflare hosting status",hostingLabel,hostingDetail,hostingProblem),
      externalCard("Production website",r?.http_status==null?"Unavailable":"HTTP "+r.http_status,"https://troop120b.org/ · sampled public HTTPS check, not continuous uptime",problems.website),
      externalCard("DNS resolution",yesNo(r?.dns_ok,"Resolved","Not resolved"),"Public DNS resolution for troop120b.org",problems.dns),
      externalCard("HTTPS / TLS",yesNo(r?.tls_ok,"Verified","Failed"),"HTTPS request uses normal certificate validation.",problems.tls),
      externalCard("Pages custom domain",yesNo(r?.domain_configured,"Configured","Not configured"),"Cloudflare Pages project must list the production hostname.",problems.domain),
      externalCard("Production deployment",r?.deploy_status??"Unavailable",r?.last_deployed_at?"Last deployment: "+new Date(r.last_deployed_at).toLocaleString():"No verified canonical deployment",problems.deployment),
      externalCard("Deployment synchronization",r?.deploy_sync==="in_sync"?"In sync":r?.deploy_sync==="out_of_sync"?"Out of sync":"Unavailable","Compares canonical deployment and main website source trees.",problems.sync),
-     externalCard("Zone traffic / errors",r?.requests==null?"Not verified":present(r.requests)+" requests",r?.errors==null?"Optional zone Analytics Read access required; no unavailable counts are treated as zero.":present(r.errors)+" estimated 5xx responses over the last 24 hours",problems.traffic),
-     externalCard("Cloudflare hosting status",providerModel.componentLabel(providerModel.hostingStatus(r)),
-      "Pages: "+providerModel.componentLabel(r?.pages_status)+" · CDN/Cache: "+providerModel.componentLabel(r?.cdn_status)+
-      " · Overall Cloudflare: "+overallCloudflareLabel(r)+" (provider-wide advisory). Only hosting component issues trigger this card's warning.",problems.service)
-    );
+     externalCard("Zone traffic / errors",r?.requests==null?"Not verified":present(r.requests)+" requests",r?.errors==null?"Optional zone Analytics Read access required; no unavailable counts are treated as zero.":present(r.errors)+" estimated 5xx responses over the last 24 hours",problems.traffic)
+     );
+    }
     else{
      const used=r?.plan==="free"&&r.remaining!=null?300-r.remaining:null;
      cards.replaceChildren(
