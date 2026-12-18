@@ -38,15 +38,18 @@ test("Administration reuses only available routes, including independently gated
   assert.deepEqual(groups(data, "system"), []);
 });
 
-test("Navigation & Resources shows only the three authorized Quick Links without duplicating retired shortcuts", () => {
+test("Navigation & Resources shows four authorized Quick Links including the existing photo route", () => {
   const attendance = button("attendance-admin-panel");
   const quartermaster = button("quartermaster-admin-panel");
   const reports = button("leadership-reports-panel", "plc");
-  const retired = [button("photos-panel"), button("resource-admin-panel"), button("packing-admin-panel"), button("resource-admin-panel", "leadership-resources")];
-  const data = catalog([retired[0], reports, attendance, ...retired.slice(1), quartermaster]);
-  assert.deepEqual(data.find(tab => tab.id === "navigation").groups, [{name: "Quick Links", routes: [attendance, quartermaster, reports]}]);
+  const photos = button("photos-panel");
+  const retired = [button("resource-admin-panel"), button("packing-admin-panel"), button("resource-admin-panel", "leadership-resources")];
+  const data = catalog([photos, reports, attendance, ...retired, quartermaster]);
+  assert.deepEqual(data.find(tab => tab.id === "navigation").groups, [{name: "Quick Links", routes: [attendance, quartermaster, reports, photos]}]);
   for (const route of retired) assert.equal(data.some(tab => tab.groups.some(group => group.routes.includes(route))), false);
-  assert.deepEqual(groups(catalog([{...attendance, disabled:true}, quartermaster, reports]), "navigation"), [quartermaster, reports]);
+  assert.equal(data.flatMap(tab => tab.groups.flatMap(group => group.routes)).filter(route => route === photos).length, 1);
+  assert.deepEqual(groups(catalog([{...attendance, disabled:true}, quartermaster, reports, {...photos, disabled:true}]), "navigation"), [quartermaster, reports]);
+  assert.deepEqual(groups(catalog([{...photos, hidden:true}]), "navigation"), []);
 });
 
 test("Administration preserves links added by existing authorized route builders", () => {

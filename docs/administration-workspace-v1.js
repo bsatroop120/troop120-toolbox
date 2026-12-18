@@ -9,7 +9,7 @@
       ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel"]]
     ]],
     ["navigation", "Navigation & Resources", [
-      ["Quick Links", ["attendance-admin-panel", "quartermaster-admin-panel", "leadership-reports-panel:plc"]]
+      ["Quick Links", ["attendance-admin-panel", "quartermaster-admin-panel", "leadership-reports-panel:plc", "photos-panel"]]
     ]],
     ["permissions", "Roles & Permissions", [
       ["Access", ["roles-permissions-panel", "leadership-permissions-panel", "system-accounts-panel"]]
@@ -32,6 +32,7 @@
     "leadership-reports-panel:plc": "Reports & PLC Settings",
     "attendance-admin-panel": "Attendance Settings",
     "quartermaster-admin-panel": "Quartermaster Settings",
+    "photos-panel": "Photo & Album Settings",
     "eagle-admin-panel": "Eagles Nest",
     "packing-admin-panel": "Packing Lists Manager",
     "google-calendar-admin-panel": "Google Calendar",
@@ -62,7 +63,7 @@
   // These are legacy directory shortcuts only. Their actual routes, resources,
   // left-navigation assignments and data remain intact and independently managed.
   const retiredDirectoryShortcuts = new Set([
-    "resource-admin-panel", "photos-panel", "resource-admin-panel:leadership-resources",
+    "resource-admin-panel", "resource-admin-panel:leadership-resources",
     "eagle-admin-panel", "eagle-resources-admin-panel", "bylaws-panel",
     "electronic-policy-panel", "resource-admin-panel:camping-gear",
     "parent-handbook-panel", "packing-admin-panel", "leadership-reports-panel:meetings"
@@ -245,6 +246,15 @@
           button.append(label, chevron);
           button.addEventListener("click", () => {
             if (!source.isConnected || source.hidden || source.disabled || nav.hidden) return;
+            if (key === "photos-panel") {
+              selected = "navigation";
+              browsing = true;
+              host.querySelector("#administration-layout")?.dispatchEvent(new CustomEvent("administration-selection-reset"));
+              render();
+              const photosItem = host.querySelector('#administration-layout [data-layout-focus="edit-pictures"]');
+              if (photosItem && !photosItem.disabled) photosItem.click();
+              return;
+            }
             source.click();
             if (source.getAttribute("aria-current") === "page") {
               browsing = false;

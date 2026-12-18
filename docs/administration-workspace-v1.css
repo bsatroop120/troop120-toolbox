@@ -807,6 +807,21 @@
   }
 }
 
+/* Album category options retain a horizontal checkbox/label pair even when
+   the editor is embedded inside Administration. */
+#main #photos-dialog .album-category-options > label.album-category-option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+}
+#main #photos-dialog .album-category-options > label.album-category-option > input {
+  flex: 0 0 17px;
+  width: 17px;
+  margin: 0;
+}
+
 /* Navigation & Resources: one row per built-in tool, with visibility and
    authorized settings together. Custom layout work is a separate area. */
 @media screen {
