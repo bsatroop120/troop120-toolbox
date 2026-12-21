@@ -575,7 +575,7 @@
         editButton.title="Edit "+(isSection?"section":"button");
         const editHint=make("small","Edit","administration-entry-edit-hint");
         editHint.setAttribute("aria-hidden","true");
-        metadata.append(editHint);
+        editButton.append(editHint);
       }
       element.append(editButton);
       editButton.dataset.layoutFocus="edit-"+entry.id;
