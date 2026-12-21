@@ -38,9 +38,9 @@
 <link rel="stylesheet" href="./leadership-nav-v1.css">
 <link rel="stylesheet" href="./attendance-v5.css">
 <link rel="stylesheet" href="./quartermaster-v5.css">
-<script src="./mobile-preview-start-v4.js?v=base-camp-restore-1"></script>
+<script src="./mobile-preview-start-v5.js?v=mobile-onboarding-1"></script>
 <script src="./personal-appearance-v2.js"></script>
-<link rel="stylesheet" href="./mobile-install-v2.css">
+<link rel="stylesheet" href="./mobile-install-v3.css">
 <script src="./mobile-install-v1.js?v=base-camp-restore-1"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script defer src="./albums-v15.js"></script>
@@ -120,7 +120,7 @@
 <script defer src="./scoutbook-upload-v6.js?v=base-camp-restore-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=base-camp-restore-1"></script>
 <script defer src="./email-auth-config-v3.js"></script>
-<script defer src="./email-auth-v5.js?v=login-method-selector-1"></script>
+<script defer src="./email-auth-v6.js?v=password-default-1"></script>
 <script defer src="./attendance-history-filters-v2.js"></script>
 <script defer src="./attendance-v7.js?v=back-navigation-1"></script>
 <script defer src="./attendance-admin-v3.js?v=position-access-1"></script>
@@ -179,6 +179,8 @@
 <script defer src="./adult-trip-details-v1.js?v=adult-contact-email-1"></script>
 <script defer src="./app-email-auth-v196.js?v=button-editor-3"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
+<script defer src="./qr-generator-v1.js"></script>
+<script defer src="./portable-mobile-qr-v1.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
@@ -208,6 +210,7 @@
 <link rel="stylesheet" href="./document-fullscreen-v1.css">
 <script defer src="./document-fullscreen-v1.js"></script>
 <link rel="stylesheet" href="./signin-redesign-v3.css?v=login-method-selector-1">
+<link rel="stylesheet" href="./signin-onboarding-v1.css">
 <link rel="stylesheet" href="./member-role-editor-v1.css">
 <link rel="stylesheet" href="./system-accounts-v1.css">
 <link rel="stylesheet" href="./roles-permissions-v1.css">
@@ -241,7 +244,7 @@
 </section>
 <details id="header-mobile-app" class="header-mobile-app">
 <summary title="Mobile App — scan with your phone or click to enlarge" aria-label="Basecamp Mobile App QR code; select to enlarge"><img src="./basecamp-mobile-qr-header-v1.svg" data-basecamp-mobile-qr width="56" height="56" alt="Scan to open Basecamp Mobile App"></summary>
-<div class="header-mobile-app-popover"><strong>Basecamp Mobile App</strong><img src="./basecamp-mobile-qr-v1.svg" data-basecamp-mobile-qr width="222" height="222" alt="Scan this QR code with your phone to open Basecamp Mobile App"><p>Scan with your phone's camera.</p><a href="./?mobile=1" target="_blank" rel="noopener noreferrer">Open Mobile App</a></div>
+<div class="header-mobile-app-popover"><strong>Basecamp Mobile App</strong><img src="./basecamp-mobile-qr-v1.svg" data-basecamp-mobile-qr width="222" height="222" alt="Scan this QR code with your phone to open Basecamp Mobile App"><p>Scan with your phone's camera.</p><button type="button" data-copy-mobile-link>Copy mobile link</button><a href="./?mobile=1" target="_blank" rel="noopener noreferrer">Open Mobile App</a></div>
 </details>
 <span id="preview-tag" class="tag">Beta</span>
 <div id="account-control" class="account-control" hidden>
@@ -279,8 +282,8 @@
         <div id="login-email-separator" class="email-auth-divider" hidden><span>or</span></div>
         <div id="email-auth-options" hidden>
           <div id="email-auth-methods" role="group" aria-label="Email sign-in method">
-            <button id="email-auth-password-choice" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>Password</span></button>
-            <button id="email-auth-code-choice" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>Passwordless <span class="email-method-qualifier">(Email Code)</span></span></button>
+            <button id="email-auth-password-choice" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>Password</span></button>
+            <button id="email-auth-code-choice" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>Passwordless <span class="email-method-qualifier">(Email Code)</span></span></button>
           </div>
           <div id="email-auth-choices">
             <form id="login-email-start">
@@ -314,13 +317,14 @@
       <section id="login-mobile-app" aria-label="Get the Basecamp mobile app">
         <svg class="login-phone-icon" viewBox="0 0 24 32" width="28" height="38" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="1" width="18" height="30" rx="3"/><path d="M3 5h18M3 27h18M10 29h4"/></svg>
         <div class="login-mobile-app-copy"><h2>Take BASE C.A.M.P. with you</h2><a id="login-mobile-app-link" href="./?mobile=1">Mobile app instructions</a></div>
-        <details class="login-mobile-qr"><summary>Scan QR code</summary><img src="./basecamp-mobile-qr-v1.svg" data-basecamp-mobile-qr width="116" height="116" alt="Scan with your phone's camera to open the Basecamp mobile app"><p>Scan with your phone</p></details>
+        <details class="login-mobile-qr"><summary>Scan QR code</summary><img src="./basecamp-mobile-qr-v1.svg" data-basecamp-mobile-qr width="116" height="116" alt="Scan with your phone's camera to open the Basecamp mobile app"><p>Scan with your phone</p><button type="button" data-copy-mobile-link>Copy mobile link</button></details>
       </section>
 <section id="mobile-install-panel" aria-label="Install Basecamp" hidden>
 <button type="button" id="mobile-install-button" aria-controls="mobile-install-guide" aria-expanded="false">Install Mobile App</button>
 <p>Add Basecamp to your home screen for quick access. You can also continue in your browser.</p>
 <p id="mobile-install-guide" role="status" aria-live="polite" hidden></p>
 </section>
+      <a class="mobile-login-desktop-link" href="./?mobile=0">Desktop version</a>
       <div class="login-footer"><span data-unit-brand-text="{unit}">Troop 120</span><details class="login-help"><summary>Need help signing in?</summary><p>Use the email address associated with your account. If you need access or cannot sign in, contact your troop administrator. New accounts must be approved.</p><div class="login-beta-notice"><strong>Beta release</strong><p>BASE C.A.M.P. is available to individually approved troop members during Beta. Add only verified, necessary membership information; keep guardian permission and role approval in place. Do not enter sensitive disclosures or bulk import the roster before access and privacy checks are complete. Scoutbook remains the official advancement record. Features may change during Beta.</p></div></details></div>
       <noscript><p>JavaScript is required to sign in.</p></noscript>
     </div>

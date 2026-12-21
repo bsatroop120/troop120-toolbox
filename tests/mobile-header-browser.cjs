@@ -12,7 +12,7 @@ assert.ok(header,"Expected the real header markup");
 const shell=fs.readFileSync(path.join("docs",activeAsset("mobile-shell","js")),"utf8");
 const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,...(process.env.BASECAMP_CHROMIUM_EXECUTABLE?{executablePath:process.env.BASECAMP_CHROMIUM_EXECUTABLE}:{})});
  try{
   const page=await browser.newPage({viewport:{width:1440,height:850}});
   await page.setContent(fixture);
@@ -41,7 +41,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     const hero=document.querySelector(".login-hero").getBoundingClientRect(),panel=document.querySelector(".login-panel").getBoundingClientRect();
-    const card=rect("login-card"),field=rect("login-email-address"),emailButton=rect("email-auth-send-code"),googleButton=rect("google-sign-in"),brand=document.querySelector(".login-brand").getBoundingClientRect();
+    const card=rect("login-card"),field=document.getElementById("email-auth-address").parentElement.getBoundingClientRect(),emailButton=rect("email-auth-submit"),googleButton=rect("google-sign-in"),brand=document.querySelector(".login-brand").getBoundingClientRect();
     return {hero:hero.toJSON(),panel:panel.toJSON(),card:card.toJSON(),field:field.toJSON(),emailButton:emailButton.toJSON(),googleButton:googleButton.toJSON(),brand:brand.toJSON(),email:field.top,google:googleButton.top,methods:rect("email-auth-methods").top,title:getComputedStyle(document.getElementById("title")).textAlign,create:rect("email-auth-create-choice").top,mobile:rect("login-mobile-app").top,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,footer:document.querySelector(".login-footer").getBoundingClientRect().bottom,header:getComputedStyle(document.querySelector(".site-header")).display};
    });
    assert.ok(layout.google<layout.methods&&layout.methods<layout.email&&layout.email<layout.create&&layout.create<layout.mobile,"Google, email method selector, email form, account creation, and mobile entry are in approved order");
@@ -74,6 +74,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.locator(".login-beta-notice").waitFor({state:"visible"});
   await page.locator(".login-help summary").click();
   await page.setViewportSize({width:320,height:640});
+  assert.equal(await page.locator("#email-auth-password-choice").getAttribute("aria-pressed"),"true");
+  await page.locator("#email-auth-code-choice").click();
   await page.locator("#login-email-address").fill("member@example.com");
   await page.locator("#email-auth-send-code").click();
   await page.locator("#email-auth-code").waitFor({state:"visible"});
