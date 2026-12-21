@@ -16,3 +16,36 @@
 .ap-print-report{display:none}
 @media(max-width:680px){.ap-filter{flex:1 1 45%;min-width:0}.ap-table{min-width:38rem}.ap-toolbar button{flex:1 1 auto}}
 @media print{body.ap-printing>*:not(.ap-print-report){display:none!important}body.ap-printing .ap-print-report{display:block!important;color:#000;background:white;font-size:11pt} .ap-print-report section{break-inside:avoid}.ap-print-report h2{font-size:13pt}.ap-print-report p{margin:.25rem 0}}
+
+/* Planner controls inherit the application's full-width button default.
+   Scope compact controls to this workspace and leave other pages untouched. */
+#leadership-advancement-planning-content .ap-filters,
+#leadership-advancement-planning-content .ap-toolbar{align-items:center;gap:8px;margin:14px 0}
+#leadership-advancement-planning-content .ap-filters>button,
+#leadership-advancement-planning-content .ap-toolbar>button{
+ width:auto;min-height:38px;flex:0 1 auto;justify-content:center;
+ padding:8px 14px;font-size:13px;line-height:1.25
+}
+#leadership-advancement-planning-content .ap-filter{min-width:140px}
+#leadership-advancement-planning-content .ap-filter summary{min-height:38px;box-sizing:border-box;display:flex;align-items:center;cursor:pointer;padding:8px 12px;border:1px solid var(--theme-border,#cbd5df);border-radius:7px}
+#leadership-advancement-planning-content .ap-filter summary::before{content:"▾";margin-right:8px}
+#leadership-advancement-planning-content .ap-toolbar button[aria-pressed="true"]{background:var(--theme-primary,#245b45);color:#fff;border-color:var(--theme-primary,#245b45);text-decoration:none}
+#leadership-advancement-planning-content .ap-table{font-size:14px}
+#leadership-advancement-planning-content .ap-table th{background:var(--theme-surface,#f1f5ef);border-bottom:1px solid var(--theme-border,#dce5da)}
+#leadership-advancement-planning-content .ap-table th,
+#leadership-advancement-planning-content .ap-table td{padding:10px 12px;border-bottom:1px solid var(--theme-border,#dce5da)}
+#leadership-advancement-planning-content .ap-table th button,
+#leadership-advancement-planning-content .ap-table td button{
+ width:auto;min-height:0;display:inline-flex;justify-content:flex-start;
+ padding:3px 0;border:0;background:transparent;box-shadow:none;
+ color:inherit;text-align:left;font:inherit
+}
+#leadership-advancement-planning-content .ap-table td button{color:var(--theme-primary,#245b45);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+#leadership-advancement-planning-content .ap-table button:focus-visible,
+#leadership-advancement-planning-content .ap-filter summary:focus-visible{outline:2px solid var(--theme-primary,#245b45);outline-offset:3px}
+#leadership-advancement-planning-content .ap-scout>button{width:auto;min-height:38px;justify-content:flex-start;padding:8px 12px}
+@media(max-width:680px){
+ #leadership-advancement-planning-content .ap-filter{flex:1 1 45%;min-width:0}
+ #leadership-advancement-planning-content .ap-filters>button,
+ #leadership-advancement-planning-content .ap-toolbar>button{min-height:44px;flex:1 1 auto}
+}
