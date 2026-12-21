@@ -49,3 +49,27 @@
  #leadership-advancement-planning-content .ap-filters>button,
  #leadership-advancement-planning-content .ap-toolbar>button{min-height:44px;flex:1 1 auto}
 }
+
+/* Keep open menus out of the filter row's layout and above the results. */
+#leadership-advancement-planning-content .ap-filter[open]{z-index:20}
+#leadership-advancement-planning-content .ap-choices{
+ position:absolute;top:calc(100% + 4px);left:0;z-index:20;
+ box-sizing:border-box;width:max-content;min-width:100%;max-width:min(320px,calc(100vw - 32px));
+ max-height: min(320px, 50vh);overflow:auto;
+ padding:6px;background:var(--theme-surface,#fff);color:var(--theme-text,#182e28);
+ border:1px solid var(--theme-border,#cbd5df);border-radius:7px;
+ box-shadow:0 6px 18px rgba(0,0,0,.18)
+}
+#leadership-advancement-planning-content .ap-choices label{
+ display:flex;align-items:center;justify-content:flex-start;gap:10px;
+ margin:0;padding:8px;min-height:38px;box-sizing:border-box;
+ font-size:14px;font-weight:400;line-height:1.3;cursor:pointer
+}
+#leadership-advancement-planning-content .ap-choices input[type="checkbox"]{
+ display:block;flex:0 0 auto;width:16px;height:16px;min-height:0;margin:0;padding:0
+}
+#leadership-advancement-planning-content .ap-choices label span{flex:1 1 auto}
+@media(max-width:680px){
+ #leadership-advancement-planning-content .ap-filter:nth-child(even) .ap-choices{left:auto;right:0}
+ #leadership-advancement-planning-content .ap-choices label{min-height:44px}
+}

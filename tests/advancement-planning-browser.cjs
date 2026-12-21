@@ -4,6 +4,7 @@ async function run(browser,mobile){
  const page=await browser.newPage({viewport:{width:mobile?390:1200,height:800},isMobile:mobile,hasTouch:mobile});
  try{
   await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><section id="leadership-advancement-planning-content"></section>');
+  await page.addStyleTag({path:"docs/styles-v105.css"});
   await page.addStyleTag({path:"docs/advancement-planning-v1.css"});
   for(const path of ["scoutbook-overlay-v9.js","advancement-planning-categories-v1.js","advancement-planning-model-v1.js","advancement-planning-v1.js"])await page.addScriptTag({path:"docs/"+path});
   await page.evaluate(async()=>{
@@ -17,6 +18,16 @@ async function run(browser,mobile){
    await window.planner.open();
   });
   assert.ok((await page.locator("tbody tr").first().innerText()).includes("Sheet bend"));
+  const rank=page.locator('[data-filter="rank"] summary'),patrol=page.locator('[data-filter="patrol"] summary');
+  const beforeRank=await rank.boundingBox(),beforePatrol=await patrol.boundingBox(),beforeToolbar=await page.locator(".ap-toolbar").boundingBox();
+  await rank.click();
+  const afterRank=await rank.boundingBox(),afterPatrol=await patrol.boundingBox(),afterToolbar=await page.locator(".ap-toolbar").boundingBox();
+  assert.ok(Math.abs(beforeRank.y-afterRank.y)<1&&Math.abs(beforePatrol.y-afterPatrol.y)<1&&Math.abs(beforeToolbar.y-afterToolbar.y)<1,"opening dropdown must not move controls");
+  const menu=page.locator('[data-filter="rank"] .ap-choices'),label=menu.locator("label").first(),check=label.locator("input");
+  const menuBox=await menu.boundingBox(),labelBox=await label.boundingBox(),checkBox=await check.boundingBox();
+  assert.ok(menuBox.x>=0&&menuBox.x+menuBox.width<=await page.evaluate(()=>innerWidth),"dropdown fits viewport");
+  assert.ok(Math.abs((checkBox.y+checkBox.height/2)-(labelBox.y+labelBox.height/2))<2,"checkbox aligns with label");
+  await rank.click();
   await page.getByRole("button",{name:"Expand All"}).click();
   assert.ok(await page.getByText("Fictional A — Eagle",{exact:true}).first().isVisible());
   await page.getByRole("button",{name:"Collapse All"}).click();
@@ -27,6 +38,7 @@ async function run(browser,mobile){
   await page.locator('[data-filter="category"] summary').click();
   await page.getByLabel("Cooking and Tools",{exact:true}).check();
   assert.equal(await page.locator("tbody tr").count(),1);
+  await page.locator('[data-filter="category"] summary').click();
   await page.getByRole("button",{name:"By Scout"}).click();
   await page.getByRole("button",{name:"Expand All"}).click();
   assert.equal(await page.locator(".ap-scout").count(),2);
