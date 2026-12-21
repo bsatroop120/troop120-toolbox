@@ -73,3 +73,23 @@
  #leadership-advancement-planning-content .ap-filter:nth-child(even) .ap-choices{left:auto;right:0}
  #leadership-advancement-planning-content .ap-choices label{min-height:44px}
 }
+
+/* By Scout: keep each checkbox aligned with its requirement and avoid
+   repeating the same imported description below the heading. */
+#leadership-advancement-planning-content .ap-scout-need{
+ display:grid;grid-template-columns:18px minmax(0,1fr);
+ column-gap:10px;row-gap:2px;align-items:start;
+ margin:0;padding:10px 0;border-bottom:1px solid var(--theme-border,#dce5da)
+}
+#leadership-advancement-planning-content .ap-scout-need input[type="checkbox"]{
+ display:block;grid-column:1;grid-row:1;width:16px;height:16px;
+ min-width:0;min-height:0;margin:2px 0 0;padding:0
+}
+#leadership-advancement-planning-content .ap-scout-need strong{
+ grid-column:2;grid-row:1;line-height:20px
+}
+#leadership-advancement-planning-content .ap-scout-need .ap-description{
+ grid-column:2;grid-row:2;width:auto;line-height:1.35
+}
+#leadership-advancement-planning-content .ap-scout-need .ap-description p{display:none}
+#leadership-advancement-planning-content .ap-scout-need .ap-description a{font-size:13px}
