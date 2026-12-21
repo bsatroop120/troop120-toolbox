@@ -91,13 +91,16 @@ jobs:
           node --check docs/advancement-note-sizing-v1.js
           node -e 'const {chromium,webkit}=require("playwright");(async()=>{for(const engine of [chromium,webkit]){const b=await engine.launch();await b.close();console.log(engine.name()+" ready")}})().catch(e=>{console.error(e);process.exit(1)})'
           node tests/advancement-note-sizing-browser.cjs
-          node --test tests/advancement-planning-categories.test.cjs tests/advancement-planning-model.test.cjs
-          node tests/advancement-planning-browser.cjs
           node --test tests/merit-badge-editions.test.cjs tests/scoutbook-merit-progress.test.cjs
           node tests/merit-badge-library-browser.cjs
           node tests/resource-sections-browser.cjs
           node tests/event-resource-packing-browser.cjs
           node --test tests/resource-center.test.cjs
+      - name: Advancement Planning checks
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
+        run: |
+          node --test tests/advancement-planning-categories.test.cjs tests/advancement-planning-model.test.cjs
+          node tests/advancement-planning-browser.cjs
       - name: Leadership Permissions draft checks
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
         run: |
