@@ -4,7 +4,7 @@
   const features=Object.freeze([
     ["reports","Leadership Reports"],["plc-agendas","PLC Agendas"],["plc-minutes","PLC Minutes"],
     ["committee-minutes","Committee Minutes"],["attendance","Attendance"],["quartermaster","Quartermaster"],
-    ["meeting-plans","Meeting Plans"],["announcements","Announcements"]
+    ["meeting-plans","Meeting Plans"],["announcements","Announcements"],["advancement-planning","Advancement Planning"]
   ].map(Object.freeze));
   const standard=["Own Reports","View","View","None","None","None","View","None"];
   const rows=Object.freeze([
@@ -23,10 +23,11 @@
     ["chaplain-aide","Chaplain's Aide",standard],["den-chief","Den Chief",standard],["outdoor-ethics","Outdoor Ethics Guide",standard],
     ["webmaster","Webmaster",standard],["bugler","Bugler",standard],["oa-representative","Order of the Arrow Representative",standard],
     ["troop-member","Troop Member",["None","View","View","None","None","None","View","None"]]
-  ].map(([id,label,values])=>Object.freeze({id,label,values:Object.freeze([...values])})));
+  ].map(([id,label,values])=>Object.freeze({id,label,values:Object.freeze([...values,["adult-admin","adult-leader","senior-patrol-leader","assistant-senior-patrol-leader","junior-assistant-scoutmaster","patrol-leader","assistant-patrol-leader","troop-guide","instructor"].includes(id)?"View":"None"])})));
   const roleIds=new Set(rows.map(r=>r.id)),featureIds=new Set(features.map(f=>f[0]));
   function options(role,feature){
     if(!roleIds.has(role)||!featureIds.has(feature))return [];
+    if(feature==="advancement-planning")return ["None","View"];
     if(feature==="reports"){
       if(role==="parent")return ["None","Linked Scout","View All"];
       if(role==="adult-admin"||role==="adult-leader")return ["None","View All"];
@@ -43,8 +44,8 @@
     const out=defaults();
     for(const r of rows){
       if(!Object.hasOwn(value,r.id))return null;
-      const row=value[r.id];if(!row||typeof row!=="object"||Array.isArray(row)||Object.keys(row).length!==features.length)return null;
-      for(const [id] of features){if(!Object.hasOwn(row,id)||!options(r.id,id).includes(row[id]))return null;out[r.id][id]=row[id];}
+      const row=value[r.id];if(!row||typeof row!=="object"||Array.isArray(row)||![features.length,features.length-1].includes(Object.keys(row).length))return null;
+      for(const [id] of features){if(id==="advancement-planning"&&!Object.hasOwn(row,id)&&Object.keys(row).length===features.length-1)continue;if(!Object.hasOwn(row,id)||!options(r.id,id).includes(row[id]))return null;out[r.id][id]=row[id];}
     }
     return out;
   }

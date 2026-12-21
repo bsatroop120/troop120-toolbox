@@ -1,8 +1,8 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
 const {activeAsset}=require("./active-assets.cjs"),m=require("../docs/"+activeAsset("leadership-permissions"));
-test("All 21 roles and eight features have valid, independent default values",()=>{
- const d=m.defaults();assert.equal(m.rows.length,21);assert.equal(m.features.length,8);
+test("All 21 roles and nine features have valid, independent default values",()=>{
+ const d=m.defaults();assert.equal(m.rows.length,21);assert.equal(m.features.length,9);
  assert.equal(new Set(m.rows.map(r=>r.id)).size,21);
  assert.deepEqual(m.validate(d),d);
  for(const r of m.rows){assert.equal(d[r.id]["plc-agendas"],"View");assert.equal(d[r.id]["meeting-plans"],"View");assert.notEqual(d[r.id]["plc-minutes"],"None");}
@@ -44,9 +44,9 @@ test("Unit Admin row uses the same dynamic display label as the role editor with
  const old=require("../docs/leadership-permissions-v1.js"),roles=require("../docs/"+activeAsset("unit-admin-roles"));
  const row=m.rows.find(r=>r.id==="adult-admin");assert.equal(row.label,"Troop Admin");assert.ok(!m.rows.some(r=>r.label==="Site Admin"||r.label==="Adult Administrator"));
  for(const unit of ["Troop 120","Pack 162","Crew 1","Ship 3","Other"]){const label=roles.unitLabel(unit);assert.equal(m.roleLabel(row,label),label);assert.equal(m.roleLabel(m.rows[1],label),"Adult Leader");}
- assert.equal(m.roleLabel(row,"Site Admin"),"Unit Admin");assert.deepEqual(m.defaults(),old.defaults());
- assert.deepEqual(m.validate(old.defaults()),old.defaults());assert.equal(m.key({unit:"u",actor:"a"}),old.key({unit:"u",actor:"a"}));
- for(const r of m.rows)for(const [id] of m.features)assert.deepEqual(m.options(r.id,id),old.options(r.id,id));
+ assert.equal(m.roleLabel(row,"Site Admin"),"Unit Admin");const legacy=old.defaults();const withoutPlanning=Object.fromEntries(Object.entries(m.defaults()).map(([id,row])=>{const {"advancement-planning":ignored,...rest}=row;return [id,rest];}));assert.deepEqual(withoutPlanning,legacy);
+ assert.deepEqual(m.validate(old.defaults()),m.defaults());assert.equal(m.key({unit:"u",actor:"a"}),old.key({unit:"u",actor:"a"}));
+ for(const r of m.rows)for(const [id] of m.features)assert.deepEqual(m.options(r.id,id),id==="advancement-planning"?["None","View"]:old.options(r.id,id));
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");assert.match(app,/createBasecampLeadershipPermissionsDraft\(\{el,getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
 });
 

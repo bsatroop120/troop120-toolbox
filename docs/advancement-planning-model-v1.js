@@ -14,10 +14,11 @@
         const rank=ranks[index],record=data.rankData.get(rank);
         if(!record || record.earned || index<=highest || ["Star","Life","Eagle"].includes(data.highest) || ["Star","Life","Eagle"].includes(data.reported))continue;
         for(const row of record.rows.values()){
-          if(row.date || categories.category(rank,row.id)===undefined)continue;
+          const source=scout.snapshot.rank_rows.filter(x=>x[0]===rank&&x[1]===row.id);
+          if(!source.every(x=>typeof x[3]==="string"&&/^[_\s]*$/.test(x[3])) || row.date || categories.category(rank,row.id)===undefined)continue;
           const key=rank+"|"+row.id;
-          if(!grouped.has(key))grouped.set(key,{rank,id:row.id,category:categories.category(rank,row.id),scouts:[]});
-          grouped.get(key).scouts.push({id:scout.id,name:scout.name,patrol:scout.patrol});
+          if(!grouped.has(key))grouped.set(key,{rank,id:row.id,category:categories.category(rank,row.id),label:row.label||"Requirement "+row.id,scouts:[]});
+          if(!grouped.get(key).scouts.some(s=>s.id===scout.id))grouped.get(key).scouts.push({id:scout.id,name:scout.name,patrol:scout.patrol});
         }
       }
     }
