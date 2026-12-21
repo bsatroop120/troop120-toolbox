@@ -1,6 +1,8 @@
 "use strict";
 window.createBasecampAdvancementPlanning=function({client,el,getUnit,getGeneration}){
  const host=el("leadership-advancement-planning-content");
+ document.addEventListener("click",event=>{if(!host.hidden&&!event.target.closest(".ap-filter"))host.querySelectorAll(".ap-filter[open]").forEach(menu=>menu.open=false);});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!host.hidden)host.querySelectorAll(".ap-filter[open]").forEach(menu=>{menu.open=false;menu.querySelector("summary")?.focus();});});
  const ranks=["Scout","Tenderfoot","Second Class","First Class"];
  const categories=window.BasecampAdvancementCategories,model=window.BasecampAdvancementPlanningModel;
  const reference="https://www.scouting.org/wp-content/uploads/2025/12/Scouts-BSA-Rank-Requirements.pdf";
