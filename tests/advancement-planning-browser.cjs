@@ -42,6 +42,11 @@ async function run(browser,mobile){
   await page.getByRole("button",{name:"By Scout"}).click();
   await page.getByRole("button",{name:"Expand All"}).click();
   assert.equal(await page.locator(".ap-scout").count(),2);
+  const need=page.locator(".ap-scout-need").first(),mark=need.locator("input"),heading=need.locator("strong"),reference=need.locator(".ap-description a");
+  const markBox=await mark.boundingBox(),headingBox=await heading.boundingBox(),referenceBox=await reference.boundingBox();
+  assert.ok(Math.abs((markBox.y+markBox.height/2)-(headingBox.y+headingBox.height/2))<=3,"checkbox must align with requirement");
+  assert.ok(Math.abs(referenceBox.x-headingBox.x)<=2,"reference must align with requirement text");
+  assert.equal(await need.locator(".ap-description p").isVisible(),false,"do not repeat description");
   await page.getByRole("button",{name:"Reset Filters"}).click();
   await page.getByRole("button",{name:"By Requirement"}).click();
   assert.equal(await page.locator("tbody tr").count(),2);
