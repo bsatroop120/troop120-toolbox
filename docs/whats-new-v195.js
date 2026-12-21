@@ -1092,7 +1092,8 @@ const basecampReleaseHistory=[
   ["2026-12-17",false,"Easier custom button creation","Simplified destination and source choices, inline written content, single-file uploads and clearer saving make button editing easier.","4826a08"],
   ["2026-12-17",false,"Cleaner Navigation & Resources","Choose a navigation item before its settings appear. Clearer section headings, contrast and compact Quick Links make administration easier on desktop and mobile.","ab308f5"],
   ["2026-12-17",false,"Venmo settings location","Venmo settings are now under Administration, Unit & Members, after Color Scheme.","4cfb8f4"],
-  ["2026-12-17",false,"Photo and album settings","Album category checkboxes align with their labels, and Photo & Album Settings is available in Administration Quick Links.","eef6106"]
+  ["2026-12-17",false,"Photo and album settings","Album category checkboxes align with their labels, and Photo & Album Settings is available in Administration Quick Links.","eef6106"],
+  ["2026-12-20",true,"Advancement Planning","Authorized leaders can open Advancement Planning under PLC & Leadership to find outstanding Scout through First Class requirements from the latest Scoutbook advancement import. Filter by patrol, Scout, rank or official category; review needs by requirement or Scout; and print all filtered requirements or a selected instruction plan.","PR #316–319"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");
