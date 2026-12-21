@@ -38,6 +38,7 @@ async function run(browser,mobile){
   await page.locator('[data-filter="category"] summary').click();
   await page.getByLabel("Cooking and Tools",{exact:true}).check();
   assert.equal(await page.locator("tbody tr").count(),1);
+  await page.locator('[data-filter="category"] summary').click();
   await page.getByRole("button",{name:"By Scout"}).click();
   await page.getByRole("button",{name:"Expand All"}).click();
   assert.equal(await page.locator(".ap-scout").count(),2);
