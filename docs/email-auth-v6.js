@@ -53,7 +53,7 @@ window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurr
  }
  function clearLogin(){
    loginVersion++;busy=false;sentEmail="";registrationName="";registrationSession=null;
-   el("login-email-start").reset();el("email-auth-form").reset();setMode("choice");
+   el("login-email-start").reset();el("email-auth-form").reset();setMode("password");
    el("email-auth-options").hidden=true;
    el("login-email-separator").hidden=true;el("email-auth-new-account").hidden=true;
    status("");
@@ -62,7 +62,7 @@ window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurr
    clearLogin();
    if(!enabled)return;
    el("email-auth-options").hidden=false;
-   setMode("choice");setBusy(false);
+   setMode("password");setBusy(false);
  }
  function lockForGoogle(){if(enabled)setBusy(true);}
  function validEmail(){

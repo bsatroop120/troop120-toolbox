@@ -19,3 +19,5 @@ html[data-mobile-preview="true"] #login-mobile-app{display:none!important}
 #login-mobile-app .login-mobile-qr img{display:block;width:116px;height:116px;max-width:100%;background:#fff;border-radius:5px}
 #login-mobile-app .login-mobile-qr p{font-size:10px;margin:4px 0 0}
 @media(max-width:720px),(pointer:coarse){#login-mobile-app .login-mobile-qr{display:none}}
+
+.mobile-login-desktop-link{display:none}html[data-mobile-preview="true"] .mobile-login-desktop-link{display:block;margin:10px 0;text-align:center;font-size:14px}

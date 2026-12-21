@@ -1,0 +1,13 @@
+/* Keep the default password form usable on typical short laptop screens. */
+@media(min-width:801px) and (max-height:1000px){
+ #login-card #title{font-size:30px;line-height:1.1;margin-bottom:4px}
+ #login-card #title br{display:none}
+ #login-card #title::after{margin-top:4px}
+ #login-card .login-panel{padding-block:6px}
+ #login-card #login-email-separator{margin-block:4px}
+ #login-card #email-auth-options:is([data-mode="password"],[data-mode="request"]) #email-auth-form{padding:6px 12px;gap:5px}
+ #login-card #email-auth-form #email-auth-forgot{min-height:28px;padding:2px 8px}
+ #login-card #email-auth-new-account{margin-top:5px;padding-top:3px}
+ #login-card #login-mobile-app{padding-block:3px;margin-block:4px}
+}
+#login-card #email-auth-form .field{width:100%;max-width:420px;box-sizing:border-box;justify-self:center}
