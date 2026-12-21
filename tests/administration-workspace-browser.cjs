@@ -835,13 +835,15 @@ async function run(){
           const section=card.querySelector(".administration-section-row");
           const child=card.querySelector(".administration-button-row");
           const a=section.querySelector(".administration-entry-edit"),b=child.querySelector(".administration-entry-edit");
-          return {sectionBackground:getComputedStyle(section).backgroundColor,buttonBackground:getComputedStyle(child).backgroundColor,
+          return {sectionBackground:getComputedStyle(section).backgroundColor,buttonBackground:getComputedStyle(child).backgroundColor,cardBackground:getComputedStyle(card).backgroundColor,pageBackground:getComputedStyle(card.closest(".administration-detail-body")).backgroundColor,sectionDivider:getComputedStyle(section).borderBottomWidth,
             sectionLeft:section.getBoundingClientRect().left,buttonLeft:child.getBoundingClientRect().left,
             sectionAlign:getComputedStyle(a).justifyContent,buttonAlign:getComputedStyle(b).justifyContent,
             sectionWeight:Number(getComputedStyle(a.querySelector("strong")).fontWeight),buttonWeight:Number(getComputedStyle(b.querySelector("strong")).fontWeight),
             rowFits:card.scrollWidth<=card.clientWidth+1,buttonHeight:b.getBoundingClientRect().height};
         });
-        assert.notEqual(hierarchy.sectionBackground,hierarchy.buttonBackground,"Section header has a distinct surface in "+mode);
+        assert.equal(hierarchy.sectionBackground,hierarchy.cardBackground,"Section heading matches the card in "+mode);
+        assert.notEqual(hierarchy.cardBackground,hierarchy.pageBackground,"Card is visibly distinct from page canvas in "+mode);
+        assert.equal(hierarchy.sectionDivider,"1px","Section heading has a divider");
         assert.ok(hierarchy.buttonLeft>hierarchy.sectionLeft+5,"Buttons are visibly nested under their section");
         assert.equal(hierarchy.sectionAlign,"flex-start");assert.equal(hierarchy.buttonAlign,"flex-start");
         assert.ok(hierarchy.sectionWeight>hierarchy.buttonWeight,"Section title is visually dominant");
