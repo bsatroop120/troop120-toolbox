@@ -432,7 +432,12 @@
     },
     "unit_admin_foundation": {
       "file": "unit-admin-foundation-tests.yml",
-      "paths": ["supabase/ci/document_sources_integration.py","supabase/ci/reference-auth.sql","supabase/ci/catalog-audit.sql","supabase/tests/document-sources-candidate.sql","supabase/functions/resource-document-sources/**",
+      "paths": [
+        "supabase/ci/document_sources_integration.py",
+        "supabase/ci/reference-auth.sql",
+        "supabase/ci/catalog-audit.sql",
+        "supabase/tests/document-sources-candidate.sql",
+        "supabase/functions/resource-document-sources/**",
         "stabilization/unit-admin/**",
         "stabilization/resource-management/**",
         "supabase/migrations/*unit_admin_permissions*",
@@ -513,6 +518,7 @@
             "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}",
             "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}",
             "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}",
+            "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}",
             "${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}"
           ]
         },
@@ -528,7 +534,9 @@
     },
     "pages_validation": {
       "file": "pages-pr-validation.yml",
-      "paths": ["supabase/ci/document_storage_release.py","tests/test_document_storage_release.py",
+      "paths": [
+        "supabase/ci/document_storage_release.py",
+        "tests/test_document_storage_release.py",
         ".github/workflows/publish-pages.yml",
         "tests/pages-workflow.test.cjs",
         ".github/workflows/pages-pr-validation.yml",

@@ -92,8 +92,11 @@ const server=http.createServer((req,res)=>{
     assert.equal(await splash.isVisible(),false);
     const google=page.locator("#google-sign-in"),methods=page.locator("#email-auth-methods"),password=page.locator("#email-auth-password-choice"),code=page.locator("#email-auth-code-choice"),start=page.locator("#login-email-address"),address=page.locator("#email-auth-address"),secret=page.locator("#email-auth-password"),eye=page.locator("#email-auth-password-toggle"),create=page.locator("#email-auth-create-choice");
     await methods.waitFor({state:"visible"});
-    assert.equal(await code.getAttribute("aria-pressed"),"true","Passwordless remains the default");
-    assert.equal(await password.getAttribute("aria-pressed"),"false");
+    assert.equal(await password.getAttribute("aria-pressed"),"true","Password remains the default");
+    assert.equal(await code.getAttribute("aria-pressed"),"false");
+    assert.equal(await start.isVisible(),false);
+    assert.equal(await secret.isVisible(),true);
+    await code.click();
     assert.equal(await start.isVisible(),true);
     assert.equal(await secret.isVisible(),false);
     assert.equal(await page.locator("#login-card .intro").count(),0);

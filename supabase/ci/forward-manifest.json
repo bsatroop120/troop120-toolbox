@@ -7104,5 +7104,32 @@
     ],
     "alters": [],
     "test": "supabase/tests/20261217183544_button_resource_cleanup.sql"
+  },
+  {
+    "version": "20261221000100",
+    "path": "supabase/migrations/20261221000100_advancement_planning.sql",
+    "git_blob": "ad6c2506863187b4a809200db69f548fd6a28a96",
+    "requires": [
+      "table:public.units",
+      "table:public.toolbox_scoutbook_reports",
+      "table:public.toolbox_scoutbook_advancement",
+      "table:toolbox_private.scoutbook_verified_matches",
+      "table:public.members",
+      "table:public.patrol_members",
+      "table:public.patrols",
+      "table:toolbox_private.leadership_permission_release",
+      "function:toolbox_private.lp_actor_rows(p_unit_id uuid)",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)"
+    ],
+    "creates": [
+      "function:toolbox_private.advancement_planning_default(",
+      "function:public.can_read_toolbox_advancement_planning(",
+      "function:public.get_toolbox_advancement_planning("
+    ],
+    "alters": [
+      "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)"
+    ],
+    "test": "supabase/tests/advancement_planning.sql"
   }
 ]
