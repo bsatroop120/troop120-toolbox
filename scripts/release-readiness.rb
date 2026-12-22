@@ -81,11 +81,16 @@ module ReleaseReadiness
       pr.fetch('base').fetch('repo').fetch('full_name') == REPO &&
       pr.fetch('head').fetch('repo').fetch('full_name') == REPO,
       'External/fork PRs must be reviewed and moved to a repository branch before release; restricted browser suites cannot silently skip.')
-    base = pr.fetch('base').fetch('sha')
+    event_base = pr.fetch('base').fetch('sha')
     head = pr.fetch('head').fetch('sha')
-    require_condition([base, head].all? { |sha| sha.match?(/\A[0-9a-f]{40}\z/) }, 'Invalid PR commit SHA')
+    require_condition([event_base, head].all? { |sha| sha.match?(/\A[0-9a-f]{40}\z/) }, 'Invalid PR commit SHA')
     commit, parent1, parent2, *extra = git('rev-list', '--parents', '-n', '1', 'HEAD').strip.split
-    require_condition(commit == ENV.fetch('GITHUB_SHA') && parent1 == base && parent2 == head && extra.empty?, 'Checkout is not the exact PR merge commit for this event')
+    base_ref = pr.fetch('base').fetch('ref')
+    current_base = git('rev-parse', "refs/remotes/origin/#{base_ref}").strip
+    require_condition(commit == ENV.fetch('GITHUB_SHA') && parent1 == current_base && parent2 == head && extra.empty? &&
+      git('merge-base', '--is-ancestor', event_base, current_base).then { true },
+      'Checkout is not the exact PR merge commit for the current base and head')
+    base = current_base
     changed = git('diff', '--name-only', '--no-renames', '-z', "#{base}...#{head}").split("\0")
     require_condition(changed.all? { |file| file.valid_encoding? }, 'Invalid changed path encoding')
     [changed, pr.fetch('base').fetch('ref')]
@@ -101,6 +106,15 @@ module ReleaseReadiness
     final = jobs.fetch('release_readiness')
     require_condition(final.fetch('name') == 'CI / Release Readiness' && final.fetch('if') == '${{ always() }}' &&
       final.fetch('needs').sort == (suites.keys + ['release_plan']).sort && !final.key?('continue-on-error'), 'Release gate must run after every suite regardless of failures')
+    require_condition(final.fetch('permissions') == { 'contents' => 'read', 'statuses' => 'write' },
+      'Only the final gate may write the exact required release status')
+    status_step = final.fetch('steps').last
+    require_condition(status_step.fetch('name') == 'Associate the successful gate with the tested merge commit' &&
+      status_step.fetch('uses') == 'actions/github-script@v7' &&
+      status_step.dig('with', 'script').include?("sha: context.sha") &&
+      status_step.dig('with', 'script').include?("context: 'CI / Release Readiness'") &&
+      status_step.dig('with', 'script').include?("state: 'success'"),
+      'The final gate must associate its success with the tested PR merge commit')
     require_condition(!jobs.fetch('release_plan').key?('if') && !jobs.fetch('release_plan').key?('continue-on-error'), 'Release test planning cannot be skipped')
     Dir.glob(File.join(WF, '*.{yml,yaml}')).each do |path|
       file = File.basename(path)

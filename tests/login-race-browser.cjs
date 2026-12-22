@@ -29,6 +29,17 @@ async function run(width,dark){
   assert.equal(await page.locator("#dashboard-login-race .login-race-card-title").textContent(),"Leaderboard");
   const visibleOrder=await page.evaluate(()=>[...document.querySelectorAll("#dashboard-panel .dashboard-metrics > *")].filter(e=>getComputedStyle(e).display!=="none"&&!e.hidden).sort((a,b)=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return Math.abs(x.top-y.top)>2?x.top-y.top:x.left-y.left}).map(e=>e.id||e.querySelector("h3")?.textContent));
   assert.deepEqual(visibleOrder,width<650?["home-family-dashboard","dashboard-login-race"]:["home-family-dashboard","dashboard-login-race","Active Scouts","Patrols","Adult Leaders"],JSON.stringify({width,visibleOrder}));
+  if(width>=1400){
+   const cardWidths=()=>page.evaluate(()=>({personal:document.getElementById("home-family-dashboard").getBoundingClientRect().width,leaderboard:document.getElementById("dashboard-login-race").getBoundingClientRect().width,stats:[...document.querySelectorAll("#dashboard-panel .dashboard-troop-stat")].map(e=>e.getBoundingClientRect().width)}));
+   let sizes=await cardWidths();
+   assert.ok(sizes.personal>sizes.leaderboard&&sizes.leaderboard>Math.max(...sizes.stats),JSON.stringify({width,personalFirst:sizes}));
+   assert.ok(Math.max(...sizes.stats)-Math.min(...sizes.stats)<2,JSON.stringify({width,personalFirst:sizes}));
+   await page.locator("#home-family-dashboard").evaluate(e=>e.hidden=true);
+   sizes=await cardWidths();
+   assert.ok(sizes.leaderboard>Math.max(...sizes.stats),JSON.stringify({width,withoutPersonal:sizes}));
+   assert.ok(Math.max(...sizes.stats)-Math.min(...sizes.stats)<2,JSON.stringify({width,withoutPersonal:sizes}));
+   await page.locator("#home-family-dashboard").evaluate(e=>e.hidden=false);
+  }
   assert.deepEqual(await page.locator("#dashboard-login-race .login-race-card-category").allTextContents(),["TroopActivities","Logins","TroopMeetings"]);
   const card=await page.locator("#dashboard-login-race").boundingBox();
   assert.ok(card.width>150&&card.right===undefined);

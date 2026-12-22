@@ -178,7 +178,7 @@ const server=http.createServer((req,res)=>{
       const visible=[...el.querySelectorAll(":scope > .dashboard-stat")].filter(node=>getComputedStyle(node).display!=="none"&&node.getBoundingClientRect().height>0);
       return {row:rect(el),cards:visible.map(node=>({id:node.id,...rect(node)})),gap:parseFloat(getComputedStyle(el).rowGap)||0,overflow:el.scrollWidth-el.clientWidth};
      });
-     assert.deepEqual(layout.cards.map(card=>card.id),hasPersonal?["dashboard-login-race","home-family-dashboard"]:["dashboard-login-race"],"Only the intended mobile metric cards are visible, in order");
+     assert.deepEqual(layout.cards.map(card=>card.id),hasPersonal?["home-family-dashboard","dashboard-login-race"]:["dashboard-login-race"],"Only the intended mobile metric cards are visible, in order");
      assert.ok(layout.overflow<=2,"Metrics row has no horizontal overflow");
      for(const card of layout.cards){
       assert.ok(Math.abs(card.left-layout.row.left)<=2&&Math.abs(card.width-layout.row.width)<=2,"Each visible mobile metric card occupies its full row width");
