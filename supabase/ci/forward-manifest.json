@@ -7161,5 +7161,27 @@
       "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)"
     ],
     "test": "supabase/tests/116b_next_event_header.sql"
+  },
+  {
+    "version": "20261222000100",
+    "path": "supabase/migrations/20261222000100_login_patrol_average.sql",
+    "git_blob": "39556004cf98278e1f47e236adcae9c424d56993",
+    "requires": [
+      "schema:toolbox_private",
+      "table:auth.sessions",
+      "table:toolbox_private.login_race_events",
+      "table:toolbox_private.login_race_settings",
+      "table:public.members",
+      "table:public.member_accounts",
+      "table:public.patrol_members",
+      "table:public.patrols",
+      "table:public.user_roles",
+      "function:toolbox_private.login_race_member("
+    ],
+    "creates": [
+      "function:toolbox_private.read_login_patrol_leaderboard(p_unit_id uuid, p_period text, p_day date)",
+      "function:public.get_toolbox_login_patrol_leaderboard(p_unit_id uuid, p_period text, p_day date)"
+    ],
+    "test": "supabase/tests/183b_login_patrol_average.sql"
   }
 ]
