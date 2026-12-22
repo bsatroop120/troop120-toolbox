@@ -1813,3 +1813,39 @@
 #main #administration-workspace .administration-editor-footer[hidden] { display: none; }
 
 .administration-dashboard-open-behavior{display:flex;flex-wrap:wrap;gap:.5rem 1rem}.administration-dashboard-open-behavior label,.administration-dashboard-exclusion-list label{display:flex;align-items:center;gap:.45rem}.administration-dashboard-exclusion-list{max-height:18rem;overflow:auto;display:grid;gap:.3rem;padding:.5rem;border:1px solid var(--border-color,#8885);border-radius:.5rem}.administration-dashboard-exclusion-list label{min-width:0;overflow-wrap:anywhere}
+
+/* Compact controls in the Add/Edit Button dialog, including Drive folder exclusions. */
+#main #administration-layout dialog .administration-button-editor input[type="checkbox"],
+#main #administration-layout dialog .administration-button-editor input[type="radio"] {
+  appearance: auto;
+  box-sizing: border-box;
+  width: 18px;
+  min-width: 18px;
+  max-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  flex: 0 0 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--admin-focus);
+}
+#main #administration-layout dialog .administration-button-editor .administration-dashboard-open-behavior label,
+#main #administration-layout dialog .administration-button-editor .administration-dashboard-exclusion-list label {
+  min-height: 26px;
+}
+#main #administration-layout dialog .administration-button-editor .administration-dashboard-exclusions > button {
+  align-self: flex-start;
+  width: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+}
+@media (max-width: 600px) {
+  #main #administration-layout dialog .administration-button-editor button,
+  #main #administration-layout dialog .administration-button-editor .administration-destination-editor a {
+    min-height: 36px;
+  }
+  #main #administration-layout dialog .administration-button-editor .administration-dashboard-exclusions > button {
+    min-height: 36px;
+  }
+}
