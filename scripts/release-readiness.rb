@@ -81,11 +81,16 @@ module ReleaseReadiness
       pr.fetch('base').fetch('repo').fetch('full_name') == REPO &&
       pr.fetch('head').fetch('repo').fetch('full_name') == REPO,
       'External/fork PRs must be reviewed and moved to a repository branch before release; restricted browser suites cannot silently skip.')
-    base = pr.fetch('base').fetch('sha')
+    event_base = pr.fetch('base').fetch('sha')
     head = pr.fetch('head').fetch('sha')
-    require_condition([base, head].all? { |sha| sha.match?(/\A[0-9a-f]{40}\z/) }, 'Invalid PR commit SHA')
+    require_condition([event_base, head].all? { |sha| sha.match?(/\A[0-9a-f]{40}\z/) }, 'Invalid PR commit SHA')
     commit, parent1, parent2, *extra = git('rev-list', '--parents', '-n', '1', 'HEAD').strip.split
-    require_condition(commit == ENV.fetch('GITHUB_SHA') && parent1 == base && parent2 == head && extra.empty?, 'Checkout is not the exact PR merge commit for this event')
+    base_ref = pr.fetch('base').fetch('ref')
+    current_base = git('rev-parse', "refs/remotes/origin/#{base_ref}").strip
+    require_condition(commit == ENV.fetch('GITHUB_SHA') && parent1 == current_base && parent2 == head && extra.empty? &&
+      git('merge-base', '--is-ancestor', event_base, current_base).then { true },
+      'Checkout is not the exact PR merge commit for the current base and head')
+    base = current_base
     changed = git('diff', '--name-only', '--no-renames', '-z', "#{base}...#{head}").split("\0")
     require_condition(changed.all? { |file| file.valid_encoding? }, 'Invalid changed path encoding')
     [changed, pr.fetch('base').fetch('ref')]
