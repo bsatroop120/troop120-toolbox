@@ -170,11 +170,11 @@ body.mobile-basecamp #dashboard-panel #dashboard-login-race{grid-column:1/-1}
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden]))>.dashboard-personal-stat{grid-column:span 3}
 }
 @container leaderboard-dashboard (min-width:850px){
-  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):not(:has(>.dashboard-personal-stat:not([hidden]))){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(270px,1.8fr)}
+  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):not(:has(>.dashboard-personal-stat:not([hidden]))){grid-template-columns:minmax(270px,1.8fr) repeat(3,minmax(0,1fr))}
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):not(:has(>.dashboard-personal-stat:not([hidden])))>:is(.dashboard-troop-stat,#dashboard-login-race){grid-column:auto}
 }
 @container leaderboard-dashboard (min-width:1080px){
-  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):has(>.dashboard-personal-stat:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr)) minmax(270px,1.65fr) minmax(360px,2.1fr)}
+  body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):has(>.dashboard-personal-stat:not([hidden])){grid-template-columns:minmax(360px,2.1fr) minmax(270px,1.65fr) repeat(3,minmax(0,1fr))}
   body:not(.mobile-basecamp) #dashboard-panel .dashboard-metrics:has(>#dashboard-login-race:not([hidden])):has(>.dashboard-personal-stat:not([hidden]))>:is(.dashboard-troop-stat,#dashboard-login-race,.dashboard-personal-stat){grid-column:auto}
 }
 @media(max-width:650px){

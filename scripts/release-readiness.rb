@@ -101,6 +101,15 @@ module ReleaseReadiness
     final = jobs.fetch('release_readiness')
     require_condition(final.fetch('name') == 'CI / Release Readiness' && final.fetch('if') == '${{ always() }}' &&
       final.fetch('needs').sort == (suites.keys + ['release_plan']).sort && !final.key?('continue-on-error'), 'Release gate must run after every suite regardless of failures')
+    require_condition(final.fetch('permissions') == { 'contents' => 'read', 'statuses' => 'write' },
+      'Only the final gate may write the exact required release status')
+    status_step = final.fetch('steps').last
+    require_condition(status_step.fetch('name') == 'Associate the successful gate with the tested merge commit' &&
+      status_step.fetch('uses') == 'actions/github-script@v7' &&
+      status_step.dig('with', 'script').include?("sha: context.sha") &&
+      status_step.dig('with', 'script').include?("context: 'CI / Release Readiness'") &&
+      status_step.dig('with', 'script').include?("state: 'success'"),
+      'The final gate must associate its success with the tested PR merge commit')
     require_condition(!jobs.fetch('release_plan').key?('if') && !jobs.fetch('release_plan').key?('continue-on-error'), 'Release test planning cannot be skipped')
     Dir.glob(File.join(WF, '*.{yml,yaml}')).each do |path|
       file = File.basename(path)
