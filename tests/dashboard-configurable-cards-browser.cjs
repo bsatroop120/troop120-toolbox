@@ -1,8 +1,15 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
+const admin=fs.readFileSync("docs/administration-layout-v2.js","utf8");
+const migration=fs.readFileSync("supabase/migrations/20261222120000_configurable_dashboard_button_cards.sql","utf8");
+assert.match(admin,/field\("Show on Dashboard",dashboardToggle\)/);
+assert.match(admin,/Dashboard cards: .*of 4 assigned/);
+assert.match(migration,/dashboard_count>4/);
+assert.match(migration,/drop function public\.get_toolbox_dashboard_resource_assignments/);
+assert.doesNotMatch(admin,/#dashboard-plc-title/);
 
-(async()=>{
+async function run(){
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1600,height:900}});
@@ -55,4 +62,6 @@ const {chromium}=require("playwright");
   assert.deepEqual(await page.evaluate(()=>window.__opened),["allowed-1"],"Dashboard card opens its source button");
   console.log("PASS: zero to four cards, independent order, permanent Scoutbook Reports, permission filtering, desktop/tablet/mobile layouts and button destinations.");
  }finally{await browser.close();}
-})().catch(error=>{console.error(error);process.exitCode=1;});
+}
+module.exports=run;
+if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});

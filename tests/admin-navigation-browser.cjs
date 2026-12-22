@@ -141,4 +141,5 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
  }finally{await browser.close();}
  await require("./administration-design-browser.cjs")();
  await require("./administration-workspace-browser.cjs")();
+  await require("./dashboard-configurable-cards-browser.cjs")();
 })().catch(e=>{console.error(e);process.exitCode=1;});
