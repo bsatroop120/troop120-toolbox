@@ -1301,9 +1301,20 @@
         if (!entry || entries !== destinationEntries) destinationEntries.push(rowEntry);
         if(type==="Button")applyDashboardAssignment(rowEntry,dashboardToggle.checked,Number(dashboardPosition.value));
         if (type === "Nav Item") { selected = rowEntry.anchor||rowEntry.id; filter.value=""; }
+        if(type==="Button"){
+          if(dirty()){
+            const controls=[...form.querySelectorAll("input,select,textarea,button")];
+            const disabled=controls.map(node=>node.disabled);
+            controls.forEach(node=>node.disabled=true);
+            submit.textContent="Saving Button…";
+            let saved=false;
+            try{saved=await saveLayout();}
+            finally{controls.forEach((node,index)=>node.disabled=disabled[index]);submit.textContent="Save Button";}
+            if(!saved){showError("Save could not be confirmed. Your changes are still here; correct any issue and try again.");return;}
+          }else status.textContent="Navigation layout saved.";
+        }
         dialog.close();
         render();
-        if(type==="Button"){if(dirty())void saveLayout();else status.textContent="Navigation layout saved.";}
       };
       dialog.oncancel=event=>{event.preventDefault();void cancelEditor();};
       dialog.showModal();
@@ -1421,14 +1432,16 @@
           status.textContent="Layout saved. Member navigation could not refresh; reload to verify.";
         }
         for(const id of removedResources){
-          if(!matches())return;
+          if(!matches())return false;
           const note=await cleanupButtonResource(unit,id,matches);
           if(matches())status.textContent+=note;
         }
+        return true;
       } catch (error) {
         if (matches()) status.textContent=error?.code==="40001"
           ? "The layout changed. Your unsaved edits are retained. Copy any needed edits before reloading."
           : "Save could not be confirmed. Your edits are retained. Retry or reload to check the saved layout.";
+        return false;
       } finally {
         if (matches()) { busy=false; render(); }
       }
