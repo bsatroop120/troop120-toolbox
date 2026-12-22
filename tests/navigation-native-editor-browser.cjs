@@ -1,0 +1,61 @@
+"use strict";
+const fs=require("node:fs"),assert=require("node:assert/strict"),{chromium}=require("playwright");
+(async()=>{
+const browser=await chromium.launch({headless:true});
+try{
+const page=await browser.newPage({viewport:{width:1440,height:900}});
+const errors=[];page.on("pageerror",err=>errors.push(err.message));
+await page.setContent('<main id="main"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout"></div></section><section id="custom-navigation-panel" hidden></section><section id="resource-center-panel"><h2>Troop Desk</h2><div class="troop-desk-group" data-resource-builtin-section="troop-information"><h3 class="troop-desk-group-title">Troop Information</h3><div class="resource-center-grid"><button data-resource-target="resources-annual-calendar-nav">Annual Calendar</button><button data-resource-target="resources-eagles-nav">Eagles Nest</button></div></div><div class="troop-desk-group" data-resource-builtin-section="planning-preparation"><h3 class="troop-desk-group-title">Planning &amp; Preparation</h3><div class="resource-center-grid"></div></div><div class="troop-desk-group" data-resource-builtin-section="troop-services"><h3 class="troop-desk-group-title">Troop Services</h3><div class="resource-center-grid"></div></div></section></main>');
+await page.addStyleTag({content:fs.readFileSync("docs/administration-workspace-v1.css","utf8")});
+await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v3.js","utf8")});
+await page.evaluate(async()=>{
+ let counter=0;
+ if(!crypto.randomUUID)Object.defineProperty(crypto,"randomUUID",{value:()=> "10000000-0000-4000-8000-"+String(++counter).padStart(12,"0")});
+ let layout={revision:0,items:[]};window.writes=[];window.navWrites=[];window.opened=[];
+ const client={async rpc(name,args){
+   if(name==="get_toolbox_admin_navigation_layout"){
+    if(args.p_edit)return {data:{...structuredClone(layout),legacyHidden:["eagles-nest"]}};
+    const items=structuredClone(layout.items),managedNative=items.flatMap(i=>i.sections.flatMap(s=>s.buttons.map(b=>b.native))).filter(Boolean);
+    for(const item of items){item.sections=item.sections.filter(s=>!s.hidden);for(const s of item.sections)s.buttons=s.buttons.filter(b=>!b.hidden);}
+    return {data:{items,managedNative}};
+   }
+   if(name==="save_toolbox_admin_navigation_layout"){window.writes.push(structuredClone(args));layout={revision:layout.revision+1,items:structuredClone(args.p_items)};return {data:structuredClone(layout)};}
+   throw Error(name);
+ }};
+ let order=["overview-panel","resources","leadership-reports"];
+ const el=id=>document.getElementById(id), tool=label=>({label,allowed:()=>true,open:()=>{window.opened.push(label);return true;}});
+ window.editor=window.createBasecampAdministrationLayout({client,getUnit:()=>"fictional",getAdminUnit:()=>"fictional",getGeneration:()=>1,getActor:()=>"fixture",tools:{"annual-calendar":tool("Annual Calendar"),"eagles-nest":tool("Eagles Nest")},icon:()=>document.createElementNS("http://www.w3.org/2000/svg","svg"),editor:el("administration-layout"),nav:el("navigation"),panel:el("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:()=>false,readNavOrder:async()=>order,writeNavOrder:async next=>{order=next;window.navWrites.push(next);}});
+ await window.editor.load();
+});
+const admin=page.locator("#administration-layout");
+await admin.getByRole("button",{name:"Troop Desk",exact:true}).click();
+const first=admin.getByRole("region",{name:"Section: Troop Information"});
+const second=admin.getByRole("region",{name:"Section: Planning & Preparation"});
+assert.equal(await first.getByRole("button",{name:"Eagles Nest (Hidden)",exact:true}).count(),1);
+await first.locator(".administration-button-row").first().dragTo(second.getByRole("button",{name:"Add Button"}));
+await page.getByRole("button",{name:"Save layout",exact:true}).click();
+await page.waitForFunction(()=>window.writes.length===1);
+await page.getByRole("button",{name:"Save layout",exact:true}).waitFor({state:"visible"});
+await page.waitForFunction(()=>document.querySelector("[data-resource-target='resources-annual-calendar-nav']").hasAttribute("data-administration-native-managed"));
+await page.evaluate(()=>window.editor.renderExtension("resource-center-panel",null));
+const live=page.locator("#resource-center-panel");
+assert.equal(await live.locator("[data-administration-destination]").count(),1);
+await live.getByRole("button",{name:"Annual Calendar",exact:true}).click();
+assert.deepEqual(await page.evaluate(()=>window.opened),["Annual Calendar"]);
+const destination=await page.evaluate(()=>window.writes[0].p_items.find(i=>i.anchor==="desk").sections.find(s=>s.builtin==="planning").buttons[0]);
+assert.equal(destination.native,"annual-calendar");assert.equal(destination.target,"annual-calendar");
+await second.getByRole("button",{name:"Annual Calendar",exact:true}).click();
+assert.equal(await page.getByRole("combobox",{name:"Destination type"}).isDisabled(),true);
+await page.getByRole("textbox",{name:"Button label"}).fill("Troop calendar");
+await page.getByRole("button",{name:"Save Button",exact:true}).click();
+await page.locator("dialog").waitFor({state:"hidden"});
+assert.equal(await second.getByRole("button",{name:"Troop calendar",exact:true}).count(),1);
+const nav=page.locator(".administration-layout-list");
+await nav.locator('[data-nav-order-key="resources"] .administration-nav-order-grip').dragTo(nav.locator('[data-nav-order-key="overview-panel"]'));
+await page.getByRole("button",{name:"Save Nav Order"}).click();
+await page.waitForFunction(()=>window.navWrites.length===1);
+assert.equal((await page.evaluate(()=>window.navWrites[0]))[0],"resources");
+assert.deepEqual(errors,[]);
+console.log("PASS: protected native relocation, hidden state, destination protection, actual route, independent nav-order save.");
+}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

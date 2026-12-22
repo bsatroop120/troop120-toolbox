@@ -1849,3 +1849,78 @@
     min-height: 36px;
   }
 }
+
+/* Compact page-layout controls, scoped to the administration editor. */
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-section-buttons {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.35rem; align-items:stretch;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-section-buttons .administration-button-row {
+  display:flex; align-items:center; min-width:0; padding:0; position:relative;
+  background:var(--admin-card); border:1px solid var(--admin-edge); border-radius:.35rem;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-entry-edit {
+  display:flex; flex:1; align-items:center; min-width:0; gap:.35rem; padding:.3rem .4rem;
+  min-height:32px; border:0; background:transparent; text-align:left;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-entry-text {
+  min-width:0; flex:1; overflow:hidden;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-entry-title {
+  font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-entry-meta {
+  display:none;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-entry-edit-hint {
+  font-size:0; border:0; background:transparent; padding:0; min-height:0;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-entry-edit-hint::after {
+  content:"\270E"; font-size:1rem;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-drag-handle {
+  display:none;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row > button:not(:first-child) {
+  position:absolute; width:1px; height:1px; min-width:0; min-height:0; overflow:hidden; clip-path:inset(50%);
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row > button:not(:first-child):focus-visible {
+  position:relative; width:auto; height:auto; clip-path:none;
+}
+#main #administration-workspace #administration-layout.administration-visual-editor .administration-section-buttons .administration-section-add {
+  width:100%; min-width:0; min-height:32px; border:1px dashed var(--admin-edge);
+}
+#main #administration-layout.administration-visual-editor .administration-drop-target {
+  outline:2px solid var(--admin-ink); outline-offset:2px;
+}
+#main #administration-layout.administration-visual-editor dialog.administration-editor-flyout {
+  position:fixed; inset:0 0 0 auto; margin:0; width:min(100%, 530px); max-width:100%;
+  height:100dvh; max-height:100dvh; border-radius:0; overflow-y:auto;
+}
+#main #administration-layout.administration-visual-editor dialog.administration-editor-flyout .administration-dialog-actions {
+  position:sticky; top:0; z-index:2; background:var(--admin-card); padding:.35rem 0;
+}
+@media(max-width:1000px) {
+  #main #administration-workspace #administration-layout.administration-visual-editor .administration-section-buttons {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:700px),(pointer:coarse) {
+  #main #administration-workspace #administration-layout.administration-visual-editor .administration-section-buttons {grid-template-columns:repeat(2,minmax(0,1fr));}
+  #main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-entry-edit {min-height:44px;}
+  #main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row > button:not(:first-child) {
+    position:static; width:auto; height:auto; min-width:44px; min-height:44px; clip-path:none;
+  }
+}
+
+@media(max-width:360px) {
+  #main #administration-workspace #administration-layout.administration-visual-editor .administration-section-buttons {grid-template-columns:1fr;}
+}
+
+[data-administration-native-managed]{display:none!important;}
+
+[data-administration-empty-group]{display:none!important;}
+
+.administration-nav-order-row{display:flex;align-items:center;gap:.2rem;}
+.administration-nav-order-grip{cursor:grab;display:inline-block;padding:.2rem;flex:none;}
+.administration-nav-order-controls{display:flex;gap:.3rem;justify-content:flex-end;}
+
+.administration-nav-order-grip,.administration-drag-handle{touch-action:none;}
+@media(pointer:coarse){#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-drag-handle{display:inline-flex;align-items:center;min-height:44px;min-width:22px;}}

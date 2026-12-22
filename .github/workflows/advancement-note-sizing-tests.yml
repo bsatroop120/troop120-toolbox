@@ -55,3 +55,6 @@ jobs:
           node tests/resource-sections-browser.cjs
           node tests/event-resource-packing-browser.cjs
           node --test tests/resource-center.test.cjs
+          node --test tests/navigation-visual-editor.test.cjs
+          node tests/navigation-visual-editor-browser.cjs
+          node tests/navigation-native-editor-browser.cjs

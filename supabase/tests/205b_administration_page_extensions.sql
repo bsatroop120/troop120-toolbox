@@ -6,6 +6,7 @@ begin
   insert into public.units(name,slug) values('Layout fixture B','fictional-layout-b') returning id into unit_b;
   perform set_config('layout.a',unit_a::text,true);
   perform set_config('layout.b',unit_b::text,true);
+  perform set_config('layout.visual_editor',(strpos(pg_get_functiondef('toolbox_private.validate_admin_layout(uuid,jsonb)'::regprocedure),'Protected native tool cannot be deleted')>0)::text,true);
   foreach kind in array array['admin_a','admin_b','parent_a','leader_a'] loop
     subject_unit:=case when kind='admin_b' then unit_b else unit_a end;
     actor:=gen_random_uuid();
@@ -34,6 +35,7 @@ declare unit_a uuid:=current_setting('layout.a')::uuid;
         "buttons":[{"id":"00000000-0000-4000-8000-000000000005","label":"Parent link","icon":"link","hidden":false,"roles":["everyone"],"kind":"website","target":"https://example.invalid"}]}
     ]}]';
   revision integer; result jsonb; candidate jsonb;
+  visual_editor boolean:=current_setting('layout.visual_editor')::boolean;
 begin
   perform set_config('request.jwt.claim.sub',current_setting('layout.admin_a'),true);
   result:=public.save_toolbox_admin_navigation_layout(unit_a,0,items);
@@ -46,6 +48,16 @@ begin
     jsonb_set(items,'{0,anchor}','"upcoming"'),
     jsonb_set(items,'{0,sections,1,roles}','["unknown"]')
   ] loop
+    -- The visual editor intentionally permits renaming/hiding protected sections.
+    -- Earlier schemas still reject both; all schemas must reject invalid attachments/audiences.
+    if visual_editor and (candidate#>>'{0,sections,0,label}'='Altered' or candidate#>>'{0,sections,0,hidden}'='true') then
+      result:=public.save_toolbox_admin_navigation_layout(unit_a,revision,candidate);
+      if result->'items'<>candidate then raise exception 'Protected section settings not persisted'; end if;
+      revision:=(result->>'revision')::integer;
+      result:=public.save_toolbox_admin_navigation_layout(unit_a,revision,items);
+      revision:=(result->>'revision')::integer;
+      continue;
+    end if;
     begin
       perform public.save_toolbox_admin_navigation_layout(unit_a,revision,candidate);
       raise exception 'Invalid page attachment or audience accepted';
