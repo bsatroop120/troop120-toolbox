@@ -42,7 +42,22 @@
       section,buttons:section.buttons.filter(button=>audienceAllows(button,audience)&&onSurface(button,surface)&&canOpen(button))
     })).filter(group=>group.buttons.length);
   }
-  root.BasecampNavigationPlacement={locationOf,onSurface,fits,visibleGroups};
+  // Move by stable identity, preserving the entry and its destination/permissions.
+  function relocateButton(item,id,sectionId,beforeId=null) {
+    const source=item.sections.find(section=>section.buttons.some(button=>button.id===id));
+    const destination=item.sections.find(section=>section.id===sectionId);
+    const button=source?.buttons.find(entry=>entry.id===id);
+    if(!button||!destination||!fits(destination,button)||beforeId===id)return false;
+    if(beforeId!==null&&!destination.buttons.some(entry=>entry.id===beforeId))return false;
+    const previous=source.buttons.indexOf(button);
+    let index=beforeId===null?destination.buttons.length:destination.buttons.findIndex(entry=>entry.id===beforeId);
+    if(source===destination&&previous<index)index--;
+    if(source===destination&&previous===index)return false;
+    source.buttons.splice(previous,1);
+    destination.buttons.splice(index,0,button);
+    return true;
+  }
+  root.BasecampNavigationPlacement={locationOf,onSurface,fits,visibleGroups,relocateButton};
   const urlLabels={"google-document":"Google Drive file URL","google-folder":"Google Drive folder URL",website:"Website URL",video:"Video URL"};
   const validId=value=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
   function safeDestinationUrl(kind,value){
@@ -544,6 +559,22 @@
       }
       render();
     }
+    let dragging=null;
+    function setDropTarget(element,accept,perform) {
+      element.addEventListener("dragover",event=>{
+        if(!dragging||busy||!accept(dragging))return;
+        event.preventDefault();event.stopPropagation();
+        event.dataTransfer.dropEffect="move";element.classList.add("administration-drop-target");
+      });
+      element.addEventListener("dragleave",event=>{if(!element.contains(event.relatedTarget))element.classList.remove("administration-drop-target");});
+      element.addEventListener("drop",event=>{
+        if(!dragging||busy||!accept(dragging))return;
+        event.preventDefault();event.stopPropagation();
+        element.classList.remove("administration-drop-target");
+        const source=dragging;dragging=null;
+        if(perform(source))render();
+      });
+    }
     function row(items, entry, index, edit) {
       const element = make("div", "", "administration-layout-row");
       const editButton=action(entry.label + (entry.hidden ? " (Hidden)" : ""), edit);
@@ -580,16 +611,35 @@
       editButton.dataset.layoutFocus="edit-"+entry.id;
       const handle=make("span","↕","administration-drag-handle");
       handle.setAttribute("aria-hidden","true");
-      handle.draggable=!busy;
-      handle.addEventListener("dragstart",event=>{
+      const type=entry.sections?"nav":Array.isArray(entry.buttons)?"section":"button";
+      const dragStart=event=>{
+        if(busy){event.preventDefault();return;}
+        dragging={entry,items,type};
         event.dataTransfer.setData("text/plain",entry.id);
         event.dataTransfer.effectAllowed="move";
-      });
-      element.addEventListener("dragover",event=>event.preventDefault());
-      element.addEventListener("drop",event=>{
-        event.preventDefault();
-        const from=items.findIndex(source=>source.id===event.dataTransfer.getData("text/plain"));
-        if(!busy&&from>=0&&from!==index)move(items,from,index-from);
+      };
+      const finishDrag=()=>{dragging=null;for(const target of editor.querySelectorAll(".administration-drop-target"))target.classList.remove("administration-drop-target");};
+      handle.draggable=!busy;
+      handle.addEventListener("dragstart",dragStart);
+      handle.addEventListener("dragend",finishDrag);
+      if(type==="button"){
+        element.draggable=!busy;
+        element.addEventListener("dragstart",dragStart);
+        element.addEventListener("dragend",finishDrag);
+      }
+      setDropTarget(element,source=>{
+        if(type!==source.type||entry.id===source.entry.id)return false;
+        if(type!=="button")return source.items===items;
+        const item=current(),section=item?.sections.find(group=>group.buttons===items);
+        return !!section&&fits(section,source.entry);
+      },source=>{
+        if(type==="button"){
+          const item=current(),section=item?.sections.find(group=>group.buttons===items);
+          return !!section&&relocateButton(item,source.entry.id,section.id,entry.id);
+        }
+        const from=items.indexOf(source.entry),to=items.indexOf(entry);
+        if(from<0||to<0||from===to)return false;
+        move(items,from,to-from);return false;
       });
       element.append(handle);
       for (const [direction, label] of [[-1,"Move up"],[1,"Move down"]]) {
@@ -757,7 +807,7 @@
         for (const [j, button] of section.buttons.entries()) {
           buttons.append(row(section.buttons, button, j, () => editEntry("Button", section.buttons, button, item)));
         }
-        if(!section.buttons.length)buttons.append(make("p",section.builtin?"No added buttons.":"No buttons yet.","administration-section-empty"));
+
         const addButton=action("Add Button", () => editEntry("Button", section.buttons, null, item));
         addButton.classList.add("administration-section-add");
         addButton.disabled=busy;
@@ -765,7 +815,10 @@
         plus.setAttribute("aria-hidden","true");
         addButton.prepend(plus);
         addButton.setAttribute("aria-label","Add Button");
-        children.append(buttons,addButton);
+        setDropTarget(addButton,source=>source.type==="button"&&fits(section,source.entry),
+          source=>relocateButton(item,source.entry.id,section.id));
+        buttons.append(addButton);
+        children.append(buttons);
         if(existingGroup){
           box.dataset.layoutSectionButtons="";
           box.append(children);
@@ -784,6 +837,8 @@
     function showPreview(item) {
       if (!item) return;
       editSession++;
+      dialog.classList.remove("administration-editor-flyout");
+      form.classList.remove("administration-button-editor");
       dialogTitle.textContent = "Member preview";
       const role = choose(audiences, "everyone");
       const area = make("div");
@@ -834,6 +889,7 @@
       if (busy) return;
       const session=++editSession,unit=getUnit(),generation=getGeneration(),request=serial;
       const currentSession=()=>session===editSession&&unit===getUnit()&&unit===getAdminUnit()&&generation===getGeneration()&&request===serial;
+      dialog.classList.toggle("administration-editor-flyout",type==="Button");
       dialogTitle.textContent = (entry ? "Edit " : "Add ") + type;
       const label = make("input");
       label.required = true;
@@ -849,8 +905,10 @@
       const kind=choose([...newKinds.map(key=>kinds.find(([value])=>value===key)),...kinds.filter(([key])=>key===currentKind&&!newKinds.includes(key))],currentKind);
       const destination = make("div", "", "administration-destination-editor");
       const display=choose(displayLocations,locationOf(entry));
+      const eligibleSections=type==="Button"?(entry?draft:[item]).flatMap(page=>page.sections.map(section=>({page,section}))):[];
+      const sectionForPlacement=()=>eligibleSections.find(candidate=>candidate.section.id===placement.value)?.section;
       const placement = type === "Button"
-        ? choose(item.sections.map(section => [section.id,section.label]), item.sections.find(section => section.buttons === entries).id)
+        ? choose(eligibleSections.map(({page,section})=>[section.id,entry?page.label+" / "+section.label:section.label]), item.sections.find(section => section.buttons === entries).id)
         : null;
       const error=make("p","","administration-destination-error");
       error.setAttribute("role","alert");error.hidden=true;
@@ -1062,7 +1120,7 @@
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
       if(type!=="Nav Item"){
         if(!entry&&type==="Button"){
-          const section=item.sections.find(section=>section.id===placement.value);
+          const section=sectionForPlacement();
           display.value=section.builtin?"page":locationOf(section);
         }
 
@@ -1072,7 +1130,7 @@
             const affected=entry?.buttons.filter(button=>!fits({display:display.value},button)).length||0;
             hint.textContent=affected?affected+" existing button(s) will be moved to this location when you apply.":"Choose where this section appears.";
           }else{
-            const section=item.sections.find(section=>section.id===placement.value);
+            const section=sectionForPlacement();
             for(const option of display.options)option.disabled=!fits(section,{display:option.value});
             if(!fits(section,{display:display.value}))display.value=locationOf(section);
             hint.textContent="Button locations must be available in the selected section. Edit that section to add another location.";
@@ -1091,7 +1149,7 @@
         suggestIcon();drawTarget(false);
         const advanced=make("details","","administration-button-advanced");
         advanced.append(make("summary","Advanced Settings"));
-        if(entry)advanced.append(field("Display Location",display),hint,field("Section",placement));
+        if(entry)advanced.append(field("Display Location",display),hint,field("Move To",placement));
         advanced.append(field("Audience",roles),field("Hide Button",hidden));
         const dashboardCount=dashboardButtons().length;
         dashboardToggle=make("input");dashboardToggle.type="checkbox";dashboardToggle.checked=entry?.dashboard===true;
@@ -1168,7 +1226,7 @@
       submit = make("button", type==="Button"?"Save Button":"Apply");
       submit.type = "submit";
       const dialogActions = make("div", "", "administration-dialog-actions");
-      if (entry && !entry.anchor) {
+      if (entry && !entry.anchor && !entry.builtin && (type!=="Section" || !entry.buttons.length)) {
         const remove=action("Remove "+type, () => {
           if (!currentSession()||busy||!entries.includes(entry)||!root.confirm("Remove this "+type+" from the layout?")||(type==="Button"&&!confirmLayout())) return;
           entries.splice(entries.indexOf(entry),1);
@@ -1196,7 +1254,7 @@
         if(currentSession())dialog.close();
       };
       dialogActions.append(action("Cancel",()=>void cancelEditor()), submit);
-      form.append(dialogActions);
+      if(type==="Button")form.prepend(dialogActions);else form.append(dialogActions);
       form.onsubmit = async event => {
         event.preventDefault();
         const name=label.value.trim();
@@ -1296,7 +1354,7 @@
           if(!dashboardToggle.checked)delete rowEntry.dashboardOpenBehavior;
         }
         if(type==="Section")for(const button of rowEntry.buttons)if(!fits(rowEntry,button))button.display=locationOf(rowEntry);
-        const destinationEntries = placement ? item.sections.find(section => section.id === placement.value).buttons : entries;
+        const destinationEntries = placement ? sectionForPlacement().buttons : entries;
         if (entry && entries !== destinationEntries) entries.splice(entries.indexOf(entry),1);
         if (!entry || entries !== destinationEntries) destinationEntries.push(rowEntry);
         if(type==="Button")applyDashboardAssignment(rowEntry,dashboardToggle.checked,Number(dashboardPosition.value));
