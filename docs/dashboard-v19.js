@@ -246,7 +246,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
   ];
   await Promise.allSettled(tasks);
  }
- setInterval(()=>{if(visible()&&!document.hidden&&dashboardFileRefresh)void dashboardFileRefresh();},300000);
+ if(typeof window.setInterval==="function")window.setInterval(()=>{if(visible()&&!document.hidden&&dashboardFileRefresh)void dashboardFileRefresh();},300000);
  for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.addEventListener("click",()=>{
    const key=button.dataset.dashboardRoute,route=routes[key];
    if(!visible()||!route||!canOpen(route[0]))return;
