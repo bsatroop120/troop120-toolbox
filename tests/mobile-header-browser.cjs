@@ -1,5 +1,5 @@
 "use strict";
-const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const {chromium}=require("playwright");
 const {linkedAssets,activeAsset}=require("./active-assets.cjs");
 const html=fs.readFileSync("docs/index.html","utf8");
@@ -10,6 +10,18 @@ if(screenshotDir)fs.mkdirSync(screenshotDir,{recursive:true});
 const header=html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
 assert.ok(header,"Expected the real header markup");
 const shell=fs.readFileSync(path.join("docs",activeAsset("mobile-shell","js")),"utf8");
+const nextEventWindow={BasecampRSVPRules:{key:event=>event.key}};
+vm.runInNewContext(fs.readFileSync("docs/next-outing-v6.js","utf8"),{window:nextEventWindow,document:{addEventListener(){}}});
+const nextEventRules=nextEventWindow.basecampNextOutingRules;
+const nextEventNow=Date.parse("2027-01-01T00:00:00Z");
+const headerEvent=(key,title,day,extra={})=>({key,title,starts_at:"2027-01-"+String(day).padStart(2,"0")+"T12:00:00Z",ends_at:"2027-01-"+String(day).padStart(2,"0")+"T13:00:00Z",...extra});
+assert.equal(nextEventRules.selectOuting([headerEvent("meeting","Troop Meeting",2),headerEvent("first-aid","First Aid with Prisma EMS",3)],nextEventNow,{},event=>event.key)?.key,"first-aid");
+for(const title of ["Troop Meeting","PLC Meeting","Parent Meeting","Committee Meeting","PLC & Parent Meeting"])assert.equal(nextEventRules.defaultVisible(headerEvent("meeting",title,2)),false,title+" defaults off");
+assert.equal(nextEventRules.selectOuting([headerEvent("meeting","Troop Meeting",2)],nextEventNow,{meeting:true},event=>event.key)?.key,"meeting","Saved event choice overrides meeting default");
+assert.equal(nextEventRules.selectOuting([headerEvent("canceled","Canceled hike",2),headerEvent("upcoming","Service Project",3)],nextEventNow,{},event=>event.key)?.key,"upcoming","Canceled events are excluded");
+assert.equal(nextEventRules.defaultVisible(headerEvent("routine","Any title",2,{event_type:"meeting"})),false,"Canonical Troop Meeting event type defaults off");
+assert.equal(nextEventRules.selectOuting([headerEvent("ongoing","Campout",-1,{ends_at:"2027-01-02T13:00:00Z"}),headerEvent("upcoming","Hike",3)],nextEventNow,{},event=>event.key)?.key,"upcoming","Events whose start is in the past are excluded");
+
 const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.BASECAMP_CHROMIUM_EXECUTABLE?{executablePath:process.env.BASECAMP_CHROMIUM_EXECUTABLE}:{})});
@@ -323,6 +335,29 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(layout.progress,"60%");assert.equal(layout.trailer,"./access-packed-trailer-v2.webp");assert.equal(layout.unit,"{unit}");assert.match(layout.caption,/Loading BASE C\.A\.M\.P\./);
   }
   console.log("Current loading-screen logo, trailer, unit label and progress verified at four viewport sizes.");
+  const nextEventPage=await browser.newPage({viewport:{width:1440,height:900}});
+  try{
+   await nextEventPage.setContent(`<!doctype html><html><body><header class="site-header"><div class="header-inner"><div class="basecamp-logo-wrap"><button class="unit-brand"><img class="basecamp-banner-logo" alt="BASE C.A.M.P."></button></div><section id="next-outing-banner" class="next-outing-banner" aria-label="Next event"><div class="next-outing-main"><span class="next-outing-symbol">◉</span><div class="next-outing-copy"><span class="next-outing-label">Next Event</span><strong><a id="next-outing-title">First Aid with Prisma EMS</a></strong></div></div><div id="next-outing-actions" class="next-outing-actions"><span id="next-outing-countdown">In 2 days</span></div></section><div id="account-control"><button>Account</button></div></div></header><section id="event-details-panel"><div class="event-detail-topbar"><button id="event-detail-back" class="secondary">Back to Upcoming Events</button><label id="next-event-field" class="next-event-field"><input id="event-show-next-event" type="checkbox" checked><span>Show in Next Event</span></label><button id="event-info-edit" hidden>Edit</button></div></section></body></html>`);
+   for(const content of styles)await nextEventPage.addStyleTag({content});
+   for(const [width,height] of [[1600,900],[1366,768],[1024,768],[390,844],[320,640]]){
+    await nextEventPage.setViewportSize({width,height});
+    const layout=await nextEventPage.evaluate(()=>{
+     const field=document.getElementById("next-event-field"),checkbox=document.getElementById("event-show-next-event");
+     document.querySelectorAll(".event-chat-trigger").forEach(node=>node.remove());
+     const chat=document.createElement("button");chat.type="button";chat.className="secondary event-chat-trigger";chat.textContent="Event Chat";
+     document.getElementById("event-info-edit").before(chat);
+     const banner=document.getElementById("next-outing-banner"),fieldRect=field.getBoundingClientRect(),chatRect=chat.getBoundingClientRect();
+     return {scrollWidth:document.documentElement.scrollWidth,field:fieldRect.toJSON(),chat:chatRect.toJSON(),checkboxWidth:checkbox.getBoundingClientRect().width,offset:getComputedStyle(banner).marginInlineStart,label:document.querySelector(".next-outing-label").textContent};
+    });
+    assert.equal(layout.label,"Next Event");assert.ok(layout.scrollWidth<=width+1,width+" has no horizontal overflow");
+    assert.ok(layout.checkboxWidth>0,width+" keeps the checkbox visible");
+    assert.ok(layout.field.right<=layout.chat.left+1,width+" places the checkbox before Event Chat");
+    assert.ok(layout.chat.left-layout.field.right<16,width+" keeps the checkbox compact beside Event Chat");
+    if(width>1250)assert.ok(parseFloat(layout.offset)>=10,"Desktop Next Event area shifts slightly right");
+    else assert.equal(parseFloat(layout.offset),0,"Tablet and mobile header alignment is unchanged");
+   }
+   console.log("Next Event header and checkbox layout passed at five desktop, tablet and mobile widths.");
+  }finally{await nextEventPage.close();}
   // Simulate a new public release without touching production, credentials or storage.
   const releaseScript=fs.readFileSync("docs/release-update-v1.js","utf8");
   const releaseCss=fs.readFileSync("docs/release-update-v1.css","utf8");

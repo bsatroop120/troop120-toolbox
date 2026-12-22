@@ -53,7 +53,7 @@
 <script defer src="./supplemental-events-v1.js?v=3"></script>
 <link rel="stylesheet" href="./event-rsvp-v5.css">
 <script defer src="./event-rsvp-v7.js"></script>
-<link rel="stylesheet" href="./event-information-v15.css?v=event-meal-link-1">
+<link rel="stylesheet" href="./event-information-v15.css?v=next-event-1">
 <link rel="stylesheet" href="./event-chat-v1.css">
 <script defer src="./event-resource-packing-v1.js?v=trip-details-1"></script>
 <link rel="stylesheet" href="./trip-details-v1.css?v=adult-details-polish-2">
@@ -62,7 +62,7 @@
 <script defer src="./trip-details-layout-v1.js"></script>
 <script defer src="./trip-details-archive-v1.js"></script>
 <script defer src="./trip-details-view-v1.js?v=event-polish-1"></script>
-<script defer src="./event-information-v11.js?v=trip-details-2"></script>
+<script defer src="./event-information-v11.js?v=next-event-1"></script>
 <script defer src="./event-chat-v2.js"></script>
 <script defer src="./calendar-visibility-v2.js"></script>
 <script defer src="./patrol-patches-v1.js?v=crop-1"></script>
@@ -106,7 +106,7 @@
 <script defer src="./dashboard-v17.js?v=document-buttons-1"></script>
 <script defer src="./dashboard-resource-assignments-v1.js?v=document-buttons-1"></script>
 <script defer src="./personal-dashboard-v8.js?v=scout-switcher-1"></script>
-<script defer src="./next-outing-v6.js"></script>
+<script defer src="./next-outing-v6.js?v=next-event-1"></script>
 <script defer src="./adult-positions-v4.js?v=protected-positions-1"></script>
 <script defer src="./scoutmaster-messages-v5.js?v=base-camp-restore-1"></script>
 <script defer src="./issue-messages-v5.js?v=base-camp-restore-1"></script>
@@ -181,14 +181,14 @@
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
 <script defer src="./adult-trip-details-v1.js?v=adult-contact-email-1"></script>
-<script defer src="./app-email-auth-v196.js?v=advancement-planning-1"></script>
+<script defer src="./app-email-auth-v196.js?v=next-event-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <script defer src="./qr-generator-v1.js"></script>
 <script defer src="./portable-mobile-qr-v1.js"></script>
 <link rel="stylesheet" href="./mobile-auth-storage-v1.css">
 <link rel="stylesheet" href="./email-auth-v3.css">
 <link rel="stylesheet" href="./eagle-patch-v1.css">
-<link rel="stylesheet" href="./next-outing-header-v11.css">
+<link rel="stylesheet" href="./next-outing-header-v11.css?v=next-event-1">
 <link rel="stylesheet" href="./issue-messages-v1.css">
 <link rel="stylesheet" href="./scoutbook-upload-v3.css">
 <link rel="stylesheet" href="./scoutbook-overlay-v4.css">
@@ -239,10 +239,10 @@
 </section>
 <header class="site-header"><div class="header-inner">
 <div class="basecamp-logo-wrap" tabindex="0" aria-label="Connect • Advancement • Manage • Plan"><button type="button" id="brand-home" class="unit-brand" aria-label="Troop 120 Basecamp Dashboard" disabled><span class="unit-brand-copy" hidden><strong class="banner-unit-name"><span id="banner-unit-type">Troop</span><span id="banner-unit-number">120</span></strong><span id="brand-member-subtitle" class="unit-brand-subtitle" hidden></span></span><img class="basecamp-banner-logo" src="./basecamp-header-logo-v1.webp" alt="BASE C.A.M.P."></button><span class="basecamp-logo-tooltip" aria-hidden="true">Connect • Advancement • Manage • Plan</span></div>
-<section id="next-outing-banner" class="next-outing-banner" aria-label="Next troop outing" hidden>
+<section id="next-outing-banner" class="next-outing-banner" aria-label="Next event" hidden>
 <div class="next-outing-main">
 <span class="next-outing-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M2 21 12 3 22 21ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg></span>
-<div class="next-outing-copy"><span class="next-outing-label">Next Outing</span><strong><a id="next-outing-title" class="event-detail-trigger">Loading calendar…</a></strong><a id="next-outing-date" class="next-outing-date event-detail-trigger" hidden></a></div>
+<div class="next-outing-copy"><span class="next-outing-label">Next Event</span><strong><a id="next-outing-title" class="event-detail-trigger">Loading calendar…</a></strong><a id="next-outing-date" class="next-outing-date event-detail-trigger" hidden></a></div>
 </div>
 <div id="next-outing-actions" class="next-outing-actions" hidden><span id="next-outing-countdown" class="next-outing-countdown"></span><span id="next-outing-rsvp"></span><a id="next-outing-link" class="next-outing-link" target="_blank" rel="noopener noreferrer" title="Open BAND" aria-label="Open BAND in a new tab"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9M19 13v6H5V5h6"/></svg></a></div>
 </section>
@@ -406,7 +406,7 @@
 <div id="dashboard-tools" hidden style="display:none"></div>
 </section>
 <section id="event-details-panel" hidden aria-labelledby="event-detail-title">
-<div class="event-detail-topbar"><button id="event-detail-back" type="button" class="secondary">← Back to Upcoming Events</button><button id="event-info-edit" type="button" hidden>Edit</button></div>
+<div class="event-detail-topbar"><button id="event-detail-back" type="button" class="secondary">← Back to Upcoming Events</button><label id="next-event-field" class="next-event-field" hidden><input id="event-show-next-event" type="checkbox"><span>Show in Next Event</span></label><button id="event-info-edit" type="button" hidden>Edit</button></div>
 <header class="event-detail-header"><div class="event-detail-main"><p class="eyebrow">Event Details</p><h2 id="event-detail-title"></h2><p class="event-detail-meta" id="event-detail-when"></p></div><section id="event-detail-description" class="event-detail-description" aria-label="Scoutbook event description and location map" hidden><h3 id="event-detail-description-heading">Event Description</h3><div id="event-detail-description-text" tabindex="0" aria-label="Scoutbook event description"></div><a id="event-detail-location-map" target="_blank" rel="noopener noreferrer" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Location Map</a></section><div class="event-detail-actions"><span id="event-detail-rsvp"></span><a id="event-detail-source-link" target="_blank" rel="noopener noreferrer" hidden>Open BAND</a></div><p class="event-detail-meta" id="event-detail-location"></p><p class="small" id="event-detail-source"></p></header>
 <section class="event-document-card" aria-labelledby="event-document-heading"><div class="event-doc-toolbar"><h3 id="event-document-heading">Event Information</h3><div class="event-detail-actions"><button id="event-detail-trip-details" class="secondary" type="button" hidden>Trip Details</button><button id="event-detail-trip-plan" class="secondary" type="button" title="View linked trip plan" hidden>Trip Planner</button><label id="event-packing-field" hidden>Packing List <select id="event-packing-select" aria-label="Packing List"><option value="">None</option></select></label><button id="event-packing-link" class="secondary" type="button" hidden></button><button id="event-detail-meal-plan" class="secondary" type="button" aria-description="Meal Plan, Duty Roster, and Shopping List" aria-controls="event-meal-choices" hidden>Meal Plan</button><button id="event-info-save" type="button" hidden>Save Changes</button><button id="event-info-cancel" class="secondary" type="button" hidden>Cancel</button><button id="event-info-print" class="secondary" type="button" title="Print Event Information" aria-label="Print Event Information" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"/></svg></button><button id="event-detail-refresh" class="secondary" type="button">Refresh</button></div></div>
 <div id="event-meal-choices" class="event-meal-choices" role="group" aria-label="Choose a patrol meal plan" hidden></div>
