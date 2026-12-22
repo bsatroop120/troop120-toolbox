@@ -96,6 +96,8 @@ jobs:
           node tests/resource-sections-browser.cjs
           node tests/event-resource-packing-browser.cjs
           node --test tests/resource-center.test.cjs
+      - name: Administration button Save click regression
+        run: node tests/administration-workspace-browser.cjs
       - name: Advancement Planning checks
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
         run: |
