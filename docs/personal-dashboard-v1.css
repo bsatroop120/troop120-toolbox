@@ -223,4 +223,4 @@ body.mobile-basecamp .personal-dashboard-detail .personal-dashboard-action {
 }
 
 /* Emphasize only the current and next rank names in the Dashboard summary. */
-.dashboard-personal-rank-name{font-size:calc(1em + 0.5pt);font-weight:700}
+.dashboard-personal-rank-name{font-size:calc(1em + 0.5pt);font-weight:700;line-height:1}
