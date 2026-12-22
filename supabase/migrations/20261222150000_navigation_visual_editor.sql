@@ -249,7 +249,7 @@ begin
     end loop;
     output:=output||jsonb_build_array((item-'roles'-'hidden')||jsonb_build_object('sections',visible_sections));
   end loop;
-  return jsonb_build_object('revision',coalesce(saved.revision,0),'items',output,'suppressed',suppressed,'managedNative',native_keys);
+  return jsonb_build_object('revision',coalesce(saved.revision,0),'items',output,'suppressed',suppressed)||case when jsonb_array_length(native_keys)>0 then jsonb_build_object('managedNative',native_keys) else '{}'::jsonb end;
 end;
 $$;
 
