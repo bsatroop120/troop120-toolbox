@@ -10,7 +10,9 @@ test("existing racetrack scale remains bounded",()=>{
 test("date labels remain stable across browser timezones",()=>assert.equal(formatDay("2026-12-07"),"Dec 7, 2026"));
 test("leaderboard defaults to activities and rolling twelve months, with both groups present",()=>{
  const html=read("docs/index.html");
- assert.match(html,/Adult Leaders[\s\S]*?id="dashboard-login-race"[\s\S]*?id="home-family-dashboard"/);
+ const metrics=html.match(/<div class="dashboard-metrics" aria-label="Troop overview">[\s\S]*?<\/div>\s*(?=<dialog id="login-race-dialog")/)?.[0]||"";
+ const cards=["home-family-dashboard","dashboard-login-race","dashboard-scout-count","dashboard-patrol-count","dashboard-leader-count"].map(id=>metrics.indexOf(`id="${id}"`));
+ assert.ok(cards.every(index=>index>=0));assert.deepEqual([...cards].sort((a,b)=>a-b),cards);
  assert.match(html,/<option value="activities" selected>Troop Activities<\/option><option value="meetings">Troop Meetings<\/option><option value="logins">Logins<\/option>/);
  assert.match(html,/<option value="last-12" selected>Last 12 Months<\/option>/);
  for(const value of ["this-month","previous-month","last-3","last-6","last-24","lifetime"])assert.match(html,new RegExp('option value="'+value+'"'));
