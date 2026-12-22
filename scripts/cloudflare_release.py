@@ -409,7 +409,7 @@ def live():
     for host in (SITE, CUSTOM_SITE):
         for remote, local in (("", "index.html"), ("release-info.json", "release-info.json"), ("release-update-v1.js", "release-update-v1.js")):
             verify_asset(remote, local, head, bundle, host=host, canonical=True, require_cache=True)
-    for remote, local in (("app-email-auth-v196.js", "app-email-auth-v196.js"),
+    for remote, local in (("app-email-auth-v197.js", "app-email-auth-v197.js"),
                           ("basecamp-sw-v1.js", "basecamp-sw-v1.js"),
                           ("basecamp-preview.webmanifest", "basecamp-preview.webmanifest"),
                           ("posts-chats-v10.js", "posts-chats-v10.js"),

@@ -1101,7 +1101,8 @@ const basecampReleaseHistory=[
   ["2026-12-21",false,"Next Event","The dashboard highlights the earliest upcoming event enabled for the header. Routine troop, PLC, parent and committee meetings start hidden; event editors can change the setting in Event Details.","PR #324"],
   ["2026-12-21",false,"Easier Event Details editing","While editing an event, Save Changes and Cancel are beside Event Chat at the top of Event Details. Edit returns to its original spot when editing ends.","PR #325"],
   ["2026-12-21",false,"Leaderboard with rolling periods","The Leaderboard defaults to Troop Activities over the last 12 months and offers continuous rolling periods, calendar-month views and Lifetime. Scout counts and patrol participation rates are shown together; login patrols show average logins per Scout.","PR #327"],
-  ["2026-12-22",false,"Upcoming Events meeting filters","Use the independent PLC & Parent Meetings and Troop Meetings checkboxes to include routine meetings in Upcoming Events. Both start unchecked each time the page opens.","upcoming-events-filters"]
+  ["2026-12-22",false,"Upcoming Events meeting filters","Use the independent PLC & Parent Meetings and Troop Meetings checkboxes to include routine meetings in Upcoming Events. Both start unchecked each time the page opens.","upcoming-events-filters"],
+  ["2026-12-22",true,"Configurable Dashboard resource cards","Administrators can show up to four configured buttons on the Dashboard and order them independently of navigation. Cards resize to fill the available space, use the button title, icon and destination, and follow its existing access rules. Scoutbook Reports remains on the Dashboard.","dashboard-cards"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

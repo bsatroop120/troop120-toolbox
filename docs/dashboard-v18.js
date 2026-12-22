@@ -1,11 +1,11 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
-window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,openAssignment=()=>false,openResource=()=>false}){
- let seq=0,hasEvents=false,assignedResources=new Map();
+window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,openAssignment=()=>false,assignmentAvailable=()=>true}){
+ let seq=0,hasEvents=false;
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const empty=(id,text)=>el(id).replaceChildren(node("p","dashboard-muted",text));
- const routes={events:["overview-panel"],"annual-calendar":["annual-calendar-panel"],photos:["photos-panel"],venmo:["venmo-panel"],packing:["packing-panel"],meetings:["leadership-reports-panel","meetings"],plc:["leadership-reports-panel","plc"],minutes:["leadership-reports-panel","minutes"],scoutbook:["scoutbook-admin-panel"],reports:["leadership-reports-panel","reports"]};
+ const routes={events:["overview-panel"],"annual-calendar":["annual-calendar-panel"],photos:["photos-panel"],venmo:["venmo-panel"],packing:["packing-panel"],scoutbook:["scoutbook-admin-panel"],reports:["leadership-reports-panel","reports"]};
  const metrics=["dashboard-scout-count","dashboard-leader-count","dashboard-patrol-count"];
 
  // Desktop header ticker reuses the existing authorized list; mobile is untouched.
@@ -83,14 +83,16 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
   if(visible())updateTicker(latestAnnouncementRows);
  }
  function reset(){
-  latestAnnouncementRows=null;resetTicker();assignedResources=new Map();
+  latestAnnouncementRows=null;resetTicker();
   seq++;hasEvents=false;
   el("dashboard-panel").querySelector('[data-dashboard-route="scoutbook"]').hidden=true;
   for(const id of ["dashboard-advancement-report-date","dashboard-merit-report-date"])el(id).removeAttribute("title");
   for(const id of metrics)el(id).textContent="—";
   el("dashboard-count-status").textContent="";el("dashboard-event-status").textContent="";
   empty("dashboard-events","Loading upcoming events…");empty("dashboard-announcements","Loading announcements…");
-  for(const [id,value] of [["dashboard-meeting-title","Loading…"],["dashboard-meeting-note","Latest meeting plan"],["dashboard-plc-title","Loading…"],["dashboard-plc-note","Latest PLC agenda"],["dashboard-minutes-title","Loading…"],["dashboard-minutes-note","Latest PLC minutes"],["dashboard-advancement-report-date","Loading…"],["dashboard-merit-report-date","Loading…"]])el(id).textContent=value;
+  for(const id of ["dashboard-advancement-report-date","dashboard-merit-report-date"])el(id).textContent="Loading…";
+  el("dashboard-configurable-cards").replaceChildren();
+  el("dashboard-document-row").dataset.cardCount="1";
  }
  function events(rows){
   if(!visible()||!Array.isArray(rows))return;
@@ -129,24 +131,35 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
    item.append(icon("chat"),body);list.append(item);
   }
  }
- function validTitle(row){return typeof row?.title==="string"&&row.title.trim().length>0&&row.title.length<=500;}
- function validAssignment(row){return row&&["meeting-plans","plc-agenda","plc-minutes"].includes(row.slot)&&typeof row.resource_id==="string"&&/^[a-f0-9-]{36}$/.test(row.resource_id);}
- const cardIds={"meeting-plans":["dashboard-meeting-title","dashboard-meeting-note"],"plc-agenda":["dashboard-plc-title","dashboard-plc-note"],"plc-minutes":["dashboard-minutes-title","dashboard-minutes-note"]};
- async function loadAssignedResources(unit,valid){
+ async function loadDashboardButtons(unit,valid){
+  const container=el("dashboard-configurable-cards"),row=el("dashboard-document-row");
+  container.replaceChildren();
   try{
-   const {data,error}=await client.rpc("get_toolbox_dashboard_resource_assignments",{p_unit_id:unit});
-   if(!valid())return;if(error||!Array.isArray(data))throw Error();
-   for(const row of data){
-    if(Object.hasOwn(cardIds,row.slot)&&row.button?.id===row.button_id&&row.button_id&&row.button.label)
-     assignedResources.set(row.slot,{button:row.button,title:row.button.label});
+   const {data,error}=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
+   if(!valid())return;
+   if(error||!Array.isArray(data?.items))throw Error();
+   const buttons=data.items.flatMap(item=>Array.isArray(item.sections)?item.sections.flatMap(section=>Array.isArray(section.buttons)?section.buttons:[]):[])
+    .filter(button=>button&&button.dashboard===true&&button.hidden!==true&&assignmentAvailable(button)&&typeof button.label==="string"&&button.label.trim()&&
+      typeof button.icon==="string"&&Number.isInteger(button.dashboardOrder)&&button.dashboardOrder>=1&&button.dashboardOrder<=4)
+    .sort((a,b)=>a.dashboardOrder-b.dashboardOrder).slice(0,4);
+   const seen=new Set();
+   for(const button of buttons){
+    if(seen.has(button.dashboardOrder))continue;
+    seen.add(button.dashboardOrder);
+    const card=node("article","dashboard-card dashboard-document-card dashboard-configurable-card");
+    const header=node("header","dashboard-card-heading"),heading=node("h3"),glyph=node("span");
+    glyph.append(icon(button.icon));heading.append(glyph,node("span","",button.label));
+    const openButton=node("button","dashboard-link","Open →");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);
+    openButton.addEventListener("click",()=>{if(valid())void openAssignment(button);});
+    header.append(heading,openButton);
+    const body=node("div","dashboard-document-body");
+    body.append(node("p","dashboard-muted","Open this resource."));
+    card.append(header,body);container.append(card);
    }
-   const rows=data.filter(validAssignment);if(!rows.length&&!assignedResources.size)return;
-   const ids=rows.map(row=>row.resource_id),result=!ids.length?{data:[]}:await client.from("toolbox_resources").select("id,title,description").eq("unit_id",unit).in("id",ids).limit(3);
-   if(!valid())return;if(result.error||!Array.isArray(result.data))throw Error();
-   const resources=new Map(result.data.filter(row=>typeof row?.id==="string"&&validTitle(row)).map(row=>[row.id,row]));
-   for(const assignment of rows){const resource=resources.get(assignment.resource_id);if(resource)assignedResources.set(assignment.slot,resource);}
-   for(const [slot,resource] of assignedResources){const [title,note]=cardIds[slot];el(title).textContent=resource.title;el(note).textContent=typeof resource.description==="string"&&resource.description.trim()?resource.description:"Open this assigned resource.";}
-  }catch{if(valid())assignedResources=new Map();}
+   row.dataset.cardCount=String(buttons.length+1);
+  }catch{
+   if(valid()){container.replaceChildren();row.dataset.cardCount="1";}
+  }
  }
  async function open(){
   reset();if(!visible())return;
@@ -158,7 +171,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
    button.disabled=!permitted;
    if(["scoutbook","annual-calendar"].includes(button.dataset.dashboardRoute))button.hidden=!permitted;
   }
-  await loadAssignedResources(unit,valid);if(!valid())return;
+  await loadDashboardButtons(unit,valid);if(!valid())return;
   const tasks=[
    (async()=>{
     const advancement=el("dashboard-advancement-report-date"),merit=el("dashboard-merit-report-date");
@@ -195,56 +208,11 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
      el("dashboard-patrol-count").textContent=String(data.active_patrols);
     }catch{if(valid())el("dashboard-count-status").textContent="Troop totals are unavailable. Refresh to retry.";}
    })(),
-   (async()=>{
-     if(assignedResources.has("meeting-plans"))return;
-    try{
-     const {data,error}=await client.functions.invoke("meeting-plans",{body:{unit_id:unit,action:"list"}});
-     if(!valid())return;if(error||!data)throw Error();
-     const latest=(Array.isArray(data.documents)?data.documents:[]).filter(validTitle).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.end_date||"").localeCompare(String(a.end_date||"")))[0];
-     el("dashboard-meeting-title").textContent=latest?.title||"No meeting plan available";
-     el("dashboard-meeting-note").textContent=latest?"View the latest plan and archive.":data.configured?"No dated plans found.":"Archive not connected.";
-    }catch{if(valid()){el("dashboard-meeting-title").textContent="Meeting Plans";el("dashboard-meeting-note").textContent="Open to check the archive.";}}
-   })(),
-   (async()=>{
-     if(assignedResources.has("plc-agenda"))return;
-    try{
-     const initial=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"years"}});
-     if(!valid())return;if(initial.error||!initial.data)throw Error();
-     const year=(Array.isArray(initial.data.years)?initial.data.years:[]).filter(x=>typeof x==="string"&&/^20\d{2}$/.test(x)).sort().at(-1);
-     if(!year){el("dashboard-plc-title").textContent="No PLC agenda available";el("dashboard-plc-note").textContent=initial.data.configured?"No year folders found.":"Archive not connected.";return;}
-     const {data,error}=await client.functions.invoke("plc-agendas",{body:{unit_id:unit,action:"list",year}});
-     if(!valid())return;if(error||!data)throw Error();
-     const latest=(Array.isArray(data.documents)?data.documents:[]).filter(x=>validTitle(x)&&Number.isInteger(x.month)&&x.month>=1&&x.month<=12).sort((a,b)=>b.month-a.month||a.title.localeCompare(b.title))[0];
-     el("dashboard-plc-title").textContent=latest?new Intl.DateTimeFormat("en-US",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(Number(year),latest.month-1,1)))+" PLC Agenda":"No PLC agenda available";
-     el("dashboard-plc-note").textContent=latest?"View the latest agenda and archive.":"No agendas in the latest year.";
-    }catch{if(valid()){el("dashboard-plc-title").textContent="PLC Agendas";el("dashboard-plc-note").textContent="Open to check the archive.";}}
-   })(),
-   (async()=>{
-     if(assignedResources.has("plc-minutes"))return;
-    try{
-     const access=await client.rpc("can_read_toolbox_plc_minutes",{p_unit_id:unit});
-     if(!valid())return;
-     if(access.error||typeof access.data!=="boolean")throw Error();
-     if(!access.data){
-      el("dashboard-minutes-title").textContent="PLC Minutes";
-      el("dashboard-minutes-note").textContent="Minutes are not available to your account.";
-      return;
-     }
-     const {data,error}=await client.from("toolbox_plc_minutes").select("title,meeting_date").eq("unit_id",unit).order("meeting_date",{ascending:false}).order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle();
-     if(!valid())return;
-     if(error)throw Error();
-     el("dashboard-minutes-title").textContent=validTitle(data)?data.title:"No PLC minutes available";
-     const date=typeof data?.meeting_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(data.meeting_date)?new Date(data.meeting_date+"T00:00:00Z"):null;
-     el("dashboard-minutes-note").textContent=date&&!Number.isNaN(date.getTime())?"Meeting: "+new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",day:"numeric",year:"numeric"}).format(date):"Open to view the minutes archive.";
-    }catch{if(valid()){el("dashboard-minutes-title").textContent="PLC Minutes";el("dashboard-minutes-note").textContent="Open to check the minutes archive.";}}
-   })()
   ];
   await Promise.allSettled(tasks);
  }
  for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.addEventListener("click",()=>{
    const key=button.dataset.dashboardRoute,route=routes[key];
-   const slot={meetings:"meeting-plans",plc:"plc-agenda",minutes:"plc-minutes"}[key],resource=slot?assignedResources.get(slot):null;
-   if(resource){if(visible()){if(resource.button)void openAssignment(resource.button);else void openResource(resource.id);}return;}
    if(!visible()||!route||!canOpen(route[0]))return;
    navigate(...route);
    if(document.documentElement.dataset.mobilePreview==="true"&&!el(route[0]).hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:route[0],tool:route[1]??null,key}}));

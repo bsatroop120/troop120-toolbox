@@ -4,7 +4,7 @@ const test=require("node:test");
 const fs=require("node:fs");
 const vm=require("node:vm");
 const context={window:{}};
-vm.runInNewContext(fs.readFileSync(require.resolve("../docs/administration-layout-v1.js"),"utf8"),context);
+vm.runInNewContext(fs.readFileSync(require.resolve("../docs/administration-layout-v2.js"),"utf8"),context);
 const {locationOf,onSurface,fits,visibleGroups}=context.window.BasecampNavigationPlacement;
 const plain=value=>JSON.parse(JSON.stringify(value));
 test("legacy placements remain page only and every combination has predictable effective surfaces",()=>{

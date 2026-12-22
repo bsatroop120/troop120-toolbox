@@ -74,7 +74,6 @@
     dashboard: [
       ["upcoming-card","Upcoming Events","#dashboard-events","article"],
       ["meeting-plans","Meeting Plans","#dashboard-meeting-title","article"],
-      ["plc-agenda","PLC Agenda","#dashboard-plc-title","article"],
       ["plc-minutes","PLC Minutes","#dashboard-minutes-title","article"],
       ["scoutbook-reports","Scoutbook Reports","#dashboard-advancement-report-date","article"],
       ["announcements","Announcements","#dashboard-announcements","article"],
@@ -136,7 +135,7 @@
   };
 
   function create({client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
-                   enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, dashboardAssignments=null, getActor=()=>null}) {
+                   enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null}) {
     const doc = editor.ownerDocument;
     const make = (tag, label, className) => {
       const node = doc.createElement(tag);
@@ -716,10 +715,6 @@
         return;
       }
       if(!builtin||builtin[3]==="editable")header.append(action("Edit Nav Item", () => editEntry("Nav Item", draft, item)));
-      if(item.anchor==="dashboard"&&dashboardAssignments?.mount){
-        const assignments=dashboardAssignments.mount(baseline);
-        if(assignments)body.append(assignments);
-      }
       const customHeader = make("div","","administration-custom-header");
       const customTitle = make("div");
       customTitle.append(make("h4","Sections & buttons","administration-content-heading"));
@@ -812,6 +807,28 @@
       form.onsubmit = event => event.preventDefault();
       draw();
       dialog.showModal();
+    }
+    function dashboardButtons(items=draft) {
+      return items.flatMap(nav=>nav.sections||[]).flatMap(section=>section.buttons||[])
+        .filter(button=>button.dashboard===true)
+        .sort((a,b)=>Number(a.dashboardOrder||99)-Number(b.dashboardOrder||99));
+    }
+    function normalizeDashboardButtons(items=draft,ordered=dashboardButtons(items)) {
+      const active=new Set(ordered);
+      for(const nav of items)for(const section of nav.sections||[])for(const button of section.buttons||[]){
+        if(!active.has(button)){delete button.dashboard;delete button.dashboardOrder;}
+      }
+      ordered.forEach((button,index)=>{button.dashboard=true;button.dashboardOrder=index+1;});
+    }
+    function applyDashboardAssignment(button,enabled,requestedOrder,items=draft) {
+      const ordered=dashboardButtons(items).filter(candidate=>candidate!==button);
+      if(enabled){
+        const position=Math.max(0,Math.min(ordered.length,Number(requestedOrder)-1));
+        ordered.splice(position,0,button);
+      }else{
+        delete button.dashboard;delete button.dashboardOrder;
+      }
+      normalizeDashboardButtons(items,ordered);
     }
     function editEntry(type, entries, entry, item) {
       if (busy) return;
@@ -1039,7 +1056,7 @@
         target.setAttribute("aria-describedby",errorId);
         updateSummary();
       }
-      let hint;
+      let hint,dashboardToggle=null,dashboardPosition=null;
       form.noValidate=true;
       form.classList.toggle("administration-button-editor",type==="Button");
       form.replaceChildren(field(type === "Button" ? "Button label" : type+" name",label));
@@ -1076,7 +1093,24 @@
         advanced.append(make("summary","Advanced Settings"));
         if(entry)advanced.append(field("Display Location",display),hint,field("Section",placement));
         advanced.append(field("Audience",roles),field("Hide Button",hidden));
-        advanced.append(make("p","Audience controls who sees this button. Existing tool and resource permissions still apply.","administration-page-hint"));
+        const dashboardCount=dashboardButtons().length;
+        dashboardToggle=make("input");dashboardToggle.type="checkbox";dashboardToggle.checked=entry?.dashboard===true;
+        dashboardPosition=choose(Array.from({length:Math.max(1,Math.min(4,dashboardCount+(entry?.dashboard?0:1)))},(_,i)=>[String(i+1),"Card "+(i+1)]),String(entry?.dashboardOrder||dashboardCount+1));
+        const dashboardPositionField=field("Dashboard position",dashboardPosition);
+        const dashboardCountHint=make("p","","administration-page-hint");
+        const updateDashboardControls=()=>{
+          const total=dashboardButtons().length;
+          dashboardCountHint.textContent=dashboardToggle.disabled?"Dashboard cards: 4 of 4 assigned. Remove a Dashboard assignment before adding another.":"Dashboard cards: "+total+" of 4 assigned. Cards resize automatically; this order is separate from navigation order.";
+          dashboardPositionField.hidden=!dashboardToggle.checked;
+        };
+        dashboardToggle.disabled=!entry?.dashboard&&dashboardCount>=4;
+        dashboardToggle.setAttribute("aria-describedby","administration-dashboard-card-count");
+        dashboardCountHint.id="administration-dashboard-card-count";
+        if(dashboardToggle.disabled)dashboardCountHint.textContent="Dashboard cards: 4 of 4 assigned. Remove a Dashboard assignment before adding another.";
+        dashboardToggle.addEventListener("change",updateDashboardControls);
+        updateDashboardControls();
+        advanced.append(field("Show on Dashboard",dashboardToggle),dashboardPositionField,dashboardCountHint);
+        advanced.append(make("p","Audience controls who sees this button. Dashboard cards use the same title, icon, destination and access rules.","administration-page-hint"));
         form.append(advanced);
       }else{
         if (type !== "Section") form.append(field("Icon",glyph));
@@ -1094,6 +1128,7 @@
         const remove=action("Remove "+type, () => {
           if (!currentSession()||busy||!entries.includes(entry)||!root.confirm("Remove this "+type+" from the layout?")||(type==="Button"&&!confirmLayout())) return;
           entries.splice(entries.indexOf(entry),1);
+          if(type==="Button")normalizeDashboardButtons();
           if(type==="Nav Item"&&selected===entry.id){selected=defaultSelection;filter.value="";}
           dialog.close();
           render();
@@ -1206,6 +1241,7 @@
         const destinationEntries = placement ? item.sections.find(section => section.id === placement.value).buttons : entries;
         if (entry && entries !== destinationEntries) entries.splice(entries.indexOf(entry),1);
         if (!entry || entries !== destinationEntries) destinationEntries.push(rowEntry);
+        if(type==="Button")applyDashboardAssignment(rowEntry,dashboardToggle.checked,Number(dashboardPosition.value));
         if (type === "Nav Item") { selected = rowEntry.anchor||rowEntry.id; filter.value=""; }
         dialog.close();
         render();
@@ -1362,16 +1398,29 @@
     // Hidden protected parents must never leave orphaned nested entries.
     const parentObserver=new root.MutationObserver(()=>repositionBranches());
     parentObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:["hidden","disabled","data-administration-hidden","data-administration-layout-hidden"]});
+    function assignmentAvailable(button){
+      const nav=members.find(item=>item.sections.some(group=>group.buttons.some(candidate=>candidate.id===button.id)));
+      const section=nav?.sections.find(group=>group.buttons.some(candidate=>candidate.id===button.id));
+      const current=section?.buttons.find(candidate=>candidate.id===button.id);
+      return !!current&&!nav.hidden&&!section.hidden&&!current.hidden&&current.kind===button.kind&&current.target===button.target&&destinationAvailable(current);
+    }
     async function openAssignment(button){
       const unit=getUnit(),generation=getGeneration(),actor=getActor();
-      const live=()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&members.some(item=>item.sections.some(group=>group.buttons.some(b=>b.id===button.id&&b.kind===button.kind&&b.target===button.target)));
+      const live=()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&assignmentAvailable(button);
       await refreshMembers();
       if(!live())return false;
-      if(isGoogleDestination(button))return openGoogle(button,live);
-      if(button.kind==="resource"&&button.structured)return openResource(button.target,true);
-      return false;
+      const current=members.flatMap(item=>item.sections.flatMap(group=>group.buttons)).find(candidate=>candidate.id===button.id);
+      if(!current)return false;
+      if(current.kind==="tool")return tools[current.target]?.open?.()??false;
+      if(current.kind==="packing-list")return openPacking(current.target);
+      if(referenceKinds.has(current.kind))return openResource(current.target,!!current.structured);
+      if(isGoogleDestination(current))return openGoogle(current,live);
+      const url=safeDestinationUrl(current.kind,current.target);
+      if(!url)return false;
+      root.open(url,"_blank","noopener,noreferrer");
+      return true;
     }
-    return {openAssignment,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers};
+    return {assignmentAvailable,openAssignment,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers};
   }
 
   root.createBasecampAdministrationLayout = create;

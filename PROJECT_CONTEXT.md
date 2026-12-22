@@ -44,7 +44,7 @@ communication-actions-v1.js posts-chats-v10.js managed-chat-v10.js communication
 mobile-auth-storage-v2.js announcement-expiration-v1.js announcement-rich-text-v1.js login-announcements-v3.js
 backups-v1.js role-preview-v1.js annual-calendar-release-v1.js annual-calendar-model-v1.js
 annual-calendar-preferences-v1.js annual-calendar-v1.js calendar-sources-admin-v2.js admin-navigation-v6.js
-leadership-permissions-v5.js unit-admin-roles-v1.js merit-badge-library-v2.js app-email-auth-v196.js
+leadership-permissions-v5.js unit-admin-roles-v1.js merit-badge-library-v2.js app-email-auth-v197.js
 mobile-shell-v16.js mobile-communications-v2.js mobile-section-cards-v7.js mobile-chat-feed-v2.js
 document-fullscreen-v1.js advancement-note-sizing-v1.js
 ```
