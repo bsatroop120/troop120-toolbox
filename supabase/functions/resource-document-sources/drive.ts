@@ -67,10 +67,10 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher,incl
   const meta=await root.json();
   if(meta.id!==folder.id||meta.trashed===true||meta.mimeType!==folderMime)throw Error("Invalid folder");
   if(expectedParent&&(!Array.isArray(meta.parents)||!meta.parents.includes(expectedParent)))throw new DriveFolderAccessError("Folder moved");
-  const result:{id:string;name:string;url:string;mime_type:string}[]=[];
+  const result:{id:string;name:string;url:string;mime_type:string;created_time?:string}[]=[];
   const seen=new Set<string>();let pageToken:string|undefined;
   for(let page=0;page<5;page++){
-    const q=new URLSearchParams({q:"'"+folder.id+"' in parents and trashed = false and ("+[...types].map(t=>"mimeType = '"+t+"'").join(" or ")+")",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,parents,resourceKey)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
+    const q=new URLSearchParams({q:"'"+folder.id+"' in parents and trashed = false and ("+[...types].map(t=>"mimeType = '"+t+"'").join(" or ")+")",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,parents,resourceKey,createdTime)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
     if(pageToken)q.set("pageToken",pageToken);
     const response=await fetcher("https://www.googleapis.com/drive/v3/files?"+q,{headers});
     if(response.status===403||response.status===404)throw new DriveFolderAccessError("Folder inaccessible");
@@ -79,12 +79,12 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher,incl
     if(data.incompleteSearch||!Array.isArray(data.files))throw Error("Incomplete listing");
     for(const f of data.files){
       if(!f||typeof f.id!=="string"||!idPattern.test(f.id)||typeof f.name!=="string"||!f.name.trim()||f.name.length>1024||
-        /[\u0000-\u001f\u007f]/.test(f.name)||!types.has(f.mimeType)||!Array.isArray(f.parents)||!f.parents.includes(folder.id)||seen.has(f.id))throw Error("Unexpected listing");
+        /[\u0000-\u001f\u007f]/.test(f.name)||!types.has(f.mimeType)||!Array.isArray(f.parents)||!f.parents.includes(folder.id)||seen.has(f.id)||(f.createdTime!==undefined&&(typeof f.createdTime!=="string"||!Number.isFinite(Date.parse(f.createdTime)))))throw Error("Unexpected listing");
       seen.add(f.id);
       const key=typeof f.resourceKey==="string"&&/^[A-Za-z0-9_-]{1,200}$/.test(f.resourceKey)?f.resourceKey:null;
       const isFolder=f.mimeType===folderMime;
       const url=isFolder?"https://drive.google.com/drive/folders/"+f.id+(key?"?resourcekey="+key:""):"https://drive.google.com/open?id="+f.id+(key?"&resourcekey="+key:"");
-      result.push({id:f.id,name:f.name,url,mime_type:f.mimeType});
+      result.push({id:f.id,name:f.name,url,mime_type:f.mimeType,...(typeof f.createdTime==="string"?{created_time:f.createdTime}:{})});
     }
     if(result.length>500)throw Error("Folder capacity exceeded");
     if(!data.nextPageToken)return result;
@@ -92,6 +92,29 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher,incl
     pageToken=data.nextPageToken;
   }
   throw Error("Folder capacity exceeded");
+}
+
+export type DashboardDriveFile={id:string;name:string;url:string;mime_type:string;created_time:string};
+export async function scanDashboardNewestFile(folder:Folder,token:string,fetcher:Fetcher,includeSubfolders:boolean,excludedFolderIds:ReadonlySet<string>):Promise<DashboardDriveFile|null>{
+ const candidates:DashboardDriveFile[]=[],visited=new Set<string>([folder.id]);let scanned=0;
+ const walk=async(current:Folder,depth:number,parent?:string):Promise<void>=>{
+  if(++scanned>200||depth>8)throw Error("Dashboard folder scan limit");
+  const children=await listFolder(current,token,fetcher,includeSubfolders,parent);
+  for(const child of children){
+   if(child.mime_type===folderMime){
+    if(!includeSubfolders||excludedFolderIds.has(child.id))continue;
+    if(visited.has(child.id))throw Error("Folder loop");visited.add(child.id);
+    const next=parseFolder(child.url);if(!next)throw Error("Invalid child folder");
+    await walk(next,depth+1,current.id);
+   }else{
+    if(typeof child.created_time!=="string"||!Number.isFinite(Date.parse(child.created_time)))throw Error("Creation date unavailable");
+    candidates.push(child as DashboardDriveFile);
+   }
+  }
+ };
+ await walk(folder,0);
+ candidates.sort((a,b)=>Date.parse(b.created_time)-Date.parse(a.created_time)||a.id.localeCompare(b.id));
+ return candidates[0]||null;
 }
 
 // Each hop must be a real direct child of the previous folder; no shortcuts or arbitrary folder IDs.
@@ -115,21 +138,21 @@ export async function listNavigationFolder(root:Folder,path:string[],token:strin
 
  // Resolve only a saved folder destination returned by the member-view RPC.
  // The service account is never asked to list an arbitrary client-supplied URL.
- export function visibleNavigationFolder(layout:unknown,buttonId:string):Folder|null {
+ export function visibleNavigationFolder(layout:unknown,buttonId:string,includeHidden=false):Folder|null {
   if(!layout||typeof layout!=="object")return null;
   const items=(layout as {items?:unknown}).items;
   if(!Array.isArray(items))return null;
   const matches:unknown[]=[];
   for(const item of items){
-   if(!item||item.hidden===true||!Array.isArray(item.sections))continue;
+   if(!item||!includeHidden&&item.hidden===true||!Array.isArray(item.sections))continue;
    for(const section of item.sections){
-    if(!section||section.hidden===true||!Array.isArray(section.buttons))continue;
+    if(!section||!includeHidden&&section.hidden===true||!Array.isArray(section.buttons))continue;
     for(const button of section.buttons)if(button?.id===buttonId)matches.push(button);
    }
   }
   if(matches.length!==1)return null;
   const b=matches[0] as {kind?:unknown,target?:unknown,hidden?:unknown};
-  if(b.kind!=="google-folder"||b.hidden===true||typeof b.target!=="string")return null;
+  if(b.kind!=="google-folder"||!includeHidden&&b.hidden===true||typeof b.target!=="string")return null;
   try{
    const url=new URL(b.target);
    if(url.origin!=="https://drive.google.com"||url.username||url.password)return null;

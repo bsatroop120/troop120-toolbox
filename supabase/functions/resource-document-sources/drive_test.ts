@@ -1,4 +1,4 @@
-import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, exportStructuredDocument, structuredDocumentTextAllowed } from "./drive.ts";
+import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, exportStructuredDocument, structuredDocumentTextAllowed, scanDashboardNewestFile } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{
  const folder="folder_123456789";
@@ -34,6 +34,46 @@ Deno.test("listing follows pagination and verifies each direct child",async()=>{
    try{await listFolder({id,resourceKey:null},"fixture",async()=>{if(first){first=false;return Response.json({id,mimeType:"application/vnd.google-apps.folder"});}return Response.json({files:[invalid]});});}catch{rejected=true;}
    assert(rejected,"unexpected child rejected");
  }
+});
+
+Deno.test("Dashboard newest file uses creation time, recursion and ID exclusions",async()=>{
+ const root="root_folder_12345",included="included_folder_12345",excluded="excluded_folder_12345",excludedTwo="excluded_folder_22222",excludedChild="excluded_child_12345";
+ const native="application/pdf",folderMime="application/vnd.google-apps.folder";
+ const file=(id:string,parent:string,createdTime:string,modifiedTime:string)=>({id,name:id,mimeType:native,parents:[parent],createdTime,modifiedTime});
+ const children:Record<string,unknown[]>={
+  [root]:[
+   file("direct_created_newest","root_folder_12345","2026-05-01T00:00:00Z","2026-01-01T00:00:00Z"),
+   file("direct_modified_newest","root_folder_12345","2026-02-01T00:00:00Z","2026-12-01T00:00:00Z"),
+   {id:included,name:"Included",mimeType:folderMime,parents:[root],createdTime:"2025-01-01T00:00:00Z"},
+   {id:excluded,name:"Excluded",mimeType:folderMime,parents:[root],createdTime:"2025-01-01T00:00:00Z"},
+   {id:excludedTwo,name:"Also excluded",mimeType:folderMime,parents:[root],createdTime:"2025-01-01T00:00:00Z"}
+  ],
+  [included]:[file("nested_newest","included_folder_12345","2026-11-01T00:00:00Z","2020-01-01T00:00:00Z")],
+  [excluded]:[{id:excludedChild,name:"Nested excluded child",mimeType:folderMime,parents:[excluded],createdTime:"2025-01-01T00:00:00Z"},file("excluded_newest","excluded_folder_12345","2026-12-01T00:00:00Z","2026-12-01T00:00:00Z")],
+  [excludedTwo]:[file("second_excluded_newest","excluded_folder_22222","2026-12-02T00:00:00Z","2026-12-02T00:00:00Z")]
+ };
+ const fake=async(url:string)=>{
+  const u=new URL(url);
+  if(!u.pathname.endsWith("/files")){
+   const id=u.pathname.split("/").pop()||"";
+   return Response.json({id,mimeType:folderMime,trashed:false,parents:id===root?[]:[root]});
+  }
+  const query=u.searchParams.get("q")||"",parent=query.match(/^'([^']+)' in parents/)?.[1]||"";
+  const includeFolders=query.includes("application/vnd.google-apps.folder");
+  return Response.json({files:((children[parent]||[]) as Record<string,unknown>[]).filter(entry=>includeFolders||entry.mimeType!==folderMime)});
+ };
+ const direct=await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,false,new Set());
+ assert(direct?.id==="direct_created_newest","creation timestamp wins over modification timestamp and folder records");
+ const recursive=await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,true,new Set([excluded,excludedTwo]));
+ assert(recursive?.id==="nested_newest","recursive search respects multiple excluded folder IDs and descendants");
+ (children[included][0] as Record<string,unknown>).name="Renamed meeting plan.pdf";
+ assert((await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,true,new Set([excluded,excludedTwo])))?.name==="Renamed meeting plan.pdf","renamed file metadata is returned on refresh");
+ children[included]=[];
+ assert((await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,true,new Set([excluded,excludedTwo])))?.id==="direct_created_newest","deleted newest file falls back to next eligible file");
+ const empty=await scanDashboardNewestFile({id:"empty_folder_12345",resourceKey:null},"token",async url=>{
+  const u=new URL(url);return u.pathname.endsWith("/files")?Response.json({files:[]}):Response.json({id:"empty_folder_12345",mimeType:folderMime,trashed:false});
+ },true,new Set());
+ assert(empty===null,"empty folders return no file");
 });
 
 Deno.test("navigation folders resolve only authorized saved destinations",()=>{

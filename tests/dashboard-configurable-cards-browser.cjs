@@ -1,11 +1,15 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
-const admin=fs.readFileSync("docs/administration-layout-v2.js","utf8");
-const migration=fs.readFileSync("supabase/migrations/20261222120000_configurable_dashboard_button_cards.sql","utf8");
+const admin=fs.readFileSync("docs/administration-layout-v3.js","utf8");
+const migration=fs.readFileSync("supabase/migrations/20261222140000_dashboard_newest_file_settings.sql","utf8");
+const baseMigration=fs.readFileSync("supabase/migrations/20261222120000_configurable_dashboard_button_cards.sql","utf8");
 assert.match(admin,/field\("Show on Dashboard",dashboardToggle\)/);
 assert.match(admin,/Dashboard cards: .*of 4 assigned/);
-assert.match(migration,/dashboard_count>4/);
+assert.match(baseMigration,/dashboard_count>4/);
+assert.match(admin,/Dashboard Open Behavior/);
+assert.match(admin,/dashboard-folder-tree/);
+assert.match(migration,/dashboardExcludedFolders/);
 assert.doesNotMatch(admin,/#dashboard-plc-title/);
 
 async function run(){
@@ -14,10 +18,10 @@ async function run(){
   const page=await browser.newPage({viewport:{width:1600,height:900}});
   await page.setContent('<html><body><section id="dashboard-panel"><button id="dashboard-refresh"></button><div id="dashboard-announcement-ticker" hidden><button id="dashboard-ticker-toggle"><span class="ticker-pause-icon"></span><span class="ticker-play-icon"></span></button><button id="dashboard-ticker-prev"></button><button id="dashboard-ticker-next"></button><div id="dashboard-ticker-message"></div></div><div id="dashboard-count-status"></div><div id="dashboard-event-status"></div><div id="dashboard-events"></div><div id="dashboard-announcements"></div><div id="dashboard-scout-count"></div><div id="dashboard-leader-count"></div><div id="dashboard-patrol-count"></div><div id="dashboard-document-row" class="dashboard-row dashboard-document-row" data-card-count="1"><div id="dashboard-configurable-cards" class="dashboard-configurable-cards"></div><article id="dashboard-scoutbook-card" class="dashboard-card dashboard-document-card dashboard-advancement-report-card"><header class="dashboard-card-heading"><h3>Scoutbook Reports</h3><button data-dashboard-route="scoutbook"></button></header><p id="dashboard-advancement-report-date"></p><p id="dashboard-merit-report-date"></p></article></div></section></body></html>');
   await page.addStyleTag({content:fs.readFileSync("docs/dashboard-v9.css","utf8")});
-  await page.addScriptTag({content:fs.readFileSync("docs/dashboard-v18.js","utf8")});
+  await page.addScriptTag({content:fs.readFileSync("docs/dashboard-v19.js","utf8")});
   await page.evaluate(()=>{
-   let layout={items:[]},allowed=new Set(),opened=[];
-   const client={rpc:async(name,args)=>{
+   let layout={items:[]},allowed=new Set(),opened=[],dashboardFile={id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},driveFailure=false;
+   const client={functions:{invoke:async(name,args)=>{if(name!=="resource-document-sources"||args.body.action!=="dashboard-newest-file")throw Error("Unexpected function");if(driveFailure)return {error:{status:503,context:{status:503}}};return {data:{file:dashboardFile},error:null};}},rpc:async(name,args)=>{
     if(name==="get_toolbox_admin_navigation_layout"){window.__dashboardUnit=args.p_unit_id;return {data:structuredClone(layout)};}
     if(name==="get_toolbox_dashboard_sb_report_dates")return {data:{advancement_uploaded_at:null,merit_badge_uploaded_at:null}};
     if(name==="get_toolbox_dashboard_counts")return {data:{active_scouts:12,adult_leaders:4,active_patrols:2}};
@@ -35,7 +39,8 @@ async function run(){
     allowed=new Set(["allowed-1","allowed-2"]);
    };
    window.__opened=opened;
-   window.__dashboard=window.createBasecampDashboard({client,el,icon:name=>{const icon=document.createElement("span");icon.className="nav-icon";icon.dataset.icon=name;return icon;},getUnit:()=>"fictional-unit",getGeneration:()=>1,canOpen:()=>true,navigate:()=>{},dateKey:()=>"",eventWhen:()=>"",eventLink:()=>"",eventOpen:()=>{},openAssignment:button=>{opened.push(button.id);return true;},assignmentAvailable:button=>allowed.has(button.id)});
+   window.__setLatest=(file,failed=false,show=true)=>{dashboardFile=file;driveFailure=failed;layout={items:[{id:"page",label:"Resources",hidden:false,sections:[{id:"section",label:"Resources",hidden:false,buttons:[{id:"drive-button",label:"Meeting Plans",icon:"file",kind:"google-folder",target:"https://drive.google.com/drive/folders/folder_123456789",hidden:false,dashboard:true,dashboardOrder:1,dashboardOpenBehavior:"newest-file",dashboardShowFilename:show,dashboardIncludeSubfolders:false,dashboardExcludedFolders:[]}]}]}]};allowed=new Set(["drive-button"]);};
+   window.__dashboard=window.createBasecampDashboard({client,el,icon:name=>{const icon=document.createElement("span");icon.className="nav-icon";icon.dataset.icon=name;return icon;},getUnit:()=>"fictional-unit",getGeneration:()=>1,canOpen:()=>true,navigate:()=>{},dateKey:()=>"",eventWhen:()=>"",eventLink:()=>"",eventOpen:()=>{},openAssignment:button=>{opened.push(button.id);return true;},openDashboardFile:(button,file)=>{opened.push(button.id+":"+file.id);return true;},assignmentAvailable:button=>allowed.has(button.id)});
   });
   for(let count=0;count<=4;count++){
    await page.evaluate(count=>window.__setCards(count,count===2),count);
@@ -60,7 +65,30 @@ async function run(){
   assert.deepEqual(await page.locator("#dashboard-configurable-cards .dashboard-configurable-card h3 > span:last-child").allTextContents(),["Allowed resource","Second allowed"],"Member-specific button permissions suppress unavailable Dashboard cards");
   await page.getByRole("button",{name:"Open Allowed resource"}).click();
   assert.deepEqual(await page.evaluate(()=>window.__opened),["allowed-1"],"Dashboard card opens its source button");
-  console.log("PASS: zero to four cards, independent order, permanent Scoutbook Reports, permission filtering, desktop/tablet/mobile layouts and button destinations.");
+  await page.evaluate(()=>window.__setLatest({id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},false));
+  await page.evaluate(()=>window.__dashboard.open());
+  await page.getByText("Latest meeting plan.pdf").waitFor();
+  assert.equal(await page.locator(".dashboard-newest-filename").textContent(),"Latest meeting plan.pdf","newest supported file name is shown");
+  assert.equal(await page.locator(".dashboard-newest-file-row").evaluate(row=>getComputedStyle(row).display),"flex","filename and Open share one responsive line");
+  await page.getByRole("button",{name:"Open Latest meeting plan.pdf"}).click();
+  assert.deepEqual(await page.evaluate(()=>window.__opened),["allowed-1","drive-button:drive_file_12345"],"newest-file card opens through the existing document viewer callback");
+  await page.evaluate(()=>window.__setLatest(null,true));
+  await page.evaluate(()=>window.__dashboard.open());
+  assert.equal(await page.locator(".dashboard-newest-filename").textContent(),"Latest meeting plan.pdf","temporary provider failure retains the prior successful file");
+  await page.evaluate(()=>window.__setLatest(null,false));
+  await page.evaluate(()=>window.__dashboard.open());
+  await page.getByText("No files available").waitFor();
+  assert.equal(await page.locator(".dashboard-newest-filename").textContent(),"No files available","empty folder state is clear");
+  assert.equal(await page.getByRole("button",{name:"Open Meeting Plans"}).isDisabled(),true,"empty folder does not offer a stale Open action");
+  await page.evaluate(()=>window.__setLatest({id:"drive_file_12345",name:"Hidden filename.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},false,false));
+  await page.evaluate(()=>window.__dashboard.open());
+  await page.getByRole("button",{name:"Open Hidden filename.pdf"}).waitFor();
+  assert.equal(await page.locator(".dashboard-newest-filename").isHidden(),true,"filename checkbox hides filenames while leaving file opening available");
+  await page.evaluate(()=>window.__setLatest(null,false,false));
+  await page.evaluate(()=>window.__dashboard.open());
+  await page.getByText("No files available").waitFor();
+  assert.equal(await page.locator(".dashboard-newest-filename").isHidden(),false,"empty state remains visible when filename display is unchecked");
+  console.log("PASS: zero to four cards, independent order, permanent Scoutbook Reports, permissions, latest-file display/open, temporary failure retention, empty state and responsive layouts.");
  }finally{await browser.close();}
 }
 module.exports=run;

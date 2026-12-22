@@ -6,6 +6,7 @@
 # Keep this group while that cleanup is pending, then prune its entries.
 admin-navigation-v1.css
 admin-navigation-v2.js
+administration-layout-v2.js
 admin-navigation-v5.js
 adult-positions-v1.css
 adult-positions-v2.js
@@ -14,6 +15,7 @@ advancement-nav-v9.css
 advancement-v36.js
 advancement-v37.js
 announcement-expiration-v1.css
+app-email-auth-v197.js
 app-email-auth-v193.js
 app-email-auth-v64.js
 app-email-auth-v70.js
@@ -26,6 +28,7 @@ communication-actions-v2.css
 dashboard-personal-metrics-v3.css
 dashboard-personal-metrics-v4.css
 dashboard-v15.js
+dashboard-v18.js
 dashboard-v7.css
 dashboard-v8.css
 email-auth-config-v1.js
@@ -151,6 +154,7 @@ whats-new-v191.js
 whats-new-v192.js
 whats-new-v193.js
 whats-new-v194.js
+whats-new-v196.js
 
 # Step 1 class B. Retained for runtime, tests, workflows, or handoff references.
 admin-navigation-v3.js

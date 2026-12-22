@@ -816,7 +816,7 @@
     function normalizeDashboardButtons(items=draft,ordered=dashboardButtons(items)) {
       const active=new Set(ordered);
       for(const nav of items)for(const section of nav.sections||[])for(const button of section.buttons||[]){
-        if(!active.has(button)){delete button.dashboard;delete button.dashboardOrder;}
+        if(!active.has(button)){delete button.dashboard;delete button.dashboardOrder;delete button.dashboardOpenBehavior;delete button.dashboardShowFilename;delete button.dashboardIncludeSubfolders;delete button.dashboardExcludedFolders;}
       }
       ordered.forEach((button,index)=>{button.dashboard=true;button.dashboardOrder=index+1;});
     }
@@ -826,7 +826,7 @@
         const position=Math.max(0,Math.min(ordered.length,Number(requestedOrder)-1));
         ordered.splice(position,0,button);
       }else{
-        delete button.dashboard;delete button.dashboardOrder;
+        delete button.dashboard;delete button.dashboardOrder;delete button.dashboardOpenBehavior;delete button.dashboardShowFilename;delete button.dashboardIncludeSubfolders;delete button.dashboardExcludedFolders;
       }
       normalizeDashboardButtons(items,ordered);
     }
@@ -1098,18 +1098,62 @@
         dashboardPosition=choose(Array.from({length:Math.max(1,Math.min(4,dashboardCount+(entry?.dashboard?0:1)))},(_,i)=>[String(i+1),"Card "+(i+1)]),String(entry?.dashboardOrder||dashboardCount+1));
         const dashboardPositionField=field("Dashboard position",dashboardPosition);
         const dashboardCountHint=make("p","","administration-page-hint");
+        const behaviorGroup=make("div","","administration-dashboard-open-behavior");
+        const behaviorName="dashboard-open-behavior-"+(entry?.id||session);
+        const originalChoice=make("input");originalChoice.type="radio";originalChoice.name=behaviorName;originalChoice.value="original";originalChoice.checked=entry?.dashboardOpenBehavior!=="newest-file";
+        const originalLabel=make("label","Open original destination");originalLabel.prepend(originalChoice);
+        const newestChoice=make("input");newestChoice.type="radio";newestChoice.name=behaviorName;newestChoice.value="newest-file";newestChoice.checked=entry?.dashboardOpenBehavior==="newest-file";
+        const newestLabel=make("label","Open newest file");newestLabel.prepend(newestChoice);
+        behaviorGroup.append(originalLabel,newestLabel);
+        const behaviorField=field("Dashboard Open Behavior",behaviorGroup);
+        const filenameToggle=make("input");filenameToggle.type="checkbox";filenameToggle.checked=entry?.dashboardShowFilename!==false;
+        const filenameField=field("Display filename on Dashboard card",filenameToggle);
+        const subfoldersToggle=make("input");subfoldersToggle.type="checkbox";subfoldersToggle.checked=entry?.dashboardIncludeSubfolders===true;
+        const subfoldersField=field("Include subfolders",subfoldersToggle);
+        const exclusions=new Set(Array.isArray(entry?.dashboardExcludedFolders)?entry.dashboardExcludedFolders:[]);
+        const exclusionPanel=make("div","","administration-dashboard-exclusions");
+        const exclusionStatus=make("p","","administration-page-hint");
+        const exclusionList=make("div","","administration-dashboard-exclusion-list");
+        const loadExclusions=action("Choose folders to exclude",async()=>{
+          if(!currentSession()||!entry?.id||kind.value!=="google-folder"||safeDestinationUrl(kind.value,target.value.trim())!==entry.target){exclusionStatus.textContent="Save this folder button first, then reopen it to select exclusions.";return;}
+          exclusionStatus.textContent="Loading the Google Drive folder hierarchy…";loadExclusions.disabled=true;
+          try{
+            const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"dashboard-folder-tree",unit_id:unit,button_id:entry.id}});
+            if(!currentSession())return;
+            if(failure||!Array.isArray(data?.folders)||data.folders.length>200)throw Error();
+            exclusionList.replaceChildren();
+            for(const folder of data.folders){
+              if(typeof folder?.id!=="string"||typeof folder?.name!=="string"||!Number.isInteger(folder.depth))throw Error();
+              const check=make("input");check.type="checkbox";check.checked=exclusions.has(folder.id);
+              check.addEventListener("change",()=>{if(check.checked)exclusions.add(folder.id);else exclusions.delete(folder.id);});
+              const label=make("label",folder.name);label.prepend(check);label.style.marginInlineStart=Math.max(0,folder.depth)*18+"px";exclusionList.append(label);
+            }
+            exclusionStatus.textContent=data.folders.length?"Select any folders to exclude; each selected folder and all its descendants will be skipped.": "This folder has no subfolders.";
+          }catch{if(currentSession())exclusionStatus.textContent="Unable to load the folder hierarchy. Verify the saved folder and Google Drive connection, then retry.";}
+          finally{loadExclusions.disabled=false;}
+        });
+        exclusionPanel.append(loadExclusions,exclusionStatus,exclusionList);
         const updateDashboardControls=()=>{
-          const total=dashboardButtons().length;
+          const total=dashboardButtons().length,enabled=dashboardToggle.checked,isFolder=kind.value==="google-folder",newest=enabled&&isFolder&&newestChoice.checked;
           dashboardCountHint.textContent=dashboardToggle.disabled?"Dashboard cards: 4 of 4 assigned. Remove a Dashboard assignment before adding another.":"Dashboard cards: "+total+" of 4 assigned. Cards resize automatically; this order is separate from navigation order.";
-          dashboardPositionField.hidden=!dashboardToggle.checked;
+          dashboardPositionField.hidden=!enabled;
+          behaviorField.hidden=!enabled||!isFolder;
+          filenameField.hidden=!newest;
+          subfoldersField.hidden=!newest;
+          exclusionPanel.hidden=!newest||!subfoldersToggle.checked;
+          if(enabled&&!isFolder)newestChoice.checked=false;
         };
+        newestChoice.addEventListener("change",updateDashboardControls);
+        originalChoice.addEventListener("change",updateDashboardControls);
+        subfoldersToggle.addEventListener("change",updateDashboardControls);
+        kind.addEventListener("change",updateDashboardControls);
         dashboardToggle.disabled=!entry?.dashboard&&dashboardCount>=4;
         dashboardToggle.setAttribute("aria-describedby","administration-dashboard-card-count");
         dashboardCountHint.id="administration-dashboard-card-count";
         if(dashboardToggle.disabled)dashboardCountHint.textContent="Dashboard cards: 4 of 4 assigned. Remove a Dashboard assignment before adding another.";
         dashboardToggle.addEventListener("change",updateDashboardControls);
         updateDashboardControls();
-        advanced.append(field("Show on Dashboard",dashboardToggle),dashboardPositionField,dashboardCountHint);
+        advanced.append(field("Show on Dashboard",dashboardToggle),dashboardPositionField,dashboardCountHint,behaviorField,filenameField,subfoldersField,exclusionPanel);
         advanced.append(make("p","Audience controls who sees this button. Dashboard cards use the same title, icon, destination and access rules.","administration-page-hint"));
         form.append(advanced);
       }else{
@@ -1228,6 +1272,16 @@
           }
           Object.assign(attributes,{kind:selectedKind,target:selectedTarget});
           if(!confirmed&&!confirmLayout())return;
+          if(dashboardToggle.checked){
+            if(kind.value==="google-folder"){
+              attributes.dashboardOpenBehavior=newestChoice.checked?"newest-file":"original";
+              if(newestChoice.checked){
+                attributes.dashboardShowFilename=filenameToggle.checked;
+                attributes.dashboardIncludeSubfolders=subfoldersToggle.checked;
+                attributes.dashboardExcludedFolders=subfoldersToggle.checked?[...exclusions]:[];
+              }
+            }else attributes.dashboardOpenBehavior="original";
+          }
           const staged=localDrafts.get(selectedTarget);
           if(staged)pendingResources.set(staged.id,staged);
         }
@@ -1236,6 +1290,10 @@
         if(type==="Button"){
           if(kind.value==="structured-document")rowEntry.structured=true;
           else delete rowEntry.structured;
+          if(!dashboardToggle.checked||kind.value!=="google-folder"||!newestChoice.checked){
+            delete rowEntry.dashboardShowFilename;delete rowEntry.dashboardIncludeSubfolders;delete rowEntry.dashboardExcludedFolders;
+          }
+          if(!dashboardToggle.checked)delete rowEntry.dashboardOpenBehavior;
         }
         if(type==="Section")for(const button of rowEntry.buttons)if(!fits(rowEntry,button))button.display=locationOf(rowEntry);
         const destinationEntries = placement ? item.sections.find(section => section.id === placement.value).buttons : entries;
@@ -1420,7 +1478,18 @@
       root.open(url,"_blank","noopener,noreferrer");
       return true;
     }
-    return {assignmentAvailable,openAssignment,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers};
+    async function openDashboardFile(button,file){
+      const links=root.BasecampGoogleDestinationLinks?.fileLinks(file);
+      if(!button||!links)return false;
+      const unit=getUnit(),generation=getGeneration(),actor=getActor();
+      const live=()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&assignmentAvailable(button);
+      await refreshMembers();
+      if(!live())return false;
+      const current=members.flatMap(item=>item.sections.flatMap(group=>group.buttons)).find(candidate=>candidate.id===button.id);
+      if(!current||current.kind!=="google-folder")return false;
+      return openGoogle({...current,kind:"google-document",target:links.original,label:typeof file.name==="string"?file.name:current.label},live);
+    }
+    return {assignmentAvailable,openAssignment,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers};
   }
 
   root.createBasecampAdministrationLayout = create;
