@@ -92,7 +92,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
   empty("dashboard-events","Loading upcoming events…");empty("dashboard-announcements","Loading announcements…");
   for(const id of ["dashboard-advancement-report-date","dashboard-merit-report-date"])el(id).textContent="Loading…";
   el("dashboard-configurable-cards").replaceChildren();
-  el("dashboard-document-row").style.setProperty("--dashboard-document-card-count","1");
+  el("dashboard-document-row").dataset.cardCount="1";
  }
  function events(rows){
   if(!visible()||!Array.isArray(rows))return;
@@ -156,9 +156,9 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
     body.append(node("p","dashboard-muted","Open this resource."));
     card.append(header,body);container.append(card);
    }
-   row.style.setProperty("--dashboard-document-card-count",String(buttons.length+1));
+   row.dataset.cardCount=String(buttons.length+1);
   }catch{
-   if(valid()){container.replaceChildren();row.style.setProperty("--dashboard-document-card-count","1");}
+   if(valid()){container.replaceChildren();row.dataset.cardCount="1";}
   }
  }
  async function open(){

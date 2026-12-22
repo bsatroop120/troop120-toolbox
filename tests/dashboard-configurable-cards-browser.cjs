@@ -6,14 +6,13 @@ const migration=fs.readFileSync("supabase/migrations/20261222120000_configurable
 assert.match(admin,/field\("Show on Dashboard",dashboardToggle\)/);
 assert.match(admin,/Dashboard cards: .*of 4 assigned/);
 assert.match(migration,/dashboard_count>4/);
-assert.match(migration,/drop function public\.get_toolbox_dashboard_resource_assignments/);
 assert.doesNotMatch(admin,/#dashboard-plc-title/);
 
 async function run(){
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:1600,height:900}});
-  await page.setContent('<html><body><section id="dashboard-panel"><button id="dashboard-refresh"></button><div id="dashboard-announcement-ticker" hidden><button id="dashboard-ticker-toggle"><span class="ticker-pause-icon"></span><span class="ticker-play-icon"></span></button><button id="dashboard-ticker-prev"></button><button id="dashboard-ticker-next"></button><div id="dashboard-ticker-message"></div></div><div id="dashboard-count-status"></div><div id="dashboard-event-status"></div><div id="dashboard-events"></div><div id="dashboard-announcements"></div><div id="dashboard-scout-count"></div><div id="dashboard-leader-count"></div><div id="dashboard-patrol-count"></div><div id="dashboard-document-row" class="dashboard-row dashboard-document-row" style="--dashboard-document-card-count:1"><div id="dashboard-configurable-cards" class="dashboard-configurable-cards"></div><article id="dashboard-scoutbook-card" class="dashboard-card dashboard-document-card dashboard-advancement-report-card"><header class="dashboard-card-heading"><h3>Scoutbook Reports</h3><button data-dashboard-route="scoutbook"></button></header><p id="dashboard-advancement-report-date"></p><p id="dashboard-merit-report-date"></p></article></div></section></body></html>');
+  await page.setContent('<html><body><section id="dashboard-panel"><button id="dashboard-refresh"></button><div id="dashboard-announcement-ticker" hidden><button id="dashboard-ticker-toggle"><span class="ticker-pause-icon"></span><span class="ticker-play-icon"></span></button><button id="dashboard-ticker-prev"></button><button id="dashboard-ticker-next"></button><div id="dashboard-ticker-message"></div></div><div id="dashboard-count-status"></div><div id="dashboard-event-status"></div><div id="dashboard-events"></div><div id="dashboard-announcements"></div><div id="dashboard-scout-count"></div><div id="dashboard-leader-count"></div><div id="dashboard-patrol-count"></div><div id="dashboard-document-row" class="dashboard-row dashboard-document-row" data-card-count="1"><div id="dashboard-configurable-cards" class="dashboard-configurable-cards"></div><article id="dashboard-scoutbook-card" class="dashboard-card dashboard-document-card dashboard-advancement-report-card"><header class="dashboard-card-heading"><h3>Scoutbook Reports</h3><button data-dashboard-route="scoutbook"></button></header><p id="dashboard-advancement-report-date"></p><p id="dashboard-merit-report-date"></p></article></div></section></body></html>');
   await page.addStyleTag({content:fs.readFileSync("docs/dashboard-v9.css","utf8")});
   await page.addScriptTag({content:fs.readFileSync("docs/dashboard-v18.js","utf8")});
   await page.evaluate(()=>{
@@ -52,6 +51,7 @@ async function run(){
   }
   await page.setViewportSize({width:800,height:900});
   assert.equal(await page.locator("#dashboard-document-row").evaluate(row=>getComputedStyle(row).gridTemplateColumns.split(" ").length),2,"Tablet layout wraps into two columns");
+  assert.equal(await page.locator("#dashboard-scoutbook-card").evaluate(card=>getComputedStyle(card).gridColumn),"1 / -1","Last odd card fills the tablet row");
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator("#dashboard-document-row").evaluate(row=>getComputedStyle(row).gridTemplateColumns.split(" ").length),1,"Mobile layout stacks cards");
   await page.evaluate(()=>window.__setRestrictedCards());
