@@ -542,7 +542,7 @@ async function start() {
       return {...identity,verifiedAdmin:!!rolePermissionState,youthLeadership,features};
     }};
   }});
-  const nextOuting=window.createBasecampNextOuting({el,getUnit:()=>bandUnit,dateKey:bandLocalDateKey,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvpButton:rsvp.button,eventOpen:e=>showEventDetails(e,el("dashboard-panel").hidden?"overview-panel":"dashboard-panel")});
+  const nextOuting=window.createBasecampNextOuting({client,el,getUnit:()=>bandUnit,getEventKey:e=>window.BasecampRSVPRules.key(e),dateKey:bandLocalDateKey,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvpButton:rsvp.button,eventOpen:e=>showEventDetails(e,el("dashboard-panel").hidden?"overview-panel":"dashboard-panel")});
   function syncAccountBadgeLabel(){
     const badge=el("message-unread-badge");
     const messages=(Number(badge.dataset.scoutmasterCount)||0)+(Number(el("issue-message-unread-badge").dataset.count)||0),pending=Number(el("pending-account-badge").dataset.count)||0;

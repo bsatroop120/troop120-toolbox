@@ -142,3 +142,12 @@
 #event-meal-choices:not([hidden]){display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;margin:8px 0}
 #event-meal-choices button{width:auto;min-height:32px}
 @media(max-width:760px){#event-meal-choices:not([hidden]){justify-content:flex-start}#event-detail-meal-plan:not([hidden]),#event-meal-choices button{min-height:44px}}
+
+/* Compact per-event Next Event choice beside Event Chat in edit mode. */
+.next-event-field{display:flex;align-items:center;gap:5px;margin-inline-start:auto;font-size:11px;line-height:1.2;white-space:nowrap;color:inherit}
+.next-event-field[hidden]{display:none!important}
+.next-event-field input{width:auto;min-width:14px;min-height:14px;margin:0;accent-color:var(--theme-primary,#245b45)}
+#event-details-panel .event-detail-topbar:has(.next-event-field:not([hidden])) .event-chat-trigger{margin-left:0}
+@media(max-width:600px){.next-event-field{font-size:10px;gap:4px}.next-event-field input{min-width:14px}}
+
+#event-details-panel .event-detail-topbar .next-event-field:not([hidden])+.event-chat-trigger{margin-left:0!important}

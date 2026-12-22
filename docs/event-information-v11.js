@@ -73,7 +73,9 @@ window.BasecampEventMealPlanRules={visibleRows:(rows,allowed)=>Array.isArray(row
 
 window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,eventWhen,eventLink,rsvp,goBack,openPacking,openTripPlan,openMealPlan=()=>{},canOpenMeal=()=>false,eventChat=()=>{},personalDashboardLabel=()=>"My Scouts"}){
  const rules=window.BasecampEventInformationRules,body=el("event-detail-document"),toolbar=el("event-info-toolbar");
- let seq=0,tripSeq=0,current=null,record=null,baseline="",editing=false,busy=false,selection=null;
+ const nextEventField=el("next-event-field"),nextEventInput=el("event-show-next-event");
+ let seq=0,tripSeq=0,current=null,record=null,baseline="",baselineNextEvent=true,editing=false,busy=false,selection=null;
+ function defaultNextEvent(event){return window.basecampNextOutingRules?.defaultVisible(event)!==false;}
  const tripLink=el("event-detail-trip-plan");
  const tripDetails=window.createBasecampTripDetails?.({
   client,el,getReferences:tripReferences,isCurrent:context=>current===context&&valid(seq,context.unit,context.generation)
@@ -186,10 +188,11 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  }
  function status(text,error=false){const n=el("event-detail-status");n.textContent=text;n.dataset.error=String(error);}
  function snapshot(){const sanitized=rules.clean(body.innerHTML);return sanitized.textContent.trim()||sanitized.querySelector("hr")?sanitized.innerHTML:"";}
- function dirty(){return editing&&(snapshot()!==baseline||draftPackingId!==(savedPacking()?.id||null));}
+ function dirty(){return editing&&(snapshot()!==baseline||draftPackingId!==(savedPacking()?.id||null)||nextEventInput.checked!==baselineNextEvent);}
  function canLeave(){return !busy&&(!dirty()||window.confirm("Discard unsaved event information?"))&&(!nativePacking||nativePacking.canLeave());}
  function controls(){
   const ready=!!record,canEdit=ready&&record.can_edit===true;
+  nextEventField.hidden=!editing||!canEdit;nextEventInput.disabled=busy||!editing||!canEdit;
   el("event-info-edit").hidden=!canEdit||editing;
   el("event-info-save").hidden=el("event-info-cancel").hidden=!editing;
   el("event-info-print").hidden=!ready;
@@ -245,7 +248,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   eventChat(null);clearPrintSheet();nativePacking?.reset();void tripDetails?.load(null);
   tripLink.hidden=true;resetMealLink();
   showDescription(null);
-  seq++;tripSeq++;catalogSeq++;current=null;record=null;baseline="";editing=false;busy=false;selection=null;draftPackingId=null;catalogReady=false;packingOptions();
+  seq++;tripSeq++;catalogSeq++;current=null;record=null;baseline="";baselineNextEvent=true;nextEventInput.checked=true;nextEventField.hidden=true;editing=false;busy=false;selection=null;draftPackingId=null;catalogReady=false;packingOptions();
   el("event-detail-title").textContent="";el("event-detail-when").textContent="";el("event-detail-location").textContent="";el("event-detail-source").textContent="";
   el("event-detail-rsvp").replaceChildren();body.replaceChildren();el("event-detail-synced").textContent="";
   el("event-detail-source-link").hidden=true;el("event-detail-source-link").removeAttribute("href");status("");controls();el("event-detail-refresh").disabled=true;
@@ -254,7 +257,9 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  function show(data){
   if(!data||typeof data.body_html!=="string"||!Number.isInteger(data.version)||data.version<0||typeof data.can_edit!=="boolean")throw Error("Invalid event information");
   if(data.packing_list!=null&&(typeof data.packing_list.id!=="string"||typeof data.packing_list.title!=="string"||typeof data.packing_list.category!=="string"))throw Error("Invalid event packing list");
-  record=data;editing=false;selection=null;catalogSeq++;catalogReady=false;draftPackingId=savedPacking()?.id||null;packingOptions();
+  if(data.show_in_next_event!=null&&typeof data.show_in_next_event!=="boolean")throw Error("Invalid event information");
+   record=data;editing=false;selection=null;catalogSeq++;catalogReady=false;draftPackingId=savedPacking()?.id||null;
+   baselineNextEvent=typeof data.show_in_next_event==="boolean"?data.show_in_next_event:defaultNextEvent(current?.event);nextEventInput.checked=baselineNextEvent;packingOptions();
   const sanitized=rules.clean(data.body_html);
   if(sanitized.textContent.trim()||sanitized.querySelector("hr"))body.replaceChildren(...sanitized.childNodes);else body.replaceChildren();
   baseline=snapshot();
@@ -320,10 +325,11 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   const publishedId=master?(savedPacking()?.id||null):draftPackingId;
   busy=true;controls();status("Saving event information…");
   try{
-   const args={p_unit_id:unit,p_event_key:key,p_body_html:html,p_expected_version:record.version};
-   const {data,error}=await (supportsPacking()?client.rpc("save_toolbox_event_information_with_packing",{...args,p_packing_list_id:publishedId}):client.rpc("save_toolbox_event_information",args));
+   const args={p_unit_id:unit,p_event_key:key,p_body_html:html,p_expected_version:record.version,p_show_in_next_event:nextEventInput.checked};
+   const {data,error}=await (supportsPacking()?client.rpc("save_toolbox_event_information_with_packing_and_next_event",{...args,p_packing_list_id:publishedId}):client.rpc("save_toolbox_event_information_with_next_event",args));
    if(!valid(ticket,unit,generation))return;if(error)throw error;
    show(data);
+   window.dispatchEvent(new CustomEvent("basecamp-next-event-setting-saved",{detail:{unit,eventKey:key,show:nextEventInput.checked}}));
    if(master){
     // Reuse the server's permission, unit, source version and capacity checks.
     // Attach only after the optimistic document save succeeds.

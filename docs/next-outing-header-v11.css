@@ -87,3 +87,6 @@
     pointer-events:none;
   }
 }
+
+/* Keep the brand centered over navigation; give Next Event a small desktop offset. */
+@media(min-width:1251px){.site-header .header-inner>#next-outing-banner{margin-inline-start:clamp(10px,1vw,16px)}}
