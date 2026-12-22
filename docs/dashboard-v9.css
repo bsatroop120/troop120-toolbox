@@ -109,3 +109,5 @@ html[data-mobile-preview="true"] #dashboard-announcement-ticker,body.mobile-base
 #dashboard-panel button.dashboard-annual-calendar-shortcut:hover:not(:disabled){background:#e4eedc}
 #dashboard-panel button.dashboard-annual-calendar-shortcut:focus-visible{outline:2px solid #245b45;outline-offset:2px}
 @media(max-width:720px){#dashboard-panel button.dashboard-annual-calendar-shortcut{width:40px;min-width:40px;height:40px}}
+
+.dashboard-newest-file-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-width:0;width:100%}.dashboard-newest-filename{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}.dashboard-newest-filename[hidden]{display:none}.dashboard-newest-file-row .dashboard-link{flex:0 0 auto}

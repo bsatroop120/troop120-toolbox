@@ -1,5 +1,5 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
-import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, parseGoogleDocument, exportStructuredDocument, structuredDocumentTextAllowed } from "./drive.ts";
+import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, parseGoogleDocument, exportStructuredDocument, structuredDocumentTextAllowed, scanDashboardNewestFile } from "./drive.ts";
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -42,9 +42,9 @@ Deno.serve(withBasecampCors(async req=>{
    if(folderPath===null)throw Error();
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
      file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),folder_path:folderPath};
-   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","list","upload","download","delete","list-navigation-folder","read-navigation-document"].includes(input.action)||
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","list","upload","download","delete","list-navigation-folder","read-navigation-document","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
-      ["list-navigation-folder","read-navigation-document"].includes(input.action)&&!uuid.test(input.button_id)||
+      ["list-navigation-folder","read-navigation-document","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)&&!uuid.test(input.button_id)||
       ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
   }catch{return reply({error:"Invalid request or file too large"},400);}
   async function rpc(name:string,params:Record<string,unknown>){
@@ -151,6 +151,54 @@ Deno.serve(withBasecampCors(async req=>{
    const after=await visible(),latest=visibleStructuredDocument(after,input.button_id);
    if(!latest||latest.id!==doc.id||latest.resourceKey!==doc.resourceKey||after.revision!==before.revision)return reply({error:"Document changed; refresh"},409);
    return reply({text,format});
+  }
+  if(input.action==="dashboard-newest-file"||input.action==="dashboard-folder-tree"){
+   const admin=input.action==="dashboard-folder-tree";
+   const read=()=>rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:admin});
+   const locate=(layout:unknown,member:boolean)=>{
+    const items=(layout as {items?:unknown})?.items;if(!Array.isArray(items))return null;
+    for(const item of items){if(!item||item.hidden===true||!Array.isArray(item.sections))continue;
+     for(const section of item.sections){if(!section||section.hidden===true||!Array.isArray(section.buttons))continue;
+      for(const button of section.buttons)if(button?.id===input.button_id&&(!member||button.hidden!==true))return button;
+     }
+    }return null;
+   };
+   const before=await read(),button=locate(before,!admin);
+   const folder=visibleNavigationFolder(before,input.button_id,admin);
+   const exclusions=button?.dashboardExcludedFolders;
+   const excluded=Array.isArray(exclusions)&&exclusions.length<=200&&exclusions.every((value:unknown)=>typeof value==="string"&&/^[A-Za-z0-9_-]{10,200}$/.test(value))?new Set(exclusions as string[]):new Set<string>();
+   if(!folder||button.dashboard!==true||admin&&button.kind!=="google-folder"||!admin&&button.dashboardOpenBehavior!=="newest-file"||
+      !admin&&!Array.isArray(exclusions)||Array.isArray(exclusions)&&(exclusions.length>200||exclusions.some((value:unknown)=>typeof value!=="string"||!/^[A-Za-z0-9_-]{10,200}$/.test(value))))
+    return reply({error:"Dashboard folder unavailable"},404);
+   const account=getAccount();if(!account)return reply({error:"Folder connection not configured",code:"drive_not_ready"},503);
+   let token:string;try{token=await googleToken(account,fetcher);}catch{return reply({error:"Google Drive authentication failed",code:"drive_authentication_failed"},502);}
+   if(admin){
+    const tree:{id:string;name:string;depth:number}[]=[],visited=new Set<string>([folder.id]);
+    const walk=async(current:typeof folder,depth:number,parent?:string):Promise<void>=>{
+     if(depth>8||tree.length>=200)throw Error("Folder tree limit");
+     const children=await listFolder(current,token,fetcher,true,parent);
+     for(const child of children)if(child.mime_type==="application/vnd.google-apps.folder"){
+      if(visited.has(child.id))throw Error("Folder loop");visited.add(child.id);
+      tree.push({id:child.id,name:child.name,depth});
+      const next=parseFolder(child.url);if(!next)throw Error("Invalid child folder");
+      await walk(next,depth+1,current.id);
+     }
+    };
+    try{await walk(folder,0);return reply({folders:tree});}
+    catch(error){if(error instanceof DriveFolderAccessError)return reply({error:"Google Drive folder inaccessible",code:"drive_folder_inaccessible"},403);throw error;}
+   }
+   const include=button.dashboardIncludeSubfolders===true;
+   let newest;
+   try{newest=await scanDashboardNewestFile(folder,token,fetcher,include,excluded);}catch(error){
+    if(error instanceof DriveFolderAccessError)return reply({error:"Google Drive folder inaccessible",code:"drive_folder_inaccessible"},403);
+    throw error;
+   }
+   const after=await read(),current=locate(after,true);
+   if(!current||current.kind!=="google-folder"||current.target!==button.target||current.dashboard!==true||
+      current.dashboardOpenBehavior!=="newest-file"||current.dashboardIncludeSubfolders!==include||
+      JSON.stringify(current.dashboardExcludedFolders)!==JSON.stringify(button.dashboardExcludedFolders)||after.revision!==before.revision)
+    return reply({error:"Dashboard button changed; refresh"},409);
+   return reply({file:newest?{id:newest.id,name:newest.name,url:newest.url,mime_type:newest.mime_type,created_time:newest.created_time}:null});
   }
   if(input.action==="list-navigation-folder"){
    // Member-mode RPC applies unit, page, section and button audiences using

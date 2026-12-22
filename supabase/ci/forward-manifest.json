@@ -7205,5 +7205,18 @@
       "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
     ],
     "test": "supabase/tests/20261222120000b_configurable_dashboard_button_cards.sql"
+  },
+  {
+    "version": "20261222140000",
+    "path": "supabase/migrations/20261222140000_dashboard_newest_file_settings.sql",
+    "git_blob": "ef1df3181ee15f84ef1b1f813723919aeb1de7ec",
+    "requires": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
+    ],
+    "test": "supabase/tests/20261222140000_dashboard_newest_file_settings.sql"
   }
 ]

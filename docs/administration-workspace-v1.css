@@ -1811,3 +1811,5 @@
 /* Preserve the Nav Items column without drawing an empty detail card. */
 #main #administration-workspace .administration-layout-detail[hidden],
 #main #administration-workspace .administration-editor-footer[hidden] { display: none; }
+
+.administration-dashboard-open-behavior{display:flex;flex-wrap:wrap;gap:.5rem 1rem}.administration-dashboard-open-behavior label,.administration-dashboard-exclusion-list label{display:flex;align-items:center;gap:.45rem}.administration-dashboard-exclusion-list{max-height:18rem;overflow:auto;display:grid;gap:.3rem;padding:.5rem;border:1px solid var(--border-color,#8885);border-radius:.5rem}.administration-dashboard-exclusion-list label{min-width:0;overflow-wrap:anywhere}

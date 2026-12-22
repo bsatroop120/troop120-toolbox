@@ -1,8 +1,10 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
-window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,openAssignment=()=>false,assignmentAvailable=()=>true}){
- let seq=0,hasEvents=false;
+window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
+ let seq=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,dashboardRefreshBusy=false;
+ const latestFiles=new Map();
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
+ const fileKey=(unit,button)=>unit+":"+button.id+":"+button.target+":"+JSON.stringify([button.dashboardIncludeSubfolders===true,Array.isArray(button.dashboardExcludedFolders)?button.dashboardExcludedFolders:[]]);
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const empty=(id,text)=>el(id).replaceChildren(node("p","dashboard-muted",text));
  const routes={events:["overview-panel"],"annual-calendar":["annual-calendar-panel"],photos:["photos-panel"],venmo:["venmo-panel"],packing:["packing-panel"],scoutbook:["scoutbook-admin-panel"],reports:["leadership-reports-panel","reports"]};
@@ -133,7 +135,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
  }
  async function loadDashboardButtons(unit,valid){
   const container=el("dashboard-configurable-cards"),row=el("dashboard-document-row");
-  container.replaceChildren();
+  container.replaceChildren();dashboardFileRefresh=null;
   try{
    const {data,error}=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
    if(!valid())return;
@@ -142,28 +144,61 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
     .filter(button=>button&&button.dashboard===true&&button.hidden!==true&&assignmentAvailable(button)&&typeof button.label==="string"&&button.label.trim()&&
       typeof button.icon==="string"&&Number.isInteger(button.dashboardOrder)&&button.dashboardOrder>=1&&button.dashboardOrder<=4)
     .sort((a,b)=>a.dashboardOrder-b.dashboardOrder).slice(0,4);
-   const seen=new Set();
+   const seen=new Set(),refreshes=[];
    for(const button of buttons){
     if(seen.has(button.dashboardOrder))continue;
     seen.add(button.dashboardOrder);
     const card=node("article","dashboard-card dashboard-document-card dashboard-configurable-card");
     const header=node("header","dashboard-card-heading"),heading=node("h3"),glyph=node("span");
-    glyph.append(icon(button.icon));heading.append(glyph,node("span","",button.label));
-    const openButton=node("button","dashboard-link","Open →");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);
-    openButton.addEventListener("click",()=>{if(valid())void openAssignment(button);});
-    header.append(heading,openButton);
-    const body=node("div","dashboard-document-body");
-    body.append(node("p","dashboard-muted","Open this resource."));
+    glyph.append(icon(button.icon));heading.append(glyph,node("span","",button.label));header.append(heading);
+    const body=node("div","dashboard-document-body"),details=node("div","dashboard-newest-file-row");
+    let file=null,filename=null;
+    const newest=button.kind==="google-folder"&&button.dashboardOpenBehavior==="newest-file";
+    const showFilename=newest&&button.dashboardShowFilename!==false;
+    if(newest){filename=node("span","dashboard-newest-filename","Loading…");filename.setAttribute("aria-live","polite");filename.hidden=!showFilename;details.append(filename);}
+    const openButton=node("button","dashboard-link","Open");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);openButton.disabled=newest;
+    openButton.addEventListener("click",()=>{if(!valid())return;if(newest){if(file)void openDashboardFile(button,file);}else void openAssignment(button);});
+    if(newest)details.append(openButton);else header.append(openButton);
+    if(newest){
+     const key=fileKey(unit,button);
+     const setFile=(value,emptyLabel="No files available")=>{
+      file=value;
+      if(filename){filename.textContent=value?.name||emptyLabel;filename.title=value?.name||"";filename.hidden=!!value&&!showFilename;}
+      openButton.disabled=!value;
+      openButton.setAttribute("aria-label",value?"Open "+value.name:"Open "+button.label);
+    };
+     if(latestFiles.has(key))setFile(latestFiles.get(key));
+     refreshes.push(async()=>{
+      if(!valid()||!visible()||document.hidden)return;
+      try{
+       const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"dashboard-newest-file",unit_id:unit,button_id:button.id}});
+       if(!valid())return;
+       if(failure||!data||!(data.file===null||data.file&&typeof data.file.id==="string"&&typeof data.file.name==="string"&&typeof data.file.url==="string"))throw failure||Error();
+       if(data.file){latestFiles.set(key,data.file);setFile(data.file);}
+       else{latestFiles.delete(key);setFile(null);}
+      }catch(failure){
+       if(!valid())return;
+       const status=Number(failure?.context?.status||failure?.status||0);
+       if(status===401||status===403||status===404||status===409){latestFiles.delete(key);setFile(null,"File unavailable");}
+       else if(latestFiles.has(key))setFile(latestFiles.get(key));
+       else if(filename){filename.textContent="Unable to load file";filename.title="";filename.hidden=false;}
+      }
+     });
+    }else body.append(node("p","dashboard-muted","Open this resource."));
+    if(newest)body.append(details);
     card.append(header,body);container.append(card);
    }
-   row.dataset.cardCount=String(buttons.length+1);
+   row.dataset.cardCount=String(seen.size+1);
+   dashboardFileRefresh=async()=>{if(dashboardRefreshBusy)return;dashboardRefreshBusy=true;try{await Promise.all(refreshes.map(refresh=>refresh()));}finally{dashboardRefreshBusy=false;}};
+   if(refreshes.length)void dashboardFileRefresh();
   }catch{
-   if(valid()){container.replaceChildren();row.dataset.cardCount="1";}
+   if(valid()){container.replaceChildren();row.dataset.cardCount="1";dashboardFileRefresh=null;}
   }
  }
  async function open(){
   reset();if(!visible())return;
-  const unit=getUnit(),g=getGeneration(),call=seq;
+  const unit=getUnit(),g=getGeneration(),call=seq,cacheContext=unit+":"+g;
+  if(latestCacheContext!==cacheContext){latestFiles.clear();latestCacheContext=cacheContext;}
   const valid=()=>visible()&&unit===getUnit()&&g===getGeneration()&&call===seq;
   for(const slot of el("dashboard-panel").querySelectorAll("[data-dashboard-icon]"))slot.replaceChildren(icon(slot.dataset.dashboardIcon));
   for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]")){
@@ -211,6 +246,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
   ];
   await Promise.allSettled(tasks);
  }
+ setInterval(()=>{if(visible()&&!document.hidden&&dashboardFileRefresh)void dashboardFileRefresh();},300000);
  for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.addEventListener("click",()=>{
    const key=button.dataset.dashboardRoute,route=routes[key];
    if(!visible()||!route||!canOpen(route[0]))return;
