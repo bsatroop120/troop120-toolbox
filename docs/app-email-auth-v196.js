@@ -761,6 +761,7 @@ async function start() {
     activePatrolId=patrolPanel?patrolId:null;
     setSidebarMode(mode||((id==="admin-panel"||id==="appearance-panel"||id==="patrol-admin-panel"||id==="resource-admin-panel"||id==="eagle-resources-admin-panel"||id==="issue-admin-panel"||id==="scoutbook-admin-panel"||id==="attendance-admin-panel"||id==="quartermaster-admin-panel"||id==="packing-admin-panel")?"admin":"troop"));
     closeAccount();
+    if(id==="overview-panel"&&el("overview-panel").hidden){resetBandMeetingFilters();redrawBandHome();}
     for(const p of panelIds)el(p).hidden=administrationHome||p!==id;
     personalDashboard.reset();
     if(id==="posts-chats-panel"){if(communicationTab===null)showCommunicationTab(postsChatsAvailable?"post":"chat");}else closeCommunication();
@@ -2097,7 +2098,7 @@ async function start() {
   function resetBand(){
     eventChat.reset();nextOuting.reset();rsvp.reset();bandLoad++;bandUnit=null;bandCanRefresh=false;bandBusy=false;clearGoogleCalendarAdmin();
     bandMonthOverride="";bandHomeSnapshot=null;
-    el("band-show-leadership").checked=false;
+    resetBandMeetingFilters();
     syncBandMonthChoices([]);
     for(const scope of ["home","admin"]){
       el("band-"+scope+"-events").replaceChildren();
@@ -2191,8 +2192,15 @@ async function start() {
       /^Parents? Committee(?: Meetings?)?$/i.test(title)||
       /^Committee Meetings?$/i.test(title);
   }
-  function bandHomeVisibleEvents(events,showLeadership){
-    return events.filter(e=>window.BasecampSupplementalEvents.isEvent(e)||(!isRegularTroopMeeting(e)&&(showLeadership||!isLeadershipMeeting(e))));
+  function resetBandMeetingFilters(){
+    el("band-show-leadership").checked=false;
+    el("band-show-troop-meetings").checked=false;
+  }
+  function bandHomeVisibleEvents(events,showLeadership,showTroopMeetings=false){
+    return events.filter(e=>window.BasecampSupplementalEvents.isEvent(e)||((showTroopMeetings||!isRegularTroopMeeting(e))&&(showLeadership||!isLeadershipMeeting(e))));
+  }
+  function selectedBandHomeEvents(events){
+    return bandHomeVisibleEvents(events,el("band-show-leadership").checked,el("band-show-troop-meetings").checked);
   }
   function renderBandEvents(scope,events,refreshed){
     const supplemental=window.BasecampSupplementalEvents;
@@ -2203,7 +2211,7 @@ async function start() {
       bandHomeSnapshot={events,refreshed};
       dashboard.events(bandHomeVisibleEvents(events,false));
       personalDashboard.setEvents(bandHomeVisibleEvents(troopEvents,false));
-      events=bandHomeVisibleEvents(events,el("band-show-leadership").checked);
+      events=selectedBandHomeEvents(events);
       syncBandMonthChoices(events);
     }
     const displayed=scope==="home"&&bandMonthOverride?bandEventsInMonth(events,bandMonthOverride):events;
@@ -2252,10 +2260,11 @@ async function start() {
     }
   }
   el("band-show-leadership").addEventListener("change",redrawBandHome);
+  el("band-show-troop-meetings").addEventListener("change",redrawBandHome);
   el("band-home-month").addEventListener("change",()=>{
     if(!bandUnit||!bandHomeSnapshot)return;
     const value=el("band-home-month").value;
-    if(value&&!bandMonthChoices(bandHomeVisibleEvents(upcomingBandEvents(bandHomeSnapshot.events),el("band-show-leadership").checked)).includes(value))return;
+    if(value&&!bandMonthChoices(selectedBandHomeEvents(upcomingBandEvents(bandHomeSnapshot.events))).includes(value))return;
     bandMonthOverride=value;redrawBandHome();
   });
   async function loadBand(ticket,allowAuto=true){
