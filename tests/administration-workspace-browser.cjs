@@ -203,7 +203,7 @@ async function runPagesEditor(){
         const buttonSave=await page.evaluate(()=>window.__layoutWrites[1]);
         assert.equal(buttonSave.p_items.find(item=>item.label==="Training").sections[0].buttons[1].label,"First button edited");
         // A confirmed commit followed by a rejected member read is not a failed save.
-        await first.getByRole("button",{name:"Move up First button",exact:true}).click();
+        await first.getByRole("button",{name:"Move up First button edited",exact:true}).click();
         await page.evaluate(()=>window.__failMemberRefresh=true);
         await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).click();
         await editor.locator('p[role="status"]').filter({hasText:"Layout saved. Member navigation could not refresh"}).waitFor();
