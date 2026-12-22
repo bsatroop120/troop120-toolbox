@@ -18,7 +18,7 @@
 #dashboard-count-status:empty,#dashboard-event-status:empty{display:none}
 .dashboard-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
 .dashboard-main-row{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,.9fr)}
-.dashboard-document-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dashboard-document-row{grid-template-columns:repeat(var(--dashboard-document-card-count,1),minmax(0,1fr))}.dashboard-configurable-cards{display:contents}
 .dashboard-card{padding:13px 14px;min-width:0}
 .dashboard-card-heading{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:30px;margin-bottom:8px;border-bottom:1px solid #e7ece4;padding-bottom:8px}
 #dashboard-panel .dashboard-card-heading h3{display:flex;align-items:center;gap:7px;color:#173b32;font-size:15px;line-height:1.2;margin:0}

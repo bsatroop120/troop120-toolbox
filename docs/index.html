@@ -24,8 +24,8 @@
 <link rel="stylesheet" href="./family-directory-v5.css">
 <link rel="stylesheet" href="./meeting-plan-preview-v3.css">
 <link rel="stylesheet" href="./structured-document-viewer-v1.css?v=rich-google-4">
-<link rel="stylesheet" href="./dashboard-v9.css?v=announcement-style-1">
-<link rel="stylesheet" href="./dashboard-resource-assignments-v1.css">
+<link rel="stylesheet" href="./dashboard-v9.css?v=configurable-dashboard-cards-1">
+
 <link rel="stylesheet" href="./personal-dashboard-v1.css?v=personal-trail-redesign-1">
 <link rel="stylesheet" href="./patrol-checklist-v1.css">
 <link rel="stylesheet" href="./profile-toggle-v1.css">
@@ -103,8 +103,8 @@
 <script defer src="./personal-logo-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./notification-preferences-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./my-settings-v7.js?v=base-camp-restore-1"></script>
-<script defer src="./dashboard-v17.js?v=document-buttons-1"></script>
-<script defer src="./dashboard-resource-assignments-v1.js?v=document-buttons-1"></script>
+<script defer src="./dashboard-v18.js?v=configurable-dashboard-cards-1"></script>
+
 <script defer src="./personal-dashboard-v8.js?v=scout-switcher-1"></script>
 <script defer src="./next-outing-v6.js?v=next-event-1"></script>
 <script defer src="./adult-positions-v4.js?v=protected-positions-1"></script>
@@ -119,7 +119,7 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css?v=denim-linen-1">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v195.js?v=20261222"></script>
+<script defer src="./whats-new-v196.js?v=20261222"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js?v=base-camp-restore-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=base-camp-restore-1"></script>
@@ -171,7 +171,7 @@
 <script defer src="./administration-workspace-v1.js?v=photo-quick-link-1"></script>
 <script defer src="./administration-visibility-v1.js?v=page-extensions-1"></script>
 <script defer src="./google-destination-viewer-v1.js?v=rich-google-2"></script>
-<script defer src="./administration-layout-v1.js?v=nav-page-design-1"></script>
+<script defer src="./administration-layout-v2.js?v=configurable-dashboard-cards-1"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js?v=advancement-planning-1"></script>
 <script defer src="./adult-position-permissions-v5.js?v=permission-clarity-1"></script>
@@ -181,7 +181,7 @@
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
 <script defer src="./adult-trip-details-v1.js?v=adult-contact-email-1"></script>
-<script defer src="./app-email-auth-v196.js?v=next-event-1"></script>
+<script defer src="./app-email-auth-v197.js?v=configurable-dashboard-cards-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <script defer src="./qr-generator-v1.js"></script>
 <script defer src="./portable-mobile-qr-v1.js"></script>
@@ -389,10 +389,8 @@
 <article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="chat"></span>Announcements</h3></header><div id="dashboard-announcements" class="dashboard-announcement-list"><p class="dashboard-muted">Loading announcements…</p></div></article>
 <article class="dashboard-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="home"></span>Quick Access</h3><button id="dashboard-quick-customize" type="button" class="dashboard-link" title="Choose your dashboard shortcuts">Customize</button></header><div id="dashboard-quick-grid" class="dashboard-quick-grid"></div></article>
 </div>
-<div class="dashboard-row dashboard-document-row">
-<article class="dashboard-card dashboard-document-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="list"></span>Meeting Plans</h3><button type="button" class="dashboard-link" data-dashboard-route="meetings">Open <span aria-hidden="true">→</span></button></header><div class="dashboard-document-body"><strong id="dashboard-meeting-title">Loading…</strong><p id="dashboard-meeting-note" class="dashboard-muted">Latest meeting plan</p></div></article>
-<article class="dashboard-card dashboard-document-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="meeting"></span>PLC Agenda</h3><button type="button" class="dashboard-link" data-dashboard-route="plc">Open <span aria-hidden="true">→</span></button></header><div class="dashboard-document-body"><strong id="dashboard-plc-title">Loading…</strong><p id="dashboard-plc-note" class="dashboard-muted">Latest PLC agenda</p></div></article>
-<article class="dashboard-card dashboard-document-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="list"></span>PLC Minutes</h3><button type="button" class="dashboard-link" data-dashboard-route="minutes">Open <span aria-hidden="true">→</span></button></header><div class="dashboard-document-body"><strong id="dashboard-minutes-title">Loading…</strong><p id="dashboard-minutes-note" class="dashboard-muted">Latest PLC minutes</p></div></article>
+<div id="dashboard-document-row" class="dashboard-row dashboard-document-row" style="--dashboard-document-card-count:1">
+<div id="dashboard-configurable-cards" class="dashboard-configurable-cards" aria-live="polite"></div>
 <article class="dashboard-card dashboard-document-card dashboard-advancement-report-card"><header class="dashboard-card-heading"><h3><span data-dashboard-icon="award"></span>Scoutbook Reports</h3><button type="button" class="dashboard-link" data-dashboard-route="scoutbook" hidden>Open <span aria-hidden="true">→</span></button></header><div class="dashboard-document-body dashboard-sb-reports" aria-live="polite"><div class="dashboard-sb-report"><strong>Advancement</strong><p id="dashboard-advancement-report-date" class="dashboard-muted">Loading…</p></div><div class="dashboard-sb-report"><strong>Merit Badge</strong><p id="dashboard-merit-report-date" class="dashboard-muted">Loading…</p></div></div></article>
 </div>
 </section>
