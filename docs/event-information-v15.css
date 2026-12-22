@@ -151,3 +151,11 @@
 @media(max-width:600px){.next-event-field{font-size:10px;gap:4px}.next-event-field input{min-width:14px}}
 
 #event-details-panel .event-detail-topbar .next-event-field:not([hidden])+.event-chat-trigger{margin-left:0!important}
+
+
+/* Keep Edit and its replacement save actions together beside Event Chat. */
+.event-detail-edit-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto;margin-inline-start:auto}
+@media(max-width:600px){
+ .event-detail-topbar{flex-wrap:wrap}
+ .event-detail-edit-actions{flex:1 0 100%;flex-wrap:wrap;justify-content:flex-end}
+}
