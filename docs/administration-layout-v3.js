@@ -1503,6 +1503,7 @@
         dialog.close();
         render();
       };
+      submit.addEventListener("click",event=>{event.preventDefault();void form.onsubmit(event);});
       dialog.oncancel=event=>{event.preventDefault();void cancelEditor();};
       dialog.showModal();
       if(type==="Button"&&!entry?.native)void refreshChoices();

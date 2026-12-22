@@ -61,7 +61,7 @@ async function runPagesEditor(){
       try{
         await page.setContent(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="main" class="workspace"><div class="panel"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout" hidden></div></section><section id="custom-navigation-panel" hidden></section></div></main></body></html>`);
         for(const content of styles)await page.addStyleTag({content});
-        await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v2.js","utf8")});
+        await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v3.js","utf8")});
         await page.evaluate(async()=>{
           const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
           let next=1000;
@@ -103,8 +103,11 @@ async function runPagesEditor(){
         assert.equal(await picker.locator("button[aria-pressed=true]").count(),0);
         await picker.getByRole("button",{name:"Dashboard",exact:true}).click();
         assert.equal(await selected.textContent(),"Dashboard");
-        assert.equal(await detail.getByText("Built-in sections",{exact:true}).isVisible(),true);
-        assert.ok(await detail.locator("[data-protected-section]").count()>0,"Built-in sections remain protected and separate");
+        assert.equal(await detail.getByText("Built-in sections",{exact:true}).isVisible(),false);
+        assert.ok(await detail.getByRole("region",{name:"Section: Announcements"}).isVisible(),"Built-in sections remain in the unified editor");
+        await detail.getByRole("region",{name:"Section: Announcements"}).getByRole("button",{name:"Announcements",exact:true}).click();
+        assert.equal(await editor.getByRole("button",{name:"Remove Section",exact:true}).count(),0,"Built-in section cannot be deleted");
+        await editor.getByRole("button",{name:"Cancel",exact:true}).click();
         await filter.fill("TrAiN");
         assert.equal(await picker.locator("[data-page-label]:visible").count(),1);
         assert.equal(await searchStatus.textContent(),"1 match");
@@ -131,15 +134,15 @@ async function runPagesEditor(){
         assert.equal(await picker.locator(".administration-custom-nav-heading").isVisible(),true);
         const sectionLabels=()=>detail.locator(".administration-section-row .administration-entry-title").allTextContents();
         const buttonLabels=()=>first.locator(".administration-button-row .administration-entry-title").allTextContents();
-        await first.getByRole("button",{name:"Move down First section",exact:true}).click();
+        await first.getByRole("button",{name:"Move down First section",exact:true}).press("Enter");
         assert.deepEqual(await sectionLabels(),["Second section","First section"]);
         assert.equal(await page.evaluate(()=>document.activeElement.getAttribute("aria-label")),"First section","Focus remains on the moved entry when its down action becomes disabled");
-        await first.getByRole("button",{name:"Move down First button",exact:true}).click();
+        await first.getByRole("button",{name:"Move down First button",exact:true}).press("Enter");
         assert.deepEqual(await buttonLabels(),["Second button","First button"]);
         assert.equal(await state.textContent(),"Unsaved layout changes");
         assert.equal(await page.evaluate(()=>window.__layoutWrites.length),0,"Reordering only edits the draft");
         const customRows=()=>picker.locator('[data-custom-page="true"] .administration-nav-label strong').allTextContents();
-        await picker.getByRole("button",{name:"Move down Training",exact:true}).click();
+        await picker.getByRole("button",{name:"Move down Training",exact:true}).press("Enter");
         assert.deepEqual(await customRows(),["Resources","Training"]);
         await editor.getByRole("button",{name:"Discard layout changes",exact:true}).click();
         assert.deepEqual(await sectionLabels(),["First section","Second section"]);
@@ -147,10 +150,11 @@ async function runPagesEditor(){
         assert.deepEqual(await customRows(),["Training","Resources"]);
         assert.equal(await state.textContent(),"Layout saved");
         await first.getByRole("button",{name:"First section",exact:true}).click();
+        assert.equal(await editor.getByRole("button",{name:"Remove Section",exact:true}).count(),0,"Nonempty custom section cannot be deleted");
         await editor.getByLabel("Section name").fill("Not applied");
         await editor.getByRole("button",{name:"Cancel",exact:true}).click();
         assert.deepEqual(await sectionLabels(),["First section","Second section"]);
-        await first.getByRole("button",{name:"First section",exact:true}).click();
+        await detail.getByRole("region",{name:"Section: Second section"}).getByRole("button",{name:"Second section",exact:true}).click();
         const remove=editor.getByRole("button",{name:"Remove Section",exact:true});
         assert.equal(await remove.evaluate(node=>node.classList.contains("danger")),true);
         page.once("dialog",dialog=>dialog.dismiss());
@@ -181,7 +185,7 @@ async function runPagesEditor(){
           assert.ok(check.fit&&check.contrast>=4.5&&check.audience>=4.5&&check.fieldHeight>=(check.touch?44:36)-.5,"Pages editor responsive contrast: "+JSON.stringify(check));
         }
         // Apply an edit and verify that save preserves the existing audience and target.
-        await first.getByRole("button",{name:"Move down First button",exact:true}).click();
+        await first.getByRole("button",{name:"Move down First button",exact:true}).press("Enter");
         await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).click();
         await editor.locator('p[role="status"]').filter({hasText:"Navigation layout saved."}).waitFor();
         const writes=await page.evaluate(()=>window.__layoutWrites);
@@ -193,23 +197,31 @@ async function runPagesEditor(){
         assert.deepEqual(saved.buttons[1].roles,["parent"]);
         assert.equal(saved.buttons[1].target,"https://example.invalid/3");
         assert.equal(await state.textContent(),"Layout saved");
+        // Save Button click must persist the edited button through the mocked RPC.
+        await first.getByRole("button",{name:"First button",exact:true}).click();
+        const buttonDialog=editor.getByRole("dialog",{name:"Edit Button",exact:true});
+        await buttonDialog.getByLabel("Button label").fill("First button edited");
+        await buttonDialog.getByRole("button",{name:"Save Button",exact:true}).click();
+        await buttonDialog.waitFor({state:"hidden"});
+        assert.equal(await page.evaluate(()=>window.__layoutWrites.length),2,"Save Button click must persist one layout write");
+        const buttonSave=await page.evaluate(()=>window.__layoutWrites[1]);
+        assert.equal(buttonSave.p_items.find(item=>item.label==="Training").sections[0].buttons[1].label,"First button edited");
         // A confirmed commit followed by a rejected member read is not a failed save.
-        await first.getByRole("button",{name:"Move up First button",exact:true}).click();
+        await first.getByRole("button",{name:"Move up First button edited",exact:true}).press("Enter");
         await page.evaluate(()=>window.__failMemberRefresh=true);
         await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).click();
         await editor.locator('p[role="status"]').filter({hasText:"Layout saved. Member navigation could not refresh"}).waitFor();
         assert.equal(await state.textContent(),"Layout saved");
         assert.equal(await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).isDisabled(),true);
-        assert.equal(await page.evaluate(()=>window.__layoutWrites.length),2,"Confirmed save must not be retried");
-        // A deleted draft page returns to the unselected workspace.
+        assert.equal(await page.evaluate(()=>window.__layoutWrites.length),3,"Confirmed save must not be retried");
+        // A confirmed page deletion is persisted independently and returns to the unselected workspace.
         await detail.getByRole("button",{name:"Edit Nav Item",exact:true}).click();
         page.once("dialog",dialog=>dialog.accept());
         await editor.getByRole("button",{name:"Remove Nav Item",exact:true}).click();
         assert.equal(await detail.isVisible(),false);
         assert.equal(await picker.locator("button[aria-pressed=true]").count(),0);
-        assert.equal(await state.textContent(),"Unsaved layout changes");
-        await editor.getByRole("button",{name:"Discard layout changes",exact:true}).click();
-        assert.deepEqual(await customRows(),["Training","Resources"]);
+        assert.equal(await state.textContent(),"Layout saved");
+        assert.deepEqual(await customRows(),["Resources"]);
         await page.evaluate(()=>window.__revokePageEditor());
         assert.equal(await editor.isVisible(),false,"Existing server-authorized editor remains inaccessible after permission loss");
         console.log(`PASS: Pages editor ${settings.viewport.width}px, filtering, protected sections, ordering, draft/cancel/remove/save, 198 theme combinations and permission loss.`);
