@@ -17,7 +17,7 @@ begin
  select * into r from toolbox_private.event_information where unit_id=p_unit_id and id=ids[1];
  return jsonb_build_object(
   'body_html',coalesce(r.body_html,''),'version',coalesce(r.version,0),'updated_at',r.updated_at,
-  'can_edit',toolbox_private.has_staff_access(p_unit_id,false),
+  'can_edit',toolbox_private.event_position_staff(p_unit_id,2),
   'show_in_next_event',r.show_in_next_event,
   'packing_list',case when coalesce(toolbox_private.can_read_album_archive(p_unit_id),false)
    then (select jsonb_build_object('id',l.id,'title',coalesce(l.display_title,l.title),'category',l.category)

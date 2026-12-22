@@ -7135,7 +7135,7 @@
   {
     "version": "20261221000200",
     "path": "supabase/migrations/20261221000200_next_event_header.sql",
-    "git_blob": "fb051239daa352d48f0723b6d03fb179a8aa9983",
+    "git_blob": "ec7e101d5dc4488b01e3edce7ddac68a8fc0c8eb",
     "requires": [
       "schema:toolbox_private",
       "table:toolbox_private.event_information",
@@ -7145,11 +7145,11 @@
       "function:toolbox_private.band_actor_allowed(",
       "function:toolbox_private.rsvp_setup_visible(",
       "function:toolbox_private.rsvp_groups(",
-      "function:toolbox_private.has_staff_access(",
       "function:toolbox_private.can_read_album_archive(",
       "function:public.save_toolbox_event_information(",
       "function:public.save_toolbox_event_information_with_packing(",
-      "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)"
+      "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)",
+      "function:toolbox_private.event_position_staff("
     ],
     "creates": [
       "column:toolbox_private.event_information.show_in_next_event",
