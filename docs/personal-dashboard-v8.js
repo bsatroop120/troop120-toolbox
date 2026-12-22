@@ -139,7 +139,11 @@ window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getG
      const model=SB.model(result.data),rank=R.rankSummary(model,SB),badges=R.badgeMetrics(model);
      if(badges){earned.textContent=String(badges.earned);partials.textContent=String(badges.partials);required.textContent=badges.required+"/13";}
      if(!rank){line.textContent="No published advancement";return;}
-     line.textContent=(rank.highest||"No rank recorded")+(rank.next?" · Next: "+rank.next:"")+(rank.stale?" · Previous report":"");
+     line.replaceChildren();
+     if(rank.highest)line.append(node("span","dashboard-personal-rank-name",rank.highest));
+     else line.append(document.createTextNode("No rank recorded"));
+     if(rank.next)line.append(document.createTextNode(" \u00b7 Next: "),node("span","dashboard-personal-rank-name",rank.next));
+     if(rank.stale)line.append(document.createTextNode(" \u00b7 Previous report"));
      if(rank.next&&rank.total){meter.max=rank.total;meter.value=rank.done;ratio.textContent=Math.round(100*rank.done/rank.total)+"%";progressRow.title=rank.done+" of "+rank.total+(rank.badgeText?" next-rank completion items · "+rank.badgeText:" next-rank requirements with recorded dates");meter.setAttribute("aria-label",rank.next+": "+rank.done+" of "+rank.total+(rank.badgeText?" completion items":" requirements with recorded dates"));progressRow.hidden=false;}
     }catch{if(current())line.textContent="Advancement unavailable";}
    }};
