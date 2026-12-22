@@ -1166,7 +1166,7 @@
       form.append(error);
       if(type!=="Button")form.append(field(type === "Nav Item" ? "Hide from Left Nav" : "Hide "+type,hidden));
       submit = make("button", type==="Button"?"Save Button":"Apply");
-      submit.type = "submit";
+      submit.type = "button";
       const dialogActions = make("div", "", "administration-dialog-actions");
       if (entry && !entry.anchor) {
         const remove=action("Remove "+type, () => {
@@ -1316,6 +1316,7 @@
         dialog.close();
         render();
       };
+      submit.addEventListener("click",event=>{event.preventDefault();void form.onsubmit(event);});
       dialog.oncancel=event=>{event.preventDefault();void cancelEditor();};
       dialog.showModal();
       if(type==="Button")void refreshChoices();

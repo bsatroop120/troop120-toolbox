@@ -61,7 +61,7 @@ async function runPagesEditor(){
       try{
         await page.setContent(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="main" class="workspace"><div class="panel"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout" hidden></div></section><section id="custom-navigation-panel" hidden></section></div></main></body></html>`);
         for(const content of styles)await page.addStyleTag({content});
-        await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v2.js","utf8")});
+        await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v3.js","utf8")});
         await page.evaluate(async()=>{
           const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
           let next=1000;
@@ -193,6 +193,15 @@ async function runPagesEditor(){
         assert.deepEqual(saved.buttons[1].roles,["parent"]);
         assert.equal(saved.buttons[1].target,"https://example.invalid/3");
         assert.equal(await state.textContent(),"Layout saved");
+        // Save Button click must persist the edited button through the mocked RPC.
+        await first.getByRole("button",{name:"Edit First button",exact:true}).click();
+        const buttonDialog=editor.getByRole("dialog",{name:"Edit Button",exact:true});
+        await buttonDialog.getByLabel("Button label").fill("First button edited");
+        await buttonDialog.getByRole("button",{name:"Save Button",exact:true}).click();
+        await buttonDialog.waitFor({state:"hidden"});
+        assert.equal(await page.evaluate(()=>window.__layoutWrites.length),2,"Save Button click must persist one layout write");
+        const buttonSave=await page.evaluate(()=>window.__layoutWrites[1]);
+        assert.equal(buttonSave.p_items.find(item=>item.label==="Training").sections[0].buttons[1].label,"First button edited");
         // A confirmed commit followed by a rejected member read is not a failed save.
         await first.getByRole("button",{name:"Move up First button",exact:true}).click();
         await page.evaluate(()=>window.__failMemberRefresh=true);
@@ -200,7 +209,7 @@ async function runPagesEditor(){
         await editor.locator('p[role="status"]').filter({hasText:"Layout saved. Member navigation could not refresh"}).waitFor();
         assert.equal(await state.textContent(),"Layout saved");
         assert.equal(await page.locator(".administration-layout-actions").getByRole("button",{name:"Save layout",exact:true}).isDisabled(),true);
-        assert.equal(await page.evaluate(()=>window.__layoutWrites.length),2,"Confirmed save must not be retried");
+        assert.equal(await page.evaluate(()=>window.__layoutWrites.length),3,"Confirmed save must not be retried");
         // A deleted draft page returns to the unselected workspace.
         await detail.getByRole("button",{name:"Edit Nav Item",exact:true}).click();
         page.once("dialog",dialog=>dialog.accept());
