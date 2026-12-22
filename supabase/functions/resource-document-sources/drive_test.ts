@@ -60,7 +60,7 @@ Deno.test("Dashboard newest file uses creation time, recursion and ID exclusions
   }
   const query=u.searchParams.get("q")||"",parent=query.match(/^'([^']+)' in parents/)?.[1]||"";
   const includeFolders=query.includes("application/vnd.google-apps.folder");
-  return Response.json({files:(children[parent]||[]).filter((entry:Record<string,unknown>)=>includeFolders||entry.mimeType!==folderMime)});
+  return Response.json({files:((children[parent]||[]) as Record<string,unknown>[]).filter(entry=>includeFolders||entry.mimeType!==folderMime)});
  };
  const direct=await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,false,new Set());
  assert(direct?.id==="direct_created_newest","creation timestamp wins over modification timestamp and folder records");
