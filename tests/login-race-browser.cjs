@@ -27,6 +27,8 @@ async function run(width,dark){
    window.createBasecampLoginRace({client,el,getUnit:()=>"fictional-unit",getActor:()=>"fictional-scout",getGeneration:()=>1}).start();
   },{dark,width});
   assert.equal(await page.locator("#dashboard-login-race .login-race-card-title").textContent(),"Leaderboard");
+  const visibleOrder=await page.evaluate(()=>[...document.querySelectorAll("#dashboard-panel .dashboard-metrics > *")].filter(e=>getComputedStyle(e).display!=="none"&&!e.hidden).sort((a,b)=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return Math.abs(x.top-y.top)>2?x.top-y.top:x.left-y.left}).map(e=>e.id||e.querySelector("h3")?.textContent));
+  assert.deepEqual(visibleOrder,width<650?["home-family-dashboard","dashboard-login-race"]:["home-family-dashboard","dashboard-login-race","Active Scouts","Patrols","Adult Leaders"],JSON.stringify({width,visibleOrder}));
   assert.deepEqual(await page.locator("#dashboard-login-race .login-race-card-category").allTextContents(),["TroopActivities","Logins","TroopMeetings"]);
   const card=await page.locator("#dashboard-login-race").boundingBox();
   assert.ok(card.width>150&&card.right===undefined);
