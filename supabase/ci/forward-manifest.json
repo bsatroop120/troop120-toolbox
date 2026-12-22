@@ -7222,7 +7222,7 @@
   {
     "version": "20261222150000",
     "path": "supabase/migrations/20261222150000_navigation_visual_editor.sql",
-    "git_blob": "cb3b01a67d68c59419910ed08991d58d8eac9bb0",
+    "git_blob": "07441ca375c27b79c21fed6def5ab0890ad3a394",
     "requires": [
       "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
       "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",

@@ -208,7 +208,7 @@ create or replace function toolbox_private.get_admin_layout(p_unit_id uuid,p_edi
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare saved toolbox_private.admin_navigation_layout%rowtype;
         output jsonb:='[]'; suppressed jsonb:='[]'; visible_sections jsonb; visible_buttons jsonb;
-        item jsonb; section jsonb; button jsonb; native_keys jsonb:='[]';
+        item jsonb; section jsonb; button jsonb; native_keys jsonb:='[]'; legacy_hidden jsonb;
 begin
   if p_edit is null or (p_edit and not toolbox_private.can_manage_unit_permission(p_unit_id,'resources'))
      or (not p_edit and not toolbox_private.resource_audience_matches(p_unit_id,array['everyone']))
@@ -219,8 +219,9 @@ begin
     from jsonb_array_elements(saved.items) i,jsonb_array_elements(i->'sections') s,jsonb_array_elements(s->'buttons') b
     where b ? 'native';
   if p_edit then
-    return jsonb_build_object('revision',coalesce(saved.revision,0),'items',coalesce(saved.items,'[]'),
-      'legacyHidden',coalesce((select to_jsonb(hidden) from toolbox_private.admin_navigation_visibility where unit_id=p_unit_id),'[]'::jsonb));
+    legacy_hidden:=coalesce((select to_jsonb(hidden) from toolbox_private.admin_navigation_visibility where unit_id=p_unit_id),'[]'::jsonb);
+    return jsonb_build_object('revision',coalesce(saved.revision,0),'items',coalesce(saved.items,'[]'))
+      ||case when jsonb_array_length(legacy_hidden)>0 then jsonb_build_object('legacyHidden',legacy_hidden) else '{}'::jsonb end;
   end if;
   for item in select value from jsonb_array_elements(saved.items) loop
     continue when item->>'anchor'='admin' and not toolbox_private.can_manage_unit_permission(p_unit_id,'resources');
