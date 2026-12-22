@@ -7218,5 +7218,26 @@
       "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
     ],
     "test": "supabase/tests/20261222140000_dashboard_newest_file_settings.sql"
+  },
+  {
+    "version": "20261222150000",
+    "path": "supabase/migrations/20261222150000_navigation_visual_editor.sql",
+    "git_blob": "2ea4dc298a9627a16a9fa1d75853ff8f3b535755",
+    "requires": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)",
+      "table:toolbox_private.admin_navigation_visibility",
+      "table:toolbox_private.admin_navigation_layout",
+      "function:public.save_toolbox_navigation_order(p_unit_id uuid, p_item_order text[])"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)",
+      "function:public.save_toolbox_navigation_order(p_unit_id uuid, p_item_order text[])"
+    ],
+    "test": "supabase/tests/20261222150000_navigation_visual_editor.sql"
   }
 ]

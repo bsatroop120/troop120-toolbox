@@ -183,12 +183,12 @@ async function start() {
     getGeneration:()=>generation, editor:el("administration-visibility"), nav:el("navigation")
   });
   const administrationTool=(label,panel,tool=null,permitted=()=>true)=>({
-    label, allowed:()=>allowedPanels.has(panel)&&permitted(),
+    label, allowed:button=>allowedPanels.has(panel)&&permitted(button),
     open:()=>openPanel(panel,tool,"troop")===true
   });
   const leadershipDestination=(label,tool)=>administrationTool(
-    label,"leadership-reports-panel",tool,()=>leadershipSectionAllowed(tool)
-      && !document.querySelector('[data-leadership-card="'+tool+'"]')?.hasAttribute("data-administration-hidden")
+    label,"leadership-reports-panel",tool,button=>leadershipSectionAllowed(tool)
+      && (button?.native||!document.querySelector('[data-leadership-card="'+tool+'"]')?.hasAttribute("data-administration-hidden"))
   );
   const googleDestinationViewer=window.createBasecampGoogleDestinationViewer({
     dialog:el("administration-resource-dialog"),container:el("administration-resource-content"),client,getUnit:()=>mealUnit,getGeneration:()=>generation
@@ -196,6 +196,9 @@ async function start() {
   el("administration-resource-dialog").addEventListener("close",()=>{if(el("administration-resource-dialog").querySelector(".structured-document-page"))window.BasecampStructuredDocumentViewer?.close();});
   const administrationLayout=window.createBasecampAdministrationLayout({
     client, icon, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
+    readNavOrder:async()=>{if(!canDelegate("settings"))return null;const {data,error}=await client.from("toolbox_navigation_order").select("item_order").eq("unit_id",mealUnit).maybeSingle();if(error)throw error;return data?.item_order||appearanceDefaults;},
+    writeNavOrder:async order=>{const unit=mealUnit,ticket=generation;if(!unit||unit!==adminUnit||!canDelegate("settings"))throw Error("Settings permission required");const {error}=await client.rpc("save_toolbox_navigation_order",{p_unit_id:unit,p_item_order:order});if(error)throw error;if(ticket!==generation||unit!==mealUnit)throw Error("Unit changed");appearanceSaved=order.slice();appearanceDraft=order.slice();applyAppearanceOrder();},
+    afterNavRender:()=>{if(appearanceReady)applyAppearanceOrder();},
     getGeneration:()=>generation, editor:el("administration-layout"), nav:el("navigation"), panel:el("custom-navigation-panel"),
     enter:()=>{
       if(!mealUnit||!allowedPanels.has("dashboard-panel"))return false;
@@ -203,8 +206,8 @@ async function start() {
       return openPanel("custom-navigation-panel",null,"troop")===true;
     },
     tools:{
-      "annual-calendar":administrationTool("Annual Calendar","annual-calendar-panel",null,()=>annualReleaseAvailable&&!el("resources-annual-calendar-nav").hasAttribute("data-administration-hidden")),
-      "eagles-nest":administrationTool("Eagles Nest","eagles-panel",null,()=>!el("resources-eagles-nav").hasAttribute("data-administration-hidden")),
+      "annual-calendar":administrationTool("Annual Calendar","annual-calendar-panel",null,button=>annualReleaseAvailable&&(button?.native||!el("resources-annual-calendar-nav").hasAttribute("data-administration-hidden"))),
+      "eagles-nest":administrationTool("Eagles Nest","eagles-panel",null,button=>button?.native||!el("resources-eagles-nav").hasAttribute("data-administration-hidden")),
       "trip-planner":administrationTool("Trip Planner","trip-planner-panel"),
       bylaws:administrationTool("Troop Bylaws","bylaws-panel"),
       "electronic-use-policy":administrationTool("Electronic Use Policy","electronic-policy-panel"),
@@ -219,6 +222,13 @@ async function start() {
       "committee-minutes":leadershipDestination("Troop Committee Minutes","committee-minutes"),
       "position-of-responsibility":administrationTool("Position of Responsibility","resource-library-panel","leadership-resources"),
       "meeting-plans":leadershipDestination("Meeting Plans","meetings"),
+      "advancement-planning":leadershipDestination("Advancement Planning","advancement-planning"),
+      "themed-modules":{label:"Themed Modules",allowed:()=>allowedPanels.has("leadership-reports-panel"),open:()=>{window.open("https://troopleader.scouting.org/program-features/","_blank","noopener,noreferrer");return true;}},
+      "trip-archive":{label:"Trip Details Archive",allowed:()=>allowedPanels.has("resource-center-panel")&&!el("trip-archive-open").hidden,open:()=>{el("trip-archive-open").click();return true;}},
+      "certificate-builder":{label:"Troop Certificate Builder",allowed:()=>allowedPanels.has("resource-center-panel")&&resourceLegacyUnit,open:()=>{window.open("https://bsatroop120.github.io/scout-certificate/","_blank","noopener,noreferrer");return true;}},
+      "patrol-menu":{label:"Menu Planning",allowed:()=>!!activePatrolId&&allowedPanels.has("patrol-center-panel")&&!el("patrol-center-panel").hidden,open:()=>{el("patrol-menu-planning").click();return true;}},
+      "patrol-roster":{label:"Patrol Roster",allowed:()=>!!activePatrolId&&allowedPanels.has("patrol-center-panel")&&!el("patrol-center-panel").hidden,open:()=>{el("patrol-roster-nav").click();return true;}},
+      "patrol-chuck-box":{label:"Chuck Box Checklist",allowed:()=>!!activePatrolId&&resourceLegacyUnit&&allowedPanels.has("patrol-center-panel")&&!el("patrol-center-panel").hidden,open:()=>{el("patrol-chuck-box-nav").click();return true;}},
       "packing-lists":administrationTool("Packing Lists","packing-panel"),
       welcome:administrationTool("Welcome","welcome-panel"),
       orientation:administrationTool("Orientation Slideshow","orientation-panel"),
@@ -699,6 +709,7 @@ async function start() {
     if(id==="google-drive-admin-panel"&&(mode!=="admin"||!siteAdminMode||!adminUnit))return;
     if(id==="system-health-panel"&&!systemHealthUnit)return;
     if(!systemHealth.canLeave(id))return;
+    if(!resourceDraft&&!administrationLayout.canLeave(()=>openPanel(id,tool,mode,patrolId,resourceDraft,packingListId,scoutTarget)))return;
     if(mode==="admin"&&(!adminUnit||!unitAdminRoute(id)))return;
     if(!siteAdminMode&&mode==="admin"&&id==="resource-admin-panel"&&tool&&tool!=="leadership-resources")return;
     if(id==="roles-permissions-panel"&&(!adminUnit||!rolePermissionState))return;
@@ -1307,7 +1318,10 @@ async function start() {
   function applyAppearanceOrder(){
     const nav=el("navigation");
     const buttons=new Map(Array.from(nav.children).filter(b=>!b.dataset.administrationBranch).map(b=>[b.dataset.navKey,b]));
-    const order=normalizeNavigationOrder(mySettings.effectiveOrder(),Array.from(buttons.keys()));
+    const personal=mySettings.effectiveOrder();
+    const customOrder=appearanceSaved.filter(key=>key.startsWith("administration-")&&buttons.has(key));
+    const combined=personal.slice();for(const key of customOrder){const preceding=appearanceSaved.slice(0,appearanceSaved.indexOf(key)).filter(k=>combined.includes(k)).pop();combined.splice(preceding?combined.indexOf(preceding)+1:0,0,key);}
+    const order=normalizeNavigationOrder(combined,Array.from(buttons.keys()));
     for(const key of order)nav.append(buttons.get(key));
     const pinned=buttons.get("dashboard-panel");if(pinned)nav.prepend(pinned);
     const preview=buttons.get("posts-chats-panel");if(preview)nav.append(preview);
@@ -1381,7 +1395,7 @@ async function start() {
       const {data,error}=await client.from("toolbox_navigation_order").select("item_order").eq("unit_id",unit).maybeSingle();
       if(!valid())return;
       if(error)throw error;
-      appearanceSaved=normalizeNavigationOrder(data?.item_order,appearanceDefaults);
+      appearanceSaved=normalizeNavigationOrder(data?.item_order,[...appearanceDefaults,...(data?.item_order||[]).filter(key=>/^administration-[a-f0-9-]{36}$/.test(key))]);
       appearanceDraft=appearanceSaved.slice();appearanceReady=true;applyAppearanceOrder();
       message("appearance-status","Drag items to rearrange the navigation, then save.");
     }catch{
