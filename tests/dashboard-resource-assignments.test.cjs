@@ -14,6 +14,7 @@ test("Dashboard cards are configured on existing buttons with a four-card server
  assert.match(html,/Scoutbook Reports/);
  assert.doesNotMatch(dashboard,/functions\.invoke\("plc-agendas"/);
  assert.doesNotMatch(html,/dashboard-resource-assignments-v1/);
+ assert.doesNotMatch(html,/data-leadership-card="plc"|data-section="plc"/);
  assert.doesNotMatch(admin,/#dashboard-plc-title/);
  assert.match(sql,/retired protected Dashboard PLC Agenda slot/i);
 });
