@@ -1093,8 +1093,14 @@ const basecampReleaseHistory=[
   ["2026-12-17",false,"Cleaner Navigation & Resources","Choose a navigation item before its settings appear. Clearer section headings, contrast and compact Quick Links make administration easier on desktop and mobile.","ab308f5"],
   ["2026-12-17",false,"Venmo settings location","Venmo settings are now under Administration, Unit & Members, after Color Scheme.","4cfb8f4"],
   ["2026-12-17",false,"Photo and album settings","Album category checkboxes align with their labels, and Photo & Album Settings is available in Administration Quick Links.","eef6106"],
+  ["2026-12-18",false,"More relevant hosting health","System Health now focuses hosting alerts on services that can affect BASE C.A.M.P. and distinguishes confirmed production impact from provider-wide advisories.","PR #314"],
+  ["2026-12-20",false,"Password-first sign-in and mobile onboarding","Email sign-in now starts with Password while Google and email codes remain available. Phones open the mobile view, and members can use a QR code or copyable link to open the current mobile experience.","PR #315"],
   ["2026-12-20",true,"Advancement Planning","Authorized leaders can open Advancement Planning under PLC & Leadership to find outstanding Scout through First Class requirements from the latest Scoutbook advancement import. Filter by patrol, Scout, rank or official category; review needs by requirement or Scout; and print all filtered requirements or a selected instruction plan.","PR #316–319"],
-  ["2026-12-21",false,"Easier Event Details editing","While editing an event, Save Changes and Cancel are beside Event Chat at the top of Event Details. Edit returns to its original spot when editing ends.","PR #325"]
+  ["2026-12-20",false,"Clearer update prompts","The update notice buttons are shorter and their labels are centered, making the choices easier to scan.","PR #321"],
+  ["2026-12-21",false,"Refined Administration page layout","Navigation & Resources uses clearer page headings, grouped cards, compact controls and improved spacing and contrast in light and dark modes, with the same responsive behavior and existing settings.","PR #322–323"],
+  ["2026-12-21",false,"Next Event","The dashboard highlights the earliest upcoming event enabled for the header. Routine troop, PLC, parent and committee meetings start hidden; event editors can change the setting in Event Details.","PR #324"],
+  ["2026-12-21",false,"Easier Event Details editing","While editing an event, Save Changes and Cancel are beside Event Chat at the top of Event Details. Edit returns to its original spot when editing ends.","PR #325"],
+  ["2026-12-21",false,"Leaderboard with rolling periods","The Leaderboard defaults to Troop Activities over the last 12 months and offers continuous rolling periods, calendar-month views and Lifetime. Scout counts and patrol participation rates are shown together; login patrols show average logins per Scout.","PR #327"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");
