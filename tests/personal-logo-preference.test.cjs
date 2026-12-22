@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
-const html=fs.readFileSync("docs/index.html","utf8"),settings=fs.readFileSync("docs/my-settings-v7.js","utf8"),logo=fs.readFileSync("docs/personal-logo-v1.js","utf8"),app=fs.readFileSync("docs/app-email-auth-v196.js","utf8"),migration=fs.readFileSync("supabase/migrations/20261209000100_personal_logo_preference.sql","utf8");
+const html=fs.readFileSync("docs/index.html","utf8"),settings=fs.readFileSync("docs/my-settings-v7.js","utf8"),logo=fs.readFileSync("docs/personal-logo-v1.js","utf8"),app=fs.readFileSync("docs/app-email-auth-v197.js","utf8"),migration=fs.readFileSync("supabase/migrations/20261209000100_personal_logo_preference.sql","utf8");
 
 test("The shared original brand is used at login, loading and signed-in views",()=>{
  assert.doesNotMatch(html,/campfire/i);

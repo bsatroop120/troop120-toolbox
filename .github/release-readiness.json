@@ -165,7 +165,7 @@
       "paths": [
         "docs/index.html",
         "docs/event-chat-*",
-        "docs/app-email-auth-v196.js",
+        "docs/app-email-auth-v197.js",
         "docs/event-information-v11.js",
         "supabase/migrations/*event_chat*",
         "supabase/tests/*event_chat*",
@@ -357,7 +357,7 @@
         "docs/plc-*",
         "docs/attendance-plc-*",
         "docs/index.html",
-        "docs/app-email-auth-v196.js",
+        "docs/app-email-auth-v197.js",
         "supabase/migrations/*plc_*",
         "supabase/tests/*plc_*",
         "supabase/ci/forward-manifest.json",

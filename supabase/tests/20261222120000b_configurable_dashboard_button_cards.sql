@@ -37,5 +37,5 @@ begin
   exception when invalid_parameter_value then rejected:=true;
   end;
   if not rejected then raise exception 'Retired protected PLC Agenda Dashboard section was accepted'; end if;
-end $;
+end $$;
 rollback;

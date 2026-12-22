@@ -213,8 +213,6 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
  }
  for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.addEventListener("click",()=>{
    const key=button.dataset.dashboardRoute,route=routes[key];
-   const slot={meetings:"meeting-plans",plc:"plc-agenda",minutes:"plc-minutes"}[key],resource=slot?assignedResources.get(slot):null;
-   if(resource){if(visible()){if(resource.button)void openAssignment(resource.button);else void openResource(resource.id);}return;}
    if(!visible()||!route||!canOpen(route[0]))return;
    navigate(...route);
    if(document.documentElement.dataset.mobilePreview==="true"&&!el(route[0]).hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:route[0],tool:route[1]??null,key}}));

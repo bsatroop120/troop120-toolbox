@@ -7183,5 +7183,27 @@
       "function:public.get_toolbox_login_patrol_leaderboard(p_unit_id uuid, p_period text, p_day date)"
     ],
     "test": "supabase/tests/183b_login_patrol_average.sql"
+  },
+  {
+    "version": "20261222120000",
+    "path": "supabase/migrations/20261222120000_configurable_dashboard_button_cards.sql",
+    "git_blob": "a4c56b857054193b6b704d2863e7327371dc8019",
+    "requires": [
+      "schema:toolbox_private",
+      "table:toolbox_private.admin_navigation_layout",
+      "table:public.toolbox_dashboard_resource_assignments",
+      "table:public.toolbox_packing_lists",
+      "table:public.toolbox_resources",
+      "function:toolbox_private.valid_resource_audience(",
+      "function:toolbox_private.admin_layout_roles(",
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "test": "supabase/tests/20261222120000b_configurable_dashboard_button_cards.sql"
   }
 ]

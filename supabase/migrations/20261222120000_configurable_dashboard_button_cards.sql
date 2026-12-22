@@ -4,15 +4,15 @@ create or replace function toolbox_private.admin_layout_entry_valid(p_entry json
 returns boolean language sql immutable security invoker set search_path='' as $$
   select coalesce(
     jsonb_typeof(p_entry)='object'
-    and (p_entry - (p_allowed || case when 'buttons'=any(p_allowed) or 'kind'=any(p_allowed) then case when 'buttons'=any(p_allowed) then array['display','roles','builtin','dashboard','dashboardOrder'] else array['display','structured'] end else array[]::text[] end))='{}'
+    and (p_entry - (p_allowed || case when 'buttons'=any(p_allowed) or 'kind'=any(p_allowed) then case when 'buttons'=any(p_allowed) then array['display','roles','builtin'] else array['display','structured'] end else array[]::text[] end))='{}'
     and (not (p_entry ? 'display') or (
       ('buttons'=any(p_allowed) or 'kind'=any(p_allowed))
       and jsonb_typeof(p_entry->'display')='string'
       and p_entry->>'display' in ('page','nav','both')
     ))
     and (not (p_entry ? 'structured') or (p_entry->'structured'='true'::jsonb and p_entry->>'kind' in ('resource','google-document','website')))
-    and (not (p_entry ? 'dashboard') or ('buttons'=any(p_allowed) and p_entry->'dashboard'='true'::jsonb))
-    and (not (p_entry ? 'dashboardOrder') or ('buttons'=any(p_allowed) and jsonb_typeof(p_entry->'dashboardOrder')='number' and p_entry->>'dashboardOrder' ~ '^[1-4]$'))
+    and (not (p_entry ? 'dashboard') or ('kind'=any(p_allowed) and p_entry->'dashboard'='true'::jsonb))
+    and (not (p_entry ? 'dashboardOrder') or ('kind'=any(p_allowed) and jsonb_typeof(p_entry->'dashboardOrder')='number' and p_entry->>'dashboardOrder' ~ '^[1-4]$'))
     and (not (p_entry ? 'roles') or jsonb_typeof(p_entry->'roles')='array')
     and (not (p_entry ? 'builtin') or jsonb_typeof(p_entry->'builtin')='string')
     and jsonb_typeof(p_entry->'label')='string'
@@ -67,7 +67,7 @@ begin
       then raise invalid_parameter_value using message='Invalid or duplicate Section'; end if;
       if section ? 'builtin' then
         slot:=section->>'builtin';
-        canonical_label:=case anchor||'/'||slo
+        canonical_label:=case anchor||'/'||slot
           when 'dashboard/announcements' then 'Announcements'
           when 'dashboard/quick-access' then 'Quick Access'
           when 'patrols/patrol-tools' then 'Patrol Tools'
@@ -164,16 +164,15 @@ returns jsonb language sql immutable security invoker set search_path='' as $$
    jsonb_set(item,'{sections}',coalesce((
      select jsonb_agg(jsonb_set(section,'{buttons}',coalesce((
        select jsonb_agg(
-         case when button->>'id'=p_button_id::tex
+         case when button->>'id'=p_button_id::text
            then button||jsonb_build_object('dashboard',true,'dashboardOrder',p_position)
            else button end
          order by button_index)
        from jsonb_array_elements(section->'buttons') with ordinality b(button,button_index)
      ),'[]'::jsonb)) order by section_index)
      from jsonb_array_elements(item->'sections') with ordinality s(section,section_index)
-   ),'[]'::jsonb)) order by item_index)
- from jsonb_array_elements(p_items) with ordinality n(item,item_index)
- );
+   ),'[]'::jsonb)) order by item_index),'[]'::jsonb)
+ from jsonb_array_elements(p_items) with ordinality n(item,item_index);
 $$;
 
 do $$
@@ -191,12 +190,12 @@ begin
      select 1 from jsonb_array_elements(current_items) i,jsonb_array_elements(i->'sections') s,jsonb_array_elements(s->'buttons') b
      where b->>'id'=assignment.button_id::text and b->'dashboard'='true'::jsonb
    ) then continue; end if;
-   select count(*) into current_coun
+   select count(*) into current_count
    from jsonb_array_elements(current_items) i,jsonb_array_elements(i->'sections') s,jsonb_array_elements(s->'buttons') b
    where b->'dashboard'='true'::jsonb;
    if current_count>=4 then continue; end if;
    next_order:=current_count+1;
-   update toolbox_private.admin_navigation_layou
+   update toolbox_private.admin_navigation_layout
       set items=toolbox_private.dashboard_mark_button(current_items,assignment.button_id,next_order),revision=revision+1
     where unit_id=assignment.unit_id;
  end loop;
@@ -206,13 +205,13 @@ drop function toolbox_private.dashboard_mark_button(jsonb,uuid,integer);
 
 -- Remove only the retired protected Dashboard PLC Agenda slot from saved layouts.
 -- This never touches button resources, Google Drive content, or PLC workspace data.
-update toolbox_private.admin_navigation_layout layou
+update toolbox_private.admin_navigation_layout layout
 set items=(
   select coalesce(jsonb_agg(
     jsonb_set(item.value,'{sections}',coalesce((
-      select jsonb_agg(section.value order by section.ordinality)
+      select jsonb_agg(case when item.value->>'anchor'='dashboard' and section.value->>'builtin'='plc-agenda' then section.value-'builtin' else section.value end order by section.ordinality)
       from jsonb_array_elements(item.value->'sections') with ordinality section(value,ordinality)
-      where not (item.value->>'anchor'='dashboard' and section.value->>'builtin'='plc-agenda')
+      where (item.value->>'anchor'='dashboard' and section.value->>'builtin'='plc-agenda') is not true or jsonb_array_length(section.value->'buttons')>0
     ),'[]'::jsonb)) order by item.ordinality
   ),'[]'::jsonb)
   from jsonb_array_elements(layout.items) with ordinality item(value,ordinality)
@@ -222,9 +221,6 @@ where exists(
   where item->>'anchor'='dashboard' and section->>'builtin'='plc-agenda'
 );
 
--- Retire the fixed-slot editor and assignment RPCs while retaining legacy assignment rows
--- as historical data. Existing resource records and documents are untouched.
-drop function public.save_toolbox_dashboard_button_assignment(uuid,text,uuid,integer);
-drop function public.save_toolbox_dashboard_resource_assignment(uuid,text,uuid,integer);
-drop function public.get_toolbox_dashboard_resource_assignments(uuid);
+-- Retire the PLC Agenda assignment while retaining shared compatibility RPCs and other rows.
+-- Existing resource records and documents are untouched.
 delete from public.toolbox_dashboard_resource_assignments where slot='plc-agenda';
