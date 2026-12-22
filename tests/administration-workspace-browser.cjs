@@ -194,7 +194,7 @@ async function runPagesEditor(){
         assert.equal(saved.buttons[1].target,"https://example.invalid/3");
         assert.equal(await state.textContent(),"Layout saved");
         // Save Button click must persist the edited button through the mocked RPC.
-        await first.getByRole("button",{name:"Edit First button",exact:true}).click();
+        await first.getByRole("button",{name:"First button",exact:true}).click();
         const buttonDialog=editor.getByRole("dialog",{name:"Edit Button",exact:true});
         await buttonDialog.getByLabel("Button label").fill("First button edited");
         await buttonDialog.getByRole("button",{name:"Save Button",exact:true}).click();
