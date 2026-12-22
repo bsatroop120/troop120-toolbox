@@ -201,7 +201,7 @@ begin
     where old.unit_id=p_unit_id and b ? 'native' and not (b->>'native'=any(native_keys))
   ) then raise invalid_parameter_value using message='Protected native tool cannot be deleted'; end if;
 end;
-$;
+$$;
 
 
 create or replace function toolbox_private.get_admin_layout(p_unit_id uuid,p_edit boolean)
