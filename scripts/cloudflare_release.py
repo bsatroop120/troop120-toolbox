@@ -59,8 +59,11 @@ def proof():
             os.environ.get("GITHUB_EVENT_NAME") == "pull_request", "Only PR checks may create proof.")
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     pr = event["pull_request"]
+    event_base = pr["base"]["sha"]
     commit, base, head = git("rev-list", "--parents", "-n", "1", "HEAD").split()
-    require(commit == os.environ["GITHUB_SHA"] and base == pr["base"]["sha"] and
+    current_base = git("rev-parse", "refs/remotes/origin/main")
+    ancestor = subprocess.run(["git", "merge-base", "--is-ancestor", event_base, current_base], check=False).returncode == 0
+    require(commit == os.environ["GITHUB_SHA"] and base == current_base and ancestor and
             head == pr["head"]["sha"] and pr["base"]["ref"] == "main" and
             pr["base"]["repo"]["full_name"] == pr["head"]["repo"]["full_name"] == REPO,
             "Release proof must identify the exact tested same-repository main PR merge.")
