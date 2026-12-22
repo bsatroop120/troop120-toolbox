@@ -132,7 +132,7 @@
       const section=doc.createElement("section"),title=doc.createElement(sectionData.level===1?"h3":"h4");
       section.id=prefix+"-section-"+index;section.className="structured-document-section";
       mark(doc,title,sectionData.heading,query);section.append(title);
-      if(model.structured){
+      if(model.structured&&sectionData.level===1){
         const link=doc.createElement("button");link.type="button";link.className="secondary structured-document-toc-link";mark(doc,link,sectionData.heading,query);
         link.addEventListener("click",()=>section.scrollIntoView({block:"start",behavior:"smooth"}));toc.append(link);
       }
@@ -175,5 +175,5 @@
   }
   let active=null;
   root.BasecampStructuredDocumentViewer={parse,render,open:createPage,close:()=>active?.close?.()};
-  if(typeof module==="object"&&module.exports)module.exports={parse};
+  if(typeof module==="object"&&module.exports)module.exports={parse,render};
 })(typeof window==="object"?window:globalThis);
