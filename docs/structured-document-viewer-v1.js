@@ -168,9 +168,9 @@
     const toc=doc.createElement("nav");toc.className="structured-document-toc";toc.setAttribute("aria-label",title+" table of contents");
     const content=doc.createElement("article");content.className="structured-document-content";content.setAttribute("aria-label",title+" text");
     const layout=doc.createElement("div");layout.className="structured-document-layout";layout.append(toc,content);
-    page.append(back,toolbar,field,count,layout);host.insertBefore(page,source.nextSibling);source.hidden=true;
+    page.append(back,toolbar,field,count,layout);host.insertBefore(page,source.nextSibling);source.hidden=true;root.BasecampDocumentFullscreen?.attach(page,layout,actions);
     const draw=()=>render({document:doc,toc,content,search,count,text,prefix:"structured-document"});search.addEventListener("input",draw);draw();
-    const close=()=>{if(!page.isConnected)return;page.remove();source.hidden=false;source.querySelector("button,a,[tabindex]")?.focus?.({preventScroll:true});};
+    const close=()=>{if(!page.isConnected)return;root.BasecampDocumentFullscreen?.close(page);page.remove();source.hidden=false;source.querySelector("button,a,[tabindex]")?.focus?.({preventScroll:true});};
     back.addEventListener("click",close);active={page,source,close};heading.focus();return true;
   }
   let active=null;

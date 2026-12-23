@@ -9,7 +9,7 @@
   .filter(v=>v.section&&v.preview&&v.actions&&v.button);
  let active=null;
  function available(v){
-  return !v.section.closest('[hidden], [aria-hidden="true"]')&&!v.preview.hidden&&!v.actions.hidden&&v.section.getClientRects().length>0&&v.preview.getClientRects().length>0;
+  return v.section.isConnected&&v.button.isConnected&&!v.section.closest('[hidden], [aria-hidden="true"]')&&!v.preview.hidden&&!v.actions.hidden&&v.section.getClientRects().length>0&&v.preview.getClientRects().length>0;
  }
  function update(v,on){
   const label=on?"Exit full screen":"Full screen";
@@ -44,12 +44,13 @@
   }
   const observer=new MutationObserver(()=>{if(active?.view===v&&!available(v))close();});
   for(let node=v.section;node;node=node.parentElement)observer.observe(node,{attributes:true,attributeFilter:["hidden","aria-hidden","class","style"]});
+  observer.observe(v.section.parentElement,{childList:true});
   for(const node of [v.preview,v.actions])observer.observe(node,{attributes:true,attributeFilter:["hidden","class","style"]});
   const state={view:v,observer,inerted,attrs,native:false};
   active=state;
   v.section.setAttribute("role","dialog");
   v.section.setAttribute("aria-modal","true");
-  v.section.setAttribute("aria-labelledby",v.title);
+  if(v.title)v.section.setAttribute("aria-labelledby",v.title);
   v.section.classList.add("document-fullscreen");
   update(v,true);
   v.button.focus({preventScroll:true});
@@ -64,7 +65,13 @@
    }catch{}
   }
  }
- for(const v of views)v.button.addEventListener("click",()=>{if(active?.view===v)close();else open(v);});
+ function bind(v){v.button.addEventListener("click",()=>{if(active?.view===v)close();else open(v);});}
+ for(const v of views)bind(v);
+ window.BasecampDocumentFullscreen={attach(section,preview,actions){
+  const button=document.createElement("button");button.type="button";button.className="secondary document-fullscreen-button";
+  button.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="document-fullscreen-expand" d="M9 3H3v6m12-6h6v6m0 6v6h-6M3 15v6h6"/><path class="document-fullscreen-collapse" d="M3 9h6V3m12 6h-6V3m6 12h-6v6M3 15h6v6"/></svg><span class="document-fullscreen-label"></span>';
+  const v={section,preview,actions,button};update(v,false);actions.prepend(button);bind(v);return button;
+ },close(section){if(active?.view.section===section)close();}};
  document.addEventListener("fullscreenchange",()=>{
   if(!active)return;
   if(document.fullscreenElement===active.view.section)active.native=true;

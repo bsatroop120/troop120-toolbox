@@ -94,7 +94,7 @@
    if(!active)return;
    const {page,source,trigger,scrollTop}=active;
    active=null;
-   page.remove();
+   root.BasecampDocumentFullscreen?.close(page);page.remove();
    source?.classList.remove("google-destination-source");
    if(restore){
     workspace.scrollTop=scrollTop;
@@ -143,7 +143,7 @@
     const titleBar=make("div","","google-destination-header");
     if(title!==button.label)titleBar.append(make("h3",title));
     const documentActions=make("div","","google-destination-actions");
-    if(back)documentActions.append(action("Back to folder",back));
+    if(back)documentActions.append(action("Back to folder",()=>{root.BasecampDocumentFullscreen?.close(page);back();}));
     if(links.print){
      const print=make("a","","secondary google-destination-original google-destination-print");
      print.href=links.print;
@@ -162,6 +162,7 @@
     const frame=make("iframe","","google-destination-frame");
     frame.title=title+(links.type==="forms"?" — Google Form":" — read-only Google preview");frame.referrerPolicy="no-referrer";frame.src=links.preview;
     if(back)body.append(titleBar);
+    root.BasecampDocumentFullscreen?.attach(page,body,documentActions);
     body.append(frame,make("p",links.type==="forms"?"Responses go directly to Google Forms. If the form cannot be displayed, use View Original.":"Google Drive sharing permissions still apply. If the preview requires sign-in or does not display, use View Original.","small"));
    }
    if(button.kind!=="google-folder"){
@@ -187,6 +188,7 @@
        const content=make("article","","structured-document-content");
        const layout=make("div","","structured-document-layout");layout.append(toc,content);
        body.replaceChildren(field,count,layout);
+       if(!actions.querySelector(".document-fullscreen-button"))root.BasecampDocumentFullscreen?.attach(page,body,actions);
        const draw=()=>root.BasecampStructuredDocumentViewer.render({document:doc,toc,content,search,count,text:data.text,format:data.format||"plain",prefix:"google-structured-document"});
        search.addEventListener("input",draw);draw();
       }catch{if(valid())body.replaceChildren(make("p","Unable to read document text. Ask an administrator to check Google Drive sharing, or use View Original.","small"),action("Retry",()=>void read()));}
