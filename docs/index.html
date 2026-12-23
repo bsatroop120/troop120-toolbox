@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./styles-v149.css?v=upcoming-event-filters-1">
 <link rel="stylesheet" href="./venmo-v3.css">
 <link rel="stylesheet" href="./troop-brand-v6.css?v=no-troop-emblem-1">
-<link rel="stylesheet" href="./google-integrations-v1.css?v=compact-drive-1">
+<link rel="stylesheet" href="./google-integrations-v1.css?v=drive-guide-1">
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
 <link rel="stylesheet" href="./my-settings-v4.css">
@@ -70,6 +70,7 @@
 <link rel="stylesheet" href="./resource-management-v1.css?v=event-packing-2">
 <script defer src="./markdown-it-14.3.4.min.js"></script>
 <script defer src="./structured-document-viewer-v1.js?v=rich-google-4"></script>
+<script defer src="./google-drive-setup-guide-v1.js?v=drive-guide-1"></script>
 <script defer src="./resources-v15.js?v=document-buttons-1"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
@@ -181,7 +182,7 @@
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
 <script defer src="./adult-trip-details-v1.js?v=adult-contact-email-1"></script>
-<script defer src="./app-email-auth-v198.js?v=visual-editor-1"></script>
+<script defer src="./app-email-auth-v198.js?v=drive-guide-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <script defer src="./qr-generator-v1.js"></script>
 <script defer src="./portable-mobile-qr-v1.js"></script>
@@ -669,17 +670,24 @@
 </section>
 
 <section id="google-drive-admin-panel" hidden>
-<div class="directory-header"><div><h2>Google Drive</h2><p>Browse folders and documents in selected Google Drive folders from custom buttons.</p></div><button type="button" class="secondary" id="google-drive-check">Check Connection</button></div>
-<p id="google-drive-status" class="status" role="status" aria-live="polite"></p>
-<div class="field"><p><strong>Folder sharing email</strong></p><p id="google-drive-email" style="overflow-wrap:anywhere"></p></div>
+<div class="directory-header"><div><h2>Google Drive</h2><p>Browse selected Google Drive folders and documents from custom buttons.</p></div><div class="google-drive-heading-actions"><button type="button" class="secondary" id="google-drive-check">Check Connection</button><button type="button" class="secondary" id="google-drive-setup-open">Setup Instructions</button></div></div>
+<p id="google-drive-status" class="status google-drive-connection-state" data-state="unknown" role="status" aria-live="polite">Checking Google Drive connection...</p>
+<div class="field"><p><strong>Folder sharing email</strong></p><div class="google-drive-email-line"><p id="google-drive-email" style="overflow-wrap:anywhere"></p><button type="button" class="secondary" id="google-drive-email-copy" disabled aria-label="Copy folder sharing email">Copy Email</button></div></div>
 <h3>Service account</h3>
-<p class="small">Upload the Google service-account JSON file for this unit. Basecamp encrypts it before storage. The file is not shown or returned after upload. Verify the pending account before it can be used.</p>
-<div class="field"><label for="google-drive-credential-file">Service-account JSON file</label><input id="google-drive-credential-file" type="file" accept=".json,application/json" autocomplete="off"></div>
+<p class="small">Upload the Google service-account JSON file for this unit. AnyTroop encrypts it before storage. The private key is never displayed or returned after upload. Verify pending credentials before use.</p>
+<div class="field google-drive-file-field"><label for="google-drive-credential-file">Service-account JSON file</label><input id="google-drive-credential-file" type="file" accept=".json,application/json" autocomplete="off"></div>
 <div class="directory-toolbar google-drive-credential-actions"><button type="button" id="google-drive-credential-upload" disabled>Upload Credentials</button><button type="button" id="google-drive-credential-verify" class="secondary" disabled>Verify Pending Credentials</button></div>
+<p id="google-drive-action-feedback" class="small google-drive-action-feedback" data-kind="neutral" role="status" aria-live="polite"></p>
 <h3>Setup</h3>
-<ol><li>Share only the intended resource folders with the service-account email above as a Viewer.</li><li>Verify the connection, then open each saved folder button to test its actual folder access.</li></ol>
-<p class="small">Authentication and folder permissions are separate. Use a dedicated service account for each unit. Do not share credentials between units.</p>
+<p class="small">Share only the resources you want AnyTroop to read with the service account above as Viewer. Files may remain wherever they are in Google Drive. Verification checks authentication; test actual folder and document access separately. <strong>Setup Instructions</strong> has full examples and troubleshooting.</p>
 </section>
+<dialog id="google-drive-setup-dialog" class="google-drive-setup-dialog" aria-labelledby="google-drive-setup-title">
+  <header class="google-drive-setup-header"><div><h2 id="google-drive-setup-title">Google Drive Setup Instructions</h2><p>AnyTroop administrator guide · Example unit: Troop 123</p></div><button type="button" class="secondary" id="google-drive-setup-close">Close</button></header>
+  <p class="small google-drive-setup-intro">Create a dedicated Google service account, share only the files and folders you choose, and verify access without reorganizing your Drive.</p>
+  <label class="field structured-document-search google-drive-setup-search" for="google-drive-setup-search">Search instructions<input id="google-drive-setup-search" type="search" placeholder="Search steps, troubleshooting or FAQs"></label>
+  <p id="google-drive-setup-count" class="small" role="status"></p>
+  <div class="structured-document-layout google-drive-setup-layout"><nav id="google-drive-setup-toc" class="structured-document-toc" aria-label="Google Drive setup table of contents"></nav><article id="google-drive-setup-content" class="structured-document-content" aria-label="Google Drive setup guide"></article></div>
+</dialog>
 <section id="google-calendar-admin-panel" hidden>
 <button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Calendar Sources</button>
 <div class="directory-header"><div><h2>Google Calendar</h2><p>Import events from a dedicated troop calendar alongside BAND. Read-only synchronization.</p></div><button type="button" class="secondary" id="google-calendar-sync" disabled>Sync Now</button></div>

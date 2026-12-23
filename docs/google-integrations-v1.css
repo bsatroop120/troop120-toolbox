@@ -16,3 +16,48 @@
 #google-drive-admin-panel h3{margin:12px 0 6px}
 #google-drive-admin-panel > p,#google-drive-admin-panel > ol{margin:6px 0 10px}
 #google-drive-admin-panel .google-drive-credential-actions button{flex:0 1 auto;max-width:100%}
+
+/* AnyTroop Google Drive administrator onboarding controls. */
+#google-drive-admin-panel .google-drive-heading-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;max-width:100%}
+#main #google-drive-admin-panel .google-drive-heading-actions button,
+#main #google-drive-admin-panel #google-drive-email-copy{width:auto;min-width:0;max-width:100%;min-height:32px;padding:5px 10px;font-size:13px;line-height:1.25;flex:none}
+#google-drive-admin-panel .google-drive-email-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#google-drive-admin-panel .google-drive-email-line p{margin:0;min-width:0}
+#google-drive-admin-panel .google-drive-file-field input[type=file]{box-sizing:border-box;width:100%;max-width:600px;min-width:0}
+#google-drive-admin-panel .google-drive-connection-state{font-weight:650;margin:9px 0;color:inherit}
+#google-drive-admin-panel .google-drive-connection-state::before{content:"○";margin-right:7px}
+#google-drive-admin-panel .google-drive-connection-state[data-state=connected]{color:var(--theme-success,#237348)}
+#google-drive-admin-panel .google-drive-connection-state[data-state=connected]::before{content:"✓"}
+#google-drive-admin-panel .google-drive-connection-state[data-state=pending]{color:var(--theme-warning,#866000)}
+#google-drive-admin-panel .google-drive-connection-state[data-state=pending]::before{content:"◷"}
+#google-drive-admin-panel .google-drive-connection-state[data-state=error]{color:var(--theme-danger,#a82a2a)}
+#google-drive-admin-panel .google-drive-connection-state[data-state=error]::before{content:"!"}
+#google-drive-admin-panel .google-drive-action-feedback{margin:5px 0 10px;min-height:0;max-width:850px}
+#google-drive-admin-panel .google-drive-action-feedback:empty{display:none}
+#google-drive-admin-panel .google-drive-action-feedback[data-kind=success]{color:var(--theme-success,#237348)}
+#google-drive-admin-panel .google-drive-action-feedback[data-kind=error]{color:var(--theme-danger,#a82a2a)}
+.google-drive-setup-dialog{box-sizing:border-box;width:min(1060px,calc(100vw - 30px));max-width:none;max-height:calc(100dvh - 30px);overflow:auto;margin:auto;padding:20px 24px;border:1px solid var(--theme-border,#d8e0d6);border-radius:12px;background:var(--theme-surface,#fff);color:var(--theme-text,#25352a);box-shadow:0 16px 54px #0004}
+.google-drive-setup-dialog::backdrop{background:#10251b99}
+.google-drive-setup-header{display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:12px;padding-bottom:11px;border-bottom:1px solid var(--theme-border,#d8e0d6)}
+.google-drive-setup-header h2{margin:0;font-size:clamp(20px,2.6vw,26px)}
+.google-drive-setup-header p{font-size:13px;margin:5px 0 0;opacity:.8}
+.google-drive-setup-header button{width:auto;min-height:34px;padding:5px 12px;font-size:13px;flex:none}
+.google-drive-setup-intro{margin:12px 0}
+.google-drive-setup-search{max-width:600px;margin:12px 0 4px}
+.google-drive-setup-layout{grid-template-columns:minmax(190px,235px) minmax(0,1fr);gap:22px}
+.google-drive-setup-dialog .structured-document-toc{max-height:60dvh}
+.google-drive-setup-dialog .structured-document-toc-link{width:100%;max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.google-drive-setup-dialog .structured-document-content{line-height:1.5;overflow-wrap:anywhere}
+.google-drive-setup-dialog .structured-document-content h2{margin:0 0 10px;font-size:1.15rem;color:var(--theme-deep,inherit)}
+.google-drive-setup-dialog .structured-document-content p{margin:7px 0 11px}
+.google-drive-setup-dialog .structured-document-content a{color:var(--theme-link,#246d7a);text-decoration:underline}
+.google-drive-setup-dialog .structured-document-content li{margin:4px 0}
+.google-drive-setup-dialog .structured-document-section{padding:4px 0 15px;border-bottom:1px solid var(--theme-border,#d8e0d6)}
+@media(max-width:720px){
+  #main #google-drive-admin-panel .google-drive-heading-actions button,
+  #main #google-drive-admin-panel #google-drive-email-copy{min-height:44px}
+  .google-drive-setup-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:14px}
+  .google-drive-setup-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .google-drive-setup-dialog .structured-document-toc{position:static;max-height:164px}
+  .google-drive-setup-header button{min-height:44px}
+}
