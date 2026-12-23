@@ -40,8 +40,8 @@ test("Retired color scheme is not offered and existing selections fall back with
  const query={select(){return this},eq(){return this},async maybeSingle(){return {data:{theme:"campfire"},error:null}}};
  const client={from(){return query},rpc(){throw Error("Unexpected database write")}};
  vm.runInNewContext(script,{window,document});
- const controller=window.createBasecampPersonalTheme({client,el,message(){},getUnit:()=>"unit",getActor:()=>"actor",getGeneration:()=>1});
+ const controller=window.createBasecampPersonalTheme({client,el,message(){},getUnit:()=>"unit",getActor:()=>"actor",getGeneration:()=>1,canManage:()=>false});
  await controller.load();
- assert.equal(attrs.has("data-basecamp-theme"),false);
+ assert.equal(attrs.get("data-basecamp-theme"),"denim-linen");
  assert.equal(el("theme-save").disabled,true);
 });

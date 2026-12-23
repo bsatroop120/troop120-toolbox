@@ -130,7 +130,6 @@
     settings: [
       ["scrolling-announcements","Scrolling Announcements","#my-settings-scrolling-announcements"],
       ["appearance","Appearance","#my-settings-appearance"],
-      ["color-scheme","Color Scheme","#my-settings-color-scheme"],
       ["quick-access","Quick Access","#my-settings-quick-access"],
       ["notifications","Notifications","#my-settings-notifications"],
       ["preferences","Settings"]
@@ -242,7 +241,7 @@
     let revision = 0, serial = 0, loaded = false, busy = false;
     let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [];
     let catalogWarning="",editSession=0,catalogRequest=0,legacyHidden=[],managedNative=[];
-    let navSaved=null,navDraft=null,navSaving=false,navDragging=null;
+    let navSaved=null,navDraft=null,navSaving=false;
     const navKeys={upcoming:"overview-panel",pictures:"pictures",patrols:"menus",packing:"packing",leadership:"leadership-reports",advancement:"advancement",desk:"resources",new:"new-scouts-parents",family:"my-scouts-panel"};
     const navDirty=()=>JSON.stringify(navDraft)!==JSON.stringify(navSaved);
     const pendingResources=new Map(),pendingUploads=new Set();
@@ -836,8 +835,9 @@
       const custom = editableCustom();
       const customHeading=make("h4","Custom pages","administration-custom-nav-heading");
       const customRows=custom.map((entry, i) => {
-        const line = navDraft?make("div","","administration-layout-row"):row(custom, entry, i, () => selectPage(entry.id));
-        if(navDraft){line.classList.add("administration-nav-order-row");line.append(action(entry.label,()=>selectPage(entry.id)));}
+        const line=make("div","","administration-layout-row");
+        if(navDraft)line.classList.add("administration-nav-order-row");
+        line.append(action(entry.label,()=>selectPage(entry.id)));
         const link = line.firstElementChild;
         link.setAttribute("aria-pressed",String(selected===entry.id));
         link.replaceChildren(...navLabel(entry.label, entry.icon, entry.hidden ? "Hidden from Left Nav" : "Custom"));
@@ -851,7 +851,7 @@
         const keys=[...navDraft.filter(key=>reorderable.has(key)),...[...reorderable.keys()].filter(key=>!navDraft.includes(key))];
         for(const key of keys){const node=reorderable.get(key);node.draggable=false;const grip=make("span","⠿","administration-nav-order-grip");grip.draggable=false;grip.setAttribute("aria-hidden","true");node.prepend(grip);
           pointerDrag(grip,key,node=>{const targetKey=node.dataset?.navOrderKey;if(!targetKey)return null;return {accept:source=>!navSaving&&source!==targetKey,perform:source=>{const from=keys.indexOf(source),to=keys.indexOf(targetKey);if(from<0||to<0)return false;const next=keys.slice();next.splice(to,0,next.splice(from,1)[0]);navDraft=next;return true;}};});
-          grip.addEventListener("dragstart",event=>{navDragging=key;event.dataTransfer.setData("text/plain",key);event.dataTransfer.effectAllowed="move";});node.addEventListener("dragend",()=>{navDragging=null;for(const row of list.children)row.classList.remove("administration-drop-target");});node.addEventListener("dragover",event=>{if(navDragging&&navDragging!==key){event.preventDefault();node.classList.add("administration-drop-target");}});node.addEventListener("drop",event=>{if(!navDragging||navDragging===key)return;event.preventDefault();const from=keys.indexOf(navDragging),to=keys.indexOf(key);const next=keys.slice();next.splice(to,0,next.splice(from,1)[0]);navDraft=next;navDragging=null;render();});}
+        }
         const firstNonPinned=builtinRows.find(node=>node.dataset.navOrderKey);
         if(firstNonPinned){const marker=make("span");firstNonPinned.before(marker);for(const key of keys)marker.before(reorderable.get(key));marker.remove();}
         customHeading.remove();
@@ -1636,7 +1636,7 @@
       serial++;editSession++;catalogRequest++;memberRequest++;
       loaded=busy=false;
       selected=defaultSelection;
-      filter.value="";navSaved=navDraft=null;navSaving=false;navDragging=null;navOrderStatus.textContent="";
+      filter.value="";navSaved=navDraft=null;navSaving=false;navOrderStatus.textContent="";
       for(const group of doc.querySelectorAll("[data-administration-empty-group]"))group.removeAttribute("data-administration-empty-group");
       draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
       pendingResources.clear();pendingUploads.clear();catalogWarning="";legacyHidden=[];managedNative=[];

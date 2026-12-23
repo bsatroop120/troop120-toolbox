@@ -1925,4 +1925,4 @@
 .administration-nav-order-grip,.administration-drag-handle{touch-action:none;}
 @media(pointer:coarse){#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-drag-handle{display:inline-flex;align-items:center;min-height:44px;min-width:22px;}}
 
-.administration-nav-order-controls > button{flex:0 0 auto;width:auto;min-height:32px;padding:.3rem .55rem;font-size:13px;}
+#main #administration-workspace .administration-nav-order-controls > button{flex:0 0 auto;width:auto;min-width:0;min-height:32px;padding:.3rem .55rem;font-size:13px;}
