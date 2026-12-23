@@ -67,6 +67,10 @@ def compare(expected,actual,prefixes,label):
     if bad or extra: fail(label+" did not match the reviewed schema. No further migration applied.")
     print(label+": "+str(len(ks))+" matching objects.",flush=True)
 
+def remaining_scope(before,retired,scope):
+    # Only skip an historical scope if an explicit verified removal retired it.
+    return [p for p in scope if p not in retired and (keys_for(before,[p]) or not keys_for(dict.fromkeys(retired),[p]))]
+
 def check_pending_prerequisites(before,projected,row):
     # The projected catalog starts as the real hosted catalog. Only a verified
     # earlier migration may add or replace a dependency in the projection.
@@ -182,7 +186,7 @@ def main(preflight=False):
             for row in registered:
                 if row["version"] in remote and row["version"] >= "20261204011900":
                     scope=row["creates"]+row.get("alters",[])
-                    remaining=[p for p in scope if p not in retired and (keys_for(before,[p]) or not keys_for(dict.fromkeys(retired),[p]))]
+                    remaining=remaining_scope(before,retired,scope)
                     if remaining: compare(before,actual,remaining,"Recorded annual calendar postconditions "+row["version"])
         # Verify ALL pending work in the reference DB first. Later migrations
         # can depend on earlier verified changes without treating them as
