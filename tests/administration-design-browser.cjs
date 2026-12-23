@@ -150,8 +150,10 @@ async function run() {
       await readerPage.route("https://docs.google.com/**",route=>route.fulfill({body:"ordinary preview"}));
       await readerPage.evaluate(()=>{
         const button={id:"fixture-button",label:"Bylaws",kind:"google-document",target:"https://docs.google.com/document/d/fictional-document/edit",structured:true};
-        window.calls=[];
-        const viewer=window.createBasecampGoogleDestinationViewer({dialog:document.querySelector("#dialog"),container:document.querySelector("#container"),getUnit:()=>"fixture-unit",getGeneration:()=>1,client:{functions:{invoke:async(name,{body})=>{window.calls.push(body);if(window.richMode)return {data:{text:window.richText,format:"markdown"}};return {data:{text:"1. Membership\n"+"a".repeat(42518)+"\nScouts participate.\n2. Meetings\nWeekly meetings."}};}}}});
+        window.calls=[];window.pdfRequests=[];
+        window.fetch=async(url,options)=>{window.pdfRequests.push({url,body:JSON.parse(options.body)});return new Response(new Uint8Array([37,80,68,70,45,49]),{status:200,headers:{"Content-Type":"application/pdf"}});};
+        const client={supabaseKey:"fictional-public-key",auth:{getSession:async()=>({data:{session:{access_token:"fictional-access-token"}}})},functions:{url:"https://fixture.supabase.test/functions/v1",invoke:async(name,{body})=>{window.calls.push(body);if(window.richMode)return {data:{text:window.richText,format:"markdown"}};return {data:{text:"1. Membership\n"+"a".repeat(42518)+"\nScouts participate.\n2. Meetings\nWeekly meetings."}};}}};
+        const viewer=window.createBasecampGoogleDestinationViewer({dialog:document.querySelector("#dialog"),container:document.querySelector("#container"),getUnit:()=>"fixture-unit",getGeneration:()=>1,client});
         document.querySelector("#launch").onclick=()=>viewer.open(button,()=>true);
         window.standard=()=>viewer.open({...button,structured:false},()=>true);
       });
@@ -170,9 +172,13 @@ async function run() {
       assert.equal(await reader.count(),0);
       assert.deepEqual(await readerPage.evaluate(()=>window.calls),[{action:"read-navigation-document",unit_id:"fixture-unit",button_id:"fixture-button"}]);
       await readerPage.evaluate(()=>window.standard());
-      assert.equal(await reader.locator("iframe").getAttribute("src"),"https://docs.google.com/document/d/fictional-document/preview");
-      assert.equal(await readerPage.evaluate(()=>window.calls.length),1);
-      console.log("PASS: structured Google document search, highlighting, contents and unchanged ordinary preview");
+      await readerPage.waitForFunction(()=>document.querySelector(".google-destination-page iframe")?.src.startsWith("blob:"));
+      assert.match(await reader.locator("iframe").getAttribute("src"),/^blob:/);
+      assert.match(await reader.getByRole("link",{name:"Print",exact:true}).getAttribute("href"),/^blob:/);
+      assert.equal(await reader.getByRole("link",{name:"View Original",exact:true}).getAttribute("href"),"https://docs.google.com/document/d/fictional-document/edit");
+      assert.deepEqual(await readerPage.evaluate(()=>window.pdfRequests.map(r=>r.body)),[{action:"read-navigation-pdf",unit_id:"fixture-unit",button_id:"fixture-button",document_id:"fictional-document",folder_path:[]}]);
+      assert.equal(await readerPage.evaluate(()=>window.calls.length),1,"Explicit Structured Document Viewer retains its existing action");
+      console.log("PASS: structured viewer remains unchanged; ordinary Google Docs use the authenticated Basecamp PDF preview");
       await reader.getByRole("button",{name:/Back to Troop Desk/}).click();
       await readerPage.setViewportSize({width:390,height:844});
       await readerPage.addStyleTag({path:"docs/structured-document-viewer-v1.css"});

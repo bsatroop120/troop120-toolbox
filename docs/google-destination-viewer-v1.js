@@ -55,7 +55,7 @@
    }
    const pdf=new URL(base+(type==="presentation"?"/export/pdf":"/export")+suffix());
    if(type!=="presentation")pdf.searchParams.set("format","pdf");
-   return {type,label:typeNames[type],preview:base+"/preview"+suffix()+hash,original:base+"/edit"+suffix()+hash,print:pdf.href};
+   return {type,id:m[2],label:typeNames[type],preview:base+"/preview"+suffix()+hash,original:base+"/edit"+suffix()+hash,print:pdf.href};
   }catch{return null;}
  }
  function docLinks(raw){
@@ -92,8 +92,9 @@
   function reset(restore=false){
    ++serial;
    if(!active)return;
-   const {page,source,trigger,scrollTop}=active;
+   const {page,source,trigger,scrollTop,previewUrl}=active;
    active=null;
+   if(previewUrl)URL.revokeObjectURL(previewUrl);
    root.BasecampDocumentFullscreen?.close(page);page.remove();
    source?.classList.remove("google-destination-source");
    if(restore){
@@ -116,7 +117,7 @@
    const page=make("section","","google-destination-page");
    const validRoute=()=>unit===getUnit()&&generation===getGeneration()&&isCurrent();
    const valid=()=>ticket===serial&&!source.hidden&&page.isConnected&&validRoute();
-   active={page,source,trigger,scrollTop:workspace.scrollTop,validRoute};
+   active={page,source,trigger,scrollTop:workspace.scrollTop,validRoute,previewUrl:null};
    const header=make("header","","google-destination-header");
    const heading=make("h2",button.label||"Google Drive file");
    heading.tabIndex=-1;
@@ -136,7 +137,33 @@
    workspace.scrollTop=0;
    heading.focus();
    function error(message){if(valid())body.replaceChildren(make("p",message,"small"));}
-   function preview(title,links,back){
+   async function previewPdf(title,links,docId,folderPath,back){
+    if(!valid())return;
+    body.replaceChildren();
+    const titleBar=make("div","","google-destination-header");if(title!==button.label)titleBar.append(make("h3",title));
+    const actions=make("div","","google-destination-actions");
+    if(back)actions.append(action("Back to folder",()=>{root.BasecampDocumentFullscreen?.close(page);back();}));
+    const print=make("a","Print","secondary google-destination-original google-destination-print");print.target="_blank";print.rel="noopener noreferrer";print.title="Print document";
+    const original=make("a","View Original","secondary google-destination-original");original.href=links.original;original.target="_blank";original.rel="noopener noreferrer";
+    actions.append(print,original);(back?titleBar:header).append(actions);if(back)body.append(titleBar);
+    const frame=make("iframe","","google-destination-frame");frame.title=title+" — read-only Basecamp document preview";frame.referrerPolicy="no-referrer";
+    const status=make("p","Loading document.","small");root.BasecampDocumentFullscreen?.attach(page,body,actions);body.append(frame,status);
+    try{
+     const {data,error:sessionError}=await client.auth.getSession();const token=data?.session?.access_token;
+     if(sessionError||!token||!client.functions?.url||!client.supabaseKey)throw Error();
+     const response=await fetch(client.functions.url.replace(/\/$/,"")+"/resource-document-sources",{method:"POST",headers:{apikey:client.supabaseKey,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"read-navigation-pdf",unit_id:unit,button_id:button.id,document_id:docId,folder_path:folderPath||[]})});
+     if(!valid())return;
+     if(!response.ok||response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase()!=="application/pdf")throw Error();
+     const blob=await response.blob();if(!valid())return;
+     if(!blob.size||blob.size>10*1024*1024)throw Error();
+     const signature=new Uint8Array(await blob.slice(0,5).arrayBuffer());if(String.fromCharCode(...signature)!=="%PDF-")throw Error();
+     const url=URL.createObjectURL(blob);active.previewUrl=url;frame.src=url+"#toolbar=0&navpanes=0&view=FitH";print.href=url;
+     status.textContent="Read-only document preview. Google Drive permissions still apply to View Original.";
+    }catch{if(valid())status.textContent="Unable to load this document. Ask an administrator to verify Google Drive sharing, or use View Original.";}
+   }
+   function preview(title,links,back,context){
+    if(links?.type==="document"&&context?.documentId&&button.structured!==true){void previewPdf(title,links,context.documentId,context.folderPath,back);return;}
+
     if(!valid())return;
     if(!links){error("This Google Drive file link is unavailable or unsupported.");return;}
     body.replaceChildren();
@@ -195,7 +222,7 @@
      }
      void read();return true;
     }
-    preview(button.label||links.label,links);return true;
+    preview(button.label||links.label,links,null,{documentId:links.id,folderPath:[]});return true;
    }
    let listing=0;
    const trail=[];
@@ -249,7 +276,7 @@
       if(trail.length>=8){b.disabled=true;b.title="Maximum folder depth reached";}
       rows.append(b);
      }
-     for(const f of files.filter(f=>f.links))rows.append(action(f.name,()=>{if(live())preview(f.name,f.links,()=>void list());}));
+     for(const f of files.filter(f=>f.links))rows.append(action(f.name,()=>{if(live())preview(f.name,f.links,()=>void list(),{documentId:f.links.id,folderPath:trail.map(entry=>entry.id)});}));
      body.append(rows);
     }catch{if(live()){body.replaceChildren();folderControls();body.append(make("p","Unable to list this folder. Ask an administrator to verify the troop's Google Drive connection and folder sharing.","small"),action("Retry",()=>void list()));}}
    }

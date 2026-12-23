@@ -1,5 +1,5 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
-import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, parseGoogleDocument, exportStructuredDocument, structuredDocumentTextAllowed, scanDashboardNewestFile } from "./drive.ts";
+import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, visibleGoogleDocument, parseGoogleDocument, exportStructuredDocument, exportGoogleDocumentPdf, structuredDocumentTextAllowed, scanDashboardNewestFile } from "./drive.ts";
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 import { parseServiceAccountJson, encryptServiceAccount, decryptServiceAccount } from "./credentials.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
@@ -23,7 +23,7 @@ Deno.serve(withBasecampCors(async req=>{
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   stage="request";
-  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];credential_json:unknown};
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];document_id:string;credential_json:unknown};
   let uploadBytes:Uint8Array|null=null;
   try{
    const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
@@ -42,10 +42,10 @@ Deno.serve(withBasecampCors(async req=>{
    const folderPath=parseFolderPath(fields.folder_path);
    if(folderPath===null)throw Error();
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
-     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),folder_path:folderPath,credential_json:fields.credential_json};
-   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","credential-upload","credential-verify","list","upload","download","delete","list-navigation-folder","read-navigation-document","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)||
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),document_id:stringField("document_id"),folder_path:folderPath,credential_json:fields.credential_json};
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","credential-upload","credential-verify","list","upload","download","delete","list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
-      ["list-navigation-folder","read-navigation-document","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)&&!uuid.test(input.button_id)||
+      ["list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)&&!uuid.test(input.button_id)||
       ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
   }catch{return reply({error:"Invalid request or file too large"},400);}
   async function rpc(name:string,params:Record<string,unknown>){
@@ -171,6 +171,38 @@ Deno.serve(withBasecampCors(async req=>{
    const done=await rpc("delete_toolbox_resource_file",{p_unit_id:input.unit_id,p_file_id:input.file_id,p_complete:true});
    if(done?.removed!==true)throw Error("Removal not verified");
    return reply({removed:true});
+  }
+  if(input.action==="read-navigation-pdf"){
+   const visible=()=>rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:false});
+   const before=await visible();
+   let doc=parseGoogleDocument("");
+   const folder=visibleNavigationFolder(before,input.button_id);
+   if(folder){
+    if(!/^[A-Za-z0-9_-]{10,200}$/.test(input.document_id))return reply({error:"Document unavailable"},404);
+    const account=await getAccount();if(!account)return reply({error:"Document connection not configured",code:"drive_not_ready"},503);
+    let token:string;try{token=await googleToken(account,fetcher,true);}catch{return reply({error:"Google Drive authentication failed",code:"drive_authentication_failed"},502);}
+    let entries:Awaited<ReturnType<typeof listFolder>>;
+    try{entries=await listNavigationFolder(folder,input.folder_path,token,fetcher);}catch(error){if(error instanceof DriveFolderAccessError)return reply({error:"Google Drive folder inaccessible",code:"drive_folder_inaccessible"},403);throw error;}
+    const child=entries.find(f=>f.id===input.document_id&&f.mime_type==="application/vnd.google-apps.document");
+    if(!child)return reply({error:"Document unavailable"},404);
+    const u=new URL(child.url),key=u.searchParams.get("resourcekey");
+    doc={id:child.id,resourceKey:key};
+    const data=await exportGoogleDocumentPdf(doc,token,fetcher);
+    const after=await visible(),latestFolder=visibleNavigationFolder(after,input.button_id);
+    if(!latestFolder||latestFolder.id!==folder.id||latestFolder.resourceKey!==folder.resourceKey||after.revision!==before.revision)return reply({error:"Folder changed; refresh"},409);
+    let latest:Awaited<ReturnType<typeof listFolder>>;
+    try{latest=await listNavigationFolder(latestFolder,input.folder_path,token,fetcher);}catch{return reply({error:"Folder changed; refresh"},409);}
+    if(!latest.some(f=>f.id===input.document_id&&f.mime_type==="application/vnd.google-apps.document"))return reply({error:"Document changed; refresh"},409);
+    return new Response(data,{headers:{...cors,"Content-Type":"application/pdf","Content-Disposition":"inline","X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});
+   }
+   doc=visibleGoogleDocument(before,input.button_id);
+   if(!doc||!doc.id||input.document_id!==doc.id)return reply({error:"Document unavailable"},404);
+   const account=await getAccount();if(!account)return reply({error:"Document connection not configured",code:"drive_not_ready"},503);
+   let token:string;try{token=await googleToken(account,fetcher,true);}catch{return reply({error:"Google Drive authentication failed",code:"drive_authentication_failed"},502);}
+   const data=await exportGoogleDocumentPdf(doc,token,fetcher);
+   const after=await visible(),latest=visibleGoogleDocument(after,input.button_id);
+   if(!latest||latest.id!==doc.id||latest.resourceKey!==doc.resourceKey||after.revision!==before.revision)return reply({error:"Document changed; refresh"},409);
+   return new Response(data,{headers:{...cors,"Content-Type":"application/pdf","Content-Disposition":"inline","X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});
   }
   if(input.action==="read-navigation-document"){
    const visible=()=>rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:false});
