@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./styles-v149.css?v=upcoming-event-filters-1">
 <link rel="stylesheet" href="./venmo-v3.css">
 <link rel="stylesheet" href="./troop-brand-v6.css?v=no-troop-emblem-1">
-<link rel="stylesheet" href="./google-integrations-v1.css">
+<link rel="stylesheet" href="./google-integrations-v1.css?v=compact-drive-1">
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
 <link rel="stylesheet" href="./my-settings-v4.css">
@@ -675,7 +675,7 @@
 <h3>Service account</h3>
 <p class="small">Upload the Google service-account JSON file for this unit. Basecamp encrypts it before storage. The file is not shown or returned after upload. Verify the pending account before it can be used.</p>
 <div class="field"><label for="google-drive-credential-file">Service-account JSON file</label><input id="google-drive-credential-file" type="file" accept=".json,application/json" autocomplete="off"></div>
-<div class="packing-actions"><button type="button" id="google-drive-credential-upload" disabled>Upload Credentials</button><button type="button" id="google-drive-credential-verify" class="secondary" disabled>Verify Pending Credentials</button></div>
+<div class="directory-toolbar google-drive-credential-actions"><button type="button" id="google-drive-credential-upload" disabled>Upload Credentials</button><button type="button" id="google-drive-credential-verify" class="secondary" disabled>Verify Pending Credentials</button></div>
 <h3>Setup</h3>
 <ol><li>Share only the intended resource folders with the service-account email above as a Viewer.</li><li>Verify the connection, then open each saved folder button to test its actual folder access.</li></ol>
 <p class="small">Authentication and folder permissions are separate. Use a dedicated service account for each unit. Do not share credentials between units.</p>
