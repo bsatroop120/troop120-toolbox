@@ -2433,73 +2433,121 @@ async function start() {
   });
 
   let googleCalendarAdminSeq=0,googleCalendarAdminBusy=false,googleCalendarAdminState=null;
-  let googleDriveAdminSeq=0;
+  let googleDriveAdminSeq=0,googleDriveAdminBusy=false,googleDriveAdminState="unknown";
+  const googleDriveStateLabels={
+    missing_credentials:"Not configured — upload this unit's service-account JSON file.",
+    unverified_unit:"Awaiting verification — click Verify Pending Credentials.",
+    authentication_failed:"Connection error — Google authentication failed. Verify credentials or upload a replacement key.",
+    connected:"Connected and verified — Google authentication succeeded. Test actual folder access separately.",
+    connection_error:"Connection error — unable to check Google Drive. Try Check Connection again."
+  };
+  function googleDriveFeedback(text="",kind="neutral"){
+    const node=el("google-drive-action-feedback");
+    node.textContent=text;
+    node.dataset.kind=kind;
+  }
+  function googleDriveSetState(status){
+    if(!Object.hasOwn(googleDriveStateLabels,status))throw Error("Unknown Google Drive status");
+    googleDriveAdminState=status;
+    const node=el("google-drive-status");
+    node.textContent=googleDriveStateLabels[status];
+    node.dataset.state=status==="connected"?"connected":status==="unverified_unit"?"pending":status==="missing_credentials"?"unknown":"error";
+  }
+  function googleDriveUpdateButtons(){
+    const authorized=siteAdminMode&&!!adminUnit&&!el("google-drive-admin-panel").hidden;
+    const idle=authorized&&!googleDriveAdminBusy;
+    el("google-drive-check").disabled=!idle;
+    el("google-drive-credential-file").disabled=!idle;
+    el("google-drive-credential-upload").disabled=!idle||!el("google-drive-credential-file").files?.length;
+    el("google-drive-credential-verify").disabled=!idle||!["unverified_unit","authentication_failed"].includes(googleDriveAdminState);
+    el("google-drive-email-copy").disabled=!authorized||!el("google-drive-email").textContent.endsWith(".iam.gserviceaccount.com");
+  }
   function clearGoogleDriveAdmin(){
     googleDriveAdminSeq++;
+    googleDriveAdminBusy=false;googleDriveAdminState="unknown";
     el("google-drive-email").textContent="";
     el("google-drive-status").textContent="";
-    el("google-drive-check").disabled=true;
+    el("google-drive-status").dataset.state="unknown";
+    googleDriveFeedback();
     el("google-drive-credential-file").value="";
-    el("google-drive-credential-upload").disabled=true;
-    el("google-drive-credential-verify").disabled=true;
+    const guide=el("google-drive-setup-dialog");
+    if(guide?.open)guide.close();
+    for(const id of ["google-drive-check","google-drive-credential-file","google-drive-credential-upload","google-drive-credential-verify","google-drive-email-copy"])el(id).disabled=true;
   }
-  async function loadGoogleDriveAdmin(){
-    if(!siteAdminMode||!adminUnit||el("google-drive-admin-panel").hidden)return;
+  async function loadGoogleDriveAdmin(fromButton=false){
+    if(!siteAdminMode||!adminUnit||el("google-drive-admin-panel").hidden||googleDriveAdminBusy)return;
     const unit=adminUnit,ticket=generation,call=++googleDriveAdminSeq;
     const valid=()=>call===googleDriveAdminSeq&&ticket===generation&&unit===adminUnit&&siteAdminMode&&!el("google-drive-admin-panel").hidden;
-    el("google-drive-check").disabled=true;
+    googleDriveAdminBusy=true;
     el("google-drive-email").textContent="";
-    el("google-drive-status").textContent="Checking Google Drive…";
+    el("google-drive-status").textContent="Checking Google Drive connection...";
+    el("google-drive-status").dataset.state="unknown";
+    googleDriveFeedback();
+    googleDriveUpdateButtons();
     try{
       const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"drive-status",unit_id:unit}});
       if(!valid())return;
-      if(error||!data)throw Error();
-      const labels={
-        missing_credentials:"Not configured — upload this unit’s service-account JSON file.",
-        unverified_unit:"Credentials saved and awaiting verification. Verify the pending account before use.",
-        authentication_failed:"Google authentication failed. Check the uploaded service-account file and try verification again.",
-        connected:"Connected and verified — open a saved folder button to check folder sharing."
-      };
-      if(!Object.hasOwn(labels,data.status))throw Error();
-      el("google-drive-status").textContent=labels[data.status];
+      if(error||!data)throw Error("Missing status");
+      googleDriveSetState(data.status);
       el("google-drive-email").textContent=typeof data.service_account_email==="string"?data.service_account_email:"Not available until an account is configured.";
-      el("google-drive-credential-upload").disabled=false;
-      el("google-drive-credential-verify").disabled=data.status!=="unverified_unit"&&data.status!=="authentication_failed";
-    }catch{if(valid())el("google-drive-status").textContent="Unable to check the connection. Try again or contact the site operator.";}
-    finally{if(valid())el("google-drive-check").disabled=false;}
+      if(fromButton)googleDriveFeedback("Connection check completed. Open a saved folder to confirm access.", "success");
+    }catch{
+      if(valid()){googleDriveSetState("connection_error");googleDriveFeedback("Unable to check the connection. Try again or contact the site operator.","error");}
+    }finally{if(valid()){googleDriveAdminBusy=false;googleDriveUpdateButtons();}}
   }
-  el("google-drive-check").addEventListener("click",()=>void loadGoogleDriveAdmin());
+  el("google-drive-check").addEventListener("click",()=>void loadGoogleDriveAdmin(true));
+  el("google-drive-credential-file").addEventListener("change",()=>{
+    googleDriveFeedback();googleDriveUpdateButtons();
+  });
+  el("google-drive-email-copy").addEventListener("click",async()=>{
+    const email=el("google-drive-email").textContent;
+    if(!siteAdminMode||!adminUnit||!email.endsWith(".iam.gserviceaccount.com"))return;
+    try{
+      if(!navigator.clipboard?.writeText)throw Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(email);
+      googleDriveFeedback("Service account email copied.","success");
+    }catch{googleDriveFeedback("Unable to copy automatically. Select the email text and copy it.","error");}
+  });
   el("google-drive-credential-upload").addEventListener("click",async()=>{
+    if(!siteAdminMode||!adminUnit||googleDriveAdminBusy||el("google-drive-admin-panel").hidden)return;
     const unit=adminUnit,ticket=generation,call=googleDriveAdminSeq,file=el("google-drive-credential-file").files?.[0];
     const valid=()=>unit===adminUnit&&ticket===generation&&call===googleDriveAdminSeq&&siteAdminMode&&!el("google-drive-admin-panel").hidden;
-    if(!file||file.size>3500||!/\.json$/i.test(file.name)){el("google-drive-status").textContent="Choose a service-account JSON file under 3.5 KB.";return;}
-    el("google-drive-credential-upload").disabled=true;el("google-drive-credential-verify").disabled=true;
-    el("google-drive-status").textContent="Encrypting and saving credentials…";
+    if(!file||file.size>3500||!/\.json$/i.test(file.name)){googleDriveFeedback("Choose a service-account JSON file under 3.5 KB.","error");return;}
+    googleDriveAdminBusy=true;
+    googleDriveFeedback("Encrypting and saving credentials...");
+    googleDriveUpdateButtons();
     try{
       const credentialJson=await file.text();
+      if(!valid())return;
       const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"credential-upload",unit_id:unit,credential_json:credentialJson}});
       if(!valid())return;
-      if(error||data?.status!=="unverified_unit"||typeof data.service_account_email!=="string")throw Error();
+      if(error||data?.status!=="unverified_unit"||typeof data.service_account_email!=="string")throw Error("Upload failed");
       el("google-drive-email").textContent=data.service_account_email;
-      el("google-drive-status").textContent="Credentials saved securely and awaiting verification.";
-      el("google-drive-credential-verify").disabled=false;
+      googleDriveSetState("unverified_unit");
       el("google-drive-credential-file").value="";
-    }catch{if(valid())el("google-drive-status").textContent="Unable to save credentials. Check the JSON file and try again.";}
-    finally{if(valid())el("google-drive-credential-upload").disabled=false;}
+      googleDriveFeedback("JSON credentials uploaded successfully. Click Verify Pending Credentials.","success");
+    }catch{if(valid())googleDriveFeedback("Unable to save credentials. Check the JSON file and try again.","error");}
+    finally{if(valid()){googleDriveAdminBusy=false;googleDriveUpdateButtons();}}
   });
   el("google-drive-credential-verify").addEventListener("click",async()=>{
-    const unit=adminUnit,ticket=generation,call=googleDriveAdminSeq,valid=()=>unit===adminUnit&&ticket===generation&&call===googleDriveAdminSeq&&siteAdminMode&&!el("google-drive-admin-panel").hidden;
-    el("google-drive-credential-upload").disabled=true;el("google-drive-credential-verify").disabled=true;
-    el("google-drive-status").textContent="Verifying Google authentication…";
+    if(!siteAdminMode||!adminUnit||googleDriveAdminBusy||!["unverified_unit","authentication_failed"].includes(googleDriveAdminState)||el("google-drive-admin-panel").hidden)return;
+    const unit=adminUnit,ticket=generation,call=googleDriveAdminSeq;
+    const valid=()=>unit===adminUnit&&ticket===generation&&call===googleDriveAdminSeq&&siteAdminMode&&!el("google-drive-admin-panel").hidden;
+    googleDriveAdminBusy=true;
+    googleDriveFeedback("Verifying Google authentication...");
+    googleDriveUpdateButtons();
     try{
       const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"credential-verify",unit_id:unit}});
       if(!valid())return;
-      if(error||!["connected","authentication_failed"].includes(data?.status))throw Error();
+      if(error||!["connected","authentication_failed"].includes(data?.status))throw Error("Verification failed");
       el("google-drive-email").textContent=typeof data.service_account_email==="string"?data.service_account_email:"";
-      el("google-drive-status").textContent=data.status==="connected"?"Google credentials verified and enabled for this unit.":"Google authentication failed. Check the service-account JSON and try again.";
-      if(data.status==="connected")el("google-drive-credential-file").value="";
-    }catch{if(valid())el("google-drive-status").textContent="Unable to verify the uploaded credentials. Try again.";}
-    finally{if(valid()){el("google-drive-credential-upload").disabled=false;el("google-drive-credential-verify").disabled=false;}}
+      googleDriveSetState(data.status);
+      if(data.status==="connected"){
+        el("google-drive-credential-file").value="";
+        googleDriveFeedback("Google credentials verified and enabled for this unit. Test folder access next.","success");
+      }else googleDriveFeedback("Google authentication failed. Check the service account and key, then retry.","error");
+    }catch{if(valid())googleDriveFeedback("Unable to verify the uploaded credentials. Try again.","error");}
+    finally{if(valid()){googleDriveAdminBusy=false;googleDriveUpdateButtons();}}
   });
   function clearGoogleCalendarAdmin(){
     googleCalendarAdminSeq++;googleCalendarAdminBusy=false;googleCalendarAdminState=null;
