@@ -65,6 +65,22 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
     await page.waitForFunction(prefix=>document.getElementById(prefix+"-fullscreen").getAttribute("aria-pressed")==="false",prefix);
     assert.equal(await page.locator("[inert]").count(),0);
    }
+   await page.addScriptTag({path:'docs/structured-document-viewer-v1.js'});
+   await page.addScriptTag({path:'docs/google-destination-viewer-v1.js'});
+   await page.evaluate(()=>{
+    const source=document.createElement('section');source.id='qa-source';source.innerHTML='<h2>Test resources</h2><button>Open</button>';const workspace=document.querySelector('#workspace > .panel');workspace.prepend(source);for(let n=workspace;n;n=n.parentElement)n.hidden=false;
+    window.BasecampStructuredDocumentViewer.open({source,title:'Test document',text:'1. Main topic\nFictional document content'});
+   });
+   async function verify(selector){
+    const panel=page.locator(selector),button=panel.locator('.document-fullscreen-button');await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');const box=await panel.boundingBox();assert.ok(Math.abs(box.x)<2&&Math.abs(box.y)<2&&Math.abs(box.width-viewport.width)<3&&Math.abs(box.height-viewport.height)<3,JSON.stringify({viewport,box,selector}));await button.click();assert.equal(await button.getAttribute('aria-pressed'),'false');await button.click();await page.keyboard.press('Escape');assert.equal(await button.getAttribute('aria-pressed'),'false');
+   }
+   await verify('.structured-document-page');
+   await page.locator('.structured-document-page .document-fullscreen-button').click();await page.evaluate(()=>window.BasecampStructuredDocumentViewer.close());assert.equal(await page.locator('[inert]').count(),0);
+   await page.evaluate(()=>{const source=document.querySelector('#qa-source');source.querySelector('button').focus();const dialog=document.createElement('dialog');source.append(dialog);window.qaGoogle=window.createBasecampGoogleDestinationViewer({dialog,container:source,client:{functions:{invoke:async()=>({data:{text:'1. Main topic\nFictional document content'}})}},getUnit:()=> 'test',getGeneration:()=>1});window.qaGoogle.open({kind:'google-document',label:'Google document',target:'https://docs.google.com/document/d/abcdefghijklmnopqrstuv/edit'},()=>true);});
+   await verify('.google-destination-page');
+   await page.locator('.google-destination-page .document-fullscreen-button').click();await page.evaluate(()=>window.qaGoogle.reset(true));assert.equal(await page.locator('[inert]').count(),0);
+   await page.evaluate(()=>{document.querySelector('#qa-source button').focus();window.qaGoogle.open({kind:'google-document',id:'test',structured:true,label:'Structured Google document',target:'https://docs.google.com/document/d/abcdefghijklmnopqrstuv/edit'},()=>true);});
+   await verify('.google-destination-page');await page.evaluate(()=>window.qaGoogle.reset(true));
    await page.close();
   }
   console.log("Document full screen: desktop, mobile portrait, mobile landscape, Word, exit, Escape and access lifecycle passed.");
