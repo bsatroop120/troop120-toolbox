@@ -131,10 +131,8 @@
       ["scrolling-announcements","Scrolling Announcements","#my-settings-scrolling-announcements"],
       ["appearance","Appearance","#my-settings-appearance"],
       ["color-scheme","Color Scheme","#my-settings-color-scheme"],
-      ["button-colors","Button Colors","#my-settings-button-colors"],
       ["quick-access","Quick Access","#my-settings-quick-access"],
       ["notifications","Notifications","#my-settings-notifications"],
-      ["navigation-order","Navigation Order","#my-settings-navigation-order"],
       ["preferences","Settings"]
     ]
   };
