@@ -9,3 +9,10 @@
 }
 @media(max-width:900px){.workspace-grid:has(>#google-integrations-navigation:not([hidden])){grid-template-columns:1fr}}
 #google-admin-eagle-links{width:auto;margin-top:12px}
+
+#google-drive-admin-panel .google-drive-credential-actions{justify-content:flex-start;gap:8px;margin:8px 0 12px}
+#google-drive-admin-panel .field{margin:8px 0;gap:4px}
+#google-drive-admin-panel .field p{margin:0}
+#google-drive-admin-panel h3{margin:12px 0 6px}
+#google-drive-admin-panel > p,#google-drive-admin-panel > ol{margin:6px 0 10px}
+#google-drive-admin-panel .google-drive-credential-actions button{flex:0 1 auto;max-width:100%}
