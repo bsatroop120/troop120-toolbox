@@ -7245,7 +7245,12 @@
     "path": "supabase/migrations/20261223051222_secure_google_drive_credentials.sql",
     "git_blob": "b6e535afaebebe2ba00d369301ee468e25af8df6",
     "requires": ["table:public.units", "table:auth.users"],
-    "creates": ["table:public.toolbox_drive_credentials"],
+    "creates": [
+      "table:public.toolbox_drive_credentials",
+      "column:public.toolbox_drive_credentials.",
+      "constraint:public.toolbox_drive_credentials.",
+      "index:public.toolbox_drive_credentials_"
+    ],
     "alters": [],
     "test": "supabase/tests/151b_google_drive_credentials.sql"
   }
