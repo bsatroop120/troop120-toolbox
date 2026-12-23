@@ -672,9 +672,13 @@
 <div class="directory-header"><div><h2>Google Drive</h2><p>Browse folders and documents in selected Google Drive folders from custom buttons.</p></div><button type="button" class="secondary" id="google-drive-check">Check Connection</button></div>
 <p id="google-drive-status" class="status" role="status" aria-live="polite"></p>
 <div class="field"><p><strong>Folder sharing email</strong></p><p id="google-drive-email" style="overflow-wrap:anywhere"></p></div>
+<h3>Service account</h3>
+<p class="small">Upload the Google service-account JSON file for this unit. Basecamp encrypts it before storage. The file is not shown or returned after upload. Verify the pending account before it can be used.</p>
+<div class="field"><label for="google-drive-credential-file">Service-account JSON file</label><input id="google-drive-credential-file" type="file" accept=".json,application/json" autocomplete="off"></div>
+<div class="packing-actions"><button type="button" id="google-drive-credential-upload" disabled>Upload Credentials</button><button type="button" id="google-drive-credential-verify" class="secondary" disabled>Verify Pending Credentials</button></div>
 <h3>Setup</h3>
-<ol><li>Have the unit’s dedicated Google Drive service account configured by the site operator.</li><li>In Google Drive, share only the intended resource folders with the sharing email above as a Viewer.</li><li>Ask the site operator to verify access and enable the unit’s connection. Check the connection again, then open the saved folder button to test its actual folder access.</li></ol>
-<p class="small">A connection check verifies Google authentication. Folder sharing and individual file permissions are separate. Never paste credentials into Basecamp.</p>
+<ol><li>Share only the intended resource folders with the service-account email above as a Viewer.</li><li>Verify the connection, then open each saved folder button to test its actual folder access.</li></ol>
+<p class="small">Authentication and folder permissions are separate. Use a dedicated service account for each unit. Do not share credentials between units.</p>
 </section>
 <section id="google-calendar-admin-panel" hidden>
 <button type="button" class="secondary admin-calendar-back" data-annual-release data-admin-calendar-back hidden>← Calendar Sources</button>
