@@ -1,4 +1,4 @@
-import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, exportStructuredDocument, structuredDocumentTextAllowed, scanDashboardNewestFile } from "./drive.ts";
+import { parseFolder, selectUnitAccount, selectVerifiedUnitAccount, listFolder, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, visibleGoogleDocument, exportGoogleDocumentPdf, maxGoogleDocumentPdfBytes, exportStructuredDocument, structuredDocumentTextAllowed, scanDashboardNewestFile } from "./drive.ts";
 const assert=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 Deno.test("strict provider URL and unit account isolation",()=>{
  const folder="folder_123456789";
@@ -196,4 +196,35 @@ Deno.test("structured Google documents support the existing 250,000-character ar
  const fake=(text:string)=>async(url:string)=>url.includes("/export?")?new Response(text):Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",trashed:false,capabilities:{canDownload:true}});
  assert((await exportStructuredDocument(doc,"fixture",fake(archived))).text===archived,"complete Google export preserved");
  let rejected=false;try{await exportStructuredDocument(doc,"fixture",fake("x".repeat(250001)));}catch{rejected=true;}assert(rejected,"bounded direct export");
+});
+
+Deno.test("ordinary Google Docs resolve only visible saved buttons and remain separate from structured viewers",()=>{
+ const id="fictional-button",target="https://docs.google.com/document/d/fictional-document/edit?resourcekey=key";
+ const button={id,kind:"google-document",structured:false,target};
+ const wrap=(buttons:unknown[])=>({items:[{sections:[{buttons}]}]});
+ assert(visibleGoogleDocument(wrap([button]),id)?.resourceKey==="key","ordinary configured document");
+ for(const denied of [{...button,hidden:true},{...button,structured:true},{...button,kind:"website"},{...button,target:"https://docs.google.com.evil.invalid/document/d/fictional-document/edit"}])assert(!visibleGoogleDocument(wrap([denied]),id),"unavailable document denied");
+ assert(!visibleGoogleDocument(wrap([button,button]),id)&&!visibleGoogleDocument({items:[{hidden:true,sections:[{buttons:[button]}]}]},id),"duplicate and hidden destinations denied");
+});
+Deno.test("Google Docs PDF export checks Drive authorization, resource keys, signature and bounded body",async()=>{
+ const doc={id:"fictional-document",resourceKey:"key"},pdf=new Uint8Array([37,80,68,70,45,49,46,55]);let calls=0;
+ const valid=await exportGoogleDocumentPdf(doc,"token",async(url,options)=>{
+  calls++;const headers=options?.headers as Record<string,string>;
+  assert(headers.Authorization==="Bearer token"&&headers["X-Goog-Drive-Resource-Keys"]===doc.id+"/key","authorized access and resource key");
+  return url.includes("/export?")?new Response(pdf):Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",trashed:false,capabilities:{canDownload:true}});
+ });
+ assert(calls===3&&valid.length===pdf.length&&String.fromCharCode(...valid.subarray(0,5))==="%PDF-","valid PDF exported");
+ for(const meta of [Response.json({id:doc.id,mimeType:"application/vnd.google-apps.spreadsheet",capabilities:{canDownload:true}}),Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",capabilities:{canDownload:false}})]){
+  let denied=false;try{await exportGoogleDocumentPdf(doc,"token",async()=>meta.clone());}catch{denied=true;}assert(denied,"non-Docs or non-downloadable document denied");
+ }
+ let invalidPdf=false;try{await exportGoogleDocumentPdf(doc,"token",async url=>url.includes("/export?")?new Response("not a PDF"):Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",capabilities:{canDownload:true}}));}catch{invalidPdf=true;}assert(invalidPdf,"invalid PDF response rejected");
+ let oversized=false;try{await exportGoogleDocumentPdf(doc,"token",async url=>url.includes("/export?")?new Response(new Uint8Array(maxGoogleDocumentPdfBytes+1)):Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",capabilities:{canDownload:true}}));}catch{oversized=true;}assert(oversized,"oversized PDF rejected");
+});
+Deno.test("Google Docs PDF export rechecks download permission before returning bytes",async()=>{
+ const doc={id:"fictional-document",resourceKey:null};let metadataCalls=0,rejected=false;
+ try{await exportGoogleDocumentPdf(doc,"token",async url=>{
+  if(url.includes("/export?"))return new Response(new Uint8Array([37,80,68,70,45,49]));
+  metadataCalls++;return Response.json({id:doc.id,mimeType:"application/vnd.google-apps.document",trashed:false,capabilities:{canDownload:metadataCalls===1}});
+ });}catch{rejected=true;}
+ assert(rejected&&metadataCalls===2,"revoked access is checked after the export and before return");
 });

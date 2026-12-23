@@ -177,6 +177,19 @@ export async function listNavigationFolder(root:Folder,path:string[],token:strin
    return {id:match[1],resourceKey:keys[0]||null};
   }catch{return null;}
  }
+ export function visibleGoogleDocument(layout:unknown,buttonId:string):Folder|null {
+  if(!layout||typeof layout!=="object")return null;
+  const items=(layout as {items?:unknown}).items;if(!Array.isArray(items))return null;
+  const matches:Record<string,unknown>[]=[];
+  for(const item of items){if(!item||item.hidden===true||!Array.isArray(item.sections))continue;
+   for(const section of item.sections){if(!section||section.hidden===true||!Array.isArray(section.buttons))continue;
+    for(const b of section.buttons)if(b?.id===buttonId)matches.push(b);
+   }
+  }
+  if(matches.length!==1)return null;
+  const b=matches[0];
+  return b.hidden!==true&&b.kind==="google-document"&&b.structured!==true?parseGoogleDocument(b.target):null;
+ }
  export function visibleStructuredDocument(layout:unknown,buttonId:string):Folder|null {
   if(!layout||typeof layout!=="object")return null;
   const items=(layout as {items?:unknown}).items;
@@ -196,6 +209,31 @@ export async function listNavigationFolder(root:Folder,path:string[],token:strin
  // Match the existing bylaws archive capacity and bound provider responses.
  export const maxStructuredDocumentChars=250000;
  export const structuredDocumentTextAllowed=(text:string)=>!!text.trim()&&text.length<=maxStructuredDocumentChars;
+ export const maxGoogleDocumentPdfBytes=10*1024*1024;
+ export async function exportGoogleDocumentPdf(doc:Folder,token:string,fetcher:Fetcher){
+  if(!idPattern.test(doc.id)||doc.resourceKey!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(doc.resourceKey))throw new DriveFolderAccessError("Invalid document");
+  const headers:Record<string,string>={Authorization:"Bearer "+token};
+  if(doc.resourceKey)headers["X-Goog-Drive-Resource-Keys"]=doc.id+"/"+doc.resourceKey;
+  const base="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(doc.id);
+  const meta=await fetcher(base+"?fields=id,mimeType,trashed,capabilities(canDownload)&supportsAllDrives=true",{headers});
+  if(!meta.ok)throw new DriveFolderAccessError("Document inaccessible");
+  const m=await meta.json();
+  if(m.id!==doc.id||m.mimeType!=="application/vnd.google-apps.document"||m.trashed===true||m.capabilities?.canDownload!==true)throw new DriveFolderAccessError("Document export unavailable");
+  const response=await fetcher(base+"/export?mimeType=application%2Fpdf",{headers});
+  if(!response.ok||!response.body)throw new DriveFolderAccessError("Document export unavailable");
+  const length=Number(response.headers.get("content-length")||0);
+  if(length>maxGoogleDocumentPdfBytes){await response.body.cancel();throw Error("Document too large");}
+  const reader=response.body.getReader(),chunks:Uint8Array[]=[];let size=0;
+  try{for(;;){const {done,value}=await reader.read();if(done)break;if(!value)continue;size+=value.byteLength;if(size>maxGoogleDocumentPdfBytes){await reader.cancel();throw Error("Document too large");}chunks.push(value);}}
+  finally{reader.releaseLock();}
+  const data=new Uint8Array(size);let offset=0;for(const chunk of chunks){data.set(chunk,offset);offset+=chunk.byteLength;}
+  if(data.length<5||String.fromCharCode(...data.subarray(0,5))!=="%PDF-")throw Error("Invalid PDF export");
+  const current=await fetcher(base+"?fields=id,mimeType,trashed,capabilities(canDownload)&supportsAllDrives=true",{headers});
+  if(!current.ok)throw new DriveFolderAccessError("Document access changed");
+  const latest=await current.json();
+  if(latest.id!==doc.id||latest.mimeType!=="application/vnd.google-apps.document"||latest.trashed===true||latest.capabilities?.canDownload!==true)throw new DriveFolderAccessError("Document access changed");
+  return data;
+ }
  export async function exportStructuredDocument(doc:Folder,token:string,fetcher:Fetcher){
   const headers:Record<string,string>={Authorization:"Bearer "+token};
   if(doc.resourceKey)headers["X-Goog-Drive-Resource-Keys"]=doc.id+"/"+doc.resourceKey;
