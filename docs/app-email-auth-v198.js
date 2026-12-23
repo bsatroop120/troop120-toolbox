@@ -1318,10 +1318,7 @@ async function start() {
   function applyAppearanceOrder(){
     const nav=el("navigation");
     const buttons=new Map(Array.from(nav.children).filter(b=>!b.dataset.administrationBranch).map(b=>[b.dataset.navKey,b]));
-    const personal=mySettings.effectiveOrder();
-    const customOrder=appearanceSaved.filter(key=>key.startsWith("administration-")&&buttons.has(key));
-    const combined=personal.slice();for(const key of customOrder){const preceding=appearanceSaved.slice(0,appearanceSaved.indexOf(key)).filter(k=>combined.includes(k)).pop();combined.splice(preceding?combined.indexOf(preceding)+1:0,0,key);}
-    const order=normalizeNavigationOrder(combined,Array.from(buttons.keys()));
+    const order=normalizeNavigationOrder(appearanceSaved,Array.from(buttons.keys()));
     for(const key of order)nav.append(buttons.get(key));
     const pinned=buttons.get("dashboard-panel");if(pinned)nav.prepend(pinned);
     const preview=buttons.get("posts-chats-panel");if(preview)nav.append(preview);
