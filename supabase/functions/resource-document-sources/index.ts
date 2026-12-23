@@ -76,6 +76,7 @@ Deno.serve(withBasecampCors(async req=>{
   const encryptionKey=Deno.env.get("RESOURCE_DRIVE_ENCRYPTION_KEY")||"";
   async function storedDriveCredential(){
    const res=await fetcher(api+"/rest/v1/toolbox_drive_credentials?"+new URLSearchParams({select:"unit_id,credential_ciphertext,credential_iv,status,service_account_email",unit_id:"eq."+input.unit_id}),{headers:privileged});
+   if(res.status===404)return null; // Legacy-only deployments have not created the credential table yet.
    if(!res.ok)throw Error("Credential storage unavailable");
    const rows=await res.json();return Array.isArray(rows)&&rows.length===1?rows[0]:null;
   }
