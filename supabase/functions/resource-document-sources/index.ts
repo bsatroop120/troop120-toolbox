@@ -1,6 +1,7 @@
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, parseGoogleDocument, exportStructuredDocument, structuredDocumentTextAllowed, scanDashboardNewestFile } from "./drive.ts";
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
+import { parseServiceAccountJson, encryptServiceAccount, decryptServiceAccount } from "./credentials.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,7 +23,7 @@ Deno.serve(withBasecampCors(async req=>{
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   stage="request";
-  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[]};
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];credential_json:unknown};
   let uploadBytes:Uint8Array|null=null;
   try{
    const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
@@ -41,8 +42,8 @@ Deno.serve(withBasecampCors(async req=>{
    const folderPath=parseFolderPath(fields.folder_path);
    if(folderPath===null)throw Error();
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
-     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),folder_path:folderPath};
-   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","list","upload","download","delete","list-navigation-folder","read-navigation-document","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)||
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),folder_path:folderPath,credential_json:fields.credential_json};
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","credential-upload","credential-verify","list","upload","download","delete","list-navigation-folder","read-navigation-document","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
       ["list-navigation-folder","read-navigation-document","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)&&!uuid.test(input.button_id)||
       ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
@@ -72,11 +73,51 @@ Deno.serve(withBasecampCors(async req=>{
    return f&&f.unit_id===input.unit_id&&typeof f.resource_id==="string"&&uuid.test(f.resource_id)&&
     typeof f.id==="string"&&uuid.test(f.id)&&f.object_name===input.unit_id+"/"+f.resource_id+"/"+f.id;
   }
-  const getAccount=()=>selectVerifiedUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),Deno.env.get("RESOURCE_DRIVE_VERIFIED_UNITS"),input.unit_id);
+  const encryptionKey=Deno.env.get("RESOURCE_DRIVE_ENCRYPTION_KEY")||"";
+  async function storedDriveCredential(){
+   const res=await fetcher(api+"/rest/v1/toolbox_drive_credentials?"+new URLSearchParams({select:"unit_id,credential_ciphertext,credential_iv,status,service_account_email",unit_id:"eq."+input.unit_id}),{headers:privileged});
+   if(res.status===404)return null; // Legacy-only deployments have not created the credential table yet.
+   if(!res.ok)throw Error("Credential storage unavailable");
+   const rows=await res.json();return Array.isArray(rows)&&rows.length===1?rows[0]:null;
+  }
+  async function saveDriveCredential(account:ReturnType<typeof parseServiceAccountJson>,status:"pending"|"verified"){
+   const encrypted=await encryptServiceAccount(account,encryptionKey);
+   const res=await fetcher(api+"/rest/v1/toolbox_drive_credentials?on_conflict=unit_id",{method:"POST",headers:{...privileged,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({
+    unit_id:input.unit_id,credential_ciphertext:encrypted.ciphertext,credential_iv:encrypted.iv,status,service_account_email:account.client_email,updated_by:id,updated_at:new Date().toISOString()
+   })});
+   if(!res.ok)throw Error("Credential storage unavailable");
+  }
+  const getAccount=async()=>{
+   const stored=await storedDriveCredential();
+   if(stored)return stored.status==="verified"?await decryptServiceAccount(stored.credential_ciphertext,stored.credential_iv,encryptionKey):null;
+   return selectVerifiedUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),Deno.env.get("RESOURCE_DRIVE_VERIFIED_UNITS"),input.unit_id);
+  };
   stage=input.action;
+  if(input.action==="credential-upload"||input.action==="credential-verify"){
+   const capabilities=await rpc("get_toolbox_document_source_capabilities",{p_unit_id:input.unit_id});
+   if(capabilities?.connected_folder!==true)return reply({error:"Administrator access required"},403);
+   if(!encryptionKey)return reply({error:"Credential storage is not configured"},503);
+   if(input.action==="credential-upload"){
+    const account=parseServiceAccountJson(input.credential_json);
+    await saveDriveCredential(account,"pending");
+    return reply({status:"unverified_unit",service_account_email:account.client_email});
+   }
+   const stored=await storedDriveCredential();
+   if(!stored)return reply({error:"No pending credential to verify"},404);
+   const account=await decryptServiceAccount(stored.credential_ciphertext,stored.credential_iv,encryptionKey);
+   try{await googleToken(account,fetcher);}catch{return reply({status:"authentication_failed",service_account_email:account.client_email},200);}
+   await saveDriveCredential(account,"verified");
+   return reply({status:"connected",service_account_email:account.client_email});
+  }
   if(input.action==="drive-status"){
    const data=await rpc("get_toolbox_document_source_capabilities",{p_unit_id:input.unit_id});
    if(data?.connected_folder!==true)return reply({error:"Administrator access required"},403);
+   const stored=await storedDriveCredential();
+   if(stored){
+    if(stored.status!=="verified")return reply({status:"unverified_unit",service_account_email:stored.service_account_email});
+    try{const account=await decryptServiceAccount(stored.credential_ciphertext,stored.credential_iv,encryptionKey);await googleToken(account,fetcher);return reply({status:"connected",service_account_email:account.client_email});}
+    catch{return reply({status:"authentication_failed",service_account_email:stored.service_account_email});}
+   }
    return reply(await driveConnectionStatus(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),Deno.env.get("RESOURCE_DRIVE_VERIFIED_UNITS"),input.unit_id,fetcher));
   }
   if(input.action==="capabilities"){
@@ -86,7 +127,7 @@ Deno.serve(withBasecampCors(async req=>{
    const res=await fetcher(api+"/storage/v1/bucket/"+bucket,{headers:privileged});
    let storageReady=false;
    if(res.ok){const b=await res.json();storageReady=b.id===bucket&&b.public===false&&b.file_size_limit===maxBytes&&Array.isArray(b.allowed_mime_types)&&JSON.stringify([...b.allowed_mime_types].sort())===JSON.stringify(allowedMimes);}
-   return reply({native_upload:storageReady,connected_folder:!!getAccount()});
+   return reply({native_upload:storageReady,connected_folder:!!(await getAccount())});
   }
   if(input.action==="upload"){
    const data=uploadBytes;
@@ -142,7 +183,7 @@ Deno.serve(withBasecampCors(async req=>{
    if(snapshot&&parseGoogleDocument(snapshot.source_url)?.id===doc.id&&typeof snapshot.body_text==="string"){
     text=snapshot.body_text;
    }else{
-    const account=getAccount();
+    const account=await getAccount();
     if(!account)return reply({error:"Document connection not configured",code:"drive_not_ready"},503);
     try{({text,format}=await exportStructuredDocument(doc,await googleToken(account,fetcher,true),fetcher));}
     catch{return reply({error:"Google document inaccessible",code:"drive_document_inaccessible"},403);}
@@ -170,7 +211,7 @@ Deno.serve(withBasecampCors(async req=>{
    if(!folder||button.dashboard!==true||admin&&button.kind!=="google-folder"||!admin&&button.dashboardOpenBehavior!=="newest-file"||
       !admin&&!Array.isArray(exclusions)||Array.isArray(exclusions)&&(exclusions.length>200||exclusions.some((value:unknown)=>typeof value!=="string"||!/^[A-Za-z0-9_-]{10,200}$/.test(value))))
     return reply({error:"Dashboard folder unavailable"},404);
-   const account=getAccount();if(!account)return reply({error:"Folder connection not configured",code:"drive_not_ready"},503);
+   const account=await getAccount();if(!account)return reply({error:"Folder connection not configured",code:"drive_not_ready"},503);
    let token:string;try{token=await googleToken(account,fetcher);}catch{return reply({error:"Google Drive authentication failed",code:"drive_authentication_failed"},502);}
    if(admin){
     const tree:{id:string;name:string;depth:number}[]=[],visited=new Set<string>([folder.id]);
@@ -204,7 +245,7 @@ Deno.serve(withBasecampCors(async req=>{
    // Member-mode RPC applies unit, page, section and button audiences using
    // the signed-in caller, not the privileged Google or Supabase identity.
    const visible=async()=>rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:false});
-   const before=await visible(),folder=visibleNavigationFolder(before,input.button_id),account=getAccount();
+   const before=await visible(),folder=visibleNavigationFolder(before,input.button_id),account=await getAccount();
    if(!folder)return reply({error:"Folder unavailable"},404);
    if(!account)return reply({error:"Folder connection not configured",code:"drive_not_ready"},503);
    let token:string;
@@ -222,7 +263,7 @@ Deno.serve(withBasecampCors(async req=>{
    return getRow("toolbox_resources",{select:"id,unit_id,card_type,url,version",id:"eq."+input.resource_id,unit_id:"eq."+input.unit_id,card_type:"eq.connected-folder"});
   }
   const card=await getCard();if(!card)return reply({error:"Resource unavailable"},404);
-  const folder=parseFolder(card.url),account=getAccount();
+  const folder=parseFolder(card.url),account=await getAccount();
   if(!folder||!account)return reply({error:"Folder connection not configured"},503);
   const token=await googleToken(account,fetcher);
   const files=await listFolder(folder,token,fetcher);
