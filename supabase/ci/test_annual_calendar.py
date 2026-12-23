@@ -3,7 +3,7 @@ import json
 import time
 from migrations import ROOT, MANIFEST, local_versions, fail
 from audit_baseline import CI, CONTAINER, run_local, local_sql
-from forward import blob_hash, CATALOG, check_pending_prerequisites, advance_projected_catalog, compare
+from forward import blob_hash, CATALOG, check_pending_prerequisites, advance_projected_catalog, compare, remaining_scope
 
 def main():
     local, legacy = local_versions()
@@ -42,13 +42,21 @@ def main():
             projected=advance_projected_catalog(before,after,projected,row)
             before=after
             print("PASS: "+row["version"],flush=True)
+        retired={k for row in pending for k in row.get("drops",[])}
+        if retired.intersection(before) or retired.intersection(projected): fail("Retired objects still present.")
         for row in pending:
-            compare(before,projected,row["creates"]+row.get("alters",[]),"Projected final postconditions "+row["version"])
+            scope=remaining_scope(before,retired,row["creates"]+row.get("alters",[]))
+            if scope: compare(before,projected,scope,"Projected final postconditions "+row["version"])
         if before!=projected:
             fail("Final projected schema differs from the disposable reference.")
         # Run every annual regression again on the final combined schema to
         # catch later migrations that invalidate an earlier feature.
         for row in pending:
+            # A retired feature was tested at its migration step; its absence is
+            # explicitly checked by the retirement regression on the final schema.
+            if not remaining_scope(before,retired,row["creates"]+row.get("alters",[])) and not row.get("drops"):
+                print("Historical feature intentionally retired: "+row["version"],flush=True)
+                continue
             result=run_local(["docker","exec","-i",CONTAINER,"psql","-X","-qAt","-v","ON_ERROR_STOP=1","-U","postgres","-d","postgres"],(ROOT/row["test"]).read_bytes())
             if result.returncode:
                 print(result.stderr.decode(errors="replace")[-3000:])

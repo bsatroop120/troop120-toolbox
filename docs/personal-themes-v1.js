@@ -1,13 +1,13 @@
 "use strict";
 // Fixed allowlist; no user-supplied CSS or inline style attributes.
-window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,getGeneration}){
+window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,getGeneration,canManage}){
  const choices=["forest","blue-ridge","riverstone","mountain-slate","olive-trail","cedar","burgundy","heather","denim-linen"],validTheme=key=>choices.includes(key);
  const DEFAULT_THEME="denim-linen";
  let seq=0,saved=DEFAULT_THEME,draft=DEFAULT_THEME,ready=false,loading=false,busy=false;
- const visible=()=>!el("my-settings-panel").hidden;
+ const visible=()=>!el("my-settings-panel").hidden&&!el("my-settings-color-scheme").hidden;
  const buttons=()=>el("my-settings-panel").querySelectorAll("[data-theme-choice]");
  const active=()=>!!getUnit()&&!!getActor();
- const editable=()=>active()&&visible()&&ready&&!loading&&!busy;
+ const editable=()=>active()&&canManage()&&visible()&&ready&&!loading&&!busy;
  function apply(key){
   const root=document.documentElement;
   if(key==="forest")root.removeAttribute("data-basecamp-theme");
@@ -20,7 +20,7 @@ window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,
   }
   el("theme-save").disabled=!editable()||saved===draft;
   el("theme-reload").hidden=ready||loading;
-  el("theme-reload").disabled=!active()||loading||busy;
+  el("theme-reload").disabled=!active()||!canManage()||!visible()||loading||busy;
  }
  function reset(){
   seq++;saved=DEFAULT_THEME;draft=saved;ready=false;loading=false;busy=false;apply(saved);
@@ -35,7 +35,7 @@ window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,
   const {unit,actor,valid}=ticket();loading=true;ready=false;render();
   message("theme-status","Loading color scheme…");
   try{
-   const {data,error}=await client.from("toolbox_personal_theme").select("theme").eq("unit_id",unit).eq("profile_id",actor).maybeSingle();
+   const {data,error}=await client.from("toolbox_unit_theme").select("theme").eq("unit_id",unit).maybeSingle();
    if(!valid())return;
    if(error||data&&!validTheme(data.theme)&&data.theme!=="campfire")throw Error("Invalid theme response");
    saved=data?.theme==="campfire"?DEFAULT_THEME:(data?.theme||DEFAULT_THEME);draft=saved;ready=true;apply(saved);message("theme-status","");
@@ -56,16 +56,16 @@ window.createBasecampPersonalTheme=function({client,el,message,getUnit,getActor,
   draft=key;apply(draft);render();
   message("theme-status",draft===saved?"":"Previewing this scheme. Save Color Scheme to keep it; leaving without saving restores your previous scheme.");
  });
- el("theme-reload").addEventListener("click",()=>{if(active()&&!loading&&!busy)void load();});
+ el("theme-reload").addEventListener("click",()=>{if(active()&&canManage()&&visible()&&!loading&&!busy)void load();});
  el("theme-save").addEventListener("click",async()=>{
   if(!editable()||saved===draft)return;
   const {unit,valid}=ticket(),key=draft;
   busy=true;render();message("theme-status","Saving color scheme…");
   try{
-   const {error}=await client.rpc("save_toolbox_personal_theme",{p_unit_id:unit,p_theme:key});
-   if(!valid())return;if(error)throw error;
+   const {error}=await client.rpc("save_toolbox_unit_theme",{p_unit_id:unit,p_theme:key});
+   if(!valid()||!canManage())return;if(error)throw error;
    saved=key;draft=key;apply(saved);
-   message("theme-status","Color scheme saved to your account.");
+   message("theme-status","Color scheme saved for the troop.");
   }catch{if(valid())message("theme-status","Could not confirm the save. Retry or reload to check your saved color scheme.",true);}
   finally{if(valid()){busy=false;render();}}
  });

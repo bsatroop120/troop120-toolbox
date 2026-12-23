@@ -67,6 +67,10 @@ def compare(expected,actual,prefixes,label):
     if bad or extra: fail(label+" did not match the reviewed schema. No further migration applied.")
     print(label+": "+str(len(ks))+" matching objects.",flush=True)
 
+def remaining_scope(before,retired,scope):
+    # Only skip an historical scope if an explicit verified removal retired it.
+    return [p for p in scope if p not in retired and (keys_for(before,[p]) or not keys_for(dict.fromkeys(retired),[p]))]
+
 def check_pending_prerequisites(before,projected,row):
     # The projected catalog starts as the real hosted catalog. Only a verified
     # earlier migration may add or replace a dependency in the projection.
@@ -80,17 +84,22 @@ def advance_projected_catalog(before,after,projected,row):
         if k not in before or k not in after or equivalent(before[k],after[k]):
             fail("Expected explicit alteration not found: "+k)
     created=keys_for(after,row["creates"])
-    affected=created|set(alters)
+    drops=set(row.get("drops",[]))
+    if any(k not in before or k in after for k in drops):
+        fail("Declared removal was not present before and absent after: "+row["version"])
+    affected=created|set(alters)|drops
     changed={k for k in set(before)|set(after) if before.get(k)!=after.get(k)}
     # A projection must not silently absorb unreviewed objects or removals.
-    if not affected or changed!=affected or any(k not in after for k in changed):
+    if not affected or changed!=affected or any(k not in after for k in changed-drops):
         unexpected=sorted(changed-affected)
         missing=sorted(affected-changed)
         for k in unexpected: print("Undeclared schema change:",k)
         for k in missing: print("Declared schema change missing:",k)
         fail("Unexpected reference schema change in "+row["version"])
     result=dict(projected)
-    for k in affected:
+    for k in drops:
+        result.pop(k,None)
+    for k in affected-drops:
         result[k]=after[k]
     return result
 
@@ -131,6 +140,9 @@ def main(preflight=False):
         alters=row.get("alters",[])
         if not isinstance(alters,list) or len(set(alters))!=len(alters) or any(not isinstance(k,str) or k not in row["requires"] or k.endswith((".", "(", "_")) for k in alters):
             fail("Altered objects must be named exactly and checked as prerequisites: "+row["version"])
+        drops=row.get("drops",[])
+        if not isinstance(drops,list) or len(set(drops))!=len(drops) or any(not isinstance(k,str) or k not in row["requires"] or k.endswith((".","(","_")) or k in alters for k in drops):
+            fail("Removed objects must be named exactly and checked as prerequisites: "+row["version"])
     remote=history(env)
     if remote-set(versions) or remote!=set(versions[:len(remote)]):
         fail("Unexpected migration ledger; no old migrations will be replayed or marked applied.")
@@ -169,9 +181,13 @@ def main(preflight=False):
         actual=json.loads(query(CATALOG,env))
         projected=dict(actual)
         if preflight:
+            retired={k for row in registered if row["version"] in remote for k in row.get("drops",[])}
+            if retired.intersection(actual): fail("Previously removed objects have reappeared.")
             for row in registered:
                 if row["version"] in remote and row["version"] >= "20261204011900":
-                    compare(before,actual,row["creates"]+row.get("alters",[]),"Recorded annual calendar postconditions "+row["version"])
+                    scope=row["creates"]+row.get("alters",[])
+                    remaining=remaining_scope(before,retired,scope)
+                    if remaining: compare(before,actual,remaining,"Recorded annual calendar postconditions "+row["version"])
         # Verify ALL pending work in the reference DB first. Later migrations
         # can depend on earlier verified changes without treating them as
         # already deployed. Unchanged objects still come from the real host.
@@ -220,6 +236,7 @@ def main(preflight=False):
         actual=json.loads(query(CATALOG,env))
         for row in pending:
             compare(expected_after,actual,row["creates"]+row.get("alters",[]),"Hosted postconditions for "+row["version"])
+            if set(row.get("drops",[])).intersection(actual): fail("Declared removal was not confirmed: "+row["version"])
         if packing_registered: verify_packing_cron(env)
         if trip_archive_version in versions: verify_trip_details_cron(env)
         if any(row["version"]=="20261129004100" for row in pending):

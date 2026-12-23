@@ -142,8 +142,8 @@ async function runPagesEditor(){
         assert.equal(await state.textContent(),"Unsaved layout changes");
         assert.equal(await page.evaluate(()=>window.__layoutWrites.length),0,"Reordering only edits the draft");
         const customRows=()=>picker.locator('[data-custom-page="true"] .administration-nav-label strong').allTextContents();
-        await picker.getByRole("button",{name:"Move down Training",exact:true}).press("Enter");
-        assert.deepEqual(await customRows(),["Resources","Training"]);
+        assert.equal(await picker.getByRole("button",{name:"Move down Training",exact:true}).count(),0,"No fallback layout ordering arrows");
+        assert.deepEqual(await customRows(),["Training","Resources"]);
         await editor.getByRole("button",{name:"Discard layout changes",exact:true}).click();
         assert.deepEqual(await sectionLabels(),["First section","Second section"]);
         assert.deepEqual(await buttonLabels(),["First button","Second button"]);

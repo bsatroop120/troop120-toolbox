@@ -197,7 +197,7 @@ async function start() {
   const administrationLayout=window.createBasecampAdministrationLayout({
     client, icon, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
     readNavOrder:async()=>{if(!canDelegate("settings"))return null;const {data,error}=await client.from("toolbox_navigation_order").select("item_order").eq("unit_id",mealUnit).maybeSingle();if(error)throw error;return data?.item_order||appearanceDefaults;},
-    writeNavOrder:async order=>{const unit=mealUnit,ticket=generation;if(!unit||unit!==adminUnit||!canDelegate("settings"))throw Error("Settings permission required");const {error}=await client.rpc("save_toolbox_navigation_order",{p_unit_id:unit,p_item_order:order});if(error)throw error;if(ticket!==generation||unit!==mealUnit)throw Error("Unit changed");appearanceSaved=order.slice();appearanceDraft=order.slice();applyAppearanceOrder();},
+    writeNavOrder:async order=>{const unit=mealUnit,ticket=generation;if(!unit||unit!==adminUnit||!canDelegate("settings"))throw Error("Settings permission required");const {error}=await client.rpc("save_toolbox_navigation_order",{p_unit_id:unit,p_item_order:order});if(error)throw error;if(ticket!==generation||unit!==mealUnit)throw Error("Unit changed");appearanceSaved=order.slice();appearanceReady=true;appearanceLoadSerial++;appearanceLoading=false;applyAppearanceOrder();},
     afterNavRender:()=>{if(appearanceReady)applyAppearanceOrder();},
     getGeneration:()=>generation, editor:el("administration-layout"), nav:el("navigation"), panel:el("custom-navigation-panel"),
     enter:()=>{
@@ -303,7 +303,7 @@ async function start() {
     onPatrolChanged:()=>void loadPatrolNavigation(generation),
     onEventBack:()=>openPanel("overview-panel",null,"troop")
   });
-  let appearanceUnit=null,appearanceReady=false,appearanceLoading=false,appearanceBusy=false,appearanceSaved=[],appearanceDraft=[],appearanceDrag=null;
+  let appearanceUnit=null,appearanceReady=false,appearanceLoading=false,appearanceSaved=[],appearanceLoadSerial=0;
   const branding=window.createBasecampBranding({client,el,message,getUnit:()=>appearanceUnit,getAdminUnit:()=>canDelegate("settings")?adminUnit:null,getGeneration:()=>generation});
   void branding.refreshPublic();
   let leadershipUnit=null,leadershipSectionAccess=null,advancementPlanningAllowed=false;
@@ -453,7 +453,7 @@ async function start() {
   const appearanceCatalog=[["overview-panel","Upcoming Events","calendar"],...troopTools.map(t=>[t[0],t[1],t[3]]),["my-scouts-panel","My Scouts","people"]];
   Object.defineProperty(appearanceCatalog[appearanceCatalog.length-1],"1",{get:personalDashboardLabel});
   const appearanceDefaults=appearanceCatalog.map(t=>t[0]);
-  const mySettings=window.createBasecampMySettings({client,el,message,icon,catalog:appearanceCatalog,normalize:normalizeNavigationOrder,move:moveNavigationItem,getUnit:()=>appearanceUnit||mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,getDefaultOrder:()=>normalizeNavigationOrder(appearanceSaved,appearanceDefaults),applyOrder:applyAppearanceOrder,setTickerVisible:show=>dashboard.setTickerVisible(show)});
+  const mySettings=window.createBasecampMySettings({client,el,message,getUnit:()=>appearanceUnit||mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,canManageTheme:()=>!!adminUnit&&adminUnit===mealUnit&&canDelegate("settings"),setTickerVisible:show=>dashboard.setTickerVisible(show)});
   const personalTools=[
     ["calendar","Calendar & RSVP","View activities and responses when BAND integration is available.","calendar"],
     ["tasks","My Tasks","Personal and family action items and reminders.","list"],
@@ -887,8 +887,8 @@ async function start() {
     if(id==="all-patrols-panel")void renderAllPatrols();
     if(id==="meal-planning-panel")void mealPlanning.open(patrolId,tool?.mealPlanId||null,!!tool?.mealPlanId);
     if(id==="patrol-roster-panel"&&(!rosterViewRecord||rosterViewRecord.patrol_id!==patrolId))void loadRosterView(patrolId);
-    if(id==="appearance-panel"){renderAppearance();if(!appearanceReady&&!appearanceLoading&&!appearanceBusy)void loadAppearance(generation);void branding.open();}else branding.close();
-    if(id==="my-settings-panel"){mySettings.open(tool);quickAccess.open();}
+    if(id==="appearance-panel"){void branding.open();}else branding.close();
+    if(id==="my-settings-panel"){mySettings.open(tool,mode==="admin");quickAccess.open();}
     if(id==="profile-panel"){void loadOwnResponsibility(generation);void adultPositions.loadOwn(generation);void loadHeaderPosition(generation);openProfileAdultDetails();}else clearProfileAdultDetails();
     if(id==="my-scouts-panel")void loadMyScouts(generation,scoutTarget);
     else clearMyScouts(false);
@@ -1307,127 +1307,32 @@ async function start() {
     }
   }
 
-  // Appearance: troop defaults and account-specific overrides only reorder authorized navigation.
-  function resetAppearance(){
-    appearanceUnit=null;appearanceReady=false;appearanceLoading=false;appearanceBusy=false;
-    appearanceSaved=appearanceDefaults.slice();appearanceDraft=appearanceDefaults.slice();appearanceDrag=null;
-    el("appearance-list").replaceChildren();
-    message("appearance-status","");
-    for(const id of ["appearance-save","appearance-reset","appearance-reload"])el(id).disabled=true;
-  }
+  // Unit-wide order only; never creates or grants access to navigation items.
+  function resetAppearance(){appearanceLoadSerial++;appearanceUnit=null;appearanceReady=false;appearanceLoading=false;appearanceSaved=appearanceDefaults.slice();}
   function applyAppearanceOrder(){
     const nav=el("navigation");
     const buttons=new Map(Array.from(nav.children).filter(b=>!b.dataset.administrationBranch).map(b=>[b.dataset.navKey,b]));
-    const personal=mySettings.effectiveOrder();
-    const customOrder=appearanceSaved.filter(key=>key.startsWith("administration-")&&buttons.has(key));
-    const combined=personal.slice();for(const key of customOrder){const preceding=appearanceSaved.slice(0,appearanceSaved.indexOf(key)).filter(k=>combined.includes(k)).pop();combined.splice(preceding?combined.indexOf(preceding)+1:0,0,key);}
-    const order=normalizeNavigationOrder(combined,Array.from(buttons.keys()));
+    const order=normalizeNavigationOrder(appearanceSaved,Array.from(buttons.keys()));
     for(const key of order)nav.append(buttons.get(key));
     const pinned=buttons.get("dashboard-panel");if(pinned)nav.prepend(pinned);
     const preview=buttons.get("posts-chats-panel");if(preview)nav.append(preview);
     administrationLayout.repositionBranches();
-    mySettings.sync();
-  }
-  function appearanceDirty(){return JSON.stringify(appearanceSaved)!==JSON.stringify(appearanceDraft);}
-  function canEditAppearance(){return !!adminUnit&&adminUnit===appearanceUnit&&appearanceReady&&!appearanceLoading&&!appearanceBusy&&!el("appearance-panel").hidden;}
-  function renderAppearance(){
-    const list=el("appearance-list"),authorized=!!adminUnit&&adminUnit===appearanceUnit;
-    const enabled=canEditAppearance();
-    el("appearance-save").disabled=!enabled||!appearanceDirty();
-    el("appearance-reset").disabled=!enabled;
-    el("appearance-reload").disabled=!authorized||appearanceLoading||appearanceBusy;
-    list.replaceChildren();
-    if(!authorized||!appearanceReady)return;
-    for(const [index,key] of appearanceDraft.entries()){
-      const info=appearanceCatalog.find(t=>t[0]===key);
-      if(!info)continue;
-      const row=document.createElement("li");row.className="appearance-row";row.draggable=enabled;
-      const grip=document.createElement("span");grip.className="appearance-grip";grip.textContent="⠿";grip.setAttribute("aria-hidden","true");
-      const name=document.createElement("span");name.className="appearance-name";name.append(icon(info[2]),document.createTextNode(info[1]));
-      if(key==="menus"){const note=document.createElement("small");note.textContent="Account-specific patrol names";name.append(note);}
-      if(key==="my-scouts-panel"){const note=document.createElement("small");note.textContent="Scouts: My Scouting Trail · Parents: My Scouts";name.append(note);}
-      const controls=document.createElement("div");controls.className="appearance-moves";
-      for(const [direction,caption] of [[-1,"Up"],[1,"Down"]]){
-        const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=direction<0?"↑":"↓";
-        button.setAttribute("aria-label","Move "+info[1]+" "+caption.toLowerCase());button.title=caption;
-        button.disabled=!enabled||index+direction<0||index+direction>=appearanceDraft.length;
-        button.addEventListener("click",()=>moveAppearance(key,index+direction,true,direction));
-        controls.append(button);
-      }
-      row.append(grip,name,controls);
-      row.addEventListener("dragstart",event=>{
-        if(!canEditAppearance()||!event.dataTransfer){event.preventDefault();return;}
-        appearanceDrag=key;event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",key);row.classList.add("appearance-dragging");
-      });
-      row.addEventListener("dragend",()=>{appearanceDrag=null;row.classList.remove("appearance-dragging");for(const item of list.children)item.classList.remove("appearance-drop");});
-      row.addEventListener("dragover",event=>{
-        if(!canEditAppearance()||!appearanceDrag||appearanceDrag===key)return;
-        event.preventDefault();event.dataTransfer.dropEffect="move";row.classList.add("appearance-drop");
-      });
-      row.addEventListener("dragleave",event=>{if(!row.contains(event.relatedTarget))row.classList.remove("appearance-drop");});
-      row.addEventListener("drop",event=>{
-        event.preventDefault();row.classList.remove("appearance-drop");
-        const dragged=appearanceDrag;appearanceDrag=null;
-        if(dragged&&dragged!==key&&canEditAppearance())moveAppearance(dragged,index);
-      });
-      list.append(row);
-    }
-  }
-  function moveAppearance(key,index,focus=false,direction=0){
-    if(!canEditAppearance())return;
-    appearanceDraft=moveNavigationItem(appearanceDraft,appearanceDraft.indexOf(key),index);
-    renderAppearance();
-    message("appearance-status",appearanceDirty()?"Order changed. Save Changes to update the troop default.":"No unsaved changes.");
-    if(focus){
-      const row=el("appearance-list").children[index];
-      const buttons=row?.querySelectorAll("button");
-      const preferred=buttons?.[direction<0?0:1];
-      (preferred&&!preferred.disabled?preferred:row?.querySelector("button:not(:disabled)"))?.focus();
-    }
   }
   async function loadAppearance(ticket){
     const unit=appearanceUnit;
-    if(!unit||ticket!==generation||appearanceLoading||appearanceBusy)return;
-    const valid=()=>ticket===generation&&unit===appearanceUnit;
-    appearanceLoading=true;appearanceReady=false;appearanceDrag=null;renderAppearance();
-    message("appearance-status","Loading saved navigation order…");
+    if(!unit||ticket!==generation||appearanceLoading)return;
+    const request=++appearanceLoadSerial;
+    const valid=()=>ticket===generation&&unit===appearanceUnit&&request===appearanceLoadSerial;
+    appearanceLoading=true;
     try{
       const {data,error}=await client.from("toolbox_navigation_order").select("item_order").eq("unit_id",unit).maybeSingle();
       if(!valid())return;
       if(error)throw error;
       appearanceSaved=normalizeNavigationOrder(data?.item_order,[...appearanceDefaults,...(data?.item_order||[]).filter(key=>/^administration-[a-f0-9-]{36}$/.test(key))]);
-      appearanceDraft=appearanceSaved.slice();appearanceReady=true;applyAppearanceOrder();
-      message("appearance-status","Drag items to rearrange the navigation, then save.");
-    }catch{
-      if(valid())message("appearance-status","Saved navigation order is unavailable. The default order remains available. Retry or confirm the database migration is installed.",true);
-    }finally{if(valid()){appearanceLoading=false;renderAppearance();}}
+      appearanceReady=true;applyAppearanceOrder();
+    }catch{ /* Keep the standard order if the unit-order read fails. */ }
+    finally{if(valid())appearanceLoading=false;}
   }
-  el("appearance-reload").addEventListener("click",()=>{
-    if(!adminUnit||adminUnit!==appearanceUnit||appearanceLoading||appearanceBusy)return;
-    if(appearanceDirty()&&!window.confirm("Discard unsaved navigation changes?"))return;
-    void loadAppearance(generation);
-  });
-  el("appearance-reset").addEventListener("click",()=>{
-    if(!canEditAppearance())return;
-    appearanceDraft=appearanceDefaults.slice();renderAppearance();
-    message("appearance-status",appearanceDirty()?"Default order restored in the editor. Save Changes to update the troop default.":"Navigation is already in its default order.");
-  });
-  el("appearance-save").addEventListener("click",async()=>{
-    if(!canEditAppearance()||!appearanceDirty())return;
-    const unit=appearanceUnit,ticket=generation,order=appearanceDraft.slice();
-    const valid=()=>ticket===generation&&unit===appearanceUnit&&unit===adminUnit;
-    appearanceBusy=true;appearanceDrag=null;renderAppearance();
-    message("appearance-status","Saving navigation order…");
-    try{
-      const {error}=await client.rpc("save_toolbox_navigation_order",{p_unit_id:unit,p_item_order:order});
-      if(!valid())return;
-      if(error)throw error;
-      appearanceSaved=order.slice();appearanceDraft=order.slice();applyAppearanceOrder();
-      message("appearance-status","Troop default saved. Members without a personal order will see it when they reload.");
-    }catch{
-      if(valid())message("appearance-status","Save could not be confirmed. Reload to check the saved order before retrying.",true);
-    }finally{if(valid()){appearanceBusy=false;renderAppearance();}}
-  });
 
   const publicAlbums=window.TROOP_PUBLIC_ALBUMS;
   let albums=[];

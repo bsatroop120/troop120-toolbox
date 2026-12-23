@@ -12,12 +12,12 @@ const samples=[
  "#qa-chat-other .pc-entry-head strong","#qa-chat-other time","#qa-chat-other .pc-body","#qa-chat-own .pc-body","#cr-members",".cr-safety",".cr-safety a",
  "#event-detail-title","#event-detail-description-text","#event-detail-document","#qa-event-div","#qa-event-paragraph","#qa-event-list","#qa-event-link","#event-detail-location-map","#event-detail-trip-plan","#event-detail-refresh",
  "#trip-planner-panel .trip-toolbar p","#trip-upcoming-count","#trip-planner-panel .trip-metrics small","#qa-trip-state","#qa-trip-section h3","#qa-trip-label","#qa-trip-input","#trip-event","#qa-trip-calculation strong","#qa-trip-calculation p","#qa-trip-calculation small","#qa-trip-warning p","#trip-save-status",
- "#directory-table-region th","#qa-directory-cell","#my-settings-button-colors .theme-intro",'[data-theme-choice="heather"] .theme-option-name','[data-theme-choice="heather"] small',
+ "#directory-table-region th","#qa-directory-cell",'[data-theme-choice="heather"] .theme-option-name','[data-theme-choice="heather"] small',
  "#account-email","#role-status","#qa-account-navigation","#qa-entry-dialog h2","#qa-entry-dialog p","#qa-entry-dialog textarea","#qa-entry-dialog .pc-entry-action-status"
 ].map(selector=>({selector}));
 samples.push({selector:"#qa-trip-input",pseudo:"::placeholder"});
 const printSamples=samples.filter(({selector})=>selector.startsWith("#qa-event-")||["#event-detail-document","#qa-trip-label","#qa-trip-input","#qa-trip-calculation p"].includes(selector));
-const buttonSamples=["#my-settings-panel .button-color-sample.green-gold","#my-settings-panel .button-color-sample.gold-green","#qa-navigation-card","#qa-navigation-card .resource-center-name"].map(selector=>({selector}));
+const buttonSamples=["#qa-navigation-card","#qa-navigation-card .resource-center-name"].map(selector=>({selector}));
 const failures=[];
 
 async function mount(browser,mobile){
@@ -30,7 +30,7 @@ async function mount(browser,mobile){
   const el=id=>document.getElementById(id),show=node=>{for(let n=node;n&&n!==document.body;n=n.parentElement)n.hidden=false;};
   for(const node of document.querySelectorAll("#main > section"))node.hidden=true;
   document.body.classList.toggle("mobile-basecamp",mobile);document.documentElement.dataset.mobilePreview=String(mobile);
-  for(const id of ["pc-feed","cr-managed-conversation","event-details-panel","event-detail-description","event-detail-description-text","event-detail-document","event-detail-trip-plan","event-detail-location-map","trip-archive","trip-editor","my-settings-color-scheme","my-settings-button-colors","directory-table-region","account-menu","resource-center-panel"])show(el(id));
+  for(const id of ["pc-feed","cr-managed-conversation","event-details-panel","event-detail-description","event-detail-description-text","event-detail-document","event-detail-trip-plan","event-detail-location-map","trip-archive","trip-editor","my-settings-color-scheme","directory-table-region","account-menu","resource-center-panel"])show(el(id));
   el("access-loading").hidden=true;
   document.querySelector("#workspace>.panel").insertAdjacentHTML("afterbegin",'<p id="qa-panel-prose">Ordinary panel instructions remain readable.</p>');
   el("pc-post-list").innerHTML='<article id="qa-post" class="pc-post" data-mine="true"><div class="pc-entry-head"><div class="pc-post-identity"><div class="pc-post-name"><strong>Fictional author</strong><span class="pc-post-mine">You</span></div><time>December 6, 2026</time></div></div><p class="pc-body">Post text with practical trip details.</p><footer class="pc-post-actions"><button class="secondary pc-comment-toggle" type="button"><span class="pc-comment-label">Comment</span><span class="pc-comment-count">2</span></button></footer></article>';
@@ -216,7 +216,7 @@ async function platformPreferences(browser){
     await theme(page,scheme,false);
     sameColors(withoutRatio(await colors(page,samples)),light,label+" "+scheme+" restores light colors");
    }
-   for(const palette of ["green-gold","gold-green","navy-cream","denim-linen"]){
+   for(const palette of ["denim-linen"]){
     await page.evaluate(palette=>document.documentElement.dataset.basecampButtonColors=palette,palette);
     await theme(page,"heather",false);const expected=withoutRatio(await colors(page,buttonSamples));
     await theme(page,"heather",true);sameColors(withoutRatio(await colors(page,buttonSamples)),expected,label+" preserves "+palette+" navigation and samples");
