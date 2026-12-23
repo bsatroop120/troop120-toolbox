@@ -48,6 +48,7 @@ try{
   assert.equal(await page.locator("#google-drive-credential-upload").isDisabled(),true);
   await page.locator("#google-drive-setup-open").click();
   assert.equal(await page.locator("#google-drive-setup-dialog").evaluate(el=>el.open),true);
+  assert.equal(await page.locator("#google-drive-setup-dialog :is(.structured-document-toc,.structured-document-content,.structured-document-layout,.structured-document-search)").count(),0,"Guide must not interfere with existing structured document selectors");
   const guide=await page.locator("#google-drive-setup-content").textContent();
   assert.match(guide,/Troop 123 AnyTroop/);
   assert.match(guide,/Your unit.s files and folders can be wherever/);
