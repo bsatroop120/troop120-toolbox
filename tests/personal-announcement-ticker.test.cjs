@@ -34,18 +34,19 @@ test("Announcement switch uses a fixed-size visual track separate from the acces
 });
 
 test("My Settings sections are selectable individually and default to Scrolling Announcements",()=>{
- const keys=["scrolling-announcements","appearance","color-scheme","button-colors","quick-access","navigation-order","notifications"];
+ const keys=["scrolling-announcements","appearance","quick-access","notifications"];
  const nav=html.slice(html.indexOf('<aside id="my-settings-navigation"'),html.indexOf('<div class="panel">',html.indexOf('<aside id="my-settings-navigation"')));
  assert.deepEqual([...nav.matchAll(/data-settings-section="([^"]+)"/g)].map(m=>m[1]),keys);
  for(const key of keys){assert.ok(html.includes('id="my-settings-'+key+'" data-settings-pane="'+key+'"'));assert.ok(nav.includes('aria-controls="my-settings-'+key+'"'));}
  const sectionButtons=keys.map(key=>({dataset:{settingsSection:key},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}}));
- const sectionPanes=keys.map(key=>({dataset:{settingsPane:key},hidden:true}));
- const ctx={settingsSections:keys,currentSection:null,sectionButtons,sectionPanes};
- const start=settings.indexOf("  function selectSection(key){"),end=settings.indexOf("  for(const button of sectionButtons)button.addEventListener",start);
+ const sectionPanes=[...keys,"color-scheme"].map(key=>({dataset:{settingsPane:key},hidden:true}));
+ const ctx={settingsSections:keys,currentSection:null,sectionButtons,sectionPanes,canManageTheme:()=>false};
+ const start=settings.indexOf("  function selectSection(key,admin=false){"),end=settings.indexOf("  for(const button of sectionButtons)button.addEventListener",start);
  assert.ok(start>=0&&end>start);vm.createContext(ctx);vm.runInContext(settings.slice(start,end)+"\nthis.select=selectSection;",ctx);
- for(const key of [...keys,"unknown"]){ctx.select(key);const expected=keys.includes(key)?key:keys[0];assert.deepEqual(sectionPanes.filter(p=>!p.hidden).map(p=>p.dataset.settingsPane),[expected]);assert.deepEqual(sectionButtons.filter(b=>b["aria-current"]==="page").map(b=>b.dataset.settingsSection),[expected]);}
+ for(const key of [...keys,"unknown","color-scheme"]){ctx.select(key);const expected=keys.includes(key)?key:keys[0];assert.deepEqual(sectionPanes.filter(p=>!p.hidden).map(p=>p.dataset.settingsPane),[expected]);assert.deepEqual(sectionButtons.filter(b=>b["aria-current"]==="page").map(b=>b.dataset.settingsSection),[expected]);}
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),qa=fs.readFileSync("docs/"+activeAsset("quick-access","js"),"utf8");
  assert.ok(app.includes('el("my-settings-navigation").hidden=id!=="my-settings-panel"'));
- assert.ok(app.includes("mySettings.open(tool)"));
+ assert.ok(app.includes('mySettings.open(tool,mode==="admin")'));
+ ctx.select("color-scheme",true);assert.equal(ctx.currentSection,keys[0]);ctx.canManageTheme=()=>true;ctx.select("color-scheme",true);assert.equal(ctx.currentSection,"color-scheme");
  assert.ok(qa.includes('navigate("my-settings-panel","quick-access")'));
 });
