@@ -36,9 +36,13 @@ begin
  jsonb_build_array(jsonb_build_object('id','1','number',label,'depth',0,'hint','Saved report-only requirement'))) returning id into w;
  insert into public.toolbox_merit_badge_answers(workbook_id,unit_id,scout_id,requirement_id,answer,version)
  values(w,u,s,'1','Fictional original note',7);
+ -- Simulate an existing workbook whose once-valid report is no longer available.
+ insert into public.toolbox_scoutbook_advancement(unit_id,scout_id,bsa_id,report_id,source_uploaded_at,snapshot)
+ values(u,other,'123456788',gen_random_uuid(),now(),jsonb_build_object('mb_report_id',r,'mb_progress',jsonb_build_array(jsonb_build_object('badge_name','First Aid','edition_year',2022,'remaining','999x'))));
  insert into public.toolbox_merit_badge_workbooks(unit_id,scout_id,badge_key,title,edition,effective_from,source_url,requirements)
  values(u,other,'first-aid','First Aid','first-aid-report-codes-2022','2022',e.source_url,
  jsonb_build_array(jsonb_build_object('id','1','number','999x','depth',0,'hint','Unmatched requirement'))) returning id into w2;
+ delete from public.toolbox_scoutbook_advancement where unit_id=u and scout_id=other;
  perform set_config('mbr.u',u::text,true);perform set_config('mbr.s',s::text,true);perform set_config('mbr.other',other::text,true);perform set_config('mbr.w',w::text,true);perform set_config('mbr.w2',w2::text,true);
  perform set_config('mbr.parent',parent::text,true);perform set_config('mbr.staff',staff::text,true);perform set_config('mbr.outsider',outsider::text,true);perform set_config('mbr.label',label,true);perform set_config('mbr.count',jsonb_array_length(e.requirements)::text,true);
 end;$$;

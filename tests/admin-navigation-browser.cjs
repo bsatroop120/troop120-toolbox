@@ -17,6 +17,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    const page=await browser.newPage({viewport:{width,height:850}});
    await page.setContent(fixture);for(const content of styles)await page.addStyleTag({content});
    await page.addScriptTag({content:grouping});
+   await page.addScriptTag({path:"docs/"+activeAsset("unit-admin-roles")});
    await page.evaluate(()=>{
     const el=id=>document.getElementById(id);
     el("workspace").hidden=false;el("troop-sidebar").hidden=false;el("account-control").hidden=false;
@@ -39,7 +40,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     };
     window.__renderAdminRoutes=(site,announcementCanView=true,leadershipSectionAccess=null,advancementPlanningAllowed=false)=>{
      el("admin-navigation").replaceChildren();allowedPanels.clear();allowedPanels.add("system-health-panel");
-     const siteAdminMode=site,rolePermissionState={can_edit:site},canDelegate=code=>site||code!=="communications";
+     const siteAdminMode=site,rolePermissionState={can_edit:site,permissions:{advancement:true}},unitAdminRoute=panel=>window.BasecampUnitRoles.allows(rolePermissionState,site?"admin":"unit_admin",panel),canDelegate=code=>site||code!=="communications";
      eval(registration);
     };
     window.__renderAdminRoutes(true);
@@ -96,7 +97,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     ["Resource Management","resources","Camping Gear","resource-admin-panel","camping-gear"],
     ["System Administration","system","Leadership Permissions","leadership-permissions-panel",null],
     ["System Administration","system","System Accounts","system-accounts-panel",null],
-    ["Advancement","advancement","Merit Badge Library","merit-badge-library-panel",null],
+    ["Advancement","advancement","Merit Badge Catalog","merit-badge-library-panel",null],
     ["System Administration","system","System Health","system-health-panel",null],
     ["System Administration","system","Google Drive","google-drive-admin-panel",null],
     ["System Administration","system","Backups","backups-panel",null]
@@ -127,8 +128,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator("details[open]").count(),1);
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem(window.BasecampAdminNavigation.preferenceKey("fictional-admin","fictional-unit"))||"[]").join(",")==="system");
    await page.evaluate(()=>window.__renderAdminRoutes(false));
-   for(const id of ["admin-panel","patrol-admin-panel","roles-permissions-panel","appearance-panel","scoutbook-admin-panel","system-health-panel"])assert.ok(await nav.locator('button[data-panel="'+id+'"]').count(),id+" delegated");
-   for(const id of ["merit-badge-library-panel","leadership-permissions-panel","system-accounts-panel","backups-panel","calendar-sources-admin-panel","trip-drive-admin-panel","google-drive-admin-panel","chat-admin-panel","issue-admin-panel"])assert.equal(await nav.locator('button[data-panel="'+id+'"]').count(),0,id+" not delegated");
+   for(const id of ["admin-panel","patrol-admin-panel","roles-permissions-panel","appearance-panel","scoutbook-admin-panel","merit-badge-library-panel","system-health-panel"])assert.ok(await nav.locator('button[data-panel="'+id+'"]').count(),id+" delegated");
+   for(const id of ["leadership-permissions-panel","system-accounts-panel","backups-panel","calendar-sources-admin-panel","trip-drive-admin-panel","google-drive-admin-panel","chat-admin-panel","issue-admin-panel"])assert.equal(await nav.locator('button[data-panel="'+id+'"]').count(),0,id+" not delegated");
    assert.equal(await nav.getByRole("button",{name:"PLC Settings",exact:true}).count(),0,"PLC settings remain Site Admin only");
    await page.evaluate(()=>window.__renderAdminRoutes(false,false));
    assert.equal(await nav.locator('button[data-panel="announcements-admin-panel"]').count(),0,"Denied announcement view must not expose the route");
