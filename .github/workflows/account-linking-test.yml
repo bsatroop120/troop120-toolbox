@@ -1,13 +1,11 @@
 name: Existing membership account linking
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'supabase/migrations/*_scoutbook_merit_badge_creation_guard.sql'
-      - 'supabase/tests/*b_scoutbook_merit_badge_creation_guard.sql'
-      - 'supabase/tests/account_linking.sql'
-      - 'supabase/ci/account_linking_test.py'
+  workflow_call:
+    outputs:
+      result_regression:
+        description: Exact result of regression
+        value: ${{ jobs.regression.result }}
   push:
     branches: [main]
     paths:

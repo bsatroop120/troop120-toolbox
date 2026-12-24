@@ -173,9 +173,8 @@ function openStudyGuide(){
   if(!active||!getUnit()||guideOpen||loading||!canLeave())return;
   showStudyGuide(true);
 }
-// The database library is the source of truth, including older editions.
-// Fail closed instead of silently reverting to a stale bundled list.
-async function getCatalog(){return readPublishedCatalog("./merit-badge-catalog-v1.json");}
+ // Scoutbook owns progress; reviewed GitHub files provide the requirement structures.
+async function getCatalog(){const [base,additions]=await Promise.all([readPublishedCatalog("./merit-badge-catalog-v1.json"),readPublishedCatalog("./merit-badge-2026-reference-v1.json")]);const ids=new Set(base.map(b=>b.id));return [...base,...additions.filter(b=>!ids.has(b.id))].sort((a,b)=>a.title.localeCompare(b.title));}
 async function getBrowseCatalog(){
  const current=await getCatalog();try{const response=await fetch("./merit-badge-source-metadata-v1.json",{credentials:"omit"});if(!response.ok)return current;const metadata=await response.json();if(!Array.isArray(metadata.badges))return current;
  const names=new Set(current.map(b=>SB.key(b.title)));for(const b of metadata.badges){if(names.has(SB.key(b.title)))continue;const id=SB.key(b.title);current.push({id,title:b.title,requirements:[],source_url:b.url,pending_review:true});names.add(id);}
@@ -197,7 +196,7 @@ async function getHistoricalCatalog(){return readPublishedCatalog("./merit-badge
 function editionReference(definition){
   const a=textNode("a","","Edition reference");
   const commit=/^[0-9a-f]{40}$/.test(definition.source_commit||"")?definition.source_commit:"8f8585295848c49fad691f8ac42115ac6068623a";
-  a.href="https://github.com/sethmay/open-scout-api/blob/"+commit+"/data/requirement-sets/"+definition.edition+".json";
+  a.href=definition.reference_url?.startsWith("https://scoutmasterbucky.com/merit-badges/")?definition.reference_url:"https://github.com/sethmay/open-scout-api/blob/"+commit+"/data/requirement-sets/"+definition.edition+".json";
   a.target="_blank";a.rel="noopener noreferrer";return a;
 }
 function appendEditionMeta(meta,definition){

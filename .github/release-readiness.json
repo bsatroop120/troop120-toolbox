@@ -588,6 +588,30 @@
         }
       },
       "always": false
+    },
+    "account_linking": {
+      "file": "account-linking-test.yml",
+      "paths": [
+        "supabase/migrations/*.sql",
+        "supabase/ci/forward-manifest.json",
+        "supabase/tests/account_linking.sql",
+        "supabase/tests/*b_scoutbook_merit_badge_creation_guard.sql",
+        "supabase/ci/account_linking_test.py",
+        ".github/workflows/account-linking-test.yml"
+      ],
+      "branches": [],
+      "jobs": [
+        "regression"
+      ],
+      "guards": {
+        "regression": {
+          "job": [
+            "github.repository == 'bsatroop120/troop120-toolbox' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')"
+          ],
+          "steps": []
+        }
+      },
+      "always": false
     }
   },
   "database_suites": [
@@ -601,6 +625,7 @@
     "platform_appearance_database",
     "plc_workspace",
     "quartermaster_hybrid",
-    "unit_admin_foundation"
+    "unit_admin_foundation",
+    "account_linking"
   ]
 }

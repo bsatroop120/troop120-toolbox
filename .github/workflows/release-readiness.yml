@@ -73,6 +73,10 @@ jobs:
     needs: release_plan
     if: ${{ fromJSON(needs.release_plan.outputs.plan).permanent_system_account }}
     uses: ./.github/workflows/permanent-system-account-tests.yml
+  account_linking:
+    needs: release_plan
+    if: ${{ fromJSON(needs.release_plan.outputs.plan).account_linking }}
+    uses: ./.github/workflows/account-linking-test.yml
   platform_appearance_database:
     needs: release_plan
     if: ${{ fromJSON(needs.release_plan.outputs.plan).platform_appearance_database }}
@@ -108,7 +112,7 @@ jobs:
   release_readiness:
     name: CI / Release Readiness
     if: ${{ always() }}
-    needs: [release_plan, core, announcement_expiration, annual_calendar_checks, asset_hygiene, attendance_confirmation, document_fullscreen, event_chat, leadership_permission_resolver, leadership_permission_storage, notification_preferences, patrol_navigation, permanent_system_account, platform_appearance_database, plc_workspace, quartermaster_hybrid, sidebar_theme, unit_admin_foundation, view_as_checks, pages_validation, cache_validation]
+    needs: [release_plan, core, account_linking, announcement_expiration, annual_calendar_checks, asset_hygiene, attendance_confirmation, document_fullscreen, event_chat, leadership_permission_resolver, leadership_permission_storage, notification_preferences, patrol_navigation, permanent_system_account, platform_appearance_database, plc_workspace, quartermaster_hybrid, sidebar_theme, unit_admin_foundation, view_as_checks, pages_validation, cache_validation]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

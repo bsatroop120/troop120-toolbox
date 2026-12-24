@@ -1,0 +1,863 @@
+{
+  "schema": 1,
+  "source": "https://scoutmasterbucky.com/merit-badges/",
+  "official_updates": "https://www.scouting.org/wp-content/uploads/2025/12/Advancement-updates-2026_2.pdf",
+  "official_changes": "https://www.scouting.org/wp-content/uploads/2025/12/Major-Requirement-Changes-as-of-1_1_2026.pdf",
+  "effective_from": "2026-01-01",
+  "changed_badges": [
+    "Archaeology",
+    "Athletics",
+    "Automotive Maintenance",
+    "Bird Study",
+    "Canoeing",
+    "Chess",
+    "Citizenship in the Community",
+    "Citizenship in the Nation",
+    "Citizenship in the World",
+    "Coin Collecting",
+    "Composite Materials",
+    "Cycling",
+    "Digital Technology",
+    "Emergency Preparedness",
+    "Engineering",
+    "Exploration",
+    "Family Life",
+    "Fishing",
+    "Fly Fishing",
+    "Forestry",
+    "Geology",
+    "Graphic Arts",
+    "Home Repairs",
+    "Horsemanship",
+    "Inventing",
+    "Journalism",
+    "Kayaking",
+    "Law",
+    "Lifesaving",
+    "Mammal Study",
+    "Mining in Society",
+    "Model Design and Building",
+    "Motorboating",
+    "Moviemaking",
+    "Multisport",
+    "Music",
+    "Nuclear Science",
+    "Oceanography",
+    "Painting",
+    "Personal Fitness",
+    "Pets",
+    "Plant Science",
+    "Programming",
+    "Public Health",
+    "Radio",
+    "Reading",
+    "Robotics",
+    "Rowing",
+    "Safety",
+    "Scouting Heritage",
+    "Sculpture",
+    "Search and Rescue",
+    "Signs, Signals and Codes",
+    "Skating",
+    "Small-Boat Sailing",
+    "Snow Sports",
+    "Space Exploration",
+    "Surveying",
+    "Swimming",
+    "Traffic Safety",
+    "Truck Transportation",
+    "Veterinary Medicine",
+    "Water Sports",
+    "Weather",
+    "Whitewater",
+    "Wilderness Survival"
+  ],
+  "badges": [
+    {
+      "id": "competitive-gaming",
+      "title": "Competitive Gaming",
+      "edition": "competitive-gaming-2026",
+      "effective_from": "2026",
+      "source_url": "https://www.scouting.org/skills/merit-badges/all/",
+      "reference_url": "https://scoutmasterbucky.com/merit-badges/competitive-gaming/",
+      "requirements": [
+        {
+          "id": "1",
+          "number": "1",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "1.1",
+          "number": "1a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "1.2",
+          "number": "1b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "1.3",
+          "number": "1c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "1.4",
+          "number": "1d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2",
+          "number": "2",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.1",
+          "number": "2a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.2",
+          "number": "2b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.3",
+          "number": "2c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.4",
+          "number": "2d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3",
+          "number": "3",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.1",
+          "number": "3a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.2",
+          "number": "3b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.3",
+          "number": "3c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.4",
+          "number": "3d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.5",
+          "number": "3e",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4",
+          "number": "4",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.1",
+          "number": "4a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.2",
+          "number": "4b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.3",
+          "number": "4c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.4",
+          "number": "4d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5",
+          "number": "5",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.1",
+          "number": "5a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.2",
+          "number": "5b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.3",
+          "number": "5c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6",
+          "number": "6",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.1",
+          "number": "6a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.2",
+          "number": "6b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.3",
+          "number": "6c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7",
+          "number": "7",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1",
+          "number": "7a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.2",
+          "number": "7b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.3",
+          "number": "7c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        }
+      ]
+    },
+    {
+      "id": "military-service-and-veterans",
+      "title": "Military Service and Veterans",
+      "edition": "military-service-and-veterans-2026",
+      "effective_from": "2026",
+      "source_url": "https://www.scouting.org/skills/merit-badges/all/",
+      "reference_url": "https://scoutmasterbucky.com/merit-badges/military-service-and-veterans/",
+      "requirements": [
+        {
+          "id": "1",
+          "number": "1",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "1.1",
+          "number": "1a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "1.2",
+          "number": "1b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2",
+          "number": "2",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.1",
+          "number": "2a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.2",
+          "number": "2b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.2.1",
+          "number": "2b(1)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.2.2",
+          "number": "2b(2)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.2.3",
+          "number": "2b(3)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3",
+          "number": "3",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.1",
+          "number": "3a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.2",
+          "number": "3b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.2.1",
+          "number": "3b(1)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.2.2",
+          "number": "3b(2)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4",
+          "number": "4",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.1",
+          "number": "4a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.2",
+          "number": "4b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.3",
+          "number": "4c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5",
+          "number": "5",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.1",
+          "number": "5a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.2",
+          "number": "5b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.3",
+          "number": "5c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.4",
+          "number": "5d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6",
+          "number": "6",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.1",
+          "number": "6a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.2",
+          "number": "6b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7",
+          "number": "7",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1",
+          "number": "7a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.2",
+          "number": "7b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.3",
+          "number": "7c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "8",
+          "number": "8",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "8.1",
+          "number": "8a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "8.2",
+          "number": "8b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "8.3",
+          "number": "8c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "8.4",
+          "number": "8d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9",
+          "number": "9",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9.1",
+          "number": "9a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9.2",
+          "number": "9b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9.3",
+          "number": "9c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "10",
+          "number": "10",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "10.1",
+          "number": "10a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "10.2",
+          "number": "10b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        }
+      ]
+    },
+    {
+      "id": "wildland-fire-management",
+      "title": "Wildland Fire Management",
+      "edition": "wildland-fire-management-2026",
+      "effective_from": "2026",
+      "source_url": "https://www.scouting.org/skills/merit-badges/all/",
+      "reference_url": "https://scoutmasterbucky.com/merit-badges/wildland-fire-management/",
+      "requirements": [
+        {
+          "id": "1",
+          "number": "1",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2",
+          "number": "2",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.1",
+          "number": "2a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.2",
+          "number": "2b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.3",
+          "number": "2c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.4",
+          "number": "2d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.5",
+          "number": "2e",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "2.6",
+          "number": "2f",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3",
+          "number": "3",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.1",
+          "number": "3a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.2",
+          "number": "3b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.3",
+          "number": "3c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.4",
+          "number": "3d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "3.5",
+          "number": "3e",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4",
+          "number": "4",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.1",
+          "number": "4a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.1.1",
+          "number": "4a(1)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.1.2",
+          "number": "4a(2)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.2",
+          "number": "4b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.2.1",
+          "number": "4b(1)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "4.2.2",
+          "number": "4b(2)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5",
+          "number": "5",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.1",
+          "number": "5a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.2",
+          "number": "5b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "5.3",
+          "number": "5c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6",
+          "number": "6",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.1",
+          "number": "6a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.2",
+          "number": "6b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.2.1",
+          "number": "6b(1)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.2.2",
+          "number": "6b(2)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "6.2.3",
+          "number": "6b(3)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7",
+          "number": "7",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1",
+          "number": "7a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1.1",
+          "number": "7a(1)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1.2",
+          "number": "7a(2)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1.3",
+          "number": "7a(3)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1.4",
+          "number": "7a(4)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1.5",
+          "number": "7a(5)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.1.6",
+          "number": "7a(6)",
+          "depth": 2,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "7.2",
+          "number": "7b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "8",
+          "number": "8",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "8.1",
+          "number": "8a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "8.2",
+          "number": "8b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9",
+          "number": "9",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9.1",
+          "number": "9a",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9.2",
+          "number": "9b",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9.3",
+          "number": "9c",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9.4",
+          "number": "9d",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "9.5",
+          "number": "9e",
+          "depth": 1,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "10",
+          "number": "10",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        },
+        {
+          "id": "11",
+          "number": "11",
+          "depth": 0,
+          "hint": "See the official requirement wording."
+        }
+      ]
+    }
+  ]
+}
