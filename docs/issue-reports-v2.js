@@ -113,5 +113,6 @@ window.createToolboxIssues=function({client,el,message,icon,closeAccount,getUnit
     try{await navigator.clipboard.writeText(token);el("issue-token-status").textContent="Token copied. Paste into the private Script Property."}
     catch{el("issue-token-status").textContent="Clipboard access failed. Allow clipboard access and try again."}
   });
-  return {reset,canLeave,addMenu,openAdmin};
+  function openReport(subject){if(!getUnit()||dialog.open)return;clearForm();el("issue-subject").value=subject||"";dialog.showModal();el("issue-description").focus();}
+  return {reset,canLeave,addMenu,openAdmin,openReport};
 };

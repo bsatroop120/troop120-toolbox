@@ -7244,7 +7244,10 @@
     "version": "20261223051222",
     "path": "supabase/migrations/20261223051222_secure_google_drive_credentials.sql",
     "git_blob": "b6e535afaebebe2ba00d369301ee468e25af8df6",
-    "requires": ["table:public.units", "table:auth.users"],
+    "requires": [
+      "table:public.units",
+      "table:auth.users"
+    ],
     "creates": [
       "table:public.toolbox_drive_credentials",
       "column:public.toolbox_drive_credentials.",
@@ -7364,5 +7367,23 @@
       "table:public.toolbox_personal_theme"
     ],
     "test": "supabase/tests/20261223153815b_unit_theme.sql"
+  },
+  {
+    "version": "20261224161437",
+    "path": "supabase/migrations/20261224161437_scoutbook_merit_badge_creation_guard.sql",
+    "git_blob": "2254b121c253f23b5a59a1dc2983f4ab8495cab5",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.toolbox_merit_badge_workbooks",
+      "column:public.toolbox_merit_badge_workbooks.",
+      "table:public.toolbox_scoutbook_advancement",
+      "column:public.toolbox_scoutbook_advancement.",
+      "function:toolbox_private.mb_library_key("
+    ],
+    "creates": [
+      "function:toolbox_private.require_scoutbook_merit_badge_report()",
+      "trigger:public.toolbox_merit_badge_workbooks.merit_badge_requires_scoutbook_report"
+    ],
+    "test": "supabase/tests/20261224161437b_scoutbook_merit_badge_creation_guard.sql"
   }
 ]

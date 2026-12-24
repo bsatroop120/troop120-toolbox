@@ -1,6 +1,13 @@
 name: Existing membership account linking
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/*_scoutbook_merit_badge_creation_guard.sql'
+      - 'supabase/tests/*b_scoutbook_merit_badge_creation_guard.sql'
+      - 'supabase/tests/account_linking.sql'
+      - 'supabase/ci/account_linking_test.py'
   push:
     branches: [main]
     paths:
@@ -13,7 +20,7 @@ permissions:
   contents: read
 jobs:
   regression:
-    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    if: github.repository == 'bsatroop120/troop120-toolbox' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

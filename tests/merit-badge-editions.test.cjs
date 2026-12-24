@@ -40,3 +40,7 @@ test("Saved workbooks read the library, separate canonical and note IDs, and sho
 });
 
 test("Review-only library preview belongs to merit badge rendering, never rank rendering",()=>{const app=read(activeAsset("advancement","js"));const start=app.indexOf("function renderMerit("),end=app.indexOf("async function loadMerit(",start);assert.ok(app.indexOf("Full library requirement list",start)<end);assert.equal(app.slice(0,start).includes("Full library requirement list"),false);});
+
+test("Only documented special deadlines expire a version",()=>{assert.equal(E.deadline("camping"),null);assert.equal(E.expired("camping","2099-01-01"),false);assert.equal(E.expired("citizenship-in-society","2026-12-31"),false);assert.equal(E.expired("citizenship-in-society","2027-01-01"),true);});
+
+test("Unmatched report codes are explicitly flagged without changing Scoutbook status",()=>{const b=partial(2025,"2, 4b, 99x");const definition={requirements:[{number:"2"},{number:"4b"}]};assert.deepEqual(Array.from(E.unmatchedCodes(b,definition,"first-aid")),["99x"]);assert.equal(b.remainingReports[0].remaining,"2, 4b, 99x");});

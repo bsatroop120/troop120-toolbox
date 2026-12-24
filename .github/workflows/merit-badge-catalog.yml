@@ -6,13 +6,15 @@ on:
       - 'scripts/build_merit_badge_catalog.py'
       - '.github/workflows/merit-badge-catalog.yml'
   workflow_dispatch:
+  schedule:
+    - cron: '23 8 1 * *'
 permissions: {}
 concurrency:
   group: merit-badge-catalog
   cancel-in-progress: false
 jobs:
   catalog:
-    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && github.event_name != 'schedule'
     permissions:
       contents: write
       pull-requests: write
@@ -35,3 +37,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/propose_generated_content.py catalog
+
+  source:
+    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check source metadata (no requirement wording)
+        run: python3 scripts/check_merit_badge_source.py docs/merit-badge-source-metadata-v1.json
+      - name: Propose metadata changes for platform administrator review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/propose_generated_content.py catalog-source

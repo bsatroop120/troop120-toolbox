@@ -2,9 +2,13 @@
 // Public catalog selection and report-only fallback. Never substitute a different year.
 window.BasecampMeritBadgeEditions=(()=>{
  const yearOf=s=>Number(String(s||"").match(/^[0-9]{4}/)?.[0]);
+ const deadlines={"citizenship-in-society":{lastCompletion:"2026-12-31",source:"https://www.scouting.org/program-updates/citizenship-in-society-merit-badge-discontinuance/"}};
+ const deadline=id=>deadlines[id]||null;
+ const expired=(id,today=new Date().toISOString().slice(0,10))=>!!deadline(id)&&today>deadline(id).lastCompletion;
  const reportYear=badge=>badge?.remainingReports?.length===1?badge.remainingReports[0].year:null;
  const isReportOnly=edition=>/-report-codes-[0-9]{4}$/.test(edition||"");
  function select(current,history,badge,canonicalKey,key){
+  if(expired(canonicalKey))return null;
   const reports=badge?.remainingReports||[];
   const latest=(current||[]).filter(b=>key(b.id)===canonicalKey);
   if(!reports.length)return latest.length===1?latest[0]:null;
@@ -17,6 +21,7 @@ window.BasecampMeritBadgeEditions=(()=>{
  // Use only explicitly recognizable outstanding codes. Keep the full raw
  // choice group visible in the Scoutbook summary; do not fabricate its wording.
  function reportOnly(badge,id,sourceUrl){
+  if(expired(id))return null;
   const reports=badge?.remainingReports||[];
   if(reports.length!==1||reports[0].stale||!Number.isInteger(reports[0].year)||reports[0].year<1911||reports[0].year>2099||!reports[0].remaining.trim())return null;
   if(!/^[a-z0-9][a-z0-9-]{0,99}$/.test(id))return null;
@@ -45,5 +50,6 @@ window.BasecampMeritBadgeEditions=(()=>{
   if(!reqs.size||reqs.size>400)return null;
   return {id,title:badge.title,edition:id+"-report-codes-"+reports[0].year,effective_from:String(reports[0].year),source_url:sourceUrl,requirements:[...reqs.values()],report_only:true};
  }
- return {select,reportOnly,isReportOnly,reportYear};
+ function unmatchedCodes(badge,definition,id){if(!definition||!Array.isArray(definition.requirements)||!badge||!id)return [];const reported=reportOnly(badge,id,definition.source_url);if(!reported)return [];const known=new Set(definition.requirements.map(q=>String(q.number).trim().toLowerCase()));return reported.requirements.map(q=>q.number).filter(code=>!known.has(code));}
+ return {select,reportOnly,isReportOnly,reportYear,deadline,expired,unmatchedCodes};
 })();

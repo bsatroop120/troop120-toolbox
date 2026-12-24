@@ -24,7 +24,7 @@ function officialBadge(s,w){return officialFor(s)?.badges.get(SB.key(w.badge_key
 // workbook storage, but are omitted from every active work-in-progress view.
 const badgeEarned=(scout,id)=>!!officialFor(scout)?.badges.get(SB.key(id))?.earned;
 const reportedPartial=(scout,id)=>{const b=officialFor(scout)?.badges.get(SB.key(id));return b&&!b.earned?b:null;};
-const activeBadgeRows=()=>badgeRows.filter(w=>!badgeEarned(w.scout_id,w.badge_key));
+const activeBadgeRows=()=>badgeRows.filter(w=>!badgeEarned(w.scout_id,w.badge_key)&&(!officialFor(w.scout_id)||!!reportedPartial(w.scout_id,w.badge_key)));
 function allBadgeTitles(){
   const all=new Map(activeBadgeRows().map(w=>[SB.key(w.badge_key),w.title]));
   for(const m of officialRows.values())for(const b of m.badges.values())if(!b.earned&&!all.has(b.id))all.set(b.id,b.title);
@@ -175,11 +175,16 @@ function openStudyGuide(){
 }
 // The database library is the source of truth, including older editions.
 // Fail closed instead of silently reverting to a stale bundled list.
-async function getCatalog(){
-  const unit=getUnit();if(!unit)throw Error("Merit badge catalog unavailable");
-  const {data,error}=await client.rpc("get_toolbox_merit_badge_library",{p_unit_id:unit,p_archived:false});
-  if(error||!Array.isArray(data)||!data.length)throw Error("Merit badge catalog unavailable");
-  return data;
+async function getCatalog(){return readPublishedCatalog("./merit-badge-catalog-v1.json");}
+async function getBrowseCatalog(){
+ const current=await getCatalog();try{const response=await fetch("./merit-badge-source-metadata-v1.json",{credentials:"omit"});if(!response.ok)return current;const metadata=await response.json();if(!Array.isArray(metadata.badges))return current;
+ const names=new Set(current.map(b=>SB.key(b.title)));for(const b of metadata.badges){if(names.has(SB.key(b.title)))continue;const id=SB.key(b.title);current.push({id,title:b.title,requirements:[],source_url:b.url,pending_review:true});names.add(id);}
+ return current.sort((a,b)=>a.title.localeCompare(b.title));}catch{return current;}
+}
+async function readPublishedCatalog(path){
+  const response=await fetch(path,{credentials:"omit"});if(!response.ok)throw Error("Merit badge catalog unavailable");
+  const data=await response.json();if(data.schema!==1||!Array.isArray(data.badges))throw Error("Invalid merit badge catalog");
+  return data.badges.map(b=>({...b,source_commit:data.source_commit}));
 }
 async function withRequirementText(unit,definition){
   if(!definition||definition.state==='review'||editions.isReportOnly(definition.edition))return definition;
@@ -188,12 +193,7 @@ async function withRequirementText(unit,definition){
     return {...definition,requirements:definition.requirements.map(q=>({...q,description:data.descriptions[q.id]})),hasAuthorizedText:true};
   }catch{return definition;}
 }
-async function getHistoricalCatalog(){
-  const unit=getUnit();if(!unit)throw Error("Archived merit badge catalog unavailable");
-  const {data,error}=await client.rpc("get_toolbox_merit_badge_library",{p_unit_id:unit,p_archived:true});
-  if(error||!Array.isArray(data))throw Error("Archived merit badge catalog unavailable");
-  return data;
-}
+async function getHistoricalCatalog(){return readPublishedCatalog("./merit-badge-history-v1.json");}
 function editionReference(definition){
   const a=textNode("a","","Edition reference");
   const commit=/^[0-9a-f]{40}$/.test(definition.source_commit||"")?definition.source_commit:"8f8585295848c49fad691f8ac42115ac6068623a";
@@ -420,7 +420,7 @@ function renderCatalogBrowser(section,scout,available){
   for(const [value,label] of [["all","All progress"],["completed","Completed"],["in-progress","In Progress"],["not-started","Not Started"]])progress.append(new Option(label,value));
   controls.append(search,type,progress);browser.append(controls);
   const list=textNode("div","mb-catalog-results");browser.append(list);
-  const stateFor=id=>badgeEarned(scout.scout_id,id)?"completed":reportedPartial(scout.scout_id,id)?"in-progress":"not-started";
+  const stateFor=id=>badgeEarned(scout.scout_id,id)?"completed":reportedPartial(scout.scout_id,id)?"in-progress":officialFor(scout.scout_id)&&!officialFor(scout.scout_id).stale?"not-started":"unknown";
   function render(){
     const query=search.value.trim().toLowerCase();list.replaceChildren();
     const matches=available.filter(b=>{
@@ -431,8 +431,8 @@ function renderCatalogBrowser(section,scout,available){
     for(const badge of matches){
       const item=document.createElement("details");item.className="mb-catalog-item";
       const summary=document.createElement("summary"),eagle=SB.eagle(SB.key(badge.id)),state=stateFor(badge.id);
-      summary.textContent=badge.title+" · "+(eagle?"Eagle Required":"Elective")+" · "+({completed:"Completed","in-progress":"In Progress","not-started":"Not Started"}[state]);
-      const version=textNode("p","small","Requirement edition: "+badge.effective_from+" · Numbering outline only.");
+      summary.textContent=badge.title+" · "+(eagle?"Eagle Required":"Elective")+" · "+({completed:"Completed","in-progress":"In Progress","not-started":"Not Started",unknown:"No current Scoutbook report"}[state]);
+      const version=textNode("p","small",badge.pending_review?"Requirement edition pending catalog review.":"Requirement edition: "+badge.effective_from+" · Numbering outline only.");
       const numbers=textNode("div","mb-catalog-numbers");
       for(const req of badge.requirements||[]){const line=textNode("div","small","Requirement "+req.number);line.style.marginInlineStart=Math.min(4,Math.max(0,req.depth||0))+"rem";numbers.append(line);}
       item.append(summary,version,numbers);list.append(item);
@@ -509,7 +509,8 @@ function renderMerit(workbooks,answers,targets){
     const scout=targets.find(s=>s.scout_id===w.scout_id);if(!scout)continue;
     const section=textNode("section","advancement-workbook");const head=textNode("div","advancement-workbook-head");const count=textNode("span","small");head.append(textNode("h3","",scout.display_name),count);section.append(head);
     const group=createWorkbookGroup(scout,head,count);
-    const record=officialBadge(scout.scout_id,w);if(record){const box=textNode("div","sb-summary");box.append(SB.badgeStatus(record));section.append(box,SB.badgeRemaining(record,w.effective_from));}
+    const record=officialBadge(scout.scout_id,w);if(record){const box=textNode("div","sb-summary");box.append(SB.badgeStatus(record));section.append(box,SB.badgeRemaining(record,w.effective_from));const unmatched=editions.unmatchedCodes(record,w,SB.key(w.badge_key));if(unmatched.length)section.append(textNode("p","sb-caution","Scoutbook requirement numbering needs review: "+unmatched.join(", ")+". The official report and saved notes remain unchanged."));}
+    const deadline=editions.deadline(SB.key(w.badge_key));if(deadline){const notice=textNode("p","sb-caution",editions.expired(SB.key(w.badge_key))?"The official completion deadline has passed. Confirm the report with your counselor.":"Official completion deadline: December 31, 2026. Prior work must meet the national eligibility rules. ");notice.append(badgeLink(deadline.source,"National guidance"));section.append(notice);}
     const meta=textNode("p","small");appendEditionMeta(meta,w);meta.append(" · Notes autosave.");section.append(meta);
     const completedToggle=document.createElement("input");completedToggle.type="checkbox";completedToggle.checked=false;
     const completedLabel=textNode("label","mb-completed-toggle");completedLabel.append(completedToggle,document.createTextNode(" Show Completed Requirements"));
@@ -557,7 +558,7 @@ function renderMerit(workbooks,answers,targets){
 async function loadMerit(targets,call,unit,ticket){
   if(!badgeReady){status("Merit badge workbooks are not available yet. Reload after the database update.",true);return;}
   if(rank==="mb-overview"){
-    let available=null;try{available=await getCatalog();}catch{}
+    let available=null;try{available=await getBrowseCatalog();}catch{}
     if(!valid(call,unit,ticket))return;
     renderOverview(targets,available);updateSummary();if(targets.some(s=>s.can_edit===true)&&!available)status("Merit badge catalog not available; saved workbooks remain available.",true);return;
   }
@@ -592,7 +593,7 @@ async function loadMerit(targets,call,unit,ticket){
   for(const scout of missing){
     if(!valid(call,unit,ticket))return;
     const definition=definitions.get(scout.scout_id),badge=reportedPartial(scout.scout_id,badgeId);
-    if(scout.can_edit!==true||!definition||!badge||!SB.editionMatches(badge,definition.effective_from))continue;
+    if(scout.can_edit!==true||!definition||!badge||badge.remainingReports?.length!==1||badge.remainingReports[0].stale||!SB.editionMatches(badge,definition.effective_from))continue;
     try{
       const {data,error}=await client.rpc("import_toolbox_merit_badge",{
         p_unit_id:unit,p_scout_id:scout.scout_id,p_badge_key:definition.id,
@@ -630,17 +631,21 @@ async function loadMerit(targets,call,unit,ticket){
     const section=textNode("section","advancement-workbook"),head=textNode("div","sb-summary-head");
     head.append(textNode("h3","",scout.display_name),SB.badgeStatus(badge));
     section.append(head,SB.badgeRemaining(badge,definition?.effective_from));
+    const deadline=editions.deadline(badgeId);if(deadline){const notice=textNode("p","sb-caution",editions.expired(badgeId)?"The official completion deadline has passed. Confirm this Scoutbook discrepancy.":"Official completion deadline: December 31, 2026. Prior work must meet national eligibility rules. ");notice.append(badgeLink(deadline.source,"National guidance"));section.append(notice);}
     if(definition&&SB.editionMatches(badge,definition.effective_from)){
+      const unmatched=editions.unmatchedCodes(badge,definition,badgeId);if(unmatched.length)section.append(textNode("p","sb-caution","Scoutbook requirement numbering needs review: "+unmatched.join(", ")+". The official report remains unchanged."));
       const note=textNode("p","small");
       appendEditionMeta(note,definition);
       section.append(note);
       if(scout.can_edit===true){
         section.append(textNode("p","sb-caution",failed.has(scout.scout_id)?"Unable to prepare the notes workbook. Select Reload to try again. Existing notes have not been overwritten.":"The notes workbook could not be confirmed. Select Reload to verify before editing."));
       }else section.append(textNode("p","small","Review only — no active notes workbook has been saved for this badge."));
+      const completedToggle=document.createElement("input");completedToggle.type="checkbox";completedToggle.checked=false;
+      const completedLabel=textNode("label","mb-completed-toggle");completedLabel.append(completedToggle,document.createTextNode(" Show Completed Requirements"));section.append(completedLabel);completedToggle.addEventListener("change",()=>{for(const row of section.querySelectorAll('.mb-requirement[data-completed="true"]'))row.hidden=!completedToggle.checked;});
       const requirementStates=SB.requirementStates(badge,definition.effective_from,definition.requirements);
       for(const q of definition.requirements){
         const row=textNode("div","advancement-requirement mb-requirement");
-        row.dataset.depth=String(Math.min(4,Math.max(0,q.depth||0)));
+        row.dataset.depth=String(Math.min(4,Math.max(0,q.depth||0)));if(requirementStates.get(q.id)==="presumed"){row.dataset.completed="true";row.hidden=!completedToggle.checked;}
         const line=textNode("div","sb-requirement-head");line.append(textNode("strong","","Requirement "+q.number+" — "+(q.description||q.hint)));const indicator=SB.requirementIndicator(requirementStates.get(q.id));if(indicator)line.append(indicator);row.append(line);
         section.append(row);
       }

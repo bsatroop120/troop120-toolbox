@@ -32,3 +32,5 @@ test("merit badge guidance remains accessible and states the troop procedure", (
   assert.match(html, /Discuss the merit badge with the Scoutmaster and receive approval before beginning/);
   assert.match(html, /only after it appears in an uploaded Scoutbook Merit Badge Report/);
 });
+
+test("Source catalog entries are browse-only until approved, and discrepancies stay visible",()=>{assert.match(app,/getBrowseCatalog/);assert.match(app,/pending_review:true/);assert.match(app,/Scoutbook requirement numbering needs review/);assert.match(html,/id="mb-report-discrepancy"/);assert.match(html,/Verified version deadlines/);});
