@@ -4420,6 +4420,7 @@ async function start() {
     message("workspace-status","");
     el("troop-sidebar").hidden=false;
     mealUnit=unit.id;resourceLegacyUnit=unit.slug==="troop-120";
+    void administrationLayout.load().then(()=>dashboard.refreshConfiguredCards());
     for(const content of document.querySelectorAll("[data-generic-onboarding]"))content.hidden=resourceLegacyUnit;
     el("welcome-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"welcome-title":"generic-welcome-title");
     el("first-campout-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"first-campout-title":"generic-campout-title");
@@ -4570,7 +4571,7 @@ async function start() {
     }
     if(ticket===generation){
       void administrationVisibility.load();
-      void administrationLayout.load().then(()=>dashboard.refreshConfiguredCards());
+      void administrationLayout.load();
     }
     } catch {
       if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again.",true);
