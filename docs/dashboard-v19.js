@@ -195,6 +195,12 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
    if(valid()){container.replaceChildren();row.dataset.cardCount="1";dashboardFileRefresh=null;}
   }
  }
+ async function refreshConfiguredCards(){
+  if(!visible())return;
+  const unit=getUnit(),g=getGeneration(),call=seq;
+  const valid=()=>visible()&&unit===getUnit()&&g===getGeneration()&&call===seq;
+  await loadDashboardButtons(unit,valid);
+ }
  async function open(){
   reset();if(!visible())return;
   const unit=getUnit(),g=getGeneration(),call=seq,cacheContext=unit+":"+g;
@@ -254,5 +260,5 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
    if(document.documentElement.dataset.mobilePreview==="true"&&!el(route[0]).hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:route[0],tool:route[1]??null,key}}));
  });
  el("dashboard-refresh").addEventListener("click",()=>{if(visible())navigate("dashboard-panel");});
- return {reset,open,events,eventNotice,announcements,setTickerVisible};
+ return {reset,open,refreshConfiguredCards,events,eventNotice,announcements,setTickerVisible};
 };
