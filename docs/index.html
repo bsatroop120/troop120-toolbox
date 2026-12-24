@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="./scoutmaster-messages-v1.css">
 <link rel="stylesheet" href="./pending-accounts-v1.css">
 <link rel="stylesheet" href="./advancement-nav-v10.css?v=desktop-workspace-1">
+<link rel="stylesheet" href="./advancement-merit-badges-v1.css">
 <link rel="stylesheet" href="./leadership-nav-v1.css">
 <link rel="stylesheet" href="./attendance-v5.css">
 <link rel="stylesheet" href="./quartermaster-v5.css">
@@ -97,7 +98,7 @@
 <script defer src="./advancement-planning-v1.js"></script>
 <link rel="stylesheet" href="./advancement-planning-v1.css">
 <script defer src="./merit-badge-editions-v1.js"></script>
-<script defer src="./advancement-v38.js?v=desktop-workspace-1"></script>
+<script defer src="./advancement-v38.js?v=merit-badge-catalog-1"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js?v=settings-nav-cleanup-1"></script>
 <script defer src="./personal-logo-v1.js?v=base-camp-restore-1"></script>
@@ -1659,10 +1660,10 @@
   </div>
   <footer class="whats-new-footer"><button type="button" id="whats-new-done">Done</button></footer>
 </dialog>
-<dialog id="mb-import-dialog" aria-labelledby="mb-import-title" aria-describedby="mb-import-question">
-  <div class="mb-import-dialog-head"><div><p class="eyebrow">Before you import</p><h2 id="mb-import-title">Start a Merit Badge</h2></div><button id="mb-import-close" type="button" class="secondary" aria-label="Cancel merit badge import">Cancel</button></div>
-  <p id="mb-import-question" class="mb-import-question"></p>
-  <h3>How to Earn a Merit Badge</h3>
+<dialog id="mb-guidelines-dialog" aria-labelledby="mb-guidelines-title">
+  <div class="mb-import-dialog-head"><div><p class="eyebrow">Merit Badge Guidelines</p><h2 id="mb-guidelines-title">Before You Begin</h2></div><button id="mb-guidelines-close" type="button" class="secondary" aria-label="Close merit badge guidelines">Close</button></div>
+  <p class="mb-import-question">A Scout may explore any merit badge. Merit badges are added to BASE C.A.M.P. only after they appear in an uploaded Scoutbook Merit Badge Report.</p>
+  <h3>Scouting America Guidelines</h3>
   <ol class="mb-process-steps">
     <li><strong>Pick a Subject.</strong> Explore badges that interest you. Discuss your choice with your Scoutmaster and get a counselor contact.</li>
     <li><strong>Scout Buddy System.</strong> Bring a parent, legal guardian or another registered adult to every meeting with your counselor.</li>
@@ -1671,8 +1672,10 @@
     <li><strong>Show Your Stuff.</strong> Meet with your counselor to demonstrate your work and knowledge. Bring projects, photos or suitable written evidence.</li>
     <li><strong>Get the Badge.</strong> After the counselor confirms completion, return the signed application or completion record to your unit leader for recognition.</li>
   </ol>
-  <p class="small">Source: <a href="https://www.scouting.org/skills/merit-badges/" target="_blank" rel="noopener noreferrer">Scouting America — Merit Badge Hub</a>. Scouts may begin learning before the unit leader discussion; the counselor decides whether prior work satisfies requirements. This workbook is for preparation, not official approval.</p>
-  <div class="mb-import-dialog-actions"><button type="button" id="mb-import-not-yet" class="secondary">Not yet — Import for preparation</button><button type="button" id="mb-import-confirm">Yes — Import</button></div>
+  <p class="small">Source: <a href="https://www.scouting.org/skills/merit-badges/" target="_blank" rel="noopener noreferrer">Scouting America — Merit Badge Hub</a>. This workbook is for preparation and notes; Scoutbook remains the official advancement record.</p>
+  <h3>Troop Procedure</h3>
+  <p class="small">Discuss the merit badge with the Scoutmaster and receive approval before beginning. BASE C.A.M.P. adds the badge to a Scout’s advancement only after it appears in an uploaded Scoutbook Merit Badge Report.</p>
+  <div class="mb-import-dialog-actions"><button type="button" id="mb-guidelines-close-bottom" class="secondary">Close</button></div>
 </dialog>
 <dialog id="issue-report-dialog" aria-labelledby="issue-report-title">
 <form id="issue-report-form">

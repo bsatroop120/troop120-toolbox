@@ -1,0 +1,11 @@
+#advancement-panel .mb-guidelines-button{margin:8px 0}
+#advancement-panel .mb-catalog-browser{margin:12px 0;padding:10px 12px;border:1px solid var(--border,#c9c9c9);border-radius:8px}
+#advancement-panel .mb-catalog-browser>summary,#advancement-panel .mb-catalog-item>summary{cursor:pointer;font-weight:650}
+#advancement-panel .mb-catalog-filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#advancement-panel .mb-catalog-filters input{flex:1 1 180px;min-width:150px;max-width:320px}
+#advancement-panel .mb-catalog-filters select{flex:0 1 auto;min-width:145px}
+#advancement-panel .mb-catalog-item{padding:7px 0;border-top:1px solid var(--border,#c9c9c9)}
+#advancement-panel .mb-catalog-numbers{margin:8px 0}
+#advancement-panel .mb-completed-toggle{display:inline-flex;align-items:center;gap:6px;margin:8px 0;font-size:13px}
+#advancement-panel .mb-requirement[hidden]{display:none!important}
+@media(max-width:600px){#advancement-panel .mb-catalog-filters input,#advancement-panel .mb-catalog-filters select{flex:1 1 100%;max-width:none}}

@@ -58,8 +58,8 @@ function renderMobileRankProgress(ready=false){
     if(!old)b.append(label);
   }
 }
-const badgeNav=el("advancement-imported-badges"),titleAction=el("advancement-title-action"),importDialog=el("mb-import-dialog");
-let pendingImport=null,guideOpen=false,desktopPlaybookOpen=false;
+const badgeNav=el("advancement-imported-badges"),titleAction=el("advancement-title-action"),guidelinesDialog=el("mb-guidelines-dialog");
+let guideOpen=false,desktopPlaybookOpen=false;
 const studyGuidePreview="https://drive.google.com/file/d/1PsMu_2r-xBRXUa-u3bgORbAse_Ptqgn_/preview";
 function textNode(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;}
 function mbButton(label,handler,secondary=true){const b=textNode("button",secondary?"secondary":"",label);b.type="button";b.dataset.mbAction="1";b.addEventListener("click",handler);return b;}
@@ -232,7 +232,7 @@ function controls(){
 }
 function clearFields(){fields=[];groups=[];holder.replaceChildren();titleAction.replaceChildren();}
 function reset(){
-  pendingImport=null;if(importDialog.open)importDialog.close();
+  if(guidelinesDialog.open)guidelinesDialog.close();
   showStudyGuide(false);
   seq++;active=false;clearTimeout(timer);timer=null;writing=false;loading=false;paused=false;scouts=[];staff=false;selected="";reviewNote="";
   badgeRows=[];badgeReady=false;officialRows.clear();renderMobileRankProgress();renderBadgeNav();clearFields();selector.replaceChildren(new Option("Select Scout",""));el("advancement-review-choice").hidden=true;status("");controls();
@@ -408,22 +408,48 @@ function renderRankOverview(targets){
     holder.append(section);
   }
 }
+function renderCatalogBrowser(section,scout,available){
+  if(!Array.isArray(available)||!available.length)return;
+  const browser=document.createElement("details");browser.className="mb-catalog-browser";
+  const heading=document.createElement("summary");heading.textContent="Browse Merit Badge Catalog ("+available.length+")";browser.append(heading);
+  const controls=textNode("div","mb-catalog-filters");
+  const search=document.createElement("input");search.type="search";search.placeholder="Search merit badges";search.setAttribute("aria-label","Search merit badges");
+  const type=document.createElement("select");type.setAttribute("aria-label","Filter merit badge type");
+  for(const [value,label] of [["all","All badges"],["eagle","Eagle Required"],["elective","Elective"]])type.append(new Option(label,value));
+  const progress=document.createElement("select");progress.setAttribute("aria-label","Filter Scout progress");
+  for(const [value,label] of [["all","All progress"],["completed","Completed"],["in-progress","In Progress"],["not-started","Not Started"]])progress.append(new Option(label,value));
+  controls.append(search,type,progress);browser.append(controls);
+  const list=textNode("div","mb-catalog-results");browser.append(list);
+  const stateFor=id=>badgeEarned(scout.scout_id,id)?"completed":reportedPartial(scout.scout_id,id)?"in-progress":"not-started";
+  function render(){
+    const query=search.value.trim().toLowerCase();list.replaceChildren();
+    const matches=available.filter(b=>{
+      const eagle=SB.eagle(SB.key(b.id)),state=stateFor(b.id);
+      return (!query||b.title.toLowerCase().includes(query))&&(type.value==="all"||(type.value==="eagle"&&eagle)||(type.value==="elective"&&!eagle))&&(progress.value==="all"||progress.value===state);
+    });
+    if(!matches.length){list.append(textNode("p","small","No merit badges match these filters."));return;}
+    for(const badge of matches){
+      const item=document.createElement("details");item.className="mb-catalog-item";
+      const summary=document.createElement("summary"),eagle=SB.eagle(SB.key(badge.id)),state=stateFor(badge.id);
+      summary.textContent=badge.title+" · "+(eagle?"Eagle Required":"Elective")+" · "+({completed:"Completed","in-progress":"In Progress","not-started":"Not Started"}[state]);
+      const version=textNode("p","small","Requirement edition: "+badge.effective_from+" · Numbering outline only.");
+      const numbers=textNode("div","mb-catalog-numbers");
+      for(const req of badge.requirements||[]){const line=textNode("div","small","Requirement "+req.number);line.style.marginInlineStart=Math.min(4,Math.max(0,req.depth||0))+"rem";numbers.append(line);}
+      item.append(summary,version,numbers);list.append(item);
+    }
+  }
+  for(const control of [search,type,progress])control.addEventListener("input",render);
+  render();section.append(browser);
+}
 function renderOverview(targets,available){
   clearFields();
   for(const scout of targets){
     const own=activeBadgeRows().filter(w=>w.scout_id===scout.scout_id).sort((a,b)=>a.title.localeCompare(b.title));
     const section=textNode("section","advancement-workbook");section.append(textNode("h3","",scout.display_name));
+    const guidelines=mbButton("Merit Badge Guidelines",()=>{if(!guidelinesDialog.open)guidelinesDialog.showModal();});
+    guidelines.classList.add("mb-guidelines-button");section.append(guidelines);
     const official=officialFor(scout.scout_id);if(official)section.append(SB.badgeSummary(official));
-    if(scout.can_edit===true&&available){
-      const bar=textNode("div","mb-import-bar");
-      const label=textNode("label","","Merit Badge");const pick=document.createElement("select");
-      pick.id="mb-import-"+scout.scout_id;label.htmlFor=pick.id;pick.dataset.mbAction="1";
-      pick.append(new Option("Select a merit badge",""));
-      const imported=new Set(own.map(w=>SB.key(w.badge_key)));
-      for(const badge of available)if(!imported.has(SB.key(badge.id))&&!badgeEarned(scout.scout_id,badge.id)&&!reportedPartial(scout.scout_id,badge.id))pick.append(new Option(badge.title,badge.id));
-      const button=mbButton("Import",()=>{const badge=available.find(b=>b.id===pick.value);if(!badge){status("Select a merit badge to import.",true);return;}promptImport(scout,badge);},false);
-      bar.append(label,pick,button);section.append(bar);
-    }else if(scout.can_edit===true)section.append(textNode("p","small","The import catalog is unavailable. Reload after the catalog has been published. Existing workbooks remain available."));
+    renderCatalogBrowser(section,scout,available);
     if(!own.length&&![...(official?.badges.values()||[])].some(b=>!b.earned))section.append(textNode("p","small","No merit badges currently in progress."));
     for(const w of own){
       const row=textNode("div","mb-overview-row");const title=textNode("div","mb-row-title");const name=overviewBadgeTitle(w.title,w.badge_key);
@@ -471,29 +497,6 @@ async function mutateBadge(scout,fn,params){
     if(valid(call,unit,ticket)){status(e?.message==="Merit badge changed; reload before removing"?"Merit badge changed in another session. Reload and try again.":"Unable to update the merit badge. Reload and try again.",true);}
   }finally{if(valid(call,unit,ticket)){loading=false;controls();}}
 }
-function promptImport(scout,badge){
-  if(!active||loading||writing||rank!=="mb-overview"||!mayEditScout(scout.scout_id)||!canLeave()||importDialog.open||badgeEarned(scout.scout_id,badge.id)||reportedPartial(scout.scout_id,badge.id))return;
-  const self=getOwnScoutId?.()===scout.scout_id;
-  pendingImport={scout,badge,call:seq,unit:getUnit(),ticket:getGeneration()};
-  el("mb-import-title").textContent="Start "+badge.title+" Merit Badge";
-  el("mb-import-question").textContent=self
-    ?"Have you discussed this merit badge with your Scoutmaster and received the go-ahead to work with a merit badge counselor?"
-    :"Has "+scout.display_name+" discussed this merit badge with the Scoutmaster and received the go-ahead to work with a merit badge counselor?";
-  importDialog.showModal();
-  el("mb-import-close").focus();
-}
-function cancelImport(){
-  pendingImport=null;if(importDialog.open)importDialog.close();
-}
-async function confirmImport(){
-  const pending=pendingImport;
-  cancelImport();
-  if(!pending||!valid(pending.call,pending.unit,pending.ticket)||rank!=="mb-overview"||!mayEditScout(pending.scout.scout_id))return;
-  await importBadge(pending.scout,pending.badge);
-}
-async function importBadge(scout,badge){
-  await mutateBadge(scout,"import_toolbox_merit_badge",{p_badge_key:badge.id,p_title:badge.title,p_edition:badge.edition,p_effective_from:badge.effective_from,p_source_url:badge.source_url,p_requirements:badge.requirements});
-}
 async function removeBadge(scout,w){
   if(!active||loading||writing||!mayEditScout(scout.scout_id)||reportedPartial(scout.scout_id,w.badge_key))return;
   if(!window.confirm("Remove "+w.title+" from "+scout.display_name+"'s workbooks? Previously saved notes are kept and restored if the badge is imported again."))return;
@@ -508,6 +511,10 @@ function renderMerit(workbooks,answers,targets){
     const group=createWorkbookGroup(scout,head,count);
     const record=officialBadge(scout.scout_id,w);if(record){const box=textNode("div","sb-summary");box.append(SB.badgeStatus(record));section.append(box,SB.badgeRemaining(record,w.effective_from));}
     const meta=textNode("p","small");appendEditionMeta(meta,w);meta.append(" · Notes autosave.");section.append(meta);
+    const completedToggle=document.createElement("input");completedToggle.type="checkbox";completedToggle.checked=false;
+    const completedLabel=textNode("label","mb-completed-toggle");completedLabel.append(completedToggle,document.createTextNode(" Show Completed Requirements"));
+    completedToggle.addEventListener("change",()=>{for(const row of section.querySelectorAll('.mb-requirement[data-completed="true"]'))row.hidden=!completedToggle.checked;});
+    section.append(completedLabel);
     if(scout.can_edit===true&&!reportedPartial(scout.scout_id,w.badge_key)){
       if(visible.length===1)titleAction.append(mbTrash(scout,w));
       else{
@@ -525,6 +532,7 @@ function renderMerit(workbooks,answers,targets){
       const line=textNode("div","sb-requirement-head"),caption="Requirement "+q.number+" — "+(q.description||q.hint);
       const indicator=SB.requirementIndicator(state);
       if(state==="presumed"){
+        row.dataset.completed="true";row.hidden=!section.querySelector(".mb-completed-toggle input")?.checked;
         line.append(textNode("strong","",caption));if(indicator)line.append(indicator);row.append(line);
         if(existing?.answer){const previous=document.createElement("textarea");previous.value=existing.answer;previous.readOnly=true;previous.rows=3;previous.setAttribute("aria-label","Saved notes for "+q.number+" (read-only)");row.append(previous,textNode("span","advancement-field-status","Saved notes — complete, read-only"));}
         section.append(row);continue;
@@ -549,9 +557,9 @@ function renderMerit(workbooks,answers,targets){
 async function loadMerit(targets,call,unit,ticket){
   if(!badgeReady){status("Merit badge workbooks are not available yet. Reload after the database update.",true);return;}
   if(rank==="mb-overview"){
-    const canEdit=targets.some(s=>s.can_edit===true);let available=null;if(canEdit){try{available=await getCatalog();}catch{}}
+    let available=null;try{available=await getCatalog();}catch{}
     if(!valid(call,unit,ticket))return;
-    renderOverview(targets,available);updateSummary();if(canEdit&&!available)status("Import catalog not yet available; saved merit badges can still be opened.",true);return;
+    renderOverview(targets,available);updateSummary();if(targets.some(s=>s.can_edit===true)&&!available)status("Merit badge catalog not available; saved workbooks remain available.",true);return;
   }
   const badgeId=SB.key(rank.slice(3));
   const selected=()=>activeBadgeRows().filter(w=>SB.key(w.badge_key)===badgeId);
@@ -742,11 +750,8 @@ for(const button of desktopButtons)button.addEventListener("click",()=>{
   else void changeRank(view==="rank"?"rank-overview":"mb-overview");
 });
 el("scout-study-guide-nav").addEventListener("click",openStudyGuide);
-el("mb-import-close").addEventListener("click",cancelImport);
-el("mb-import-confirm").addEventListener("click",()=>void confirmImport());
-el("mb-import-not-yet").addEventListener("click",()=>void confirmImport());
-importDialog.addEventListener("cancel",cancelImport);
-importDialog.addEventListener("close",()=>{if(!importDialog.open)pendingImport=null;});
+el("mb-guidelines-close").addEventListener("click",()=>guidelinesDialog.close());
+el("mb-guidelines-close-bottom").addEventListener("click",()=>guidelinesDialog.close());
 el("advancement-badge-navigation").addEventListener("click",e=>{const b=e.target.closest("button[data-mb-view]");if(b&&!b.disabled)void changeRank(b.dataset.mbView);});
 selector.addEventListener("change",()=>{if(!staff||!canLeave()){selector.value=selected;return;}selected=selector.value;void loadRank();});
 retry.addEventListener("click",()=>{if(active&&scopeTargets().some(s=>s.can_edit===true)){paused=false;void flush();}});
