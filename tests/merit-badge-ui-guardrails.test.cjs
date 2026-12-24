@@ -33,6 +33,7 @@ test("merit badge guidance remains accessible and states the troop procedure", (
   assert.match(html, /only after it appears in an uploaded Scoutbook Merit Badge Report/);
 });
 
-test("Source catalog entries are browse-only until approved, and discrepancies stay visible",()=>{assert.match(app,/getBrowseCatalog/);assert.match(app,/pending_review:true/);assert.match(app,/Scoutbook requirement numbering needs review/);assert.match(html,/id="mb-report-discrepancy"/);assert.match(html,/Verified version deadlines/);});
+test("Source catalog entries are browse-only until approved, and discrepancies stay visible",()=>{assert.match(app,/getBrowseCatalog/);assert.match(app,/editions.suppliedBrowse/);assert.match(app,/Scoutbook requirement numbering needs review/);assert.match(html,/id="mb-report-discrepancy"/);assert.match(html,/Verified version deadlines/);});
 
-test('reviewed 2026 additions have unique nested numbering and public references',()=>{const data=require('../docs/merit-badge-2026-reference-v1.json');assert.deepEqual(data.badges.map(b=>b.requirements.length),[33,42,51]);assert.equal(data.changed_badges.includes('Swimming'),true);for(const b of data.badges){assert.equal(b.effective_from,'2026');assert.equal(new Set(b.requirements.map(q=>q.id)).size,b.requirements.length);assert.match(b.reference_url,/^https:\/\/scoutmasterbucky\.com\//);}assert.equal(data.badges[1].requirements.find(q=>q.number==='2b(1)').id,'2.2.1');});
+
+test("Only supplied TXT wording is included in the browse catalog",()=>{const data=require("../docs/merit-badge-wording-v1.json");assert.equal(data.provided_badges.length,139);assert.equal(data.publication.source_scope,"user-supplied-txt");assert.ok(!data.provided_badges.some(b=>["Competitive Gaming","Military Service and Veterans","Wildland Fire Management"].includes(b.title)));assert.doesNotMatch(app,/merit-badge-2026-reference-v1/);assert.match(app,/appendSuppliedReference\(section,w\)/);});

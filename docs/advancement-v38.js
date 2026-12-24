@@ -173,11 +173,10 @@ function openStudyGuide(){
   showStudyGuide(true);
 }
  // Scoutbook owns progress; reviewed GitHub files provide the requirement structures.
-async function getCatalog(){const [base,additions]=await Promise.all([readPublishedCatalog("./merit-badge-catalog-v1.json"),readPublishedCatalog("./merit-badge-2026-reference-v1.json")]);const ids=new Set(base.map(b=>b.id));return [...base,...additions.filter(b=>!ids.has(b.id))].sort((a,b)=>a.title.localeCompare(b.title));}
+async function getCatalog(){return readPublishedCatalog("./merit-badge-catalog-v1.json");}
 async function getBrowseCatalog(){
- const current=await getCatalog();try{const response=await fetch("./merit-badge-source-metadata-v1.json",{credentials:"omit"});if(!response.ok)return current;const metadata=await response.json();if(!Array.isArray(metadata.badges))return current;
- const names=new Set(current.map(b=>SB.key(b.title)));for(const b of metadata.badges){if(names.has(SB.key(b.title)))continue;const id=SB.key(b.title);current.push({id,title:b.title,requirements:[],source_url:b.url,pending_review:true});names.add(id);}
- return current.sort((a,b)=>a.title.localeCompare(b.title));}catch{return current;}
+ const provided=editions.suppliedBrowse(await getMasterWordings());
+ return provided||await getCatalog();
 }
 async function readPublishedCatalog(path){
   const response=await fetch(path,{credentials:"omit"});if(!response.ok)throw Error("Merit badge catalog unavailable");
@@ -193,8 +192,12 @@ async function getMasterWordings(){
  return masterWordingsPromise;
 }
 async function withRequirementText(unit,definition){
-  if(!definition||definition.state==='review'||editions.isReportOnly(definition.edition))return definition;
-  const master=editions.masterWording(definition,await getMasterWordings());if(master)return master;
+  if(!definition)return definition;
+  const manifest=await getMasterWordings(),reference=editions.providedReference(definition,manifest);
+  const master=editions.masterWording(definition,manifest);
+  if(master)return {...master,provided_preamble:reference?.preamble||""};
+  if(reference)definition={...definition,provided_reference:reference};
+  if(definition.state==='review'||editions.isReportOnly(definition.edition))return definition;
   try{const {data,error}=await client.rpc('get_toolbox_merit_badge_requirement_text',{p_unit_id:unit,p_edition:definition.edition});if(error||data?.edition!==definition.edition||!data.descriptions||typeof data.descriptions!=='object')return definition;
     if(!definition.requirements.every(q=>typeof data.descriptions[q.id]==='string'&&data.descriptions[q.id].trim()))return definition;
     return {...definition,requirements:definition.requirements.map(q=>({...q,description:data.descriptions[q.id]})),hasAuthorizedText:true};
@@ -204,7 +207,14 @@ async function getHistoricalCatalog(){return readPublishedCatalog("./merit-badge
 function appendEditionMeta(meta,definition){
   meta.append("Requirement edition: "+definition.effective_from);
   if(editions.isReportOnly(definition.edition))meta.append(" · Scoutbook outstanding numbers only; edition wording requires review.");
-  else if(!definition.hasAuthorizedText)meta.append(" · Full wording is not yet available for this edition.");
+  else if(!definition.hasAuthorizedText)meta.append(definition.provided_reference?" · Supplied wording is shown separately because this edition was not verified.":" · This badge edition is not in the supplied wording file.");
+}
+function appendSuppliedReference(section,definition){
+  if(definition?.provided_preamble)section.append(textNode("p","mb-supplied-text",definition.provided_preamble));
+  if(!definition?.provided_reference||definition.hasAuthorizedText)return;
+  const reference=definition.provided_reference;
+  const detail=document.createElement("details");detail.className="mb-catalog-item";detail.open=true;
+  detail.append(textNode("summary","","Supplied requirements — edition unverified"),textNode("p","small","Reference from the supplied TXT. Scoutbook progress and saved notes below still use the reported edition."),textNode("div","mb-supplied-text",reference.body));section.append(detail);
 }
 function status(text,error=false){message("advancement-status",text,error);}
 const key=(scout,id)=>scout+"|"+id;
@@ -430,9 +440,10 @@ function renderCatalogBrowser(section,scout,available){
       const item=document.createElement("details");item.className="mb-catalog-item";
       const summary=document.createElement("summary"),eagle=SB.eagle(SB.key(badge.id)),state=stateFor(badge.id);
       summary.textContent=badge.title+" · "+(eagle?"Eagle Required":"Elective")+" · "+({completed:"Completed","in-progress":"In Progress","not-started":"Not Started",unknown:"No current Scoutbook report"}[state]);
-      const version=textNode("p","small",badge.pending_review?"Requirement edition pending catalog review.":"Requirement edition: "+badge.effective_from+" · Numbering outline only.");
+      const version=textNode("p","small",badge.provided_reference?"Requirement wording from the supplied TXT; confirm the applicable edition with your counselor.":"Requirement edition: "+badge.effective_from+" · Numbering outline only.");
       const numbers=textNode("div","mb-catalog-numbers");
-      for(const req of badge.requirements||[]){const line=textNode("div","small","Requirement "+req.number);line.style.marginInlineStart=Math.min(4,Math.max(0,req.depth||0))+"rem";numbers.append(line);}
+      if(badge.provided_reference)numbers.append(textNode("div","mb-supplied-text",badge.provided_reference));
+      else for(const req of badge.requirements||[]){const line=textNode("div","small","Requirement "+req.number);line.style.marginInlineStart=Math.min(4,Math.max(0,req.depth||0))+"rem";numbers.append(line);}
       item.append(summary,version,numbers);list.append(item);
     }
   }
@@ -510,6 +521,7 @@ function renderMerit(workbooks,answers,targets){
     const record=officialBadge(scout.scout_id,w);if(record){const box=textNode("div","sb-summary");box.append(SB.badgeStatus(record));section.append(box,SB.badgeRemaining(record,w.effective_from));const unmatched=editions.unmatchedCodes(record,w,SB.key(w.badge_key));if(unmatched.length)section.append(textNode("p","sb-caution","Scoutbook requirement numbering needs review: "+unmatched.join(", ")+". The official report and saved notes remain unchanged."));}
     const deadline=editions.deadline(SB.key(w.badge_key));if(deadline){const notice=textNode("p","sb-caution",editions.expired(SB.key(w.badge_key))?"The official completion deadline has passed. Confirm the report with your counselor.":"Official completion deadline: December 31, 2026. Prior work must meet the national eligibility rules. ");section.append(notice);}
     const meta=textNode("p","small");appendEditionMeta(meta,w);meta.append(" · Notes autosave.");section.append(meta);
+    appendSuppliedReference(section,w);
     const completedToggle=document.createElement("input");completedToggle.type="checkbox";completedToggle.checked=false;
     const completedLabel=textNode("label","mb-completed-toggle");completedLabel.append(completedToggle,document.createTextNode(" Show Completed Requirements"));
     completedToggle.addEventListener("change",()=>{for(const row of section.querySelectorAll('.mb-requirement[data-completed="true"]'))row.hidden=!completedToggle.checked;});
@@ -634,7 +646,7 @@ async function loadMerit(targets,call,unit,ticket){
       const unmatched=editions.unmatchedCodes(badge,definition,badgeId);if(unmatched.length)section.append(textNode("p","sb-caution","Scoutbook requirement numbering needs review: "+unmatched.join(", ")+". The official report remains unchanged."));
       const note=textNode("p","small");
       appendEditionMeta(note,definition);
-      section.append(note);
+      section.append(note);appendSuppliedReference(section,definition);
       if(scout.can_edit===true){
         section.append(textNode("p","sb-caution",failed.has(scout.scout_id)?"Unable to prepare the notes workbook. Select Reload to try again. Existing notes have not been overwritten.":"The notes workbook could not be confirmed. Select Reload to verify before editing."));
       }else section.append(textNode("p","small","Review only — no active notes workbook has been saved for this badge."));
@@ -648,6 +660,7 @@ async function loadMerit(targets,call,unit,ticket){
         section.append(row);
       }
     }else{
+      const reference=editions.providedReference({id:badgeId,title:badge.title},await getMasterWordings());if(!valid(call,unit,ticket))return;if(reference)appendSuppliedReference(section,{provided_reference:reference});
       section.append(textNode("p","sb-caution",catalogUnavailable||historyUnavailable?"The current or archived requirement catalog is unavailable. Reload to try again. Scoutbook outstanding numbers are shown above.":"No unambiguous matching edition or usable outstanding requirement codes were found. Confirm the applicable edition with the counselor; no mismatched workbook was created."));
     }
     holder.append(section);

@@ -9,3 +9,5 @@
 #advancement-panel .mb-completed-toggle{display:inline-flex;align-items:center;gap:6px;margin:8px 0;font-size:13px}
 #advancement-panel .mb-requirement[hidden]{display:none!important}
 @media(max-width:600px){#advancement-panel .mb-catalog-filters input,#advancement-panel .mb-catalog-filters select{flex:1 1 100%;max-width:none}}
+
+#advancement-panel .mb-supplied-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:8px 0}

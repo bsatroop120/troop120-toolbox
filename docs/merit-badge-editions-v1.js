@@ -72,5 +72,18 @@ window.BasecampMeritBadgeEditions=(()=>{
   }
   return {...definition,requirements,hasAuthorizedText:true};
  }
- return {select,reportOnly,isReportOnly,reportYear,deadline,expired,unmatchedCodes,approvedMaster,masterWording};
+ // Unmatched supplied wording is a separate reference: never attach it as
+ // an official edition, transfer completion credit, or remap saved note IDs.
+ const nameKey=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ function providedReference(definition,manifest){
+  if(!approvedMaster(manifest)||!Array.isArray(manifest.provided_badges)||!definition)return null;
+  const keys=new Set([definition.badge_key,definition.id,definition.title].filter(Boolean).map(nameKey));
+  const matches=manifest.provided_badges.filter(b=>b&&typeof b.body==="string"&&b.body.trim()&&(keys.has(nameKey(b.id))||keys.has(nameKey(b.title))));
+  return matches.length===1?matches[0]:null;
+ }
+ function suppliedBrowse(manifest){
+  if(!approvedMaster(manifest)||!Array.isArray(manifest.provided_badges))return null;
+  return manifest.provided_badges.filter(b=>!expired(b.id)).map(b=>({id:b.id,title:b.title,provided_reference:b.body,requirements:[]}));
+ }
+ return {select,reportOnly,isReportOnly,reportYear,deadline,expired,unmatchedCodes,approvedMaster,masterWording,providedReference,suppliedBrowse};
 })();

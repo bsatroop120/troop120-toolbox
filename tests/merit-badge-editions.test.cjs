@@ -56,10 +56,12 @@ test("GitHub wording is all-or-nothing for an authorized exact edition and prese
 });
 test("Scout-facing merit badge workbooks do not reference external requirement links",()=>{
  const app=read(activeAsset("advancement","js"));
- assert.equal(app.includes("function badgeLink("),false);assert.equal(app.includes("function editionReference("),false);assert.ok(app.includes("editions.masterWording(definition,await getMasterWordings())"));assert.ok(app.includes("Full wording is not yet available for this edition."));
+ assert.equal(app.includes("function badgeLink("),false);assert.equal(app.includes("function editionReference("),false);assert.ok(app.includes("editions.masterWording(definition,manifest)"));assert.ok(app.includes("Supplied wording is shown separately because this edition was not verified."));
 });
 test("Unapproved master files cannot contain wording; the release gate requires complete authorized coverage",()=>{
  const manifest=JSON.parse(read("merit-badge-wording-v1.json"));const validator=require("../scripts/prepare_merit_badge_wording.cjs");
  if(!E.approvedMaster(manifest)){assert.deepEqual(manifest.editions,{});assert.equal(validator.validateRelease(manifest).ready,false);}
  else assert.equal(validator.validateRelease(manifest).ready,true);
 });
+
+test("Supplied reference text remains separate from unverified official edition and does not invent other badges",()=>{const manifest=JSON.parse(read("merit-badge-wording-v1.json")),rows=E.suppliedBrowse(manifest);assert.ok(rows.length>=138&&rows.length<=139);assert.ok(rows.every(b=>b.provided_reference.length>0));const reference=E.providedReference({id:"first-aid",title:"First Aid",edition:"fictional"},manifest);assert.ok(reference?.body);assert.equal(E.masterWording({id:"first-aid",edition:"fictional",requirements:[]},manifest),null);assert.equal(E.providedReference({id:"new-unsupplied-badge"},manifest),null);});
