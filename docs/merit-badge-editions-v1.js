@@ -51,5 +51,26 @@ window.BasecampMeritBadgeEditions=(()=>{
   return {id,title:badge.title,edition:id+"-report-codes-"+reports[0].year,effective_from:String(reports[0].year),source_url:sourceUrl,requirements:[...reqs.values()],report_only:true};
  }
  function unmatchedCodes(badge,definition,id){if(!definition||!Array.isArray(definition.requirements)||!badge||!id)return [];const reported=reportOnly(badge,id,definition.source_url);if(!reported)return [];const known=new Set(definition.requirements.map(q=>String(q.number).trim().toLowerCase()));return reported.requirements.map(q=>q.number).filter(code=>!known.has(code));}
- return {select,reportOnly,isReportOnly,reportYear,deadline,expired,unmatchedCodes};
+ const approvedMaster=manifest=>manifest?.schema===1&&manifest.publication?.status==="approved"&&typeof manifest.publication.permission_reference==="string"&&!!manifest.publication.permission_reference.trim()&&manifest.editions&&typeof manifest.editions==="object"&&!Array.isArray(manifest.editions);
+ // Text is supplemental: match the immutable edition, date, canonical ID and
+ // printed number; never use a note-storage ID or infer wording from another year.
+ function masterWording(definition,manifest){
+  if(!approvedMaster(manifest)||!definition||definition.state==="review"||isReportOnly(definition.edition)||!Array.isArray(definition.requirements)||!definition.requirements.length||!Object.hasOwn(manifest.editions,definition.edition))return null;
+  const entry=manifest.editions[definition.edition];
+  if(entry?.effective_from!==definition.effective_from||!Array.isArray(entry.rows)||entry.rows.length!==definition.requirements.length)return null;
+  const indexed=new Map();
+  for(const row of entry.rows){
+   if(typeof row?.id!=="string"||typeof row.number!=="string"||typeof row.description!=="string"||!row.description.trim()||indexed.has(row.id))return null;
+   indexed.set(row.id,row);
+  }
+  const requirements=[];
+  const seen=new Set();
+  for(const q of definition.requirements){
+   const row=indexed.get(q.id);
+   if(!row||row.number!==q.number||seen.has(q.id))return null;
+   seen.add(q.id);requirements.push({...q,description:row.description});
+  }
+  return {...definition,requirements,hasAuthorizedText:true};
+ }
+ return {select,reportOnly,isReportOnly,reportYear,deadline,expired,unmatchedCodes,approvedMaster,masterWording};
 })();

@@ -73,7 +73,6 @@ function mbTrash(scout,w){
   path.setAttribute("fill","none");path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width","1.7");path.setAttribute("stroke-linejoin","round");path.setAttribute("stroke-linecap","round");
   svg.append(path);b.append(svg);return b;
 }
-function badgeLink(url,label="Official requirements"){const a=textNode("a","",label);a.href=/^https:\/\/www\.scouting\.org\/(merit-badges\/[a-z0-9-]+\/?|skills\/merit-badges\/all\/)$/.test(url||"")?url:officialAll;a.target="_blank";a.rel="noopener noreferrer";return a;}
 function eagleBadgeName(node,id){
   if(SB.eagle(SB.key(id))){node.classList.add("mb-eagle-name");node.title="Eagle-required merit badge or alternative";}
   return node;
@@ -185,27 +184,27 @@ async function readPublishedCatalog(path){
   const data=await response.json();if(data.schema!==1||!Array.isArray(data.badges))throw Error("Invalid merit badge catalog");
   return data.badges.map(b=>({...b,source_commit:data.source_commit}));
 }
+// The master wording file is same-origin, reviewed global catalog material,
+// never unit or Scout data. Keep an existing authorized unit overlay available
+// until its exact edition can be migrated without loss.
+let masterWordingsPromise=null;
+async function getMasterWordings(){
+ if(!masterWordingsPromise)masterWordingsPromise=fetch("./merit-badge-wording-v1.json",{credentials:"omit",cache:"no-cache"}).then(r=>{if(!r.ok)throw Error("Master wording unavailable");return r.json();}).catch(()=>{masterWordingsPromise=null;return null;});
+ return masterWordingsPromise;
+}
 async function withRequirementText(unit,definition){
   if(!definition||definition.state==='review'||editions.isReportOnly(definition.edition))return definition;
+  const master=editions.masterWording(definition,await getMasterWordings());if(master)return master;
   try{const {data,error}=await client.rpc('get_toolbox_merit_badge_requirement_text',{p_unit_id:unit,p_edition:definition.edition});if(error||data?.edition!==definition.edition||!data.descriptions||typeof data.descriptions!=='object')return definition;
     if(!definition.requirements.every(q=>typeof data.descriptions[q.id]==='string'&&data.descriptions[q.id].trim()))return definition;
     return {...definition,requirements:definition.requirements.map(q=>({...q,description:data.descriptions[q.id]})),hasAuthorizedText:true};
   }catch{return definition;}
 }
 async function getHistoricalCatalog(){return readPublishedCatalog("./merit-badge-history-v1.json");}
-function editionReference(definition){
-  const a=textNode("a","","Edition reference");
-  const commit=/^[0-9a-f]{40}$/.test(definition.source_commit||"")?definition.source_commit:"8f8585295848c49fad691f8ac42115ac6068623a";
-  a.href=definition.reference_url?.startsWith("https://scoutmasterbucky.com/merit-badges/")?definition.reference_url:"https://github.com/sethmay/open-scout-api/blob/"+commit+"/data/requirement-sets/"+definition.edition+".json";
-  a.target="_blank";a.rel="noopener noreferrer";return a;
-}
 function appendEditionMeta(meta,definition){
-  meta.append("Requirement edition: "+definition.effective_from+" · ",badgeLink(definition.source_url,"Current official requirements"));
-  if(editions.isReportOnly(definition.edition)){
-    meta.append(" · Scoutbook outstanding numbers only; confirm exact wording with your counselor.");
-  }else if(/^[a-z0-9][a-z0-9-]{0,139}$/.test(definition.edition)){
-    meta.append(" · ",editionReference(definition)," · Confirm the applicable edition with your counselor.");
-  }
+  meta.append("Requirement edition: "+definition.effective_from);
+  if(editions.isReportOnly(definition.edition))meta.append(" · Scoutbook outstanding numbers only; edition wording requires review.");
+  else if(!definition.hasAuthorizedText)meta.append(" · Full wording is not yet available for this edition.");
 }
 function status(text,error=false){message("advancement-status",text,error);}
 const key=(scout,id)=>scout+"|"+id;
@@ -481,7 +480,7 @@ function renderOverview(targets,available){
     }
     holder.append(section);
   }
-  const foot=textNode("p","small mb-catalog-credit");foot.append("Merit badge numbering and choice structure: ",badgeLink(officialAll,"Scouting America merit badge hub")," · ",(()=>{const a=textNode("a","","Open Scout API (CC BY-NC-SA 4.0)");a.href="https://github.com/sethmay/open-scout-api";a.target="_blank";a.rel="noopener noreferrer";return a;})(),".");
+  const foot=textNode("p","small mb-catalog-credit","Requirement structure adapted from Open Scout API (CC BY-NC-SA 4.0). Source details are in the Administration catalog.");
   holder.append(foot);
 }
 async function mutateBadge(scout,fn,params){
@@ -509,7 +508,7 @@ function renderMerit(workbooks,answers,targets){
     const section=textNode("section","advancement-workbook");const head=textNode("div","advancement-workbook-head");const count=textNode("span","small");head.append(textNode("h3","",scout.display_name),count);section.append(head);
     const group=createWorkbookGroup(scout,head,count);
     const record=officialBadge(scout.scout_id,w);if(record){const box=textNode("div","sb-summary");box.append(SB.badgeStatus(record));section.append(box,SB.badgeRemaining(record,w.effective_from));const unmatched=editions.unmatchedCodes(record,w,SB.key(w.badge_key));if(unmatched.length)section.append(textNode("p","sb-caution","Scoutbook requirement numbering needs review: "+unmatched.join(", ")+". The official report and saved notes remain unchanged."));}
-    const deadline=editions.deadline(SB.key(w.badge_key));if(deadline){const notice=textNode("p","sb-caution",editions.expired(SB.key(w.badge_key))?"The official completion deadline has passed. Confirm the report with your counselor.":"Official completion deadline: December 31, 2026. Prior work must meet the national eligibility rules. ");notice.append(badgeLink(deadline.source,"National guidance"));section.append(notice);}
+    const deadline=editions.deadline(SB.key(w.badge_key));if(deadline){const notice=textNode("p","sb-caution",editions.expired(SB.key(w.badge_key))?"The official completion deadline has passed. Confirm the report with your counselor.":"Official completion deadline: December 31, 2026. Prior work must meet the national eligibility rules. ");section.append(notice);}
     const meta=textNode("p","small");appendEditionMeta(meta,w);meta.append(" · Notes autosave.");section.append(meta);
     const completedToggle=document.createElement("input");completedToggle.type="checkbox";completedToggle.checked=false;
     const completedLabel=textNode("label","mb-completed-toggle");completedLabel.append(completedToggle,document.createTextNode(" Show Completed Requirements"));
@@ -630,7 +629,7 @@ async function loadMerit(targets,call,unit,ticket){
     const section=textNode("section","advancement-workbook"),head=textNode("div","sb-summary-head");
     head.append(textNode("h3","",scout.display_name),SB.badgeStatus(badge));
     section.append(head,SB.badgeRemaining(badge,definition?.effective_from));
-    const deadline=editions.deadline(badgeId);if(deadline){const notice=textNode("p","sb-caution",editions.expired(badgeId)?"The official completion deadline has passed. Confirm this Scoutbook discrepancy.":"Official completion deadline: December 31, 2026. Prior work must meet national eligibility rules. ");notice.append(badgeLink(deadline.source,"National guidance"));section.append(notice);}
+    const deadline=editions.deadline(badgeId);if(deadline){const notice=textNode("p","sb-caution",editions.expired(badgeId)?"The official completion deadline has passed. Confirm this Scoutbook discrepancy.":"Official completion deadline: December 31, 2026. Prior work must meet national eligibility rules. ");section.append(notice);}
     if(definition&&SB.editionMatches(badge,definition.effective_from)){
       const unmatched=editions.unmatchedCodes(badge,definition,badgeId);if(unmatched.length)section.append(textNode("p","sb-caution","Scoutbook requirement numbering needs review: "+unmatched.join(", ")+". The official report remains unchanged."));
       const note=textNode("p","small");
@@ -650,7 +649,6 @@ async function loadMerit(targets,call,unit,ticket){
       }
     }else{
       section.append(textNode("p","sb-caution",catalogUnavailable||historyUnavailable?"The current or archived requirement catalog is unavailable. Reload to try again. Scoutbook outstanding numbers are shown above.":"No unambiguous matching edition or usable outstanding requirement codes were found. Confirm the applicable edition with the counselor; no mismatched workbook was created."));
-      section.append(badgeLink(officialAll,"Find official merit badge requirements"));
     }
     holder.append(section);
   }
