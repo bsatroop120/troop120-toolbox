@@ -77,3 +77,11 @@ test("Venmo settings appear once in Unit after Color Scheme and retain route eli
     assert.deepEqual(groups(catalog([appearance, colors, {...venmo, ...state}]), "unit"), [appearance, colors]);
   }
 });
+
+test("Eagles Nest restores the authorized route in Unit and Members only", () => {
+  const eagle = button("eagle-admin-panel");
+  const data = catalog([eagle]);
+  assert.deepEqual(data.find(tab => tab.id === "unit").groups, [{name: "Advancement records", routes: [eagle]}]);
+  assert.equal(data.flatMap(tab => tab.groups.flatMap(group => group.routes)).filter(route => route === eagle).length, 1);
+  for (const state of [{hidden:true}, {disabled:true}]) assert.deepEqual(groups(catalog([{...eagle,...state}]), "unit"), []);
+});
