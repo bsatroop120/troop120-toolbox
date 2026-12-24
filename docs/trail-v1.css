@@ -1,0 +1,36 @@
+#brand-home { touch-action: manipulation; }
+html:has(#night-trail[open]) { overflow:hidden; }
+#night-trail {
+  position:fixed; inset:0; margin:0; padding:0; border:0; width:100vw; height:100dvh;
+  max-width:none; max-height:none; background:#08122c; overflow:hidden;
+  opacity:0; transition:opacity .32s ease;
+}
+#night-trail.visible { opacity:1 }
+#night-trail::backdrop { background:transparent }
+#night-trail canvas, #trail-walker { image-rendering:pixelated; pointer-events:none }
+#night-trail canvas { display:block; width:100%; height:100% }
+#night-trail button {
+  position:absolute; min-width:0; min-height:0; padding:0; margin:0;
+  border:0; border-radius:50%; box-shadow:none; cursor:pointer;
+}
+#night-trail .leave {
+  top:calc(12px + env(safe-area-inset-top)); right:calc(12px + env(safe-area-inset-right));
+  width:38px; height:38px; background:#071327a8; color:white; font:24px/1 sans-serif;
+}
+#night-trail .embers {
+  left:50%; top:76%; transform:translate(-50%,-50%); background:transparent;
+  width:clamp(60px,16vmin,160px); height:clamp(64px,20vmin,180px);
+}
+#night-trail button:focus-visible { outline:2px solid #ffdf8e }
+#night-trail output {
+  position:absolute; left:50%; transform:translateX(-50%); top:21%;
+  width:max-content; max-width:82vw; box-sizing:border-box; padding:12px 16px;
+  color:#fff3ce; background:#081023ed; border:2px solid #dab97a;
+  text-align:center; font: bold clamp(13px,2.6vmin,20px)/1.45 monospace;
+}
+#night-trail output:empty { display:none }
+#trail-walker {
+  position:fixed; bottom:env(safe-area-inset-bottom,0px); left:0; z-index:2147483646;
+  height:clamp(76px,24vmin,146px); width:auto; user-select:none;
+}
+@media(prefers-reduced-motion:reduce) { #night-trail { transition:none } }
