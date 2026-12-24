@@ -65,6 +65,7 @@ Deno.test("Dashboard newest file uses creation time, recursion and ID exclusions
  const direct=await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,false,new Set());
  assert(direct?.id==="direct_created_newest","creation timestamp wins over modification timestamp and folder records");
  const recursive=await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,true,new Set([excluded,excludedTwo]));
+ assert(direct?.folder_path.length===0 && recursive?.folder_path.join("/")===included,"Dashboard preserves the relative folder path");
  assert(recursive?.id==="nested_newest","recursive search respects multiple excluded folder IDs and descendants");
  (children[included][0] as Record<string,unknown>).name="Renamed meeting plan.pdf";
  assert((await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,true,new Set([excluded,excludedTwo])))?.name==="Renamed meeting plan.pdf","renamed file metadata is returned on refresh");

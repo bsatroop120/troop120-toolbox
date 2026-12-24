@@ -1687,7 +1687,7 @@
       if(!live())return false;
       const current=members.flatMap(item=>item.sections.flatMap(group=>group.buttons)).find(candidate=>candidate.id===button.id);
       if(!current||current.kind!=="google-folder")return false;
-      return openGoogle({...current,kind:"google-document",target:links.original,label:typeof file.name==="string"?file.name:current.label},live);
+      return openGoogle({...current,kind:"google-document",target:links.original,dashboardFolderPath:file.folder_path,label:typeof file.name==="string"?file.name:current.label},live);
     }
     return {assignmentAvailable,openAssignment,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers,canLeave};
   }

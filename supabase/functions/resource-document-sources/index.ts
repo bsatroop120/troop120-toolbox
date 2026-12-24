@@ -271,7 +271,7 @@ Deno.serve(withBasecampCors(async req=>{
       current.dashboardOpenBehavior!=="newest-file"||current.dashboardIncludeSubfolders!==include||
       JSON.stringify(current.dashboardExcludedFolders)!==JSON.stringify(button.dashboardExcludedFolders)||after.revision!==before.revision)
     return reply({error:"Dashboard button changed; refresh"},409);
-   return reply({file:newest?{id:newest.id,name:newest.name,url:newest.url,mime_type:newest.mime_type,created_time:newest.created_time}:null});
+   return reply({file:newest?{id:newest.id,name:newest.name,url:newest.url,mime_type:newest.mime_type,created_time:newest.created_time,folder_path:newest.folder_path}:null});
   }
   if(input.action==="list-navigation-folder"){
    // Member-mode RPC applies unit, page, section and button audiences using
