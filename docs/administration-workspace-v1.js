@@ -6,7 +6,7 @@
     ["unit", "Unit & Members", [
       ["Unit", ["appearance-panel", "my-settings-panel:color-scheme", "venmo-panel"]],
       ["Members & Patrols", ["admin-panel", "patrol-admin-panel"]],
-      ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel"]]
+      ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel", "eagle-admin-panel"]]
     ]],
     ["navigation", "Navigation & Resources", [
       ["Quick Links", ["attendance-admin-panel", "quartermaster-admin-panel", "leadership-reports-panel:plc", "photos-panel"]]
@@ -64,7 +64,7 @@
   // left-navigation assignments and data remain intact and independently managed.
   const retiredDirectoryShortcuts = new Set([
     "resource-admin-panel", "resource-admin-panel:leadership-resources",
-    "eagle-admin-panel", "eagle-resources-admin-panel", "bylaws-panel",
+    "eagle-resources-admin-panel", "bylaws-panel",
     "electronic-policy-panel", "resource-admin-panel:camping-gear",
     "parent-handbook-panel", "packing-admin-panel", "leadership-reports-panel:meetings"
   ]);
