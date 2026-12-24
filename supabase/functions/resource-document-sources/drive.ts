@@ -94,25 +94,25 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher,incl
   throw Error("Folder capacity exceeded");
 }
 
-export type DashboardDriveFile={id:string;name:string;url:string;mime_type:string;created_time:string};
+export type DashboardDriveFile={id:string;name:string;url:string;mime_type:string;created_time:string;folder_path:string[]};
 export async function scanDashboardNewestFile(folder:Folder,token:string,fetcher:Fetcher,includeSubfolders:boolean,excludedFolderIds:ReadonlySet<string>):Promise<DashboardDriveFile|null>{
  const candidates:DashboardDriveFile[]=[],visited=new Set<string>([folder.id]);let scanned=0;
- const walk=async(current:Folder,depth:number,parent?:string):Promise<void>=>{
-  if(++scanned>200||depth>8)throw Error("Dashboard folder scan limit");
+ const walk=async(current:Folder,path:string[],parent?:string):Promise<void>=>{
+  if(++scanned>200||path.length>8)throw Error("Dashboard folder scan limit");
   const children=await listFolder(current,token,fetcher,includeSubfolders,parent);
   for(const child of children){
    if(child.mime_type===folderMime){
     if(!includeSubfolders||excludedFolderIds.has(child.id))continue;
     if(visited.has(child.id))throw Error("Folder loop");visited.add(child.id);
     const next=parseFolder(child.url);if(!next)throw Error("Invalid child folder");
-    await walk(next,depth+1,current.id);
+    await walk(next,[...path,next.id],current.id);
    }else{
     if(typeof child.created_time!=="string"||!Number.isFinite(Date.parse(child.created_time)))throw Error("Creation date unavailable");
-    candidates.push(child as DashboardDriveFile);
+    candidates.push({...child,created_time:child.created_time,folder_path:path});
    }
   }
  };
- await walk(folder,0);
+ await walk(folder,[]);
  candidates.sort((a,b)=>Date.parse(b.created_time)-Date.parse(a.created_time)||a.id.localeCompare(b.id));
  return candidates[0]||null;
 }

@@ -222,7 +222,7 @@
      }
      void read();return true;
     }
-    preview(button.label||links.label,links,null,{documentId:links.id,folderPath:[]});return true;
+    preview(button.label||links.label,links,null,{documentId:links.id,folderPath:button.dashboardFolderPath||[]});return true;
    }
    let listing=0;
    const trail=[];
