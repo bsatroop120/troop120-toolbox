@@ -145,7 +145,7 @@ async function start() {
   el("permission-existing-tab").addEventListener("click",()=>openPanel("leadership-permissions-panel",null,"admin"));
   el("permission-adult-tab").addEventListener("click",()=>openPanel("leadership-permissions-panel","adult-positions","admin"));
   el("adult-position-permissions-link").addEventListener("click",()=>openPanel("leadership-permissions-panel","adult-positions","admin"));
-  const mbLibrary=window.createBasecampMeritLibrary({client,el,getScope:()=>siteAdminMode&&rolePermissionState?.can_edit===true&&adminUnit&&currentUser?{unit:adminUnit,actor:currentUser,generation}:null});
+  const mbLibrary=window.createBasecampMeritLibrary({client,el,getScope:()=>adminUnit&&currentUser&&unitAdminRoute("merit-badge-library-panel")?{unit:adminUnit,actor:currentUser,generation,readOnly:!siteAdminMode||rolePermissionState?.can_edit!==true}:null});
   const backups = window.createBasecampBackups({client, el, getUnit:siteAdminUnit});
   let systemHealthUnit=null;
   const openSystemHealth=()=>openPanel("system-health-panel",null,adminUnit&&unitAdminRoute("system-health-panel")?"admin":"troop");
@@ -297,6 +297,7 @@ async function start() {
   const scoutbookUpload=window.createBasecampScoutbookUpload({client,el,message,getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
   const scoutbookMBUpload=window.createBasecampScoutbookMBUpload({client,el,message,getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
   const issues=window.createToolboxIssues({client,el,message,icon,closeAccount,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
+  el("mb-report-discrepancy").addEventListener("click",()=>{if(adminUnit&&unitAdminRoute("merit-badge-library-panel"))issues.openReport("Merit badge catalog discrepancy");});
   let rosterViewSeq=0,rosterViewRecord=null,rosterViewBusy=false;
   const mealPlanning=window.createToolboxMealPlanning({client,getUnit:()=>adminUnit,getMealUnit:()=>mealUnit,getGeneration:()=>generation,el,message,icon,
     onPatrolAccess:rows=>{patrolNavLoad++;setPatrolNavigation(rows)},
@@ -713,7 +714,7 @@ async function start() {
     if(mode==="admin"&&(!adminUnit||!unitAdminRoute(id)))return;
     if(!siteAdminMode&&mode==="admin"&&id==="resource-admin-panel"&&tool&&tool!=="leadership-resources")return;
     if(id==="roles-permissions-panel"&&(!adminUnit||!rolePermissionState))return;
-    if(id==="merit-badge-library-panel"&&(mode!=="admin"||!adminUnit||!siteAdminMode||rolePermissionState?.can_edit!==true))return;
+    if(id==="merit-badge-library-panel"&&(mode!=="admin"||!adminUnit||!unitAdminRoute(id)))return;
     if(id==="system-accounts-panel"&&(mode!=="admin"||!adminUnit||!siteAdminMode||rolePermissionState?.can_edit!==true))return;
     if(id==="leadership-permissions-panel"&&(mode!=="admin"||!adminUnit||!siteAdminMode||rolePermissionState?.can_edit!==true))return;
     if(id==="all-patrols-panel"&&!(patrolNavMemberType==="adult"&&patrolNavRoles.some(r=>r==="admin"||r==="leader")))return;
@@ -4524,7 +4525,7 @@ async function start() {
       if(canDelegate("communications"))addNav("chat-admin-panel","Posts & Chats","admin-navigation","chat",null,"admin");
       if(rolePermissionState)addNav("roles-permissions-panel","Roles & Permissions","admin-navigation","shield",null,"admin");
       if(siteAdminMode&&rolePermissionState?.can_edit===true)addNav("leadership-permissions-panel","Leadership Permissions","admin-navigation","shield",null,"admin");
-      if(siteAdminMode&&rolePermissionState?.can_edit===true)addNav("merit-badge-library-panel","Merit Badge Library","admin-navigation","award",null,"admin");
+      if(unitAdminRoute("merit-badge-library-panel"))addNav("merit-badge-library-panel","Merit Badge Catalog","admin-navigation","award",null,"admin");
       if(siteAdminMode&&rolePermissionState?.can_edit===true)addNav("system-accounts-panel","System Accounts","admin-navigation","shield",null,"admin");
       if(canDelegate("photos"))addNav("photos-panel","Pictures & Albums","admin-navigation","image",null,"admin");
       if(canDelegate("attendance"))addNav("attendance-admin-panel","Attendance","admin-navigation","calendar",null,"admin");

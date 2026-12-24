@@ -32,6 +32,8 @@ def main():
             for line in result.stderr.decode(errors="replace").splitlines():
                 if line.startswith("ERROR:"): print("Disposable test:",line[:500])
             fail("Account linking regression failed.")
+        local_sql((ROOT/"supabase/tests/20261224161437b_scoutbook_merit_badge_creation_guard.sql").read_text(),"Scoutbook merit badge creation guard")
+        print("PASS: Scoutbook-only workbook creation and edition validation.")
         print("PASS: parent approved before Scout; both stored reports publish to roster-only Scout; parent can read official rank and badges and save notes; later verified Scout login retains UID and access; duplicate account and consent bypass blocked; patrol, position, leadership history, attendance, and Scoutbook matches preserved. All fictional data rolled back.",flush=True)
     finally:
         run_local(["docker","rm","-f",CONTAINER],timeout=30)

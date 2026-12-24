@@ -31,6 +31,11 @@ class GeneratedPRTests(unittest.TestCase):
                     "GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1",
                     "GH_TOKEN": "fixture-not-a-real-token"}
 
+    def test_scheduled_source_monitor_only(self):
+        env=dict(self.env,GITHUB_EVENT_NAME="schedule")
+        self.assertEqual(gen.context(env,"catalog-source")[0],self.sha)
+        with self.assertRaises(RuntimeError): gen.context(env,"catalog")
+
     def test_unchanged_is_noop(self):
         self.assertEqual(self.git.stage("covers"), set())
 

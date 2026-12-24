@@ -10,18 +10,20 @@ ORIGIN = "https://github.com/" + REPO
 OUTPUTS = {
     "covers": ("docs/album-covers-v17.js",),
     "catalog": ("docs/merit-badge-catalog-v1.json", "docs/merit-badge-history-v1.json"),
+    "catalog-source": ("docs/merit-badge-source-metadata-v1.json",),
 }
 TITLES = {
     "covers": "Refresh public Google Photos cover catalog",
     "catalog": "Refresh pinned merit badge catalog",
+    "catalog-source": "Review Scoutmaster Bucky merit badge source changes",
 }
 
 
-def context(env):
+def context(env, kind=None):
     if (
         env.get("GITHUB_REPOSITORY") != REPO
         or env.get("GITHUB_REF") != "refs/heads/main"
-        or env.get("GITHUB_EVENT_NAME") not in {"push", "workflow_dispatch"}
+        or env.get("GITHUB_EVENT_NAME") not in ({"workflow_dispatch", "schedule"} if kind == "catalog-source" else {"push", "workflow_dispatch"})
     ):
         raise RuntimeError("Generators run only from trusted main pushes or manual dispatch")
     sha = env.get("GITHUB_SHA", "")
@@ -68,7 +70,7 @@ class Git:
 
 
 def propose(git, kind, env):
-    sha, run, attempt = context(env)
+    sha, run, attempt = context(env, kind)
     if not env.get("GH_TOKEN"):
         raise RuntimeError("Missing built-in GitHub token")
     if git.git("rev-parse", "HEAD").strip() != sha:

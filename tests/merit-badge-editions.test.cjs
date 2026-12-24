@@ -40,3 +40,28 @@ test("Saved workbooks read the library, separate canonical and note IDs, and sho
 });
 
 test("Review-only library preview belongs to merit badge rendering, never rank rendering",()=>{const app=read(activeAsset("advancement","js"));const start=app.indexOf("function renderMerit("),end=app.indexOf("async function loadMerit(",start);assert.ok(app.indexOf("Full library requirement list",start)<end);assert.equal(app.slice(0,start).includes("Full library requirement list"),false);});
+
+test("Only documented special deadlines expire a version",()=>{assert.equal(E.deadline("camping"),null);assert.equal(E.expired("camping","2099-01-01"),false);assert.equal(E.expired("citizenship-in-society","2026-12-31"),false);assert.equal(E.expired("citizenship-in-society","2027-01-01"),true);});
+
+test("Unmatched report codes are explicitly flagged without changing Scoutbook status",()=>{const b=partial(2025,"2, 4b, 99x");const definition={requirements:[{number:"2"},{number:"4b"}]};assert.deepEqual(Array.from(E.unmatchedCodes(b,definition,"first-aid")),["99x"]);assert.equal(b.remainingReports[0].remaining,"2, 4b, 99x");});
+
+test("GitHub wording is all-or-nothing for an authorized exact edition and preserves note IDs",()=>{
+ const definition={edition:"first-aid-2022",effective_from:"2022-01-01",state:"ready",requirements:[{id:"1",number:"1",note_id:"9",hint:"Original cue"},{id:"1.2",number:"1b",note_id:"1",hint:"Original cue"}]};
+ const rows=[{id:"1",number:"1",description:"Fictional complete instruction."},{id:"1.2",number:"1b",description:"Fictional subrequirement."}];
+ const approved={schema:1,publication:{status:"approved",permission_reference:"fictional-test-approval"},editions:{"first-aid-2022":{effective_from:definition.effective_from,rows}}};
+ const result=E.masterWording(definition,approved);assert.equal(result.requirements[0].note_id,"9");assert.equal(result.requirements[1].description,rows[1].description);assert.equal(definition.requirements[1].description,undefined);
+ for(const wrong of [{...approved,publication:{status:"pending"}},{...approved,publication:{status:"approved",permission_reference:""}},{...approved,editions:{"first-aid-2022":{effective_from:"2023-01-01",rows}}},{...approved,editions:{"first-aid-2022":{effective_from:definition.effective_from,rows:[rows[0]]}}},{...approved,editions:{"first-aid-2022":{effective_from:definition.effective_from,rows:[rows[0],{...rows[1],number:"1c"}]}}}])assert.equal(E.masterWording(definition,wrong),null);
+ assert.equal(E.masterWording({...definition,state:"review"},approved),null);
+ assert.equal(E.masterWording({...definition,edition:"first-aid-2025"},approved),null);
+});
+test("Scout-facing merit badge workbooks do not reference external requirement links",()=>{
+ const app=read(activeAsset("advancement","js"));
+ assert.equal(app.includes("function badgeLink("),false);assert.equal(app.includes("function editionReference("),false);assert.ok(app.includes("editions.masterWording(definition,manifest)"));assert.ok(app.includes("Supplied wording is shown separately because this edition was not verified."));
+});
+test("Unapproved master files cannot contain wording; the release gate requires complete authorized coverage",()=>{
+ const manifest=JSON.parse(read("merit-badge-wording-v1.json"));const validator=require("../scripts/prepare_merit_badge_wording.cjs");
+ if(!E.approvedMaster(manifest)){assert.deepEqual(manifest.editions,{});assert.equal(validator.validateRelease(manifest).ready,false);}
+ else assert.equal(validator.validateRelease(manifest).ready,true);
+});
+
+test("Supplied reference text remains separate from unverified official edition and does not invent other badges",()=>{const manifest=JSON.parse(read("merit-badge-wording-v1.json")),rows=E.suppliedBrowse(manifest);assert.ok(rows.length>=138&&rows.length<=139);assert.ok(rows.every(b=>b.provided_reference.length>0));const reference=E.providedReference({id:"first-aid",title:"First Aid",edition:"fictional"},manifest);assert.ok(reference?.body);assert.equal(E.masterWording({id:"first-aid",edition:"fictional",requirements:[]},manifest),null);assert.equal(E.providedReference({id:"new-unsupplied-badge"},manifest),null);});

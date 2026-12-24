@@ -64,7 +64,7 @@ begin
  if public.can_read_toolbox_advancement(u,o) then raise exception 'FAIL: unrelated parent access';end if;
  d:=public.save_toolbox_advancement_answer(u,s,'Scout','1a','Fictional parent rank note',0);
  if (d->>'version')::int<>1 then raise exception 'FAIL: parent rank note';end if;
- d:=public.import_toolbox_merit_badge(u,s,'fictional-late','Fictional badge','fictional-2026','2026-01-01','https://www.scouting.org/skills/merit-badges/all/',req);
+ d:=public.import_toolbox_merit_badge(u,s,'camping','Camping','camping-2024','2024-01-01','https://www.scouting.org/skills/merit-badges/all/',req);
  w:=(d->>'id')::uuid;perform set_config('late.workbook',w::text,true);
  d:=public.save_toolbox_merit_badge_answer(u,s,w,'1','Fictional parent badge note',0);
  if (d->>'version')::int<>1 then raise exception 'FAIL: parent badge note';end if;

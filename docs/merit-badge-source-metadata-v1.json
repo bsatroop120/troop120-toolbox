@@ -1,0 +1,4021 @@
+{
+  "schema": 1,
+  "source": "https://scoutmasterbucky.com/merit-badges/",
+  "badges": [
+    {
+      "title": "American Business",
+      "url": "https://scoutmasterbucky.com/merit-badges/american-business/",
+      "versions": [
+        {
+          "year": 2003,
+          "display_range": "In effect from 2003 - 2015",
+          "requirement_fingerprint": "47a58fe24563111d2835dc944568570abf3b0531e6e9806609534caeff3f7acb",
+          "text_fingerprint": "1febcda11ff8d18fff6eb68a2efc0146440b19668dcaaefb33a0638990aad24f",
+          "numbered_entries": 24
+        },
+        {
+          "year": 2016,
+          "display_range": null,
+          "requirement_fingerprint": "5ce5e80feffd8c60f71aeacc7b2b358e6a2e9cc50dcb1f6ef330e01eff5946d8",
+          "text_fingerprint": "3cd8a507f225da51bfaf40e0900f17d4e588ffefa1fea0ad9f98465e48e9afaf",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2018",
+          "requirement_fingerprint": "519a3389294f214fbab44f190da35aeb7edf45bf9d5ccdf2203a8a29a5c71276",
+          "text_fingerprint": "a0b163ee2ad522e5061b62d10b04e587d277275f766fb598aaf15271bde4a74e",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - present",
+          "requirement_fingerprint": "2309dad257f85172651351032c287a71c732d8cf96f9c2a04fb95944b6347bc8",
+          "text_fingerprint": "1ba4b190170869caa5b13042111bd6a4aa0b1849f4ed841b3390c3b8de5b1e7f",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "American Cultures",
+      "url": "https://scoutmasterbucky.com/merit-badges/american-cultures/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - present",
+          "requirement_fingerprint": "87b8069e681ca92004a67f63c045611c2327e1a8632da94b4e39a4056ac908e9",
+          "text_fingerprint": "f82de9096763d53ad91502e6096a0e9ba49e00f09fbc4ce6760858e2b8157078",
+          "numbered_entries": 10
+        }
+      ]
+    },
+    {
+      "title": "American Heritage",
+      "url": "https://scoutmasterbucky.com/merit-badges/american-heritage/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2013",
+          "requirement_fingerprint": "adc95fa964baab4b162fa5ef43792e0ad30a55222357958e3d25898690bdf44b",
+          "text_fingerprint": "d0bf1aef3841122b31d1885862bd8951639f5fbd3389362ecb744097b8393d6e",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - present",
+          "requirement_fingerprint": "44bc09264be7e47c0bcdee081bd02c44e1e8490de0e6a99dc7c55593b54a4186",
+          "text_fingerprint": "a2fd8500cbc7eb806d950d71dfa16841ff8cf74e3c8d1d70f0b5ff7aed3bd70a",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "American Indian Culture",
+      "url": "https://scoutmasterbucky.com/merit-badges/american-indian-culture/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2013",
+          "requirement_fingerprint": "43b0cbb50bee2c2fc29bfca34acf8afd3ae2855ab1c9fb8ec4f5fbc4b849afed",
+          "text_fingerprint": "6b9fecbdfeff64a1373d93653f2f4ff9ef8fb0c82ef15b5338f8bbe138a2be4a",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2016",
+          "requirement_fingerprint": "523c412101cbf6e79c8e05d4b338e3d9d1938cede31e3825e5aa79b444fd974d",
+          "text_fingerprint": "baaa8bb65df99ade3dad057d88b1ba9db30636ef664e0173e201ab110c170a3f",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2023",
+          "requirement_fingerprint": "0ed561f0ebedec0ed24e7b0a34e61b2eaa15e9b9df7d93cab4db4832551adb9c",
+          "text_fingerprint": "79ce90a45cfecbfb4e50afaa86e5eb0e1696f7aa33e013d933d6fe31a5e0a0b2",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "084b4fe08a58230b08a8ac0212ff3e8c821a16be7794cbdd7ae01f9d4b418f03",
+          "text_fingerprint": "9c04ba597931de30a9f9edfec180e181708d9ebc3c80c6e3b42b2fe944d71e40",
+          "numbered_entries": 13
+        }
+      ]
+    },
+    {
+      "title": "American Labor",
+      "url": "https://scoutmasterbucky.com/merit-badges/american-labor/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2015",
+          "requirement_fingerprint": "2178d3cee0533d6107061783946df014c5a0e4c652be8733769e04e635025c06",
+          "text_fingerprint": "a4829e9f23535c3cf3c4b2cb97be94618371286b2ec150e130e6909e1dcfc489",
+          "numbered_entries": 16
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - present",
+          "requirement_fingerprint": "2a3a195c99a6d9c55a2413dc6ae20ba587eb8c5c6232e1b679b5950def7b9e75",
+          "text_fingerprint": "56defc3ac161e5ec0b2fcfe8cbad055bfcc4700b04e1686628c5ef1598422921",
+          "numbered_entries": 16
+        }
+      ]
+    },
+    {
+      "title": "Animal Science",
+      "url": "https://scoutmasterbucky.com/merit-badges/animal-science/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2017",
+          "requirement_fingerprint": "0e1ef410df218444416781b1db9a7d1e1b4581744ab2f384076fb2561d26f33d",
+          "text_fingerprint": "62ced58db1c3c1a00d69576806e03a99763bc3c6ed001712842ea32b4af0599a",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2019",
+          "requirement_fingerprint": "c0d634bb6f182170501057027b4c15c15046bba65143809eb9b534c9f8d5ea42",
+          "text_fingerprint": "d5e6cbcd259995cb0c39b86da0da4f263caf57b7c598ec7fa5dbb3373ebeb470",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2022",
+          "requirement_fingerprint": "2d4a33ef9631756885907e1e65bcf5920ec2b0333742e71e82e649bd82ef31ab",
+          "text_fingerprint": "fcb98c4274991b905276befa5cd8f8214a725458cf6ef86b3e977f31014c1d68",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2024",
+          "requirement_fingerprint": "0771be6f00714bb89cac088f94049dd7ab84ca480b0c846de74b5e3e2d1c0e73",
+          "text_fingerprint": "73f2f9dae6ed5d3da78bac6653566a76f069b83c1d5251d2f7bd421dc2de6444",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "da7c7ec441f245240e386dd8a5758b9713d14882c26e68ccbb707d1dd0be9c97",
+          "text_fingerprint": "28c39f7119e15d8d11378f11eae6d0adf29c815983d81ec0e3dacce846efdf3c",
+          "numbered_entries": 46
+        }
+      ]
+    },
+    {
+      "title": "Animation",
+      "url": "https://scoutmasterbucky.com/merit-badges/animation/",
+      "versions": [
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - present",
+          "requirement_fingerprint": "86a5dce7afaed9758e2c30f94b0f5ea41d26a3091a4aa60f20636bb2180f38c8",
+          "text_fingerprint": "1b442bc27878e13629a12e308e382434da3aec112cab950ab70342da125c5833",
+          "numbered_entries": 17
+        }
+      ]
+    },
+    {
+      "title": "Archaeology",
+      "url": "https://scoutmasterbucky.com/merit-badges/archaeology/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2013",
+          "requirement_fingerprint": "8aea6a86e06f4c184b94870eb3a9c9494264be18d9988b65a67c203061fa1c71",
+          "text_fingerprint": "ea392c4aa70ba99479762680e084653248c59378d4455b379d6618c4b994ab90",
+          "numbered_entries": 26
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2017",
+          "requirement_fingerprint": "3c351330cd509813b6988b8f6b416dff7a5b65ff37957741f3c2f7a5bd35aaab",
+          "text_fingerprint": "027965eb64ac32faea01880fc8130d96419fc6a93bbaf4d1e96f74f95176e456",
+          "numbered_entries": 26
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2020",
+          "requirement_fingerprint": "38941aeccc07ce98473ebfb828be5c3718113a27a89ddc09338caa261552e300",
+          "text_fingerprint": "b2f6df4fee8783ef618bf887003f0574e799336df5e9326de1d74ac6b0692e85",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - present",
+          "requirement_fingerprint": "29ead0cedd7e2736d328d5cb64279356b872969c0c0b64c1574194002b465d06",
+          "text_fingerprint": "72cee938b93174d10b40ad9a6902e1d13d22f7cd9fd4d310e1d3fe9fc0e8b31b",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Archery",
+      "url": "https://scoutmasterbucky.com/merit-badges/archery/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2013",
+          "requirement_fingerprint": "c7d69bb2528756ae5657542536aa1711fa6f0f8a8fc9cca29204c14249bd7d30",
+          "text_fingerprint": "19010b60dc2fb9ecd8dc13c332d689e47a0ba67393231360b44f6154eaef7e54",
+          "numbered_entries": 52
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2015",
+          "requirement_fingerprint": "8de2f82bdb69d20733335f7b4163481b152b834c2073da57a07f17ae6fb36219",
+          "text_fingerprint": "1d4bf7e179829057a7db577e4cbae429304a6d6765fb73df002ba8a8ef5e5c61",
+          "numbered_entries": 54
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2018",
+          "requirement_fingerprint": "5bc52dbcbcbdde695aef062789a897b182029987386a1e1e0e8d684574378e39",
+          "text_fingerprint": "131553fab2f45cf30b100d4fb611f525da9c680835667833e25efcca71a8e757",
+          "numbered_entries": 54
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - 2022",
+          "requirement_fingerprint": "893fea2b168a3fcde09ce9179e020ea0be79d1b0151deac62d9cf7a3c89ae8f2",
+          "text_fingerprint": "5e404a718eb1ce62198bdb9dee9073b3c2cfa189f5e312d6771d6cbf85eea2ba",
+          "numbered_entries": 55
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2024",
+          "requirement_fingerprint": "9206ab9eb966fb88f2c9958e926717dca6dbe31ec64cbb9f8b7a46e8bb159d37",
+          "text_fingerprint": "6504907aa5ed26b9726f66cf691fdb87efccd3a06c3854422e9e0f97910d6e40",
+          "numbered_entries": 52
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "314f5fe20606f8cff64dcad002266dd052205a36b235ba77f20d65219f92b9d4",
+          "text_fingerprint": "266be86c2f58fa7759dab23326890a9a341e28c4c00e0cbc733892bae8121924",
+          "numbered_entries": 47
+        }
+      ]
+    },
+    {
+      "title": "Architecture",
+      "url": "https://scoutmasterbucky.com/merit-badges/architecture/",
+      "versions": [
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - present",
+          "requirement_fingerprint": "5105c66b2ace1524748cbb069d292c0e428e251d678a6a05710cd5ac446c63ad",
+          "text_fingerprint": "a055edaf3fe56f36aeb89d3330bf5b7f13f1cc36511090a01743726feacb1d96",
+          "numbered_entries": 14
+        }
+      ]
+    },
+    {
+      "title": "Art",
+      "url": "https://scoutmasterbucky.com/merit-badges/art/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2013",
+          "requirement_fingerprint": "a7a80ccd1befb439cadaae64556f9546c042510e506cc766987d339d2592e844",
+          "text_fingerprint": "5cabfe6665dfa27b6d3e04899d291691de2f497c80588892b366fdae9f63c2bc",
+          "numbered_entries": 16
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - present",
+          "requirement_fingerprint": "396f14574afa7af2180f96c71e1667dca62c6721ce00420c25d23fad0ca5efab",
+          "text_fingerprint": "3b57ec8bf37e71b3354794bedffaeec6efd9590d41e0657b2ba824fe710f5a4f",
+          "numbered_entries": 22
+        }
+      ]
+    },
+    {
+      "title": "Artificial Intelligence",
+      "url": "https://scoutmasterbucky.com/merit-badges/artificial-intelligence/",
+      "versions": [
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "09a438d26d6fd0d31d7db56067d10cd2e233eb10e50ae18628f8693944923a84",
+          "text_fingerprint": "8d04633fcee6e4e2772f4118ac26ad5e1ab8e92bfa694887b4602287f27c9470",
+          "numbered_entries": 32
+        }
+      ]
+    },
+    {
+      "title": "Astronomy",
+      "url": "https://scoutmasterbucky.com/merit-badges/astronomy/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": null,
+          "requirement_fingerprint": "68cb5c89ed37e578a54b219511c496052d6b1e9b26aae8e0431dbaab4f472bd0",
+          "text_fingerprint": "700e57046dbf31456545a5386c296d502d61839f2a5058c746b405982865fa73",
+          "numbered_entries": 36
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2021",
+          "requirement_fingerprint": "9d05d197a1efaa8cc145000d1f18525c9ae39d4ce527eacb98e6fb46b80017d2",
+          "text_fingerprint": "bd886fa9e800d18d58b0afcfc0d5abbade21b1c633674ee51998630e38c0c4f6",
+          "numbered_entries": 36
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - 2024",
+          "requirement_fingerprint": "91aa20fae5f88914c5320000669fc114256a4d675465e9f26d1125be94423f11",
+          "text_fingerprint": "74efb8683b2cdb40b9add03afc36eeeccbd3152602530332595ae049dec8ff6e",
+          "numbered_entries": 37
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "944156a9846932d3de1669b7ecf5af76ea27734ca37f68f33854bf94b9e76e0b",
+          "text_fingerprint": "32edbfde634cf7ab667fc8912b36ca7a06164ac2e543d33becda40dbd5d6045a",
+          "numbered_entries": 40
+        }
+      ]
+    },
+    {
+      "title": "Athletics",
+      "url": "https://scoutmasterbucky.com/merit-badges/athletics/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2017",
+          "requirement_fingerprint": "9c10a597748c56080389684a429b90be16da1b76693985bd8afec40521829d98",
+          "text_fingerprint": "44a3927463f28627c2fdbcc27013090fc276429a0bb9de3fc3d0f018e3d877ab",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2021",
+          "requirement_fingerprint": "727821bd74ea5c01bcf23e8a39599801a3044045eb8ab93cbe2c8a31243bbbba",
+          "text_fingerprint": "bc28c6110c75ae53352c7380e04764a5741d0b5d1e241c4bd1dd375a6f0fb9e8",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - 2025",
+          "requirement_fingerprint": "331385a35ad5a2101e3d9359f537740b58b6bc3a65ee3bbea0d761ea02babf79",
+          "text_fingerprint": "0bd1d7cc4874966bb7f737598d9140ba704c28228233436eaeceabf005ed9189",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "77025b128b909fe6ac85a61e63b907b1a1ef548e46c7472c07f0ecb6ee8e83cb",
+          "text_fingerprint": "03e8ceb7745c0b551a98a560f0f6b684be6fe3ff04da0350b853590447cd9a3a",
+          "numbered_entries": 50
+        }
+      ]
+    },
+    {
+      "title": "Automotive Maintenance",
+      "url": "https://scoutmasterbucky.com/merit-badges/automotive-maintenance/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2012",
+          "requirement_fingerprint": "31715ba85e5fbfec610c471050cfac95f4fb9cda9727f18a559278e973a31a1e",
+          "text_fingerprint": "cb930f6e7c4606c32b5fb150f10096ea5b32da629572b5a93994e0ae012ce465",
+          "numbered_entries": 52
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2023",
+          "requirement_fingerprint": "adec2af7d7eefd07d7b5f56e9201869f5c3009bf5b5ff219f6a77e5d7c23e000",
+          "text_fingerprint": "7ff03a51a4eab32eb5dc6ec7b460e86a398e516c875728418a9148043c0623de",
+          "numbered_entries": 53
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - 2025",
+          "requirement_fingerprint": "f717085fa197641a2c6a0cd9621cf51a90004c4df4b83d950b043283fd956404",
+          "text_fingerprint": "00d049e7e3c51467373c3fc217eab9b6ea266237d86ec1dfa1c52c798a85f377",
+          "numbered_entries": 61
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "9a8db140254b6fb19da34f8f66a2a0cda1d912ce6baab28ebd11758490253ec4",
+          "text_fingerprint": "01af40faf76dedc7047d88cbd313b0288bdb861878520c64ce1989b9399ebfc0",
+          "numbered_entries": 68
+        }
+      ]
+    },
+    {
+      "title": "Aviation",
+      "url": "https://scoutmasterbucky.com/merit-badges/aviation/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2013",
+          "requirement_fingerprint": "de2130b4a2aa235f7eaafa6c7e7d5c7c54e9384564bfebd1204de7eb557668f5",
+          "text_fingerprint": "e90b2d1d694b43800cd59aa9e35dd1c945d2d85037063c7ad6075cf60ae8facd",
+          "numbered_entries": 22
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2024",
+          "requirement_fingerprint": "564e718dc5400f1b14ed9d97346b98e023150c6d5268a296f23faf8214ac19a4",
+          "text_fingerprint": "fbfcb760789ede2fba828add374d554b317525af8243942cf0a8039c6fb635dd",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "86fb399f9a90f3104f5e306ba7a6840771154420664a5df1c2826dc7a9e39d09",
+          "text_fingerprint": "a7e381d6ffeb14c7472e71c13c4d824c99a47ecc10920a1baa30b3cc4772a606",
+          "numbered_entries": 30
+        }
+      ]
+    },
+    {
+      "title": "Backpacking",
+      "url": "https://scoutmasterbucky.com/merit-badges/backpacking/",
+      "versions": [
+        {
+          "year": 2008,
+          "display_range": "In effect from 2008 - 2014",
+          "requirement_fingerprint": "a2efcb17a84f0c1886e348272bd4d5c742b93fef489c5306f25edbbf53c43203",
+          "text_fingerprint": "28316266871a1129f3533beab303ad171daf8c95c2fa703ea4780754ce53ad33",
+          "numbered_entries": 36
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2023",
+          "requirement_fingerprint": "c8e6ffcefe053bd78e92398405dea9fcd4b045fd65c3b51b813944210439babb",
+          "text_fingerprint": "0a0e5a6894e5b2662bda7b738894b5e59a05245dc288258320c1a1125edf5ef4",
+          "numbered_entries": 37
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "af6e2eaa82c5d62f2cc82d80dc8bc25d77a50fd195ef3fb9615ce5bb88025bdd",
+          "text_fingerprint": "8f6aab563dd4a77a4738aaab5d59067a4739c03fafa0b0661d53445220e846ac",
+          "numbered_entries": 37
+        }
+      ]
+    },
+    {
+      "title": "Basketry",
+      "url": "https://scoutmasterbucky.com/merit-badges/basketry/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2014",
+          "requirement_fingerprint": "aec7d8f3f7db4b563c4dfff51901afbac63515bb7b948b7f41578afeeb398684",
+          "text_fingerprint": "fc472e26b6b42c058ccf63e5caabe2c01efa85a0d22efb820f0456c2db268be1",
+          "numbered_entries": 8
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - present",
+          "requirement_fingerprint": "9424cdc3f1a483a193c6bde4c4442d93a393c87e404b15537b774a28e6d24b07",
+          "text_fingerprint": "9a343922b449293e3eab866ff44740e17693364a93bc14eb50126cd1b8726026",
+          "numbered_entries": 10
+        }
+      ]
+    },
+    {
+      "title": "Bird Study",
+      "url": "https://scoutmasterbucky.com/merit-badges/bird-study/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2012",
+          "requirement_fingerprint": "5bfc8424e95dce360ebe93984f0086ad48cf5bf98e64d26bbe477a7ba777f962",
+          "text_fingerprint": "744e19dcf34dd0fe2d47752ee80ea3af21a7963351283e657b09d9c63b3d2585",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2018",
+          "requirement_fingerprint": "a0bbf53ac01361deb0cc09aafa3b7056008554ae1dd903cba63422e614bfabc9",
+          "text_fingerprint": "b79ba3bc231c9f93c4715711f5becc211706115b1c15cb81044703bdc33cf7d3",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - 2023",
+          "requirement_fingerprint": "fda45e66521f396ccf3b0e72cc78b9fdfb1ae8fdb99914f6bef4fb47d57ae27a",
+          "text_fingerprint": "615b8b6615619c54aa67a1e6febf6ff317be2e7a2e1803bcc3e7ed8202c3033a",
+          "numbered_entries": 35
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - 2025",
+          "requirement_fingerprint": "174930710dd148eeb0f971243e4b27176b7caf45890b1965e8663bd16472d4ed",
+          "text_fingerprint": "bf5242e95906d61812350d26f601978c94fc4d396f5651574bb81fef3bbde862",
+          "numbered_entries": 51
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "59d02e60001fadb44b0750c1289256c07b4c4540e2340dd16385ef99b4daadd6",
+          "text_fingerprint": "0c690c3d5135bb4eca7b55babea7893f5966272f11d6ea4055c82d763a39392a",
+          "numbered_entries": 56
+        }
+      ]
+    },
+    {
+      "title": "Bugling",
+      "url": "https://scoutmasterbucky.com/merit-badges/bugling/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2019",
+          "requirement_fingerprint": "4ab4da0ce3f65b6fb7eb00724df5b726179ca9b9fcf63f15cf632f13a6e69be3",
+          "text_fingerprint": "20ba0a7183f5425c101d25e4c5ce0e80e191330774bd4396cf8481c6830f217e",
+          "numbered_entries": 8
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - present",
+          "requirement_fingerprint": "472a3f0fe49e351818d88fbe18452e921422f7a9c4b06782957c0002016bd89a",
+          "text_fingerprint": "bd542804447afa586557fa04e16e03040d571705e1f8674f2af782a36a139338",
+          "numbered_entries": 8
+        }
+      ]
+    },
+    {
+      "title": "Camping",
+      "url": "https://scoutmasterbucky.com/merit-badges/camping/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2015",
+          "requirement_fingerprint": "6bc0a4dbb4a679e25652e4e9c808fb3bce243cad414917993ccec6b0b0e1e160",
+          "text_fingerprint": "d2212a1a02f6984cf955fd7f141857e7096f3aa9336d6e26ebe13f708e5cd4ee",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2016,
+          "display_range": null,
+          "requirement_fingerprint": "809a0c14663a898f02239262898e5edf2f1b01001c76baae7e394aea502b6bad",
+          "text_fingerprint": "7fc50965609d406f64f750e798904deb56b94a04d54253734a662a9aa3f84bae",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2017,
+          "display_range": null,
+          "requirement_fingerprint": "d00b21caecec27ecec85e97fa572ef43d3f69dc08316130039d41adea42de1c1",
+          "text_fingerprint": "7eb44e2b7021386e3a3cb977fce1d428a5b9043347efabbb6f09154e074076f3",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2023",
+          "requirement_fingerprint": "63643575dff3864cddccc9aea2243fbb71d6b9bf3a74954962ede5451e94d449",
+          "text_fingerprint": "e6f85284bc1946d0ff03520e27c7ea59982a70ff84d3d32b677ddae9504df88c",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "23d611eac7a68c6facc8fa2082cadef3f95562dd879b2ca5431456480a528195",
+          "text_fingerprint": "855785d7fd655c6e4afa6b733608b6790da8a9857e6d4bf19554b592200f5f20",
+          "numbered_entries": 46
+        }
+      ]
+    },
+    {
+      "title": "Canoeing",
+      "url": "https://scoutmasterbucky.com/merit-badges/canoeing/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2013",
+          "requirement_fingerprint": "af5b6e9c53bc0fa4e6d29d29e221278db4dadba8fc22c1ca59a0a154bb5f011f",
+          "text_fingerprint": "9e35038e73aca5faf997cbf2d29a8c9e3e2b07b2f46d964a7a9f9999b44f20fb",
+          "numbered_entries": 55
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2017",
+          "requirement_fingerprint": "e055244f9cf440de802d45d87d10944af3ad03fd26d2480652ce3bd2088ee541",
+          "text_fingerprint": "131786f0f6a481c77b9f79ed6a82eb1bd75e8a3a6e54822f4b6cea4db03bb642",
+          "numbered_entries": 57
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2021",
+          "requirement_fingerprint": "e7401a6a9d3d920266f7fddbe0c44710f0e1a9c66660c90f2a7a0665dcc25524",
+          "text_fingerprint": "4ac6f5d497641fe79b9f94d474e5cb967fba995a6d92f33e79c9609e8fba7ee0",
+          "numbered_entries": 58
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - 2023",
+          "requirement_fingerprint": "e180df46c50916088835cee40227c259f6770a8e8844605da0e13cfe24a876be",
+          "text_fingerprint": "872c8f6e6219af0bc50b91ee1e16479b45539ae2180101da1feed91d8a928e6f",
+          "numbered_entries": 51
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "26f5cc6c689d5f11e296cd224437d48b417956b8319ac9fcb5954f436a4d157f",
+          "text_fingerprint": "67f9ee524b2914e908bfffedb5ca1fd483906c52a149ba03a04e7c1bb3d354e4",
+          "numbered_entries": 37
+        }
+      ]
+    },
+    {
+      "title": "Chemistry",
+      "url": "https://scoutmasterbucky.com/merit-badges/chemistry/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2015",
+          "requirement_fingerprint": "db120d94f84fd54652164f85948655f21c7e3f31d0ad2536514328a3e57aa5ed",
+          "text_fingerprint": "f865691867e6951ba56eba5c7384a29b042a39e8bfd749158fa18bb029f7b5c7",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2017",
+          "requirement_fingerprint": "af4c6d999db95a3814b7c1c761b6fd62b9da38e793f4a168cfe40b4ccbfffa8f",
+          "text_fingerprint": "7606026661e75856340960307eb4ab8a90fd2c8dbe375f5324a343b97ac9ed7a",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2019",
+          "requirement_fingerprint": "8dc983cc4c3ac3a43815604e74512ac9cf70d3ad4c2ffd5465d3866ad335aa3a",
+          "text_fingerprint": "e29570664d8727e8aca75ae07338403a5dd2deeac653e9eb073ca6f8de98212d",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2024",
+          "requirement_fingerprint": "d0820ac4477227dceec9d1508695e27322edf4e4bfa0b06e24d093705e705cdf",
+          "text_fingerprint": "64e3fa633556c2f79e0199c5fdce83b94729f02a224c0bf07d88543f34011b9e",
+          "numbered_entries": 28
+        },
+        {
+          "year": 2024,
+          "display_range": null,
+          "requirement_fingerprint": "d5327c868109c30e3c25a71c413dab74c3d9d96c90d898c67c82d019c4b36a87",
+          "text_fingerprint": "7ef760e18de57c4056cf9ba7715f32d12ac6003bf1ebca6288a3f454fe02bb40",
+          "numbered_entries": 27
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "377f28cd38464ed37352e7742ee44f4072540d79e18a98f51b507fec85e5e887",
+          "text_fingerprint": "bb4312aad8a36b755b580531659764a12a1be7cdf6b58aa33632d4d82398eafa",
+          "numbered_entries": 24
+        }
+      ]
+    },
+    {
+      "title": "Chess",
+      "url": "https://scoutmasterbucky.com/merit-badges/chess/",
+      "versions": [
+        {
+          "year": 2011,
+          "display_range": "In effect from 2011 - 2012",
+          "requirement_fingerprint": "6c00090502386eee60612e6bc26eb1a762d34d453b82d28f1e3648783895771b",
+          "text_fingerprint": "a331f70caaf5f2c2404038721b618e3c1fdd10fa8674b182675ec7282c8e2403",
+          "numbered_entries": 24
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2025",
+          "requirement_fingerprint": "8cdeabdcdc7f79314a15261a145d86d18bf83ce8e72f8f0338e592fc76db5709",
+          "text_fingerprint": "d5866943d9b1f4c97dcc91d36dab676ab07f9c0c0c934da70900311f73bc21d5",
+          "numbered_entries": 24
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "d197a7910cb68744cb3ebe3f2f4e7b2a1431cc00233e40dc76f7ccb5bfe48e21",
+          "text_fingerprint": "5fd04c4e619e2f214d264642d4f18d881340a6134498e1f93b560f5ae167002d",
+          "numbered_entries": 33
+        }
+      ]
+    },
+    {
+      "title": "Citizenship in the Community",
+      "url": "https://scoutmasterbucky.com/merit-badges/citizenship-in-the-community/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2012",
+          "requirement_fingerprint": "32379f9fc97c26c97b5d8c57368787970c43ce341655888314b553033ed45d48",
+          "text_fingerprint": "c02a05d6ba4239ff0230d2514943e5a658c0c5900469f4acfc483950ad5a2983",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2015",
+          "requirement_fingerprint": "76508514d2d7f3c1e21a2511250a1b2b567173cb743b5ace3d7eb3946b4dadfe",
+          "text_fingerprint": "9838f0b4c3d0fe06fcaa34207d6fa67e8b99a446db8f0a6cc4dcbbe85eba3913",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2024",
+          "requirement_fingerprint": "0d01bbae71ef96028386eb66970db8b8710317b23d320305ab38544ad6e44f1a",
+          "text_fingerprint": "0f5258d3fde7ea57fffa91a6a236084ebfc0d734d7720046b94bd9687694dfd2",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2025,
+          "display_range": null,
+          "requirement_fingerprint": "11d5f4d0a99dfc4cad1143b60fd493a4403254ca8a0275161d616b9354738f2c",
+          "text_fingerprint": "e0eaabd14c911ae5b1d46b7910b4dd8f3ef4a007a2447198dd73c522a8f03e93",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "27c898c990f7faefdac20d1b2598023bfba1ba65c2809185e6aa23b56629883a",
+          "text_fingerprint": "2600ca061439f72d58cf9ec52e08ca72b205481493a0bc67e79634bdac612db6",
+          "numbered_entries": 22
+        }
+      ]
+    },
+    {
+      "title": "Citizenship in the Nation",
+      "url": "https://scoutmasterbucky.com/merit-badges/citizenship-in-the-nation/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2021",
+          "requirement_fingerprint": "8051ba1f58925a82e0e2183e553a212eb8e857f0f346dd7472a938f136eec67d",
+          "text_fingerprint": "0967215ca3326ee736f11d71e4a75d9009d895947ede4e16662bcf706c7a0ce0",
+          "numbered_entries": 17
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - present",
+          "requirement_fingerprint": "08839de9fe96a8176ea6854834793d52ba6232c2c30918279d67cd3f6cf0d6bf",
+          "text_fingerprint": "c02b93e065010496a2bdeaebcbf505b628223c52eb38c01807900c7a45cab517",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Citizenship in the World",
+      "url": "https://scoutmasterbucky.com/merit-badges/citizenship-in-the-world/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2015",
+          "requirement_fingerprint": "479a41f22c80cc6f2cb3d94cc85a89045224c3a0f58c0296ae2590c2111e0617",
+          "text_fingerprint": "4ca7adfa50fe8261293feb2dee0796d4e76450f5934e35537c080d667b0ff14d",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - present",
+          "requirement_fingerprint": "499fa9f04819a78b5f38dd3a8f784ed97e463bf3f8af73b7e957191ff58f8f8d",
+          "text_fingerprint": "be2a419c02540a3a88cc3f0c707afbed73d92eac88fec99bf220d58f937acc86",
+          "numbered_entries": 32
+        }
+      ]
+    },
+    {
+      "title": "Climbing",
+      "url": "https://scoutmasterbucky.com/merit-badges/climbing/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2016",
+          "requirement_fingerprint": "440b2e8f2335ed619c57e71336906f3bf3cb9e6f1858fea33c891c528de41904",
+          "text_fingerprint": "2525442eff6536df1ff55721871ff3f10155fbc234da9397705f96d91837b1dc",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2024",
+          "requirement_fingerprint": "2c2e347276c3b788e46b3fc416570080a333839d653b443470dc7baf5bf903e4",
+          "text_fingerprint": "af127a03b14e698f8f2bdeb883942b049d452da7edc3d04061764bef05b53ea7",
+          "numbered_entries": 41
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "c62d74e737de5df82a236bfcf2daa8892bb1181ea3867dcbf0544736bd7d0287",
+          "text_fingerprint": "0b64e3d75ab17e40b3962f4d32d8e1d4617eb709ec5b3e04a16b0a5a72a7f938",
+          "numbered_entries": 47
+        }
+      ]
+    },
+    {
+      "title": "Coin Collecting",
+      "url": "https://scoutmasterbucky.com/merit-badges/coin-collecting/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2023",
+          "requirement_fingerprint": "6f22f3b65ace0e4c74123fd242640b5754b5da57e806e4e181cbf00fd27c4122",
+          "text_fingerprint": "203f41a004ccb36822a5d96035c0d02009fbaa121c9437e27eed1bc985875dd6",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2024,
+          "display_range": null,
+          "requirement_fingerprint": "3e519e693ac057d2b1392e0cb137eafbc070523b4fa1b02a27dc88031fcce00d",
+          "text_fingerprint": "993d5c748decf6c03872099379488945c6ec16591c5078ba29ce50c051a207d2",
+          "numbered_entries": 27
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "9b99e8b96eb9697bed19dd7e9bd55424b220819e1184dd56876d3b1fb67ba3e6",
+          "text_fingerprint": "5a3dcebc21dcdc7c2e9a3171ce4f1c70c375da432c4065a7670e0c47106750a8",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "Collections",
+      "url": "https://scoutmasterbucky.com/merit-badges/collections/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2020",
+          "requirement_fingerprint": "4e2e3b9591b86e1505089b0d757a072fa48dad09479cdea0ce4b780133157cca",
+          "text_fingerprint": "28b2b362dcf665d41ac186cc8f0479475a97e59f30cb97f4ea227cf0bb840376",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - present",
+          "requirement_fingerprint": "22f4e226c9abff736c9a21632f320b1556ed5ff038c219c8ba900bc99edda36f",
+          "text_fingerprint": "d9a5f8d7681eb9d37288b93be79426f16b728c610cac532b6b9bd68532420153",
+          "numbered_entries": 20
+        }
+      ]
+    },
+    {
+      "title": "Communication",
+      "url": "https://scoutmasterbucky.com/merit-badges/communication/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2012",
+          "requirement_fingerprint": "dc84ec20a8e41e811df47685d2d7a46b55e91f78b5ac7169e8315bd9fa04a57f",
+          "text_fingerprint": "32252569a7f1d417bde842b13c02243ff411ec6327b910751502f7c6b16fcdce",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2013,
+          "display_range": null,
+          "requirement_fingerprint": "2158702cebc0353b5d87937a7a4558b649be656a1af25e995c8b869670c41fe1",
+          "text_fingerprint": "dd8c835f9b07ee74cf8c9cc62875f61a677b10f97a5a9e464c52f64d2758165e",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - present",
+          "requirement_fingerprint": "e8b92dcef9b0eb1515a95a6fc8cab59f542c5fef6992d8463bf3b08fd74fda53",
+          "text_fingerprint": "ff2850235bd8d32218dd70c75b061d13c2dbed0af795f57155f7da7578a40541",
+          "numbered_entries": 18
+        }
+      ]
+    },
+    {
+      "title": "Competitive Gaming",
+      "url": "https://scoutmasterbucky.com/merit-badges/competitive-gaming/",
+      "versions": [
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "62925fd2edf6e5d5b10f405ffa4ed16661166590a784b50af67ab6708d4ca40c",
+          "text_fingerprint": "e9769b4456cee53c76901e0995cd09e5af565d4020269488001e4015aa990059",
+          "numbered_entries": 33
+        }
+      ]
+    },
+    {
+      "title": "Composite Materials",
+      "url": "https://scoutmasterbucky.com/merit-badges/composite-materials/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2012",
+          "requirement_fingerprint": "fb228c03c379e8bfdaedc0e54063dc16722af4f700bfa6a9ca5263154b5050ae",
+          "text_fingerprint": "fa6ee97ff78c04a5dfa28a9415c6c0eaedf2aa36a6ae93c7e314fffd4511713c",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2013,
+          "display_range": null,
+          "requirement_fingerprint": "540cf326c67b921f058ceb95e0c62b24a6f585117c44c820eb906beae2f08a50",
+          "text_fingerprint": "eee1357377ee083b7974505618dd73aa9fc24b83ddc6e2c6397295dbf99b7041",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2025",
+          "requirement_fingerprint": "ec06c7c89ae59a649a93b27dca4f6fe2b079c00415311a8aa02d5682a4b28d0e",
+          "text_fingerprint": "c0fcdeda8ca531a64f2aeb6086e7b555cdec32af3c99f443e1ca9893f81897cf",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "7d7d489c124232ab7e7416fed605ed92ea4833afec9a50a5ab2234754258d931",
+          "text_fingerprint": "976caed6aafd2f533c3ebbd734c90f321e1067a438d65808be4f9f7f68541cbb",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "Cooking",
+      "url": "https://scoutmasterbucky.com/merit-badges/cooking/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2013",
+          "requirement_fingerprint": "c925a272bf2b63b7730a7d5911f1e42326aeb7261fe9a648c1c2418f9e5a97dd",
+          "text_fingerprint": "57bf2a0bf7ca150db61ba25b65b03bdf6d9c7982bf2e2a0355445a3e561cb9ff",
+          "numbered_entries": 35
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2015",
+          "requirement_fingerprint": "f67449085db082f4cace6fca2f615caa5141b270f692f21f8d6e847a9de85910",
+          "text_fingerprint": "1fe66a42c314887ca2c50f4cce83180b9d723a5a184f53085ae345307d6d7787",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2022",
+          "requirement_fingerprint": "0989cc2b6f40a8e955edea934790d986f271d4d5241d9a30e76a11fe70a89afe",
+          "text_fingerprint": "2eaad5fa0813764d435a7adda703e53bc139e7853a644d1e5005f92cbcd4ae4f",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2023,
+          "display_range": null,
+          "requirement_fingerprint": "d7a4a95956d3de211868495857c877c714582df402c44e233ede0b28e94807d1",
+          "text_fingerprint": "55d1941b43bdce92f4b8b563547b0152e39061b84f98f5143802588aace3b7f0",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2024,
+          "display_range": null,
+          "requirement_fingerprint": "48322d810b962bd20f3a11629f0d8dd852f0c0a50117d3a1d401c3ce9d07d2b6",
+          "text_fingerprint": "b76105988001f7a7ccae32fbbca9d1d87c9614194bd1632f86423df5cd6f8363",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "abec1d564dc5810235346218e624b9d48197d7ff49ddd6dfc96fdbdd91ebe30f",
+          "text_fingerprint": "40628a99ae259cf393a6be984f56f88ade6b2619075428ecf4b7a08ee8fe624f",
+          "numbered_entries": 43
+        }
+      ]
+    },
+    {
+      "title": "Crime Prevention",
+      "url": "https://scoutmasterbucky.com/merit-badges/crime-prevention/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2017",
+          "requirement_fingerprint": "02b63876808217f5acdf95eddf7cfcf2a245ef703f384ddf28764b856cc2381d",
+          "text_fingerprint": "97b406710f6c4a80b17c604cde2db3b6128950687ac2092c32b851dcaef57be3",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2024",
+          "requirement_fingerprint": "cac9570661f7386d6de36ef50c24b2615971b492808508987d7a70c55b90aafe",
+          "text_fingerprint": "4ca66b5d6343ee439e85258dc23c2714afb3ca61046ec713126529ecfabcbab5",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "09d732617c31c5d9b97314b729a89e4686d0f00f7abffce68285a6f6ce714d3c",
+          "text_fingerprint": "e84f3775e76291447fe033a6dac16bdfcdcfa917871fe40eeee88639d6901dba",
+          "numbered_entries": 50
+        }
+      ]
+    },
+    {
+      "title": "Cybersecurity",
+      "url": "https://scoutmasterbucky.com/merit-badges/cybersecurity/",
+      "versions": [
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "eb17fdc455e302eddb9d0ccd7be83f49234494412da87be0c4c02e62d71ca68d",
+          "text_fingerprint": "7dcecde81a71a1820ba929bdd90623eaf30ed82cc743303d8a157383c11daa5f",
+          "numbered_entries": 50
+        }
+      ]
+    },
+    {
+      "title": "Cycling",
+      "url": "https://scoutmasterbucky.com/merit-badges/cycling/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2012",
+          "requirement_fingerprint": "4af21c1c1198cf988b02149c4bf9178091dc85fa5cfa7b28adcecd222848af51",
+          "text_fingerprint": "15eca8be5ee52177a170a7aacdf03ccafc266c09d5eda5cbf119d9aae6001bc7",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2013,
+          "display_range": null,
+          "requirement_fingerprint": "c7b70d42e1bdb91c4acdab04bc900742f7d5c158742024a0d8809a9461280648",
+          "text_fingerprint": "b228a9717c3d2c8df9a5c209f90bfe82bb4bab8754b927014d5758772b76b1f1",
+          "numbered_entries": 36
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2022",
+          "requirement_fingerprint": "7a1dbdd654e312865518ff89a629af2181452e226516d1d79c92111f0c5c937f",
+          "text_fingerprint": "abc8dd29221f59bf19926be4a57bdebed5a5af0ce96cebc9996238e3b542d076",
+          "numbered_entries": 36
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2024",
+          "requirement_fingerprint": "8bc224c89c30d2c79ba4ec39b2536315e110ebdcd75a098b408ee8bcca4d76b1",
+          "text_fingerprint": "c61edf9580dd988a894033da45df21a2160073abf7aa4aad29c420ef1ed4e4ee",
+          "numbered_entries": 37
+        },
+        {
+          "year": 2025,
+          "display_range": null,
+          "requirement_fingerprint": "66300afe607975625667b041f56ea0cb4e3d9cfba7b73b791d25bb8afd63619f",
+          "text_fingerprint": "b6d2705cb1a9c17010fd2604a055e1694da44e7bc456ded81562482c200f0fde",
+          "numbered_entries": 38
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "ffb8f581a0d912f20bcba6b4e3994664272c65f1cd8e52e0a7ce7ae5ed6e986c",
+          "text_fingerprint": "cb60fcc9f54cf803e7846823c7d6852527400b447edd4322d5daa22088a05178",
+          "numbered_entries": 35
+        }
+      ]
+    },
+    {
+      "title": "Dentistry",
+      "url": "https://scoutmasterbucky.com/merit-badges/dentistry/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2024",
+          "requirement_fingerprint": "83837bdd2e7d6832da8b0c9f26e09c7399a698dd17644cc55e04f94eb8e3f546",
+          "text_fingerprint": "b2bcd7b8f0d9cb07a41ef65f7a5e3121d5fb0578bb96b542cf17d21d73210b82",
+          "numbered_entries": 24
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "1fa675aa6e279c32dea901c6434bb8d1842e9623436a04129ffa3370d41b85d5",
+          "text_fingerprint": "5c318cdc95a6f551f01ae595725efc572a3d9248f4fb3b269f96d5afec31d2b1",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Digital Technology",
+      "url": "https://scoutmasterbucky.com/merit-badges/digital-technology/",
+      "versions": [
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2020",
+          "requirement_fingerprint": "757d1014be1cba99ec7bd298f939b76966100fffca2c15cdf910276391a825f8",
+          "text_fingerprint": "da247e145805df1e26f0ea5c3b18e16604eb900ce36ddb645a1fd7c60817da08",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2022",
+          "requirement_fingerprint": "b24a1daa78d780f7422386a7cd9234ad826b5842a488f46423e299f160882b19",
+          "text_fingerprint": "08b8d1e2f2589ecff775cf85bc86418cccef692850d6c2440fe06bbd1451209c",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2025",
+          "requirement_fingerprint": "405e6dee96b22a912051607cf11c0b1f66f857900f16fb9aa621bbed5aa9c65a",
+          "text_fingerprint": "6cac05625c1dc1780229101b0515c453b44999ead2033f9e3378f2356567f2fd",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "7e5c6f581708d59307c4797249a7bd9bf2d281f073287769bb5fb07f537c8bbb",
+          "text_fingerprint": "f28bc97f85cf1140d678e30e2c398705b8065a7d4e0ae6577dbfbf925f208a71",
+          "numbered_entries": 41
+        }
+      ]
+    },
+    {
+      "title": "Disabilities Awareness",
+      "url": "https://scoutmasterbucky.com/merit-badges/disabilities-awareness/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2013",
+          "requirement_fingerprint": "2cf9d1f195e884a3ed80a0860498b7762b13ffeee340311f5b0408ef93967ce1",
+          "text_fingerprint": "eb3304b2128f00fc466d3eba5253837d663eb7d0a2adc2f656e8ea9b520e2655",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2016",
+          "requirement_fingerprint": "3745cd7c8414fcf856e715b3ea081dbbe651855acb54f5f40e67b4e4a2c48aff",
+          "text_fingerprint": "0993aae447e08ffea594e917e260b7ff40f4733907033de798502b696e24fff0",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2020",
+          "requirement_fingerprint": "192f1e53b2b93d451e39288596b7bf54a4cf78f605bab3b5ac94ea1a2ccd71c7",
+          "text_fingerprint": "ccfeb571d6019bf58849606425e13d659b8fff2ac68ae1b1477ef5ebe14c4124",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - present",
+          "requirement_fingerprint": "7ae2daa9397b2742673aed4678a529e2e0d424342d419886608dabe315921da8",
+          "text_fingerprint": "749d76f765f5a54b1902bea2895005e9f2c9f6455b349bdf36196febd1865c48",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Dog Care",
+      "url": "https://scoutmasterbucky.com/merit-badges/dog-care/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2012",
+          "requirement_fingerprint": "439a07d441b7e3ef7a0aeec61b6822456b54f09dd8f25ac215678697c2df7d0e",
+          "text_fingerprint": "97987617ad2f46e00bd65c6b0c09edf631a9498ab7f5ae28d6dd7c71db170775",
+          "numbered_entries": 28
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2016",
+          "requirement_fingerprint": "885a6c08a253371d59c960d65af3ef7995c6d7654a3b4cf23c3a0940a958b035",
+          "text_fingerprint": "848d4a02fb3172952368237bd5f1d4330c82ab85e18bd7cdc83581cde09cc7cb",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2024",
+          "requirement_fingerprint": "81fcc5b674f621bafb3ecc2c18cdebf210c515ecbda44ac4df751a7f54fca097",
+          "text_fingerprint": "efb5e6b2c72fcef3a3fb95c5e98d75f55f1f8b3d6e7d075312b501d6010f2e87",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "1dab70c44de942cf30aa4d6e061328ac34084f80db082dba524156428da3330e",
+          "text_fingerprint": "79b41103c0d1f186ded45b9c3d150218d3b1b2e77a12dae55fae8857922bd947",
+          "numbered_entries": 32
+        }
+      ]
+    },
+    {
+      "title": "Drafting",
+      "url": "https://scoutmasterbucky.com/merit-badges/drafting/",
+      "versions": [
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2024",
+          "requirement_fingerprint": "810c4f99aebbf1875e8890b6d88c754ba19ff613715e9a64a3743f43f9bbb251",
+          "text_fingerprint": "8f4da07b0f5a805a989a303dbebb0441a96da9a784e4980e7b354daa5baf6a61",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "fe5c6f296b5353004ee86f1fcb21072edc0a0257318ac00bb9d1af213579c057",
+          "text_fingerprint": "4edbdd066fa3de61ce424aa83ed97c7a22b25cb730d7d0fdbce46e7619090212",
+          "numbered_entries": 26
+        }
+      ]
+    },
+    {
+      "title": "Electricity",
+      "url": "https://scoutmasterbucky.com/merit-badges/electricity/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2013",
+          "requirement_fingerprint": "34b9ba9a0eaa51b43bd80eaaf302811f644c102abc8f1d120a98c12e1e1a86dd",
+          "text_fingerprint": "a0baaf45756f5a979bd3d8b2db57b4010b0dea7bf217fe0da81d3a2071896a6e",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2020",
+          "requirement_fingerprint": "d72fd63208e7bb862a4918b57d41b6ff1a8db14cf3e0c85a1b7b7187c9d014dd",
+          "text_fingerprint": "b087df36b0aca1d960d49e472862fda89f58b95d5ae552ae4b74c480d5afe96b",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2024",
+          "requirement_fingerprint": "8ff10fda64fee9a86c9fca71d98fce0d14591425c0846d70ac21a2ed035a52ec",
+          "text_fingerprint": "c445bd0fb871b3fe29ec49fb13c3d3381a4d4b57a7cc50c70aa0ad72a6d06555",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "9a7e651c552a0ae6f284a26b4aba4634ff1d8fce49ae1aab266de4052d4ef2e9",
+          "text_fingerprint": "a36fd629cf3aa0940991c578f9ce62995fd3346dcdb6822949a4847d0188f857",
+          "numbered_entries": 37
+        }
+      ]
+    },
+    {
+      "title": "Electronics",
+      "url": "https://scoutmasterbucky.com/merit-badges/electronics/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2017",
+          "requirement_fingerprint": "6ed60ec83e7f4501343f945282c6c9957eefbec79c1906f09eeb31387168dd82",
+          "text_fingerprint": "059e6ad26e2a2f15b5f6ab128e452a658694217d61574db85d94b2a0e10844a7",
+          "numbered_entries": 16
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2020",
+          "requirement_fingerprint": "f65b841a6fbd6917f3ff2440dcbd22e08801c71dee390621713d88d80e391256",
+          "text_fingerprint": "9a522d48e3871432c4f49690ae6501180d5d3b20966def70c205136f09ee37dc",
+          "numbered_entries": 22
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2024",
+          "requirement_fingerprint": "ca68a25c8ffa580c246c36bb7e6d25348b1ebafdf3f6dc660118efb0055c7315",
+          "text_fingerprint": "2248d9184f60c2299601f15461f6e18efeb353fa16d36ca4f2c11556958726d7",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "61995f543729d9c5d7f2998338c541d886454880077d37784b90c2ce7196c837",
+          "text_fingerprint": "6d1bf07668617ae766bb2d449a30b383cd50d4bfd642ddc3175a0fc431860245",
+          "numbered_entries": 24
+        }
+      ]
+    },
+    {
+      "title": "Emergency Preparedness",
+      "url": "https://scoutmasterbucky.com/merit-badges/emergency-preparedness/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2012",
+          "requirement_fingerprint": "d6d6fc9e383a371a87d184b71a9ebd3ffb73d918ea5d9ef753b495718dcc0aaf",
+          "text_fingerprint": "582137b31e7b751c53be9e4a09f6deff33c4fdffd051eeb81b7520f9a78fd5ba",
+          "numbered_entries": 46
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2015",
+          "requirement_fingerprint": "73b4ddede95d8cea22043a6da7d923874bc36b0fd87e9b85109eb879b166bb4e",
+          "text_fingerprint": "de3fc22d29b94fb50a12913e704158172f62e3587603c9a16c0de4669a8e3441",
+          "numbered_entries": 46
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2017",
+          "requirement_fingerprint": "bd208ee255d2a5b724c02b79a8fd96a923a2b1f5746e1b3bd9242966c1c91398",
+          "text_fingerprint": "a83686486d48b6499b9ea08d05f1dabf4d7e2f7839d8626e2ef251e3706a8575",
+          "numbered_entries": 50
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2024",
+          "requirement_fingerprint": "0a96267f3b75da82387dc2d73f74e3326054ad2d641f579cc8ca2e5a093b14fb",
+          "text_fingerprint": "b86a4e5cedbfc8b27149caf94879218e155c94901a391355041cbbdd5188a3c6",
+          "numbered_entries": 50
+        },
+        {
+          "year": 2025,
+          "display_range": null,
+          "requirement_fingerprint": "12b01d42dddb6123019f830d286dce0eafbb4cc72716cc3c5742915bead390ef",
+          "text_fingerprint": "861b96d0c175ec6290cca2cdcc6c2ae4e76ecb507dd492b9e01d74beac22dbba",
+          "numbered_entries": 59
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "d2cfe2ff1b6f62ca2f2efdd7a48cbde520f025a8126a0497d8954486db4ed49b",
+          "text_fingerprint": "29c6b70199bf535ffc7419c3cd5a981926362e3175501d896ce7f9192f96a6e8",
+          "numbered_entries": 59
+        }
+      ]
+    },
+    {
+      "title": "Energy",
+      "url": "https://scoutmasterbucky.com/merit-badges/energy/",
+      "versions": [
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2024",
+          "requirement_fingerprint": "6326a18f7a426f3ca14c736ed5872fecc3d45ca8a7cdb8622ef22e3ae7d2f0cd",
+          "text_fingerprint": "b6f4d5ee608f43601918eceeedb676a595afaaf10dca524147822b9a0e211238",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "35c179cff280ebb58500e818b776231578e7ac8a2d6e699d0cf4dcf659c7656e",
+          "text_fingerprint": "6596eb06776e6212125ae3705fb27360b78cffc277ddc6f063ad6f017f2bb1f1",
+          "numbered_entries": 34
+        }
+      ]
+    },
+    {
+      "title": "Engineering",
+      "url": "https://scoutmasterbucky.com/merit-badges/engineering/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2023",
+          "requirement_fingerprint": "76b3769ebfd4f3d806f753506a4d07bf636a3ef068eb87dea5921086d5f86679",
+          "text_fingerprint": "041e67582a20331a21361ef8238b35d62604e2cdb754ba8d8c35a6b567eca4aa",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "efa95d038e9c43c9bf88e43605a4769f73c249b4c9f20358c0642e607162c174",
+          "text_fingerprint": "be8f585d25ed444abc1ce003db607a2be7599795d5601f9b9db10d2e6d7881b6",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "Entrepreneurship",
+      "url": "https://scoutmasterbucky.com/merit-badges/entrepreneurship/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2012",
+          "requirement_fingerprint": "001c7eda61a91221abfa636981dff9c8e0a73fb37c8cf8cb5b7c4370486d73af",
+          "text_fingerprint": "45e104a2ff9b58ccea567330733725baca01262e41dfe95a3a17f17f75a5c895",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2013,
+          "display_range": null,
+          "requirement_fingerprint": "6ee4dccee500ad75c4c3c4b0a27c2dfd57b4068b916cba32b00561a1f10d0865",
+          "text_fingerprint": "56c420addff5ad767ba4010a801e157f995d7ad0cf71814ead3dfe57d9d96f57",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - present",
+          "requirement_fingerprint": "e3d0898aaf27b6c77a5bc906f6c5b7054de0cfe31e9af853977ee698ac34f392",
+          "text_fingerprint": "8d208e10fb6ddddade66b0f1279187f87ca076ee2a20117e8bb2dfa0bfdbe112",
+          "numbered_entries": 27
+        }
+      ]
+    },
+    {
+      "title": "Environmental Science",
+      "url": "https://scoutmasterbucky.com/merit-badges/environmental-science/",
+      "versions": [
+        {
+          "year": 2015,
+          "display_range": null,
+          "requirement_fingerprint": "5038bb5ac8b73aa06a9752b79903aad2a1f7cf5038a9fcd71c06ad03f5debfc6",
+          "text_fingerprint": "ae65c83e1af43b5c3b2fb8059d31612dcd7244c61d0325c3e3192af5cb18bf1a",
+          "numbered_entries": 32
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2019",
+          "requirement_fingerprint": "3190c4920bb54c6421439f8af12ae6ecf2f63dae0984f680ff57b35527b01975",
+          "text_fingerprint": "073becfc668f639bd5d4b41f00e9c5482f4431a4955ed53241c083fc968ce267",
+          "numbered_entries": 36
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2022",
+          "requirement_fingerprint": "127b649f624bae9052fe358c4c37ae3aa0f8c38cbab0d10a5e00f81f233d62ae",
+          "text_fingerprint": "16ae4c425415a8524631b19c90d3a0bfb614c37f2b53da834785fb9c6f8b01df",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2023,
+          "display_range": null,
+          "requirement_fingerprint": "71aa04481b23ae041f303d4338c88b74122855723b9b0873c02fe4e0950da8a7",
+          "text_fingerprint": "cd2505961a08afaf70e2c3ee0025bde68c0c649709f589ad964dd44e692a7ebb",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2024,
+          "display_range": null,
+          "requirement_fingerprint": "034b54257360259a7a7a25e785b51f06ad3eedacfe574c0fe3282927432bd799",
+          "text_fingerprint": "273902a4481ef3701577405e7948d143c3957932c9ea2f9c887b6ffb1e939325",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "9cb907cee12365115ff48534dd536de45044c2704e08dc1b806d7639055e3721",
+          "text_fingerprint": "d232dcc4250b4656879c7013cf8d806791e67f342b4033399e69882574eedd7a",
+          "numbered_entries": 31
+        }
+      ]
+    },
+    {
+      "title": "Exploration",
+      "url": "https://scoutmasterbucky.com/merit-badges/exploration/",
+      "versions": [
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2025",
+          "requirement_fingerprint": "2dea484cffc9f8b6ae854d5b99ea4fa03910e0830d5c8b1d47eb1e5299729c14",
+          "text_fingerprint": "989a87e08f34ffdf5d20991094df6de24b7c8091855dadede294646c3ee4332e",
+          "numbered_entries": 33
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "3051c39e3d45d434a54c506838d6616c6804393182953e33d7d84a6c882772a9",
+          "text_fingerprint": "778a95d4d814330daaaa5dfa525b1d2002fba1ccac925643795a6936bcfc6ac2",
+          "numbered_entries": 35
+        }
+      ]
+    },
+    {
+      "title": "Family Life",
+      "url": "https://scoutmasterbucky.com/merit-badges/family-life/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2014",
+          "requirement_fingerprint": "a957dd0908718abea5a37802cdf9ab5ec7e68d0b322ebc4bb03e6396bddab4cf",
+          "text_fingerprint": "bd68ee9932245628bf0ea6187fdf9bf7c854b5793e2c46f67c95533b3c2e28be",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2018",
+          "requirement_fingerprint": "75042e474e57ac94e4e2ae9f18b51d7e4c82026ea141166e8cd52ad3f02fcb4b",
+          "text_fingerprint": "0b5641424700d52af16b226eb54051d18a8b7fc81524aa10dcf20258931669df",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - 2022",
+          "requirement_fingerprint": "1653632cb74e4b7468cd6cb6643cf69e55c4ce48726d9c9c3dd2ae3f538db7e6",
+          "text_fingerprint": "4ef7d640806528ed2934cf3966719609534576829feeb0f6402c12d88904d3c9",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - present",
+          "requirement_fingerprint": "b6310b826d3e0275900a44027f0b12bbeff7237b6e7d96f25f92066d058113af",
+          "text_fingerprint": "0ec741d000728d96af439fc3513cd358404c2a1d4f866e1c6102fc71c8b41ae1",
+          "numbered_entries": 19
+        }
+      ]
+    },
+    {
+      "title": "Farm Mechanics",
+      "url": "https://scoutmasterbucky.com/merit-badges/farm-mechanics/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - present",
+          "requirement_fingerprint": "0f89f1f4ad1492bf5b10904fe6acd5d2e5ac2ad4c7937355c4aea8d3facd1d47",
+          "text_fingerprint": "2bc49f93faa33aa854dd043af600f15c98b374cc795e110a73dfa6700fd7b670",
+          "numbered_entries": 24
+        }
+      ]
+    },
+    {
+      "title": "Fingerprinting",
+      "url": "https://scoutmasterbucky.com/merit-badges/fingerprinting/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2023",
+          "requirement_fingerprint": "66297a66397f24f974e837d62737087446429c6e23a66a6cac833da9b05be03f",
+          "text_fingerprint": "120060842d673de3e78bec32a8d3b5feed1c52c7a7e6800ce8629a9e0b87877a",
+          "numbered_entries": 10
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "816de2a214f4e604d69c9bcb64d23928dcd44f6924a9c589c1a28f4f379acc6a",
+          "text_fingerprint": "88fe49650c377d33e2171c4b9bbfadf05f44c3f39ea4642868fad12420e7b519",
+          "numbered_entries": 13
+        }
+      ]
+    },
+    {
+      "title": "Fire Safety",
+      "url": "https://scoutmasterbucky.com/merit-badges/fire-safety/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2012",
+          "requirement_fingerprint": "60ef50ec15160276d8e0727884d75769a86a202516c3cb3bf621844bd2695aee",
+          "text_fingerprint": "98f0ed29770a1dc4ef76a2410d8d265f31d4a11f5e80d5d48c003b4256312c8d",
+          "numbered_entries": 33
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2016",
+          "requirement_fingerprint": "4d74e8dcd01ef2f249a0ba66b9d1b3e8f0ec3c866618bca77638e09174d2457a",
+          "text_fingerprint": "f5e7fd1a9ec53205d69c4477dc15a078606801442abcbc1f1547fa120744d54c",
+          "numbered_entries": 33
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2024",
+          "requirement_fingerprint": "7eb5cc0e3cdb14bc9b215afa9b67f16730719a25c0965f92d073941ea27f7802",
+          "text_fingerprint": "b3a92096a853c80ba85b376b01ef3df6fa2a75a1a49696d2040b43e131ef6a97",
+          "numbered_entries": 33
+        },
+        {
+          "year": 2024,
+          "display_range": null,
+          "requirement_fingerprint": "dea5916d1342d89bb453ba2bbcfd19c5ec6416cad25f4e327b3f2f0eaf75906d",
+          "text_fingerprint": "b83e8b5a55ca68b15acedd463d8524790ba6b491a782bfdf184273572c692f69",
+          "numbered_entries": 36
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "d697c522bf896a3f417ef9c3b5aa0e1c37b328b087438bd026d94bb586632013",
+          "text_fingerprint": "c065b87d22684ba5b488624d63c7040dd4cf6a7425dbf3227ec73cf2dd47c385",
+          "numbered_entries": 50
+        }
+      ]
+    },
+    {
+      "title": "First Aid",
+      "url": "https://scoutmasterbucky.com/merit-badges/first-aid/",
+      "versions": [
+        {
+          "year": 2008,
+          "display_range": "In effect from 2008 - 2014",
+          "requirement_fingerprint": "42f6e9f32d21cea4d4d2441394ece7e9b4805464e060226c1c6f41af86adf1d1",
+          "text_fingerprint": "03e2ee82454f40236ff326aeb9286683abf39ccab1b67d2b7b046a2ccd9435eb",
+          "numbered_entries": 32
+        },
+        {
+          "year": 2015,
+          "display_range": null,
+          "requirement_fingerprint": "d1b1230f2235f84bccdf26cd4b25f719d14db9e37b2823b6f648bf940f90d122",
+          "text_fingerprint": "eebe3056ad5a1a33d2e54ead02c3ac53f3eaa9fbee857da2114e23a44df3e7eb",
+          "numbered_entries": 32
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2017",
+          "requirement_fingerprint": "e3a00c7b6fb58c85b100e386208ecedb23dcba1f94ab130bba9730a3cd6d34da",
+          "text_fingerprint": "0387b0facec81abd839c87e2d5c76fefda45fd8a96c92586475b90fb2d1d67b3",
+          "numbered_entries": 32
+        },
+        {
+          "year": 2018,
+          "display_range": null,
+          "requirement_fingerprint": "80cc101d9e7a81e9532a9503bde86744e3f3f891c46170fb427d107e280ad1b4",
+          "text_fingerprint": "c22fcc5275cde2ce5f7cb73524b329f0462f1b2fb07e1a0ccec390d826deb844",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - 2021",
+          "requirement_fingerprint": "f1185dd55cb4f7ee674baf1223e39b0d6c5d78b8fa52172b600eb44a1d1e83e4",
+          "text_fingerprint": "2a6feb11d63c4493cc9801da8e1c4c38afddf2c556abc04c1a603a8578e5b14c",
+          "numbered_entries": 48
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - 2023",
+          "requirement_fingerprint": "3172c3cb53a55c8a48b9b9e4d5667febdebd21809c53a304dcd5c8a1738b6c26",
+          "text_fingerprint": "bf7685f47f37c7fb1b33c7f8b93596fc9a15fc41eb10a3c896645e0d305b4021",
+          "numbered_entries": 55
+        },
+        {
+          "year": 2024,
+          "display_range": null,
+          "requirement_fingerprint": "3afe4015df3a0d7e22823d02a58ea5756218ebebcaa7aacb359b898619651475",
+          "text_fingerprint": "95f45638962b2b6b7fc66c57b38d7e92c4b9216a34f52334264e7616d3aa271f",
+          "numbered_entries": 58
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "8460b978e54badb39acf09a3d91aa563d60650222b8b55e9ab79ca830af9856e",
+          "text_fingerprint": "27ce654524f7d7ff70b33cd6d3a8163ac71e98465c0b6674a63269d9179b69a9",
+          "numbered_entries": 106
+        }
+      ]
+    },
+    {
+      "title": "Fish and Wildlife Management",
+      "url": "https://scoutmasterbucky.com/merit-badges/fish-and-wildlife-management/",
+      "versions": [
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2020",
+          "requirement_fingerprint": "3285f83ebf5c81930c10ba37c8bc58430ad2ef15d410d2bdc7bc1109e2787a5e",
+          "text_fingerprint": "801cd7042afbf91cf6d009aca2ac706520a70d6bf154921c8ab04a24f081a62b",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2024",
+          "requirement_fingerprint": "9281b8c50934a40ff3aed5909ce7cf24b36e9bcd166ec4caa9adee159ccb4e64",
+          "text_fingerprint": "b111d4bec174e06fd7c2587546c33f6b147c622df8d9d0bb0ea58426f7870aec",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "92756ed4861904145300f23929bde3c0d8df9c153d9f764dfc1925ccecd357de",
+          "text_fingerprint": "5fd75324cd43fd791aee8e76d34fb124bd5ca2079ddc05499454675cace1a78c",
+          "numbered_entries": 19
+        }
+      ]
+    },
+    {
+      "title": "Fishing",
+      "url": "https://scoutmasterbucky.com/merit-badges/fishing/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2012",
+          "requirement_fingerprint": "dfabc2fe0496900009b2f8da3a83a2b10254785073376ac4ccf59df0dedffb17",
+          "text_fingerprint": "72d7d2859860a220caba1751a059d9a90e359556c72f871d47881e211ac7b5c6",
+          "numbered_entries": 14
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2014",
+          "requirement_fingerprint": "ef73dfa156c42dc1c5da325cc1ad2967cfa34c3e84300971e71d6d78be0166b5",
+          "text_fingerprint": "ab5e004979f473ff7ac670804cd1e1c9d1526f5a878c1a952f17be43372c6537",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2016",
+          "requirement_fingerprint": "80aee459cc4aea3711a14118457f624df7be89039e68ec954ac86627d15740cc",
+          "text_fingerprint": "c3dbdc4f2a9fc2ffdc10488b19807d808ee007e7428653f6f5c565bf1476bfb7",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2020",
+          "requirement_fingerprint": "3101cac3bac70627e3ac9f1ac6bc2822c99b49c2b8c42bb8b715c0a4ae284f17",
+          "text_fingerprint": "a4a55e9615de70a374d746e529eac66050831819155b19ddf961c499604bf765",
+          "numbered_entries": 16
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - present",
+          "requirement_fingerprint": "eeaee0ba6c58c78ce0b69ef86dbe8971f0e18ec160c2c432742439283c1fc3fd",
+          "text_fingerprint": "e928d292730d3bcdab2c9377f2ad501e86e1f48eae4f02f3977c3cc222b8a59e",
+          "numbered_entries": 16
+        }
+      ]
+    },
+    {
+      "title": "Fly Fishing",
+      "url": "https://scoutmasterbucky.com/merit-badges/fly-fishing/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2018",
+          "requirement_fingerprint": "eb6910348b03f5112848256ad1dca40410acf44d3396ce7c097f17031dd77a70",
+          "text_fingerprint": "2b0f41d92238472a52183635ad4c3563ccdcef180cb47637878dddb66fa412a6",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - 2020",
+          "requirement_fingerprint": "2cfbe6b1d9363a54eb09b26d1d7dc033935314ac62926e7e86f4d5d45ec32a9e",
+          "text_fingerprint": "cc6f2a3e35f4eb9f7e06f2acf88d3813e23a3aca012fcd3cdefc18a6910cc352",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2024",
+          "requirement_fingerprint": "da6848a554bae75bedbb16ace6ead03c654433e47fe56012bcf0fd70e025b024",
+          "text_fingerprint": "dc045de5aa711dd83dbdf8913e780e02a1c39a9640553fad4d963308d3c3562b",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "00f5aa61e98bb84d03899f7788d2838d01dd34ef99f759f62af68d91662c1ab9",
+          "text_fingerprint": "837f441074f6446e61b3b645877a73fb4dfe3e0897672f47ada347a6b9479a45",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "Forestry",
+      "url": "https://scoutmasterbucky.com/merit-badges/forestry/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2016",
+          "requirement_fingerprint": "dd4219b8d241a1c97797e490410f611c756da091d9d2829971878533a313c712",
+          "text_fingerprint": "fcd62e2e1233df0a35d20ee8c8d4824531828285cd6f2a2c73ef01a76c4cb531",
+          "numbered_entries": 34
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2025",
+          "requirement_fingerprint": "9e30b8fe858cff4e9fcd18ea8c42df7a2b1b0a46a98f0063fdd17ba55b761300",
+          "text_fingerprint": "6c60996ad436a65d0c99334bba7b159c2242518d7d7b1bc64bbe899d6b1e8b8e",
+          "numbered_entries": 35
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "8df38653d18927549237ba178eb210a2de5057924669939c769080a8d05e174b",
+          "text_fingerprint": "a1c737f572ac8e65e706230818f2193cd202e7e38a1799cef4093f80517cb12e",
+          "numbered_entries": 44
+        }
+      ]
+    },
+    {
+      "title": "Game Design",
+      "url": "https://scoutmasterbucky.com/merit-badges/game-design/",
+      "versions": [
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2022",
+          "requirement_fingerprint": "42e2d73b0eb7e9b696cdfac18c5aa09a72c6af3d8d580fdc8ceaac32b294cda7",
+          "text_fingerprint": "67f558f6eb400d15f89c8b66532d714fbe70183256f36f69891671a5be5c4b3d",
+          "numbered_entries": 26
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2024",
+          "requirement_fingerprint": "51b691319401689bfa7367f16faf271bef936f39e30e22ebb17cee241e8a55ab",
+          "text_fingerprint": "67fadf135fc0c5db293daa63e8adced524a2b683f7b0fa8b38e6c26c07d17225",
+          "numbered_entries": 26
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "d95dc8c1bce5d40ae0131e4fb50c35ff260d61e2fe600a44298c8cd1b843d63a",
+          "text_fingerprint": "26d6fc708e459a5d1d8fe99b5b8a5e75df07d739affbda922ceb498acb43f1f3",
+          "numbered_entries": 26
+        }
+      ]
+    },
+    {
+      "title": "Gardening",
+      "url": "https://scoutmasterbucky.com/merit-badges/gardening/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2012",
+          "requirement_fingerprint": "c509a6c4c89fed2c79350b15aa40d5c032e24c89d376d13cf7bb5e6976792153",
+          "text_fingerprint": "d1e6179b85c3f303b3d10cd0b50659d52b9af87f1a9000a7c7329c781852c9c2",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2024",
+          "requirement_fingerprint": "5c2587f21c5b268917ea2301d9191536bc89cf8cef0608ea763a77aa70b90125",
+          "text_fingerprint": "72075043fc5de0f6fbea7c45e02f339c952cf0344cbb5a15b0f8783bb0acece3",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "6402e0ce3529a0191df20df0b08e288332458979716b80a1c4981564796abae4",
+          "text_fingerprint": "7115eb9096de9f10cb592647ee80d6124ea8337221dba66e90cbfbe2cb4d5b3b",
+          "numbered_entries": 24
+        }
+      ]
+    },
+    {
+      "title": "Genealogy",
+      "url": "https://scoutmasterbucky.com/merit-badges/genealogy/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2022",
+          "requirement_fingerprint": "a703c3972d69556531cfc1a76658efe80213fb29068a7d647ad02a3e9064eb22",
+          "text_fingerprint": "26f611a20720d1ef70b42b3316cfc533369b9175cf24e55681414b26a87f53ef",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - present",
+          "requirement_fingerprint": "ae0d7af01c3ebbea61e45505d1b1f9819669344403162e0cf91d88c40236622b",
+          "text_fingerprint": "3c5a06ebec2a6ad99b5df2669e690abd8689df75b78a3618f960771b12395ba7",
+          "numbered_entries": 27
+        }
+      ]
+    },
+    {
+      "title": "Geocaching",
+      "url": "https://scoutmasterbucky.com/merit-badges/geocaching/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2018",
+          "requirement_fingerprint": "d31816ba13fee8f397aee8cf2fa7ba1878ea650be204700496803de48f12cbee",
+          "text_fingerprint": "d0621dc390ce8828fac2f46d77d14a5cbdc8752a2e9b3821c5a3bb315538dcf3",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - present",
+          "requirement_fingerprint": "472987afe6d4bda28f03bb294c70262f7f1118e9cdaa3d0604f286d4322b9213",
+          "text_fingerprint": "641c34412664bc3fbab6fbc89b72ee2bb7aa0e3dfb4be1ef60abfb22b92e7a14",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "Geology",
+      "url": "https://scoutmasterbucky.com/merit-badges/geology/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2019",
+          "requirement_fingerprint": "21e66446a828c5ce7ffaa749b9f59ddca379b0e6131ab6f09d8d1552fbe0faad",
+          "text_fingerprint": "c2ad355b075385c8d93709e880ae556023a0d794b638c1f6043d91335ca5334a",
+          "numbered_entries": 42
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2022",
+          "requirement_fingerprint": "f4440e8cc9e7735c73f3a33d6f86af5f2f5c84e15884219c109343064d51249c",
+          "text_fingerprint": "76fd55a73f26f6fe0b05851251fd3e1cd6b38b030fdf7301a1b236fd4d31b55f",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2025",
+          "requirement_fingerprint": "1297da7567c27a10fb6c0420e768e0f8d39a1b8544485ea5eb0f50fc9307309f",
+          "text_fingerprint": "d4754ab7a6ad97106554a2e5b2beae2a2826534aa79be5402313cc41b211c482",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "d3a8c190123785f095d42dd23de8f166267217f7fffe600b88e387de3cc0221a",
+          "text_fingerprint": "fbde537f05475ee35632b5cdf240c5ad889d4e79a59885616750050b00b8043c",
+          "numbered_entries": 42
+        }
+      ]
+    },
+    {
+      "title": "Golf",
+      "url": "https://scoutmasterbucky.com/merit-badges/golf/",
+      "versions": [
+        {
+          "year": 2003,
+          "display_range": "In effect from 2003 - 2022",
+          "requirement_fingerprint": "e28e4fefffb08d5c01e2d7911f354ddf5bebd6782d30973e5f501d002702bcee",
+          "text_fingerprint": "1b9c3edd9f95f2a6d4b6cb30e0fa4e91aade6b01a3b89fb6e3339a0b4aad5123",
+          "numbered_entries": 27
+        },
+        {
+          "year": 2023,
+          "display_range": null,
+          "requirement_fingerprint": "e9cd14f80d554d8ece8d069549bd8b8f5ee0ef5112df265635d00946f45d2c08",
+          "text_fingerprint": "37056ec968a1fb7588dfaaab666edf5ec2e7fa47c8761cdb561a6a579142e08c",
+          "numbered_entries": 27
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "4728254159e84493bb9f58c793fd483d7b0899a76f9710d1363add7bc5f06d37",
+          "text_fingerprint": "782a4c31bd215c1c5b18bc385f0e4a8554199bb1a3eecfa78e18c3247e9a2ab1",
+          "numbered_entries": 57
+        }
+      ]
+    },
+    {
+      "title": "Graphic Arts",
+      "url": "https://scoutmasterbucky.com/merit-badges/graphic-arts/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - present",
+          "requirement_fingerprint": "597625a031b135df4a95e8dc2d99bcb82295827bf99d967ba7cec2b08e99e5cc",
+          "text_fingerprint": "b0e92ea01883a9b57140d9baf1a1aab35289c998be24f53fc1d338739349503c",
+          "numbered_entries": 17
+        }
+      ]
+    },
+    {
+      "title": "Health Care Professions",
+      "url": "https://scoutmasterbucky.com/merit-badges/health-care-professions/",
+      "versions": [
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2025",
+          "requirement_fingerprint": "c1c6356ef3b5240b08d48ba93d435b1f26317019380a3f87ee07e90534e624e4",
+          "text_fingerprint": "c7b1b99b90bfd9a456a1b83408e588710eb91f2e7d2037ee04b6ac1da9f872bf",
+          "numbered_entries": 17
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "42ed6c5fede3485d1cd013970e75be7299ab4adf46e19dc22731101cb8de302e",
+          "text_fingerprint": "f10f0eea7ffb4afe53a810f6681c2d844255223216974fe2eb2a37e9818bcc59",
+          "numbered_entries": 23
+        }
+      ]
+    },
+    {
+      "title": "Hiking",
+      "url": "https://scoutmasterbucky.com/merit-badges/hiking/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": null,
+          "requirement_fingerprint": "e6b37d853bb4e9003d39d2e31dc37a5d826f453cb92093cd943588762a2d5e3d",
+          "text_fingerprint": "42da53c5500239e4bd598ff45933ebbc650af3aba123409e873ebb889bd1efd2",
+          "numbered_entries": 9
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2015",
+          "requirement_fingerprint": "7c1fd7cea1b74d103cedcf7d278c2623f8fa5ecf869f9de98e9d57fb04784a01",
+          "text_fingerprint": "a5d2791aecc77ac8c8e9a271c739fd288d1d66c46161a9bb30515c547267802c",
+          "numbered_entries": 9
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2022",
+          "requirement_fingerprint": "8b0389ce51e9ba4376fb354ed86c2e250b6f4d9d44bf70a99b0a9569dae2cb90",
+          "text_fingerprint": "aa34d551f144348f66f74401b19c32fa13018c5d588afd8414df55119f3781f3",
+          "numbered_entries": 13
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - present",
+          "requirement_fingerprint": "f5b05772234fabeee2c152753ae0cf954979041e5804f431e2b1b47c1e6d96e3",
+          "text_fingerprint": "fa16148c37cce8ea8d608eacde6a1445b6d80eeb7b4fae1dfb1e57b025d500c8",
+          "numbered_entries": 15
+        }
+      ]
+    },
+    {
+      "title": "Home Repairs",
+      "url": "https://scoutmasterbucky.com/merit-badges/home-repairs/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2012",
+          "requirement_fingerprint": "6a51b5a9d624ddd4d6d9b8f5f4f4b7a8c54c29e3ad03d40fd6543ad0cf19a45d",
+          "text_fingerprint": "e62e5ad9ceb155ac58fbded55ec14ab3ac9496e1244540364bea63bd2ef3fbe9",
+          "numbered_entries": 37
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2025",
+          "requirement_fingerprint": "7ecdf4d8e0902e25db38da50d32dd2fc84e64504b176823a4c6cac83b55ab003",
+          "text_fingerprint": "f715be232c2eb79f3140167320336355d9321f9def79469b0b8e9f1b794d83ca",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "55e3af0e37a77f9806b9a71c011ff2bf878361d99ce0ebb24b4a7e416ac8ac3e",
+          "text_fingerprint": "983e9c82bc9189f68a41a53319a9d27f227f9582aad6c843292ac9ec4364aa1f",
+          "numbered_entries": 41
+        }
+      ]
+    },
+    {
+      "title": "Horsemanship",
+      "url": "https://scoutmasterbucky.com/merit-badges/horsemanship/",
+      "versions": [
+        {
+          "year": 2011,
+          "display_range": "In effect from 2011 - 2013",
+          "requirement_fingerprint": "cc5f7b22332dfda135e02e67e3e3006e8e0aa4888425751c1cc840230c12c335",
+          "text_fingerprint": "c232893ac92a8f121aad38389728b453bcadfcb33445d4df20868b1dfc7c0762",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2025",
+          "requirement_fingerprint": "4f4aaf58bc3573c660aa065b843bc74fc47a00f99277500647e5ebce86fadf46",
+          "text_fingerprint": "2be29c4d73dcb01c24d69ac4b767450672c121845fcaf21024972d8599fdd76e",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "11a4970aca3099357d6fc5c9d4d4c57509c8423a26bf0558aeb1f5e049ebc332",
+          "text_fingerprint": "89471d0854c6432af3d8f4cb8744fce72630b9c6b27d416eab1a5f24e5859e9a",
+          "numbered_entries": 26
+        }
+      ]
+    },
+    {
+      "title": "Insect Study",
+      "url": "https://scoutmasterbucky.com/merit-badges/insect-study/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2014",
+          "requirement_fingerprint": "22d2ba1f94ad7be16d9952a870b4e3a4833abab03ed98e10c7e2d6c7b5704ec3",
+          "text_fingerprint": "23f75bbd5ac07df3e7233798f9c6f03e8fdc1a5fe89433da7243a1812fce75fd",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2023",
+          "requirement_fingerprint": "b6f39c2e521e45c93021819405ce52ecd3270ffad3d9e4a159e185c127f3ecdd",
+          "text_fingerprint": "0a786496ee1bc2e7ff9a9124adb569e50d91dc4f7a0e2f06c95a00d71d37fff4",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2024,
+          "display_range": null,
+          "requirement_fingerprint": "01b523e4bdbfcb465e16e6270d6d3ae858fc0c3d45319ad4e1ed027b0bf6e95f",
+          "text_fingerprint": "dcf8e2fbdd1905b50cd854887e7f99e1c1112dc1ba9efa681fb0832bbdd30b65",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "7623017d40cfdcc15e24d9e1592fed7d87bb4112bbfcae77950c8edb238563bb",
+          "text_fingerprint": "b201c8f7cb85b1193413f2d654f3f934ec7d05566b199322aad50c3d836bbff8",
+          "numbered_entries": 33
+        }
+      ]
+    },
+    {
+      "title": "Inventing",
+      "url": "https://scoutmasterbucky.com/merit-badges/inventing/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2022",
+          "requirement_fingerprint": "a17f94682214764203d644e8fd0fe996a782c5d221403ad02c9d141e4ad26d25",
+          "text_fingerprint": "a6a5e748b3e93e6cb6b846d2a8637fecdf25fc7ee9f1f8949b2d8f70a7f5af40",
+          "numbered_entries": 22
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - present",
+          "requirement_fingerprint": "c435c1af4db9c140c4e270c312a6f3a676f85b7bea6161f2f725e73422b152be",
+          "text_fingerprint": "b2618922e1e2517f87368ee13c500858249790b40f4a8469f419b9e836c754d4",
+          "numbered_entries": 22
+        }
+      ]
+    },
+    {
+      "title": "Journalism",
+      "url": "https://scoutmasterbucky.com/merit-badges/journalism/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2023",
+          "requirement_fingerprint": "ba3ff27dbaec2536fbcbefb5dc6fc2be8919c091a1d46921f019e2a4e5faac19",
+          "text_fingerprint": "385b52e63af938f24e6aa5a846668c693da559fda361ae6122530e68e49b853b",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "4feaf6094f1d79ba7ab3ba1c941333ccc298b1aaa317b01295399bd09265924b",
+          "text_fingerprint": "8b1fdb300382e4438eec54b222c53c22988a5f5f49e1396a198df0be2a7abcb8",
+          "numbered_entries": 16
+        }
+      ]
+    },
+    {
+      "title": "Kayaking",
+      "url": "https://scoutmasterbucky.com/merit-badges/kayaking/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2019",
+          "requirement_fingerprint": "800be74287693a476974b206ef73ed5a2f0b388604392d2fd818b3e7258fd1e1",
+          "text_fingerprint": "92aa05ffc0aa16b0f22de858b31ceec267c843665e0867f9a23068ad0b532878",
+          "numbered_entries": 35
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - present",
+          "requirement_fingerprint": "a8a3d0cea0925050df1457fbcb8c6c4b986f863fc6c6219f2407788a256f2f81",
+          "text_fingerprint": "b3ef6622214c797621e9f79589f9d4b7e0892b1e8560f7a5b1fa3377bf61a37b",
+          "numbered_entries": 37
+        }
+      ]
+    },
+    {
+      "title": "Landscape Architecture",
+      "url": "https://scoutmasterbucky.com/merit-badges/landscape-architecture/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2016",
+          "requirement_fingerprint": "8eb74f12ae6fef4c6e904fbd9716c63dcb4539b9bfe1cf88fad73a89b5a65904",
+          "text_fingerprint": "49cbd15d867b7f5cf4015195628325dbfcf633c945d68847dd5fefe08f9eb0d8",
+          "numbered_entries": 12
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - present",
+          "requirement_fingerprint": "823c023c6d6ec34192dccba5120b8fab95b92152903d637d7d9087f9b08893ad",
+          "text_fingerprint": "d23d5fd23a350157b166aad43b9692afcd1c2fc01c042a0ca856857573ecc981",
+          "numbered_entries": 12
+        }
+      ]
+    },
+    {
+      "title": "Law",
+      "url": "https://scoutmasterbucky.com/merit-badges/law/",
+      "versions": [
+        {
+          "year": 2003,
+          "display_range": "In effect from 2003 - 2013",
+          "requirement_fingerprint": "8cd767a55bc63321db3def862ebceba4412c963a0c580b4df21fa9dbaf7ca9fa",
+          "text_fingerprint": "c5c8de5201ce09f251125a08042bd7f0395cc51b62b2887319b57c70ddf3e6db",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2023",
+          "requirement_fingerprint": "50569fd33fe2e2b970da73dd49decfd9eede6f4b1d64d6e3366c4467f2143710",
+          "text_fingerprint": "d0d80f6a55cdf066fab0b1abf4a10aab55f1cfda53b95a62f536e57f408d7262",
+          "numbered_entries": 24
+        },
+        {
+          "year": 2024,
+          "display_range": null,
+          "requirement_fingerprint": "ccb3d5a4fdc92eaa23b22b6f13da9f663a9bd71841b53658023ff01e71703688",
+          "text_fingerprint": "01192f469368aaa239c6d85d82783606c74c64d39451d14d29e83f707454a60e",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "02caa26d02745c5745c10209e1b0e42212b226ddc65adbb698f91ff6f16a6c1a",
+          "text_fingerprint": "e69e26ae60de6eefde9733e4b9a0ab237a207bc22cb8822dddf4caa6f0cbd4b3",
+          "numbered_entries": 27
+        }
+      ]
+    },
+    {
+      "title": "Leatherwork",
+      "url": "https://scoutmasterbucky.com/merit-badges/leatherwork/",
+      "versions": [
+        {
+          "year": 2003,
+          "display_range": "In effect from 2003 - 2013",
+          "requirement_fingerprint": "edff2e51940ca2766ed1a7a9eec52ce9ea5151d4f10dee4b833d480829e3596b",
+          "text_fingerprint": "c713e27858582c3d0ecce724cc33279dab714746751639b879dd4efa8f967ad0",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2016",
+          "requirement_fingerprint": "843762c2eeadc7ee4c179944f3207b2856d9cd171936ff938adf5c1de72284a9",
+          "text_fingerprint": "24550d64ec106bceb2100c2e58de2e4738ddbcd41baabd64ff709779c9573edd",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - present",
+          "requirement_fingerprint": "ad0216bddfbc38e5b1d64636f18e8e1d9c37b61ca592c5164b11b9840bd97ad2",
+          "text_fingerprint": "f64e96c7a8fd443270a46c6e26f145d44b9a650a5e40020441d8ff23bee6cfc5",
+          "numbered_entries": 23
+        }
+      ]
+    },
+    {
+      "title": "Lifesaving",
+      "url": "https://scoutmasterbucky.com/merit-badges/lifesaving/",
+      "versions": [
+        {
+          "year": 2008,
+          "display_range": "In effect from 2008 - 2015",
+          "requirement_fingerprint": "aa6e36fa06ef093192711469ccc5f582c6808368d9655797002ff210faf57c09",
+          "text_fingerprint": "1c651cd5147e3096fe9f81dda2744587c130fbca1ccfc3f61275caa3aff05641",
+          "numbered_entries": 46
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2020",
+          "requirement_fingerprint": "28fbd5404b5ded111a13f78faf9eb5cf9e7eb4c5a9585610cfe0cfc36da1f3f2",
+          "text_fingerprint": "cb9a2010067157b2d9f2796ff239c9352445d033552cd8cdb4cb2777d9eadf39",
+          "numbered_entries": 45
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - present",
+          "requirement_fingerprint": "be4596e091c4943d352b6ccd44b1d5cc19a7977dfb17c37671894cbaf215edc4",
+          "text_fingerprint": "ee3d3e32e071ecfd4910268aa6e2cc3654ea6b3f70059c659a5accb944c4b918",
+          "numbered_entries": 38
+        }
+      ]
+    },
+    {
+      "title": "Mammal Study",
+      "url": "https://scoutmasterbucky.com/merit-badges/mammal-study/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2014",
+          "requirement_fingerprint": "582128334ed3ba0f79a552a760dbbec75e65b1a124192bf3cf1f007dd5769904",
+          "text_fingerprint": "2fe535ba7219a581a66f97f487a7784daa61e8039bf51776405c2ebfbe0507ff",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2025",
+          "requirement_fingerprint": "84f8e3e6c261d938e41a82b33f2f17d5cd411a184f57b9b28c02dd6f7f648602",
+          "text_fingerprint": "c0224b4accd703adc7d0de4bc537ae42fb4fdc681b2e71011282dacce11cfcaf",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "38851e23e17b883e6ab90e5d4f6118e2e4837965a96a6310b8c92ba3063b7a2c",
+          "text_fingerprint": "261ab1fb2463a616d8755eb82088d8bbac360d936e090c20b977d509954c3492",
+          "numbered_entries": 19
+        }
+      ]
+    },
+    {
+      "title": "Metalwork",
+      "url": "https://scoutmasterbucky.com/merit-badges/metalwork/",
+      "versions": [
+        {
+          "year": 2008,
+          "display_range": "In effect from 2008 - 2024",
+          "requirement_fingerprint": "879471781a7701cb7dd8a2f6fc8a6ed15ad7f4fd972f0d65713e8ec376342e05",
+          "text_fingerprint": "8a6ea40f199ab1341bb827cf1d65a4d0b014e625f3f14f81884236136f76f20f",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "dc08c6ed42f1dba67aac448e1fa2d4ef02ba6e78818637e9cec7f875bc7ced07",
+          "text_fingerprint": "1b0bd6b4f03f3a8dc55129c9473481fc764b814141c231fc8b2743099dba01f8",
+          "numbered_entries": 41
+        }
+      ]
+    },
+    {
+      "title": "Military Service and Veterans",
+      "url": "https://scoutmasterbucky.com/merit-badges/military-service-and-veterans/",
+      "versions": [
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "4f4ab05570f5a9466179504424e3d6b80e3fbfa9ac50348e358b81fd3d40f9c8",
+          "text_fingerprint": "513ed206b12687a96261debf0e8e0e1c522c6b5279eb2a0e0f6d64bba500c2fa",
+          "numbered_entries": 42
+        }
+      ]
+    },
+    {
+      "title": "Mining in Society",
+      "url": "https://scoutmasterbucky.com/merit-badges/mining-in-society/",
+      "versions": [
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2015",
+          "requirement_fingerprint": "208777405c8383ccbb05d4c9b42d33b16ccad78dbc8d701018ff282564bd499c",
+          "text_fingerprint": "b719e42f83dca7f6171c35c1a6a030584cbb105bfb12fc5ee426ce5d83a4ea3b",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2021",
+          "requirement_fingerprint": "208777405c8383ccbb05d4c9b42d33b16ccad78dbc8d701018ff282564bd499c",
+          "text_fingerprint": "b719e42f83dca7f6171c35c1a6a030584cbb105bfb12fc5ee426ce5d83a4ea3b",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - 2025",
+          "requirement_fingerprint": "8f317750fe627fd86413fddb48c59895920fd00501b179e1209353a267432728",
+          "text_fingerprint": "7ebd3b4bdb2348a0362db652e00a975de043a529ecd1cb5ff7983d38f823d6ee",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "5d9ee3becfab19f6df66e426b9cf5849584449504cfc4617654eea36f2bcf9bf",
+          "text_fingerprint": "e031a19a17e3cac17d16cc1e5f1e6205292365e9d17f6d3f1edf686227500ebe",
+          "numbered_entries": 27
+        }
+      ]
+    },
+    {
+      "title": "Model Design and Building",
+      "url": "https://scoutmasterbucky.com/merit-badges/model-design-and-building/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2019",
+          "requirement_fingerprint": "d6b56336fe7a82a62a71dbf865e9a707c94138ba17cc04b8fd34369044c6b14e",
+          "text_fingerprint": "7344c7b8e050c1b64dfbc5a8c51bebccb205b242223d1bdaa69fcdb180d2416b",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2025",
+          "requirement_fingerprint": "746dceafb21d8c4c57cdbc9f6252d509a42d65593058818fc25ba742ae87f56f",
+          "text_fingerprint": "6950597e85df55b4f1742f49f177d885d484cf9a6fa849aa145caf00c1fc8467",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "69690ed054c0d9815791a0ceac433cf61fc6aae88fc17ae619c3246da08d2f4e",
+          "text_fingerprint": "9e1e8ea87403c4ea8c08bb549c3f6817130ece0d61703962ce04c3a1e406ebc3",
+          "numbered_entries": 26
+        }
+      ]
+    },
+    {
+      "title": "Motorboating",
+      "url": "https://scoutmasterbucky.com/merit-badges/motorboating/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2018",
+          "requirement_fingerprint": "8aa35f89be748169e77452bf06e118508a5539fc0b8a03c9e725608b60bc8127",
+          "text_fingerprint": "ddc564bc114961dfa059d9d80c92c594931ca20cab9cb5074da4e62e8712ab16",
+          "numbered_entries": 31
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - 2020",
+          "requirement_fingerprint": "1f33a3c6de8de42c3f44f36401f7174c9f819da08d69ca093cefcd4a071c1084",
+          "text_fingerprint": "887953139f1e2e296d9a8be894b4de6fa5db91d35c54c2a96c000655b9e9ff17",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2024",
+          "requirement_fingerprint": "428c03bf0888593af8e199c9354022aafdc44e96d58642773d20c42c2bff456d",
+          "text_fingerprint": "899ac9e5a383e0f994a7a22a5da8e807671fd2cc2498019229b8e61b9d4e7420",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2025,
+          "display_range": null,
+          "requirement_fingerprint": "04f7bfbac7d78ad13919055ef69a2033d22d074b49709786cd217656591d732b",
+          "text_fingerprint": "37e5727c99ccc0bf9c55765c780337e2765434f7677ab936f3c46817e640346f",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "80b8635ca40930248c6f6d910c782a1e158248469d07ef64c96a3b774a764137",
+          "text_fingerprint": "8345b9dd9672684e2ac8734f6f81b88be271930250b018195d29e6f1b54824c5",
+          "numbered_entries": 30
+        }
+      ]
+    },
+    {
+      "title": "Moviemaking",
+      "url": "https://scoutmasterbucky.com/merit-badges/moviemaking/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2012",
+          "requirement_fingerprint": "a7cf9b5012a702de13fe32f43cdba10549341c5de0d3a5ec5ece00c41e21e674",
+          "text_fingerprint": "4ead443e8611d6a57106f3ab6739cd16da54cf2fd53b2c34f20acb6743c0d5da",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2013,
+          "display_range": null,
+          "requirement_fingerprint": "76eb092ce97a7d51580dca90e3abb30c77db3c884cffd2621cac65b0e34c9caf",
+          "text_fingerprint": "b52067b61b5864a7227184c1f8d5b93f283fb2b0aa3413d7e2f26af2999ecd9b",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2025",
+          "requirement_fingerprint": "dc851b01a3e8e14117c1ed058ecf0dd8f5f76d02aa48e4dea3badadb3b249e12",
+          "text_fingerprint": "ab3813caa47f811ad8fe77f2263defdf68c609ec352ced569de6f7f1bd1f06f5",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "3f3a33e58d78515cc3fc93d45bbf584324fe707be4f146643a3a06c31e7cbab5",
+          "text_fingerprint": "b249e51c73dfcb0c44f31114e7d7a1c563d9f1f675dff8dc6d385b70b04c2f80",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "Multisport",
+      "url": "https://scoutmasterbucky.com/merit-badges/multisport/",
+      "versions": [
+        {
+          "year": 2025,
+          "display_range": null,
+          "requirement_fingerprint": "b38f863bfbbde04d24f3afffd48cc932a2b1805db4c4001b1c80adef06531101",
+          "text_fingerprint": "834ddf12961fb4115b9915914c0be05ce42e089be4d7bbc4141f716cef38b3ad",
+          "numbered_entries": 62
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "ffea30fbbed0e66760c32981273f92496a765f81b828882c09f6eca15d48394b",
+          "text_fingerprint": "6af834fc4408f2b91675e3ca501e8b645ca2427ed33476da313613d0c4ca633a",
+          "numbered_entries": 66
+        }
+      ]
+    },
+    {
+      "title": "Music",
+      "url": "https://scoutmasterbucky.com/merit-badges/music/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2016",
+          "requirement_fingerprint": "eeadbfbcacbf37df55ab69e4344ee20f60b016ff3d52f44b5e9a6f9f5bba8047",
+          "text_fingerprint": "300af830c7e225a903aa44873838002e29a70b60f080f227fde255628a6cec04",
+          "numbered_entries": 12
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2025",
+          "requirement_fingerprint": "a889c076615d5bf62f28a964cabc45ad5acf0cc3eae9c9f34ebee2f626a333ed",
+          "text_fingerprint": "8c8b20373f31fd0b7adf7eb37c849d0325cabad7ed8ca30ec8059ae0165761d3",
+          "numbered_entries": 12
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "76456b32071e0f4bf8d8c898f217855723e47e6b1a992122ccc8ba275ed3f4e1",
+          "text_fingerprint": "496adabfef3731938a00b40078583894afd575ea8e7ccf00af12363960daa851",
+          "numbered_entries": 15
+        }
+      ]
+    },
+    {
+      "title": "Nature",
+      "url": "https://scoutmasterbucky.com/merit-badges/nature/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2013",
+          "requirement_fingerprint": "96e81c3f0e0ff490fecbd8ec74fb3ee2ddf8d43b7c4bb1dee6fa31e00aed2848",
+          "text_fingerprint": "38211b9d206bf7870d8efca2e5b5f136ff2fe616a4b43882fe9c4a2988b07553",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2019",
+          "requirement_fingerprint": "a55f99950a3e17e584a8bfba370c40d19a801f749416477b97b8aac65c50d439",
+          "text_fingerprint": "e0d1bc4aec8327dcdf3a40f195d535ad1a39e818ed6e17767e88247576306c15",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2022",
+          "requirement_fingerprint": "ae3bfc5f1a5322ebf464d9e4243aca3b9bb528fe7f80a9f3dbc73f58b1099e86",
+          "text_fingerprint": "1efef1fa70222cbe78d98a27dad552791da803f629f0df738c5f220b04a70fd9",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2024",
+          "requirement_fingerprint": "a139f370b54402e2324ca58b658c749d853e38841ae6965ee1edfbdc7bd4672d",
+          "text_fingerprint": "ee4a62edf3b908702f832921f4e5f391cefcde85064b30c84e9b696fd47d5a85",
+          "numbered_entries": 35
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "64f968b770b81a58d5b0eacb39f217d13bec6519a1f431402511ec354d9fd5f2",
+          "text_fingerprint": "47e9ddb903dbb60ae3e884df825449e58d9dae5ebb5416092a9077895b0cf6a6",
+          "numbered_entries": 38
+        }
+      ]
+    },
+    {
+      "title": "Nuclear Science",
+      "url": "https://scoutmasterbucky.com/merit-badges/nuclear-science/",
+      "versions": [
+        {
+          "year": 2011,
+          "display_range": "In effect from 2011 - 2016",
+          "requirement_fingerprint": "13ab67ed6adcb9fe37f50a2eb527eef8b427ff3e12cfb03d659caa502f56dba0",
+          "text_fingerprint": "d83790055e183a7319512a381d1ca9f27fbb9648197dd29601a6bd8fad3b6eac",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2023",
+          "requirement_fingerprint": "90775b72ca33fcf0b3e592a64d383d9b46a30d839f32ea16bf8b4626bb25aec7",
+          "text_fingerprint": "403bb7afc1288cb3b1ef3a7b2ee028d3a80d2e5d76569e3c64488637e66ce33a",
+          "numbered_entries": 26
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - 2025",
+          "requirement_fingerprint": "31dfe11821502f25bbb00c3ef9a33ffef91a0e62f62edef1047a94ee0024d5e3",
+          "text_fingerprint": "1b6a4eb4b6644942dad8650096bcd4e213e3e012fac0aef786b9b0c82c52e67d",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "617952554ca48a5ffd7d430a7d2d0969b1eaa626969d19e61cea61cc8b5c7d61",
+          "text_fingerprint": "8234c166cfc23eaa4d6974866f87e2a7592a40c91a4e361470171bf03fd67f3f",
+          "numbered_entries": 27
+        }
+      ]
+    },
+    {
+      "title": "Oceanography",
+      "url": "https://scoutmasterbucky.com/merit-badges/oceanography/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2012",
+          "requirement_fingerprint": "6dfbc271748345705dfac3f0e63add862d69ebd8283d0e9313b3ac89349db8ca",
+          "text_fingerprint": "4295ce77f9d4857b3049bf9facc372edb457afc52101a8ccc21c39fe8d926243",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2025",
+          "requirement_fingerprint": "a69da46351cb3e2f92b14114b2a34d32e438ddedf6fdad85071c83ebdb0f83cf",
+          "text_fingerprint": "94b10172a666b105fa8cd35834793243b6cc5fee8753916b47c31cfb7a95b4cd",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "9de65ebe793b35957e518d095ef1e25b21a70f1441bbfbfa8ba040f614cadfef",
+          "text_fingerprint": "7d05414c9dfbcf75b6dec9a600d83b38ec318f472db84050dd1ba312f0ef5bf1",
+          "numbered_entries": 27
+        }
+      ]
+    },
+    {
+      "title": "Orienteering",
+      "url": "https://scoutmasterbucky.com/merit-badges/orienteering/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2012",
+          "requirement_fingerprint": "d61759ea1628afce0ff41bdbecae99a215424ff101d1f498e8eaa2eb2d82c7a1",
+          "text_fingerprint": "b774baad5e676f0ed40f54987d070d852d59335d1acbed4da2eb39a8cb95481a",
+          "numbered_entries": 25
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - present",
+          "requirement_fingerprint": "3515a2741f7ccec9d7a57ea31410327f2159db18bf9c3843243de75a1771bbea",
+          "text_fingerprint": "54ff42618bbd111cd528beb0a10b629913befa8dd0fb70650f1abd711f45b0e0",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Painting",
+      "url": "https://scoutmasterbucky.com/merit-badges/painting/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2019",
+          "requirement_fingerprint": "40a6b08878796aabad7daf476c53b5b02e611873913287cc03d7927a15d6adde",
+          "text_fingerprint": "4532c6bb10c78e258e31eb9f90414da23e16371fa9ad4fb204542e5e2d51120e",
+          "numbered_entries": 12
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2024",
+          "requirement_fingerprint": "7ebccf83ef4501bd7b2e2cb9f6465bcf91a03a24a0c04471a276e16097d7b4bc",
+          "text_fingerprint": "fe04fc91f2124315a2b2baab6af8c869fa4ff74ef470d773ba62b89e52af929a",
+          "numbered_entries": 11
+        },
+        {
+          "year": 2025,
+          "display_range": null,
+          "requirement_fingerprint": "501dd1f1ca3ac17bd2e75026002091a3d51e39187879092920b007511bc4d53b",
+          "text_fingerprint": "d7d8511eb1dfe0d4ecfb6e56042e1faca8c2cd96f606405d7a2f3d94bdaa9d5b",
+          "numbered_entries": 12
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "e68c6083c2f4e522539b1fce66015460d652e105b294143277edb67c2a05814b",
+          "text_fingerprint": "7dcfc02c7118eb614d17d40a7287329047a2d2eb9588fc041dd55737b55de6dc",
+          "numbered_entries": 14
+        }
+      ]
+    },
+    {
+      "title": "Personal Fitness",
+      "url": "https://scoutmasterbucky.com/merit-badges/personal-fitness/",
+      "versions": [
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2017",
+          "requirement_fingerprint": "ecebd49190a78d808e68e4e064e129c802095655c7362ed23e5fbf889a247b97",
+          "text_fingerprint": "b722b31808fe16dd5003f3ca729130c0cd1a70736be45dc3bc14bdb129d68e4b",
+          "numbered_entries": 52
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2019",
+          "requirement_fingerprint": "b33840cde8b68b1efedc05abf9779738349c3b56291da1787e3f229f99acf9e8",
+          "text_fingerprint": "9bc0a59ae34c8994132213aa43bbc6b1a9f6de17472cf5a90a3bfea8c085c0a0",
+          "numbered_entries": 53
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2022",
+          "requirement_fingerprint": "fa330440cbb7058274f9a8f26edbe7f1ea75cd72d031e0b10ae29ca90ff1ed48",
+          "text_fingerprint": "0bd9382fc3392a449a31c4adcc03f4e3a2a9cab654cce992d918d8aa14038c71",
+          "numbered_entries": 46
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2025",
+          "requirement_fingerprint": "6c7c84ca89e2a5bd557a9993715494ae808687a1d3ef34786caa85316036bc96",
+          "text_fingerprint": "6d2ff2692ab623447d3113516fc8cb8ebef5d0bbe283a655e4fc69ae52a1ce92",
+          "numbered_entries": 46
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "4e52fe4a4a45f76f75b0950f218b73ae9f56a42b520d348d916f178237a5e908",
+          "text_fingerprint": "aa90ed2625273d9fbefa15c3212e3c187957cd703126687351407dbe1d365281",
+          "numbered_entries": 41
+        }
+      ]
+    },
+    {
+      "title": "Personal Management",
+      "url": "https://scoutmasterbucky.com/merit-badges/personal-management/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2015",
+          "requirement_fingerprint": "164c510fe36afb497552b6a9efc60811c2f23f1dd4d5fa435b311e107ef11c97",
+          "text_fingerprint": "4433629e6510aabc0b82a570b3c90a852494e25f848eab06e9310d42c3e04c80",
+          "numbered_entries": 57
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2018",
+          "requirement_fingerprint": "749f4835665ac67451db69dd0161fe4a96f2ae730765381c24af606b95f0c5d2",
+          "text_fingerprint": "f8a60f6f8200c9c2aa4c243e3254e84d49c55074d50250a326cc74071b9dbf16",
+          "numbered_entries": 57
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - present",
+          "requirement_fingerprint": "d9bd0047179b32a7c6a26f79f23d17686c226875f1c9874dc9d0a8a7482df46c",
+          "text_fingerprint": "dd0214dc0f6daf686b0e5f434354d89f09da43fc59411562fd7106ea81eb4606",
+          "numbered_entries": 63
+        }
+      ]
+    },
+    {
+      "title": "Pets",
+      "url": "https://scoutmasterbucky.com/merit-badges/pets/",
+      "versions": [
+        {
+          "year": 1995,
+          "display_range": "In effect from 1995 - 2013",
+          "requirement_fingerprint": "aa3e88a71bf26fdb6b98740ba786a034fa732f46703c4274f90350f525ef5a06",
+          "text_fingerprint": "e1424ef2e71f96e5d7981629b6c459e8d6705bd6a63969d669778a9305b4808c",
+          "numbered_entries": 7
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2025",
+          "requirement_fingerprint": "3840cc08c40300ddbebf31010f5bca440fa64ea85a4164c9d5626cb573a13702",
+          "text_fingerprint": "ee85f57782afce2db561afb851b1cbf1bca599e0b52f010225438a81228aed2b",
+          "numbered_entries": 7
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "419b802885780de51f7171166b70756edede709d0245fe210268235030edd5b4",
+          "text_fingerprint": "d9d3d65fba94a5c3e465d9f992d941b195edb56d7f4ffe9091cf492d9640306c",
+          "numbered_entries": 9
+        }
+      ]
+    },
+    {
+      "title": "Photography",
+      "url": "https://scoutmasterbucky.com/merit-badges/photography/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2012",
+          "requirement_fingerprint": "ca042d20745b83c0a5b98cdc37d01894c1cdbf2559691a636f0ad900b2d2fa2a",
+          "text_fingerprint": "cc455691804a6bf05065a54066f932408d45f997216cd7cda512094b85780658",
+          "numbered_entries": 12
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2015",
+          "requirement_fingerprint": "d822971a356324218692ae42d71e7ccb4039d06570fb92ffb2f00944b13b84fe",
+          "text_fingerprint": "ad51a56c733e5a63695ac95e6a7eb1bbab3ab5514285a17a8c3f42687a95dc20",
+          "numbered_entries": 12
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2020",
+          "requirement_fingerprint": "0630a980522d2ecdee01311b158832b1998684ecdf54a49ba414cd85616c264e",
+          "text_fingerprint": "69b85360921afa3c1f6aff5e1115e74b393e69cf622cd004adf4abb0f18aa544",
+          "numbered_entries": 33
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2023",
+          "requirement_fingerprint": "c431d12959b50324ea9f676d2867b00d2e443f07210619a3069def7cf168f12e",
+          "text_fingerprint": "5e6aa37fab7e764cb4981efeec9d3bfdf398b42bfef64203e8e5ccc424e841c7",
+          "numbered_entries": 33
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "53acd8f214880c71b134c3319cd2105b1a43deb027ce782210526509e6272cf7",
+          "text_fingerprint": "edbed3a560acd7f7e0fd2d3da0b03218a5a33b19971383a65ddef3aefe0343b7",
+          "numbered_entries": 33
+        }
+      ]
+    },
+    {
+      "title": "Pioneering",
+      "url": "https://scoutmasterbucky.com/merit-badges/pioneering/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2013",
+          "requirement_fingerprint": "113be7f25b827483c613bff4d63ed08736e42ea47bfdad0e66a38782a18c72b4",
+          "text_fingerprint": "5bca262f42762f674ebd52a59012b696c263910bb07a73c5d68c8fa3afd9385b",
+          "numbered_entries": 13
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2016",
+          "requirement_fingerprint": "065b90c7890cbb3d0d317e88be6ef40d3d84d39d1628a0717e6e849064daa816",
+          "text_fingerprint": "bdc322c9ea2122d7dc476301122fd01c29c91c22456648bc64b56a645e8cd88c",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2021",
+          "requirement_fingerprint": "429a147f17e66fc0da87f24f5f987a9303b6a97f52d3fa81c14bf9937a2fa17e",
+          "text_fingerprint": "723f378bed737f84bfd6a1b32a30420fbee05dac13f9d8792a97be751f83ea39",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - present",
+          "requirement_fingerprint": "dd7707c8e85e811de6cffc83cd83a9cbaddb25d348d791c77a2e9f71e475ecc5",
+          "text_fingerprint": "d265a6ee00791445a0767f3863c0331bd2cb3c339e20b233e66a7a0062bb2758",
+          "numbered_entries": 17
+        }
+      ]
+    },
+    {
+      "title": "Plant Science",
+      "url": "https://scoutmasterbucky.com/merit-badges/plant-science/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2013",
+          "requirement_fingerprint": "175c5a63fd4c08a2d2902d23cfc14bc03059f1560c60849c6fc0d6d3d28ae9ce",
+          "text_fingerprint": "e0ca0bb3b6230e9602d2ed01048cab424a19cc1b61fbbdbcca06645dafcbcd2b",
+          "numbered_entries": 101
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2016",
+          "requirement_fingerprint": "82bb6ad231c921dab0be5ba2abe28b337b4c4cc0fb383e43ddfe6f1ae4c31eca",
+          "text_fingerprint": "a3327d2245c7ac62e95bf81688f2b40cb96fe31e642d9dc847d73498cac68b8d",
+          "numbered_entries": 102
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2022",
+          "requirement_fingerprint": "d78c4fa77bd66f9809b2d5e2aad074938cb0345a19ceaf29fcadcfa59e12c956",
+          "text_fingerprint": "d2912daa605c9e9079f30ac698b9999e7983715647929b8d39815b2d3866580a",
+          "numbered_entries": 102
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2025",
+          "requirement_fingerprint": "d0965422688f02bc28250135e0a2f903464c68c2fe94a4aca3bfe42b45351811",
+          "text_fingerprint": "7d07ac6fc4562a41ee16ecb192afbb207de8496ff0e0740f3f838ce597346c93",
+          "numbered_entries": 102
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "cdf2bca5865588b388fdfa85294130cf1a27b83bf140df8247a3b9c7e311cfe9",
+          "text_fingerprint": "bbbfe2dbcf46878a0d2b1a1702da220832ab6d9f2118d1289278fca5a54c3651",
+          "numbered_entries": 105
+        }
+      ]
+    },
+    {
+      "title": "Plumbing",
+      "url": "https://scoutmasterbucky.com/merit-badges/plumbing/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2024",
+          "requirement_fingerprint": "726819a9638fffe23165c015e4a8032b1dcd9c604d2adc4aea92f5236d795ec4",
+          "text_fingerprint": "290099d814631c93f093bc51d2c07a6bca400690d63a091cef5590035a9a7a1a",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "571eba2574fb9f4f3d3d7f393b12a4031961abd4e42646d0cbe4997905b143b3",
+          "text_fingerprint": "007e34f35ac5be5bbb85ed65eda1f93126c44fb94cf7c7c65f4fc17038404873",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Pottery",
+      "url": "https://scoutmasterbucky.com/merit-badges/pottery/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - present",
+          "requirement_fingerprint": "3bf07b365c74c1fbab52823d04d9e2cb072a10f0dc668def69b4cec9c3b0df06",
+          "text_fingerprint": "8ba8c1a83ef2aa9082fece5e4c73bed4ba27c69f15caf4aa9bebb29a11195ead",
+          "numbered_entries": 19
+        }
+      ]
+    },
+    {
+      "title": "Programming",
+      "url": "https://scoutmasterbucky.com/merit-badges/programming/",
+      "versions": [
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2022",
+          "requirement_fingerprint": "b555b7438e2deee3cd70817d6fbfafe639a98f2a8b846acd6ec7c774d0854135",
+          "text_fingerprint": "03a4a8c53a65ceca23555e7ed18f6e74b68aba372752549f4f665f9b945ce557",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2024",
+          "requirement_fingerprint": "0d0effd9a099c00b04bb440f8ed7b04472efe870e032ce446a7cfc600b199670",
+          "text_fingerprint": "78c6ca7310b3746a98add9e7992e8ee3b8dec83be0c76656a379f8cedf8df2a3",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2025,
+          "display_range": null,
+          "requirement_fingerprint": "a103afb8355b228e7e72b8bfe7cdaeb577a21a8717a63785c091d4fd4922a52f",
+          "text_fingerprint": "28e0d24d255406a7e06f5e66912da5bb6c9d24793ec30073ef89a1235c342541",
+          "numbered_entries": 16
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "91d120456fb98b42d3fc3f4fa48fd1cade545cbcaaa8fb22ca055dadcbb6c912",
+          "text_fingerprint": "1e061d988c55e45e2824e7934f352c182d28cef8ac490c5c4e956b4e797579c3",
+          "numbered_entries": 18
+        }
+      ]
+    },
+    {
+      "title": "Public Health",
+      "url": "https://scoutmasterbucky.com/merit-badges/public-health/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2014",
+          "requirement_fingerprint": "17916388b66658bff406f89eda2581f339bb87e9241905c3f876a5622377228b",
+          "text_fingerprint": "4d7e20cb8abf5c5148eccea4f8d0ed25ecf6588d7c916558740b252d3a7acd50",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2017",
+          "requirement_fingerprint": "16a650faf4e9e084cd44bbaf103a83153249f307b315d2dff6d649c974fe4e16",
+          "text_fingerprint": "d19595eb07433d4f817ae3dd725eb2d27fa27e765071a26a2295866267fecf27",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2020",
+          "requirement_fingerprint": "176955ec0a5d50d59966438ab3f7b2c27baf64b81e05c0bfdb922022cdb4f2ce",
+          "text_fingerprint": "4f288644a7a44b7135fa7bde0b30ca7182a865fb9f7a6688dc937b0f5d5e242f",
+          "numbered_entries": 31
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2025",
+          "requirement_fingerprint": "15a9fa5534ee0a8c81c0c46096a55123a28f9fcc3fe72e947e45cbaedd7b60d7",
+          "text_fingerprint": "6470ade9480deaf60b3147139f9e01e8edfc4e7ca7a90cc778efdfb9f8d41f4f",
+          "numbered_entries": 28
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "c59aa219c8ee7efd003fab649abbefdf46b819c670e5da001a735d6819fefcfb",
+          "text_fingerprint": "3a8b43ebe083a66fc91965db25b913c05b21797477e45dae28e30df5b52aa8dc",
+          "numbered_entries": 34
+        }
+      ]
+    },
+    {
+      "title": "Public Speaking",
+      "url": "https://scoutmasterbucky.com/merit-badges/public-speaking/",
+      "versions": [
+        {
+          "year": 2003,
+          "display_range": "In effect from 2003 - present",
+          "requirement_fingerprint": "f724dab533a8d22613c24671793ec63777c3cc41eb0c8a3651aa5ed486a3dba1",
+          "text_fingerprint": "1dbbc39ee8d8b088613c341b249a4300d4577fec7258131f35d084f67803d653",
+          "numbered_entries": 5
+        }
+      ]
+    },
+    {
+      "title": "Pulp and Paper",
+      "url": "https://scoutmasterbucky.com/merit-badges/pulp-and-paper/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2013",
+          "requirement_fingerprint": "feb4303a485f1be22b0d42c22c27d89c95faf70848a27898f4b2de64d6460d7e",
+          "text_fingerprint": "199f436d37811ec0aa7ec106b2f5140e6b8a2b40b1a5061e6de409800be9911e",
+          "numbered_entries": 13
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - present",
+          "requirement_fingerprint": "e06b1e8df27506a6fdf9c00d92526cc6dacafbf50c1c3ce01923814661790b09",
+          "text_fingerprint": "6c494b2a2437d4ebe62739c6447682f5e0deb8a8885ffeaa2045efd002a97cc0",
+          "numbered_entries": 20
+        }
+      ]
+    },
+    {
+      "title": "Radio",
+      "url": "https://scoutmasterbucky.com/merit-badges/radio/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2016",
+          "requirement_fingerprint": "07844bd485eefb02312289babd9e351454968226dfae3425bd56da1c52f8287e",
+          "text_fingerprint": "7e50976f6965544356a082aae62801e069ad841eb111b425b0c77f827ed920b8",
+          "numbered_entries": 37
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2025",
+          "requirement_fingerprint": "5d33cd7e69d3b85efd9b8f2aa6dc4c33ffd7a87752fe02304e11abb0e2c5672a",
+          "text_fingerprint": "ea5864a32e2ed32e09406db8edb10769ce584a5452ca1cc495b9f2dc3c97daa9",
+          "numbered_entries": 50
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "2f412e37666c09373a091b137736a993e0985a3768dd3b116e57f0c9394c4732",
+          "text_fingerprint": "1f235708b59f7c0bd63ad6890dfff657307f82d76cd2665d7d6ae13559c869c1",
+          "numbered_entries": 73
+        }
+      ]
+    },
+    {
+      "title": "Railroading",
+      "url": "https://scoutmasterbucky.com/merit-badges/railroading/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2013",
+          "requirement_fingerprint": "c824eafe74186fb9c1a7f77b57cc5b4893f4cc3f632d9930bd59335bbb3ca467",
+          "text_fingerprint": "3edf2ecaee3835b4fae0ab9ab4e5e087a53426f51a595918e2728d571e8cd765",
+          "numbered_entries": 42
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2015",
+          "requirement_fingerprint": "f12e65e4d6b73d22c02c221a9fd509c9862a6a23356c094a2bd2bea0bc3926a6",
+          "text_fingerprint": "f66ae2a516980ddd9780fa67f05f8a97146377be64f914f28622653932908278",
+          "numbered_entries": 42
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2018",
+          "requirement_fingerprint": "51700afc22facfcdf25151f9e60455310e6e1417c352cd88e3dc7fad5eb264af",
+          "text_fingerprint": "0f787a011d12e216bd7b1ee67bdb641453b977db1a7069fd2aec4556d7b7c0e0",
+          "numbered_entries": 42
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - 2021",
+          "requirement_fingerprint": "0ee1e76682cb99ab881d3442ecbd02e33ddcdbe689d9e45f32f4b942d08d5d75",
+          "text_fingerprint": "0563bc02d1c8714885150afa182a086cf0ce22a74608fb9ca88906076198996b",
+          "numbered_entries": 43
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - present",
+          "requirement_fingerprint": "6744a1636f46daea4c89fee7cfde27a9288879b79738812563721b1676bc6723",
+          "text_fingerprint": "a08a5196a4ca134a6a707dd81ac14f42f873ca96602e1bd110c6562ce3f37bcf",
+          "numbered_entries": 46
+        }
+      ]
+    },
+    {
+      "title": "Reading",
+      "url": "https://scoutmasterbucky.com/merit-badges/reading/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2019",
+          "requirement_fingerprint": "ea91a74be98bdeb44a3c17bc1dccebee8035f0e6ac1512990089d80a83a96c64",
+          "text_fingerprint": "df616cbdcf48398505d3bddf405082b99946b17973e18e0db69d173364e78573",
+          "numbered_entries": 13
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2021",
+          "requirement_fingerprint": "5ab028b3dc60e729f82768cad13354a3ce8793b4b91d30cf6198973ed738cdb0",
+          "text_fingerprint": "ebc7eb9f13a396d931e3f58dd3c3c3d5ec41200bcfceee79f63a36049372a4a9",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - 2025",
+          "requirement_fingerprint": "b5e01c9a0300acb65504f6203105c4613c14bfb7726a512e9c0a685d2b544ee4",
+          "text_fingerprint": "65d087cd4f1e2c781f1a440584be40240f31b32f4ab246d5ce20d3f3b0f56982",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "f7a149d9b55d0dc56bae9036285b701dcc09d52485c8c36851d73ea56f16edca",
+          "text_fingerprint": "a180bebf58dc3729772166e49eb9c8d261fbe8e14792db96112b9ae5b6349137",
+          "numbered_entries": 22
+        }
+      ]
+    },
+    {
+      "title": "Reptile and Amphibian Study",
+      "url": "https://scoutmasterbucky.com/merit-badges/reptile-and-amphibian-study/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2022",
+          "requirement_fingerprint": "2af22cd1e35b2e9155190f6191e219f9f2d939c49ac79706c39ded50e5638532",
+          "text_fingerprint": "f53436bdf111a77a7f4106027060fc6cf3763174bb1a823aff866d421900f2e6",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - present",
+          "requirement_fingerprint": "866086e401ae081e0404f918921df026d6803698d051bbe8884be1bf7985ab95",
+          "text_fingerprint": "05f6bb45dcac37e873b0436eda7db7820239ad24d79f3dc67d0d9f9ce8261e7e",
+          "numbered_entries": 19
+        }
+      ]
+    },
+    {
+      "title": "Rifle Shooting",
+      "url": "https://scoutmasterbucky.com/merit-badges/rifle-shooting/",
+      "versions": [
+        {
+          "year": 2002,
+          "display_range": "In effect from 2002 - 2016",
+          "requirement_fingerprint": "f7290f4081ee6bff55781eb247d13cc3599f2f5d2353ac4dcee5aa9eeb4c3195",
+          "text_fingerprint": "5b77064002290b0c03b66a54116af5214111656f419ff0567128474c3674cf4a",
+          "numbered_entries": 48
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2018",
+          "requirement_fingerprint": "ed1c6b876651c467a39ee37d7360408107287781f1c4ee6fe010c6fdb842745d",
+          "text_fingerprint": "f8fb659ad20e76b48a70fade85eb45d078569952dbcf4be19af0be33c8b1e7ec",
+          "numbered_entries": 50
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - 2024",
+          "requirement_fingerprint": "3fddf97e08da2d7ac4ce23340a008ec1802a817ee0b3f0b7fca3bdf783e9c011",
+          "text_fingerprint": "2279a3357188614a7fb51b9f5005a9fc716274e511f6e972bc0c6dac6d3ff226",
+          "numbered_entries": 55
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "a26ee7a0abafa71a7b3bca0a3133b124a7cb93fea88c858a23a63f0f66b572fa",
+          "text_fingerprint": "78a8836abe56dfe9631c00b02b3fbc531eba2806b0b82563a8dbd8428dbd2e6a",
+          "numbered_entries": 50
+        }
+      ]
+    },
+    {
+      "title": "Robotics",
+      "url": "https://scoutmasterbucky.com/merit-badges/robotics/",
+      "versions": [
+        {
+          "year": 2011,
+          "display_range": "In effect from 2011 - 2025",
+          "requirement_fingerprint": "e645a77f0b75258c33f388bed658d87b8c780c2fd4ed09c9f8fbc53a65ba3485",
+          "text_fingerprint": "fe9696cdc9aa44187e9b04b0617c8689b6ab41cb74a17a91e9cc92bf1afcd719",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "5dd8f97548715849339dfb83bf8d334c2f75cc8f3d172b8eb8f2189ea0aad131",
+          "text_fingerprint": "db9e696c95581e9f9573987b70a767d7add6abf1d801972a8b943eeabc82be90",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Rowing",
+      "url": "https://scoutmasterbucky.com/merit-badges/rowing/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2013",
+          "requirement_fingerprint": "e9dd458ce5014007bfce7588ca2ecd41e7d955b02ca3ca260e7b9ef366f440a9",
+          "text_fingerprint": "baf2a46031d2624a947da789a26c13d2d350bb9a69579428d5ea95b7ad757801",
+          "numbered_entries": 32
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2020",
+          "requirement_fingerprint": "1d07b37c92c64bedf5d0ddf720acb70d2a83c9199222199936492224a2b4e3f9",
+          "text_fingerprint": "8d93233c499803441b26ca82fcb08525ff1029e1895c9e047ab9d9f3fa65a1af",
+          "numbered_entries": 31
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - present",
+          "requirement_fingerprint": "10e1796c46a10e7da3ade0560fe4b17b4531e138b29ca9f13b2b9cd72a740da1",
+          "text_fingerprint": "8585bd8e075297eab5c1ee8f0ef6de8de31d8eec3ccf7debd80f81a2e0eac54d",
+          "numbered_entries": 31
+        }
+      ]
+    },
+    {
+      "title": "Safety",
+      "url": "https://scoutmasterbucky.com/merit-badges/safety/",
+      "versions": [
+        {
+          "year": 2010,
+          "display_range": "In effect from 2010 - 2012",
+          "requirement_fingerprint": "b94529748879ad0e1115444c91f55bb325ebb56b9d05bd614da4cbef018d9a09",
+          "text_fingerprint": "89b470a1ddf1306a87bb68ffc59577727b5f76702c5bdc6f2f18455161515a82",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2013,
+          "display_range": null,
+          "requirement_fingerprint": "41057c210d122e3003b21137441e690fce33aa2af7e4b029dc544b68acac7ac2",
+          "text_fingerprint": "2263278b66a5d46ae7c6aae9664e5ea931e9b31aeb3e1b0227ba358e6949925d",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2019",
+          "requirement_fingerprint": "8e2f3fd5e95738f5575a30a1863d8c41fc6408a81e76e2283a6fd1d9026c66e9",
+          "text_fingerprint": "2544e6735e43460459441193ccf745d8edb9c61c714b3cf9bd98e057910be2a3",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2023",
+          "requirement_fingerprint": "d4e72d878cfcbe99f22322e93b34325c87d184f64595361b122f509afc56d775",
+          "text_fingerprint": "39d98cc29016f67f6503f25b594e9769cbc3aa658592ce3c312849f1a0189d4b",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - 2025",
+          "requirement_fingerprint": "870dd55d563af5c827fd23e36a0e252cce456154ced691c2a76c0aaa99fb8f0b",
+          "text_fingerprint": "7c9b5791fbd7d26b371b9aa4ab13b199da7c81187eb005526547dbdcc638c742",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "e8e4c0b28b5f9c6c18d48f56171c06af3470b0e1150f30239acf857d78b5b57d",
+          "text_fingerprint": "98ec5612ccd510ccc46025a37b9607d71f0b6a97dc1fba7eed7c719857b6f409",
+          "numbered_entries": 43
+        }
+      ]
+    },
+    {
+      "title": "Salesmanship",
+      "url": "https://scoutmasterbucky.com/merit-badges/salesmanship/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - 2013",
+          "requirement_fingerprint": "b75a60d99942a90f29ba187538cd864ad79083eb0610e3959ad51021f32c4b10",
+          "text_fingerprint": "1af03c1f152bfa3342070e99f4b7022cb07813789f29031db7e8077ab2bf88af",
+          "numbered_entries": 26
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2016",
+          "requirement_fingerprint": "1d75dba746c44862676845de80fbf2b01615c0810f57b04613d45e14e49419c1",
+          "text_fingerprint": "0f64c2ae9e9734dcdb0a168834f96700b4c343eb536a687bf71850865be8e1d9",
+          "numbered_entries": 26
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2022",
+          "requirement_fingerprint": "6c55662ac9331f04f193ef968687bc5cdf34017f6bdbd66a60f59652fedadad4",
+          "text_fingerprint": "446b99f474bab39b0b8d1cd5d93b68f5ceb39af16cfbe62b6d53b19ee9a8e461",
+          "numbered_entries": 28
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - present",
+          "requirement_fingerprint": "ad27adae1fe90548dc2a36345ba36a9d2a97823f2da71f0e5ac5dea2efeffa2a",
+          "text_fingerprint": "3e54db96ffcdce51c0d5c3ad111e23aa65693d3b0b52a6a7379b4c3736c1c0ba",
+          "numbered_entries": 28
+        }
+      ]
+    },
+    {
+      "title": "Scholarship",
+      "url": "https://scoutmasterbucky.com/merit-badges/scholarship/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - present",
+          "requirement_fingerprint": "9ed230b86636a661dac605d0efdc341a90405bb7b8a354516c1ad266e5de176c",
+          "text_fingerprint": "69b794dcbf187aad39561dc6597efa6848d673c60c519ea268143452f8cd9a62",
+          "numbered_entries": 15
+        }
+      ]
+    },
+    {
+      "title": "Scouting Heritage",
+      "url": "https://scoutmasterbucky.com/merit-badges/scouting-heritage/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2013",
+          "requirement_fingerprint": "38fb946452688cf0d09890f650409b7ae436cdca6c6db95e27d4d575af967dcd",
+          "text_fingerprint": "b36d67d4676de3f3df6f407d845127a690c9693334ddcb1281ad8701b03a23e9",
+          "numbered_entries": 21
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2025",
+          "requirement_fingerprint": "fafb8d14cd1d7d3903b806d37bcc013aac5e62d9ea3d0df5af8a2a8624f3d75a",
+          "text_fingerprint": "caea69c96363d537d788547a7ea0f3853223fb25dd432da572f7204552e42aa9",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "6b3979626a39540e56906c8b85a1f17e5075d52b1bc2fe257a0d3538bbf44d6c",
+          "text_fingerprint": "43e3be603567e8bd5cbf3838a3f19bce0c5898e21eeacf3cb91de543dc501e84",
+          "numbered_entries": 29
+        }
+      ]
+    },
+    {
+      "title": "Scuba Diving",
+      "url": "https://scoutmasterbucky.com/merit-badges/scuba-diving/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - present",
+          "requirement_fingerprint": "ffdbe13696787386d87e50e2bb3cc2d01bbe5ac0ff2d032a7f83cf095d12b578",
+          "text_fingerprint": "939f1545d8940f35a3c82d56818cba54840f386bb05fde6ca45fbf4517177f9d",
+          "numbered_entries": 8
+        }
+      ]
+    },
+    {
+      "title": "Sculpture",
+      "url": "https://scoutmasterbucky.com/merit-badges/sculpture/",
+      "versions": [
+        {
+          "year": 2008,
+          "display_range": "In effect from 2008 - 2025",
+          "requirement_fingerprint": "1fdfcdf4c5a8c652aaeb41e38dd18e36ec7767e039e1840bff2d653f0598b322",
+          "text_fingerprint": "b0c8082d563a4b663c96d9856bd12ad02b64cc87c8e48263f7577d678d1444f3",
+          "numbered_entries": 6
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "bb71f5ea0dad011c26fc4afc7cbc2388ce304b13fe6bb5404bfef844ad2821f0",
+          "text_fingerprint": "5214bdeec30c06f66ebb81f8898b1acf34ffa98d510d9574a54c1cbb9f10161e",
+          "numbered_entries": 8
+        }
+      ]
+    },
+    {
+      "title": "Search and Rescue",
+      "url": "https://scoutmasterbucky.com/merit-badges/search-and-rescue/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2013",
+          "requirement_fingerprint": "f645a436d0f942cd0b63864adfb467484324c8cd014f5c80e5c6ff2f0ad1ed2f",
+          "text_fingerprint": "3cd735057095211505d5fadaeee3701daaa9c390172bfba6d6d2c02045524c0e",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2025",
+          "requirement_fingerprint": "c122c20075b3bc5db15f1a336c4ef4be73333c786c7891726276f796e03644bd",
+          "text_fingerprint": "abcf09cb72478c79b378fddaa0d1721b5629421dd38342343d0f572598946367",
+          "numbered_entries": 39
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "1506c1771a90b7ab44b72c345d034c0538bf9cfd5fb3544c8f1e08387128d185",
+          "text_fingerprint": "47e37609c28b8c4a68c77ef0261015b3da326f566528bfea059523d44eb422eb",
+          "numbered_entries": 62
+        }
+      ]
+    },
+    {
+      "title": "Shotgun Shooting",
+      "url": "https://scoutmasterbucky.com/merit-badges/shotgun-shooting/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2013",
+          "requirement_fingerprint": "f700040eddde34b9325691ff2909216288d6cb31374d3bee0c0be6b489a97f87",
+          "text_fingerprint": "5f9020fd011e90780aabf11f4692e75df07d0a92252f75191306fcafe32b8b6d",
+          "numbered_entries": 38
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2024",
+          "requirement_fingerprint": "3fb7f53fcc8b8137a6f003c7c6498957c5d5c88b71f9bcf8c9d130f5823e3f85",
+          "text_fingerprint": "8d31e131df18248ba96b0dc20db412e6e3a770b30cdf7dab794cd5005407d39b",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2025,
+          "display_range": null,
+          "requirement_fingerprint": "6b030a7db696500a53cc5ac17c628ff4cec69bdfeaa66c1aa3e62d38164f18b7",
+          "text_fingerprint": "3a78fbb38929ab1c13f0f523d9afb6fab249bb25888b4052c9fb2d8c365d6025",
+          "numbered_entries": 40
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "08991c7d808f8a6460d220c02ef883327000470020a44724f58f1bac9942b6b2",
+          "text_fingerprint": "f27483557884f5c3e1376500e630f82f1a89381bb14ff063e826444d04f8cea2",
+          "numbered_entries": 38
+        }
+      ]
+    },
+    {
+      "title": "Signs, Signals, and Codes",
+      "url": "https://scoutmasterbucky.com/merit-badges/signs-signals-and-codes/",
+      "versions": [
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2025",
+          "requirement_fingerprint": "f29895ea2899f63f5677ead504b07a5545246de4f348e18e0b92487f02cd7d59",
+          "text_fingerprint": "317de92ba1362cb80470f7ffa70325e5fae3266f8e9dbe909b078f6afe4765de",
+          "numbered_entries": 26
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "a1935b8cdee1de1052719e9769674ebf27201e98ceab075b07b321e53b400f49",
+          "text_fingerprint": "f1a9f38846a81111a2e942c43b297606ff267de3fa5890c7074285e00795ba89",
+          "numbered_entries": 29
+        }
+      ]
+    },
+    {
+      "title": "Skating",
+      "url": "https://scoutmasterbucky.com/merit-badges/skating/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2015",
+          "requirement_fingerprint": "3d6e1dae942500c4f410e6a803947a08b4518fe62679cd6596f8753c6c1dcf28",
+          "text_fingerprint": "9db4a0c1cc242371f804a5e6697e04e3d01b6221463e2a0ece758933c86d3714",
+          "numbered_entries": 62
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2023",
+          "requirement_fingerprint": "8c05d0ebb8b9038e6928852a3ece07517f74ee537ba47fa7a64de8535726c976",
+          "text_fingerprint": "580d0bb1e8e5168acb9dba03075eb97a6e0ff632df8ed9c45f489892cd57504b",
+          "numbered_entries": 63
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - 2025",
+          "requirement_fingerprint": "033e2bcf5960c8473fa4901cfcb36b1298c4ff23adbf3df906d941bc2eb1ce82",
+          "text_fingerprint": "20ad40068e82bfacf353bd767eb898c8f9fc14da6ccce836b108299d2585ed42",
+          "numbered_entries": 87
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "dd415069e082671829f37659fc302f4ee7b97854658a5b8115a0513bd3aa876f",
+          "text_fingerprint": "d10e9a4cef99bae52304eddf6eb01adb272e782e37c7c6152a02f92d566b959a",
+          "numbered_entries": 66
+        }
+      ]
+    },
+    {
+      "title": "Small-Boat Sailing",
+      "url": "https://scoutmasterbucky.com/merit-badges/small-boat-sailing/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2016",
+          "requirement_fingerprint": "063e05b99f277cb9b2bc57d1ec73482bcc2b89296e5c6ea0a711dc083ed0539d",
+          "text_fingerprint": "5058f691dcb5575e6e4ee46c0bf3b39c7ede291dd51676ccf6c2cb03c52ea272",
+          "numbered_entries": 29
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2022",
+          "requirement_fingerprint": "a072ea31551b3f7a6648402ccda90a096e336acbcb4dfeefdbff296732672f96",
+          "text_fingerprint": "f20c05a1d5bc825aeeba6319aaa6acb25234c387812cf5ca7a53240d06e3cb64",
+          "numbered_entries": 30
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - present",
+          "requirement_fingerprint": "de00ab1e1d2e38937a8edde42cc0c48944d4749624e0af118e199df77b15b417",
+          "text_fingerprint": "849d7fd0298a8ecf1e25c780ce55c9adc543c2aec443c2aac719c1367f35aab4",
+          "numbered_entries": 31
+        }
+      ]
+    },
+    {
+      "title": "Snow Sports",
+      "url": "https://scoutmasterbucky.com/merit-badges/snow-sports/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2015",
+          "requirement_fingerprint": "2c0a29745a39cd780ce13da804f9a5b02cb3aab6f3729c4b47db5eb9d372cc06",
+          "text_fingerprint": "5c5eb4d6ed27952de67acf29ff64d37d9ebc511b0f3a626a752bab2e60244f4d",
+          "numbered_entries": 58
+        },
+        {
+          "year": 2016,
+          "display_range": "In effect from 2016 - 2022",
+          "requirement_fingerprint": "f0b35732683504c3599b58410426bdd4ac4dc31e162119d1cad7f317e265d61a",
+          "text_fingerprint": "0824f27f1827862148084a4c12ede206f3608904f7d3cdf3730315f37f7b333e",
+          "numbered_entries": 64
+        },
+        {
+          "year": 2023,
+          "display_range": null,
+          "requirement_fingerprint": "cbb5de8284659454baea9234c6ea1e012210d3a262809a3c6086725b3910df85",
+          "text_fingerprint": "7ceea9e3ca06b210311291e3990d0005a7d626e6363198690edbf43e7b7c7d52",
+          "numbered_entries": 61
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - 2025",
+          "requirement_fingerprint": "a42b6e2b86261981fc7fee4bd22a2cf4e408d426e47f17eaae9150e87eb382b7",
+          "text_fingerprint": "7804f2d1e5e5c2f60d2ceab43c9ac3d7b6e5629b35072c8f15e93ee76d70b685",
+          "numbered_entries": 57
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "f5d7d28e70bcdb076ea6ee93effc7628463cd6785dae3577b893d45a82c02231",
+          "text_fingerprint": "2eb8073b583e8183b6a4791dd504a55412a4d5b93bd3372f6c70472597fcaf29",
+          "numbered_entries": 58
+        }
+      ]
+    },
+    {
+      "title": "Soil and Water Conservation",
+      "url": "https://scoutmasterbucky.com/merit-badges/soil-and-water-conservation/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2018",
+          "requirement_fingerprint": "26fc76ae8430320d52fb32f962e1addaa5f37898daab34978c40d4d4604d42a7",
+          "text_fingerprint": "2ef5cae4aab1b4b23b97e341cf79b55c9886c283a6160e9d772dc20e3423f0f5",
+          "numbered_entries": 45
+        },
+        {
+          "year": 2019,
+          "display_range": "In effect from 2019 - present",
+          "requirement_fingerprint": "b34cfce28ee979fcee61fd225ecbee307d73c6fc32c0c6650b5eef384202dca0",
+          "text_fingerprint": "15814f0fca93e3ce3f49f5c86c1b40ced7790ea6a3910dfdff573caa7863b747",
+          "numbered_entries": 46
+        }
+      ]
+    },
+    {
+      "title": "Space Exploration",
+      "url": "https://scoutmasterbucky.com/merit-badges/space-exploration/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2013",
+          "requirement_fingerprint": "d0b531d6ed7e5ca24def2ad0cf4b89272360445ad009fc7b6abed2a2ca418f54",
+          "text_fingerprint": "ccee112844fb0cfd5e3ef40b90f5f92c422193fb0a69e3a03654e64a95350507",
+          "numbered_entries": 33
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2019",
+          "requirement_fingerprint": "f8d355d7b4732abf74e14b7fae28ceed561c8963290dee18923731242b303308",
+          "text_fingerprint": "adf837e5257f14c7e79fe4a8706d4ef6e5b2b26da459096255d8843d29ccb0a7",
+          "numbered_entries": 34
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2025",
+          "requirement_fingerprint": "a9e3c847f9075dcba546996fd58b45d28e274615030b12fcff1ead82bf0bbf31",
+          "text_fingerprint": "0af1eaacdb5073171babe45e1f16399856853a14d47e518cdc1ca09206eba2ac",
+          "numbered_entries": 34
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "61ef6a9203ffb094ca35d0976323b4cf9330ec911b53909c4b9fcc8904b736bd",
+          "text_fingerprint": "a0b7a3f9581c17d5a06acd2b956b4f83f8e2329b358b69c921cfacb71786cf52",
+          "numbered_entries": 34
+        }
+      ]
+    },
+    {
+      "title": "Sports",
+      "url": "https://scoutmasterbucky.com/merit-badges/sports/",
+      "versions": [
+        {
+          "year": 2011,
+          "display_range": "In effect from 2011 - 2016",
+          "requirement_fingerprint": "c9e6901d8ef18954f3cd8233695366bf959ede08ce09c6a05acee21cc4e7ca64",
+          "text_fingerprint": "5dc71bc1b5b2cb677918adb65af8376d40d59061c536f922805ffb37ebac178a",
+          "numbered_entries": 18
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - 2020",
+          "requirement_fingerprint": "baa0b52b41cb1909f63bbb8242e92e813ec431e2ea55b9cd6a63742611104925",
+          "text_fingerprint": "3edcac0c482b952eb252efdd8f2ed5fe32c352d8e556f51466c0909a454239ac",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - 2022",
+          "requirement_fingerprint": "4fafef1f751af29c0e30a66f5ba3db735b9f32476db2ded026ff5a062357e45c",
+          "text_fingerprint": "d5dbcee3ec753fbe7ad852a930890774f916b8081a8aafcec8c437615cb60be4",
+          "numbered_entries": 22
+        },
+        {
+          "year": 2023,
+          "display_range": "In effect from 2023 - 2024",
+          "requirement_fingerprint": "733775856795b90f75ab1449c313eaa1277b87f7241b79c7ab8c7d131f721391",
+          "text_fingerprint": "09c059d3f000cae9ad3425c0a0a8e2b49af9463acfdd9c3ca40ec7c5c12af95b",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2025,
+          "display_range": "In effect from 2025 - present",
+          "requirement_fingerprint": "588203248e295fe7fdf244f1b43d15946773ac8ab18eaff5f9fe44acd1e6e14c",
+          "text_fingerprint": "a43a2b58c45cd14e9808ba1e8879aaab35928ed0406b7adddce5f5418d0cfa81",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Stamp Collecting",
+      "url": "https://scoutmasterbucky.com/merit-badges/stamp-collecting/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - present",
+          "requirement_fingerprint": "ac69ed87f4e4753f14c6d0975c89713ed7c58143b2b4ca624cabd8066d8a4156",
+          "text_fingerprint": "b229e029d2d7cf4a3a5fee13a1d97389d0d90b59d879dce400753e7b5036cbe2",
+          "numbered_entries": 42
+        }
+      ]
+    },
+    {
+      "title": "Surveying",
+      "url": "https://scoutmasterbucky.com/merit-badges/surveying/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2023",
+          "requirement_fingerprint": "b89c81a5cb8567500eda998b9dbc4c0c2c4042e9c3cedd45f18792195fb6940c",
+          "text_fingerprint": "69d9da47a107874f0f708f796edb61b9a15a193bccdc26510ca4cc2721050d25",
+          "numbered_entries": 8
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "4d54eeeb2958d33adcd97364d1cb76030d462b62ba63baab0a3dae59e443255b",
+          "text_fingerprint": "3fa64604f8af311ae970c14c810b09422ec9e106207ff45ba9cb8df72423fd04",
+          "numbered_entries": 10
+        }
+      ]
+    },
+    {
+      "title": "Sustainability",
+      "url": "https://scoutmasterbucky.com/merit-badges/sustainability/",
+      "versions": [
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2014",
+          "requirement_fingerprint": "e45be2130f7816c179b6d72bf2b5a1eb36052c6a58e63e30f70f4a9135da69ac",
+          "text_fingerprint": "95d027a00d6953b812d778283a77d51bc2b4adc2a03f673c99f824beada92f23",
+          "numbered_entries": 31
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2019",
+          "requirement_fingerprint": "da2d1d97f3fcc217385139c243d406507be611da9f62fa3f5264c7c75f4987ff",
+          "text_fingerprint": "b23a9e3c99d0996f9a3e231df4972e595f28a85011ae547c2c28ae5806e110ca",
+          "numbered_entries": 31
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2023",
+          "requirement_fingerprint": "5809d13cf6e8e71b3ce9e82e0f68ba9f6f92b6fbf3bc7ecb41a76cfd4596943f",
+          "text_fingerprint": "3cc18d043cc045245714f7e162653e844d81e2cdd6ba47fe948ccfb61bf28773",
+          "numbered_entries": 31
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "6a267e313ecf0459cb1a9ab83e3586ef45a95693c1013c5b5b146a52e716e826",
+          "text_fingerprint": "674bd37d101202e6fb6fc26b3dd8ff258956d9b3b3990cca21601aa673c014db",
+          "numbered_entries": 33
+        }
+      ]
+    },
+    {
+      "title": "Swimming",
+      "url": "https://scoutmasterbucky.com/merit-badges/swimming/",
+      "versions": [
+        {
+          "year": 2009,
+          "display_range": "In effect from 2009 - 2013",
+          "requirement_fingerprint": "d2b6c1dc9d8c7da6f8f73f18b24818e0e654dd4683cdefa23209416e7b01d7e6",
+          "text_fingerprint": "22c8f9d5e26a2de5c728cd0b5324fa98c5ed584134d0babb5fabc60ec7ec7952",
+          "numbered_entries": 38
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2022",
+          "requirement_fingerprint": "20c09db4a54559aa2eaebf5eed4773df51443c4d0eb4c436c73c13303e5af4a7",
+          "text_fingerprint": "95495a4f97db4d70a0161280c818c67fe8d27cce6b516ee0f8555c59ff332b7c",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2023,
+          "display_range": null,
+          "requirement_fingerprint": "46c58c4f11f023375dd871ca2026a6b6b7e88ed2ea2fcdffc587d9889f98c407",
+          "text_fingerprint": "ba193b5851092093727f3aa693bffe2e9adf004023fc57af3bc90338729714b5",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2024,
+          "display_range": "In effect from 2024 - present",
+          "requirement_fingerprint": "3e85baacd8dd9cf1b85b8ff944d132c49fec8a40fa07251a47dfdc3033397541",
+          "text_fingerprint": "d5c51a5114b4b8067678fcd61a658f687f30c43558ea9e105cb9859e65c6b825",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Textile",
+      "url": "https://scoutmasterbucky.com/merit-badges/textile/",
+      "versions": [
+        {
+          "year": 2004,
+          "display_range": "In effect from 2004 - present",
+          "requirement_fingerprint": "eb56519d2463772eb9093aff93c97d4db3c3a4ad77d9600f9c4f348e01e70fce",
+          "text_fingerprint": "3b0832a99ef2e50c06ee9803dd302057c3704bfa742de05a478cf7ddbfff7c5d",
+          "numbered_entries": 17
+        }
+      ]
+    },
+    {
+      "title": "Theater",
+      "url": "https://scoutmasterbucky.com/merit-badges/theater/",
+      "versions": [
+        {
+          "year": 2005,
+          "display_range": "In effect from 2005 - 2017",
+          "requirement_fingerprint": "55140c394f165702eb3e23bcbc7fa357d308a640a15e6d2b32ffac91d2712efa",
+          "text_fingerprint": "89e8a9ebe2d4b6500f0ec38ae9b21fa175f4895643c406a7af05cb71acca08ee",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2020",
+          "requirement_fingerprint": "64cb43bef8a3494f4b4e0fb44eaa2554bae2ff437699888e02db491c9e9d8467",
+          "text_fingerprint": "f954ba005805c0d8c81a077e2ef063945c7a38c9dbe64629211d51a9c3573c2a",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - present",
+          "requirement_fingerprint": "7360ea0d4fbd4499c7525cdf7e204104a2f9c668533edc4edaa0802411ebb2e2",
+          "text_fingerprint": "0d41eb3eafaa510493b59e2c85ad831426519a56463ae51ccd13fd70bd71e0bc",
+          "numbered_entries": 21
+        }
+      ]
+    },
+    {
+      "title": "Traffic Safety",
+      "url": "https://scoutmasterbucky.com/merit-badges/traffic-safety/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2019",
+          "requirement_fingerprint": "630d19cbca36ef646a05df83a7ba4de03964e99b54db0b89d4428520e6943a73",
+          "text_fingerprint": "e7efb46f2028545b41388ca4b828aba66608dad02c268bed110551da3c6ce7ce",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2021",
+          "requirement_fingerprint": "2bdff43b7cc8fc7385c42f215b483f1f998b6db13875fde5ba50c65b36064dfb",
+          "text_fingerprint": "8333f967c449770aa7eea7705bd717be7bf98a1d13e1572c4208b53576045236",
+          "numbered_entries": 23
+        },
+        {
+          "year": 2022,
+          "display_range": "In effect from 2022 - 2025",
+          "requirement_fingerprint": "aa5b6964f987392dfeae86c3bee7fecd6ed0379258091fbb941ecc4376791f8b",
+          "text_fingerprint": "7c47aae94230f75dd2359efb7b0eb7ab0fb944d6b75776aecdb141859231a1a5",
+          "numbered_entries": 22
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "9cbcc746c8fe566f0a6f5efed2f0e0bf3eff085bf3ae52eb44c45295325f0211",
+          "text_fingerprint": "584b23ef6832365b61fd48dbc639d11fe42b519051b9d20bd8fe34c759569562",
+          "numbered_entries": 32
+        }
+      ]
+    },
+    {
+      "title": "Truck Transportation",
+      "url": "https://scoutmasterbucky.com/merit-badges/truck-transportation/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - present",
+          "requirement_fingerprint": "64ceb1fd56c1a8403917d2b0af11556018f69624571513307102fd64af8dff5a",
+          "text_fingerprint": "6d0cb3c9af04bc478721ade22af576d75b08e219d8ec8caa19f6cd0beb6bb0b1",
+          "numbered_entries": 24
+        }
+      ]
+    },
+    {
+      "title": "Veterinary Medicine",
+      "url": "https://scoutmasterbucky.com/merit-badges/veterinary-medicine/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2025",
+          "requirement_fingerprint": "86f7a505e404cb9479784412e8943f816f3950fe80c635fe6d0d4f628536b5ca",
+          "text_fingerprint": "b3d9b5a6b0946cac8f24e84aedf4a1384113e851f1ee42ed21ed0df4c77d8508",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "a957915e2167015e4c1cfef8b508f5582a2ed4b5888d6a1e444e40252cec25c7",
+          "text_fingerprint": "c889dc81103e48167477d90bf777eb5b8e8614785305e6ca125532991f16fa01",
+          "numbered_entries": 25
+        }
+      ]
+    },
+    {
+      "title": "Water Sports",
+      "url": "https://scoutmasterbucky.com/merit-badges/water-sports/",
+      "versions": [
+        {
+          "year": 2008,
+          "display_range": "In effect from 2008 - 2015",
+          "requirement_fingerprint": "05b34c042e7dc2f866f0a5153d568fa7d20e8e32d8db53e484ccb48c20bb94c4",
+          "text_fingerprint": "f4baae5ad04a3e7720ecad0d7611c4689b27d8e767900917244831ff657acd2b",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2017,
+          "display_range": "In effect from 2017 - present",
+          "requirement_fingerprint": "f42e060103c8728495e7dc2ffb286d77fd8dfe1f884333beb6a366e06ec22e4e",
+          "text_fingerprint": "38e4a79f811c95079f0e7f7072ad48fbe65ede84356afdd277800bc4afca1671",
+          "numbered_entries": 14
+        }
+      ]
+    },
+    {
+      "title": "Weather",
+      "url": "https://scoutmasterbucky.com/merit-badges/weather/",
+      "versions": [
+        {
+          "year": 2007,
+          "display_range": "In effect from 2007 - 2013",
+          "requirement_fingerprint": "02f5c36d399b005b0e4bf0eb0d82149f2d5a1c0a03fa1b3bbcada1ed642e106d",
+          "text_fingerprint": "616a7485470ffc1e737002bc5433618ce7d8c40d6bd2879b39dda9b1fb8a0f87",
+          "numbered_entries": 14
+        },
+        {
+          "year": 2014,
+          "display_range": "In effect from 2014 - 2017",
+          "requirement_fingerprint": "44538a8d38f89606fbc193833568d3db8f64000819fc9f399f9d74d1fe3d21a0",
+          "text_fingerprint": "11becbd255c50021c9ff1a6dc2ae3042c0c54a9fdc8fc1570c3f4b93407b1101",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2018,
+          "display_range": "In effect from 2018 - 2025",
+          "requirement_fingerprint": "c83177ce0ca2bd03388117d2b27c09b73d99b5b1596b7f869c82bc44b6a434ae",
+          "text_fingerprint": "e6e824a9fbc8af4e8ec42f2d0e766b23451d392334cdc3b88eba64de27d67826",
+          "numbered_entries": 13
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "fb882c0998300696feb8ad5297e8eec90d42c68cc4b5f3ff40f3189808e3243d",
+          "text_fingerprint": "e896057ffa37781a909cf5ba3ffd4d4cee87c6bfdf365fe135f8cb22a01678b1",
+          "numbered_entries": 14
+        }
+      ]
+    },
+    {
+      "title": "Welding",
+      "url": "https://scoutmasterbucky.com/merit-badges/welding/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - present",
+          "requirement_fingerprint": "b705020e200f4ad84ea5c470263a9838dda3628ad92777aa5c2ec0c5187305b7",
+          "text_fingerprint": "bd5d39ef2ae4cd18f12db420af25ba33ca0c892ac77a5c0f6f00a8ce32c10174",
+          "numbered_entries": 22
+        }
+      ]
+    },
+    {
+      "title": "Whitewater",
+      "url": "https://scoutmasterbucky.com/merit-badges/whitewater/",
+      "versions": [
+        {
+          "year": 2006,
+          "display_range": "In effect from 2006 - 2014",
+          "requirement_fingerprint": "4ac66702718f063e5eddcd9b3857a24c29a74149126b52b1bc214d9173df22f8",
+          "text_fingerprint": "503020230c5e5b90be9d6612adda38614d11a52895faedb946a83049abe6abf2",
+          "numbered_entries": 44
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - 2019",
+          "requirement_fingerprint": "6e508e44a5a2fa7d01fdaeffc8dc91c5249500e70385e7895a9ad73f8d981c88",
+          "text_fingerprint": "dc1ea575977a1ecb9b5587d166332bf412ec282944183c762d85372c39c8585f",
+          "numbered_entries": 48
+        },
+        {
+          "year": 2020,
+          "display_range": "In effect from 2020 - 2025",
+          "requirement_fingerprint": "891d5eba8fb9e81484cd8e5a7cba2df180bea2fa2fd6f7914ea0ffd42509131a",
+          "text_fingerprint": "b804b418bae2a6212674e6a768c1745db48c4db333077bf710e6ab0fe15ed11f",
+          "numbered_entries": 53
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "6a5ba92887892e56d774ba09febc0eab104c4b0c00fe4e55f437c10563a9eaee",
+          "text_fingerprint": "4608581b9a05f49b9f87bdbad08c346e2f709ca2a6a9292932359e2dc6fb08dd",
+          "numbered_entries": 52
+        }
+      ]
+    },
+    {
+      "title": "Wilderness Survival",
+      "url": "https://scoutmasterbucky.com/merit-badges/wilderness-survival/",
+      "versions": [
+        {
+          "year": 2008,
+          "display_range": "In effect from 2008 - 2012",
+          "requirement_fingerprint": "3655d4b67ec8104aad65a8a9484ebddfd77ffe47b2b3a242642de3e1a3b82b18",
+          "text_fingerprint": "86c8e67e9d49beb67ce964961db3b45ab17021235dbd6ad0d34f5cece0ab8819",
+          "numbered_entries": 20
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2025",
+          "requirement_fingerprint": "3197c77cc582b53ece855a6fd6aa7fc7b342a976c9cec875ad4019eaf71bbe92",
+          "text_fingerprint": "61c0c7554153f45dc814cafaec96b193c5c3d6e51504ce9de1242a0b8af211b1",
+          "numbered_entries": 22
+        },
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "8546a25f9a0a9443452852e8d83ed4d02cfae73fa13ba922e0bfff39653e3fd2",
+          "text_fingerprint": "38c6ff27be769c6c5f6745d8b6c9273f365111eff62268224aaed7d3cef7b764",
+          "numbered_entries": 41
+        }
+      ]
+    },
+    {
+      "title": "Wildland Fire Management",
+      "url": "https://scoutmasterbucky.com/merit-badges/wildland-fire-management/",
+      "versions": [
+        {
+          "year": 2026,
+          "display_range": "In effect from 2026 - present",
+          "requirement_fingerprint": "52faaad0e8dd61e3bdd58196f783a41e16e6efe9f0a7ac85221126770d2c301a",
+          "text_fingerprint": "8feabf076d1d09970965db800600bd5ed94ffff3b3944fdf72ed78264fd1e96d",
+          "numbered_entries": 51
+        }
+      ]
+    },
+    {
+      "title": "Wood Carving",
+      "url": "https://scoutmasterbucky.com/merit-badges/wood-carving/",
+      "versions": [
+        {
+          "year": 2002,
+          "display_range": "In effect from 2002 - 2012",
+          "requirement_fingerprint": "67289cff7532911020c0bd28eca270d56ff4392844aa8d88b010400b40574cc1",
+          "text_fingerprint": "f0f6cfd96dc831de673e47aa73d9bd893bcc0af9e7bb1b7c3587f8f589f1818e",
+          "numbered_entries": 15
+        },
+        {
+          "year": 2013,
+          "display_range": "In effect from 2013 - 2014",
+          "requirement_fingerprint": "f6933c379cfcfeec910795802ec9350546ef5545c9e71c6d6291cf50e93edace",
+          "text_fingerprint": "21970c384bcc6cac05ce2e08bb1c8df177eba146a88477e2a4ab50be0dabf7ec",
+          "numbered_entries": 17
+        },
+        {
+          "year": 2015,
+          "display_range": "In effect from 2015 - present",
+          "requirement_fingerprint": "f6b75b5f7fbae83f47bf390be2c8a6e1db98c3355014bf944ea1b6cc096e8b23",
+          "text_fingerprint": "feabda93f446a945be1b3e2e81376d31bef06c998635a08ae6690ee2edfaff86",
+          "numbered_entries": 17
+        }
+      ]
+    },
+    {
+      "title": "Woodwork",
+      "url": "https://scoutmasterbucky.com/merit-badges/woodwork/",
+      "versions": [
+        {
+          "year": 2012,
+          "display_range": "In effect from 2012 - 2020",
+          "requirement_fingerprint": "0101fb2f4e0a94dd3ad57c4703cd5c8f9f1687634009ed26f0d81a9ca3ced642",
+          "text_fingerprint": "c1bda17b8f3f26273c9edd2e335938ea837fe41241d06de82451ec04b1d62317",
+          "numbered_entries": 19
+        },
+        {
+          "year": 2021,
+          "display_range": "In effect from 2021 - present",
+          "requirement_fingerprint": "0b7d51c827e4ce943119c9408cb6a328a24f6a53027e12516f6387f012c34e4d",
+          "text_fingerprint": "3f048eed098574e50ec5812cf1f99e2d67f3fc43fe2bc6798e0f9b62121058a3",
+          "numbered_entries": 19
+        }
+      ]
+    }
+  ]
+}

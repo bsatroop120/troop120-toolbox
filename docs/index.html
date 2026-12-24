@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="./scoutmaster-messages-v1.css">
 <link rel="stylesheet" href="./pending-accounts-v1.css">
 <link rel="stylesheet" href="./advancement-nav-v10.css?v=desktop-workspace-1">
+<link rel="stylesheet" href="./advancement-merit-badges-v1.css">
 <link rel="stylesheet" href="./leadership-nav-v1.css">
 <link rel="stylesheet" href="./attendance-v5.css">
 <link rel="stylesheet" href="./quartermaster-v5.css">
@@ -76,7 +77,7 @@
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
 <link rel="stylesheet" href="./eagle-mobile-workbook-v1.css">
-<script defer src="./issue-reports-v2.js"></script>
+<script defer src="./issue-reports-v2.js?v=merit-badge-catalog-1"></script>
 <script defer src="./mobile-packing-checks-v1.js"></script>
 <script defer src="./packing-lists-v11.js?v=packing-directory-2"></script>
 <script defer src="./plc-agendas-v4.js?v=plc-settings-2"></script>
@@ -96,8 +97,8 @@
 <script defer src="./advancement-planning-model-v1.js"></script>
 <script defer src="./advancement-planning-v1.js"></script>
 <link rel="stylesheet" href="./advancement-planning-v1.css">
-<script defer src="./merit-badge-editions-v1.js"></script>
-<script defer src="./advancement-v38.js?v=desktop-workspace-1"></script>
+<script defer src="./merit-badge-editions-v1.js?v=official-deadline-1"></script>
+<script defer src="./advancement-v38.js?v=merit-badge-catalog-2"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js?v=settings-nav-cleanup-1"></script>
 <script defer src="./personal-logo-v1.js?v=base-camp-restore-1"></script>
@@ -177,13 +178,13 @@
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js?v=advancement-planning-1"></script>
 <script defer src="./adult-position-permissions-v5.js?v=permission-clarity-1"></script>
-<script defer src="./unit-admin-roles-v1.js?v=system-health-1"></script>
-<script defer src="./merit-badge-library-v2.js"></script>
+<script defer src="./unit-admin-roles-v1.js?v=merit-badge-catalog-1"></script>
+<script defer src="./merit-badge-library-v2.js?v=source-monitor-1"></script>
 <script defer src="./login-race-v1.js?v=continuous-periods-1"></script>
 <link rel="stylesheet" href="./learning-center-v1.css">
 <script defer src="./learning-center-v1.js?v=admin-preview-1"></script>
 <script defer src="./adult-trip-details-v1.js?v=adult-contact-email-1"></script>
-<script defer src="./app-email-auth-v198.js?v=settings-nav-cleanup-1"></script>
+<script defer src="./app-email-auth-v198.js?v=merit-badge-catalog-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <script defer src="./qr-generator-v1.js"></script>
 <script defer src="./portable-mobile-qr-v1.js"></script>
@@ -1506,7 +1507,7 @@
 <ul id="backups-history"></ul>
 <p><a href="https://github.com/bsatroop120/basecamp-backups/actions/workflows/manual-backup.yml" target="_blank" rel="noopener noreferrer">Open backup controls and logs in GitHub</a></p>
 </section>
-<section id="merit-badge-library-panel" hidden aria-labelledby="mb-library-title"><div class="directory-header"><div><h2 id="mb-library-title">Merit Badge Library</h2><p>Current and historical editions. Scoutbook remains the official advancement record.</p></div><button id="mb-library-check" type="button" class="secondary">Check for Updates</button></div><p id="mb-library-status" role="status" aria-live="polite"></p><section class="manage-card"><h3>Pending Updates</h3><p>Compare the published catalog against this troop's library before applying.</p><div id="mb-library-review"></div><button id="mb-library-apply" type="button" disabled>Apply Updates</button></section><section class="manage-card"><h3>Library</h3><label class="field">Search editions<input id="mb-library-search" type="search"></label><div id="mb-library-list"></div></section><section class="manage-card"><h3>Authorized Requirement Descriptions</h3><p>Full wording is published only with documented reproduction permission. This does not modify Scoutbook records or saved notes.</p><label class="field">Edition<select id="mb-text-edition"><option value="">Select edition</option></select></label><p id="mb-text-status" role="status"></p><label class="field">Complete edition JSON (array of id, number, description)<textarea id="mb-text-rows" rows="5" spellcheck="false"></textarea></label><label class="field">Permission reference<input id="mb-text-permission" maxlength="2000" type="text"></label><label><input id="mb-text-authorized" type="checkbox"> I confirm that written permission covers this edition and its intended use.</label><div><button id="mb-text-publish" type="button" disabled>Publish Authorized Descriptions</button> <button id="mb-text-withdraw" type="button" class="secondary" disabled>Withdraw Descriptions</button></div></section><section class="manage-card"><h3>Missing or Ambiguous Editions</h3><div id="mb-library-missing"></div></section><section class="manage-card"><h3>Sync History</h3><div id="mb-library-history"></div></section></section>
+<section id="merit-badge-library-panel" hidden aria-labelledby="mb-library-title"><div class="directory-header"><div><h2 id="mb-library-title">Merit Badge Catalog</h2><p>Current and historical editions. Scoutbook remains the official advancement record.</p></div><button id="mb-library-check" type="button" class="secondary">Check Published Catalog</button></div><button id="mb-report-discrepancy" type="button" class="secondary">Report Discrepancy</button><p id="mb-library-status" role="status" aria-live="polite"></p><section class="manage-card"><h3>Master Catalog Source</h3><p id="mb-source-status" role="status"></p><div id="mb-source-pending"></div><p><a href="https://github.com/bsatroop120/troop120-toolbox/actions/workflows/merit-badge-catalog.yml" target="_blank" rel="noopener noreferrer">Check for Updates</a> (platform administrator; GitHub review required). Monthly checks propose changes without publishing requirements.</p><h4>Verified version deadlines</h4><p>Citizenship in Society: eligible prior work must be finished by December 31, 2026. <a href="https://www.scouting.org/program-updates/citizenship-in-society-merit-badge-discontinuance/" target="_blank" rel="noopener noreferrer">National guidance</a></p></section><section id="mb-catalog-admin-updates" class="manage-card"><h3>Pending Updates</h3><p>Compare the published catalog against this troop's library before applying.</p><div id="mb-library-review"></div><button id="mb-library-apply" type="button" disabled>Apply Updates</button></section><section class="manage-card"><h3>Library</h3><label class="field">Search editions<input id="mb-library-search" type="search"></label><div id="mb-library-list"></div></section><section id="mb-catalog-admin-wording" class="manage-card"><h3>Authorized Requirement Descriptions</h3><p>Full wording is published only with documented reproduction permission. This does not modify Scoutbook records or saved notes.</p><label class="field">Edition<select id="mb-text-edition"><option value="">Select edition</option></select></label><p id="mb-text-status" role="status"></p><label class="field">Complete edition JSON (array of id, number, description)<textarea id="mb-text-rows" rows="5" spellcheck="false"></textarea></label><label class="field">Permission reference<input id="mb-text-permission" maxlength="2000" type="text"></label><label><input id="mb-text-authorized" type="checkbox"> I confirm that written permission covers this edition and its intended use.</label><div><button id="mb-text-publish" type="button" disabled>Publish Authorized Descriptions</button> <button id="mb-text-withdraw" type="button" class="secondary" disabled>Withdraw Descriptions</button></div></section><section class="manage-card"><h3>Missing or Ambiguous Editions</h3><div id="mb-library-missing"></div></section><section class="manage-card"><h3>Sync History</h3><div id="mb-library-history"></div></section></section>
 <section id="system-accounts-panel" hidden aria-labelledby="system-accounts-title">
 <div class="directory-header"><div><h2 id="system-accounts-title">System Accounts</h2><p>Protected system identities, separate from troop membership.</p></div><button type="button" id="system-accounts-refresh" class="secondary">Refresh</button></div>
 <p id="system-accounts-status" class="status" role="status" aria-live="polite"></p>
@@ -1659,10 +1660,10 @@
   </div>
   <footer class="whats-new-footer"><button type="button" id="whats-new-done">Done</button></footer>
 </dialog>
-<dialog id="mb-import-dialog" aria-labelledby="mb-import-title" aria-describedby="mb-import-question">
-  <div class="mb-import-dialog-head"><div><p class="eyebrow">Before you import</p><h2 id="mb-import-title">Start a Merit Badge</h2></div><button id="mb-import-close" type="button" class="secondary" aria-label="Cancel merit badge import">Cancel</button></div>
-  <p id="mb-import-question" class="mb-import-question"></p>
-  <h3>How to Earn a Merit Badge</h3>
+<dialog id="mb-guidelines-dialog" aria-labelledby="mb-guidelines-title">
+  <div class="mb-import-dialog-head"><div><p class="eyebrow">Merit Badge Guidelines</p><h2 id="mb-guidelines-title">Before You Begin</h2></div><button id="mb-guidelines-close" type="button" class="secondary" aria-label="Close merit badge guidelines">Close</button></div>
+  <p class="mb-import-question">A Scout may explore any merit badge. Merit badges are added to BASE C.A.M.P. only after they appear in an uploaded Scoutbook Merit Badge Report.</p>
+  <h3>Scouting America Guidelines</h3>
   <ol class="mb-process-steps">
     <li><strong>Pick a Subject.</strong> Explore badges that interest you. Discuss your choice with your Scoutmaster and get a counselor contact.</li>
     <li><strong>Scout Buddy System.</strong> Bring a parent, legal guardian or another registered adult to every meeting with your counselor.</li>
@@ -1671,8 +1672,10 @@
     <li><strong>Show Your Stuff.</strong> Meet with your counselor to demonstrate your work and knowledge. Bring projects, photos or suitable written evidence.</li>
     <li><strong>Get the Badge.</strong> After the counselor confirms completion, return the signed application or completion record to your unit leader for recognition.</li>
   </ol>
-  <p class="small">Source: <a href="https://www.scouting.org/skills/merit-badges/" target="_blank" rel="noopener noreferrer">Scouting America — Merit Badge Hub</a>. Scouts may begin learning before the unit leader discussion; the counselor decides whether prior work satisfies requirements. This workbook is for preparation, not official approval.</p>
-  <div class="mb-import-dialog-actions"><button type="button" id="mb-import-not-yet" class="secondary">Not yet — Import for preparation</button><button type="button" id="mb-import-confirm">Yes — Import</button></div>
+  <p class="small">Source: <a href="https://www.scouting.org/skills/merit-badges/" target="_blank" rel="noopener noreferrer">Scouting America — Merit Badge Hub</a>. This workbook is for preparation and notes; Scoutbook remains the official advancement record.</p>
+  <h3>Troop Procedure</h3>
+  <p class="small">Discuss the merit badge with the Scoutmaster and receive approval before beginning. BASE C.A.M.P. adds the badge to a Scout’s advancement only after it appears in an uploaded Scoutbook Merit Badge Report.</p>
+  <div class="mb-import-dialog-actions"><button type="button" id="mb-guidelines-close-bottom" class="secondary">Close</button></div>
 </dialog>
 <dialog id="issue-report-dialog" aria-labelledby="issue-report-title">
 <form id="issue-report-form">

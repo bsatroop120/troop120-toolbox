@@ -1,6 +1,11 @@
 name: Existing membership account linking
 on:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      result_regression:
+        description: Exact result of regression
+        value: ${{ jobs.regression.result }}
   push:
     branches: [main]
     paths:
@@ -13,7 +18,7 @@ permissions:
   contents: read
 jobs:
   regression:
-    if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main'
+    if: github.repository == 'bsatroop120/troop120-toolbox' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
