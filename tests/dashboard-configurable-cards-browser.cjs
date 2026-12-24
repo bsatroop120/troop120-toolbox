@@ -1,6 +1,8 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
-const {chromium}=require("playwright");
+const {chromium}=require("playwright"),{activeAsset}=require("./active-assets.cjs");
+const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");
+assert.match(app,/administrationLayout\.load\(\)\.then\(\(\)=>dashboard\.refreshConfiguredCards\(\)\)/,"first sign-in redraws cards after navigation assignments load");
 const admin=fs.readFileSync("docs/administration-layout-v3.js","utf8");
 const migration=fs.readFileSync("supabase/migrations/20261222140000_dashboard_newest_file_settings.sql","utf8");
 const baseMigration=fs.readFileSync("supabase/migrations/20261222120000_configurable_dashboard_button_cards.sql","utf8");
@@ -33,6 +35,8 @@ async function run(){
     layout={items:[{id:"page",label:"Resources",hidden:false,sections:[{id:"section",label:"Resources",hidden:false,buttons}]}]};
     allowed=new Set(buttons.map(button=>button.id));
    };
+   window.__setCardsWaiting=(count)=>{window.__setCards(count);allowed=new Set();};
+   window.__completeNavigationLoad=()=>{allowed=new Set(layout.items.flatMap(item=>item.sections.flatMap(section=>section.buttons.map(button=>button.id))));};
    window.__setRestrictedCards=()=>{
     const buttons=[{id:"allowed-1",label:"Allowed resource",icon:"file",kind:"website",target:"https://example.invalid/a",hidden:false,dashboard:true,dashboardOrder:2},{id:"blocked",label:"Blocked resource",icon:"book",kind:"website",target:"https://example.invalid/b",hidden:false,dashboard:true,dashboardOrder:1},{id:"allowed-2",label:"Second allowed",icon:"book",kind:"website",target:"https://example.invalid/c",hidden:false,dashboard:true,dashboardOrder:3}];
     layout={items:[{id:"page",label:"Resources",hidden:false,sections:[{id:"section",label:"Resources",hidden:false,buttons}]}]};
@@ -54,6 +58,16 @@ async function run(){
    const columnCount=await page.locator("#dashboard-document-row").evaluate(row=>getComputedStyle(row).gridTemplateColumns.split(" ").length);
    assert.equal(columnCount,count+1,"Desktop columns fill the row, including Scoutbook Reports");
   }
+  await page.evaluate(async()=>{
+   window.__setCardsWaiting(2);
+   await window.__dashboard.open();
+   window.__initialCardCount=document.querySelectorAll("#dashboard-configurable-cards .dashboard-configurable-card").length;
+   await new Promise(resolve=>setTimeout(resolve,20));
+   window.__completeNavigationLoad();
+   await window.__dashboard.refreshConfiguredCards();
+  });
+  assert.equal(await page.evaluate(()=>window.__initialCardCount),0,"cards stay permission-filtered while navigation data is still loading");
+  assert.equal(await page.locator("#dashboard-configurable-cards .dashboard-configurable-card").count(),2,"configured cards render automatically after delayed navigation data loads");
   await page.setViewportSize({width:800,height:900});
   assert.equal(await page.locator("#dashboard-document-row").evaluate(row=>getComputedStyle(row).gridTemplateColumns.split(" ").length),2,"Tablet layout wraps into two columns");
   assert.equal(await page.locator("#dashboard-scoutbook-card").evaluate(card=>getComputedStyle(card).gridColumn),"1 / -1","Last odd card fills the tablet row");
@@ -88,7 +102,7 @@ async function run(){
   await page.evaluate(()=>window.__dashboard.open());
   await page.getByText("No files available").waitFor();
   assert.equal(await page.locator(".dashboard-newest-filename").isHidden(),false,"empty state remains visible when filename display is unchecked");
-  console.log("PASS: zero to four cards, independent order, permanent Scoutbook Reports, permissions, latest-file display/open, temporary failure retention, empty state and responsive layouts.");
+  console.log("PASS: delayed navigation-data load, zero to four cards, independent order, permanent Scoutbook Reports, permissions, latest-file display/open, temporary failure retention, empty state and responsive layouts.");
  }finally{await browser.close();}
 }
 module.exports=run;
