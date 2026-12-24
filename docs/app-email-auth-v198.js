@@ -4571,7 +4571,7 @@ async function start() {
     }
     if(ticket===generation){
       void administrationVisibility.load();
-      void administrationLayout.load();
+      void administrationLayout.load().then(()=>dashboard.refreshConfiguredCards());
     }
     } catch {
       if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again.",true);
