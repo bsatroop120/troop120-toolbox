@@ -73,6 +73,7 @@ async function start() {
       persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
   });
   let generation = 0;
+  const browserHistory=window.createBasecampBrowserHistory(window,(...args)=>openPanel(...args));
   let currentUser = null;
   let postsChatsAvailable=false,managedChatAvailable=false,communicationTab=null;
   const postsChats=window.createBasecampPostsChats({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation});
@@ -200,10 +201,10 @@ async function start() {
     writeNavOrder:async order=>{const unit=mealUnit,ticket=generation;if(!unit||unit!==adminUnit||!canDelegate("settings"))throw Error("Settings permission required");const {error}=await client.rpc("save_toolbox_navigation_order",{p_unit_id:unit,p_item_order:order});if(error)throw error;if(ticket!==generation||unit!==mealUnit)throw Error("Unit changed");appearanceSaved=order.slice();appearanceReady=true;appearanceLoadSerial++;appearanceLoading=false;applyAppearanceOrder();},
     afterNavRender:()=>{if(appearanceReady)applyAppearanceOrder();},
     getGeneration:()=>generation, editor:el("administration-layout"), nav:el("navigation"), panel:el("custom-navigation-panel"),
-    enter:()=>{
+    enter:itemId=>{
       if(!mealUnit||!allowedPanels.has("dashboard-panel"))return false;
       allowedPanels.add("custom-navigation-panel");
-      return openPanel("custom-navigation-panel",null,"troop")===true;
+      return openPanel("custom-navigation-panel",itemId,"troop")===true;
     },
     tools:{
       "annual-calendar":administrationTool("Annual Calendar","annual-calendar-panel",null,button=>annualReleaseAvailable&&(button?.native||!el("resources-annual-calendar-nav").hasAttribute("data-administration-hidden"))),
@@ -386,6 +387,7 @@ async function start() {
   }
 
   function clearWorkspace() {
+    browserHistory.clear();
     clearGoogleDriveAdmin();
     clearProfileAdultDetails();
     setAccessLoading(false);
@@ -501,8 +503,7 @@ async function start() {
     if(!bandUnit||bandUnit!==mealUnit||context.unit!==bandUnit||context.generation!==generation)return;
     openPanel("trip-planner-panel",{eventKey:context.key,annualYear:context.annualYear,back:()=>{
       if(context.unit!==bandUnit||context.generation!==generation)return;
-      openPanel("event-details-panel",null,"troop");
-      if(!el("event-details-panel").hidden)eventDetails.open(context.event,context.back,context.options);
+      openPanel("event-details-panel",{event:context.event,back:context.back,annualYear:context.annualYear,sourceName:context.options?.sourceName},"troop");
     }},"troop");
   },canOpenMeal:(context,patrolId)=>!!bandUnit&&bandUnit===mealUnit&&context.unit===bandUnit&&context.generation===generation&&allowedPanels.has("meal-planning-panel")&&patrolNavRows.some(p=>p.id===patrolId),
   openMealPlan:(context,plan)=>{
@@ -513,9 +514,7 @@ async function start() {
     const annual=back==="annual-calendar-panel"&&Number.isInteger(annualYear);
     if(window.BasecampSupplementalEvents.isEvent(e)&&!annual)return;
     if(!bandUnit||!allowedPanels.has("event-details-panel")||(annual&&(!annualReleaseAvailable||calendarUnit!==bandUnit||el("annual-calendar-panel").hidden)))return;
-    const summaryOnly=annual&&(e.archived===true||window.BasecampSupplementalEvents.isEvent(e));
-    openPanel("event-details-panel",null,"troop");
-    if(!el("event-details-panel").hidden)eventDetails.open(e,back,{annualYear,sourceName,summaryOnly});
+    openPanel("event-details-panel",{event:e,back,annualYear,sourceName},"troop");
   }
   const dashboard=window.createBasecampDashboard({client,el,icon,getUnit:()=>mealUnit,getGeneration:()=>generation,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool=null)=>openPanel(panel,tool,panel==="scoutbook-admin-panel"?"admin":"troop"),dateKey:bandLocalDateKey,eventWhen:bandEventWhen,eventLink:verifiedBandEventLink,rsvpButton:rsvp.button,eventOpen:e=>showEventDetails(e,"dashboard-panel"),openAssignment:button=>administrationLayout.openAssignment(button),openDashboardFile:(button,file)=>administrationLayout.openDashboardFile(button,file),assignmentAvailable:button=>administrationLayout.assignmentAvailable(button),openResource:id=>{
     const dialog=el("administration-resource-dialog"),content=el("administration-resource-content");content.dataset.resourceViewerSource="";dialog.showModal();void resources.openConfiguredResource(id,content,true);return true;
@@ -707,10 +706,18 @@ async function start() {
     if(panel){panel.scrollTop=0;panel.scrollLeft=0;}
   }
   function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null){
+    if(id==="custom-navigation-panel"&&!administrationLayout.canOpenMemberPage(tool))return;
+    if(id==="event-details-panel"){
+      if(!bandUnit||!tool?.event||!allowedPanels.has(id))return;
+      const annual=tool.back==="annual-calendar-panel"&&Number.isInteger(tool.annualYear);
+      if(annual&&(!annualReleaseAvailable||calendarUnit!==bandUnit))return;
+      if(window.BasecampSupplementalEvents.isEvent(tool.event)&&!annual)return;
+    }
     if(id==="google-drive-admin-panel"&&(mode!=="admin"||!siteAdminMode||!adminUnit))return;
     if(id==="system-health-panel"&&!systemHealthUnit)return;
     if(!systemHealth.canLeave(id))return;
-    if(!resourceDraft&&!administrationLayout.canLeave(()=>openPanel(id,tool,mode,patrolId,resourceDraft,packingListId,scoutTarget)))return;
+    const routeGeneration=generation;
+    if(!resourceDraft&&!administrationLayout.canLeave(()=>{if(routeGeneration===generation)openPanel(id,tool,mode,patrolId,resourceDraft,packingListId,scoutTarget);}))return;
     if(mode==="admin"&&(!adminUnit||!unitAdminRoute(id)))return;
     if(!siteAdminMode&&mode==="admin"&&id==="resource-admin-panel"&&tool&&tool!=="leadership-resources")return;
     if(id==="roles-permissions-panel"&&(!adminUnit||!rolePermissionState))return;
@@ -907,6 +914,13 @@ async function start() {
     if(administrationHome)el("administration-workspace").dispatchEvent(new CustomEvent("administration-home"));
     if(administrationHome)administrationLayout.renderExtension("administration-workspace",null);
     else if(mode!=="admin"&&!patrolChecklist)administrationLayout.renderExtension(id,tool);
+    if(id==="event-details-panel"){
+      const {event,back,annualYear,sourceName}=tool;
+      const summaryOnly=back==="annual-calendar-panel"&&(event.archived===true||window.BasecampSupplementalEvents.isEvent(event));
+      eventDetails.open(event,back,{annualYear,sourceName,summaryOnly});
+    }
+    if(id==="custom-navigation-panel")administrationLayout.showMemberPage(tool);
+    browserHistory.record([id,tool,id==="dashboard-panel"?"troop":mode,patrolId,null,packingListId,scoutTarget]);
     return true;
   }
   for(const b of el("packing-navigation").querySelectorAll("[data-packing-category]"))b.addEventListener("click",()=>openPanel("packing-panel",b.dataset.packingCategory,"troop"));
@@ -1006,6 +1020,7 @@ async function start() {
     if(section==="attendance")attendance.open();
     if(section!=="quartermaster")quartermaster.reset();else void quartermaster.open();
     for(const b of el("leadership-navigation").querySelectorAll("button")){if(b.dataset.section===(section==="structured-reports"?"reports":section))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
+    if(!fromPanel)browserHistory.record(["leadership-reports-panel",section,"troop"]);
   }
   for(const b of el("leadership-navigation").querySelectorAll("button"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.section));
   for(const b of el("leadership-center").querySelectorAll("[data-leadership-card]"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.leadershipCard));
@@ -4346,8 +4361,10 @@ async function start() {
       if(typeof registrationName==="string"&&registrationName.trim())el("display-name").value=registrationName.trim().slice(0,100);
     };
 
-    const {data:roles,error:roleError} = await client.from("user_roles")
-      .select("unit_id,role_code").eq("profile_id",user.id);
+    const [{data:roles,error:roleError},{data:unit,error:unitError}] = await Promise.all([
+      client.from("user_roles").select("unit_id,role_code").eq("profile_id",user.id),
+      client.from("units").select("id,name,slug").eq("slug","troop-120").maybeSingle()
+    ]);
     if (ticket !== generation) return;
     if (roleError) {
       message("workspace-status","Sign-in verified, but role check failed.",true);
@@ -4355,15 +4372,17 @@ async function start() {
     }
     accessLoadingStage(36);
     // Do not open the access request screen until access has been determined.
-    const {data:unit,error:unitError} = await client.from("units")
-      .select("id,name,slug").eq("slug","troop-120").maybeSingle();
-    if (ticket !== generation) return;
     if (unitError) {
       message("workspace-status","Unable to check unit access.",true);
       return;
     }
     const ownRoles = (roles || []).filter(r => unit && r.unit_id === unit.id).map(r=>r.role_code);
-    if(unit){try{const result=await client.rpc("get_toolbox_unit_display_name");if(ticket!==generation)return;unitAdminLabel=roleModel.unitLabel(result.data?.display_name||unit.name);}catch{unitAdminLabel=roleModel.unitLabel(unit.name);}}
+    const displayName=unit?Promise.resolve(client.rpc("get_toolbox_unit_display_name")).then(result=>result.data?.display_name||unit.name,()=>unit.name):Promise.resolve(null);
+    const linkRequest=unit&&ownRoles.length?client.from("member_accounts").select("member_id").eq("profile_id",user.id).eq("unit_id",unit.id).maybeSingle():null;
+    // Supabase query builders are lazy; start both independent requests now.
+    const [displayLabel,linkResult]=await Promise.all([displayName,linkRequest]);
+    if(ticket!==generation)return;
+    if(unit)unitAdminLabel=roleModel.unitLabel(displayLabel);
     const roleFilter=el("directory-role").querySelector('option[value="unit_admin"]');if(roleFilter)roleFilter.textContent=unitAdminLabel;
     el("role-status").textContent = ownRoles.length
       ? "Assigned roles: " + ownRoles.map(label).join(", ")
@@ -4377,8 +4396,7 @@ async function start() {
     accessLoadingStage(48);
     // RLS still controls every data request. Require an active visible account link
     // before showing the dashboard (a role alone is not sufficient).
-    const {data:link,error:linkError} = await client.from("member_accounts")
-      .select("member_id").eq("profile_id",user.id).eq("unit_id",unit.id).maybeSingle();
+    const {data:link,error:linkError} = linkResult;
     if (ticket !== generation) return;
     if (linkError) {
       message("workspace-status","Unable to verify your member link. Sign out and try again, or contact an administrator.",true);
@@ -4402,18 +4420,24 @@ async function start() {
     }
 
     siteAdminMode=member.member_type==="adult"&&ownRoles.includes("admin");
-    if(member.member_type==="adult"&&(siteAdminMode||ownRoles.includes("unit_admin"))){
-      try{const result=await client.rpc("get_toolbox_unit_admin_permissions",{p_unit_id:unit.id});if(ticket!==generation)return;rolePermissionState=result.error?null:roleModel.normalize(result.data);}catch{rolePermissionState=null;}
-      if(!siteAdminMode&&rolePermissionState?.site_admin!==false)rolePermissionState=null;
-    }
+    const capability=async name=>{try{const result=await client.rpc(name,{p_unit_id:unit.id});return result.error?null:result.data;}catch{return null;}};
+    const rollout=window.BasecampAnnualCalendarRelease;
+    // All capability requests share the verified membership, not each other.
+    leadershipUnit=unit.id;
     accessLoadingStage(74);
-    // The server independently verifies the active linked member and eligible role.
-    // Fail closed if the capability check cannot complete.
-    try{
-      const {data,error}=await client.rpc("get_toolbox_communication_access",{p_unit_id:unit.id});
-      if(ticket!==generation)return;
-      postsChatsAvailable=!error&&data?.posts===true;
-    }catch{if(ticket!==generation)return;postsChatsAvailable=false;}
+    const [permissionData,communicationData,systemMemberId,tripData,annualReady]=await Promise.all([
+      member.member_type==="adult"&&(siteAdminMode||ownRoles.includes("unit_admin"))?capability("get_toolbox_unit_admin_permissions"):null,
+      capability("get_toolbox_communication_access"),
+      siteAdminMode?capability("get_toolbox_system_member"):null,
+      capability("get_toolbox_trip_access"),
+      rollout?rollout.ready(client,{unit:unit.id,actor:user.id,member,roles:ownRoles}):false,
+      refreshLeadershipSectionAccess(unit.id,ticket)
+    ]);
+    if(ticket!==generation||currentUser!==user.id)return;
+    rolePermissionState=permissionData?roleModel.normalize(permissionData):null;
+    if(!siteAdminMode&&rolePermissionState?.site_admin!==false)rolePermissionState=null;
+    postsChatsAvailable=communicationData?.posts===true;
+    const tripAllowed=tripData?.allowed===true;
     accessLoadingStage(86);
     showAccountTools();
     patrolNavRoles=ownRoles.slice();patrolNavMemberType=member.member_type;
@@ -4443,8 +4467,6 @@ async function start() {
     el("profile-member-uid").textContent=member.id;
     ownScoutId=member.member_type==="youth"?member.id:null;
     // Keep the linked authorization anchor, but do not expose personal adult positions for the system account.
-    let systemMemberId=null;
-    if(siteAdminMode){try{const result=await client.rpc("get_toolbox_system_member",{p_unit_id:unit.id});if(ticket!==generation)return;if(!result.error)systemMemberId=result.data;}catch{if(ticket!==generation)return;}}
     ownAdultId=member.member_type==="adult"&&member.id!==systemMemberId?member.id:null;
     headerMemberName=member.display_name?.trim()||el("profile-name").textContent;
     renderHeaderIdentity();void loadHeaderPosition(ticket);
@@ -4462,21 +4484,14 @@ async function start() {
     issueMessages.start();
     presence.start();
     loginRace.start();
-    leadershipUnit=unit.id;
-    await refreshLeadershipSectionAccess(unit.id,ticket);
-    if(ticket!==generation||currentUser!==user.id)return;
+
     eagleUnit=unit.id;eagleCanManage=canDelegate("resources")&&member.member_type==="adult"&&unit.slug==="troop-120";
     announcementUnit=unit.id;announcementCanView=announcementCanManage=announcementCanRemove=(siteAdminMode||rolePermissionState?.permissions.announcements===true)&&member.member_type==="adult"&&unit.slug==="troop-120";
     addNav("dashboard-panel","Dashboard","navigation","home");
     addNav("overview-panel","Upcoming Events","navigation","calendar");
     allowedPanels.add("event-details-panel");
     el("brand-home").disabled=false;
-    let tripAllowed=false;
-    try{const {data,error}=await client.rpc("get_toolbox_trip_access",{p_unit_id:unit.id});if(!error&&data?.allowed===true)tripAllowed=true;}catch{}
-    if(ticket!==generation)return;
-    const rollout=window.BasecampAnnualCalendarRelease;
-    const annualReady=rollout?await rollout.ready(client,{unit:unit.id,actor:user.id,member,roles:ownRoles}):false;
-    if(ticket!==generation||currentUser!==user.id)return;
+
     accessLoadingStage(94);
     setAnnualReleaseAvailable(annualReady);
     for(const tool of troopTools)addPlanned(tool,"navigation");
@@ -4499,22 +4514,6 @@ async function start() {
     addMobileAccountTools();
     setManagedChatNavigation(false);
     if(postsChatsAvailable)postsChats.startUnread();
-    // A fast successful verification can otherwise finish before the browser
-    // paints the artwork. Never slow the authorization requests themselves.
-    accessLoadingStage(100);
-    const remaining=1200-(performance.now()-accessScreenStartedAt);
-    if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
-    if(ticket!==generation||currentUser!==user.id)return;
-    openPanel("dashboard-panel");
-    setAccessLoading(false);
-    void loginAnnouncements.open();
-    managedChat.start();
-    if(postsChatsAvailable)void communicationRealtime.start();
-    void loadAppearance(ticket);
-    void mySettings.load();
-    void quickAccess.load();
-    if (ticket !== generation) return;
-
     if (member.member_type==="adult"&&(siteAdminMode||(ownRoles.includes("unit_admin")&&rolePermissionState?.permissions.members===true))) {
       adminUnit = unit.id;
       addNav("admin-panel","Administration","account-navigation","shield","administration-home","admin");
@@ -4565,6 +4564,21 @@ async function start() {
       let adminNavStorage=null;try{adminNavStorage=window.localStorage;}catch{}
       window.BasecampAdminNavigation.mount(el("admin-navigation"),{actor:currentUser,unit:adminUnit,icon,store:adminNavStorage});
       startPendingAccounts();
+    }
+    accessLoadingStage(100);
+    if(ticket!==generation||currentUser!==user.id)return;
+    openPanel("dashboard-panel");
+    setAccessLoading(false);
+    void loginAnnouncements.open();
+    try{performance.clearMeasures("basecamp-auth-to-dashboard");performance.measure("basecamp-auth-to-dashboard",{start:accessScreenStartedAt,end:performance.now()});}catch{}
+    managedChat.start();
+    if(postsChatsAvailable)void communicationRealtime.start();
+    void loadAppearance(ticket);
+    void mySettings.load();
+    void quickAccess.load();
+    if (ticket !== generation) return;
+
+    if(adminUnit){
       setAdminBusy(true);
       try { await loadAdmin(ticket); }
       catch { if(ticket === generation) message("admin-message","Unable to load administrative records.",true); }
@@ -4572,7 +4586,7 @@ async function start() {
     }
     if(ticket===generation){
       void administrationVisibility.load();
-      void administrationLayout.load();
+      if(adminUnit)void administrationLayout.load().then(()=>dashboard.refreshConfiguredCards());
     }
     } catch {
       if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again.",true);

@@ -20,6 +20,14 @@ const server=http.createServer((req,res)=>{const name=new URL(req.url,"http://12
   const page=await ctx.newPage();await page.goto(base+"?fixture="+role+"&mobile=1");
   await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:25000});
   await page.locator("#navigation [data-patrol-id]").waitFor({state:"attached",timeout:15000});
+  // Real same-document browser traversal through the fully initialized SPA.
+  const clickNav=panel=>page.locator('#navigation button[data-panel="'+panel+'"]').evaluate(button=>button.click());
+  await clickNav("overview-panel");await page.locator("#overview-panel").waitFor({state:"visible"});
+  await page.goBack();await page.locator("#dashboard-panel").waitFor({state:"visible"});
+  await page.goForward();await page.locator("#overview-panel").waitFor({state:"visible"});
+  await page.goBack();await page.locator("#dashboard-panel").waitFor({state:"visible"});
+  const timing=await page.evaluate(()=>performance.getEntriesByName("basecamp-auth-to-dashboard").at(-1)?.duration);
+  assert.ok(Number.isFinite(timing));console.log("PASS browser history; fixture auth-to-dashboard",role,Math.round(timing),"ms");
   if(role==="admin"){
    const entry=page.locator('#account-navigation button[data-panel="admin-panel"]');
    await entry.waitFor({state:"attached",timeout:15000});
