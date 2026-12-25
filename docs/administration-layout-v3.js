@@ -486,12 +486,8 @@
         if(!item.anchor){
           for(const rootNode of roots){
             const control=action(item.label,()=>{
-              if(!enter())return;
-              activePage=item.id;
-              panel.replaceChildren(memberPage(item));
-              panel.hidden=false;
-              for(const link of doc.querySelectorAll('[data-administration-nav-item="'+item.id+'"]'))link.setAttribute("aria-current","page");
-              panel.querySelector("h2").tabIndex=-1;panel.querySelector("h2").focus();
+              if(!enter(item.id))return;
+              if(activePage!==item.id)showMemberPage(item.id);
             });
             control.prepend(icon(item.icon));control.dataset.administrationNavItem=item.id;
             control.dataset.navKey="administration-"+item.id;
@@ -535,6 +531,14 @@
       }catch{
         if(matches()){members=[];activeDestination=null;renderMembers();updateOpenPage();}
       }
+    }
+    function canOpenMemberPage(id){return !!members.find(item=>item.id===id&&!item.anchor&&!item.hidden);}
+    function showMemberPage(id){
+      const item=members.find(item=>item.id===id&&!item.anchor&&!item.hidden);
+      if(!item)return false;
+      activePage=item.id;panel.replaceChildren(memberPage(item));panel.hidden=false;
+      for(const link of doc.querySelectorAll('[data-administration-nav-item="'+item.id+'"]'))link.setAttribute("aria-current","page");
+      panel.querySelector("h2").tabIndex=-1;panel.querySelector("h2").focus();return true;
     }
     function closeMember() {
       activeDestination=null;activePage=null;activeExtension=null;updateActive();
@@ -1689,7 +1693,7 @@
       if(!current||current.kind!=="google-folder")return false;
       return openGoogle({...current,kind:"google-document",target:links.original,dashboardFolderPath:file.folder_path,label:typeof file.name==="string"?file.name:current.label},live);
     }
-    return {assignmentAvailable,openAssignment,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers,canLeave};
+    return {canOpenMemberPage,showMemberPage,assignmentAvailable,openAssignment,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers,canLeave};
   }
 
   root.createBasecampAdministrationLayout = create;

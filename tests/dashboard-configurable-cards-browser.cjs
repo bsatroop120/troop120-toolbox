@@ -18,16 +18,16 @@ assert.match(migration,/dashboardExcludedFolders/);
 assert.doesNotMatch(admin,/#dashboard-plc-title/);
 
 async function run(){
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.BASECAMP_CHROME});
  try{
   const page=await browser.newPage({viewport:{width:1600,height:900}});
   await page.setContent('<html><body><section id="dashboard-panel"><button id="dashboard-refresh"></button><div id="dashboard-announcement-ticker" hidden><button id="dashboard-ticker-toggle"><span class="ticker-pause-icon"></span><span class="ticker-play-icon"></span></button><button id="dashboard-ticker-prev"></button><button id="dashboard-ticker-next"></button><div id="dashboard-ticker-message"></div></div><div id="dashboard-count-status"></div><div id="dashboard-event-status"></div><div id="dashboard-events"></div><div id="dashboard-announcements"></div><div id="dashboard-scout-count"></div><div id="dashboard-leader-count"></div><div id="dashboard-patrol-count"></div><div id="dashboard-document-row" class="dashboard-row dashboard-document-row" data-card-count="1"><div id="dashboard-configurable-cards" class="dashboard-configurable-cards"></div><article id="dashboard-scoutbook-card" class="dashboard-card dashboard-document-card dashboard-advancement-report-card"><header class="dashboard-card-heading"><h3>Scoutbook Reports</h3><button data-dashboard-route="scoutbook"></button></header><p id="dashboard-advancement-report-date"></p><p id="dashboard-merit-report-date"></p></article></div></section></body></html>');
   await page.addStyleTag({content:fs.readFileSync("docs/dashboard-v9.css","utf8")});
   await page.addScriptTag({content:fs.readFileSync("docs/dashboard-v19.js","utf8")});
   await page.evaluate(()=>{
-   let layout={items:[]},allowed=new Set(),opened=[],dashboardFile={id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},driveFailure=false;
+   let layout={items:[]},allowed=new Set(),opened=[],dashboardFile={id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},driveFailure=false,layoutGate=null;
    const client={functions:{invoke:async(name,args)=>{if(name!=="resource-document-sources"||args.body.action!=="dashboard-newest-file")throw Error("Unexpected function");if(driveFailure)return {error:{status:503,context:{status:503}}};return {data:{file:dashboardFile},error:null};}},rpc:async(name,args)=>{
-    if(name==="get_toolbox_admin_navigation_layout"){window.__dashboardUnit=args.p_unit_id;return {data:structuredClone(layout)};}
+    if(name==="get_toolbox_admin_navigation_layout"){window.__dashboardUnit=args.p_unit_id;if(layoutGate)await layoutGate;return {data:structuredClone(layout)};}
     if(name==="get_toolbox_dashboard_sb_report_dates")return {data:{advancement_uploaded_at:null,merit_badge_uploaded_at:null}};
     if(name==="get_toolbox_dashboard_counts")return {data:{active_scouts:12,adult_leaders:4,active_patrols:2}};
     throw Error("Unexpected RPC: "+name);
@@ -38,6 +38,7 @@ async function run(){
     layout={items:[{id:"page",label:"Resources",hidden:false,sections:[{id:"section",label:"Resources",hidden:false,buttons}]}]};
     allowed=new Set(buttons.map(button=>button.id));
    };
+   window.__delayLayout=()=>{layoutGate=new Promise(resolve=>{window.__releaseLayout=()=>{layoutGate=null;resolve();};});};
    window.__setCardsWaiting=(count)=>{window.__setCards(count);allowed=new Set();};
    window.__completeNavigationLoad=()=>{allowed=new Set(layout.items.flatMap(item=>item.sections.flatMap(section=>section.buttons.map(button=>button.id))));};
    window.__setRestrictedCards=()=>{
@@ -49,6 +50,11 @@ async function run(){
    window.__setLatest=(file,failed=false,show=true)=>{dashboardFile=file;driveFailure=failed;layout={items:[{id:"page",label:"Resources",hidden:false,sections:[{id:"section",label:"Resources",hidden:false,buttons:[{id:"drive-button",label:"Meeting Plans",icon:"file",kind:"google-folder",target:"https://drive.google.com/drive/folders/folder_123456789",hidden:false,dashboard:true,dashboardOrder:1,dashboardOpenBehavior:"newest-file",dashboardShowFilename:show,dashboardIncludeSubfolders:false,dashboardExcludedFolders:[]}]}]}]};allowed=new Set(["drive-button"]);};
    window.__dashboard=window.createBasecampDashboard({client,el,icon:name=>{const icon=document.createElement("span");icon.className="nav-icon";icon.dataset.icon=name;return icon;},getUnit:()=>"fictional-unit",getGeneration:()=>1,canOpen:()=>true,navigate:()=>{},dateKey:()=>"",eventWhen:()=>"",eventLink:()=>"",eventOpen:()=>{},openAssignment:button=>{opened.push(button.id);return true;},openDashboardFile:(button,file)=>{opened.push(button.id+":"+file.id);return true;},assignmentAvailable:button=>allowed.has(button.id)});
   });
+  await page.evaluate(()=>{window.__setCards(2);window.__delayLayout();window.__opening=window.__dashboard.open();});
+  await page.waitForFunction(()=>document.getElementById("dashboard-scout-count").textContent==="12"&&document.getElementById("dashboard-advancement-report-date").textContent==="Not uploaded");
+  assert.equal(await page.locator(".dashboard-configurable-card").count(),0,"counts and report dates render while layout is blocked");
+  await page.evaluate(async()=>{window.__releaseLayout();await window.__opening;});
+  assert.equal(await page.locator(".dashboard-configurable-card").count(),2);
   for(let count=0;count<=4;count++){
    await page.evaluate(count=>window.__setCards(count,count===2),count);
    await page.evaluate(()=>window.__dashboard.open());

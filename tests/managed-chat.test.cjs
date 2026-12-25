@@ -35,9 +35,9 @@ test("Communication refreshes automatically without a header refresh button",()=
 
 test("Approved-member posts are independent of the private pilot and supervised rooms",()=>{
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8"),p=fs.readFileSync("docs/"+activeAsset("posts-chats","js"),"utf8");
- assert.ok(app.includes('client.rpc("get_toolbox_communication_access"'));
+ assert.ok(app.includes('capability("get_toolbox_communication_access")'));
  assert.doesNotMatch(app,/pilotChatAvailable|showPilotChatRoom|hasPilot:/);
- assert.ok(app.includes("postsChatsAvailable=!error&&data?.posts===true;"));
+ assert.ok(app.includes("postsChatsAvailable=communicationData?.posts===true;"));
  assert.doesNotMatch(fs.readFileSync("docs/index.html","utf8"),/Basecamp Testing Group/);
  assert.ok(!app.includes("canPreviewPostsChats"));
  assert.ok(p.includes('kind==="chat"?"list_toolbox_posts_chat":"list_toolbox_troop_posts"'));

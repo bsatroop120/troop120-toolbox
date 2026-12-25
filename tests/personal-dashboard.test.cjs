@@ -145,3 +145,30 @@ test("Upcoming Events annual calendar shortcut uses guarded dashboard routing wi
  assert.deepEqual(actions.at(-1),["annual-calendar-panel"]);
  assert.equal(notifications.at(-1).panel,"annual-calendar-panel","mobile navigation uses existing destination event");
 });
+
+test("browser history replaces sign-in, restores permitted routes, and preserves canceled edits",()=>{
+ const create=require("../docs/browser-history-v1.js"),entries=[null],calls=[];
+ let pos=0,onPop,allowed=true,visible=null;
+ const win={history:{replaceState(s){entries[pos]=s;},pushState(s){entries.splice(++pos);entries[pos]=s;},go(delta){pos+=delta;onPop({state:entries[pos]});}},addEventListener(name,fn){assert.equal(name,"popstate");onPop=fn;}};
+ const nav=create(win,(...args)=>{calls.push(args);if(!allowed)return false;visible=args[0];nav.record(args);return true;});
+ nav.record(["dashboard"]);assert.equal(entries.length,1);
+ nav.record(["dashboard"]);assert.equal(entries.length,1);
+ nav.record(["events"]);nav.record(["event", {id:"private-event-id"}]);assert.equal(entries.length,3);
+ assert.ok(!JSON.stringify(entries).includes("private-event-id"));
+ win.history.go(-1);assert.equal(visible,"events");assert.equal(pos,1);
+ win.history.go(1);assert.equal(visible,"event");assert.equal(pos,2);
+ allowed=false;win.history.go(-1);assert.equal(pos,2);assert.equal(visible,"event");
+ allowed=true;win.history.go(-1);assert.equal(visible,"events");
+ nav.record(["profile"]);assert.equal(entries.length,3);
+ const previous=entries[0];nav.clear();onPop({state:previous});assert.equal(calls.length,4);
+ nav.record(["dashboard"]);assert.notEqual(entries[pos].basecampHistory,previous.basecampHistory);
+});
+test("sign-in and dashboard card requests have independent critical paths",()=>{
+ const app=read("app-email-auth"),dashboard=read("dashboard");
+ assert.doesNotMatch(app,/1200-\(performance.now\(\)-accessScreenStartedAt\)/);
+ assert.match(app,/Promise.all\(\[\s*client.from\("user_roles"\)[\s\S]*?client.from\("units"\)/);
+ assert.match(app,/Promise.all\(\[displayName,linkRequest\]\)/);
+ assert.match(app,/performance.measure\("basecamp-auth-to-dashboard"/);
+ assert.match(app,/administrationLayout.load\(\).then\(\(\)=>dashboard.refreshConfiguredCards\(\)\)/);
+ assert.match(dashboard,/const tasks=\[\s*loadDashboardButtons\(unit,valid\),/);
+});

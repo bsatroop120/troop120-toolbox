@@ -1,7 +1,7 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
 window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
- let seq=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,dashboardRefreshBusy=false;
+ let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,dashboardRefreshBusy=false;
  const latestFiles=new Map();
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
  const fileKey=(unit,button)=>unit+":"+button.id+":"+button.target+":"+JSON.stringify([button.dashboardIncludeSubfolders===true,Array.isArray(button.dashboardExcludedFolders)?button.dashboardExcludedFolders:[]]);
@@ -133,7 +133,8 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
    item.append(icon("chat"),body);list.append(item);
   }
  }
- async function loadDashboardButtons(unit,valid){
+ async function loadDashboardButtons(unit,routeValid){
+  const request=++buttonSerial,valid=()=>request===buttonSerial&&routeValid();
   const container=el("dashboard-configurable-cards"),row=el("dashboard-document-row");
   container.replaceChildren();dashboardFileRefresh=null;
   try{
@@ -212,8 +213,8 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
    button.disabled=!permitted;
    if(["scoutbook","annual-calendar"].includes(button.dataset.dashboardRoute))button.hidden=!permitted;
   }
-  await loadDashboardButtons(unit,valid);if(!valid())return;
   const tasks=[
+   loadDashboardButtons(unit,valid),
    (async()=>{
     const advancement=el("dashboard-advancement-report-date"),merit=el("dashboard-merit-report-date");
     function showDate(target,value){
