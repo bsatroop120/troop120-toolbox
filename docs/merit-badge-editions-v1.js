@@ -51,39 +51,18 @@ window.BasecampMeritBadgeEditions=(()=>{
   return {id,title:badge.title,edition:id+"-report-codes-"+reports[0].year,effective_from:String(reports[0].year),source_url:sourceUrl,requirements:[...reqs.values()],report_only:true};
  }
  function unmatchedCodes(badge,definition,id){if(!definition||!Array.isArray(definition.requirements)||!badge||!id)return [];const reported=reportOnly(badge,id,definition.source_url);if(!reported)return [];const known=new Set(definition.requirements.map(q=>String(q.number).trim().toLowerCase()));return reported.requirements.map(q=>q.number).filter(code=>!known.has(code));}
- const approvedMaster=manifest=>manifest?.schema===1&&manifest.publication?.status==="approved"&&typeof manifest.publication.permission_reference==="string"&&!!manifest.publication.permission_reference.trim()&&manifest.editions&&typeof manifest.editions==="object"&&!Array.isArray(manifest.editions);
- // Text is supplemental: match the immutable edition, date, canonical ID and
- // printed number; never use a note-storage ID or infer wording from another year.
- function masterWording(definition,manifest){
-  if(!approvedMaster(manifest)||!definition||definition.state==="review"||isReportOnly(definition.edition)||!Array.isArray(definition.requirements)||!definition.requirements.length||!Object.hasOwn(manifest.editions,definition.edition))return null;
-  const entry=manifest.editions[definition.edition];
-  if(entry?.effective_from!==definition.effective_from||!Array.isArray(entry.rows)||entry.rows.length!==definition.requirements.length)return null;
-  const indexed=new Map();
-  for(const row of entry.rows){
-   if(typeof row?.id!=="string"||typeof row.number!=="string"||typeof row.description!=="string"||!row.description.trim()||indexed.has(row.id))return null;
-   indexed.set(row.id,row);
-  }
-  const requirements=[];
-  const seen=new Set();
-  for(const q of definition.requirements){
-   const row=indexed.get(q.id);
-   if(!row||row.number!==q.number||seen.has(q.id))return null;
-   seen.add(q.id);requirements.push({...q,description:row.description});
-  }
-  return {...definition,requirements,hasAuthorizedText:true};
+ function study(b,data){
+  if(!b)return b;
+  const entry=data?.editions?.[b.edition];
+  if(!entry||entry.badge!==(b.badge_key||b.id)||entry.date!==b.effective_from||!Array.isArray(b.requirements))return b;
+  return {...b,source_url:entry.url,requirements:b.requirements.map(q=>{
+   const row=entry.rows[q.id];
+   return row&&row[0]===q.number?{...q,description:row[1]}:q;
+  })};
  }
- // Unmatched supplied wording is a separate reference: never attach it as
- // an official edition, transfer completion credit, or remap saved note IDs.
- const nameKey=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
- function providedReference(definition,manifest){
-  if(!approvedMaster(manifest)||!Array.isArray(manifest.provided_badges)||!definition)return null;
-  const keys=new Set([definition.badge_key,definition.id,definition.title].filter(Boolean).map(nameKey));
-  const matches=manifest.provided_badges.filter(b=>b&&typeof b.body==="string"&&b.body.trim()&&(keys.has(nameKey(b.id))||keys.has(nameKey(b.title))));
-  return matches.length===1?matches[0]:null;
+ function official(b){
+  const id=b.badge_key||b.id;
+  return /^[a-z0-9-]+$/.test(id||"")?"https://www.scouting.org/merit-badges/"+id+"/":null;
  }
- function suppliedBrowse(manifest){
-  if(!approvedMaster(manifest)||!Array.isArray(manifest.provided_badges))return null;
-  return manifest.provided_badges.filter(b=>!expired(b.id)).map(b=>({id:b.id,title:b.title,provided_reference:b.body,requirements:[]}));
- }
- return {select,reportOnly,isReportOnly,reportYear,deadline,expired,unmatchedCodes,approvedMaster,masterWording,providedReference,suppliedBrowse};
+ return {select,reportOnly,isReportOnly,reportYear,deadline,expired,unmatchedCodes,study,official};
 })();

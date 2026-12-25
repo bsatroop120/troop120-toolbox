@@ -15,7 +15,7 @@ OUTPUTS = {
 TITLES = {
     "covers": "Refresh public Google Photos cover catalog",
     "catalog": "Refresh pinned merit badge catalog",
-    "catalog-source": "Review Scoutmaster Bucky merit badge source changes",
+    "catalog-source": "Review Scouting America merit badge changes and study drafts",
 }
 
 

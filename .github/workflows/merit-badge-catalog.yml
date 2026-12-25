@@ -41,7 +41,7 @@ jobs:
   source:
     if: github.repository == 'bsatroop120/troop120-toolbox' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write
       pull-requests: write
@@ -49,8 +49,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Check source metadata (no requirement wording)
-        run: python3 scripts/check_merit_badge_source.py docs/merit-badge-source-metadata-v1.json
+      - name: Check official Scouting America requirements and prepare study drafts
+        run: node scripts/check_official_merit_badges.cjs
       - name: Propose metadata changes for platform administrator review
         env:
           GH_TOKEN: ${{ github.token }}

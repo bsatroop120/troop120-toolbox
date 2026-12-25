@@ -11,3 +11,5 @@
 @media(max-width:600px){#advancement-panel .mb-catalog-filters input,#advancement-panel .mb-catalog-filters select{flex:1 1 100%;max-width:none}}
 
 #advancement-panel .mb-supplied-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:8px 0}
+
+.mb-official{display:inline-block;width:auto;padding:.2rem .45rem;margin:.1rem .45rem .1rem 0;border:1px solid currentColor;border-radius:.35rem;font-size:.85rem;line-height:1.3}

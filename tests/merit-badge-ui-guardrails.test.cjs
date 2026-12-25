@@ -33,7 +33,7 @@ test("merit badge guidance remains accessible and states the troop procedure", (
   assert.match(html, /only after it appears in an uploaded Scoutbook Merit Badge Report/);
 });
 
-test("Source catalog entries are browse-only until approved, and discrepancies stay visible",()=>{assert.match(app,/getBrowseCatalog/);assert.match(app,/editions.suppliedBrowse/);assert.match(app,/Scoutbook requirement numbering needs review/);assert.match(html,/id="mb-report-discrepancy"/);assert.match(html,/Verified version deadlines/);});
+test("Source catalog entries are browse-only until approved, and discrepancies stay visible",()=>{assert.match(app,/getBrowseCatalog/);assert.match(app,/editions.study/);assert.match(app,/Scoutbook requirement numbering needs review/);assert.match(html,/id="mb-report-discrepancy"/);assert.match(html,/Verified version deadlines/);});
 
 
-test("Only supplied TXT wording is included in the browse catalog",()=>{const data=require("../docs/merit-badge-wording-v1.json");assert.equal(data.provided_badges.length,139);assert.equal(data.publication.source_scope,"user-supplied-txt");assert.ok(!data.provided_badges.some(b=>["Competitive Gaming","Military Service and Veterans","Wildland Fire Management"].includes(b.title)));assert.doesNotMatch(app,/merit-badge-2026-reference-v1/);assert.match(app,/appendSuppliedReference\(section,w\)/);});
+test("Study catalog replaces the separate wording panel",()=>{assert.doesNotMatch(app,/appendSuppliedReference|provided_reference/);assert.match(app,/Official Requirements/);});
