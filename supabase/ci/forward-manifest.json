@@ -7385,5 +7385,22 @@
       "trigger:public.toolbox_merit_badge_workbooks.merit_badge_requires_scoutbook_report"
     ],
     "test": "supabase/tests/20261224161437b_scoutbook_merit_badge_creation_guard.sql"
+  },
+  {
+    "version": "20261225083500",
+    "path": "supabase/migrations/20261225083500_merit_badge_report_editions.sql",
+    "git_blob": "bd072ef1ee447e789bcebc8559a579458720e916",
+    "requires": [
+      "schema:toolbox_private",
+      "function:toolbox_private.has_site_admin_access(",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.mb_library_key(",
+      "table:public.toolbox_scoutbook_advancement",
+      "column:public.toolbox_scoutbook_advancement."
+    ],
+    "creates": [
+      "function:public.get_toolbox_mb_report_editions(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/20261225083500b_merit_badge_report_editions.sql"
   }
 ]

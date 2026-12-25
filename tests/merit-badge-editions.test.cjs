@@ -45,23 +45,35 @@ test("Only documented special deadlines expire a version",()=>{assert.equal(E.de
 
 test("Unmatched report codes are explicitly flagged without changing Scoutbook status",()=>{const b=partial(2025,"2, 4b, 99x");const definition={requirements:[{number:"2"},{number:"4b"}]};assert.deepEqual(Array.from(E.unmatchedCodes(b,definition,"first-aid")),["99x"]);assert.equal(b.remainingReports[0].remaining,"2, 4b, 99x");});
 
-test("GitHub wording is all-or-nothing for an authorized exact edition and preserves note IDs",()=>{
- const definition={edition:"first-aid-2022",effective_from:"2022-01-01",state:"ready",requirements:[{id:"1",number:"1",note_id:"9",hint:"Original cue"},{id:"1.2",number:"1b",note_id:"1",hint:"Original cue"}]};
- const rows=[{id:"1",number:"1",description:"Fictional complete instruction."},{id:"1.2",number:"1b",description:"Fictional subrequirement."}];
- const approved={schema:1,publication:{status:"approved",permission_reference:"fictional-test-approval"},editions:{"first-aid-2022":{effective_from:definition.effective_from,rows}}};
- const result=E.masterWording(definition,approved);assert.equal(result.requirements[0].note_id,"9");assert.equal(result.requirements[1].description,rows[1].description);assert.equal(definition.requirements[1].description,undefined);
- for(const wrong of [{...approved,publication:{status:"pending"}},{...approved,publication:{status:"approved",permission_reference:""}},{...approved,editions:{"first-aid-2022":{effective_from:"2023-01-01",rows}}},{...approved,editions:{"first-aid-2022":{effective_from:definition.effective_from,rows:[rows[0]]}}},{...approved,editions:{"first-aid-2022":{effective_from:definition.effective_from,rows:[rows[0],{...rows[1],number:"1c"}]}}}])assert.equal(E.masterWording(definition,wrong),null);
- assert.equal(E.masterWording({...definition,state:"review"},approved),null);
- assert.equal(E.masterWording({...definition,edition:"first-aid-2025"},approved),null);
+test("Study aids match exact editions and preserve note identities",()=>{
+ const data=JSON.parse(read("merit-badge-study-v1.json"));
+ for(const name of ["catalog","history"])for(const b of JSON.parse(read("merit-badge-"+name+"-v1.json")).badges){
+  const w=E.study(b,data);
+  assert.ok(w.requirements.every(q=>q.description),b.edition);
+  assert.equal(E.official(b),b.source_url);
+  assert.equal(E.study({...b,effective_from:"unknown"},data).requirements,b.requirements);
+  const q={...b.requirements[0],note_id:"saved"};
+  assert.equal(E.study({...b,requirements:[q]},data).requirements[0].note_id,"saved");
+  q.number="unknown";assert.equal(E.study({...b,requirements:[q]},data).requirements[0],q);
+ }
 });
-test("Scout-facing merit badge workbooks do not reference external requirement links",()=>{
- const app=read(activeAsset("advancement","js"));
- assert.equal(app.includes("function badgeLink("),false);assert.equal(app.includes("function editionReference("),false);assert.ok(app.includes("editions.masterWording(definition,manifest)"));assert.ok(app.includes("Supplied wording is shown separately because this edition was not verified."));
+test("Official check excludes resources and rejects partial or ambiguous rows",()=>{
+ const {parse}=require("../scripts/check_official_merit_badges.cjs");
+ const parent='<div class="mb-requirement-parent mb-requirement-id-123">1. Do the following:</div>';
+ const child="<li class='mb-requirement-child mb-parent-123 mb-requirement-id-124'>(a) Prepare two meals for five days.<br><i>Resources:</i> Secret Resource</li>";
+ const rows=parse(parent+child);
+ assert.deepEqual(rows.map(r=>r.number),["1","1a"]);
+ assert.match(rows[1].summary,/two meals/);assert.match(rows[1].summary,/five days/);
+ assert.doesNotMatch(JSON.stringify(rows),/Secret Resource|Prepare two meals for five days/);
+ assert.throws(()=>parse(child));assert.throws(()=>parse(parent+parent));assert.throws(()=>parse("Unavailable"));
 });
-test("Unapproved master files cannot contain wording; the release gate requires complete authorized coverage",()=>{
- const manifest=JSON.parse(read("merit-badge-wording-v1.json"));const validator=require("../scripts/prepare_merit_badge_wording.cjs");
- if(!E.approvedMaster(manifest)){assert.deepEqual(manifest.editions,{});assert.equal(validator.validateRelease(manifest).ready,false);}
- else assert.equal(validator.validateRelease(manifest).ready,true);
+test("Reviewed data alone activates a new badge without changing an existing edition",()=>{
+ const {prepare}=require("../scripts/stage_mb_edition.cjs");
+ const data=[{badges:[]},{badges:[]},{editions:{}},{official:{pending:[{id:"sample",changes:[{number:"1",summary:"Explore"},{number:"1a",summary:"Discuss"}]}],badges:{sample:{"1":"abc","1a":"def"}}}}];
+ assert.throws(()=>prepare(data,"sample","","Sample"));
+ prepare(data,"sample","2025-02-01","Sample");
+ const badge=E.study(data[0].badges[0],data[2]);
+ assert.equal(badge.requirements[1].description,"Discuss");
+ assert.equal(badge.requirements[1].id,"1.1");assert.equal(data[3].official.pending.length,0);
+ assert.throws(()=>prepare(data,"sample","2025-02-01","Sample"));
 });
-
-test("Supplied reference text remains separate from unverified official edition and does not invent other badges",()=>{const manifest=JSON.parse(read("merit-badge-wording-v1.json")),rows=E.suppliedBrowse(manifest);assert.ok(rows.length>=138&&rows.length<=139);assert.ok(rows.every(b=>b.provided_reference.length>0));const reference=E.providedReference({id:"first-aid",title:"First Aid",edition:"fictional"},manifest);assert.ok(reference?.body);assert.equal(E.masterWording({id:"first-aid",edition:"fictional",requirements:[]},manifest),null);assert.equal(E.providedReference({id:"new-unsupplied-badge"},manifest),null);});
