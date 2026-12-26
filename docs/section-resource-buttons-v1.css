@@ -236,3 +236,11 @@
     border-radius:999px;
   }
 }
+
+/* Packing checklist buttons keep their established usable height. */
+@media screen and (min-width:901px) {
+  body:not(.mobile-basecamp) #main :is(#workspace,.panel) #packing-center .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card { min-height:44px; }
+}
+@media screen and (max-width:900px) {
+  body.mobile-basecamp #main :is(#workspace,.panel) #packing-center .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card { min-height:58px; }
+}
