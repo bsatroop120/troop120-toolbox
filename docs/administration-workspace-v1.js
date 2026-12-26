@@ -4,7 +4,8 @@
   // evaluating role, delegation and position permissions for the current unit.
   const tabs = [
     ["unit", "Unit & Members", [
-      ["Unit", ["appearance-panel", "my-settings-panel:color-scheme", "venmo-panel"]],
+      ["Unit", ["appearance-panel", "venmo-panel"]],
+      ["Colors", ["my-settings-panel:color-scheme", "my-settings-panel:section-background"]],
       ["Members & Patrols", ["admin-panel", "patrol-admin-panel"]],
       ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel", "eagle-admin-panel"]]
     ]],
@@ -28,6 +29,8 @@
     ]]
   ];
   const labels = {
+    "my-settings-panel:color-scheme": "Color Scheme",
+    "my-settings-panel:section-background": "Section Background Color",
     "resource-admin-panel": "Sections & Buttons",
     "leadership-reports-panel:plc": "Reports & PLC Settings",
     "attendance-admin-panel": "Attendance Settings",
@@ -40,6 +43,8 @@
   };
   const descriptions = {
     "appearance-panel": "Unit name, number, type and defaults.",
+    "my-settings-panel:color-scheme": "Choose the shared troop color scheme.",
+    "my-settings-panel:section-background": "Choose the shared resource section background color.",
     "my-settings-panel:color-scheme": "Unit appearance and default theme.",
     "venmo-panel": "Manage Venmo payment details and QR code.",
     "admin-panel": "Manage members, pending accounts and linked families.",

@@ -87,7 +87,7 @@ window.createBasecampMySettings=function({client,el,message,getUnit,getActor,get
   const sectionPanes=[...el("my-settings-panel").querySelectorAll("[data-settings-pane]")];
   let currentSection=settingsSections[0];
   function selectSection(key,admin=false){
-    currentSection=admin&&key==="color-scheme"&&canManageTheme() ? key : settingsSections.includes(key)?key:settingsSections[0];
+    currentSection=admin&&["color-scheme","section-background"].includes(key)&&canManageTheme() ? key : settingsSections.includes(key)?key:settingsSections[0];
     for(const button of sectionButtons){
       if(button.dataset.settingsSection===currentSection)button.setAttribute("aria-current","page");
       else button.removeAttribute("aria-current");

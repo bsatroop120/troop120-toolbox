@@ -100,10 +100,10 @@
 <script defer src="./merit-badge-editions-v1.js?v=study-1"></script>
 <script defer src="./advancement-v38.js?v=study-1"></script>
 <script defer src="./venmo-v3.js"></script>
-<script defer src="./personal-themes-v1.js?v=settings-nav-cleanup-1"></script>
+<script defer src="./personal-themes-v1.js?v=unit-section-colors-1"></script>
 <script defer src="./personal-logo-v1.js?v=base-camp-restore-1"></script>
 <script defer src="./notification-preferences-v1.js?v=base-camp-restore-1"></script>
-<script defer src="./my-settings-v7.js?v=settings-nav-cleanup-1"></script>
+<script defer src="./my-settings-v7.js?v=unit-section-colors-1"></script>
 <script defer src="./dashboard-v19.js?v=independent-cards-1"></script>
 
 <script defer src="./personal-dashboard-v8.js?v=rank-emphasis-1"></script>
@@ -171,10 +171,10 @@
 <link rel="stylesheet" href="./admin-navigation-v2.css?v=admin-foundation-1">
 <script defer src="./admin-navigation-v6.js?v=split-sources-1"></script>
 <link rel="stylesheet" href="./administration-workspace-v1.css?v=settings-nav-cleanup-1">
-<script defer src="./administration-workspace-v1.js?v=eagles-admin-restore-1"></script>
+<script defer src="./administration-workspace-v1.js?v=unit-colors-1eagles-admin-restore-1"></script>
 <script defer src="./administration-visibility-v1.js?v=page-extensions-1"></script>
 <script defer src="./google-destination-viewer-v1.js?v=mobile-pdf-1"></script>
-<script defer src="./administration-layout-v3.js?v=section-colors-1"></script>
+<script defer src="./administration-layout-v3.js?v=unit-colors-1section-colors-1"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js?v=advancement-planning-1"></script>
 <script defer src="./adult-position-permissions-v5.js?v=permission-clarity-1"></script>
@@ -187,7 +187,7 @@
 <script defer src="./browser-history-v1.js"></script>
 <link rel="stylesheet" href="./scoutbook-subscription-v1.css">
 <script defer src="./scoutbook-subscription-v1.js"></script>
-<script defer src="./app-email-auth-v198.js?v=scoutbook-subscription-1"></script>
+<script defer src="./app-email-auth-v198.js?v=unit-section-colors-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <script defer src="./qr-generator-v1.js"></script>
 <script defer src="./portable-mobile-qr-v1.js"></script>
@@ -228,7 +228,7 @@
 <script defer src="./advancement-note-sizing-v1.js"></script>
 <link rel="stylesheet" href="./patrol-patches-v1.css?v=all-areas-2">
 <link rel="stylesheet" href="./print-layout-v1.css?v=annual-one-page-1">
-<link rel="stylesheet" href="./section-resource-buttons-v1.css?v=section-colors-1">
+<link rel="stylesheet" href="./section-resource-buttons-v1.css?v=unit-section-colors-1">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -1430,6 +1430,23 @@
 </div>
 <div class="theme-settings-actions"><button id="theme-reload" class="secondary" type="button" hidden>Retry</button><button id="theme-save" type="button" disabled>Save Color Scheme</button></div>
 <p id="theme-status" class="status small" role="status" aria-live="polite"></p>
+</section>
+<section id="my-settings-section-background" data-settings-pane="section-background" class="theme-settings" aria-labelledby="section-background-heading" hidden>
+<h4 id="section-background-heading">Section Background Color</h4>
+<p class="small theme-intro">Choose the background used by resource sections across your unit. None uses the surrounding white background.</p>
+<div class="section-background-choices" role="radiogroup" aria-label="Section background color">
+<label><input type="radio" name="section-background-color" data-section-background-choice="linen" value="linen" checked><span class="section-background-swatch" data-section-color="linen" aria-hidden="true"></span><span>Linen</span></label>
+<label><input type="radio" name="section-background-color" data-section-background-choice="light-blue" value="light-blue"><span class="section-background-swatch" data-section-color="light-blue" aria-hidden="true"></span><span>Light Blue</span></label>
+<label><input type="radio" name="section-background-color" data-section-background-choice="sage-green" value="sage-green"><span class="section-background-swatch" data-section-color="sage-green" aria-hidden="true"></span><span>Sage Green</span></label>
+<label><input type="radio" name="section-background-color" data-section-background-choice="light-gray" value="light-gray"><span class="section-background-swatch" data-section-color="light-gray" aria-hidden="true"></span><span>Light Gray</span></label>
+<label><input type="radio" name="section-background-color" data-section-background-choice="none" value="none"><span class="section-background-swatch" data-section-color="none" aria-hidden="true"></span><span>None</span></label>
+</div>
+<div id="section-background-preview" class="section-background-preview" data-section-background="linen" aria-label="Section background preview">
+<div class="section-background-preview-card"><h5>Planning &amp; Meetings</h5><div class="section-background-preview-buttons"><span class="section-preview-button section-preview-button-one">Meeting Plans</span><span class="section-preview-button section-preview-button-one">PLC Agenda</span></div></div>
+<div class="section-background-preview-card"><h5>Leadership Tools</h5><div class="section-background-preview-buttons"><span class="section-preview-button section-preview-button-two">Attendance</span><span class="section-preview-button section-preview-button-two">Reports</span></div></div>
+</div>
+<div class="theme-settings-actions"><button id="section-background-reload" class="secondary" type="button" hidden>Retry</button><button id="section-background-save" type="button" disabled>Save Section Background</button></div>
+<p id="section-background-status" class="status small" role="status" aria-live="polite"></p>
 </section>
 <section id="my-settings-quick-access" data-settings-pane="quick-access" aria-labelledby="quick-access-heading" hidden><div id="quick-access-settings" class="quick-access-settings">
 <h4 id="quick-access-heading">Quick Access</h4>

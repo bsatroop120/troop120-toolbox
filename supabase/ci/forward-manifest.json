@@ -7436,5 +7436,26 @@
       "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
     ],
     "test": "supabase/tests/20261226120000b_section_background_colors.sql"
+  },
+  {
+    "version": "20261226130000",
+    "path": "supabase/migrations/20261226130000_unit_section_background_setting.sql",
+    "requires": [
+      "table:public.toolbox_unit_theme",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.lock_unit_permission(",
+      "table:public.audit_logs",
+      "table:toolbox_private.admin_navigation_layout",
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
+    ],
+    "creates": [
+      "function:public.save_toolbox_unit_section_background(p_unit_id uuid, p_background text)"
+    ],
+    "alters": [
+      "column:public.toolbox_unit_theme.section_background",
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
+    ],
+    "test": "supabase/tests/20261226130000b_unit_section_background_setting.sql",
+    "git_blob": "a2a3cc7b70d21c84dd46653d57093392daa63668"
   }
 ]

@@ -4535,7 +4535,7 @@ async function start() {
       if(canDelegate("resources"))addNav("resource-admin-panel","Manage Resources","admin-navigation","book",null,"admin");
       if(canDelegate("resources"))addNav("resource-admin-panel","Position of Responsibility","admin-navigation","people","leadership-resources","admin");
       if(canDelegate("settings"))addNav("appearance-panel","Troop Settings","admin-navigation","settings",null,"admin");
-      if(canDelegate("settings"))addNav("my-settings-panel","Color Scheme","admin-navigation","settings","color-scheme","admin");
+      if(canDelegate("settings")){addNav("my-settings-panel","Color Scheme","admin-navigation","settings","color-scheme","admin");addNav("my-settings-panel","Section Background Color","admin-navigation","settings","section-background","admin");}
       if(siteAdminMode)addNav("leadership-reports-panel","PLC Settings","admin-navigation","settings","plc","admin");
       if(canDelegate("advancement"))addNav("scoutbook-admin-panel","Scoutbook Advancement","admin-navigation","award",null,"admin");
       if(siteAdminMode){
