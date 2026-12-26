@@ -58,6 +58,16 @@ await nav.locator('[data-nav-order-key="resources"] .administration-nav-order-gr
 await page.getByRole("button",{name:"Save Nav Order"}).click();
 await page.waitForFunction(()=>window.navWrites.length===1);
 assert.equal((await page.evaluate(()=>window.navWrites[0]))[0],"resources");
+await nav.locator('[data-layout-focus="edit-packing"]').click();
+for(const name of ["Backpacking","Truck Camping","Day Hikes","Summer Camp","USS Yorktown","Chuck Box"])
+  assert.equal(await admin.getByRole("region",{name:"Section: "+name,exact:true}).count(),0);
+await admin.getByRole("button",{name:"Add Section",exact:true}).click();
+await page.getByRole("textbox",{name:"Section name"}).fill("Backpacking");
+await page.getByRole("button",{name:"Save Section",exact:true}).click();
+await page.locator("dialog").waitFor({state:"hidden"});
+assert.equal(await admin.getByRole("region",{name:"Section: Backpacking",exact:true}).count(),1);
+await page.waitForFunction(()=>window.writes.some(w=>w.p_items.find(i=>i.anchor==="packing")?.sections.some(s=>s.label==="Backpacking"&&!s.builtin)));
+assert.ok(await page.evaluate(()=>window.writes.at(-1).p_items.find(i=>i.anchor==="packing").sections.some(s=>s.label==="Backpacking"&&!s.builtin)));
 assert.deepEqual(errors,[]);
 console.log("PASS: protected native relocation, hidden state, destination protection, actual route, independent nav-order save.");
 await require("./unit-colors-and-spacing-browser.cjs")();

@@ -7501,5 +7501,27 @@
       "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)"
     ],
     "test": "supabase/tests/20261226150000b_packing_subpage.sql"
+  },
+  {
+    "version": "20261226160000",
+    "path": "supabase/migrations/20261226160000_remove_legacy_packing_sections.sql",
+    "git_blob": "d9351e6d60eca1c8da5c7ece6fafb1324203ea1b",
+    "requires": [
+      "function:toolbox_private.validate_resource_section_title(p_area text, p_title text)",
+      "function:toolbox_private.resource_builtin_catalog()",
+      "function:toolbox_private.resource_builtin_key(p_category text)",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "table:toolbox_private.admin_navigation_layout",
+      "table:toolbox_private.resource_builtin_overrides",
+      "table:public.toolbox_resources"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.validate_resource_section_title(p_area text, p_title text)",
+      "function:toolbox_private.resource_builtin_catalog()",
+      "function:toolbox_private.resource_builtin_key(p_category text)",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "test": "supabase/tests/20261226160000b_remove_legacy_packing_sections.sql"
   }
 ]

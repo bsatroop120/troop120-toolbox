@@ -177,8 +177,7 @@ async function start() {
   }
   const responsibilityPositions=new Map([["senior-patrol-leader","Senior Patrol Leader"],["assistant-senior-patrol-leader","Assistant Senior Patrol Leader"],["troop-guide","Troop Guide"],["quartermaster","Quartermaster"],["scribe","Scribe"],["historian","Historian"],["librarian","Librarian"],["chaplain-aide","Chaplain's Aide"],["instructor","Instructor"],["den-chief","Den Chief"],["outdoor-ethics","Outdoor Ethics Guide"],["webmaster","Webmaster"],["bugler","Bugler"],["oa-representative","Order of the Arrow Representative"],["junior-assistant-scoutmaster","Junior Assistant Scoutmaster"]]);
   const patrolResponsibilityPositions=new Map([["patrol-leader","Patrol Leader"],["assistant-patrol-leader","Assistant Patrol Leader"]]);
-  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation,getLegacyUnit:()=>resourceLegacyUnit,
-    listPublishedPacking:async()=>[],openPublishedPacking:(category,id)=>openPanel("packing-panel",category,"troop",null,null,id)});
+  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation,getLegacyUnit:()=>resourceLegacyUnit});
   const administrationVisibility=window.createBasecampAdministrationVisibility({
     client, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null,
     getGeneration:()=>generation, editor:el("administration-visibility"), nav:el("navigation")
@@ -262,20 +261,6 @@ async function start() {
       });
       return true;
     },
-    openPacking:async id=>{
-      const unit=mealUnit,ticket=generation;
-      if(!unit||!allowedPanels.has("packing-panel"))return false;
-      const {data,error}=await client.from("toolbox_packing_lists").select("id,category").eq("unit_id",unit).eq("id",id).maybeSingle();
-      if(ticket!==generation||unit!==mealUnit)return false;
-      if(error||!data||!allowedPanels.has("packing-panel")){
-        el("administration-resource-content").textContent="This packing list is unavailable.";
-        el("administration-resource-dialog").showModal();return false;
-      }
-      if(openPanel("packing-panel",data.category,"troop",null,null,id)===true){
-        document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:data.category}}));return true;
-      }
-      return false;
-    },
     openResource:(id,structured=false)=>{
       const dialog=el("administration-resource-dialog");
       dialog.showModal();
@@ -289,7 +274,6 @@ async function start() {
   const eagleResources=window.createBasecampEagleResources({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   let resourceLegacyUnit=false;
   let mealUnit = null, patrolNavRows=[],activePatrolId=null,patrolNavLoad=0,patrolNavRoles=[],patrolNavMemberType=null,ownPatrolId=null;
-  const packing=window.createBasecampPacking({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   const scoutbookUpload=window.createBasecampScoutbookUpload({client,el,message,getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
   const scoutbookMBUpload=window.createBasecampScoutbookMBUpload({client,el,message,getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
   const issues=window.createToolboxIssues({client,el,message,icon,closeAccount,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
@@ -643,7 +627,7 @@ async function start() {
     setAnnualReleaseAvailable(false);
     rolePreview.reset();learningIdentity=null;learningCenter.reset();
     communicationRealtime.reset();closeCommunication();postsChats.reset();managedChat.reset();chatAdmin.reset();postsChatsAvailable=false;managedChatAvailable=false;rsvpSourceSettings.reset();eventDetails.reset();
-    el("resources-navigation").hidden=true;el("new-parents-navigation").hidden=true;el("resource-admin-navigation").hidden=true;el("google-integrations-navigation").hidden=true;el("packing-navigation").hidden=true;resources.reset();electronicPolicy.reset();parentHandbook.reset();orientation.close();venmo.close();eagleResources.reset();issues.reset();scoutbookUpload.reset();scoutbookMBUpload.reset();clearScoutbookCalendarAdmin();packing.reset();
+    el("resources-navigation").hidden=true;el("new-parents-navigation").hidden=true;el("resource-admin-navigation").hidden=true;el("google-integrations-navigation").hidden=true;el("packing-navigation").hidden=true;resources.reset();electronicPolicy.reset();parentHandbook.reset();orientation.close();venmo.close();eagleResources.reset();issues.reset();scoutbookUpload.reset();scoutbookMBUpload.reset();clearScoutbookCalendarAdmin();
     el("my-settings-navigation").hidden=true;
     el("advancement-navigation").hidden=true;advancement.reset();
     el("leadership-navigation").hidden=true;plcAgendas.reset();meetingPlans.reset();
@@ -749,9 +733,9 @@ async function start() {
     const packingHome=packingPanel&&packingCategory===null;
     const parent=subpageParents[id];
     if(parent&&!subpageParent)subpageParent=!el("packing-panel").hidden&&activeSubpageParent?activeSubpageParent:parent;
-    if(packingPanel&&!packingHome&&!packing.hasCategory(packingCategory))return;
+    if(packingPanel&&!packingHome)return;
     if(packingHome&&(packingListId||patrolId))return;
-    const patrolChecklist=packingPanel&&packingCategory==="chuck-box"&&!!patrolId&&mode!=="admin";
+    const patrolChecklist=false;
     const patrolPanel=id==="patrol-center-panel"||id==="meal-planning-panel"||id==="patrol-roster-panel"||patrolChecklist;
     const googleAdminPanel=!!adminUnit&&mode==="admin"&&(["bylaws-panel","electronic-policy-panel","parent-handbook-panel","eagle-resources-admin-panel","packing-admin-panel","trip-drive-admin-panel","google-calendar-admin-panel"].includes(id)||(id==="resource-admin-panel"&&["camping-gear","eagle-source"].includes(tool))||(id==="leadership-reports-panel"&&["plc","meetings"].includes(tool)));
     const resourceAdminPanel=!!adminUnit&&!googleAdminPanel&&(id==="resource-admin-panel"||(mode==="admin"&&id==="venmo-panel"));
@@ -760,7 +744,7 @@ async function start() {
     if(id==="resource-library-panel"&&!resources.hasCategory(tool))return;
     if(id==="resource-admin-panel"&&!resources.isAdminScope(tool))return;
     if(patrolPanel&&!patrolNavRows.some(p=>p.id===patrolId))return;
-    if(!calendarSourcesAdmin.canLeave(id)||!tripPlanner.canLeave(id)||!branding.canLeave(id)||!quickAccess.canLeave(id)||!mySettings.canLeave(id)||!issues.canLeave(id)||!packing.canLeave(id)||!resources.canLeave(id,tool)||!eagleResources.canLeave(id)||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView(id,patrolId)||!mealPlanning.canLeave(id,patrolId)||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
+    if(!calendarSourcesAdmin.canLeave(id)||!tripPlanner.canLeave(id)||!branding.canLeave(id)||!quickAccess.canLeave(id)||!mySettings.canLeave(id)||!issues.canLeave(id)||!resources.canLeave(id,tool)||!eagleResources.canLeave(id)||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView(id,patrolId)||!mealPlanning.canLeave(id,patrolId)||!eventDetails.canLeave()||!chatAdmin.canLeave())return;
     // The top-level Administration entry is a directory, not a request to
     // open Accounts & Members. Keep the existing admin-panel authorization.
     const administrationHome=id==="admin-panel"&&mode==="admin"&&tool==="administration-home";
@@ -828,7 +812,6 @@ async function start() {
     el("packing-navigation").hidden=!packingPanel||packingHome||patrolChecklist||!!packingListId;
     el("packing-center-back").hidden=!packingPanel||packingHome||patrolChecklist;
     if(packingPanel&&!packingHome)el("packing-center-back").textContent=subpageParent?.panel==="event-details-panel"?"Back to Event":"Back to Packing Lists";
-    if(!packingPanel||packingHome)packing.closeReader();
     if(id!=="electronic-policy-panel")electronicPolicy.close();
     if(id!=="parent-handbook-panel")parentHandbook.close();
     if(id!=="venmo-panel")venmo.close();
@@ -870,8 +853,6 @@ async function start() {
     if(id==="venmo-panel")void venmo.open(resourceAdminPanel);
     if(id==="eagle-resources-panel")void eagleResources.open(tool==="official-workbook");
     if(id==="eagle-resources-admin-panel")void eagleResources.openAdmin();
-    if(packingPanel&&!packingHome)void packing.open(packingCategory,packingListId);
-    if(id==="packing-admin-panel")void packing.openAdmin();
     if(id==="resource-library-panel")void resources.open(tool);
     if(id==="resource-admin-panel")void resources.openAdmin(tool,false,resourceDraft);
     if(id==="issue-admin-panel")void issues.openAdmin();

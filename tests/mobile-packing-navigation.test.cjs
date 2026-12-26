@@ -45,7 +45,7 @@ test("Mobile account tools mirror permitted destinations without expanding acces
  assert.ok(app.includes('addNav("my-scouts-panel","My Scouts","navigation","people");'));
  assert.ok(app.includes('addNav("my-scouts-panel","My Scouting Trail","navigation","award");'));
  assert.match(app,/ownRoles\.includes\("scout"\)&&member\.member_type==="youth"\)\{\s*addNav\("my-scouts-panel","My Scouting Trail","navigation","award"\);\s*\}\s*addMobileAccountTools\(\);/);
- assert.ok(app.includes('!allowedPanels.has(id)')&&app.includes("!packing.canLeave(id)")&&app.includes("!mySettings.canLeave(id)"));
+ assert.ok(app.includes('!allowedPanels.has(id)')&&app.includes("!eventDetails.canLeave()")&&app.includes("!mySettings.canLeave(id)"));
 });
 
 test("Mobile account menu stays above the fixed bottom navigation and fits the viewport",()=>{

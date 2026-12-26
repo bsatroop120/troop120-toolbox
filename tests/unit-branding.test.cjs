@@ -80,7 +80,7 @@ test("Member-facing current troop labels and generated print titles follow brand
   if(line.includes('<title>')||line.includes('id="brand-home"'))continue;
   assert.ok(line.includes("data-unit-brand-text"),"Hardcoded troop label: "+line.slice(0,180));
  }
- for(const family of ["packing-lists","meal-planning","annual-calendar"]){
+ for(const family of ["meal-planning","annual-calendar"]){
   const source=fs.readFileSync("docs/"+activeAsset(family),"utf8");
   assert.ok(source.includes('document.title||"Troop 120 Basecamp"'),family+" must use the current public branding");
  }
