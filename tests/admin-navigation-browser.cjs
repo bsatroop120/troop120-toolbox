@@ -51,7 +51,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(mobile){await page.locator("#mobile-admin-navigation>.mobile-section-toggle").waitFor({state:"visible"});await page.locator("#mobile-admin-navigation>.mobile-section-toggle").click();}
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
-   assert.equal(await nav.locator("button[data-panel]").count(),35);
+   assert.equal(await nav.locator("button[data-panel]").count(),34);
+   assert.equal(await nav.locator('button[data-panel="packing-admin-panel"]').count(),0);
    assert.equal(await nav.locator('button[data-panel="google-drive-admin-panel"]').count(),1);
    assert.equal(await nav.locator('details[data-admin-group="troop"] button[data-tool="color-scheme"] + button[data-tool="section-background"]').count(),1,"Section Background Color follows Color Scheme in Colors");
    assert.equal(await nav.locator("details[open]").count(),1);
