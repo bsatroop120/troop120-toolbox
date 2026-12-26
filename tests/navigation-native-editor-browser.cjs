@@ -57,6 +57,6 @@ await page.waitForFunction(()=>window.navWrites.length===1);
 assert.equal((await page.evaluate(()=>window.navWrites[0]))[0],"resources");
 assert.deepEqual(errors,[]);
 console.log("PASS: protected native relocation, hidden state, destination protection, actual route, independent nav-order save.");
-await require("./section-background-browser.cjs")();
+await require("./unit-colors-and-spacing-browser.cjs")();
 }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

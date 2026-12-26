@@ -245,41 +245,63 @@
   body.mobile-basecamp #main :is(#workspace,.panel) #packing-center .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card { min-height:58px; }
 }
 
-/* Section surfaces are independent of the destination palette. */
+/* Unit-wide section color. Scope deliberately excludes Dashboard and other native pages. */
 @media screen {
   :root {
     --section-linen:#f1eee7;
-    --section-light-blue:color-mix(in srgb,#e5edf3 45%,#e3e9f2);
+    --section-light-blue:color-mix(in srgb,var(--theme-selected,#e5edf3) 45%,#e3e9f2);
     --section-sage-green:#e2ebdd;
     --section-light-gray:#e9eaec;
+    --section-none:#fff;
   }
   :root[data-basecamp-appearance="dark"] {
     --section-linen:#302e2a;
     --section-light-blue:#293a49;
     --section-sage-green:#293c32;
     --section-light-gray:#34383d;
+    --section-none:#fff;
   }
-  #main :is(.troop-desk-group,.administration-navigation-page > .administration-group,[data-section-background],[data-legacy-section-id],.administration-custom-section) {
-    --section-surface:var(--section-linen);
+  #main :is(#resource-center-panel .troop-desk-group,#leadership-center .troop-desk-group,#packing-center .troop-desk-group,#custom-navigation-panel .administration-navigation-page > .administration-group:not(.administration-attached-buttons)) {
+    background-color:var(--section-linen)!important;
+    box-sizing:border-box;
+    margin:0 0 28px!important;
+    border-radius:8px;
+    padding:10px 12px;
   }
-  #main [data-section-background="light-blue"] {--section-surface:var(--section-light-blue);}
-  #main [data-section-background="sage-green"] {--section-surface:var(--section-sage-green);}
-  #main [data-section-background="light-gray"] {--section-surface:var(--section-light-gray);}
-  #main :is(.troop-desk-group,.administration-navigation-page > .administration-group:not(.administration-attached-buttons),[data-section-background],[data-legacy-section-id]):not(.administration-section-color-swatch) {
-    background-color:var(--section-surface)!important;
-  }
-  #main .administration-navigation-page > .administration-group:not(.administration-attached-buttons),
-  #main .troop-desk-group {border-radius:8px;padding:10px 12px;box-sizing:border-box;}
-  #main #administration-workspace #administration-layout .administration-custom-section[data-section-background] .administration-section-row {
-    background-color:var(--section-surface)!important;
-  }
-  #main #administration-layout dialog .administration-section-color-field {min-width:0;margin:0.6rem 0;padding:0;border:0;}
-  #main #administration-layout dialog .administration-section-color-field legend {font-weight:650;margin-bottom:5px;}
-  #main #administration-layout dialog .administration-section-color-choices {display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;}
-  #main #administration-layout dialog .administration-section-color-choices label {display:inline-flex;align-items:center;gap:4px;margin:0;min-height:26px;font-size:12px;white-space:nowrap;}
-  #main #administration-layout dialog .administration-section-color-choices input[type="radio"] {width:15px;height:15px;min-width:15px;min-height:15px;flex:none;margin:0;padding:0;}
-  #main .administration-section-color-swatch {width:17px;height:17px;flex:none;box-sizing:border-box;border:1px solid var(--theme-border,#aaa);border-radius:3px;background-color:var(--section-surface);}
-  #main .administration-section-color-preview {padding:9px 12px;border-radius:7px;margin-top:8px;border:1px solid var(--theme-border,#aaa);}
-  #main .administration-section-color-preview h3 {font-size:1rem;}
-  #main .administration-section-color-example {display:inline-block;border-radius:999px;padding:5px 13px;font-size:13px;background:var(--button-card-bg,#365c7a);color:var(--button-card-fg,#fff);}
+  :root[data-basecamp-section-background="light-blue"] #main :is(#resource-center-panel .troop-desk-group,#leadership-center .troop-desk-group,#packing-center .troop-desk-group,#custom-navigation-panel .administration-navigation-page > .administration-group:not(.administration-attached-buttons)) {background-color:var(--section-light-blue)!important;}
+  :root[data-basecamp-section-background="sage-green"] #main :is(#resource-center-panel .troop-desk-group,#leadership-center .troop-desk-group,#packing-center .troop-desk-group,#custom-navigation-panel .administration-navigation-page > .administration-group:not(.administration-attached-buttons)) {background-color:var(--section-sage-green)!important;}
+  :root[data-basecamp-section-background="light-gray"] #main :is(#resource-center-panel .troop-desk-group,#leadership-center .troop-desk-group,#packing-center .troop-desk-group,#custom-navigation-panel .administration-navigation-page > .administration-group:not(.administration-attached-buttons)) {background-color:var(--section-light-gray)!important;}
+  :root[data-basecamp-section-background="none"] #main :is(#resource-center-panel .troop-desk-group,#leadership-center .troop-desk-group,#packing-center .troop-desk-group,#custom-navigation-panel .administration-navigation-page > .administration-group:not(.administration-attached-buttons)) {background-color:var(--section-none)!important;}
+  #main .section-background-choices {display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 0;}
+  #main .section-background-choices label {display:inline-flex;align-items:center;gap:6px;min-height:30px;margin:0;font-size:13px;white-space:nowrap;}
+  #main .section-background-choices input[type="radio"] {width:16px;height:16px;min-width:16px;min-height:16px;margin:0;}
+  #main .section-background-swatch {display:inline-block;width:18px;height:18px;box-sizing:border-box;border:1px solid var(--theme-border,#9ba8b0);border-radius:3px;}
+  #main [data-section-color="linen"] {background:#f1eee7;}
+  #main [data-section-color="light-blue"] {background:color-mix(in srgb,var(--theme-selected,#e5edf3) 45%,#e3e9f2);}
+  #main [data-section-color="sage-green"] {background:#e2ebdd;}
+  #main [data-section-color="light-gray"] {background:#e9eaec;}
+  #main [data-section-color="none"] {background:#fff;border-style:dashed;}
+  #main .section-background-preview {display:grid;gap:16px;padding:12px;background:var(--theme-surface,#fff);border:1px solid var(--theme-border,#bdc9d0);border-radius:8px;}
+  #main .section-background-preview-card {padding:10px 12px;border:1px solid var(--theme-border,#bdc9d0);border-radius:8px;background:var(--section-linen);}
+  #main .section-background-preview[data-section-background="light-blue"] .section-background-preview-card {background:var(--section-light-blue);}
+  #main .section-background-preview[data-section-background="sage-green"] .section-background-preview-card {background:var(--section-sage-green);}
+  #main .section-background-preview[data-section-background="light-gray"] .section-background-preview-card {background:var(--section-light-gray);}
+  #main .section-background-preview[data-section-background="none"] .section-background-preview-card {background:var(--section-none);}
+  #main .section-background-preview-card h5 {margin:0 0 8px;font-size:14px;font-weight:700;}
+  #main .section-background-preview-buttons {display:flex;flex-wrap:wrap;gap:8px;}
+  #main .section-preview-button {display:inline-block;padding:6px 12px;border-radius:999px;color:#fff;font-size:13px;font-weight:650;}
+  #main .section-preview-button-one {background:#365c7a;}
+  #main .section-preview-button-two {background:#285a47;}
+}
+
+/* Mirror unit section color in the visual editor only for supported navigation sections. */
+@media screen {
+  #main #administration-workspace #administration-layout .administration-custom-section[data-section-background-scope="desk"],
+  #main #administration-workspace #administration-layout .administration-custom-section[data-section-background-scope="leadership"],
+  #main #administration-workspace #administration-layout .administration-custom-section[data-section-background-scope="packing"],
+  #main #administration-workspace #administration-layout .administration-custom-section[data-section-background-scope="custom"] {background-color:var(--section-linen)!important;}
+  :root[data-basecamp-section-background="light-blue"] #main #administration-workspace #administration-layout .administration-custom-section:is([data-section-background-scope="desk"],[data-section-background-scope="leadership"],[data-section-background-scope="packing"],[data-section-background-scope="custom"]) {background-color:var(--section-light-blue)!important;}
+  :root[data-basecamp-section-background="sage-green"] #main #administration-workspace #administration-layout .administration-custom-section:is([data-section-background-scope="desk"],[data-section-background-scope="leadership"],[data-section-background-scope="packing"],[data-section-background-scope="custom"]) {background-color:var(--section-sage-green)!important;}
+  :root[data-basecamp-section-background="light-gray"] #main #administration-workspace #administration-layout .administration-custom-section:is([data-section-background-scope="desk"],[data-section-background-scope="leadership"],[data-section-background-scope="packing"],[data-section-background-scope="custom"]) {background-color:var(--section-light-gray)!important;}
+  :root[data-basecamp-section-background="none"] #main #administration-workspace #administration-layout .administration-custom-section:is([data-section-background-scope="desk"],[data-section-background-scope="leadership"],[data-section-background-scope="packing"],[data-section-background-scope="custom"]) {background-color:var(--section-none)!important;}
 }

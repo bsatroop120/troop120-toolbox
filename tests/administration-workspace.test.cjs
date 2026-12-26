@@ -65,14 +65,17 @@ test("Google Drive is a separate authorized integration without changing Calenda
   assert.deepEqual(groups(catalog([drive]),"integrations"),[drive]);
 });
 
-test("Venmo settings appear once in Unit after Color Scheme and retain route eligibility", () => {
+test("Color Scheme is grouped under Colors while Venmo remains once in Unit", () => {
   const appearance = button("appearance-panel");
   const colors = button("my-settings-panel", "color-scheme");
   const venmo = button("venmo-panel");
   const data = catalog([venmo, colors, appearance]);
-  assert.deepEqual(data.find(tab => tab.id === "unit").groups[0], {name: "Unit", routes: [appearance, colors, venmo]});
+  const unit = data.find(tab => tab.id === "unit");
+  assert.deepEqual(unit.groups.find(group => group.name === "Unit"), {name: "Unit", routes: [appearance, venmo]});
+  assert.deepEqual(unit.groups.find(group => group.name === "Colors"), {name: "Colors", routes: [colors]});
   assert.deepEqual(groups(data, "navigation"), []);
   assert.equal(data.flatMap(tab => tab.groups.flatMap(group => group.routes)).filter(route => route === venmo).length, 1);
+  assert.equal(data.flatMap(tab => tab.groups.flatMap(group => group.routes)).filter(route => route === colors).length, 1);
   for (const state of [{hidden: true}, {disabled: true}]) {
     assert.deepEqual(groups(catalog([appearance, colors, {...venmo, ...state}]), "unit"), [appearance, colors]);
   }
