@@ -51,6 +51,7 @@ window.createBasecampEventResourcePacking=function({client,el,getUnit,getGenerat
   try{window.print();}catch{clearPrint();status("Unable to print this list.",true);}
  }
  function render(){
+  for(const box of listNodes.values())window.BasecampDocumentFullscreen?.close(box);
   content.replaceChildren();listNodes=new Map();visibility();
   if(!state){if(loading)status("Loading event packing lists…");return;}
   const expiry=new Date(state.expires_at).toLocaleDateString("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric",year:"numeric"});
@@ -88,6 +89,7 @@ window.createBasecampEventResourcePacking=function({client,el,getUnit,getGenerat
     const remove=button("Remove",()=>{if(!locked()&&window.confirm("Remove this event copy and its checkmarks? The master list will remain unchanged."))void modify("save_toolbox_event_resource_packing_copy",{p_list_id:list.id,p_expected_version:list.version,p_title:null,p_description:null,p_items:null,p_remove:true});});edit.dataset.packingControl=remove.dataset.packingControl="true";actions.append(edit,remove);
    }
    box.append(actions);
+   window.BasecampDocumentFullscreen?.attach(box,items,actions);
    if(draft?.id===list.id)box.append(renderEditor());
    content.append(box);
   }

@@ -265,6 +265,7 @@
     background-color:var(--section-linen)!important;
     box-sizing:border-box;
     margin:0 0 28px!important;
+    border:1px solid var(--theme-border,currentColor);
     border-radius:8px;
     padding:10px 12px;
   }

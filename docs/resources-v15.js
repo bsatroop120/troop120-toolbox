@@ -192,7 +192,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const card=node("div","resource-existing-card");card.append(node("strong","",title),node("small","","Existing tool or resource"));return card;
     }));
     builtins.hidden=!builtins.children.length;
-    el("resource-packing-open").hidden=!current?.packing;
+    el("resource-packing-open").hidden=true;
     const editable=visibleKeys().length>0;
     el("resource-admin-form").hidden=!editable;
     el("resource-admin-list").hidden=!editable;
@@ -501,7 +501,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
     card.append(node("span","resource-center-name",row.title));addResourceGlyph(card.firstElementChild,row);
     if(row.description)card.append(node("span","resource-center-description",row.description));
     if(source){card.classList.add("resource-checklist-card");card.append(documentSourceCard(row));}
-    else if(checklist){card.classList.add("resource-checklist-card");card.append(checklistCard(row));}
+    else if(checklist){card.classList.add("resource-checklist-card");const checklist=checklistCard(row);card.append(checklist);window.BasecampDocumentFullscreen?.attach(card,checklist,checklist.querySelector(".resource-row-actions"));}
     else if(row.card_type==="written")card.append(writtenBody(row.body),structuredDocumentOpen(row));
     else if(row.body)card.append(node("span","resource-center-description",row.body));
     if(url)card.append(node("span","resource-center-action",row.card_type==="video"?"Watch video ↗":"Open resource ↗"));

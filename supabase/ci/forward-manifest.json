@@ -7461,5 +7461,45 @@
     ],
     "test": "supabase/tests/20261226130000b_unit_section_background_setting.sql",
     "git_blob": "cb00e6273f6546e901cb2a047d98d35ca6908d02"
+  },
+  {
+    "version": "20261226150000",
+    "path": "supabase/migrations/20261226150000_packing_subpage.sql",
+    "git_blob": "0a3ca9d58a5a3f864f399b5abfe9f9f98680915b",
+    "requires": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "table:toolbox_private.admin_navigation_layout",
+      "table:public.toolbox_packing_lists",
+      "table:public.toolbox_packing_source",
+      "table:public.units",
+      "table:public.toolbox_resource_sections",
+      "table:public.toolbox_resources",
+      "table:toolbox_private.event_information",
+      "table:toolbox_private.event_information_aliases",
+      "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)",
+      "function:public.save_toolbox_event_information_with_packing_and_next_event(",
+      "function:toolbox_private.get_admin_layout(",
+      "function:toolbox_private.admin_layout_roles(",
+      "function:toolbox_private.resource_audience_matches(",
+      "function:toolbox_private.can_read_album_archive(",
+      "function:toolbox_private.band_actor_allowed(",
+      "function:toolbox_private.rsvp_setup_visible(",
+      "function:toolbox_private.rsvp_groups(",
+      "function:toolbox_private.event_position_staff("
+    ],
+    "creates": [
+      "column:toolbox_private.event_information.packing_document",
+      "function:toolbox_private.event_packing_document_allowed(p_unit_id uuid, p_doc jsonb)",
+      "function:toolbox_private.event_packing_document_catalog(p_unit_id uuid)",
+      "function:public.get_toolbox_event_packing_documents(p_unit_id uuid, p_event_key text)",
+      "function:public.save_toolbox_event_information_with_document("
+    ],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:public.get_toolbox_event_information(p_unit_id uuid, p_event_key text)"
+    ],
+    "test": "supabase/tests/20261226150000b_packing_subpage.sql"
   }
 ]

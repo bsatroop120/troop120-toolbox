@@ -151,7 +151,7 @@
     try{
      const {data,error:sessionError}=await client.auth.getSession();const token=data?.session?.access_token;
      if(sessionError||!token||!client.functions?.url||!client.supabaseKey)throw Error();
-     const response=await fetch(client.functions.url.replace(/\/$/,"")+"/resource-document-sources",{method:"POST",headers:{apikey:client.supabaseKey,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"read-navigation-pdf",unit_id:unit,button_id:button.id,document_id:docId,folder_path:folderPath||[]})});
+     const response=await fetch(client.functions.url.replace(/\/$/,"")+"/resource-document-sources",{method:"POST",headers:{apikey:client.supabaseKey,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"read-navigation-pdf",unit_id:unit,button_id:button.id,document_id:docId,folder_path:folderPath||[],event_key:button.eventKey||""})});
      if(!valid())return;
      if(!response.ok||response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase()!=="application/pdf")throw Error();
      const blob=await response.blob();if(!valid())return;
@@ -216,7 +216,7 @@
       if(!valid())return;
       body.replaceChildren(make("p","Loading document…","small"));
       try{
-       const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"read-navigation-document",unit_id:unit,button_id:button.id}});
+       const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"read-navigation-document",unit_id:unit,button_id:button.id,event_key:button.eventKey||""}});
        if(!valid())return;
        if(failure||typeof data?.text!=="string"||!data.text.trim()||!root.BasecampStructuredDocumentViewer?.render)throw Error();
        const field=make("label","Search document","field structured-document-search");

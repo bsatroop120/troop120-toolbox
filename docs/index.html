@@ -56,14 +56,14 @@
 <script defer src="./event-rsvp-v7.js"></script>
 <link rel="stylesheet" href="./event-information-v15.css?v=next-event-1">
 <link rel="stylesheet" href="./event-chat-v1.css">
-<script defer src="./event-resource-packing-v1.js?v=trip-details-1"></script>
+<script defer src="./event-resource-packing-v1.js?v=packing-subpage-1"></script>
 <link rel="stylesheet" href="./trip-details-v1.css?v=adult-details-polish-2">
 <script defer src="./trip-details-model-v1.js"></script>
 <script defer src="./trip-details-autosave-v1.js"></script>
 <script defer src="./trip-details-layout-v1.js"></script>
 <script defer src="./trip-details-archive-v1.js"></script>
 <script defer src="./trip-details-view-v1.js?v=event-polish-1"></script>
-<script defer src="./event-information-v11.js?v=next-event-1"></script>
+<script defer src="./event-information-v11.js?v=packing-subpage-1"></script>
 <script defer src="./event-chat-v2.js"></script>
 <script defer src="./calendar-visibility-v2.js"></script>
 <script defer src="./patrol-patches-v1.js?v=crop-1"></script>
@@ -72,7 +72,7 @@
 <script defer src="./markdown-it-14.3.4.min.js"></script>
 <script defer src="./structured-document-viewer-v1.js?v=shared-fullscreen-1"></script>
 <script defer src="./google-drive-setup-guide-v1.js?v=drive-guide-1"></script>
-<script defer src="./resources-v15.js?v=section-colors-1"></script>
+<script defer src="./resources-v15.js?v=packing-subpage-1"></script>
 <script defer src="./electronic-policy-v2.js"></script>
 <script defer src="./parent-handbook-v3.js"></script>
 <script defer src="./eagle-resources-v5.js?v=base-camp-restore-1"></script>
@@ -173,8 +173,8 @@
 <link rel="stylesheet" href="./administration-workspace-v1.css?v=settings-nav-cleanup-1">
 <script defer src="./administration-workspace-v1.js?v=unit-colors-1eagles-admin-restore-1"></script>
 <script defer src="./administration-visibility-v1.js?v=page-extensions-1"></script>
-<script defer src="./google-destination-viewer-v1.js?v=mobile-pdf-1"></script>
-<script defer src="./administration-layout-v3.js?v=unit-colors-1section-colors-1"></script>
+<script defer src="./google-destination-viewer-v1.js?v=event-packing-doc-1"></script>
+<script defer src="./administration-layout-v3.js?v=packing-subpage-1"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js?v=advancement-planning-1"></script>
 <script defer src="./adult-position-permissions-v5.js?v=permission-clarity-1"></script>
@@ -187,7 +187,7 @@
 <script defer src="./browser-history-v1.js"></script>
 <link rel="stylesheet" href="./scoutbook-subscription-v1.css">
 <script defer src="./scoutbook-subscription-v1.js"></script>
-<script defer src="./app-email-auth-v198.js?v=unit-section-colors-1"></script>
+<script defer src="./app-email-auth-v198.js?v=packing-subpage-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <script defer src="./qr-generator-v1.js"></script>
 <script defer src="./portable-mobile-qr-v1.js"></script>
@@ -217,7 +217,7 @@
 <link rel="stylesheet" href="./access-trailer-loading-v3.css">
 <link rel="stylesheet" href="./communication-actions-v3.css">
 <link rel="stylesheet" href="./personal-appearance-v2.css?v=announcement-style-2">
-<link rel="stylesheet" href="./document-fullscreen-v1.css?v=mobile-pdf-1">
+<link rel="stylesheet" href="./document-fullscreen-v1.css?v=packing-subpage-1">
 <script defer src="./document-fullscreen-v1.js?v=shared-viewers-1"></script>
 <link rel="stylesheet" href="./signin-redesign-v3.css?v=login-method-selector-1">
 <link rel="stylesheet" href="./signin-onboarding-v1.css">
@@ -228,7 +228,7 @@
 <script defer src="./advancement-note-sizing-v1.js"></script>
 <link rel="stylesheet" href="./patrol-patches-v1.css?v=all-areas-2">
 <link rel="stylesheet" href="./print-layout-v1.css?v=annual-one-page-1">
-<link rel="stylesheet" href="./section-resource-buttons-v1.css?v=unit-section-colors-1">
+<link rel="stylesheet" href="./section-resource-buttons-v1.css?v=packing-subpage-1">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -974,7 +974,7 @@
 <section id="packing-panel" hidden>
 <button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
 <div id="packing-center" class="resource-center-layout">
-<header class="resource-center-heading"><h2 id="packing-center-title">Packing Lists</h2></header>
+<header class="resource-center-heading"><nav id="packing-breadcrumb" aria-label="Breadcrumb"><button type="button" id="packing-parent-back" class="resource-back-button">Back to Troop Desk</button><span aria-hidden="true"> / </span><span>Packing Lists</span></nav><h2 id="packing-center-title">Packing Lists</h2></header>
 <div id="packing-resource-groups" aria-live="polite"></div>
 </div>
 <div id="packing-reader" hidden>
@@ -1060,6 +1060,7 @@
 <h3 id="troop-desk-group-1" class="troop-desk-group-title">Planning &amp; Preparation</h3>
 <div class="resource-center-grid">
 <button type="button" data-resource-target="resources-trip-nav" class="resource-center-card" hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21 12 3 22 21H2ZM8 21l4-8 4 8"/></svg><span class="resource-center-name">Trip Planner</span><span class="resource-center-description">Plan troop outings, transportation and itineraries.</span><span class="resource-center-action">Open →</span></button>
+<button type="button" id="troop-desk-packing" class="resource-center-card" hidden><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6V4h8v2M6 6h12l2 4v11H4V10zM8 13h8v5H8z"/></svg><span class="resource-center-name">Packing Lists</span></button>
 <button type="button" data-resource-target="resources-camping-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21 12 3 22 21H2ZM8 21l4-8 4 8M10 3l2 3 2-3"/></svg><span class="resource-center-name">Camping Gear</span><span class="resource-center-description">Equipment recommendations and camping essentials.</span><span class="resource-center-action">View resource →</span></button>
 <button type="button" data-resource-target="resources-road-eagle-nav" class="resource-center-card"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg><span class="resource-center-name">Trail to Eagle</span><span class="resource-center-description">Eagle Scout resources, guidance and project workbook.</span><span class="resource-center-action">View resource →</span></button>
 </div>
