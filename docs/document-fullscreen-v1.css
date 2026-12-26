@@ -56,3 +56,4 @@
  .document-fullscreen .structured-document-layout{flex:1 0 auto}
  .document-fullscreen :is(.structured-document-header,.google-destination-header,.resource-back-button,.structured-document-search){flex:none}
 }
+.mobile-pdf-pages{overflow:auto;background:#ddd;min-width:0}.mobile-pdf-pages canvas{display:block;width:100%;height:auto;margin:0 auto 8px;background:white}
