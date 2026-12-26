@@ -28,7 +28,7 @@ jobs:
         run: |
           node scripts/check-calendar-release.cjs
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("quick-access","js")')"
-          node --test tests/resource-center.test.cjs tests/mobile-quick-access.test.cjs
+          node --test tests/resource-center.test.cjs tests/mobile-quick-access.test.cjs tests/scoutbook-subscription.test.cjs
       - name: Cache npm downloads
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:
