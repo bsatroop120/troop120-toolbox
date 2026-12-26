@@ -7451,12 +7451,14 @@
     "creates": [
       "column:public.toolbox_unit_theme.section_background",
       "constraint:public.toolbox_unit_theme.toolbox_unit_theme_section_background_check",
+      "function:toolbox_private.save_unit_section_background(p_unit_id uuid, p_background text)",
       "function:public.save_toolbox_unit_section_background(p_unit_id uuid, p_background text)"
     ],
     "alters": [
+      "policy:public.toolbox_unit_theme.unit_theme_read_member",
       "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
     ],
     "test": "supabase/tests/20261226130000b_unit_section_background_setting.sql",
-    "git_blob": "a2a3cc7b70d21c84dd46653d57093392daa63668"
+    "git_blob": "cb00e6273f6546e901cb2a047d98d35ca6908d02"
   }
 ]

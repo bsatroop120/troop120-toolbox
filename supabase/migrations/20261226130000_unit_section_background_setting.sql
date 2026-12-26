@@ -1,6 +1,12 @@
 begin;
 alter table public.toolbox_unit_theme add column section_background text not null default 'linen' constraint toolbox_unit_theme_section_background_check check(section_background in ('linen','light-blue','sage-green','light-gray','none'));
 
+-- Settings administrators must be able to reload the unit setting they can save.
+drop policy unit_theme_read_member on public.toolbox_unit_theme;
+create policy unit_theme_read_member on public.toolbox_unit_theme
+  for select to authenticated
+  using (toolbox_private.can_read_album_archive(unit_id) or toolbox_private.can_manage_unit_permission(unit_id,'settings'));
+
 -- Remove obsolete per-section color values without changing layout order or any other section data.
 update toolbox_private.admin_navigation_layout layout
 set items=(
