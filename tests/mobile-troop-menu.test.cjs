@@ -24,6 +24,8 @@ test("Troop drawer mirrors role-authorized routes and keeps personal settings se
  const forbidden=make(undefined);forbidden.attributes.add("data-administration-layout-hidden");
  context.troopNav=root([...nav,custom,nested,forbidden]);context.accountNav=root([...account,duplicate]);
  assert.deepEqual(Array.from(context.getMenuSources()),[...nav,custom,nested,scoutbook,...account.slice(7,9)]);
+ context.accountNav=root(account);
+ assert.deepEqual(Array.from(context.getMenuSources()),[...nav,custom,nested,scoutbook,...account.slice(7,9)]);
  context.troopNav=root(nav);context.accountNav=root(account);
  context.accountNav=root(account.slice(0,6));
  assert.deepEqual(Array.from(context.getMenuSources()),[...nav,scoutbook]);

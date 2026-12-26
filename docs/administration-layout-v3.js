@@ -484,16 +484,18 @@
         let parent=item.anchor&&parentSelectors[item.anchor]
           ? roots.map(element=>element.querySelector(parentSelectors[item.anchor])).find(Boolean) : null;
         if(!item.anchor){
-          for(const rootNode of roots){
-            const control=action(item.label,()=>{
-              if(!enter(item.id))return;
-              if(activePage!==item.id)showMemberPage(item.id);
-            });
-            control.prepend(icon(item.icon));control.dataset.administrationNavItem=item.id;
-            control.dataset.navKey="administration-"+item.id;
-            rootNode.append(control);
-            if(rootNode===nav)parent=control;
-          }
+          // Match built-in sidebar links; mobile mirrors these in the Troop menu.
+          const control=make("button");
+          control.type="button";
+          control.append(icon(item.icon),make("span",item.label));
+          control.addEventListener("click",()=>{
+            if(!enter(item.id))return;
+            if(activePage!==item.id)showMemberPage(item.id);
+          });
+          control.dataset.administrationNavItem=item.id;
+          control.dataset.navKey="administration-"+item.id;
+          nav.append(control);
+          parent=control;
         }
         if(parent){
           const branch=sidebarTree(item);
