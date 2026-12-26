@@ -7505,14 +7505,15 @@
   {
     "version": "20261226160000",
     "path": "supabase/migrations/20261226160000_remove_legacy_packing_sections.sql",
-    "git_blob": "02074dc05086d21f065fceb6aecff8030252dab4",
+    "git_blob": "c478599f0b61812816ba8ef2b1bd96fa9e1138a9",
     "requires": [
       "function:toolbox_private.validate_resource_section_title(p_area text, p_title text)",
       "function:toolbox_private.resource_builtin_catalog()",
       "function:toolbox_private.resource_builtin_key(p_category text)",
       "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
       "table:toolbox_private.admin_navigation_layout",
-      "table:toolbox_private.resource_builtin_overrides"
+      "table:toolbox_private.resource_builtin_overrides",
+      "table:public.toolbox_resources"
     ],
     "creates": [],
     "alters": [

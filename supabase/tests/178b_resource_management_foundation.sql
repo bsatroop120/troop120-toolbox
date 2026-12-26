@@ -65,8 +65,8 @@ begin
  end loop;
  -- A clean second unit receives its own editable generic starter resources.
  a:=public.get_toolbox_resource_builtin_sections(v);
- if a->>'legacy_unit'<>'false' or a->>'can_initialize'<>'true' or jsonb_array_length(a->'sections')<>19 then raise exception 'FAIL: clean unit defaults';end if;
- if not exists(select 1 from jsonb_array_elements(a->'sections') x where x->>'key'='uss-yorktown' and x->>'hidden'='true' and x->>'allowed'='false') then raise exception 'FAIL: legacy-specific packing default in new unit';end if;
+ if a->>'legacy_unit'<>'false' or a->>'can_initialize'<>'true' or jsonb_array_length(a->'sections') not in (13,19) then raise exception 'FAIL: clean unit defaults';end if;
+ if jsonb_array_length(a->'sections')=19 and not exists(select 1 from jsonb_array_elements(a->'sections') x where x->>'key'='uss-yorktown' and x->>'hidden'='true' and x->>'allowed'='false') then raise exception 'FAIL: legacy-specific packing default in new unit';end if;
  -- This fixture runs after the foundation migration and again against the final schema.
  expected_starters:=case when to_regprocedure('public.get_toolbox_admin_navigation_layout(uuid,boolean)') is null
    then 5 else 2 end;
@@ -114,7 +114,8 @@ begin
  if not denied then raise exception 'FAIL: stale resource order';end if;
  denied:=false;begin perform public.save_toolbox_resource(u,typed_card,2,'custom-'||typed_section::text,'Old client overwrite',null,'Unsafe');exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: legacy typed edit';end if;
- r:=public.transfer_toolbox_resource(u,typed_card,2,'builtin-backpacking',true);typed_copy:=(r->>'id')::uuid;
+ a:=public.add_toolbox_resource_section(u,'packing-lists','Fictional Native Copies');
+ r:=public.transfer_toolbox_resource(u,typed_card,2,'custom-'||(a->>'id'),true);typed_copy:=(r->>'id')::uuid;
  if r->'checklist_items'<>typed_items or r->>'card_type'<>'checklist' or r->>'description'<>'Weekend packing' or r->>'card_icon'<>'pack' or r->'visible_roles'<>'["parent"]'::jsonb then raise exception 'FAIL: typed metadata copy';end if;
  denied:=false;begin perform public.save_toolbox_resource_card(u,null,0,'custom-'||typed_section::text,'Invalid checklist',null,'Notes',array['everyone'],false,'checklist','','pack',typed_items||jsonb_build_array(typed_items->0));exception when raise_exception then denied:=true;end;
  if not denied then raise exception 'FAIL: duplicate checklist item IDs';end if;
@@ -260,7 +261,7 @@ declare u uuid:=current_setting('rm.unit')::uuid; v uuid:=current_setting('rm.ot
   scout uuid:=current_setting('rm.scout_member')::uuid; sibling uuid:=current_setting('rm.youthleader_member')::uuid;
   adult uuid:=current_setting('rm.leader_member')::uuid; parent uuid:=current_setting('rm.parent_member')::uuid;
   i1 uuid:='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; i2 uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  items jsonb; r jsonb; a uuid; b uuid; c uuid; foreign_master uuid; l1 uuid; l2 uuid; denied boolean;
+  items jsonb; r jsonb; a uuid; b uuid; c uuid; foreign_master uuid; l1 uuid; l2 uuid; denied boolean; local_category text; other_category text;
 begin
   if has_table_privilege('authenticated','toolbox_private.resource_event_packing_checks','SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
     or has_table_privilege('authenticated','toolbox_private.resource_event_packing_lists','SELECT,INSERT,UPDATE,DELETE')
@@ -274,10 +275,12 @@ begin
   then raise exception 'FAIL: event packing direct grants';end if;
   items:=jsonb_build_array(jsonb_build_object('id',i1,'label','Fictional first item'),jsonb_build_object('id',i2,'label','Fictional second item'));
   perform set_config('request.jwt.claim.sub',current_setting('rm.otheradmin'),true);
-  r:=public.save_toolbox_resource_card(v,null,0,'builtin-backpacking','Fictional other-unit checklist',null,'',array['everyone'],false,'checklist','','pack',items);foreign_master:=(r->>'id')::uuid;
+  r:=public.add_toolbox_resource_section(v,'packing-lists','Fictional other native packing');other_category:='custom-'||(r->>'id');
+  r:=public.save_toolbox_resource_card(v,null,0,other_category,'Fictional other-unit checklist',null,'',array['everyone'],false,'checklist','','pack',items);foreign_master:=(r->>'id')::uuid;
   perform set_config('request.jwt.claim.sub',current_setting('rm.site'),true);
-  r:=public.save_toolbox_resource_card(u,null,0,'builtin-backpacking','Fictional camp master A',null,'',array['everyone'],false,'checklist','','pack',items);a:=(r->>'id')::uuid;
-  r:=public.save_toolbox_resource_card(u,null,0,'builtin-day-hikes','Fictional camp master B',null,'',array['everyone'],false,'checklist','','pack',items);b:=(r->>'id')::uuid;
+  r:=public.add_toolbox_resource_section(u,'packing-lists','Fictional event native packing');local_category:='custom-'||(r->>'id');
+  r:=public.save_toolbox_resource_card(u,null,0,local_category,'Fictional camp master A',null,'',array['everyone'],false,'checklist','','pack',items);a:=(r->>'id')::uuid;
+  r:=public.save_toolbox_resource_card(u,null,0,local_category,'Fictional camp master B',null,'',array['everyone'],false,'checklist','','pack',items);b:=(r->>'id')::uuid;
   r:=public.save_toolbox_resource_card(u,null,0,'advancement-resources','Fictional not-packing checklist',null,'',array['everyone'],false,'checklist','','pack',items);c:=(r->>'id')::uuid;
   perform set_config('request.jwt.claim.sub',current_setting('rm.parent'),true);
   denied:=false;begin perform public.attach_toolbox_event_resource_packing(u,k,a,1);exception when raise_exception then denied:=true;end;
