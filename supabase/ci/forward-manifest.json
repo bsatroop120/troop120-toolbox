@@ -7442,6 +7442,7 @@
     "path": "supabase/migrations/20261226130000_unit_section_background_setting.sql",
     "requires": [
       "table:public.toolbox_unit_theme",
+      "policy:public.toolbox_unit_theme.unit_theme_read_member",
       "function:toolbox_private.can_manage_unit_permission(",
       "function:toolbox_private.lock_unit_permission(",
       "table:public.audit_logs",
