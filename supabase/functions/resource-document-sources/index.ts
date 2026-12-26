@@ -23,7 +23,7 @@ Deno.serve(withBasecampCors(async req=>{
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   stage="request";
-  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];document_id:string;credential_json:unknown};
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];document_id:string;event_key:string;credential_json:unknown};
   let uploadBytes:Uint8Array|null=null;
   try{
    const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
@@ -42,7 +42,7 @@ Deno.serve(withBasecampCors(async req=>{
    const folderPath=parseFolderPath(fields.folder_path);
    if(folderPath===null)throw Error();
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
-     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),document_id:stringField("document_id"),folder_path:folderPath,credential_json:fields.credential_json};
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),document_id:stringField("document_id"),event_key:stringField("event_key"),folder_path:folderPath,credential_json:fields.credential_json};
    if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","credential-upload","credential-verify","list","upload","download","delete","list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
       ["list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)&&!uuid.test(input.button_id)||
@@ -60,6 +60,12 @@ Deno.serve(withBasecampCors(async req=>{
     throw Error("Operation unavailable");
    }
    return res.json();
+  }
+  async function documentLayout(){
+   if(!input.event_key)return rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:false});
+   if(input.event_key.length>2000)throw new DocumentOperationRejected();
+   const event=await rpc("get_toolbox_event_information",{p_unit_id:input.unit_id,p_event_key:input.event_key});
+   return {revision:event.version,items:[{sections:[{buttons:event.packing_document?[event.packing_document]:[]}]}]};
   }
   async function getRow(table:string,query:Record<string,string>){
    const res=await fetcher(api+"/rest/v1/"+table+"?"+new URLSearchParams(query),{headers});
@@ -173,7 +179,7 @@ Deno.serve(withBasecampCors(async req=>{
    return reply({removed:true});
   }
   if(input.action==="read-navigation-pdf"){
-   const visible=()=>rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:false});
+   const visible=documentLayout;
    const before=await visible();
    let doc=parseGoogleDocument("");
    const folder=visibleNavigationFolder(before,input.button_id);
@@ -205,7 +211,7 @@ Deno.serve(withBasecampCors(async req=>{
    return new Response(data,{headers:{...cors,"Content-Type":"application/pdf","Content-Disposition":"inline","X-Content-Type-Options":"nosniff","Cache-Control":"private, no-store"}});
   }
   if(input.action==="read-navigation-document"){
-   const visible=()=>rpc("get_toolbox_admin_navigation_layout",{p_unit_id:input.unit_id,p_edit:false});
+   const visible=documentLayout;
    const before=await visible(),doc=visibleStructuredDocument(before,input.button_id);
    if(!doc)return reply({error:"Document unavailable"},404);
    // The existing bylaws archive is already an authorized, unit-scoped text

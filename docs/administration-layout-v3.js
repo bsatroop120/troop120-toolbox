@@ -144,12 +144,12 @@
   const nativeCatalog=[
     ["patrols","patrol-tools","patrol-menu","Menu Planning","list",'[data-patrol-target="patrol-menu-planning"]'],
     ["patrols","patrol-tools","patrol-roster","Patrol Roster","people",'[data-patrol-target="patrol-roster-nav"]'],
-    ["patrols","patrol-tools","patrol-chuck-box","Chuck Box Checklist","checklist",'[data-patrol-target="patrol-chuck-box-nav"]'],
     ["desk","information","trip-archive","Trip Details Archive","file","#trip-archive-open"],
     ["desk","information","annual-calendar","Annual Calendar","calendar",'[data-resource-target="resources-annual-calendar-nav"]'],
     ["desk","information","eagles-nest","Eagles Nest","award",'[data-resource-target="resources-eagles-nav"]'],
     ["desk","information","bylaws","Troop Bylaws","book",'[data-resource-target="resources-bylaws-nav"]'],
     ["desk","information","electronic-use-policy","Electronic Use Policy","file",'[data-resource-target="resources-policy-nav"]'],
+    ["desk","planning","packing-lists","Packing Lists","pack","#troop-desk-packing"],
     ["desk","planning","camping-gear","Camping Gear","pack",'[data-resource-target="resources-camping-nav"]'],
     ["desk","planning","trail-to-eagle","Trail to Eagle","award",'[data-resource-target="resources-road-eagle-nav"]'],
     ["desk","services","certificate-builder","Troop Certificate Builder","award","#troop-desk-services-grid a[data-resource-legacy-only]"],
@@ -170,7 +170,6 @@
     "first-campout-panel":"campout"
   };
   const sidebarLinks = {
-    packing:'#navigation [data-nav-key="packing"], #account-navigation [data-panel="packing-panel"]',
     desk:'#navigation [data-nav-key="resources"], #account-navigation [data-panel="resource-center-panel"]'
   };
 
@@ -248,7 +247,7 @@
     let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [];
     let catalogWarning="",editSession=0,catalogRequest=0,legacyHidden=[],managedNative=[];
     let navSaved=null,navDraft=null,navSaving=false;
-    const navKeys={upcoming:"overview-panel",pictures:"pictures",patrols:"menus",packing:"packing",leadership:"leadership-reports",advancement:"advancement",desk:"resources",new:"new-scouts-parents",family:"my-scouts-panel"};
+    const navKeys={upcoming:"overview-panel",pictures:"pictures",patrols:"menus",leadership:"leadership-reports",advancement:"advancement",desk:"resources",new:"new-scouts-parents",family:"my-scouts-panel"};
     const navDirty=()=>JSON.stringify(navDraft)!==JSON.stringify(navSaved);
     const pendingResources=new Map(),pendingUploads=new Set();
     const originalLinks = new WeakMap();
@@ -373,7 +372,7 @@
         const current=members.find(entry=>entry.id===item.id)?.sections.find(entry=>entry.id===section.id)?.buttons.find(entry=>entry.id===button.id);
         if(!current||current.kind!==button.kind||current.target!==button.target||!destinationAvailable(current))return;
         let result;
-        if(button.kind==="tool")result=tools[button.target].open();
+        if(button.kind==="tool")result=tools[button.target].open({item,section,button:current});
         else if(button.kind==="packing-list")result=openPacking(button.target);
         else if(referenceKinds.has(button.kind))result=openResource(button.target,!!current.structured);
         else if(isGoogleDestination(button))result=openGoogle(current,()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&members.some(entry=>entry.id===item.id&&entry.sections.some(group=>group.id===section.id&&group.buttons.some(b=>b.id===button.id&&b.kind===button.kind&&b.target===button.target))));
@@ -406,7 +405,7 @@
     function memberPage(item,preview=false,audience="everyone",grouped=false){
       const content=make("div","","administration-navigation-page");
       content.append(make("h2",item.label));
-      for(const {section,buttons} of visibleGroups(item,"page",audience,preview?button=>previewAvailable(button,audience):destinationAvailable)){
+      for(const {section,buttons} of visibleGroups(item,"page",audience,button=>(item.anchor!=="packing"||button.target!=="packing-lists")&&(preview?previewAvailable(button,audience):destinationAvailable(button)))){
         const box=make("section","",grouped?"troop-desk-group":"administration-group");
         const heading=make("h3",section.label,grouped?"troop-desk-group-title":undefined);
         if(section.builtin)box.dataset.builtinSection=section.builtin;
@@ -835,7 +834,7 @@
       const builtinRows = builtins.map(([anchor,label,glyph,mode]) => {
         const entry = draft.find(item => item.anchor === anchor);
         const link=action("",()=>selectPage(anchor));
-        link.append(...navLabel(entry?.label || label, entry?.icon || glyph, entry?.hidden ? "Hidden from Left Nav" :
+        link.append(...navLabel(entry?.label || label, entry?.icon || glyph, anchor==="packing" ? "Built-in subpage" : entry?.hidden ? "Hidden from Left Nav" :
           {fixed:"Dedicated page",photos:"Albums & visibility"}[mode]));
         link.setAttribute("aria-pressed",String(selected===anchor));
         link.dataset.pageLabel=entry?.label||label;
@@ -1020,7 +1019,7 @@
       const kind=choose([...newKinds.map(key=>kinds.find(([value])=>value===key)),...kinds.filter(([key])=>key===currentKind&&!newKinds.includes(key))],currentKind);
       const destination = make("div", "", "administration-destination-editor");
       const display=choose(displayLocations,locationOf(entry));
-      const eligibleSections=type==="Button"?(entry?(entry.native?.startsWith("patrol-")?[item]:draft):[item]).flatMap(page=>page.sections.filter(section=>!colorOnly(section)).map(section=>({page,section}))):[];
+      const eligibleSections=type==="Button"?(entry?(entry.native?.startsWith("patrol-")?[item]:draft):[item]).filter(page=>entry?.target!=="packing-lists"||page.anchor!=="packing").flatMap(page=>page.sections.filter(section=>!colorOnly(section)).map(section=>({page,section}))):[];
       const sectionForPlacement=()=>eligibleSections.find(candidate=>candidate.section.id===placement.value)?.section;
       const originalSectionId=type==="Button"?item.sections.find(section=>section.buttons===entries)?.id:null;
       const placement = type === "Button"
@@ -1070,7 +1069,7 @@
       const structuredSource=r=>["written","native-upload","google-doc"].includes(r.card_type)||(!r.card_type&&!r.url)||(["link",null].includes(r.card_type)&&!!googleFileLinks(r.url));
       const draftCatalog=()=>[...resourceOptions,...pendingResources.values(),...localDrafts.values()];
       function sourceGroups(){
-        if(kind.value==="tool")return [["Existing tools",Object.entries(tools).map(([key,tool])=>[key,tool.label])]];
+        if(kind.value==="tool")return [["Existing tools",Object.entries(tools).filter(([key])=>key!=="packing-lists"||item.anchor!=="packing"&&entry?.native==="packing-lists").map(([key,tool])=>[key,tool.label])]];
         const valid=resource=>kind.value==="structured-document"?structuredSource(resource):kind.value==="resource"||resource.card_type===({written:"written",checklist:"checklist","uploaded-documents":"native-upload"})[kind.value]||kind.value==="written"&&resource.card_type==null&&!resource.url;
         const available=[...new Map(draftCatalog().filter(valid).map(r=>[r.id,r])).values()];
         const saved=available.filter(r=>!r.pending).map(r=>[r.id,r.title+(r.hidden?" (hidden)":"")]);
@@ -1159,7 +1158,7 @@
         if(structured||kind.value==="checklist"){
           const saved=structured&&entry?.structured&&!googleFileLinks(entry.target)&&entry.target;
           const savedResource=saved&&draftCatalog().find(r=>r.id===saved);
-          const choices=structured?[["google","Google Drive File"],["upload","Upload Document"],["create","Create Written Content"]]:[["packing","Existing Packing List"],["native","Existing Interactive Checklist"],["create","Create New Checklist"]];
+          const choices=structured?[["google","Google Drive File"],["upload","Upload Document"],["create","Create Written Content"]]:[["native","Existing Interactive Checklist"],["create","Create New Checklist"]];
           if(saved)choices.push(["legacy","Current document"]);
           sourceMode=choose(choices,modes.get(kind.value)||(structured?(saved?"legacy":"google"):(value.startsWith("packing:")?"packing":"native")));
           sourceMode.addEventListener("change",()=>{

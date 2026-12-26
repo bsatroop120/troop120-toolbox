@@ -9,7 +9,7 @@ async function run(engine,mobile){
   const page=await browser.newPage({viewport:{width:mobile?390:1200,height:900},isMobile:mobile,hasTouch:mobile});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.route("**/*",r=>r.abort());await page.setContent(markup);
-  for(const family of ["styles","resource-management","mobile-shell"])await page.addStyleTag({path:"docs/"+activeAsset(family,"css")});
+  for(const family of ["styles","resource-management","mobile-shell","document-fullscreen"])await page.addStyleTag({path:"docs/"+activeAsset(family,"css")});
   await page.evaluate(mobile=>{
    const el=id=>document.getElementById(id);el("workspace").hidden=false;el("event-details-panel").hidden=false;
    document.documentElement.dataset.mobilePreview=String(mobile);document.body.classList.toggle("mobile-basecamp",mobile);
@@ -56,6 +56,7 @@ async function run(engine,mobile){
    window.switchPackingActor=mode=>{memberMode=mode;manager=mode==="staff";generation++;};
    window.expirePacking=()=>{expires=Date.now()-1000;};
   },mobile);
+  await page.addScriptTag({path:"docs/"+activeAsset("document-fullscreen")});
   await page.addScriptTag({path:"docs/"+activeAsset("event-resource-packing")});
   await page.evaluate(async()=>{window.packing=window.createBasecampEventResourcePacking(window.fixturePacking);await packing.open(window.fixtureContext());});
   const panel=page.locator("#event-resource-packing"),master=page.getByRole("combobox",{name:"Add a packing list"});
@@ -70,6 +71,11 @@ async function run(engine,mobile){
   await first.getByRole("textbox",{name:"Event checklist item 1",exact:true}).fill("Filled water bottle");
   await first.getByRole("button",{name:"Add Item"}).click();
   await first.getByRole("textbox",{name:"Event checklist item 3",exact:true}).fill("Warm socks");
+  await first.getByRole("button",{name:"Full screen",exact:true}).click();
+  assert.equal(await first.getByRole("button",{name:"Exit full screen",exact:true}).count(),1);
+  assert.equal(await first.getByRole("textbox",{name:"Event list title"}).inputValue(),"Weekend Backpacking");
+  await first.getByRole("button",{name:"Exit full screen",exact:true}).click();
+  assert.equal(await first.getByRole("textbox",{name:"Event checklist item 3",exact:true}).inputValue(),"Warm socks");
   await first.getByRole("button",{name:"Save Event Copy"}).click();
   await page.waitForFunction(()=>document.querySelector("[data-event-packing-list] h4")?.textContent==="Weekend Backpacking");
   assert.equal(await page.evaluate(()=>window.fixtureState.masters[0].title),"Backpacking");

@@ -71,7 +71,7 @@ window.BasecampEventInformationRules=(()=>{
 // Only readable rows for navigable patrols may become event destinations.
 window.BasecampEventMealPlanRules={visibleRows:(rows,allowed)=>Array.isArray(rows)?rows.filter(p=>typeof p?.id==="string"&&typeof p.patrol_id==="string"&&typeof p.patrol_name==="string"&&allowed(p.patrol_id)):[]};
 
-window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,eventWhen,eventLink,rsvp,goBack,openPacking,openTripPlan,openMealPlan=()=>{},canOpenMeal=()=>false,eventChat=()=>{},personalDashboardLabel=()=>"My Scouts"}){
+window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,eventWhen,eventLink,rsvp,goBack,openPacking,openPackingDocument,openTripPlan,openMealPlan=()=>{},canOpenMeal=()=>false,eventChat=()=>{},personalDashboardLabel=()=>"My Scouts"}){
  const rules=window.BasecampEventInformationRules,body=el("event-detail-document"),toolbar=el("event-info-toolbar");
  const nextEventField=el("next-event-field"),nextEventInput=el("event-show-next-event");
  let seq=0,tripSeq=0,current=null,record=null,baseline="",baselineNextEvent=true,editing=false,busy=false,selection=null;
@@ -132,10 +132,11 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
    }))
   };
  }
- function savedPacking(){return record?.packing_list||null;}
+ function savedPacking(){const doc=record?.packing_document;return doc?{...doc,id:"doc:"+doc.id,title:doc.label,category:"google-document"}:record?.packing_list||null;}
  function supportsPacking(){return !!record&&Object.hasOwn(record,"packing_list");}
- function packingOptions(rows=[],masters=[],copies=[]){
+ function packingOptions(rows=[],masters=[],copies=[],documents=[]){
   packingChoices=new Map(rows.map(row=>[row.id,{title:row.display_title||row.title}]));
+  for(const d of documents)packingChoices.set("doc:"+d.id,{title:d.label,document:d});
   const saved=savedPacking();
   if(saved&&!packingChoices.has(saved.id))packingChoices.set(saved.id,{title:saved.title});
   for(const m of masters)packingChoices.set("native:"+m.id,{title:m.title+" (attach interactive copy)",master:m});
@@ -146,20 +147,6 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
    const option=document.createElement("option");option.value=id;option.textContent=entry.title;option.disabled=!!entry.disabled;packingSelect.append(option);
   }
   packingSelect.value=draftPackingId||"";
- }
- async function publishedPackingOptions(unit){
-  const [result,config]=await Promise.all([
-   client.from("toolbox_packing_lists").select("id,title,display_title,category").eq("unit_id",unit).order("title").limit(100),
-   client.rpc("get_toolbox_resource_builtin_sections",{p_unit_id:unit})
-  ]);
-  if(result.error||!Array.isArray(result.data))throw Error("Packing lists unavailable");
-  // Match the directory's visible built-in groups. Only fall back when the
-  // section configuration RPC is absent, not on a permission/network failure.
-  let allowed=null;
-  if(!config.error&&Array.isArray(config.data?.sections)){
-   allowed=new Set(config.data.sections.filter(s=>s.area==="packing-lists"&&s.allowed===true).map(s=>s.key));
-  }else if(!["PGRST202","42883"].includes(config.error?.code))throw Error("Packing list sections unavailable");
-  return result.data.filter(row=>typeof row.id==="string"&&typeof row.title==="string"&&(!allowed||allowed.has(row.category)));
  }
  async function interactivePackingOptions(unit,key){
   if(!nativePacking)return {masters:[],copies:[]};
@@ -177,14 +164,14 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  async function loadPackingOptions(){
   const ticket=++catalogSeq,{unit,key,generation}=current,request=seq;
   catalogReady=false;packingOptions();controls();
-  const [published,interactive]=await Promise.allSettled([publishedPackingOptions(unit),interactivePackingOptions(unit,key)]);
+  const [interactive,docs]=await Promise.allSettled([interactivePackingOptions(unit,key),Object.hasOwn(record,"packing_document")?client.rpc("get_toolbox_event_packing_documents",{p_unit_id:unit,p_event_key:key}).then(({data,error})=>{if(error||!Array.isArray(data))throw Error();return data;}):Promise.resolve([])]);
   if(ticket!==catalogSeq||!editing||!valid(request,unit,generation))return;
-  const rows=published.status==="fulfilled"?published.value:[];
+  const rows=[];
   const {masters,copies}=interactive.status==="fulfilled"?interactive.value:{masters:[],copies:[]};
-  packingOptions(rows,masters,copies);
-  catalogReady=published.status==="fulfilled"||interactive.status==="fulfilled"&&masters.length>0;
+  packingOptions(rows,masters,copies,docs.status==="fulfilled"?docs.value:[]);
+  catalogReady=interactive.status==="fulfilled"&&docs.status==="fulfilled";
   controls();
-  if(published.status==="rejected"||interactive.status==="rejected")status("Some packing lists could not be loaded. Existing selections are retained; reopen Edit to retry.",true);
+  if(interactive.status==="rejected"||docs.status==="rejected")status("Some packing lists could not be loaded. Existing selections are retained; reopen Edit to retry.",true);
  }
  function status(text,error=false){const n=el("event-detail-status");n.textContent=text;n.dataset.error=String(error);}
  function snapshot(){const sanitized=rules.clean(body.innerHTML);return sanitized.textContent.trim()||sanitized.querySelector("hr")?sanitized.innerHTML:"";}
@@ -322,11 +309,14 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
   const master=packingChoices.get(draftPackingId)?.master;
   // Adding an independent interactive copy must not discard an imported link
   // or another event copy. Existing copies remain editable in the event panel.
-  const publishedId=master?(savedPacking()?.id||null):draftPackingId;
+  const chosen=master?(savedPacking()?.id||null):draftPackingId;
+  const documentId=chosen?.startsWith("doc:")?chosen.slice(4):null;
+  const publishedId=documentId?null:chosen;
+  const keepDocument=Object.hasOwn(record,"packing_document")&&(master||chosen===(savedPacking()?.id||null));
   busy=true;controls();status("Saving event information…");
   try{
    const args={p_unit_id:unit,p_event_key:key,p_body_html:html,p_expected_version:record.version,p_show_in_next_event:nextEventInput.checked};
-   const {data,error}=await (supportsPacking()?client.rpc("save_toolbox_event_information_with_packing_and_next_event",{...args,p_packing_list_id:publishedId}):client.rpc("save_toolbox_event_information_with_next_event",args));
+   const {data,error}=await (Object.hasOwn(record,"packing_document")?client.rpc("save_toolbox_event_information_with_document",{...args,p_packing_list_id:publishedId,p_document_id:keepDocument?null:documentId,p_keep_document:!!keepDocument}):supportsPacking()?client.rpc("save_toolbox_event_information_with_packing_and_next_event",{...args,p_packing_list_id:publishedId}):client.rpc("save_toolbox_event_information_with_next_event",args));
    if(!valid(ticket,unit,generation))return;if(error)throw error;
    show(data);
    window.dispatchEvent(new CustomEvent("basecamp-next-event-setting-saved",{detail:{unit,eventKey:key,show:nextEventInput.checked}}));
@@ -379,7 +369,7 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  el("event-detail-back").addEventListener("click",()=>goBack(current?.back||"overview-panel",current?.annualYear??null));
  el("event-detail-refresh").addEventListener("click",()=>{if(canLeave())void load();});
  packingSelect.addEventListener("change",()=>{if(editing&&!busy&&catalogReady){const value=packingSelect.value||null,choice=packingChoices.get(value);if(value===null||(choice&&!choice.disabled))draftPackingId=value;else packingSelect.value=draftPackingId||"";}});
- packingLink.addEventListener("click",()=>{const row=savedPacking();if(!editing&&!busy&&row&&current&&valid(seq,current.unit,current.generation))openPacking?.(row.category,row.id);});
+ packingLink.addEventListener("click",()=>{const row=savedPacking();if(!editing&&!busy&&row&&current&&valid(seq,current.unit,current.generation)){if(row.category==="google-document")openPackingDocument?.(record.packing_document,current);else openPacking?.(row.category,row.id,current);}});
  el("event-info-edit").addEventListener("click",edit);
  el("event-info-cancel").addEventListener("click",cancel);
  el("event-info-save").addEventListener("click",()=>void save());
@@ -405,5 +395,5 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  body.addEventListener("keydown",event=>{if(editing&&(event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="s"){event.preventDefault();void save();}});
  window.addEventListener("beforeunload",event=>{if(busy||dirty()){event.preventDefault();event.returnValue="";}});
  reset();
- return {open,reset,canLeave};
+ return {open,reset,canLeave,isCurrent:context=>current===context};
 };

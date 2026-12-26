@@ -242,7 +242,7 @@ async function run(engine,mobile){
   await page.getByRole("button",{name:"Save Section Settings",exact:true}).click();
   await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent==="Section settings saved.");
   await page.locator('[data-resource-area="packing-lists"]').click();
-  assert.equal(await page.locator("#resource-packing-open").getAttribute("hidden"),null);
+  assert.notEqual(await page.locator("#resource-packing-open").getAttribute("hidden"),null);
   assert.equal(await page.locator("#resource-section-picker button").count(),7);
   await page.locator('[data-resource-area="plc-leadership"]').click();
   assert.equal(await page.locator("#resource-section-picker button").count(),4);
