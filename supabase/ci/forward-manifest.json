@@ -7402,5 +7402,19 @@
       "function:public.get_toolbox_mb_report_editions(p_unit_id uuid)"
     ],
     "test": "supabase/tests/20261225083500b_merit_badge_report_editions.sql"
+  },
+  {
+    "version": "20261226010000",
+    "path": "supabase/migrations/20261226010000_scoutbook_subscription_access.sql",
+    "git_blob": "8f5477e65f81c217ca5b297b00941424603eab91",
+    "requires": [
+      "schema:toolbox_private",
+      "function:toolbox_private.can_read_album_archive(",
+      "table:toolbox_private.scoutbook_calendar_settings"
+    ],
+    "creates": [
+      "function:public.get_toolbox_scoutbook_subscription(p_unit_id uuid)"
+    ],
+    "test": "supabase/tests/20261226010000b_scoutbook_subscription_access.sql"
   }
 ]

@@ -351,6 +351,7 @@ async function start() {
   const announcementRules=window.BasecampAnnouncementRules;
   const loginAnnouncements=window.createBasecampLoginAnnouncements({client,el,getUnit:()=>announcementUnit,getGeneration:()=>generation});
   let bandUnit=null,bandCanRefresh=false,bandBusy=false,bandLoad=0,bandMonthOverride="",bandHomeSnapshot=null;
+  const scoutbookSubscription=window.createScoutbookSubscription({client,getUnit:()=>bandUnit,getGeneration:()=>generation});
   let calendarUnit=null;
   let bylawsUnit=null,bylawsCanRefresh=false,bylawsData=null,bylawsLoad=0,bylawsBusy=false;
   let adminBusy = false;
@@ -884,6 +885,7 @@ async function start() {
       if(bandHomeSnapshot)bandHomeSnapshot={...bandHomeSnapshot,events:bandHomeSnapshot.events.filter(e=>!window.BasecampSupplementalEvents.isEvent(e))};
       for(const view of ["band-home-events","dashboard-events"])for(const row of el(view).querySelectorAll("[data-supplemental-event]"))row.remove();
     }
+    if(id==="overview-panel")void scoutbookSubscription.open();else scoutbookSubscription.reset();
     if(id==="dashboard-panel"||id==="overview-panel"||id==="band-admin-panel")void loadBand(generation);
     if(id==="google-calendar-admin-panel")void loadGoogleCalendarAdmin(generation);else clearGoogleCalendarAdmin();
     if(id==="google-drive-admin-panel")void loadGoogleDriveAdmin();else clearGoogleDriveAdmin();
@@ -2029,7 +2031,7 @@ async function start() {
   });
 
   function resetBand(){
-    eventChat.reset();nextOuting.reset();rsvp.reset();bandLoad++;bandUnit=null;bandCanRefresh=false;bandBusy=false;clearGoogleCalendarAdmin();
+    eventChat.reset();nextOuting.reset();rsvp.reset();scoutbookSubscription.reset();bandLoad++;bandUnit=null;bandCanRefresh=false;bandBusy=false;clearGoogleCalendarAdmin();
     bandMonthOverride="";bandHomeSnapshot=null;
     resetBandMeetingFilters();
     syncBandMonthChoices([]);
