@@ -727,17 +727,24 @@ async function run(){
       assert.equal(await plcGrid.locator(":scope > .resource-center-card").last().textContent(),"PLC Agenda #2");
       assert.equal(await page.locator('#leadership-center [data-resource-builtin-section="plc"] .administration-attached-buttons').count(),0);
       await page.mouse.move(0,0);
+      await page.evaluate(()=>document.body.classList.toggle("mobile-basecamp",innerWidth<=700));
       for(const mode of ["light","dark"]){
         await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
         const geometry=await plcGrid.evaluate(grid=>{
-          const cards=[...grid.children],rect=cards.map(c=>c.getBoundingClientRect());
-          return {widths:rect.map(r=>r.width),tops:rect.map(r=>r.top),colors:cards.map(c=>getComputedStyle(c).backgroundColor),fits:grid.scrollWidth<=grid.clientWidth+1,columns:getComputedStyle(grid).gridTemplateColumns.split(" ").length};
+          const cards=[...grid.children],rect=cards.map(c=>c.getBoundingClientRect()),heading=grid.parentElement.querySelector(":scope > .troop-desk-group-title");
+          return {widths:rect.map(r=>r.width),tops:rect.map(r=>r.top),heights:rect.map(r=>r.height),colors:cards.map(c=>getComputedStyle(c).backgroundColor),radii:cards.map(c=>getComputedStyle(c).borderRadius),fits:grid.scrollWidth<=grid.clientWidth+1,display:getComputedStyle(grid).display,heading:{weight:getComputedStyle(heading).fontWeight,size:parseFloat(getComputedStyle(heading).fontSize),border:getComputedStyle(heading).borderBottomWidth,accent:getComputedStyle(heading,"::before").width}};
         });
         assert.ok(geometry.fits);
         assert.equal(new Set(geometry.colors).size,1,"Custom PLC card inherits the native section color: "+JSON.stringify(geometry));
-        assert.ok(Math.max(...geometry.widths)-Math.min(...geometry.widths)<2,"Native and custom cards share grid sizing");
-        if(geometry.columns>=3)assert.equal(new Set(geometry.tops).size,1,"Third card remains on first row when space permits");
+        assert.equal(geometry.display,"flex","PLC destinations use compact label-sized wrapping");
+        assert.ok(Math.max(...geometry.widths)<240,"Destination pills stay label-sized");
+        assert.ok(geometry.radii.every(value=>value==="999px"),"Native and custom destinations remain oval");
+        assert.ok(geometry.heights.every(value=>value>=(viewport.width<=700?44:36)),"Pills retain compact desktop and accessible mobile heights");
+        assert.ok(Number(geometry.heading.weight)>=700&&geometry.heading.size>=18,"Section heading is bold and slightly larger");
+        assert.equal(geometry.heading.border,"1px");
+        assert.equal(geometry.heading.accent,"4px");
       }
+      await page.evaluate(()=>document.body.classList.remove("mobile-basecamp"));
       // load() deliberately closes the current member view and clears its
       // extension state; navigating back must reattach only the configured
       // cards, leaving the two remaining hard-coded PLC cards untouched.
