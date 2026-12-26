@@ -42,6 +42,9 @@ begin
   layout:=jsonb_set(jsonb_set(jsonb_set(layout,path_a,to_jsonb(draft_id)),path_b,to_jsonb(draft_id)),path_c,to_jsonb(current_setting('layout.pack_a')));
   staged:='[{"id":"00000000-0000-4000-8000-000000000010","title":"Fixture master","description":"Instructions","body":"","category":"builtin-backpacking","visible_roles":["parent"],"hidden":false,"card_type":"checklist","checklist_items":[{"id":"00000000-0000-4000-8000-000000000011","label":"Water"}]}]';
 
+  perform set_config('request.jwt.claim.sub',current_setting('layout.admin_a'),true);
+  result:=public.add_toolbox_resource_section(unit_a,'packing-lists','Fictional checklist section');
+  staged:=jsonb_set(staged,'{0,category}',to_jsonb('custom-'||(result->>'id')));
   perform set_config('request.jwt.claim.sub',current_setting('layout.parent_a'),true);
   begin
     perform public.save_toolbox_admin_navigation_layout_with_resources(unit_a,0,layout,staged);
