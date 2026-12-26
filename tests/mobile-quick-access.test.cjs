@@ -20,14 +20,14 @@ function regression(source){
   }
   function equal(actual,expected,label){if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(label+": expected "+JSON.stringify(expected)+", got "+JSON.stringify(actual))}
   return (async()=>{
-    const defaults=["Attendance","Leadership Reports","PLC Minutes","Chuck Box Packing List","PLC Agendas","My Advancement"],desktop=["attendance","troop-website","welcome","electronic-policy","venmo","reports"];
+    const defaults=["Attendance","Leadership Reports","PLC Minutes","Packing Lists","PLC Agendas","My Advancement"],desktop=["attendance","troop-website","welcome","electronic-policy","venmo","reports"];
     let h=harness(true,desktop);await h.api.load();equal(h.tiles(),defaults,"Six independent mobile defaults");equal(h.reads(),0,"No desktop request");
-    h.el("dashboard-quick-grid").children.forEach(n=>n.events.click());equal(h.navigation.map(x=>x.slice(0,2)),[["leadership-reports-panel","attendance"],["leadership-reports-panel","reports"],["leadership-reports-panel","minutes"],["packing-panel","chuck-box"],["leadership-reports-panel","plc"],["advancement-panel",null]],"Default destinations");
+    h.el("dashboard-quick-grid").children.forEach(n=>n.events.click());equal(h.navigation.map(x=>x.slice(0,2)),[["leadership-reports-panel","attendance"],["leadership-reports-panel","reports"],["leadership-reports-panel","minutes"],["packing-panel",null],["leadership-reports-panel","plc"],["advancement-panel",null]],"Default destinations");
     h=harness(true,["band","attendance"]);await h.api.load();equal(h.tiles(),defaults,"Short desktop selection does not affect mobile");
     const key="basecamp-mobile-quick-access-v1:unit:first";
     h=harness(true,desktop,{[key]:JSON.stringify(["reports","band"])});await h.api.load();equal(h.tiles(),["Leadership Reports"],"Retire BAND without losing other saved choices");
     h.el("my-settings-panel").hidden=false;h.api.open();h.el("quick-access-default").events.click();equal(h.el("quick-access-count").textContent,"6 of 6 selected","Restore preview count");await h.el("quick-access-save").events.click();equal(h.tiles(),defaults,"Restore defaults");equal(h.storage.has(key),false,"Remove personal override");equal(h.writes(),0,"No desktop write");
-    h=harness(true,desktop,{[key]:JSON.stringify(["attendance","reports","minutes","packing-chuck-box"])});await h.api.load();equal(h.tiles(),defaults.slice(0,4),"Keep existing four shortcuts without silently changing choices");
+    h=harness(true,desktop,{[key]:JSON.stringify(["attendance","reports","minutes","packing"])});await h.api.load();equal(h.tiles(),defaults.slice(0,4),"Keep existing four shortcuts without silently changing choices");
     h.el("my-settings-panel").hidden=false;h.api.open();
     for(const shortcut of ["plc","advancement"]){
       const input=h.el("quick-access-options").children.map(n=>n.children[0]).find(n=>n.dataset.shortcut===shortcut);
@@ -38,12 +38,12 @@ function regression(source){
     equal(seventh.disabled,true,"Seventh shortcut disabled");
     equal(h.el("quick-access-options").children.some(n=>n.children[0]?.dataset.shortcut==="band"),false,"BAND cannot be selected");
     await h.el("quick-access-save").events.click();equal(h.tiles(),defaults,"Save six mobile shortcuts");
-    equal(JSON.parse(h.storage.get(key)),["attendance","reports","minutes","packing-chuck-box","plc","advancement"],"Six stored on device");equal(h.writes(),0,"Desktop unchanged");
+    equal(JSON.parse(h.storage.get(key)),["attendance","reports","minutes","packing","plc","advancement"],"Six stored on device");equal(h.writes(),0,"Desktop unchanged");
     h.api.reset();await h.api.load();equal(h.tiles(),defaults,"Reload six personal shortcuts");
     h=harness(true,desktop,{[key]:JSON.stringify([])});await h.api.load();equal(h.tiles(),[],"Preserve intentional empty selection");h.api.reset();h.actor("second");await h.api.load();equal(h.tiles(),defaults,"Separate accounts on shared device");
     h=harness(true,desktop,{[key]:"invalid"});await h.api.load();equal(h.tiles(),defaults,"Invalid local data fallback");
     h=harness(true,desktop,{},[],true);await h.api.load();equal(h.tiles(),defaults,"Storage unavailable fallback");
-    h=harness(true,desktop,{},["packing-panel"]);await h.api.load();equal(h.tiles(),defaults.filter(x=>x!=="Chuck Box Packing List"),"Existing permissions still apply");
+    h=harness(true,desktop,{},["packing-panel"]);await h.api.load();equal(h.tiles(),defaults.filter(x=>x!=="Packing Lists"),"Existing permissions still apply");
     h=harness(false,null);await h.api.load();equal(h.tiles(),["Attendance","Troop Website","Welcome","Electronic Use Policy","Venmo","Leadership Reports"],"Desktop six defaults");equal(h.reads(),1,"Desktop reads account preferences");
     h=harness(false,["band","packing"]);await h.api.load();equal(h.tiles(),["Packing Lists"],"Desktop removes only retired BAND shortcut");
     h=harness(false,["attendance","calendar","annual-calendar","band"]);await h.api.load();equal(h.tiles(),["Attendance","Annual Calendar"],"Replace saved legacy shortcut and deduplicate");

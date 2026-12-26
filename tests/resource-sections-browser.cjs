@@ -29,7 +29,6 @@ async function run(engine,mobile){
     ["rank","advancement","Rank","fixed"],["merit-badges","advancement","Merit Badges","fixed"],["playbook","advancement","Playbook","rename"],
     ["troop-information","troop-desk","Troop Information"],["planning-preparation","troop-desk","Planning & Preparation"],["troop-services","troop-desk","Troop Services"],
     ["welcome","new-scouts-parents","Welcome"],["handbook","new-scouts-parents","Parent & Scout Handbook"],["orientation","new-scouts-parents","Orientation Slideshow"],["first-campout","new-scouts-parents","First Campout Gear"],
-    ["backpacking","packing-lists","Backpacking"],["truck-camping","packing-lists","Truck Camping"],["day-hikes","packing-lists","Day Hikes"],["summer-camp","packing-lists","Summer Camp"],["uss-yorktown","packing-lists","USS Yorktown"],["chuck-box","packing-lists","Chuck Box"],
     ["plc","plc-leadership","Patrol Leaders’ Council"],["troop-operations","plc-leadership","Troop Operations"],["program-planning","plc-leadership","Program Planning"]
    ].map(([key,area,title,mode])=>({key,area,title,mode:mode||"configurable",version:0,visible_roles:["everyone"],hidden:false,allowed:true}));
    let legacy=true,initialized=false;
@@ -186,34 +185,9 @@ async function run(engine,mobile){
   assert.equal(await page.locator('#welcome-panel [data-saved-area-resource]').count(),0);
   assert.equal(await page.locator('#packing-panel [data-saved-area-resource] a[href="https://example.invalid/packing"]').count(),1);
   const packingHome=page.locator("#packing-center");
-  assert.equal(await packingHome.getByRole("group",{name:"Backpacking",exact:true}).getByRole("button",{name:"Backpacking Scout Pack List",exact:true}).count(),1);
-  await packingHome.getByRole("button",{name:"Backpacking Patrol Pack List",exact:true}).click();
-  assert.deepEqual(await page.evaluate(()=>window.openedPublishedPacking),["backpacking","fictional-patrol-pack"]);
-  await page.evaluate(async()=>{window.hideFixturePacking(true);await resources.openAdditionalArea("packing-lists");});
-  assert.equal(await packingHome.getByRole("button",{name:"Truck Camp Pack List",exact:true}).count(),0,"Hidden builtin sections do not expose their imported lists");
-  await page.evaluate(async()=>{window.hideFixturePacking(false);await resources.openAdditionalArea("packing-lists");});
-  assert.equal(await packingHome.getByRole("button",{name:"Truck Camp Pack List",exact:true}).count(),1);
-  assert.equal(await page.locator("#packing-reader").isVisible(),false,"Opening directory never auto-opens a checklist");
-  for(const mode of ["light","dark"]){
-    await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;document.documentElement.dataset.basecampButtonColors="navy-cream";},mode);
-    const card=packingHome.getByRole("button",{name:"Backpacking Patrol Pack List",exact:true});
-    // A preceding click can leave :hover active on desktop or touch emulation.
-    // Verify the appropriate exact palette color, rather than treating hover as a defect.
-    const visual=await card.evaluate(b=>({background:getComputedStyle(b).backgroundColor,hover:b.matches(":hover"),height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}));
-    assert.equal(visual.background,visual.hover?"rgb(52, 78, 104)":"rgb(36, 59, 83)","Packing cards use the same personal palette");
-    assert.ok(visual.height>=44&&visual.width>0,"Packing directory tiles retain usable targets");
-    const groups=await packingHome.locator("#packing-resource-groups > .troop-desk-group").evaluateAll(groups=>groups.map(group=>[...group.querySelectorAll(".resource-center-grid > :is(button,a).resource-center-card")].map(button=>({
-      tone:getComputedStyle(button).getPropertyValue("--button-card-bg").trim(),
-      height:button.getBoundingClientRect().height
-    }))).filter(group=>group.length));
-    assert.ok(groups.length>=3,"Imported and custom packing groups are represented");
-    for(const group of groups){
-      assert.equal(new Set(group.map(button=>button.tone)).size,1,"All destinations in one section share a color");
-      for(const button of group)assert.ok(button.height>=(mobile?58:44),"Maintain usable touch and desktop targets");
-    }
-    assert.equal(new Set(groups.map(group=>group[0].tone)).size,mobile?1:groups.length,"Desktop section palettes differ; mobile retains personal palette");
-    if(!mobile)assert.ok(visual.height<=54,"Desktop packing buttons are compact");
-  }
+  for(const name of ["Backpacking","Truck Camping","Day Hikes","Summer Camp","USS Yorktown","Chuck Box"])
+    assert.equal(await packingHome.getByRole("group",{name,exact:true}).count(),0,"retired section absent");
+  assert.equal(await page.locator("#packing-reader").isVisible(),false);
   await page.evaluate(async()=>{document.getElementById("packing-panel").hidden=true;document.getElementById("leadership-reports-panel").hidden=false;document.getElementById("leadership-center").hidden=false;await resources.openAdditionalArea("plc-leadership");});
   assert.equal(await page.locator('#packing-panel [data-saved-area-resource]').count(),0);
   assert.equal(await page.locator('#leadership-center [data-saved-area-resource] a[href="https://example.invalid/leadership"]').count(),1);
@@ -243,7 +217,7 @@ async function run(engine,mobile){
   await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent==="Section settings saved.");
   await page.locator('[data-resource-area="packing-lists"]').click();
   assert.notEqual(await page.locator("#resource-packing-open").getAttribute("hidden"),null);
-  assert.equal(await page.locator("#resource-section-picker button").count(),7);
+  assert.equal(await page.locator("#resource-section-picker button").count(),1);
   await page.locator('[data-resource-area="plc-leadership"]').click();
   assert.equal(await page.locator("#resource-section-picker button").count(),4);
   await page.locator('[data-resource-area="new-scouts-parents"]').click();
@@ -389,7 +363,7 @@ async function run(engine,mobile){
   assert.match(await page.locator("#resource-section-status").textContent(),/Move or remove/);
   // Native master checklist creation and personal progress on desktop/mobile.
   await page.locator('[data-resource-area="packing-lists"]').click();
-  await page.locator('[data-resource-section="backpacking"]').click();
+  await page.locator('[data-resource-section="custom-55555555-5555-5555-5555-555555555555"]').click();
   await page.locator("#resource-card-type").selectOption("checklist");
   await page.locator("#resource-title").fill("Weekend Checklist");
   await page.locator("#resource-card-description").fill("Fictional outing");

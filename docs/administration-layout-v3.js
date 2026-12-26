@@ -98,8 +98,7 @@
       ["patrol-tools","Patrol Tools",".resource-center-grid",null,["Menu Planning","Patrol Roster"]]
     ],
     packing: [
-      ["directory","Packing List Directory"],
-      ...[["backpacking","Backpacking"],["truck-camping","Truck Camping"],["day-hikes","Day Hikes"],["summer-camp","Summer Camp"],["uss-yorktown","USS Yorktown"],["chuck-box","Chuck Box"]].map(([key,title])=>["packing-"+key,title])
+      ["directory","Packing List Directory"]
     ],
     leadership: [
       ["plc","Patrol Leaders’ Council","[data-resource-builtin-section=plc]"],
