@@ -1,0 +1,9 @@
+.scoutbook-subscription-actions{display:flex;align-items:center;gap:8px;position:relative}
+.scoutbook-subscription[hidden],.scoutbook-subscription-menu[hidden],#scoutbook-subscription-url[hidden]{display:none!important}
+.scoutbook-subscription{position:relative}
+.band-heading .scoutbook-subscription-toggle{display:flex;align-items:center;justify-content:center;width:36px;min-height:36px;padding:7px}
+.scoutbook-subscription-menu{position:absolute;right:0;top:calc(100% + 5px);z-index:40;width:min(290px,85vw);padding:12px;border:1px solid #a9b7ab;border-radius:8px;background:#fff;color:#173b32;box-shadow:0 6px 20px #0003;display:grid;gap:6px}
+.scoutbook-subscription-menu small{font-size:12px}.scoutbook-subscription-menu p{margin:0;font-size:12px}.scoutbook-subscription-menu p:empty{display:none}
+.band-heading .scoutbook-subscription-menu button{width:100%;min-height:32px;text-align:left;justify-content:flex-start;font-size:13px}
+.scoutbook-subscription-menu input{width:100%;font-size:12px}
+:root[data-basecamp-appearance="dark"] .scoutbook-subscription-menu{background:#202c26;color:#f1f5f1;border-color:#53675a}
