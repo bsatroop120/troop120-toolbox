@@ -7446,7 +7446,8 @@
       "function:toolbox_private.lock_unit_permission(",
       "table:public.audit_logs",
       "table:toolbox_private.admin_navigation_layout",
-      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "policy:public.toolbox_unit_theme.unit_theme_read_member"
     ],
     "creates": [
       "column:public.toolbox_unit_theme.section_background",
