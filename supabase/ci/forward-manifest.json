@@ -7449,10 +7449,11 @@
       "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
     ],
     "creates": [
+      "column:public.toolbox_unit_theme.section_background",
+      "constraint:public.toolbox_unit_theme.toolbox_unit_theme_section_background_check",
       "function:public.save_toolbox_unit_section_background(p_unit_id uuid, p_background text)"
     ],
     "alters": [
-      "column:public.toolbox_unit_theme.section_background",
       "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])"
     ],
     "test": "supabase/tests/20261226130000b_unit_section_background_setting.sql",
