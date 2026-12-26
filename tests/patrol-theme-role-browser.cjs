@@ -113,9 +113,7 @@ const contrastOf=(locator,property="color")=>locator.evaluate((el,property)=>{co
   await checkHeader("patrol-roster-patch-header");
   assert.equal(await centerPatch.count(),0);
   await page.locator("#patrol-roster-panel .patrol-center-back").click();
-  await page.locator('#patrol-center-panel [data-patrol-target="patrol-chuck-box-nav"]').click();
-  await checkHeader("packing-patch-header");
-  await page.locator("#packing-panel .patrol-center-back").click();
+  assert.equal(await page.locator('#patrol-center-panel [data-patrol-target="patrol-chuck-box-nav"]').isVisible(),false);
   await page.locator('#patrol-center-panel [data-patrol-target="patrol-menu-planning"]').click();
   await checkHeader("meal-patch-header");
   await page.getByRole("button",{name:"Open Fictional Campout — Fictional Patrol"}).click();

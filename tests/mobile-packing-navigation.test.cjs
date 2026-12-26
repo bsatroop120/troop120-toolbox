@@ -17,10 +17,10 @@ test("Packing Lists is not a bottom tab and retains an authorized mobile route",
  assert.ok(html.includes('id="packing-navigation"')&&html.includes('id="packing-panel"'));
  assert.ok(html.includes("./"+activeAsset("mobile-shell","js"))&&html.includes("./"+activeAsset("mobile-shell","css"))&&html.includes("./"+activeAsset("app-email-auth","js")));
 });
-test("Mobile users retain a direct Packing Lists account-menu entry without needing a customized shortcut",()=>{
+test("Mobile users reach Packing Lists through Troop Desk without a duplicate account entry",()=>{
  const app=read("docs/"+activeAsset("app-email-auth","js")),html=read("docs/index.html");
- // Preserve the previous direct-access requirement rather than accepting alternate routes.
- assert.match(app,/addNav\("packing-panel","Packing Lists","account-navigation"/,"Direct mobile Packing Lists entry requires verification/restoration");
+ // The permanent route remains available without a primary or account-menu duplicate.
+ assert.doesNotMatch(app,/addNav\("packing-panel","Packing Lists","account-navigation"/);assert.ok(app.includes('if(tool[0]==="packing"){allowedPanels.add("packing-panel");return;}'));assert.ok(html.includes('id="troop-desk-packing"'));
  assert.ok(html.includes("./"+activeAsset("mobile-shell","js"))&&html.includes("./"+activeAsset("mobile-shell","css"))&&html.includes("./"+activeAsset("app-email-auth","js")));
 });
 
@@ -37,7 +37,7 @@ test("Mobile account tools mirror permitted destinations without expanding acces
   return calls.map(c=>[c[0],c[1],c[2],c[5]]);
  };
  const full=["packing-panel","resource-center-panel","welcome-panel","my-scouts-panel"];
- assert.deepEqual(run(true,full),[["packing-panel","Packing Lists","account-navigation","troop"],["resource-center-panel","Troop Desk","account-navigation","troop"],["welcome-panel","New Scouts & Parents","account-navigation","troop"],["my-scouts-panel","My Scouts","account-navigation","troop"]]);
+ assert.deepEqual(run(true,full),[["resource-center-panel","Troop Desk","account-navigation","troop"],["welcome-panel","New Scouts & Parents","account-navigation","troop"],["my-scouts-panel","My Scouts","account-navigation","troop"]]);
  assert.equal(run(true,full,"scout-test").find(c=>c[0]==="my-scouts-panel")?.[1],"My Scouting Trail");
  assert.equal(run(true,full.slice(0,3)).some(c=>c[0]==="my-scouts-panel"),false);
  assert.deepEqual(run(true,[]),[]);
