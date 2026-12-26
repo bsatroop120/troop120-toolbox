@@ -461,6 +461,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
         const key=sectionKey(section),aside=el("advancement-navigation");
         const divider=node("hr","advancement-nav-divider"),heading=node("h3","eyebrow advancement-section-heading",section.title),group=node("nav");
         for(const item of [divider,heading,group])item.dataset.customAdvancementSection=key;
+        group.dataset.legacySectionId=section.id;
         group.setAttribute("aria-label",section.title);
         for(const row of result.data.filter(row=>row.category===key)){const item=navResource(row);if(item)group.append(item);}
         if(!group.children.length)group.append(node("p","small","No resources have been added to this section yet."));
@@ -544,7 +545,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       for(const row of data.filter(row=>row.category!=="troop-services"&&!row.category.startsWith("custom-")&&isDocumentSource(row))){const key=row.category==="electronic-use-policy"?"troop-information":"planning-preparation";panel.querySelector(`[data-resource-builtin-section="${key}"] .resource-center-grid`)?.append(deskResource(row));}
       for(const section of placements){
         const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
-        group.dataset.savedDeskResource="true";group.setAttribute("role","group");heading.id="desk-"+section.id;group.setAttribute("aria-labelledby",heading.id);
+        group.dataset.savedDeskResource="true";group.dataset.legacySectionId=section.id;group.setAttribute("role","group");heading.id="desk-"+section.id;group.setAttribute("aria-labelledby",heading.id);
         for(const row of data.filter(row=>row.category===sectionKey(section)))grid.append(deskResource(row));
         if(!grid.children.length)grid.append(node("p","small","No resources have been added to this section yet."));
         group.append(heading,grid);panel.append(group);
@@ -593,6 +594,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       for(const section of groups){
         const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
         group.dataset.savedAreaResource=section.id;
+        if(uuidPattern.test(section.id))group.dataset.legacySectionId=section.id;
         group.setAttribute("role","group");heading.id="area-resource-"+section.id;group.setAttribute("aria-labelledby",heading.id);
         if(packingDirectory&&Array.isArray(published)){
           // Only builtin groups authorized by the existing section configuration

@@ -7416,5 +7416,25 @@
       "function:public.get_toolbox_scoutbook_subscription(p_unit_id uuid)"
     ],
     "test": "supabase/tests/20261226010000b_scoutbook_subscription_access.sql"
+  },
+  {
+    "version": "20261226120000",
+    "path": "supabase/migrations/20261226120000_section_background_colors.sql",
+    "git_blob": "eb9fff44b6103b1d501d8a628156be8fcf9baac0",
+    "requires": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)",
+      "table:toolbox_private.admin_navigation_layout",
+      "table:public.toolbox_resource_sections",
+      "function:toolbox_private.resource_audience_matches("
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
+    ],
+    "test": "supabase/tests/20261226120000b_section_background_colors.sql"
   }
 ]
