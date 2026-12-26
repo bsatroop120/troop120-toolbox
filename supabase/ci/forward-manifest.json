@@ -7505,7 +7505,7 @@
   {
     "version": "20261226160000",
     "path": "supabase/migrations/20261226160000_remove_legacy_packing_sections.sql",
-    "git_blob": "c478599f0b61812816ba8ef2b1bd96fa9e1138a9",
+    "git_blob": "d9351e6d60eca1c8da5c7ece6fafb1324203ea1b",
     "requires": [
       "function:toolbox_private.validate_resource_section_title(p_area text, p_title text)",
       "function:toolbox_private.resource_builtin_catalog()",

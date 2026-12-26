@@ -1,10 +1,10 @@
 begin;
 -- Refuse to orphan resources if a retired destination gained content after review.
-do $ begin
+do $$ begin
  if exists(select 1 from public.toolbox_resources where category=any(array['builtin-backpacking','builtin-truck-camping','builtin-day-hikes','builtin-summer-camp','builtin-uss-yorktown','builtin-chuck-box'])) then
   raise exception 'Retired packing sections contain resources; migrate those resources before removal';
  end if;
-end $;
+end $$;
 create or replace function toolbox_private.validate_resource_section_title(p_area text,p_title text)
 returns void language plpgsql immutable security invoker set search_path='' as $$
 declare t text:=lower(btrim(p_title));
