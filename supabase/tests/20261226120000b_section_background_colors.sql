@@ -45,7 +45,7 @@ begin
  begin perform public.save_toolbox_admin_navigation_layout(ua,rev,candidate); raise exception 'Button background accepted'; exception when invalid_parameter_value then null; end;
  candidate:=jsonb_set(items,'{0,sections,2,builtin}','"resource-10000000-0000-4000-8000-000000009999"');
  begin perform public.save_toolbox_admin_navigation_layout(ua,rev,candidate); raise exception 'Unknown legacy section accepted'; exception when invalid_parameter_value then null; end;
- begin perform public.save_toolbox_admin_navigation_layout(ub,0,items); raise exception 'Cross-unit write allowed'; exception when insufficient_privilege then null; end;
+ begin perform public.save_toolbox_admin_navigation_layout(ub,0,items); raise exception 'Cross-unit write allowed'; exception when raise_exception then if sqlerrm<>'Unit administration permission required' then raise; end if; end;
  perform set_config('request.jwt.claim.sub',current_setting('colors.parent'),true);
  result:=public.get_toolbox_admin_navigation_layout(ua,false);
  if result#>>'{items,0,sections,0,background}' is distinct from 'light-blue'
@@ -54,7 +54,7 @@ begin
     or jsonb_array_length(result#>'{items,0,sections}')<>2
  then raise exception 'Member colors or visibility incorrect';end if;
  begin perform public.get_toolbox_admin_navigation_layout(ub,false); raise exception 'Cross-unit read allowed'; exception when insufficient_privilege then null; end;
- begin perform public.save_toolbox_admin_navigation_layout(ua,rev,items); raise exception 'Parent write allowed'; exception when insufficient_privilege then null; end;
+ begin perform public.save_toolbox_admin_navigation_layout(ua,rev,items); raise exception 'Parent write allowed'; exception when raise_exception then if sqlerrm<>'Unit administration permission required' then raise; end if; end;
 end $$;
 reset role;
 rollback;
