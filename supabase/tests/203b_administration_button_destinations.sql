@@ -21,16 +21,24 @@ begin
 end;
 $$;
 
--- Fictional imported packing lists, without Google credentials or member data.
+-- Fictional imported packing lists are exercised only before their retirement.
+do $ begin
+if to_regclass('public.toolbox_packing_lists') is not null then
 insert into public.toolbox_packing_lists(unit_id,source_id,category,title,body_text,source_modified_at)
 values (current_setting('layout.a')::uuid,'fixture_pack_a','backpacking','Fixture A','- Water',now()),
        (current_setting('layout.b')::uuid,'fixture_pack_b','backpacking','Fixture B','- Food',now());
-select set_config('layout.pack_a',(select id::text from public.toolbox_packing_lists where source_id='fixture_pack_a'),true);
-select set_config('layout.pack_b',(select id::text from public.toolbox_packing_lists where source_id='fixture_pack_b'),true);
+perform set_config('layout.pack_a',(select id::text from public.toolbox_packing_lists where source_id='fixture_pack_a'),true);
+perform set_config('layout.pack_b',(select id::text from public.toolbox_packing_lists where source_id='fixture_pack_b'),true);
+else
+ perform set_config('layout.pack_a',gen_random_uuid()::text,true);
+ perform set_config('layout.pack_b',gen_random_uuid()::text,true);
+end if;
+end $;
 set local role authenticated;
 do $test$
 declare unit_a uuid:=current_setting('layout.a')::uuid; unit_b uuid:=current_setting('layout.b')::uuid;
   layout jsonb; staged jsonb; saved jsonb; result jsonb; forged jsonb; new_id text; before_count integer;
+  retired boolean:=to_regclass('public.toolbox_packing_lists') is null;
   draft_id constant text:='00000000-0000-4000-8000-000000000010';
   path_a constant text[]:=array['0','sections','0','buttons','0','target'];
   path_b constant text[]:=array['0','sections','0','buttons','1','target'];
@@ -63,6 +71,14 @@ begin
     raise exception 'Cross-unit imported destination accepted';
   exception when invalid_parameter_value then null;end;
   if (select count(*) from public.toolbox_resources where unit_id=unit_a)<>before_count then raise exception 'Resource orphan after rollback';end if;
+  if retired then
+    begin
+      perform public.save_toolbox_admin_navigation_layout_with_resources(unit_a,0,layout,staged);
+      raise exception 'Retired imported destination accepted';
+    exception when invalid_parameter_value then null;end;
+    if (select count(*) from public.toolbox_resources where unit_id=unit_a)<>before_count then raise exception 'Resource orphan after retired destination rejection';end if;
+    layout:=layout #- '{0,sections,0,buttons,2}';
+  end if;
   begin
     perform public.save_toolbox_admin_navigation_layout_with_resources(unit_a,0,layout,jsonb_set(staged,'{0,id}','"00000000-0000-4000-8000-000000000012"'));
     raise exception 'Unreferenced draft accepted';
@@ -81,18 +97,24 @@ begin
   if (select count(*) from public.toolbox_resources where unit_id=unit_a)<>before_count+1 then raise exception 'Duplicate after retry';end if;
   -- No duplication for imported lists; ordinary layout save can reference original.
   result:=public.save_toolbox_admin_navigation_layout(unit_a,1,saved->'items');
-  if result->'items'#>>path_c is distinct from current_setting('layout.pack_a') then raise exception 'Imported ID changed';end if;
+  if not retired and result->'items'#>>path_c is distinct from current_setting('layout.pack_a') then raise exception 'Imported ID changed';end if;
   perform set_config('request.jwt.claim.sub',current_setting('layout.parent_a'),true);
   result:=public.get_toolbox_admin_navigation_layout(unit_a,false);
-  if jsonb_array_length(result#>'{items,0,sections,0,buttons}')<>3 then raise exception 'Parent did not see permitted buttons';end if;
+  if jsonb_array_length(result#>'{items,0,sections,0,buttons}')<>case when retired then 2 else 3 end then raise exception 'Parent did not see permitted buttons';end if;
   perform set_config('request.jwt.claim.sub',current_setting('layout.leader_a'),true);
   result:=public.get_toolbox_admin_navigation_layout(unit_a,false);
-  if jsonb_array_length(result#>'{items,0,sections,0,buttons}')<>1 or result#>>'{items,0,sections,0,buttons,0,kind}'<>'packing-list'
+  if retired then
+    if exists(select 1 from jsonb_array_elements(coalesce(result->'items','[]'::jsonb)) i cross join lateral jsonb_array_elements(coalesce(i->'sections','[]'::jsonb)) sec cross join lateral jsonb_array_elements(coalesce(sec->'buttons','[]'::jsonb)) b where b->>'kind' in ('checklist','packing-list')) then raise exception 'Resource visibility was bypassed';end if;
+  elsif jsonb_array_length(result#>'{items,0,sections,0,buttons}')<>1 or result#>>'{items,0,sections,0,buttons,0,kind}'<>'packing-list'
   then raise exception 'Resource visibility was bypassed';end if;
 end;
 $test$;
 reset role;
-delete from public.toolbox_packing_lists where id::text=current_setting('layout.pack_a');
+do $ begin
+if to_regclass('public.toolbox_packing_lists') is not null then
+ delete from public.toolbox_packing_lists where id::text=current_setting('layout.pack_a');
+end if;
+end $;
 set local role authenticated;
 do $test$
 begin
