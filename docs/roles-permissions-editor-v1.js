@@ -24,6 +24,7 @@
   "meeting-plans":"Read-only document access; Google Drive sharing remains independent.",
   announcements:"Controls announcement administration, not published troop-wide announcements.",
   "advancement-planning":"View authorized advancement planning, not private workbook editing.",
+  historian:"Read published history, edit authorized history records, or manage the archive. Attendance access is independent.",
   advancement:"Staff review or authorized Scoutbook report administration; no new workbook editing rights.",
   events:"Staff event and RSVP administration; personal participation remains independent."
  };

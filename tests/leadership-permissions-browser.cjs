@@ -46,8 +46,8 @@ async function run(engine,width,mobile,dark){
   const panel=page.locator("#leadership-permissions-panel"),scroller=page.locator("#lp-scroll");
   const pick=(role,feature)=>panel.locator('select[data-role="'+role+'"][data-feature="'+feature+'"]');
   await page.waitForFunction(()=>document.getElementById("lp-release-label").textContent==="Enforced");
-  assert.equal(await panel.locator("select[data-role][data-feature]").count(),189);
-  assert.equal(await panel.locator("thead th").count(),10);
+  assert.equal(await panel.locator("select[data-role][data-feature]").count(),210);
+  assert.equal(await panel.locator("thead th").count(),11);
   assert.equal(await panel.locator("tbody th").count(),21);
   assert.equal(await panel.locator("tbody th").first().textContent(),"Troop Admin");
   assert.equal(await pick("adult-admin","reports").getAttribute("aria-label"),"Troop Admin – Leadership Reports");
@@ -62,7 +62,7 @@ async function run(engine,width,mobile,dark){
   assert.equal(await panel.locator("#lp-reset").isDisabled(),true);
   for(const id of ["lp-stage","lp-load-shared","lp-activate","lp-rollback"])assert.equal(await panel.locator("#"+id).count(),0);
   const colors=()=>panel.locator("select[data-role][data-feature]").evaluateAll(items=>[...new Set(items.map(e=>{const c=getComputedStyle(e);return [c.backgroundColor,c.color,c.borderColor].join("|")}))]);
-  assert.equal((await colors()).length,1,"All 189 saved fields use the same colors");
+  assert.equal((await colors()).length,1,"All 210 saved fields use the same colors");
   await pick("adult-leader","plc-minutes").selectOption("Edit");
   assert.equal(await panel.locator("#lp-save").isEnabled(),true);
   await panel.locator("#lp-cancel").click();assert.equal(await pick("adult-leader","plc-minutes").inputValue(),"View");

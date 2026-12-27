@@ -1,11 +1,11 @@
 "use strict";
 (function(root){
  const positions=Object.freeze([["scoutmaster","Scoutmaster"],["assistant-scoutmaster","Assistant Scoutmaster"],["chartered-organization-representative","Chartered Organization Representative"],["executive-officer","Principal / Executive Officer"],["committee-chair","Troop Committee Chair"],["committee-member","Troop Committee Member"],["new-member-coordinator","New Member Coordinator"],["unit-chaplain","Unit Chaplain"],["unit-religious-emblems-coordinator","Unit Religious Emblems Coordinator"],["unit-scouter-reserve","Unit Scouter Reserve"],["unit-college-scouter-reserve","Unit College Scouter Reserve"],["secretary","Secretary"],["treasurer","Treasurer"],["advancement","Advancement Coordinator"],["outdoor-activities","Outdoor / Activities Coordinator"],["equipment","Equipment Coordinator"],["training","Training Coordinator"],["membership","Membership Coordinator"],["fundraising","Fundraising Coordinator"],["communications","Communications / Publicity Coordinator"],["merit-badge-coordinator","Merit Badge Coordinator"],["life-to-eagle","Life to Eagle Coordinator"],["youth-protection","Safeguarding Youth / Youth Protection Coordinator"],["transportation","Transportation Coordinator"],["key-3-delegate","Key 3 Delegate"],["cor-delegate","Chartered Organization Representative Delegate"]]);
- const features=Object.freeze([["plc-minutes","PLC Minutes"],["plc-agendas","PLC Agendas"],["reports","Leadership Reports"],["committee-minutes","Committee Minutes"],["attendance","Attendance"],["quartermaster","Quartermaster"],["advancement","Advancement"],["events","Events"],["meeting-plans","Meeting Plans"],["announcements","Announcements"]]);
+ const features=Object.freeze([["plc-minutes","PLC Minutes"],["plc-agendas","PLC Agendas"],["reports","Leadership Reports"],["committee-minutes","Committee Minutes"],["attendance","Attendance"],["quartermaster","Quartermaster"],["advancement","Advancement"],["events","Events"],["meeting-plans","Meeting Plans"],["announcements","Announcements"],["historian","Historian"]]);
  const values=["None","View","Create","Edit","Manage"],codes=new Set(positions.map(p=>p[0]));
- const documents=["plc-agendas","committee-minutes","meeting-plans"],baseFeatures=["plc-minutes",...documents],enforced=[...baseFeatures,"reports","attendance","quartermaster","announcements","events","advancement"];
+ const documents=["plc-agendas","committee-minutes","meeting-plans"],baseFeatures=["plc-minutes",...documents],enforced=[...baseFeatures,"reports","attendance","quartermaster","announcements","events","advancement","historian"];
  const cellKey=(code,feature)=>feature==="plc-minutes"?code:feature+":"+code;
- const choices=feature=>feature==="plc-minutes"?values:feature==="advancement"?["None","View","Manage"]:["attendance","quartermaster","announcements","events"].includes(feature)?["None","View","Edit","Manage"]:documents.includes(feature)||feature==="reports"?["None","View"]:[];
+ const choices=feature=>feature==="plc-minutes"?values:feature==="advancement"?["None","View","Manage"]:["attendance","quartermaster","announcements","events","historian"].includes(feature)?["None","View","Edit","Manage"]:documents.includes(feature)||feature==="reports"?["None","View"]:[];
  const allowed=new Map(positions.flatMap(([code])=>enforced.map(feature=>[cellKey(code,feature),choices(feature)])));
  // Display the currently enforced role baseline, never turn inheritance into an override.
  const roleNames={"adult-leader":"Adult Leader","adult-admin":"Troop Admin"};
@@ -15,7 +15,7 @@
  function normalizeBaseline(data){
   if(!data||data.enforced!==true||!Number.isSafeInteger(data.revision)||data.revision!==data.release_revision)return null;
   for(const role of Object.keys(roleNames))for(const feature of features.map(f=>f[0]).filter(f=>!["events","advancement"].includes(f))){
-   const v=data.matrix?.[role]?.[feature],options=feature==="reports"?["None","View All"]:feature==="plc-minutes"?["None","View","Edit","Manage"]:choices(feature);
+   const v=data.matrix?.[role]?.[feature]??(feature==="historian"?(role==="adult-admin"?"Manage":"View"):undefined),options=feature==="reports"?["None","View All"]:feature==="plc-minutes"?["None","View","Edit","Manage"]:choices(feature);
    if(!options.includes(v))return null;
   }
   return data.matrix;
@@ -27,7 +27,7 @@
    if(!delegated)return feature==="events"?"Edit":"View";
    return typeof delegation?.[feature]!=="boolean"?null:delegation[feature]?"Manage":"None";
   }
-  const value=matrix?.[role]?.[feature];if(!value)return null;
+  const value=matrix?.[role]?.[feature]??(feature==="historian"?(role==="adult-admin"?"Manage":"View"):undefined);if(!value)return null;
   return value==="View All"?"View":value;
  }
  function resolvePosition(code,feature,override,base,delegation,role){
