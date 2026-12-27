@@ -557,7 +557,14 @@
     function renderExtension(panelId,tool) {
       const onboarding=onboardingSections[panelId];
       const builtin=onboarding?defaultFor("new"):builtins.find(([, , , ,target])=>target===panelId);
-      if(!builtin||builtin[0]==="leadership"&&typeof tool==="string"&&tool!=="home")return;
+      if(!builtin)return;
+      if(builtin[0]==="leadership"){
+        // In-place section changes do not run closeMember. Replace only generated
+        // leadership controls, leaving the native cards and handlers intact.
+        for(const block of doc.querySelectorAll('[data-administration-extension="leadership"]'))block.remove();
+        if(activeExtension?.panelId===panelId)activeExtension=null;
+        if(typeof tool==="string"&&tool!=="home")return;
+      }
       const packingDirectory=builtin[0]==="packing";
       activeExtension={panelId,tool};
       const target=doc.getElementById(packingDirectory?"packing-center":builtin[0]==="leadership"?"leadership-center":panelId);

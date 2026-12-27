@@ -899,7 +899,7 @@ async function start() {
     window.BasecampAdminNavigation.reveal(el("admin-navigation"));
     if(administrationHome)el("administration-workspace").dispatchEvent(new CustomEvent("administration-home"));
     if(administrationHome)administrationLayout.renderExtension("administration-workspace",null);
-    else if(mode!=="admin"&&!patrolChecklist)administrationLayout.renderExtension(id,tool);
+    else if(mode!=="admin"&&!patrolChecklist&&id!=="leadership-reports-panel")administrationLayout.renderExtension(id,tool);
     if(id==="event-details-panel"){
       const {event,back,annualYear,sourceName}=tool;
       const summaryOnly=back==="annual-calendar-panel"&&(event.archived===true||window.BasecampSupplementalEvents.isEvent(event));
@@ -1008,6 +1008,8 @@ async function start() {
     if(section==="attendance")attendance.open();
     if(section!=="quartermaster")quartermaster.reset();else void quartermaster.open();
     for(const b of el("leadership-navigation").querySelectorAll("button")){if(b.dataset.section===(section==="structured-reports"?"reports":section))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
+    // All leadership transitions (including in-page Back and history replay) own the directory render.
+    if(!adminMode&&el("admin-navigation").hidden)administrationLayout.renderExtension("leadership-reports-panel",section);
     if(!fromPanel)browserHistory.record(["leadership-reports-panel",section,"troop"]);
   }
   for(const b of el("leadership-navigation").querySelectorAll("button"))b.addEventListener("click",()=>showLeadershipSection(b.dataset.section));
