@@ -103,6 +103,7 @@ jobs:
         run: |
           node tests/administration-workspace-browser.cjs
           node tests/google-feature-folders-browser.cjs
+          node tests/historian-workspace-browser.cjs
       - name: Advancement Planning checks
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
         run: |

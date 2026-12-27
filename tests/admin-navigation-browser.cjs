@@ -38,7 +38,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
      const caption=document.createElement("span");caption.textContent=title;button.append(icon(symbol),caption);el(destination).append(button);
      button.addEventListener("click",()=>{window.__selected=[id,tool];for(const n of el("admin-navigation").querySelectorAll("button")){if(window.BasecampAdminNavigation.selected(n,id,tool,true))n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");}window.BasecampAdminNavigation.reveal(el("admin-navigation"));});
     };
-    window.__renderAdminRoutes=(site,announcementCanView=true,leadershipSectionAccess=null,advancementPlanningAllowed=false)=>{
+    window.__renderAdminRoutes=(site,announcementCanView=true,leadershipSectionAccess=null,advancementPlanningAllowed=false,historianAllowed=false)=>{
      el("admin-navigation").replaceChildren();allowedPanels.clear();allowedPanels.add("system-health-panel");
      const siteAdminMode=site,rolePermissionState={can_edit:site,permissions:{advancement:true}},unitAdminRoute=panel=>window.BasecampUnitRoles.allows(rolePermissionState,site?"admin":"unit_admin",panel),canDelegate=code=>site||code!=="communications";
      eval(registration);

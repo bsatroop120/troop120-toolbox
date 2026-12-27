@@ -15,7 +15,7 @@ test("Edits to an existing sheet restore the save button; reverting restores con
 });
 test("Attendance confirmation is wired to the existing save and edit lifecycle",()=>{
  const js=fs.readFileSync("docs/"+activeAsset("attendance","js"),"utf8"),h=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/"+activeAsset("attendance","css"),"utf8");
- assert.ok(js.includes('showEditor(data,data.roster);status("Attendance recorded successfully.")'));assert.ok(js.includes("record?.id&&!dirty()"));assert.ok(js.includes('form.addEventListener("input",syncSaveButton)'));assert.ok(js.includes('form.addEventListener("change",syncSaveButton)'));assert.ok(h.includes("./"+activeAsset("attendance","js")));assert.ok(css.includes('data-recorded="true"'));
+ assert.match(js,/showEditor\(data,data\.roster\);await loadAdults\(call,unit,ticket,data\.adult_attendance\|\|null\);if\(!valid\(call,unit,ticket\)\)return;status\("Attendance recorded successfully\."\)/);assert.ok(js.includes("record?.id&&!dirty()"));assert.ok(js.includes('form.addEventListener("input",syncSaveButton)'));assert.ok(js.includes('form.addEventListener("change",syncSaveButton)'));assert.ok(h.includes("./"+activeAsset("attendance","js")));assert.ok(css.includes('data-recorded="true"'));
 });
 
 const rules=ctx.window.BasecampAttendanceRules;
