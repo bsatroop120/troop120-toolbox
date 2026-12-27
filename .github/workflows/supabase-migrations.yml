@@ -26,7 +26,6 @@ on:
       - 'supabase/functions/band-events-refresh/**'
       - 'supabase/functions/bylaws-refresh/**'
       - 'supabase/functions/electronic-policy-refresh/**'
-      - 'supabase/functions/packing-lists-refresh/**'
       - 'supabase/functions/meeting-plans/**'
       - 'supabase/functions/eagle-resources-refresh/**'
       - 'supabase/functions/parent-handbook-refresh/**'
