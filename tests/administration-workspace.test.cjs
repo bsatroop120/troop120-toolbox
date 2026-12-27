@@ -9,7 +9,7 @@ const groups = (tabs, id) => tabs.find(tab => tab.id === id).groups.flatMap(grou
 test("Administration lists the seven approved tabs with a dedicated Integrations category", () => {
   assert.deepEqual(catalog([]).map(tab => tab.label), [
     "Unit & Members", "Navigation & Resources", "Roles & Permissions",
-    "Events & Calendars", "Communications", "Integrations", "System Health"
+    "Events & Calendars", "Communications", "Google Integrations", "System Health"
   ]);
 });
 
@@ -63,6 +63,13 @@ test("Google Drive is a separate authorized integration without changing Calenda
   assert.deepEqual(groups(catalog([calendar,drive]),"integrations"),[calendar,drive]);
   assert.deepEqual(groups(catalog([calendar,{...drive,hidden:true}]),"integrations"),[calendar]);
   assert.deepEqual(groups(catalog([drive]),"integrations"),[drive]);
+});
+
+test("Historian feature folders are separate and only authorized routes appear",()=>{
+ const historian=button("historian-settings-panel"),calendar=button("google-calendar-admin-panel"),drive=button("google-drive-admin-panel");
+ const groups=catalog([calendar,drive,historian]).find(t=>t.id==="integrations").groups;
+ assert.deepEqual(groups,[{name:"Google Services",routes:[calendar,drive]},{name:"Feature Folders",routes:[historian]}]);
+ assert.deepEqual(catalog([{...historian,hidden:true}]).find(t=>t.id==="integrations").groups,[]);
 });
 
 test("Color Scheme is grouped under Colors while Venmo remains once in Unit", () => {

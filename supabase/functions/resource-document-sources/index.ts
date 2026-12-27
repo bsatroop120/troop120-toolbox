@@ -2,6 +2,7 @@ import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibleNavigationFolder, driveConnectionStatus, DriveFolderAccessError, parseFolderPath, listNavigationFolder, visibleStructuredDocument, visibleGoogleDocument, parseGoogleDocument, exportStructuredDocument, exportGoogleDocumentPdf, structuredDocumentTextAllowed, scanDashboardNewestFile } from "./drive.ts";
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 import { parseServiceAccountJson, encryptServiceAccount, decryptServiceAccount } from "./credentials.ts";
+import { featureFolderOperation, FeatureFolderError } from "./feature_folders.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,7 +24,7 @@ Deno.serve(withBasecampCors(async req=>{
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   stage="request";
-  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];document_id:string;event_key:string;credential_json:unknown};
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];document_id:string;event_key:string;credential_json:unknown;feature_code:string;folder_url:string;expected_version:unknown};
   let uploadBytes:Uint8Array|null=null;
   try{
    const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
@@ -42,11 +43,11 @@ Deno.serve(withBasecampCors(async req=>{
    const folderPath=parseFolderPath(fields.folder_path);
    if(folderPath===null)throw Error();
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
-     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),document_id:stringField("document_id"),event_key:stringField("event_key"),folder_path:folderPath,credential_json:fields.credential_json};
-   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","credential-upload","credential-verify","list","upload","download","delete","list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)||
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),document_id:stringField("document_id"),event_key:stringField("event_key"),folder_path:folderPath,credential_json:fields.credential_json,feature_code:stringField("feature_code"),folder_url:stringField("folder_url"),expected_version:fields.expected_version};
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","credential-upload","credential-verify","list","upload","download","delete","list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree","feature-folder-status","feature-folder-verify","feature-folder-save"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
       ["list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)&&!uuid.test(input.button_id)||
-      ["download","delete"].includes(input.action)&&!uuid.test(input.file_id))throw Error();
+      ["download","delete"].includes(input.action)&&!uuid.test(input.file_id)||["feature-folder-save","feature-folder-verify"].includes(input.action)&&typeof fields.folder_url!=="string")throw Error();
   }catch{return reply({error:"Invalid request or file too large"},400);}
   async function rpc(name:string,params:Record<string,unknown>){
    const res=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(params)});
@@ -99,6 +100,10 @@ Deno.serve(withBasecampCors(async req=>{
    return selectVerifiedUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),Deno.env.get("RESOURCE_DRIVE_VERIFIED_UNITS"),input.unit_id);
   };
   stage=input.action;
+  if(input.action.startsWith("feature-folder-")){
+   try{return reply(await featureFolderOperation({action:input.action,unit:input.unit_id,actor:id,feature:input.feature_code,url:input.folder_url,expected:input.expected_version,api,headers:privileged,fetcher,authorize:async()=>{const state=await rpc("get_toolbox_unit_admin_permissions",{p_unit_id:input.unit_id});return state?.site_admin===true&&state?.can_edit===true;},getAccount}));}
+   catch(e){if(e instanceof FeatureFolderError)return reply({error:e.message},e.status);if(e instanceof DriveFolderAccessError)return reply({error:"Folder inaccessible"},403);throw e;}
+  }
   if(input.action==="credential-upload"||input.action==="credential-verify"){
    const capabilities=await rpc("get_toolbox_document_source_capabilities",{p_unit_id:input.unit_id});
    if(capabilities?.connected_folder!==true)return reply({error:"Administrator access required"},403);

@@ -1926,3 +1926,21 @@
 @media(pointer:coarse){#main #administration-workspace #administration-layout.administration-visual-editor .administration-button-row .administration-drag-handle{display:inline-flex;align-items:center;min-height:44px;min-width:22px;}}
 
 #main #administration-workspace .administration-nav-order-controls > button{flex:0 0 auto;width:auto;min-width:0;min-height:32px;padding:.3rem .55rem;font-size:13px;}
+
+/* Google Integrations: the service list stays compact regardless of detail height. */
+#main #administration-workspace .administration-google-layout.is-google{display:grid;grid-template-columns:minmax(13rem,17.5rem) minmax(0,1fr);gap:.85rem;align-items:start}
+#main #administration-workspace .administration-google-layout.is-google > .administration-groups{display:grid;grid-template-columns:minmax(0,1fr);gap:.65rem;max-width:none;align-self:start}
+#main #administration-workspace .administration-google-detail{min-width:0;border:1px solid var(--admin-border);border-radius:.7rem;padding:.75rem;overflow-wrap:anywhere}
+#main #administration-workspace .administration-google-detail[hidden]{display:none}
+#main #administration-workspace .administration-google-layout .administration-module[aria-pressed=true]{background:var(--admin-selected);font-weight:700}
+#main #administration-workspace .administration-google-detail #google-drive-admin-panel .directory-header{flex-wrap:wrap}
+@media(max-width:720px){#main #administration-workspace .administration-google-layout.is-google{grid-template-columns:minmax(0,1fr);gap:.55rem}}
+#main #historian-settings-panel .google-feature-folder-actions{display:flex;justify-content:flex-start;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}
+#main #historian-settings-panel .google-feature-folder-actions button{width:auto;min-width:0;max-width:100%;min-height:var(--bc-admin-action-height,32px);padding:var(--bc-admin-action-padding,5px 10px);font-size:var(--bc-admin-action-font,13px)}
+#main #historian-settings-panel input{max-width:100%;min-width:0}
+#main #historian-settings-panel #feature-folder-details p{margin:.3rem 0}
+@media(max-width:720px){#main #historian-settings-panel .google-feature-folder-actions button{min-height:44px}}
+
+#main #administration-workspace .administration-google-detail :where(.directory-header,.directory-toolbar){flex-wrap:wrap;gap:var(--bc-admin-toolbar-gap,.5rem);min-width:0}
+#main #administration-workspace .administration-google-detail :where(.directory-header,.directory-toolbar)>button:not([hidden]){width:auto;min-width:0;max-width:100%;min-height:var(--bc-admin-action-height,32px);padding:var(--bc-admin-action-padding,5px 10px);font-size:var(--bc-admin-action-font,13px);white-space:normal}
+@media(max-width:720px){#main #administration-workspace .administration-google-detail :where(.directory-header,.directory-toolbar)>button:not([hidden]){min-height:44px}}

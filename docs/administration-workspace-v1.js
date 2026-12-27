@@ -21,8 +21,9 @@
     ["communications", "Communications", [
       ["Communication tools", ["announcements-admin-panel", "chat-admin-panel"]]
     ]],
-    ["integrations", "Integrations", [
-      ["Connected services", ["google-calendar-admin-panel", "google-drive-admin-panel"]]
+    ["integrations", "Google Integrations", [
+      ["Google Services", ["google-calendar-admin-panel", "google-drive-admin-panel"]],
+      ["Feature Folders", ["historian-settings-panel"]]
     ]],
     ["system", "System Health", [
       ["System", ["system-health-panel", "backups-panel", "issue-admin-panel"]]
@@ -39,7 +40,8 @@
     "eagle-admin-panel": "Eagles Nest",
     "packing-admin-panel": "Packing Lists Manager",
     "google-calendar-admin-panel": "Google Calendar",
-    "google-drive-admin-panel": "Google Drive"
+    "google-drive-admin-panel": "Google Service Account",
+    "historian-settings-panel": "Historian"
   };
   const descriptions = {
     "appearance-panel": "Unit name, number, type and defaults.",
@@ -119,7 +121,11 @@
       const editor = doc.getElementById(id);
       if (editor) visibility.append(editor);
     }
-    directory.append(title, visibility, groups);
+    const googleLayout=make("div","administration-google-layout");
+    const googleDetail=make("section","administration-google-detail");
+    googleDetail.hidden=true;
+    googleLayout.append(groups,googleDetail);
+    directory.append(title, visibility, googleLayout);
     host.append(header, menu, directory);
     let selected = "unit";
     let browsing = false;
@@ -132,6 +138,29 @@
     if (photosHome) photosPanel.before(photosHome);
     let inlinePhotoSource = null;
     let openingInlinePhotos = false;
+    const googlePanels=new Map(tabs.find(t=>t[0]==="integrations")[2].flatMap(([,keys])=>keys).map(id=>[id,doc.getElementById(id)]).filter(([,panel])=>panel));
+    const googleHomes=new Map([...googlePanels].map(([id,panel])=>{const home=doc.createComment("Original Google panel position");panel.before(home);return [id,home];}));
+    let inlineGoogleSource=null,openingInlineGoogle=false;
+    function closeInlineGoogle(hide=true){
+      if(!inlineGoogleSource)return;
+      const id=routeKey(inlineGoogleSource),panel=googlePanels.get(id);
+      inlineGoogleSource=null;
+      googleHomes.get(id)?.after(panel);
+      if(hide)panel.hidden=true;
+      googleDetail.replaceChildren();
+    }
+    function openInlineGoogle(source){
+      if(nav.hidden||host.hidden||!browsing||selected!=="integrations"||!source.isConnected||source.hidden||source.disabled)return;
+      const panel=googlePanels.get(routeKey(source));if(!panel)return;
+      if(inlineGoogleSource===source&&googleDetail.contains(panel))return;
+      openingInlineGoogle=true;
+      try{source.click();}finally{openingInlineGoogle=false;}
+      if(nav.hidden||!source.isConnected||source.hidden||source.disabled||panel.hidden)return;
+      closeInlineGoogle(false);
+      inlineGoogleSource=source;lastActive=[...nav.querySelectorAll("button[data-panel]")].find(button=>button.getAttribute("aria-current")==="page")||source;selected="integrations";browsing=true;
+      googleDetail.replaceChildren(panel);
+      render();
+    }
     const authorizedPhotos = () => [...nav.querySelectorAll('button[data-panel="photos-panel"]')]
       .find(button => !button.hidden && !button.disabled && !button.dataset.tool);
 
@@ -171,13 +200,16 @@
     host.addEventListener("administration-inline-photos-close", () => closeInlinePhotos());
     host.addEventListener("administration-route-changing", () => {
       if (openingInlinePhotos) return;
+      closeInlineGoogle(false);
       closeInlinePhotos(false);
+      if(openingInlineGoogle)return;
       browsing = false;
       lastActive = null;
     });
     host.addEventListener("administration-home", () => {
       if (nav.hidden || ![...nav.querySelectorAll('button[data-panel="admin-panel"]')].some(button => !button.hidden && !button.disabled)) return;
       closeInlinePhotos();
+      closeInlineGoogle();
       selected = "unit";
       browsing = true;
       lastActive = null;
@@ -188,6 +220,7 @@
       const visible = !nav.hidden && nav.querySelector("button[data-panel]") !== null;
       host.hidden = !visible;
       if (!visible) {
+        closeInlineGoogle();
         closeInlinePhotos();
         host.parentElement.classList.remove("administration-browsing");
         browsing = false;
@@ -202,6 +235,7 @@
         closeInlinePhotos();
         if (host.contains(slot) && !authorizedPhotos()) slot.textContent = "Album management is unavailable for this account.";
       }
+      if(inlineGoogleSource&&(!sources.includes(inlineGoogleSource)||inlineGoogleSource.hidden||inlineGoogleSource.disabled||googlePanels.get(routeKey(inlineGoogleSource))?.hidden))closeInlineGoogle();
       if (active && active !== lastActive) {
         selected = data.find(entry => entry.groups.some(group => group.routes.includes(active)))?.id
           || selected;
@@ -217,6 +251,12 @@
         if(entry.id==="system")button.dataset.healthTrailRoute="system";
         button.setAttribute("aria-pressed", String(entry.id === selected));
         button.addEventListener("click", () => {
+          if(entry.id!=="integrations"&&inlineGoogleSource){
+            const panel=googlePanels.get(routeKey(inlineGoogleSource));
+            if(panel?.dispatchEvent(new CustomEvent("google-settings-can-leave",{cancelable:true}))===false)return;
+            panel?.dispatchEvent(new CustomEvent("google-settings-discard"));
+            closeInlineGoogle(false);
+          }
           if (entry.id !== "navigation") closeInlinePhotos();
           else if (!browsing || selected !== "navigation") host.querySelector("#administration-layout")?.dispatchEvent(new CustomEvent("administration-selection-reset"));
           selected = entry.id;
@@ -231,6 +271,10 @@
       headingActions.hidden = !browsing || selected !== "navigation";
       if (!browsing) {root.BasecampSystemHealth?.syncNavigationTrail(doc);return;}
       const entry = data.find(item => item.id === selected);
+      const google=entry.id==="integrations";
+      googleLayout.classList.toggle("is-google",google);
+      googleDetail.hidden=!google;
+      if(google&&!inlineGoogleSource)googleDetail.replaceChildren(make("p","small","Select a Google service or feature folder."));
       title.textContent = entry.label;
       visibility.hidden = entry.id !== "navigation";
       groups.replaceChildren(...entry.groups.map(group => {
@@ -239,6 +283,7 @@
         for (const source of group.routes) {
           const button = make("button", "secondary administration-module");
           button.type = "button";
+          if(google)button.setAttribute("aria-pressed",String(source===inlineGoogleSource));
           const icon = source.querySelector("svg");
           if (icon) button.append(icon.cloneNode(true));
           const key = routeKey(source);
@@ -251,6 +296,7 @@
           button.append(label, chevron);
           button.addEventListener("click", () => {
             if (!source.isConnected || source.hidden || source.disabled || nav.hidden) return;
+            if(google){openInlineGoogle(source);return;}
             if (key === "photos-panel") {
               selected = "navigation";
               browsing = true;
