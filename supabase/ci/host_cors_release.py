@@ -19,11 +19,12 @@ REPO = "bsatroop120/troop120-toolbox"
 CALENDAR = {"google-calendar-refresh": False, "scoutbook-calendar-refresh": False,
             "supplemental-calendar-refresh": False}
 HOST = {"album-preview": True, "band-events-refresh": True, "bylaws-refresh": True,
-        "electronic-policy-refresh": False, "packing-lists-refresh": False,
+        "electronic-policy-refresh": False,
         "meeting-plans": False, "eagle-resources-refresh": False,
         "parent-handbook-refresh": False, "plc-agendas": False,
         "resource-document-sources": False}
 MODES = {**CALENDAR, **HOST}
+RETIRED = {"packing-lists-refresh"}
 SHARED = "supabase/functions/_shared/basecamp_cors.ts"
 DOCUMENT_STORAGE_RELEASE = "supabase/ci/document_storage_release.py"
 ORIGINS = ("https://bsatroop120.github.io", "https://basecamp-76q.pages.dev",
@@ -39,7 +40,7 @@ def require(condition, message):
 
 def release_plan(paths):
     dirs = {p.split("/")[2] for p in paths if p.startswith("supabase/functions/") and len(p.split("/")) > 2}
-    unknown = dirs - set(MODES) - {"_shared"}
+    unknown = dirs - set(MODES) - RETIRED - {"_shared"}
     require(not unknown, "Unsupported function change requires a reviewed deployment lane.")
     shared = [p for p in paths if p.startswith("supabase/functions/_shared/")]
     require(all(p in (SHARED, SHARED.replace(".ts", "_test.ts")) for p in shared),
@@ -50,7 +51,7 @@ def release_plan(paths):
     # function even when its source is unchanged (including release recovery).
     if DOCUMENT_STORAGE_RELEASE in paths:
         dirs.add("resource-document-sources")
-    return sorted(dirs & set(CALENDAR)), sorted(dirs & set(HOST))
+    return sorted(dirs & set(CALENDAR)), sorted(dirs & (set(HOST) | RETIRED))
 
 
 def trusted_main():
@@ -152,9 +153,19 @@ def smoke(name):
 def deploy():
     trusted_main()
     names = os.environ.get("HOST_FUNCTIONS", "").split(",")
-    require(bool(names) and set(names) <= set(HOST) and len(names) == len(set(names)),
+    require(bool(names) and set(names) <= (set(HOST) | RETIRED) and len(names) == len(set(names)),
             "Invalid reviewed deployment targets.")
     before = read_functions()
+    for name in sorted(set(names) & RETIRED):
+        require(not (ROOT / "supabase/functions" / name).exists(), "Retired function source still exists.")
+        if name in before:
+            token = os.environ["SUPABASE_ACCESS_TOKEN"]
+            req = Request(f"https://api.supabase.com/v1/projects/{PROJECT}/functions/{name}", method="DELETE", headers={"Authorization": "Bearer " + token})
+            with urlopen(req, timeout=30) as response:
+                require(response.status in (200, 204), "Function retirement failed.")
+        require(name not in read_functions(), "Retired function remains deployed.")
+        print("PASS: retired function absent: " + name, flush=True)
+    names = [name for name in names if name not in RETIRED]
     # Only the reviewed document source function may be provisioned initially.
     # All existing targets still require an exact active gateway configuration.
     validate_modes(before, [name for name in names if name in before or name != "resource-document-sources"])
