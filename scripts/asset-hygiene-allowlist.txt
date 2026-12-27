@@ -88,7 +88,6 @@ my-settings-v4.js
 my-settings-v5.js
 next-outing-header-v10.css
 next-outing-header-v9.css
-packing-lists-v10.js
 parent-handbook-v2.js
 patrol-navigation-v1.css
 personal-appearance-v1.css
@@ -267,14 +266,6 @@ next-outing-v4.js
 next-outing-v5.js
 orientation-v1.css
 orientation-v2.css
-packing-lists-v2.js
-packing-lists-v3.js
-packing-lists-v4.js
-packing-lists-v5.js
-packing-lists-v6.js
-packing-lists-v7.js
-packing-lists-v8.js
-packing-lists-v9.js
 parent-handbook-v1.js
 patrol-navigation-v2.css
 plc-agendas-v1.js
