@@ -104,6 +104,8 @@ export function attendanceRequests(doc:any,attendees:Attendee[],adultsRecorded:b
  const name="basecamp_historian_attendance",list=doc?.namedRanges?.[name]?.namedRanges;
  if(!Array.isArray(list)||list.length!==1||list[0].ranges?.length!==1)throw Error("Attendance section cannot be located safely");
  const {startIndex,endIndex}=list[0].ranges[0];
+ const narrative=doc?.namedRanges?.basecamp_historian_narrative?.namedRanges;
+ if(!Array.isArray(narrative)||narrative.length!==1||narrative[0].ranges?.length!==1||!Number.isInteger(narrative[0].ranges[0].startIndex)||endIndex>narrative[0].ranges[0].startIndex)throw Error("Attendance and narrative ranges cannot be distinguished safely");
  if(!Number.isInteger(startIndex)||!Number.isInteger(endIndex)||startIndex<1||endIndex<=startIndex||endIndex>=doc.body.content.at(-1).endIndex)throw Error("Attendance range is invalid");
  const scouts=attendees.filter(x=>x.member_type==="youth").map(x=>x.display_name),adults=attendees.filter(x=>x.member_type==="adult").map(x=>x.display_name);
  const lines=["Attendance","Scouts ("+scouts.length+"): "+(scouts.join(", ")||"None"),"Adults: "+(adultsRecorded?adults.length+" — "+(adults.join(", ")||"None"):"Not recorded"),"Total: "+(adultsRecorded?String(scouts.length+adults.length):"Scout count only; adult attendance not recorded")];

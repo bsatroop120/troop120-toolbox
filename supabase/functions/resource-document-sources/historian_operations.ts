@@ -23,6 +23,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
  const root= (await get(api+"/rest/v1/toolbox_google_feature_folders",{...base,feature_code:"eq.historian",select:"folder_id,resource_key,shared_drive"}))[0];
  const scoped=async(id:string)=>{if(!uuid(id))fail(400,"Invalid history record");const rows=await get(table,{...base,id:"eq."+id});const r=rows[0];if(!r||r.state==="trashed"||(level<2&&(r.state!=="ready"||r.status!=="published"||r.pending_operation)))fail(404,"History record unavailable");return r;};
  const recheck=async(min:number)=>{if(await authorize()<min)fail(403,"Historian access changed");};
+ const confirmRead=async(r:any)=>{const latest=await scoped(r.id);if(latest.pending_operation||latest.version!==r.version||latest.status!==r.status||latest.file_id!==r.file_id)fail(409,"History record changed; reopen it");await recheck(r.status==="draft"?2:1);};
  const accountReady=!!root?.folder_id&&root.shared_drive===true;
 
  const stage=async(r:any,metadata:any,baseline:string|null)=>{if(!await rpc("stage_toolbox_historian_operation",{p_unit_id:unit,p_id:r.id,p_operation:r.pending_operation,p_metadata:metadata,p_base_revision:baseline}))fail(409,"History reservation expired");};
@@ -42,6 +43,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
    await stage(reserved,metadata,doc.revisionId);
    if(!await allowed(r))continue;
    doc=await drive.replace(r.file_id,r.id,doc.revisionId,attendanceRequests(doc,attendance.attendees,attendance.adult_attendance_recorded,marker));
+   if(!doc.namedRanges?.[marker])fail(409,"Attendance update marker could not be confirmed");
    await finish(reserved,doc.revisionId,metadata);synchronized++;
   }catch{/* Keep the durable dirty marker and recoverable operation for a later authorized visit. */}}
   return {synchronized,deferred:synchronized<records.length};
@@ -76,8 +78,8 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
   const r=await scoped(input.record_id);if(r.pending_operation)fail(409,"This record has an unfinished save; recover it from the history archive");
   if(r.version===0&&input.action==="historian-read"){await recheck(2);return {...publicRow(r),google_revision:null,narrative:[],full_text:""};}
   if(!r.file_id)fail(409,"History document has not been saved");
-  if(input.action==="historian-view"){await drive.verifyDocument(r.file_id,r.id);const exported=await exportStructuredDocument({id:r.file_id,resourceKey:null},await googleToken(account,fetcher,true),fetcher);await drive.verifyDocument(r.file_id,r.id);await recheck(r.status==="draft"||r.pending_operation?2:1);return {...publicRow(r),formatted_text:exported.text,format:exported.format};}
-  const doc=await drive.read(r.file_id,r.id);await recheck(r.status==="draft"?2:1);const full_text=doc.body.content.map((p:any)=>(p.paragraph?.elements||[]).map((e:any)=>e.textRun?.content||"").join("")).join("");return {...publicRow(r),google_revision:doc.revisionId,narrative:readNarrative(doc),full_text};
+  if(input.action==="historian-view"){await drive.verifyDocument(r.file_id,r.id);const exported=await exportStructuredDocument({id:r.file_id,resourceKey:null},await googleToken(account,fetcher,true),fetcher);await drive.verifyDocument(r.file_id,r.id);await confirmRead(r);return {...publicRow(r),formatted_text:exported.text,format:exported.format};}
+  const doc=await drive.read(r.file_id,r.id);await drive.verifyDocument(r.file_id,r.id);await confirmRead(r);const full_text=doc.body.content.map((p:any)=>(p.paragraph?.elements||[]).map((e:any)=>e.textRun?.content||"").join("")).join("");return {...publicRow(r),google_revision:doc.revisionId,narrative:readNarrative(doc),full_text};
  }
 
  if(input.action==="historian-recover"){
@@ -149,6 +151,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
   const requests=templateRequests(content,doc.body.content.at(-1)?.endIndex,doc.namedRanges,marker);
   await recheck(2);doc=await drive.replace(id,r.id,doc.revisionId,requests);
  }
+ if(!doc.namedRanges?.[marker])fail(409,"History write marker could not be confirmed");
  await recheck(2);await drive.renameAndMove(id,r.id,year,name);
  const finished=await finish(r,doc.revisionId,committed);
  await recheck(2);return {...publicRow(finished),google_revision:doc.revisionId,narrative:readNarrative(doc)};
