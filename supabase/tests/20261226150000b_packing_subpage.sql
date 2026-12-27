@@ -12,7 +12,7 @@ begin
  begin perform toolbox_private.validate_admin_layout(u,jsonb_build_array(page)); raise exception 'Circular destination accepted'; exception when invalid_parameter_value then null; end;
 end $$;
 do $$
-declare u uuid; a uuid; m uuid; p uuid; child uuid; unrelated uuid; mode text; event jsonb; list_id uuid; other_unit uuid;
+declare u uuid; a uuid; m uuid; p uuid; child uuid; unrelated uuid; mode text; event jsonb; other_unit uuid;
 begin
  select id into strict u from public.units where slug='troop-120';
  perform set_config('rsvp_test.unit',u::text,true);
@@ -33,13 +33,7 @@ begin
  insert into public.toolbox_band_events(unit_id,events,refreshed_at) values(u,jsonb_build_array(event||jsonb_build_object('event_url','fixture-rsvp-band')),now()) on conflict(unit_id) do update set events=excluded.events;
  insert into public.toolbox_google_calendar_events(unit_id,enabled,events,refreshed_at) values(u,true,jsonb_build_array(event||jsonb_build_object('event_key','google:'||repeat('a',64))),now()) on conflict(unit_id) do update set enabled=true,events=excluded.events;
  insert into public.toolbox_scoutbook_calendar_events(unit_id,enabled,events,refreshed_at) values(u,true,jsonb_build_array(event||jsonb_build_object('event_key','scoutbook:'||repeat('b',64))),now()) on conflict(unit_id) do update set enabled=true,events=excluded.events;
- insert into public.toolbox_packing_lists(unit_id,source_id,category,title,display_title,body_text,source_modified_at)
- values(u,'fictional_packing_doc_123','backpacking','Fictional gear','Fictional packing list','Fictional packing text',now()) returning id into list_id;
- perform set_config('rsvp_test.packing',list_id::text,true);
  insert into public.units(name,slug) values('Fictional Other Unit','fictional-other-unit') returning id into other_unit;
- insert into public.toolbox_packing_lists(unit_id,source_id,category,title,body_text,source_modified_at)
- values(other_unit,'fictional_packing_doc_456','backpacking','Other unit list','Fictional other gear',now()) returning id into list_id;
- perform set_config('rsvp_test.other_packing',list_id::text,true);
 end;$$;
 
 insert into toolbox_private.admin_navigation_layout(unit_id,revision,items)
@@ -54,6 +48,9 @@ begin
  if r#>>'{0,label}' is distinct from 'Frontcountry fixture' then raise exception 'Google document not selectable';end if;
  r:=public.save_toolbox_event_information_with_document(u,k,'<p>Event</p>',0,null,true,doc,false);
  if r#>>'{packing_document,id}' is distinct from doc::text then raise exception 'Google document not saved';end if;
+ if to_regclass('public.toolbox_packing_lists') is null then
+  begin perform public.save_toolbox_event_information_with_document(u,k,'',1,gen_random_uuid(),true,null,false);raise exception 'Retired packing list accepted';exception when raise_exception then if sqlerrm<>'Packing list unavailable' then raise;end if;end;
+ end if;
  perform set_config('request.jwt.claim.sub',current_setting('rsvp_test.parent'),true);
  r:=public.get_toolbox_event_information(u,k);
  if r#>>'{packing_document,id}' is distinct from doc::text then raise exception 'Event reader cannot access assigned document';end if;
