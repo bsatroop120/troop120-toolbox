@@ -390,7 +390,7 @@ async function run(){
       assert.equal(await directory.isVisible(),true);
       // Exercise every Administration directory with keyboard navigation, actual
       // authorized fixture routes, responsive geometry, and personal themes.
-      for(const name of ["Unit & Members","Navigation & Resources","Roles & Permissions","Events & Calendars","Communications","Integrations","System Health"]){
+      for(const name of ["Unit & Members","Navigation & Resources","Roles & Permissions","Events & Calendars","Communications","Google Integrations","System Health"]){
         const tab=page.locator(".administration-tabs").getByRole("button",{name,exact:true});
         await tab.focus();
         await tab.press("Enter");
@@ -435,7 +435,7 @@ async function run(){
       await page.getByRole("button",{name:"Unit & Members",exact:true}).click();
       await page.evaluate(()=>window.__photoLoads=0);
       await page.evaluate(()=>window.__openAdminHome());
-      const integrationTab=page.locator(".administration-tabs").getByRole("button",{name:"Integrations",exact:true});
+      const integrationTab=page.locator(".administration-tabs").getByRole("button",{name:"Google Integrations",exact:true});
       assert.equal(await integrationTab.count(),1);
       await integrationTab.click();
       const googleModule=page.locator(".administration-groups").getByRole("button",{name:/Google Calendar/});
@@ -446,7 +446,9 @@ async function run(){
       await page.evaluate(()=>document.querySelector('#admin-navigation button[data-panel="google-calendar-admin-panel"]').disabled=false);
       await googleModule.waitFor({state:"visible"});
       await googleModule.click();
-      await page.locator("#google-calendar-admin-panel").waitFor({state:"visible"});
+      await page.locator(".administration-google-detail #google-calendar-admin-panel").waitFor({state:"visible"});
+      assert.equal(await googleModule.getAttribute("aria-pressed"),"true");
+      assert.equal(await directory.isVisible(),true);
       assert.equal(await integrationTab.getAttribute("aria-pressed"),"true");
       await page.locator(".administration-tabs").getByRole("button",{name:"Events & Calendars",exact:true}).click();
       assert.equal(await page.locator(".administration-groups").getByRole("button",{name:/Google Calendar/}).count(),0);

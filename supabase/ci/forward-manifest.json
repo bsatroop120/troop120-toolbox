@@ -7523,7 +7523,7 @@
       "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
     ],
     "test": "supabase/tests/20261226160000b_remove_legacy_packing_sections.sql"
-  },
+  },
   {
     "version": "20261226170000",
     "path": "supabase/migrations/20261226170000_retire_legacy_packing_database.sql",
@@ -7681,5 +7681,21 @@
     ],
     "test": "supabase/tests/20261226170000b_retire_legacy_packing_database.sql",
     "git_blob": "aa9045f69c071f3c9d0c8c1d97122d543b33f352"
+  },
+  {
+    "version": "20261227220009",
+    "requires": [
+      "table:public.units",
+      "column:public.units.id"
+    ],
+    "creates": [
+      "table:public.toolbox_google_feature_folders",
+      "column:public.toolbox_google_feature_folders.",
+      "constraint:public.toolbox_google_feature_folders.",
+      "index:public.toolbox_google_feature_folders_"
+    ],
+    "test": "supabase/tests/20261227220009b_google_feature_folders.sql",
+    "git_blob": "8c37afe43b97ec0848d59fff0ff0431edadd91f7",
+    "path": "supabase/migrations/20261227220009_google_feature_folders.sql"
   }
 ]

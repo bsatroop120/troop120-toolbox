@@ -140,6 +140,7 @@ async function start() {
   const canDelegate=code=>siteAdminMode||rolePermissionState?.permissions[code]===true;
   const canAssignUnitAdmin=()=>siteAdminMode&&rolePermissionState?.can_edit===true;
   const siteAdminUnit=()=>siteAdminMode?adminUnit:null;
+  const historianSettings=window.createBasecampGoogleFeatureFolder({client,panel:el("historian-settings-panel"),getScope:()=>siteAdminMode&&adminUnit?{unit:adminUnit,generation}:null});
   const unitAdminRoute=panel=>roleModel.allows(rolePermissionState,siteAdminMode?"admin":"unit_admin",panel);
   const permissionsEditor=window.createBasecampRolesPermissionsEditor({el,client,getUnitAdminLabel:()=>unitAdminLabel,getScope:()=>adminUnit&&currentUser&&rolePermissionState?{unit:adminUnit,actor:currentUser,edit:siteAdminMode&&rolePermissionState.can_edit===true}:null,onRoleState:state=>{rolePermissionState=state;},scoutConsentState});
   const mbLibrary=window.createBasecampMeritLibrary({client,el,getScope:()=>adminUnit&&currentUser&&unitAdminRoute("merit-badge-library-panel")?{unit:adminUnit,actor:currentUser,generation,readOnly:!siteAdminMode||rolePermissionState?.can_edit!==true}:null});
@@ -365,6 +366,7 @@ async function start() {
   function clearWorkspace() {
     browserHistory.clear();
     clearGoogleDriveAdmin();
+    historianSettings.close();
     clearProfileAdultDetails();
     setAccessLoading(false);
     emailAuth.clearProfile();
@@ -400,7 +402,7 @@ async function start() {
     message("status", text, error);
   }
   const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","google-drive-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel"];
-  panelIds.push("all-patrols-panel");
+  panelIds.push("all-patrols-panel","historian-settings-panel");
   const allowedPanels=new Set();
   const annualCalendarBackLabels={"overview-panel":"Upcoming Events","resource-center-panel":"Troop Desk","dashboard-panel":"Dashboard"};
   function annualCalendarReturnTarget(tool,previous,returning,fromDashboard){
@@ -692,7 +694,7 @@ async function start() {
       if(annual&&(!annualReleaseAvailable||calendarUnit!==bandUnit))return;
       if(window.BasecampSupplementalEvents.isEvent(tool.event)&&!annual)return;
     }
-    if(id==="google-drive-admin-panel"&&(mode!=="admin"||!siteAdminMode||!adminUnit))return;
+    if(["google-drive-admin-panel","historian-settings-panel"].includes(id)&&(mode!=="admin"||!siteAdminMode||!adminUnit))return;
     if(id==="system-health-panel"&&!systemHealthUnit)return;
     if(!systemHealth.canLeave(id))return;
     const routeGeneration=generation;
@@ -745,6 +747,7 @@ async function start() {
     // open Accounts & Members. Keep the existing admin-panel authorization.
     const administrationHome=id==="admin-panel"&&mode==="admin"&&tool==="administration-home";
     if(!permissionsEditor.canLeave(id))return;
+    if(id!=="historian-settings-panel"&&!historianSettings.canLeave())return;
     // Restore a mounted admin photo panel before switching to another route,
     // including the ordinary member Pictures & Albums view.
     el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
@@ -861,6 +864,7 @@ async function start() {
     if(id==="dashboard-panel"||id==="overview-panel"||id==="band-admin-panel")void loadBand(generation);
     if(id==="google-calendar-admin-panel")void loadGoogleCalendarAdmin(generation);else clearGoogleCalendarAdmin();
     if(id==="google-drive-admin-panel")void loadGoogleDriveAdmin();else clearGoogleDriveAdmin();
+    if(id==="historian-settings-panel")void historianSettings.open();else historianSettings.close();
     void rsvpSourceSettings.open(id);
     if(id==="eagles-panel")void loadEagles(generation);
     if(id==="eagle-admin-panel"&&!eagleAdminBusy){clearEagleEdit();void loadEagleAdmin(generation); }
@@ -4471,8 +4475,9 @@ async function start() {
         addNav("scoutbook-calendar-admin-panel","Scoutbook Calendar","admin-navigation","calendar",null,"admin");
         addNav("band-admin-panel","BAND Calendar","admin-navigation","calendar",null,"admin");
       }
-      addNav("google-calendar-admin-panel","Google Integrations","admin-navigation","calendar",null,"admin");
-      addNav("google-drive-admin-panel","Google Drive","admin-navigation","folder",null,"admin");
+      addNav("google-calendar-admin-panel","Google Calendar","admin-navigation","calendar",null,"admin");
+      addNav("google-drive-admin-panel","Google Service Account","admin-navigation","folder",null,"admin");
+      addNav("historian-settings-panel","Historian","admin-navigation","folder",null,"admin");
       addNav("trip-drive-admin-panel","Trip Planner","admin-navigation","tent",null,"admin");
       addNav("eagle-resources-admin-panel","Trail to Eagle","admin-navigation","book",null,"admin");
       addNav("bylaws-panel","Troop Bylaws","admin-navigation","book",null,"admin");

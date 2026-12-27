@@ -100,7 +100,9 @@ jobs:
           node tests/navigation-visual-editor-browser.cjs
           node tests/navigation-native-editor-browser.cjs
       - name: Administration button Save click regression
-        run: node tests/administration-workspace-browser.cjs
+        run: |
+          node tests/administration-workspace-browser.cjs
+          node tests/google-feature-folders-browser.cjs
       - name: Advancement Planning checks
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.deps.outcome == 'success' }}
         run: |
