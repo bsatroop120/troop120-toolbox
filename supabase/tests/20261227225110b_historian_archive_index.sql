@@ -70,11 +70,11 @@ begin
  if r->>'state'<>'trashed' or (r->>'version')::int<>2 then raise exception 'Trash did not finalize';end if;
 end;$$;
 reset role;
-do $
+do $$
 declare u uuid:=current_setting('hist.archive.unit')::uuid; rid uuid:=current_setting('hist.archive.id')::uuid; att uuid:=current_setting('hist.archive.att')::uuid;
 begin
  update public.toolbox_historian_archive set state='ready',attendance_dirty=false where unit_id=u and id=rid;
  update public.toolbox_attendance set version=version+1 where id=att and unit_id=u;
  if not (select attendance_dirty from public.toolbox_historian_archive where unit_id=u and id=rid) then raise exception 'Attendance correction did not enqueue synchronization';end if;
-end;$;
+end;$$;
 rollback;

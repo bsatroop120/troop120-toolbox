@@ -95,7 +95,7 @@ grant execute on function public.reserve_toolbox_historian_operation(uuid,uuid,u
 -- Persist only the validated index fields and original Google revision before external writes.
 -- No narrative text or attendee names are stored here.
 create function public.stage_toolbox_historian_operation(p_unit_id uuid,p_id uuid,p_operation uuid,p_metadata jsonb,p_base_revision text)
-returns boolean language plpgsql set search_path='' as $
+returns boolean language plpgsql security definer set search_path='' as $$
 begin
  if jsonb_typeof(p_metadata) is distinct from 'object' or octet_length(p_metadata::text)>64000 or
  exists(select 1 from jsonb_object_keys(p_metadata) k where k not in ('title','starts_at','ends_at','location','category','tags','album_links','attendance_id','attendance_version','attendance_unavailable','scout_count','adult_count','status'))
@@ -104,14 +104,14 @@ begin
  update public.toolbox_historian_archive set pending_metadata=p_metadata,pending_base_revision=p_base_revision
  where unit_id=p_unit_id and id=p_id and pending_operation=p_operation and operation_expires>clock_timestamp() and operation_kind in ('save','attendance');
  return found;
-end;$;
+end;$$;
 revoke all on function public.stage_toolbox_historian_operation(uuid,uuid,uuid,jsonb,text) from public,anon,authenticated,service_role;
 grant execute on function public.stage_toolbox_historian_operation(uuid,uuid,uuid,jsonb,text) to service_role;
 
 -- The Edge handler checks the caller's current rights before claiming an expired
 -- operation. Lock the configured folder first, just like the ordinary reservation.
 create function public.claim_toolbox_historian_recovery(p_unit_id uuid,p_id uuid,p_operation uuid,p_version integer)
-returns jsonb language plpgsql set search_path='' as $
+returns jsonb language plpgsql set search_path='' as $$
 declare f public.toolbox_google_feature_folders%rowtype; r public.toolbox_historian_archive%rowtype;
 begin
  select * into f from public.toolbox_google_feature_folders where unit_id=p_unit_id and feature_code='historian' for update;
@@ -122,7 +122,7 @@ begin
  returning * into r;
  if not found then raise exception 'Previous operation is still running or changed';end if;
  return to_jsonb(r);
-end;$;
+end;$$;
 revoke all on function public.claim_toolbox_historian_recovery(uuid,uuid,uuid,integer) from public,anon,authenticated,service_role;
 grant execute on function public.claim_toolbox_historian_recovery(uuid,uuid,uuid,integer) to service_role;
 
@@ -131,7 +131,7 @@ grant execute on function public.claim_toolbox_historian_recovery(uuid,uuid,uuid
 -- New unfinished drafts keep their record ID and any blank Google document;
 -- recovering an Edit operation never deletes files.
 create function public.release_toolbox_historian_operation(p_unit_id uuid,p_id uuid,p_operation uuid)
-returns jsonb language plpgsql set search_path='' as $
+returns jsonb language plpgsql set search_path='' as $$
 declare r public.toolbox_historian_archive%rowtype;
 begin
  select * into r from public.toolbox_historian_archive where unit_id=p_unit_id and id=p_id and pending_operation=p_operation and operation_expires>clock_timestamp() and operation_kind='save' for update;
@@ -149,7 +149,7 @@ begin
  pending_operation=null,pending_hash=null,pending_actor=null,pending_metadata=null,pending_base_revision=null,operation_expires=null,operation_kind=null,updated_at=clock_timestamp()
  where unit_id=p_unit_id and id=p_id returning * into r;
  return to_jsonb(r);
-end;$;
+end;$$;
 revoke all on function public.release_toolbox_historian_operation(uuid,uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.release_toolbox_historian_operation(uuid,uuid,uuid) to service_role;
 
