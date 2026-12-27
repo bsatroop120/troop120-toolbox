@@ -102,7 +102,7 @@ jobs:
       - name: Typecheck and test document source Edge Function
         run: |
           npm exec --yes --package=deno@2.5.6 -- deno check supabase/functions/resource-document-sources/index.ts
-          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/resource-document-sources/drive_test.ts supabase/functions/resource-document-sources/files_test.ts supabase/functions/resource-document-sources/feature_folders_test.ts supabase/functions/resource-document-sources/historian_drive_test.ts
+          npm exec --yes --package=deno@2.5.6 -- deno test supabase/functions/resource-document-sources/drive_test.ts supabase/functions/resource-document-sources/files_test.ts supabase/functions/resource-document-sources/feature_folders_test.ts supabase/functions/resource-document-sources/historian_drive_test.ts supabase/functions/resource-document-sources/historian_operations_test.ts
       - name: Install pinned local Supabase CLI for real document Storage tests
         uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb
         with:

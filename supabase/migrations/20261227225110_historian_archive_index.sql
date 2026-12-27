@@ -26,6 +26,8 @@ create table public.toolbox_historian_archive (
  pending_operation uuid,
  pending_hash text check(pending_hash ~ '^[a-f0-9]{64}$'),
  pending_actor uuid references auth.users(id),
+ pending_metadata jsonb check(pending_metadata is null or (jsonb_typeof(pending_metadata)='object' and octet_length(pending_metadata::text)<=64000)),
+ pending_base_revision text,
  operation_expires timestamptz,
  operation_kind text check(operation_kind in ('save','trash','attendance')),
  updated_at timestamptz not null default clock_timestamp(),
@@ -33,7 +35,7 @@ create table public.toolbox_historian_archive (
  constraint historian_archive_attendance_consistent check(not(attendance_id is not null and attendance_unavailable)),
  constraint historian_archive_ready_document check(state<>'ready' or (file_id is not null and google_revision is not null and version>0)),
  constraint historian_archive_pending_consistent check(
-  (pending_operation is null and pending_hash is null and pending_actor is null and operation_expires is null and operation_kind is null)
+  (pending_operation is null and pending_hash is null and pending_actor is null and operation_expires is null and operation_kind is null and pending_metadata is null and pending_base_revision is null)
   or (pending_operation is not null and pending_hash is not null and pending_actor is not null and operation_expires is not null and operation_kind is not null))
 );
 create unique index historian_archive_calendar_unique on public.toolbox_historian_archive(unit_id,calendar_event_key) where calendar_event_key is not null and state<>'trashed';
@@ -81,13 +83,75 @@ begin
   if r.pending_operation<>p_operation or r.pending_actor<>p_actor or r.pending_hash<>p_hash or r.operation_kind<>p_kind then raise exception 'A previous history operation must be recovered before editing';end if;
   if r.operation_expires>clock_timestamp() then raise exception 'History operation already running; retry after its lease expires';end if;
  end if;
- if p_kind='trash' and r.state<>'ready' then raise exception 'Only a saved history record can be trashed';end if;
+ if p_kind='trash' and r.state not in ('ready','pending') then raise exception 'Only an active history record can be trashed';end if;
  update public.toolbox_historian_archive set pending_operation=p_operation,pending_hash=p_hash,pending_actor=p_actor,operation_kind=p_kind,operation_expires=clock_timestamp()+interval '5 minutes'
  where unit_id=p_unit_id and id=p_id returning * into r;
  return to_jsonb(r);
 end;$$;
 revoke all on function public.reserve_toolbox_historian_operation(uuid,uuid,uuid,uuid,text,text,integer,text,text,timestamptz,timestamptz) from public,anon,authenticated,service_role;
 grant execute on function public.reserve_toolbox_historian_operation(uuid,uuid,uuid,uuid,text,text,integer,text,text,timestamptz,timestamptz) to service_role;
+
+
+-- Persist only the validated index fields and original Google revision before external writes.
+-- No narrative text or attendee names are stored here.
+create function public.stage_toolbox_historian_operation(p_unit_id uuid,p_id uuid,p_operation uuid,p_metadata jsonb,p_base_revision text)
+returns boolean language plpgsql set search_path='' as $
+begin
+ if jsonb_typeof(p_metadata) is distinct from 'object' or octet_length(p_metadata::text)>64000 or
+ exists(select 1 from jsonb_object_keys(p_metadata) k where k not in ('title','starts_at','ends_at','location','category','tags','album_links','attendance_id','attendance_version','attendance_unavailable','scout_count','adult_count','status'))
+ then raise exception 'Invalid history operation metadata';end if;
+ if p_metadata->>'attendance_id' is not null and not exists(select 1 from public.toolbox_attendance where unit_id=p_unit_id and id=(p_metadata->>'attendance_id')::uuid) then raise exception 'Attendance not found in this unit';end if;
+ update public.toolbox_historian_archive set pending_metadata=p_metadata,pending_base_revision=p_base_revision
+ where unit_id=p_unit_id and id=p_id and pending_operation=p_operation and operation_expires>clock_timestamp() and operation_kind in ('save','attendance');
+ return found;
+end;$;
+revoke all on function public.stage_toolbox_historian_operation(uuid,uuid,uuid,jsonb,text) from public,anon,authenticated,service_role;
+grant execute on function public.stage_toolbox_historian_operation(uuid,uuid,uuid,jsonb,text) to service_role;
+
+-- The Edge handler checks the caller's current rights before claiming an expired
+-- operation. Lock the configured folder first, just like the ordinary reservation.
+create function public.claim_toolbox_historian_recovery(p_unit_id uuid,p_id uuid,p_operation uuid,p_version integer)
+returns jsonb language plpgsql set search_path='' as $
+declare f public.toolbox_google_feature_folders%rowtype; r public.toolbox_historian_archive%rowtype;
+begin
+ select * into f from public.toolbox_google_feature_folders where unit_id=p_unit_id and feature_code='historian' for update;
+ if not found or f.folder_id is null or f.shared_drive is not true then raise exception 'Historian folder unavailable';end if;
+ if exists(select 1 from public.toolbox_historian_archive x where x.unit_id=p_unit_id and x.id<>p_id and x.pending_operation is not null and x.operation_expires>clock_timestamp()) then raise exception 'Another history save is in progress';end if;
+ update public.toolbox_historian_archive set operation_expires=clock_timestamp()+interval '5 minutes'
+ where unit_id=p_unit_id and id=p_id and version=p_version and folder_id=f.folder_id and pending_operation=p_operation and operation_expires<=clock_timestamp() and state<>'trashed'
+ returning * into r;
+ if not found then raise exception 'Previous operation is still running or changed';end if;
+ return to_jsonb(r);
+end;$;
+revoke all on function public.claim_toolbox_historian_recovery(uuid,uuid,uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.claim_toolbox_historian_recovery(uuid,uuid,uuid,integer) to service_role;
+
+-- Only after the Edge service proves an existing document was unchanged, or a
+-- new document does not yet contain any history, release the reservation.
+-- New unfinished drafts keep their record ID and any blank Google document;
+-- recovering an Edit operation never deletes files.
+create function public.release_toolbox_historian_operation(p_unit_id uuid,p_id uuid,p_operation uuid)
+returns jsonb language plpgsql set search_path='' as $
+declare r public.toolbox_historian_archive%rowtype;
+begin
+ select * into r from public.toolbox_historian_archive where unit_id=p_unit_id and id=p_id and pending_operation=p_operation and operation_expires>clock_timestamp() and operation_kind='save' for update;
+ if not found then raise exception 'History operation expired';end if;
+ update public.toolbox_historian_archive set
+ title=case when version=0 then coalesce(pending_metadata->>'title',title) else title end,
+ starts_at=case when version=0 then coalesce((pending_metadata->>'starts_at')::timestamptz,starts_at) else starts_at end,
+ ends_at=case when version=0 then coalesce((pending_metadata->>'ends_at')::timestamptz,ends_at) else ends_at end,
+ location=case when version=0 then coalesce(pending_metadata->>'location',location) else location end,
+ category=case when version=0 then coalesce(pending_metadata->>'category',category) else category end,
+ tags=case when version=0 and pending_metadata ? 'tags' then array(select jsonb_array_elements_text(pending_metadata->'tags')) else tags end,
+ album_links=case when version=0 and pending_metadata ? 'album_links' then array(select jsonb_array_elements_text(pending_metadata->'album_links')) else album_links end,
+ attendance_id=case when version=0 then (pending_metadata->>'attendance_id')::uuid else attendance_id end,
+ attendance_unavailable=case when version=0 then coalesce((pending_metadata->>'attendance_unavailable')::boolean,false) else attendance_unavailable end,
+ pending_operation=null,pending_hash=null,pending_actor=null,pending_metadata=null,pending_base_revision=null,operation_expires=null,operation_kind=null,updated_at=clock_timestamp()
+ where unit_id=p_unit_id and id=p_id returning * into r;
+ return to_jsonb(r);
+end;$;
+revoke all on function public.release_toolbox_historian_operation(uuid,uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.release_toolbox_historian_operation(uuid,uuid,uuid) to service_role;
 
 -- Trusted service operations only; attachment uses exact operation and root.
 create function public.attach_toolbox_historian_document(p_unit_id uuid,p_id uuid,p_operation uuid,p_file_id text)
@@ -123,23 +187,24 @@ begin
  select * into r from public.toolbox_historian_archive where unit_id=p_unit_id and id=p_id and pending_operation=p_operation and operation_expires>clock_timestamp() for update;
  if not found then raise exception 'History operation expired';end if;
  if r.operation_kind='trash' then
-  update public.toolbox_historian_archive set state='trashed',version=version+1,pending_operation=null,pending_hash=null,pending_actor=null,operation_expires=null,operation_kind=null,updated_at=clock_timestamp() where unit_id=p_unit_id and id=p_id returning * into r;
+  update public.toolbox_historian_archive set state='trashed',version=version+1,pending_operation=null,pending_hash=null,pending_actor=null,pending_metadata=null,pending_base_revision=null,operation_expires=null,operation_kind=null,updated_at=clock_timestamp() where unit_id=p_unit_id and id=p_id returning * into r;
   return to_jsonb(r);
  end if;
- if r.file_id is null or nullif(p_google_revision,'') is null or jsonb_typeof(p_metadata) is distinct from 'object' then raise exception 'Document save not confirmed';end if;
+ if r.file_id is null or nullif(p_google_revision,'') is null or jsonb_typeof(p_metadata) is distinct from 'object' or p_metadata is distinct from r.pending_metadata then raise exception 'Document save not confirmed';end if;
  if p_metadata->>'attendance_id' is not null then
   select * into a from public.toolbox_attendance where unit_id=p_unit_id and id=(p_metadata->>'attendance_id')::uuid;
-  if not found then raise exception 'Attendance record is unavailable';end if;
+  -- A linked attendance snapshot may have been removed after document writing.
+  -- Preserve the historical name snapshot and mark it dirty, rather than losing history.
  end if;
- if p_metadata->>'status'='published' and a.id is null and coalesce((p_metadata->>'attendance_unavailable')::boolean,false) is not true then raise exception 'Attendance is required before publishing';end if;
+ if p_metadata->>'status'='published' and p_metadata->>'attendance_id' is null and coalesce((p_metadata->>'attendance_unavailable')::boolean,false) is not true then raise exception 'Attendance is required before publishing';end if;
  update public.toolbox_historian_archive set
  title=p_metadata->>'title',starts_at=(p_metadata->>'starts_at')::timestamptz,ends_at=(p_metadata->>'ends_at')::timestamptz,
  location=coalesce(p_metadata->>'location',''),category=coalesce(p_metadata->>'category',''),
  tags=array(select jsonb_array_elements_text(coalesce(p_metadata->'tags','[]'))),
  album_links=array(select jsonb_array_elements_text(coalesce(p_metadata->'album_links','[]'))),
- attendance_id=a.id,attendance_version=(p_metadata->>'attendance_version')::integer,
+ attendance_id=(p_metadata->>'attendance_id')::uuid,attendance_version=(p_metadata->>'attendance_version')::integer,
  attendance_unavailable=coalesce((p_metadata->>'attendance_unavailable')::boolean,false),
- attendance_dirty=coalesce(a.version<>(p_metadata->>'attendance_version')::integer,false),
+ attendance_dirty=(p_metadata->>'attendance_id' is not null and (a.id is null or a.version is distinct from (p_metadata->>'attendance_version')::integer)),
  scout_count=(p_metadata->>'scout_count')::integer,adult_count=(p_metadata->>'adult_count')::integer,
  status=p_metadata->>'status',state='ready',google_revision=p_google_revision,version=version+1,
  pending_operation=null,pending_hash=null,pending_actor=null,operation_expires=null,operation_kind=null,updated_at=clock_timestamp()

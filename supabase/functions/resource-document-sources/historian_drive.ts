@@ -36,8 +36,8 @@ export function historianDrive({root,unit,token,fetcher}:{root:Root;unit:string;
   return m;
  }
  const props=(extra:Record<string,string>)=>({basecampHistorianUnit:unit,...extra});
- async function children(parent:string,properties:Record<string,string>,mime:string,driveId:string){
-  const clauses=["trashed = false",qvalue(parent)+" in parents","mimeType = "+qvalue(mime),...Object.entries(properties).map(([k,v])=>"appProperties has { key="+qvalue(k)+" and value="+qvalue(v)+" }")];
+ async function children(parent:string|null,properties:Record<string,string>,mime:string,driveId:string){
+  const clauses=["trashed = false",...(parent?[qvalue(parent)+" in parents"]:[]),"mimeType = "+qvalue(mime),...Object.entries(properties).map(([k,v])=>"appProperties has { key="+qvalue(k)+" and value="+qvalue(v)+" }")];
   const query=new URLSearchParams({q:clauses.join(" and "),supportsAllDrives:"true",includeItemsFromAllDrives:"true",corpora:"drive",driveId,fields:"nextPageToken,incompleteSearch,files("+fields+")",pageSize:"100"});
   const data=await request(drive+"?"+query);
   check(!data.incompleteSearch&&!data.nextPageToken&&Array.isArray(data.files)&&data.files.length<=1,"Ambiguous archive files; administrator review required");
@@ -61,13 +61,16 @@ export function historianDrive({root,unit,token,fetcher}:{root:Root;unit:string;
   if(write&&!m.trashed)check(m.capabilities?.canEdit===true,"Document is read-only");
   return {m,parent};
  }
+ async function findRecord(recordId:string){
+  check(uuid(recordId));const r=await rootMeta(true);const existing=await children(null,props({basecampHistorianRecord:recordId}),docMime,r.driveId!);
+  if(!existing)return null;await verifyDocument(existing.id,recordId,true);return existing.id;
+ }
  // Must run under the archive's exclusive operation reservation. If creation's
  // response is lost, retry searches the immutable record marker instead of duplicating.
  async function createOrRecover(recordId:string,year:string,name:string){
   check(uuid(recordId)&&name.length>0&&name.length<=300,"Invalid history document");
+  const existing=await findRecord(recordId);if(existing)return existing;
   const parent=await annualFolder(year),p=props({basecampHistorianRecord:recordId});
-  const existing=await children(parent.id,p,docMime,parent.driveId!);
-  if(existing){await verifyDocument(existing.id,recordId,true);return existing.id;}
   const m=await request(drive+"?supportsAllDrives=true&fields="+encodeURIComponent(fields),"POST",{name,mimeType:docMime,parents:[parent.id],appProperties:p});
   check(validId(m.id));await verifyDocument(m.id,recordId,true);return m.id as string;
  }
@@ -99,5 +102,5 @@ export function historianDrive({root,unit,token,fetcher}:{root:Root;unit:string;
   const result=await request(drive+"/"+fileId+"?supportsAllDrives=true&fields=id,trashed","PATCH",{trashed:true});
   check(result?.id===fileId&&result.trashed===true,"Move to Trash could not be confirmed");
  }
- return {createOrRecover,read,replace,renameAndMove,trash,verifyDocument};
+ return {findRecord,createOrRecover,read,replace,renameAndMove,trash,verifyDocument};
 }

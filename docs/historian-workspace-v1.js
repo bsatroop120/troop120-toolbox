@@ -14,7 +14,7 @@
   const report=(message,error=false)=>{if(!status)return;status.textContent=message;status.dataset.error=String(error);};
   async function call(action,args={}){const s=scope;if(!valid(s))throw Error("Unit changed");const {data,error}=await client.functions.invoke("resource-document-sources",{body:{unit_id:s.unit,action,...args}});if(!valid(s))throw Error("Unit changed");if(error){let msg="Historian operation could not be confirmed.";try{const j=await error.context?.json();if(typeof j?.error==="string")msg=j.error;}catch{}const e=Error(msg);e.status=error.context?.status;throw e;}return data;}
   function reset(){if(archive?.hidden)root.BasecampStructuredDocumentViewer?.close();seq++;searchSerial++;clearTimeout(timer);active=false;scope=null;rows=[];level=0;write=false;record=null;baseline="";dirty=false;busy=false;pending=null;handoff=false;form=null;rich=null;inputs=null;status=null;archive=null;container.replaceChildren();}
-  function canLeave(target){if(pending)return !busy&&root.confirm("This save is unconfirmed. Leaving may require an administrator to recover the history record. Leave anyway?");return !busy&&((handoff&&(target==="attendance"||target==="historian"))||!dirty&&!pending&&!handoff||root.confirm("Discard unsaved Historian changes?"));}
+  function canLeave(target){if(pending)return !busy&&root.confirm("This save is unconfirmed. You can recover confirmed document content from the Historian archive. Text that never reached Google may need to be re-entered. Leave anyway?");return !busy&&((handoff&&(target==="attendance"||target==="historian"))||!dirty&&!pending&&!handoff||root.confirm("Discard unsaved Historian changes?"));}
   function close(preserve=false){if(preserve&&handoff&&valid()){active=false;clearTimeout(timer);return;}reset();}
   function titleBar(title,actions=[]){const head=make("div","","historian-toolbar");head.append(make("h2",title),...actions);return head;}
   function showArchive(){
@@ -36,7 +36,7 @@
      const attendance=r.attendance_unavailable?"Attendance unavailable":r.scout_count==null?"Attendance not recorded":r.scout_count+" Scouts · "+(r.adult_count==null?"Adults not recorded":r.adult_count+" adults · "+(r.scout_count+r.adult_count)+" total");
      summary.append(make("p",attendance+(r.attendance_dirty?" · Attendance update pending":"")+(level>=2?" · "+(r.status==="draft"?"Draft":"Published"):""),"small"));
      if(r.tags?.length)summary.append(make("p",r.tags.join(" · "),"small"));const actions=make("div","","historian-actions");
-     if(r.pending){actions.append(make("span","Previous save pending","small"));}else{actions.append(button("View",()=>void viewRecord(r)));if(level>=2&&write)actions.append(button("Edit",()=>void editRecord(r)));if(level>=3&&write)actions.append(button("Delete",()=>void remove(r)));}card.append(summary,actions);list.append(card);}
+     if(r.pending){actions.append(make("span","Previous operation pending","small"));if(write&&level>=(r.pending_kind==="trash"?3:2))actions.append(button("Recover",()=>void recover(r)));}else{if(r.version>0)actions.append(button("View",()=>void viewRecord(r)));if(level>=2&&write)actions.append(button(r.version?"Edit":"Resume Draft",()=>void editRecord(r)));if(level>=3&&write)actions.append(button("Delete",()=>void remove(r)));}card.append(summary,actions);list.append(card);}
     if(!items.length)list.append(make("p","No history events match these filters.","small"));
    }
    async function draw(){const ticket=++searchSerial,filters={year:year.value,tags:tag.value?[tag.value]:[],categories:category.value?[category.value]:[],status:state.value},q=search.value.trim(),candidates=m.filterRecords(rows,filters);
@@ -53,7 +53,13 @@
   }
   async function open(){if(handoff&&record&&valid()){active=true;handoff=false;showEditor();changed();return;}
    reset();active=true;scope=context();const n=seq;container.append(make("h2","Historian"));status=make("p","Loading troop history…","status");container.append(status);
-   try{const data=await call("historian-list");if(!current(n))return;if(!Array.isArray(data?.records)||!Number.isInteger(data.level))throw Error("Invalid history response");rows=data.records;level=data.level;write=data.write_ready===true;showArchive();}catch(e){if(current(n))report(e.message,true);}
+   try{const data=await call("historian-list");if(!current(n))return;if(!Array.isArray(data?.records)||!Number.isInteger(data.level))throw Error("Invalid history response");rows=data.records;level=data.level;write=data.write_ready===true;showArchive();if(write&&level>=2&&rows.some(r=>r.attendance_dirty))void syncDeferred(n);}catch(e){if(current(n))report(e.message,true);}
+  }
+  async function syncDeferred(n){
+   try{const result=await call("historian-sync-deferred");if(!current(n)||record||!archive?.isConnected)return;if(result?.synchronized>0){const data=await call("historian-list");if(!current(n)||record||!archive?.isConnected)return;rows=data.records;showArchive();}if(result?.deferred)report("Some attendance corrections are pending and will be retried on the next authorized visit.");}catch{if(current(n)&&!record&&archive?.isConnected)report("Attendance corrections remain pending. They will be retried on the next authorized visit.");}
+  }
+  async function recover(r){
+   if(busy||!write)return;const n=++seq;busy=true;report("Checking the interrupted history operation.");try{const result=await call("historian-recover",{record_id:r.id,expected_version:r.version});if(!current(n))return;if(!result?.recovered&&!result?.synchronized){report("The history operation is still pending. Try again after the current save lease expires.",true);return;}const data=await call("historian-list");if(!current(n))return;rows=data.records;showArchive();report(result?.needs_content?"The previous operation did not write content. Resume the draft or edit the saved version; never-confirmed text may need to be re-entered.":"History operation recovered.");}catch(e){if(current(n))report(e.message,true);}finally{if(current(n))busy=false;}
   }
   async function chooseEvent(){
    if(!active||!write||busy)return;container.replaceChildren(titleBar("New History Event",[button("Cancel",showArchive)]));status=make("p","Loading calendar events…","status");container.append(status);const list=make("div","","historian-events");container.append(list);

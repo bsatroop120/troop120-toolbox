@@ -14,6 +14,8 @@ const {chromium}=require('playwright');
    const actor='act',unit='unit',client={rpc:async()=>({data:{can_edit:true,unit_edit:true},error:null}),functions:{invoke:async(_name,{body})=>{
     if(body.action==='historian-list')return {data:{level:f.level,records:f.records,write_ready:f.write}};
     if(body.action==='historian-save'){f.saves.push(body);if(f.failOnce){f.failOnce=false;return {error:new Error('Connection interrupted')};}const r={...body.history,id:body.record_id,version:body.expected_version+1,google_revision:'mock-rev'};f.records=[r];return {data:r};}
+    if(body.action==='historian-sync-deferred'){f.sync=(f.sync||0)+1;f.records=f.records.map(r=>({...r,attendance_dirty:false}));return {data:{synchronized:1,deferred:false}};}
+    if(body.action==='historian-recover'){f.recover=(f.recover||0)+1;f.records=f.records.map(r=>({...r,pending:false,pending_kind:null}));return {data:{recovered:true}};}
     if(body.action==='historian-attendance-options')return {data:[{id:'att-1',event_date:'2025-02-01',title:'Fixture attendance'}]};
     return {error:new Error('unexpected')};
    }}};
@@ -43,6 +45,9 @@ const {chromium}=require('playwright');
   await page.getByRole('button',{name:'Retry Save'}).waitFor({state:'visible'});assert.equal(await page.getByLabel('Event Name').isDisabled(),true);await page.getByRole('button',{name:'Retry Save'}).click();
   await page.getByRole('button',{name:'Save Changes'}).waitFor({state:'visible'});assert.equal(await page.evaluate(()=>window.testSetup.saves.at(-1).operation_id),await page.evaluate(()=>window.testSetup.saves.at(-2).operation_id));
   assert.equal(await page.evaluate(()=>window.testSetup.saves.at(-1).history.attendance_id),'att-1');assert.deepEqual(await page.evaluate(()=>window.testSetup.saves.at(-1).history.tags),['Camping']);
+  await page.evaluate(()=>{window.testSetup.records[0].pending=true;window.testSetup.records[0].pending_kind='save';return window.historian.open();});
+  await page.getByRole('button',{name:'Recover'}).click();await page.getByRole('button',{name:'Edit',exact:true}).waitFor({state:'visible'});assert.equal(await page.evaluate(()=>window.testSetup.recover),1);
+  await page.evaluate(()=>{window.testSetup.records[0].attendance_dirty=true;return window.historian.open();});await page.waitForFunction(()=>window.testSetup.sync===1);await page.waitForFunction(()=>!document.querySelector('.historian-record').textContent.includes('Attendance update pending'));
   await page.evaluate(()=>{window.testSetup.level=1;window.testSetup.write=false;return window.historian.open();});
   assert.equal(await page.getByRole('button',{name:'View',exact:true}).isVisible(),true);
   assert.equal(await page.getByRole('button',{name:'Edit',exact:true}).count(),0);

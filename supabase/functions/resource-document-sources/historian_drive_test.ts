@@ -17,7 +17,7 @@ function fake(){
   const id=u.pathname.split("/").pop()!;
   if(id==="files"&&method==="GET"){
    const q=u.searchParams.get("q")||"";
-   return result({files:[...data.values()].filter(f=>!f.trashed&&f.parents?.some((p:string)=>q.includes("'"+p+"' in parents"))&&q.includes("'"+f.mimeType+"'")&&Object.values(f.appProperties||{}).every(v=>q.includes("'"+v+"'")))});
+   return result({files:[...data.values()].filter(f=>!f.trashed&&(!q.includes(" in parents")||f.parents?.some((p:string)=>q.includes("'"+p+"' in parents")))&&q.includes("'"+f.mimeType+"'")&&Object.values(f.appProperties||{}).every(v=>q.includes("'"+v+"'")))});
   }
   if(id==="files"&&method==="POST"){
    const id=body.mimeType===fm?yearId:docId;
@@ -32,7 +32,8 @@ function fake(){
 Deno.test("native Docs lifecycle, retry recovery, versioned writes and trash only",async()=>{
  const f=fake(),d=historianDrive({root:{folder_id:rootId,resource_key:null,shared_drive:true},unit,token:"fictional",fetcher:f.fetcher});
  assert(await d.createOrRecover(record,"2026","2026-12-27 - Camp")===docId);
- assert(await d.createOrRecover(record,"2026","2026-12-27 - Camp")===docId);
+ assert(await d.createOrRecover(record,"2025","2025-12-27 - Camp")===docId);
+ assert(await d.findRecord(record)===docId);
  assert(f.requests.filter(r=>r.method==="POST").length===2,"duplicate create");
  const doc=await d.read(docId,record);assert(doc.revisionId==="r1");
  assert((await d.replace(docId,record,"r1",[{insertText:{location:{index:1},text:"Test"}}])).revisionId==="r2");
