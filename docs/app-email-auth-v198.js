@@ -403,7 +403,7 @@ async function start() {
     emailAuth.resetLogin();authStorage.unlockChoice();
     message("status", text, error);
   }
-  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","google-drive-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel","packing-admin-panel"];
+  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","google-drive-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel"];
   panelIds.push("all-patrols-panel");
   const allowedPanels=new Set();
   const annualCalendarBackLabels={"overview-panel":"Upcoming Events","resource-center-panel":"Troop Desk","dashboard-panel":"Dashboard"};
@@ -718,7 +718,7 @@ async function start() {
       // Equipment-specific delegation; never grant general Admin access.
       if(!leadershipUnit||(!adminUnit&&!quartermaster.canManageCatalog()))return;
       mode=adminUnit?"admin":"troop";
-    }else if(!allowedPanels.has(id)|| ((id==="admin-panel"||id==="band-admin-panel"||id==="google-calendar-admin-panel"||id==="calendar-sources-admin-panel"||id==="eagle-admin-panel"||id==="appearance-panel"||id==="patrol-admin-panel"||id==="resource-admin-panel"||id==="eagle-resources-admin-panel"||id==="issue-admin-panel"||id==="scoutbook-admin-panel"||id==="scoutbook-calendar-admin-panel"||id==="attendance-admin-panel"||id==="packing-admin-panel"||mode==="admin")&&!adminUnit))return;
+    }else if(!allowedPanels.has(id)|| ((id==="admin-panel"||id==="band-admin-panel"||id==="google-calendar-admin-panel"||id==="calendar-sources-admin-panel"||id==="eagle-admin-panel"||id==="appearance-panel"||id==="patrol-admin-panel"||id==="resource-admin-panel"||id==="eagle-resources-admin-panel"||id==="issue-admin-panel"||id==="scoutbook-admin-panel"||id==="scoutbook-calendar-admin-panel"||id==="attendance-admin-panel"||mode==="admin")&&!adminUnit))return;
     if(id==="google-integrations-panel"){
       if(adminUnit&&mode==="admin")el("google-integrations-navigation").querySelector("nav button")?.click();
       return;
@@ -737,7 +737,7 @@ async function start() {
     if(packingHome&&(packingListId||patrolId))return;
     const patrolChecklist=false;
     const patrolPanel=id==="patrol-center-panel"||id==="meal-planning-panel"||id==="patrol-roster-panel"||patrolChecklist;
-    const googleAdminPanel=!!adminUnit&&mode==="admin"&&(["bylaws-panel","electronic-policy-panel","parent-handbook-panel","eagle-resources-admin-panel","packing-admin-panel","trip-drive-admin-panel","google-calendar-admin-panel"].includes(id)||(id==="resource-admin-panel"&&["camping-gear","eagle-source"].includes(tool))||(id==="leadership-reports-panel"&&["plc","meetings"].includes(tool)));
+    const googleAdminPanel=!!adminUnit&&mode==="admin"&&(["bylaws-panel","electronic-policy-panel","parent-handbook-panel","eagle-resources-admin-panel","trip-drive-admin-panel","google-calendar-admin-panel"].includes(id)||(id==="resource-admin-panel"&&["camping-gear","eagle-source"].includes(tool))||(id==="leadership-reports-panel"&&["plc","meetings"].includes(tool)));
     const resourceAdminPanel=!!adminUnit&&!googleAdminPanel&&(id==="resource-admin-panel"||(mode==="admin"&&id==="venmo-panel"));
     const newParentsPanel=(id==="welcome-panel"||id==="parent-handbook-panel"||id==="orientation-panel"||id==="first-campout-panel")&&!resourceAdminPanel&&mode!=="admin";
     const resourcesPanel=!resourceAdminPanel&&!newParentsPanel&&mode!=="admin"&&(id==="resource-center-panel"||id==="annual-calendar-panel"||id==="eagles-panel"||id==="trip-planner-panel"||id==="bylaws-panel"||id==="electronic-policy-panel"||id==="eagle-resources-panel"||id==="resource-library-panel"||id==="venmo-panel");
@@ -762,7 +762,7 @@ async function start() {
     }
     if(id!=="patrol-roster-panel"||activePatrolId!==patrolId)resetRosterView();
     activePatrolId=patrolPanel?patrolId:null;
-    setSidebarMode(mode||((id==="admin-panel"||id==="appearance-panel"||id==="patrol-admin-panel"||id==="resource-admin-panel"||id==="eagle-resources-admin-panel"||id==="issue-admin-panel"||id==="scoutbook-admin-panel"||id==="attendance-admin-panel"||id==="quartermaster-admin-panel"||id==="packing-admin-panel")?"admin":"troop"));
+    setSidebarMode(mode||((id==="admin-panel"||id==="appearance-panel"||id==="patrol-admin-panel"||id==="resource-admin-panel"||id==="eagle-resources-admin-panel"||id==="issue-admin-panel"||id==="scoutbook-admin-panel"||id==="attendance-admin-panel"||id==="quartermaster-admin-panel")?"admin":"troop"));
     closeAccount();
     if(id==="overview-panel"&&el("overview-panel").hidden){resetBandMeetingFilters();redrawBandHome();}
     for(const p of panelIds)el(p).hidden=administrationHome||p!==id;
@@ -826,9 +826,7 @@ async function start() {
     for(const [button,selected] of [
       ["google-admin-camping-nav",id==="resource-admin-panel"&&tool==="camping-gear"],
       ["resource-admin-policy-nav",id==="electronic-policy-panel"],
-      ["google-admin-meetings-nav",id==="leadership-reports-panel"&&tool==="meetings"],
-      ["google-admin-packing-nav",id==="packing-admin-panel"],
-      ["resource-admin-handbook-nav",id==="parent-handbook-panel"],
+      ["google-admin-meetings-nav",id==="leadership-reports-panel"&&tool==="meetings"],      ["resource-admin-handbook-nav",id==="parent-handbook-panel"],
       ["google-admin-plc-nav",id==="leadership-reports-panel"&&tool==="plc"],
       ["resource-admin-road-eagle-nav",id==="eagle-resources-admin-panel"||(id==="resource-admin-panel"&&tool==="eagle-source")],
       ["resource-admin-bylaws-nav",id==="bylaws-panel"],
@@ -943,9 +941,7 @@ async function start() {
   el("resources-road-eagle-nav").addEventListener("click",()=>openPanel("eagle-resources-panel",null,"troop"));
   el("resource-admin-road-eagle-nav").addEventListener("click",()=>openPanel("eagle-resources-admin-panel",null,"admin"));
   el("google-admin-eagle-links").addEventListener("click",()=>openPanel("resource-admin-panel","eagle-source","admin"));
-  el("google-admin-camping-nav").addEventListener("click",()=>openPanel("resource-admin-panel","camping-gear","admin"));
-  el("google-admin-packing-nav").addEventListener("click",()=>openPanel("packing-admin-panel",null,"admin"));
-  el("google-admin-plc-nav").addEventListener("click",()=>openPanel("leadership-reports-panel","plc","admin"));
+  el("google-admin-camping-nav").addEventListener("click",()=>openPanel("resource-admin-panel","camping-gear","admin"));  el("google-admin-plc-nav").addEventListener("click",()=>openPanel("leadership-reports-panel","plc","admin"));
   el("google-admin-meetings-nav").addEventListener("click",()=>openPanel("leadership-reports-panel","meetings","admin"));
   for(const b of el("resource-admin-navigation").querySelectorAll("[data-admin-resource-category]"))b.addEventListener("click",()=>openPanel("resource-admin-panel",b.dataset.adminResourceCategory,"admin"));
   for(const b of el("resources-navigation").querySelectorAll("[data-resource-category]"))b.addEventListener("click",()=>openPanel("resource-library-panel",b.dataset.resourceCategory,"troop"));
