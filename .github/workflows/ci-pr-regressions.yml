@@ -113,7 +113,7 @@ jobs:
         run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("leadership-permissions")')"
-          node --test tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
+          node --test tests/historian-model.test.cjs tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
           node tests/leadership-permissions-browser.cjs
           node tests/admin-navigation-browser.cjs
       - name: Member role editor checks

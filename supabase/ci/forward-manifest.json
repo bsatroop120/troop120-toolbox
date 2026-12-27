@@ -7697,5 +7697,34 @@
     "test": "supabase/tests/20261227220009b_google_feature_folders.sql",
     "git_blob": "8c37afe43b97ec0848d59fff0ff0431edadd91f7",
     "path": "supabase/migrations/20261227220009_google_feature_folders.sql"
+  },
+  {
+    "version": "20261227223141",
+    "path": "supabase/migrations/20261227223141_historian_permissions.sql",
+    "requires": [
+      "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)",
+      "function:toolbox_private.valid_adult_position_permissions(p_overrides jsonb)",
+      "function:public.get_toolbox_adult_position_permissions(p_unit_id uuid)",
+      "function:public.save_toolbox_adult_position_permissions(p_unit_id uuid, p_expected_revision integer, p_overrides jsonb)",
+      "function:toolbox_private.lp_actor_rows(p_unit_id uuid)",
+      "function:toolbox_private.has_site_admin_access(p_unit_id uuid)",
+      "table:toolbox_private.leadership_permission_release",
+      "table:toolbox_private.adult_position_permission_settings",
+      "table:public.toolbox_adult_positions"
+    ],
+    "creates": [
+      "function:toolbox_private.historian_default(p_role text)",
+      "function:toolbox_private.historian_rank(p_level text)",
+      "function:toolbox_private.historian_access_level(p_unit_id uuid)",
+      "function:public.get_toolbox_historian_access(p_unit_id uuid)"
+    ],
+    "alters": [
+      "function:toolbox_private.valid_leadership_permission_defaults(p_matrix jsonb)",
+      "function:toolbox_private.valid_adult_position_permissions(p_overrides jsonb)",
+      "function:public.get_toolbox_adult_position_permissions(p_unit_id uuid)",
+      "function:public.save_toolbox_adult_position_permissions(p_unit_id uuid, p_expected_revision integer, p_overrides jsonb)"
+    ],
+    "test": "supabase/tests/20261227223141b_historian_permissions.sql",
+    "git_blob": "9994f248791dc4d64ff78929dc5c68d0f190cc74"
   }
 ]

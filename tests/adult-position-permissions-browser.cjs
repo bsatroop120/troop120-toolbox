@@ -29,7 +29,7 @@ assert.equal(model.normalizeBaseline({enforced:false}),null);
    for(let p=panel;p&&p!==document.body;p=p.parentElement)p.hidden=false;
    el("permission-existing-view").hidden=true;el("access-loading").hidden=true;
    for(const p of el("leadership-permissions-panel").parentElement.children)if(p!==el("leadership-permissions-panel")&&p.tagName==="SECTION")p.hidden=true;
-   window.fixtureScope={unit:"unit",actor:"site"};window.fixtureFail=false;window.fixtureState={revision:0,overrides:{},enforced_features:["plc-minutes","plc-agendas","committee-minutes","meeting-plans","reports","attendance","quartermaster","announcements","events","advancement"]};
+   window.fixtureScope={unit:"unit",actor:"site"};window.fixtureFail=false;window.fixtureState={revision:0,overrides:{},enforced_features:["plc-minutes","plc-agendas","committee-minutes","meeting-plans","reports","attendance","quartermaster","announcements","events","advancement","historian"]};
    window.fixtureWrites=0;
    const fakeRows={members:[{id:"adult-1",display_name:"Example Adult"},{id:"system",display_name:"System Account"}],member_accounts:[{member_id:"adult-1",profile_id:"profile-1"}],user_roles:[{profile_id:"profile-1",role_code:"leader"},{profile_id:"profile-1",role_code:"parent"}]};
    window.matrix=window.createBasecampAdultPositionPermissions({el,getScope:()=>window.fixtureScope,client:{from:table=>({select(){return this},eq(){return this},order(){return this},limit(){return Promise.resolve({data:fakeRows[table],count:fakeRows[table].length})}}),rpc:async(name,args)=>{
@@ -44,7 +44,7 @@ assert.equal(model.normalizeBaseline({enforced:false}),null);
    }}});await window.matrix.open();
   },{roleMatrix,gates});
   const grid=page.locator("#adult-position-permissions");
-  assert.equal(await grid.locator("tbody tr").count(),model.positions.length);assert.equal(await grid.locator("tbody select[data-position][data-feature]").count(),model.positions.length*10);
+  assert.equal(await grid.locator("tbody tr").count(),model.positions.length);assert.equal(await grid.locator("tbody select[data-position][data-feature]").count(),model.positions.length*11);
   assert.equal(await grid.locator(".adult-permission-unavailable").count(),0);
   const sm=grid.locator('select[data-position="scoutmaster"][data-feature="plc-minutes"]');
   assert.equal(await sm.locator("option:checked").textContent(),"Manage / View (Default)");
@@ -63,7 +63,7 @@ assert.equal(model.normalizeBaseline({enforced:false}),null);
   assert.equal(await sm.inputValue(),"Default");assert.equal(await grid.locator("#adult-permission-save").isDisabled(),true);
   assert.equal(await page.evaluate(()=>window.fixtureWrites),0,"Preview and reset without save must not write");
 
-  assert.equal(await grid.locator("#adult-permission-feature option").count(),11);
+  assert.equal(await grid.locator("#adult-permission-feature option").count(),12);
   const colors=await grid.locator("tbody select").first().evaluate(e=>{const s=getComputedStyle(e);return {fg:s.color,bg:s.backgroundColor,height:parseFloat(s.minHeight)}});
   assert.notEqual(colors.fg,colors.bg);assert.ok(colors.height>=(width<=600?44:34));
   const treasurer=grid.locator('select[data-position="treasurer"][data-feature="plc-minutes"]');

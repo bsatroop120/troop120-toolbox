@@ -46,7 +46,7 @@ begin
  if s->'enforced_features' <> ('["plc-minutes","plc-agendas","committee-minutes","meeting-plans"]'::jsonb ||
   case when exists(select 1 from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace
    where n.nspname='toolbox_private' and p.proname='adult_position_actor_level')
-   then '["events","advancement"]'::jsonb else '[]'::jsonb end)
+   then '["events","advancement"]'::jsonb else '[]'::jsonb end || case when to_regprocedure('toolbox_private.historian_access_level(uuid)') is not null then '["historian"]'::jsonb else '[]'::jsonb end)
   or s->>'revision'<>'0' then raise exception 'FAIL: phase 2 metadata';end if;
  blocked:=false;begin perform public.save_toolbox_adult_position_permissions(u,0,'{"meeting-plans:treasurer":"Edit"}');exception when raise_exception then blocked:=true;end;
  if not blocked then raise exception 'FAIL: document edit allowed';end if;

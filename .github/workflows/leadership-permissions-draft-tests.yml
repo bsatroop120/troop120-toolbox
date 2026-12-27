@@ -25,7 +25,7 @@ jobs:
         run: |
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("app-email-auth")')"
           node --check "docs/$(node -p 'require("./tests/active-assets.cjs").activeAsset("leadership-permissions")')"
-          node --test tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
+          node --test tests/historian-model.test.cjs tests/leadership-permissions-draft.test.cjs tests/admin-navigation.test.cjs tests/unit-admin-model.test.cjs
       - name: Cache npm downloads
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
         with:

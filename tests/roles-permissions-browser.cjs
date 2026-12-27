@@ -89,7 +89,7 @@ async function run(engine,width,mobile,dark){
   assert.equal(await field("historian","attendance").count(),1);assert.equal(await field("scribe","attendance").count(),0);
   await panel.getByLabel("Assigned Positions Only").uncheck();assert.equal(await field("scribe","attendance").count(),1);
   await tab("Permission Preview").click();await panel.getByLabel("Member",{exact:true}).selectOption("scout-id");
-  await panel.getByText("Edit — Historian",{exact:false}).waitFor();
+  await panel.getByText("Edit — Historian · Own Patrol",{exact:false}).waitFor();
   await panel.getByLabel("Member",{exact:true}).selectOption("adult-id");
   await panel.getByText("View — Adult Leader / Scoutmaster (override)",{exact:false}).waitFor();
   assert.equal(await panel.locator("#rp-editor select[data-feature]").count(),0);
