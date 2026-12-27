@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs");
 const {chromium}=require("playwright");
-const source=fs.readFileSync("docs/index.html","utf8").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
+const source=fs.readFileSync("docs/index.html","utf8").replace('<section id="roles-permissions-panel"', fs.readFileSync("tests/fixtures/legacy-leadership-permissions.html","utf8")+'<section id="roles-permissions-panel"').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 const model=require("../docs/adult-position-permissions-v5.js");
 const roleMatrix={
  "adult-leader":{"reports":"View All","attendance":"Manage","plc-agendas":"View","plc-minutes":"Manage","announcements":"Manage","meeting-plans":"View","quartermaster":"View","committee-minutes":"View"},

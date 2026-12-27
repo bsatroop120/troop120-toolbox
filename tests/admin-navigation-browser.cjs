@@ -51,7 +51,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(mobile){await page.locator("#mobile-admin-navigation>.mobile-section-toggle").waitFor({state:"visible"});await page.locator("#mobile-admin-navigation>.mobile-section-toggle").click();}
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
-   assert.equal(await nav.locator("button[data-panel]").count(),34);
+   assert.equal(await nav.locator("button[data-panel]").count(),33);
    assert.equal(await nav.locator('button[data-panel="packing-admin-panel"]').count(),0);
    assert.equal(await nav.locator('button[data-panel="google-drive-admin-panel"]').count(),1);
    assert.equal(await nav.locator('details[data-admin-group="troop"] button[data-tool="color-scheme"] + button[data-tool="section-background"]').count(),1,"Section Background Color follows Color Scheme in Colors");
@@ -96,7 +96,6 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     ["Troop Management","troop","PLC Settings","leadership-reports-panel","plc"],
     ["Resource Management","resources","Meeting Plans","leadership-reports-panel","meetings"],
     ["Resource Management","resources","Camping Gear","resource-admin-panel","camping-gear"],
-    ["System Administration","system","Leadership Permissions","leadership-permissions-panel",null],
     ["System Administration","system","System Accounts","system-accounts-panel",null],
     ["Advancement","advancement","Merit Badge Catalog","merit-badge-library-panel",null],
     ["System Administration","system","System Health","system-health-panel",null],
@@ -139,7 +138,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator('button[data-panel="quartermaster-admin-panel"]').evaluate(e=>e.hidden),false,"Allowed equipment route remains available");
    await page.close();
   }
-  console.log("PASS: six real administration groups, all 34 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
+  console.log("PASS: six real administration groups, all 33 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
  }finally{await browser.close();}
  await require("./administration-design-browser.cjs")();
  await require("./administration-workspace-browser.cjs")();

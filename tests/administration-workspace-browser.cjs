@@ -22,7 +22,6 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="leadership-reports-panel" data-tool="plc">PLC Settings</button>
     <button data-panel="quartermaster-admin-panel">Quartermaster</button>
     <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
-    <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
     <button data-panel="system-accounts-panel">System Accounts</button>
     <button data-panel="announcements-admin-panel">Announcements</button>
     <button data-panel="chat-admin-panel">Posts &amp; Chats</button>
