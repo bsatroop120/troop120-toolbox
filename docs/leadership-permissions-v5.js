@@ -182,5 +182,5 @@
   }
   const api={features,rows,roleLabel,options,defaults,validate,key,countChanges,normalizeSettings};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
-  else root.createBasecampLeadershipPermissionsDraft=create;
+  else {root.BasecampLeadershipPermissionModel=api;root.createBasecampLeadershipPermissionsDraft=create;}
 })(typeof window!=="undefined"?window:globalThis);

@@ -22,7 +22,6 @@ const body=`<html data-basecamp-theme="denim-linen"><body><main id="main" class=
     <button data-panel="leadership-reports-panel" data-tool="plc">PLC Settings</button>
     <button data-panel="quartermaster-admin-panel">Quartermaster</button>
     <button data-panel="roles-permissions-panel">Roles &amp; Permissions</button>
-    <button data-panel="leadership-permissions-panel">Leadership Permissions</button>
     <button data-panel="system-accounts-panel">System Accounts</button>
     <button data-panel="announcements-admin-panel">Announcements</button>
     <button data-panel="chat-admin-panel">Posts &amp; Chats</button>
@@ -480,14 +479,14 @@ async function run(){
       const shortcuts=await page.locator(".administration-groups .administration-module").evaluateAll(buttons=>
         buttons.map(button=>({height:button.offsetHeight,groupWidth:button.parentElement.clientWidth,
           description:button.querySelector("small")?.textContent,top:button.offsetTop})));
-      assert.equal(shortcuts.length,3);
+      assert.equal(shortcuts.length,2);
       for(const shortcut of shortcuts){
         assert.ok(shortcut.description,"Each tool row explains what it opens");
         assert.ok(shortcut.height >= (viewport.width > 700 ? 36 : 44),"Tool rows retain appropriate desktop and mobile targets");
         if(viewport.width>700)assert.ok(shortcut.height<=45,"Desktop tool rows stay compact");
         assert.ok(shortcut.groupWidth<=608,"Tool cards stay compact at wide viewport sizes");
       }
-      assert.equal(new Set(shortcuts.map(button=>button.top)).size,3,"Tools appear as rows within the group");
+      assert.equal(new Set(shortcuts.map(button=>button.top)).size,2,"Tools appear as rows within the group");
       await page.getByRole("button",{name:"Navigation & Resources",exact:true}).click();
       assert.equal(await page.locator(".administration-layout-detail").isVisible(),false,"No initial detail card");
       assert.equal(await page.locator(".administration-layout-list button[aria-pressed=true]").count(),0);

@@ -1,0 +1,42 @@
+/* Compact, responsive permissions editor; position and feature views share one draft. */
+#roles-permissions-panel #rp-tabs,#roles-permissions-panel .rp-controls,#roles-permissions-panel .rp-actions{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:10px 0;min-width:0
+}
+#roles-permissions-panel #rp-tabs{border-bottom:1px solid var(--rp-border);gap:4px 8px}
+#roles-permissions-panel button.rp-tab{border:0;border-radius:0;background:transparent;color:var(--rp-ink);padding:7px 9px;border-bottom:3px solid transparent}
+#roles-permissions-panel button.rp-tab[aria-pressed=true]{font-weight:700;border-bottom-color:var(--rp-accent)}
+#roles-permissions-panel :is(.rp-actions button,.rp-tab,.rp-reset-cell){width:auto;max-width:100%;min-width:0;min-height:34px;white-space:nowrap;font-size:13px;line-height:1.3;margin:0}
+#roles-permissions-panel .rp-radio{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:500;margin:0;min-width:0}
+#roles-permissions-panel .rp-radio input{width:18px;height:18px;min-width:18px;min-height:18px;flex:0 0 18px;margin:0;padding:0;accent-color:var(--rp-accent)}
+#roles-permissions-panel .rp-selector{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;margin:0;max-width:100%;min-width:0}
+#roles-permissions-panel .rp-select{box-sizing:border-box;width:205px;max-width:100%;min-width:0;min-height:36px;padding:5px 8px;margin:0;font-size:14px;line-height:1.3;white-space:nowrap;background:var(--rp-card);color:var(--rp-ink);border:1px solid var(--rp-border);border-radius:5px}
+#roles-permissions-panel .rp-selector .rp-select{width:280px}
+#roles-permissions-panel .rp-select option{white-space:nowrap}
+#roles-permissions-panel .rp-list{max-width:1040px;border-top:1px solid var(--rp-border);min-width:0}
+#roles-permissions-panel .rp-row{display:grid;grid-template-columns:minmax(150px,280px) minmax(0,205px) minmax(0,1fr);align-items:center;gap:8px 12px;padding:8px 0;border-bottom:1px solid var(--rp-border);min-width:0}
+#roles-permissions-panel .rp-row > *{min-width:0}
+#roles-permissions-panel .rp-name{display:flex;align-items:start;flex-wrap:wrap;gap:6px;font-size:14px;font-weight:550}
+#roles-permissions-panel .rp-name span,#roles-permissions-panel .rp-detail,#roles-permissions-panel .rp-locked{overflow-wrap:anywhere}
+#roles-permissions-panel .rp-info{position:relative;font-size:12px;font-weight:400;margin:0;flex:0 0 auto}
+#roles-permissions-panel .rp-info summary{cursor:pointer;list-style:none;color:var(--rp-accent);font-size:16px}
+#roles-permissions-panel .rp-info summary::-webkit-details-marker{display:none}
+#roles-permissions-panel .rp-info-copy{display:block;max-width:220px;min-width:0;margin:4px 0;font-size:12px;color:var(--rp-muted)}
+#roles-permissions-panel .rp-detail{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--rp-muted)}
+#roles-permissions-panel .rp-custom{font-weight:650;color:var(--rp-accent)}
+#roles-permissions-panel .rp-reset-cell{padding:3px 7px;min-height:26px}
+#roles-permissions-panel .rp-group{font-size:15px;margin:12px 0 0;padding:7px 9px;background:var(--rp-tint);border-radius:4px}
+#roles-permissions-panel .rp-locked{font-size:13px;color:var(--rp-muted)}
+#roles-permissions-panel .rp-definitions{max-width:1040px;margin:14px 0;font-size:13px}
+#roles-permissions-panel .rp-definitions summary{cursor:pointer;font-weight:650}
+#roles-permissions-panel .rp-definitions dl{display:grid;grid-template-columns:minmax(95px,155px) minmax(0,1fr);gap:5px 10px}
+#roles-permissions-panel .rp-definitions dd{margin:0}
+#roles-permissions-panel #rp-summary{font-size:13px;margin:0}
+#roles-permissions-panel #rp-editor,#roles-permissions-panel #rp-tabs{min-width:0;max-width:100%}
+#roles-permissions-panel #role-permissions-history[hidden],#roles-permissions-panel #rp-reset[hidden]{display:none!important}
+@media(max-width:760px){
+ #roles-permissions-panel .rp-row{grid-template-columns:minmax(0,1fr);gap:6px;padding:9px 0}
+ #roles-permissions-panel .rp-selector .rp-select{width:250px;max-width:100%}
+ #roles-permissions-panel .rp-select{min-height:44px;font-size:16px;width:231px;max-width:100%}
+ #roles-permissions-panel :is(.rp-actions button,.rp-tab,.rp-reset-cell){min-height:44px}
+ #roles-permissions-panel .rp-info summary{min-width:26px;min-height:26px}
+}

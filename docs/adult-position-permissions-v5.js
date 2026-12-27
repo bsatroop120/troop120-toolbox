@@ -220,5 +220,5 @@
   reset();return {open,reset,canLeave};
  }
  if(typeof module!=="undefined"&&module.exports)module.exports={positions,features,enforced,normalize,normalizeBaseline,roleBase,resolvePosition,roleLevels,levelLabel,previewLevels};
- else root.createBasecampAdultPositionPermissions=create;
+ else {root.BasecampAdultPositionPermissionModel={positions,features,enforced,choices,normalize,normalizeBaseline,roleBase,resolvePosition,roleLevels,levelLabel,previewLevels};root.createBasecampAdultPositionPermissions=create;}
 })(typeof window!=="undefined"?window:globalThis);

@@ -13,7 +13,7 @@
       ["Quick Links", ["attendance-admin-panel", "quartermaster-admin-panel", "leadership-reports-panel:plc", "photos-panel"]]
     ]],
     ["permissions", "Roles & Permissions", [
-      ["Access", ["roles-permissions-panel", "leadership-permissions-panel", "system-accounts-panel"]]
+      ["Access", ["roles-permissions-panel", "system-accounts-panel"]]
     ]],
     ["events", "Events & Calendars", [
       ["Calendars & planning", ["calendar-sources-admin-panel:sources", "calendar-sources-admin-panel", "scoutbook-calendar-admin-panel", "band-admin-panel", "trip-drive-admin-panel"]]
@@ -51,7 +51,7 @@
     "patrol-admin-panel": "Manage patrols, assignments and membership.",
     "scoutbook-admin-panel": "Review and import advancement records.",
     "merit-badge-library-panel": "Manage the merit badge library.",
-    "roles-permissions-panel": "Configure unit roles and delegated access.",
+    "roles-permissions-panel": "Configure account, Scout and adult position access.",
     "leadership-permissions-panel": "Manage access by adult leadership position.",
     "system-accounts-panel": "Manage protected system accounts.",
     "calendar-sources-admin-panel:sources": "Manage calendar connections, additional calendars and historical retention.",

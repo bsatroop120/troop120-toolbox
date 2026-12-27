@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {chromium,webkit}=require("playwright"),{activeAsset,linkedAssets}=require("./active-assets.cjs");
-const html=fs.readFileSync("docs/index.html","utf8");
+const html=fs.readFileSync("docs/index.html","utf8").replace('<section id="roles-permissions-panel"', fs.readFileSync("tests/fixtures/legacy-leadership-permissions.html","utf8")+'<section id="roles-permissions-panel"');
 const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,"");
 const styles=linkedAssets(html).filter(f=>f.endsWith(".css")).map(f=>fs.readFileSync(path.join("docs",f),"utf8"));
 async function run(engine,width,mobile,dark){

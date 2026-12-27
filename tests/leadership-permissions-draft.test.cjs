@@ -28,16 +28,12 @@ test("Unit and actor scope keys are stable and isolated",()=>{
 });
 test("Only the authenticated settings read and atomic save RPCs can be called",()=>{
  const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8"),source=fs.readFileSync("docs/"+activeAsset("leadership-permissions"),"utf8");
- assert.match(app,/if\(id==="leadership-permissions-panel"&&\(mode!=="admin"\|\|!adminUnit\|\|!siteAdminMode\|\|rolePermissionState\?\.can_edit!==true\)\)return/);
- assert.match(app,/if\(siteAdminMode&&rolePermissionState\?\.can_edit===true\)addNav\("leadership-permissions-panel","Leadership Permissions"/);
- assert.match(app,/const adultPermissionView=id==="leadership-permissions-panel"&&tool==="adult-positions";/);
- assert.match(app,/if\(!leadershipPermissionsDraft\.canLeave\(adultPermissionView\?"adult-position-permissions":id\)\|\|!adultPositionPermissions\.canLeave\(adultPermissionView\)\)return;/);
- assert.match(app,/if\(adultPermissionView\)\{leadershipPermissionsDraft\.reset\(\);void adultPositionPermissions\.open\(\);\}else\{adultPositionPermissions\.reset\(\);leadershipPermissionsDraft\.open\(\);\}/);
- assert.match(app,/\}else\{leadershipPermissionsDraft\.reset\(\);adultPositionPermissions\.reset\(\);\}/);
+ assert.ok(app.includes('if(id==="leadership-permissions-panel"){id="roles-permissions-panel"'));
+ assert.ok(app.includes("if(!permissionsEditor.canLeave(id))return"));
+ assert.ok(app.includes('if(id==="roles-permissions-panel")permissionsEditor.open();else permissionsEditor.reset()'));
+ assert.ok(!app.includes('addNav("leadership-permissions-panel"'));
  assert.doesNotMatch(source,/\b(?:fetch|XMLHttpRequest|supabase)\s*\(/);
  assert.deepEqual([...source.matchAll(/client\.rpc\("([^"]+)"/g)].map(m=>m[1]).sort(),["get_toolbox_leadership_permission_settings","save_toolbox_leadership_permission_settings"]);
- assert.match(app,/getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
- assert.equal((app.match(/leadershipPermissionsDraft\./g)||[]).length,5);
 });
 
 test("Unit Admin row uses the same dynamic display label as the role editor without changing stored permission keys",()=>{
@@ -47,7 +43,7 @@ test("Unit Admin row uses the same dynamic display label as the role editor with
  assert.equal(m.roleLabel(row,"Site Admin"),"Unit Admin");const legacy=old.defaults();const withoutPlanning=Object.fromEntries(Object.entries(m.defaults()).map(([id,row])=>{const {"advancement-planning":ignored,...rest}=row;return [id,rest];}));assert.deepEqual(withoutPlanning,legacy);
  assert.deepEqual(m.validate(old.defaults()),m.defaults());assert.equal(m.key({unit:"u",actor:"a"}),old.key({unit:"u",actor:"a"}));
  for(const r of m.rows)for(const [id] of m.features)assert.deepEqual(m.options(r.id,id),id==="advancement-planning"?["None","View"]:old.options(r.id,id));
- const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");assert.match(app,/createBasecampLeadershipPermissionsDraft\(\{el,getUnitAdminLabel:\(\)=>unitAdminLabel,client,getScope:/);
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");assert.ok(app.includes("createBasecampRolesPermissionsEditor({el,client,getUnitAdminLabel:()=>unitAdminLabel,getScope:"));
 });
 
 test("Settings are accepted only for a valid saved matrix and unit baseline",()=>{
@@ -61,7 +57,7 @@ test("Settings are accepted only for a valid saved matrix and unit baseline",()=
 });
 test("Simplified permission page uses a single Save Changes button and uniform fields",()=>{
  const html=fs.readFileSync("docs/index.html","utf8"),css=fs.readFileSync("docs/"+activeAsset("leadership-permissions","css"),"utf8");
- const panel=html.slice(html.indexOf('id="leadership-permissions-panel"'),html.indexOf('id="roles-permissions-panel"'));
+ const panel=fs.readFileSync("tests/fixtures/legacy-leadership-permissions.html","utf8");
  assert.match(panel,/id="lp-save"[^>]*>Save Changes/);
  assert.match(panel,/Saved changes take effect immediately/);
  for(const id of ["lp-activate","lp-rollback","lp-stage","lp-load-shared"])assert.ok(!panel.includes('id="'+id+'"'));

@@ -141,11 +141,7 @@ async function start() {
   const canAssignUnitAdmin=()=>siteAdminMode&&rolePermissionState?.can_edit===true;
   const siteAdminUnit=()=>siteAdminMode?adminUnit:null;
   const unitAdminRoute=panel=>roleModel.allows(rolePermissionState,siteAdminMode?"admin":"unit_admin",panel);
-  const leadershipPermissionsDraft=window.createBasecampLeadershipPermissionsDraft({el,getUnitAdminLabel:()=>unitAdminLabel,client,getScope:()=>siteAdminMode&&rolePermissionState?.can_edit===true&&adminUnit&&currentUser?{unit:adminUnit,actor:currentUser}:null});
-  const adultPositionPermissions=window.createBasecampAdultPositionPermissions({el,client,getScope:()=>siteAdminMode&&rolePermissionState?.can_edit===true&&adminUnit&&currentUser?{unit:adminUnit,actor:currentUser}:null});
-  el("permission-existing-tab").addEventListener("click",()=>openPanel("leadership-permissions-panel",null,"admin"));
-  el("permission-adult-tab").addEventListener("click",()=>openPanel("leadership-permissions-panel","adult-positions","admin"));
-  el("adult-position-permissions-link").addEventListener("click",()=>openPanel("leadership-permissions-panel","adult-positions","admin"));
+  const permissionsEditor=window.createBasecampRolesPermissionsEditor({el,client,getUnitAdminLabel:()=>unitAdminLabel,getScope:()=>adminUnit&&currentUser&&rolePermissionState?{unit:adminUnit,actor:currentUser,edit:siteAdminMode&&rolePermissionState.can_edit===true}:null,onRoleState:state=>{rolePermissionState=state;},scoutConsentState});
   const mbLibrary=window.createBasecampMeritLibrary({client,el,getScope:()=>adminUnit&&currentUser&&unitAdminRoute("merit-badge-library-panel")?{unit:adminUnit,actor:currentUser,generation,readOnly:!siteAdminMode||rolePermissionState?.can_edit!==true}:null});
   const backups = window.createBasecampBackups({client, el, getUnit:siteAdminUnit});
   let systemHealthUnit=null;
@@ -403,7 +399,7 @@ async function start() {
     emailAuth.resetLogin();authStorage.unlockChoice();
     message("status", text, error);
   }
-  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","leadership-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","google-drive-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel"];
+  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","google-drive-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel"];
   panelIds.push("all-patrols-panel");
   const allowedPanels=new Set();
   const annualCalendarBackLabels={"overview-panel":"Upcoming Events","resource-center-panel":"Troop Desk","dashboard-panel":"Dashboard"};
@@ -622,7 +618,7 @@ async function start() {
     if(el("administration-resource-dialog").open)el("administration-resource-dialog").close();
     el("administration-resource-content").replaceChildren();
     systemHealthUnit=null;systemHealth.reset();
-    leadershipPermissionsDraft.reset();adultPositionPermissions.reset();
+    permissionsEditor.reset();
     resetSystemAccounts();
     setAnnualReleaseAvailable(false);
     rolePreview.reset();learningIdentity=null;learningCenter.reset();
@@ -688,6 +684,7 @@ async function start() {
   const subpageParents={"packing-panel":{panel:"resource-center-panel",label:"Troop Desk"}};
   let activeSubpageParent=null;
   function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null,subpageParent=null){
+    if(id==="leadership-permissions-panel"){id="roles-permissions-panel";tool=null;mode="admin";}
     if(id==="custom-navigation-panel"&&!administrationLayout.canOpenMemberPage(tool))return;
     if(id==="event-details-panel"){
       if(!bandUnit||!tool?.event||!allowedPanels.has(id))return;
@@ -705,7 +702,6 @@ async function start() {
     if(id==="roles-permissions-panel"&&(!adminUnit||!rolePermissionState))return;
     if(id==="merit-badge-library-panel"&&(mode!=="admin"||!adminUnit||!unitAdminRoute(id)))return;
     if(id==="system-accounts-panel"&&(mode!=="admin"||!adminUnit||!siteAdminMode||rolePermissionState?.can_edit!==true))return;
-    if(id==="leadership-permissions-panel"&&(mode!=="admin"||!adminUnit||!siteAdminMode||rolePermissionState?.can_edit!==true))return;
     if(id==="all-patrols-panel"&&!(patrolNavMemberType==="adult"&&patrolNavRoles.some(r=>r==="admin"||r==="leader")))return;
     if(!annualReleaseAvailable&&["annual-calendar-panel","calendar-sources-admin-panel"].includes(id))return;
     if(id==="chat-rooms-panel")id="posts-chats-panel";
@@ -748,8 +744,7 @@ async function start() {
     // The top-level Administration entry is a directory, not a request to
     // open Accounts & Members. Keep the existing admin-panel authorization.
     const administrationHome=id==="admin-panel"&&mode==="admin"&&tool==="administration-home";
-    const adultPermissionView=id==="leadership-permissions-panel"&&tool==="adult-positions";
-    if(!leadershipPermissionsDraft.canLeave(adultPermissionView?"adult-position-permissions":id)||!adultPositionPermissions.canLeave(adultPermissionView))return;
+    if(!permissionsEditor.canLeave(id))return;
     // Restore a mounted admin photo panel before switching to another route,
     // including the ordinary member Pictures & Albums view.
     el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
@@ -769,12 +764,7 @@ async function start() {
     personalDashboard.reset();
     if(id==="posts-chats-panel"){if(communicationTab===null)showCommunicationTab(postsChatsAvailable?"post":"chat");}else closeCommunication();
     if(id==="chat-admin-panel")void chatAdmin.open();else chatAdmin.reset();
-    if(id==="roles-permissions-panel"){el("adult-position-permissions-link").hidden=!(siteAdminMode&&rolePermissionState?.can_edit===true);void loadRolePermissions();}
-    if(id==="leadership-permissions-panel"){
-      el("permission-existing-view").hidden=adultPermissionView;el("adult-position-permissions").hidden=!adultPermissionView;
-      el("permission-existing-tab").setAttribute("aria-pressed",String(!adultPermissionView));el("permission-adult-tab").setAttribute("aria-pressed",String(adultPermissionView));
-      if(adultPermissionView){leadershipPermissionsDraft.reset();void adultPositionPermissions.open();}else{adultPositionPermissions.reset();leadershipPermissionsDraft.open();}
-    }else{leadershipPermissionsDraft.reset();adultPositionPermissions.reset();}
+    if(id==="roles-permissions-panel")permissionsEditor.open();else permissionsEditor.reset();
     if(id==="system-accounts-panel")void loadSystemAccounts();else resetSystemAccounts();
     if(id==="merit-badge-library-panel")void mbLibrary.open();else mbLibrary.reset();
     if(id==="backups-panel")void backups.open();else backups.close();
@@ -3598,55 +3588,6 @@ async function start() {
   }
   el("system-accounts-refresh").addEventListener("click",()=>void loadSystemAccounts());
 
-  async function loadRolePermissions(){
-    const unit=adminUnit,ticket=generation;
-    const valid=()=>ticket===generation&&unit===adminUnit&&!el("roles-permissions-panel").hidden;
-    if(!unit||!rolePermissionState||!valid())return;
-    const status=el("role-permissions-status"),root=el("role-permissions-list"),history=el("role-permissions-history");
-    status.textContent="Loading role permissions…";root.replaceChildren();history.replaceChildren();
-    try{
-      const {data,error}=await client.rpc("get_toolbox_unit_admin_permissions",{p_unit_id:unit});
-      if(!valid())return;
-      const state=error?null:roleModel.normalize(data);
-      if(!state)throw Error("Permissions unavailable");
-      rolePermissionState=state;
-      const definitions=[
-        ["Site Admin","System configuration, integrations, backups and protected role management."],
-        [unitAdminLabel,"Unit-scoped administrative operations. Adult Leader access is included when assigned."],
-        ["Adult Leader","Existing adult leadership, activities and advancement review."],
-        ["Parent / Guardian","Verified linked Scouts, family activities and personal access."],
-        ["Scout","Own advancement, permitted patrol tools and assigned youth leadership."],
-        ["Pending","Account status only; no approved member access."]
-      ];
-      const list=document.createElement("div");list.className="manage-card";
-      for(const [title,description] of definitions){const h=document.createElement("h3"),p=document.createElement("p");h.textContent=title;p.textContent=description;list.append(h,p);}
-      root.append(list);
-      const card=document.createElement("section");card.className="manage-card";
-      const heading=document.createElement("h3");heading.textContent=unitAdminLabel+" permissions";card.append(heading);
-      const note=document.createElement("p");note.className="small";note.textContent="These settings control additional unit administrative rights, not separately assigned Adult Leader or Parent roles. Member administration is required; system and youth safeguards cannot be delegated.";card.append(note);
-      for(const [key,title] of Object.entries(roleModel.labels)){
-        const line=document.createElement("label");line.className="check";const input=document.createElement("input");input.type="checkbox";input.checked=state.permissions[key];input.disabled=!state.can_edit||key==="members";line.append(input,document.createTextNode(title+(key==="members"?" (required)":"")));card.append(line);
-        input.addEventListener("change",async()=>{
-          if(!valid()||!state.can_edit)return;
-          const next=input.checked,previous=state.permissions[key];
-          if(!window.confirm((next?"Enable ":"Disable ")+title+" for "+unitAdminLabel+" accounts?")){input.checked=previous;return;}
-          for(const b of card.querySelectorAll("input"))b.disabled=true;
-          status.textContent="Saving permission…";
-          try{const res=await client.rpc("set_toolbox_unit_admin_permission",{p_unit_id:unit,p_permission:key,p_expected_enabled:previous,p_enabled:next});if(!valid())return;if(res.error)throw res.error;await loadRolePermissions();}
-          catch{if(valid()){status.textContent="Permission could not be saved. Refresh before trying again.";input.checked=previous;for(const b of card.querySelectorAll("input"))b.disabled=true;}}
-        });
-      }
-      root.append(card);
-      if(state.site_admin){
-        const h=document.createElement("h3");h.textContent="Recent role and permission changes";history.append(h);
-        if(!state.history.length){const p=document.createElement("p");p.textContent="No recent changes.";history.append(p);}
-        for(const entry of state.history){const p=document.createElement("p");p.className="small";const date=new Date(entry.occurred_at);const action=entry.action==="permission.unit_admin.updated"?(roleModel.labels[entry.details?.permission]||"Permission")+(entry.details?.enabled?" enabled":" disabled"):entry.action==="role.granted.unit_admin"?unitAdminLabel+" assigned":unitAdminLabel+" revoked";p.textContent=[Number.isFinite(date.getTime())?date.toLocaleString():"",entry.actor_name,action,entry.member_name].filter(Boolean).join(" · ");history.append(p);}
-      }
-      status.textContent="Permissions loaded. Changes take effect on the server immediately; members should refresh their session.";
-    }catch{if(valid())status.textContent="Unable to verify role permissions. Refresh and try again.";}
-  }
-  el("role-permissions-refresh").addEventListener("click",()=>void loadRolePermissions());
-
   function roleSelector(id, canGrantLeader, canGrantParent=false, canGrantAdmin=null, canGrantScout=false, canGrantUnitAdmin=null) {
     const field=document.createElement("div");
     field.className="field";
@@ -4508,7 +4449,6 @@ async function start() {
       if(canDelegate("announcements")&&announcementCanView)addNav("announcements-admin-panel","Announcements","admin-navigation","chat",null,"admin");
       if(canDelegate("communications"))addNav("chat-admin-panel","Posts & Chats","admin-navigation","chat",null,"admin");
       if(rolePermissionState)addNav("roles-permissions-panel","Roles & Permissions","admin-navigation","shield",null,"admin");
-      if(siteAdminMode&&rolePermissionState?.can_edit===true)addNav("leadership-permissions-panel","Leadership Permissions","admin-navigation","shield",null,"admin");
       if(unitAdminRoute("merit-badge-library-panel"))addNav("merit-badge-library-panel","Merit Badge Catalog","admin-navigation","award",null,"admin");
       if(siteAdminMode&&rolePermissionState?.can_edit===true)addNav("system-accounts-panel","System Accounts","admin-navigation","shield",null,"admin");
       if(canDelegate("photos"))addNav("photos-panel","Pictures & Albums","admin-navigation","image",null,"admin");
