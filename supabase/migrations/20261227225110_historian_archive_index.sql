@@ -207,7 +207,7 @@ begin
  attendance_dirty=(p_metadata->>'attendance_id' is not null and (a.id is null or a.version is distinct from (p_metadata->>'attendance_version')::integer)),
  scout_count=(p_metadata->>'scout_count')::integer,adult_count=(p_metadata->>'adult_count')::integer,
  status=p_metadata->>'status',state='ready',google_revision=p_google_revision,version=version+1,
- pending_operation=null,pending_hash=null,pending_actor=null,operation_expires=null,operation_kind=null,updated_at=clock_timestamp()
+ pending_operation=null,pending_hash=null,pending_actor=null,pending_metadata=null,pending_base_revision=null,operation_expires=null,operation_kind=null,updated_at=clock_timestamp()
  where unit_id=p_unit_id and id=p_id returning * into r;
  return to_jsonb(r);
 end;$$;

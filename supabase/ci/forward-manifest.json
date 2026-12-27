@@ -7774,6 +7774,6 @@
       "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
     ],
     "test": "supabase/tests/20261227225110b_historian_archive_index.sql",
-    "git_blob": "4f8d7742d8128ade53d191cdc344317a60458fef"
+    "git_blob": "51af4332594fd1b8259ed30ff9921998a07bb7fc"
   }
 ]
