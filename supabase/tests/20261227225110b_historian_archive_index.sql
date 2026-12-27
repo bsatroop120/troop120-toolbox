@@ -7,6 +7,7 @@ begin
  insert into auth.users(id,email,email_confirmed_at) values(actor,actor::text||'@example.invalid',now());
  insert into public.toolbox_google_feature_folders(unit_id,feature_code,version,folder_id,folder_name,shared_drive,verified_at,updated_by)
  values(u,'historian',1,'fictionalFolder123','Test folder',true,now(),actor);
+ insert into public.toolbox_attendance_types(unit_id,code,name) values(u,'campout','Campout') on conflict do nothing;
  insert into public.toolbox_attendance(unit_id,event_date,event_type,title,roster) values(u,'2025-02-01','campout','Fictional Hike','[{"member_id":"00000000-0000-4000-8000-000000000099","display_name":"Fictional Scout","status":"present"}]') returning id into att;
  insert into toolbox_private.attendance_adult_snapshots(attendance_id,unit_id,roster) values(att,u,'[{"member_id":"00000000-0000-4000-8000-000000000098","display_name":"Fictional Adult","status":"present"}]');
  perform set_config('hist.archive.att',att::text,true);
