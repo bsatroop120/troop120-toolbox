@@ -77,7 +77,9 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
  if(raw.status==="published"&&!attendance&&raw.attendance_unavailable!==true)fail(400,"Link attendance or mark Attendance Unavailable");
  let content;try{content=validateHistoryContent({...raw,attendees:attendance?.attendees||[],adult_attendance_recorded:attendance?.adult_attendance_recorded===true});}catch{fail(400,"Invalid event details or formatted narrative");}
  if(!content)fail(400,"Invalid history event");if(attendance&&(attendance.event_date<day(content.starts_at)||attendance.event_date>day(content.ends_at)))fail(400,"Attendance date must fall within the history event dates");
- const version=Number(input.expected_version),pre=version>0?await scoped(input.record_id):null;
+ const version=Number(input.expected_version),existing=(await get(table,{...base,id:"eq."+input.record_id}))[0],pre=version>0?await scoped(input.record_id):null;
+ const retryMarker="basecamp_historian_operation_"+input.operation_id.replace(/-/g,"");
+ if(existing?.state==="ready"&&!existing.pending_operation&&existing.version===version+1&&existing.file_id){const d=await drive.read(existing.file_id,existing.id);if(d.namedRanges?.[retryMarker]){await recheck(2);return {...publicRow(existing),google_revision:d.revisionId,narrative:readNarrative(d)};}}
  if(pre&&pre.version!==version)fail(409,"Record changed; reopen it");
  const calendarKey=raw.calendar_event_key??null;
  if(pre&&!pre.pending_operation){const doc=await drive.read(pre.file_id,pre.id);if(doc.revisionId!==raw.google_revision)fail(409,"Google document changed; reopen it before saving");}
