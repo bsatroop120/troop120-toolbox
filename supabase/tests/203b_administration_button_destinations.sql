@@ -22,7 +22,7 @@ end;
 $$;
 
 -- Fictional imported packing lists are exercised only before their retirement.
-do $ begin
+do $$ begin
 if to_regclass('public.toolbox_packing_lists') is not null then
 insert into public.toolbox_packing_lists(unit_id,source_id,category,title,body_text,source_modified_at)
 values (current_setting('layout.a')::uuid,'fixture_pack_a','backpacking','Fixture A','- Water',now()),
@@ -33,7 +33,7 @@ else
  perform set_config('layout.pack_a',gen_random_uuid()::text,true);
  perform set_config('layout.pack_b',gen_random_uuid()::text,true);
 end if;
-end $;
+end $$;
 set local role authenticated;
 do $test$
 declare unit_a uuid:=current_setting('layout.a')::uuid; unit_b uuid:=current_setting('layout.b')::uuid;
@@ -100,7 +100,7 @@ begin
   if not retired and result->'items'#>>path_c is distinct from current_setting('layout.pack_a') then raise exception 'Imported ID changed';end if;
   perform set_config('request.jwt.claim.sub',current_setting('layout.parent_a'),true);
   result:=public.get_toolbox_admin_navigation_layout(unit_a,false);
-  if jsonb_array_length(result#>'{items,0,sections,0,buttons}')<>case when retired then 2 else 3 end then raise exception 'Parent did not see permitted buttons';end if;
+  if jsonb_array_length(result#>'{items,0,sections,0,buttons}')<>(case when retired then 2 else 3 end) then raise exception 'Parent did not see permitted buttons';end if;
   perform set_config('request.jwt.claim.sub',current_setting('layout.leader_a'),true);
   result:=public.get_toolbox_admin_navigation_layout(unit_a,false);
   if retired then
@@ -110,11 +110,11 @@ begin
 end;
 $test$;
 reset role;
-do $ begin
+do $$ begin
 if to_regclass('public.toolbox_packing_lists') is not null then
  delete from public.toolbox_packing_lists where id::text=current_setting('layout.pack_a');
 end if;
-end $;
+end $$;
 set local role authenticated;
 do $test$
 begin
