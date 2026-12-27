@@ -7726,5 +7726,51 @@
     ],
     "test": "supabase/tests/20261227223141b_historian_permissions.sql",
     "git_blob": "9994f248791dc4d64ff78929dc5c68d0f190cc74"
+  },
+  {
+    "version": "20261227225110",
+    "path": "supabase/migrations/20261227225110_historian_archive_index.sql",
+    "requires": [
+      "table:public.toolbox_google_feature_folders",
+      "table:public.toolbox_attendance",
+      "table:public.units",
+      "table:public.members",
+      "function:toolbox_private.trip_details_groups(p_unit_id uuid)",
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "creates": [
+      "table:public.toolbox_historian_archive",
+      "column:public.toolbox_historian_archive.",
+      "constraint:public.toolbox_historian_archive.",
+      "index:public.toolbox_historian_archive_",
+      "index:public.historian_archive_calendar_unique",
+      "index:public.historian_archive_list_idx",
+      "index:public.historian_archive_attendance_idx",
+      "table:toolbox_private.attendance_adult_snapshots",
+      "column:toolbox_private.attendance_adult_snapshots.",
+      "constraint:toolbox_private.attendance_adult_snapshots.",
+      "index:toolbox_private.attendance_adult_snapshots_",
+      "trigger:public.toolbox_google_feature_folders.guard_historian_folder",
+      "trigger:public.toolbox_attendance.mark_historian_attendance_dirty",
+      "trigger:public.toolbox_historian_archive.check_historian_calendar_link",
+      "function:toolbox_private.guard_historian_folder()",
+      "function:public.reserve_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_actor uuid, p_operation uuid, p_hash text, p_kind text, p_version integer, p_calendar_key text, p_title text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone)",
+      "function:public.attach_toolbox_historian_document(p_unit_id uuid, p_id uuid, p_operation uuid, p_file_id text)",
+      "function:public.get_historian_attendance_snapshot(p_unit_id uuid, p_id uuid)",
+      "function:public.finish_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_operation uuid, p_google_revision text, p_metadata jsonb)",
+      "function:toolbox_private.mark_historian_attendance_dirty()",
+      "function:public.list_toolbox_historian_attendance(p_unit_id uuid, p_from date, p_to date)",
+      "function:toolbox_private.attendance_adult_roster(p_unit_id uuid, p_id uuid)",
+      "function:public.get_toolbox_attendance_adults(p_unit_id uuid, p_id uuid)",
+      "function:public.save_toolbox_attendance_with_adults(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer, p_adult_statuses jsonb)",
+      "function:toolbox_private.check_historian_calendar_link()"
+    ],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "test": "supabase/tests/20261227225110b_historian_archive_index.sql",
+    "git_blob": "8f33124fd46af7039ef99bf1f0c36f442c0a96f7"
   }
 ]

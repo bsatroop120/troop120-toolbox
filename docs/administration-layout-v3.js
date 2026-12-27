@@ -157,6 +157,7 @@
     ["leadership","plc","reports","Reports","list",'[data-leadership-card="reports"]'],
     ["leadership","operations","attendance","Attendance","people",'[data-leadership-card="attendance"]'],
     ["leadership","operations","quartermaster","Quartermaster","pack",'[data-leadership-card="quartermaster"]'],
+    ["leadership","operations","historian","Historian","book",'[data-leadership-card="historian"]'],
     ["leadership","operations","committee-minutes","Troop Committee Minutes","file",'[data-leadership-card="committee-minutes"]'],
     ["leadership","planning","meeting-plans","Meeting Plans","calendar",'[data-leadership-card="meetings"]'],
     ["leadership","planning","advancement-planning","Advancement Planning","award",'[data-leadership-card="advancement-planning"]'],

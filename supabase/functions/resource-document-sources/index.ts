@@ -3,6 +3,8 @@ import { parseFolder, listFolder, selectVerifiedUnitAccount, googleToken, visibl
 import { validateFile, readBounded, readDocumentUpload, maxBytes, maxMetadataBytes, allowedMimes } from "./files.ts";
 import { parseServiceAccountJson, encryptServiceAccount, decryptServiceAccount } from "./credentials.ts";
 import { featureFolderOperation, FeatureFolderError } from "./feature_folders.ts";
+import {historianOperation} from "./historian_operations.ts";
+import {HistorianDriveError} from "./historian_drive.ts";
 const cors={"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Cache-Control":"private, no-store","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,7 +26,7 @@ Deno.serve(withBasecampCors(async req=>{
   if(!user.ok)return reply({error:"Sign in required"},401);
   const id=(await user.json()).id;if(typeof id!=="string"||!uuid.test(id))return reply({error:"Sign in required"},401);
   stage="request";
-  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];document_id:string;event_key:string;credential_json:unknown;feature_code:string;folder_url:string;expected_version:unknown};
+  let input: {action:string;unit_id:string;resource_id:string;file_id:string;file_name:string;mime_type:string;button_id:string;folder_path:string[];document_id:string;event_key:string;credential_json:unknown;feature_code:string;folder_url:string;expected_version:unknown;record_id:string;operation_id:string;history:unknown;from_date:string;to_date:string};
   let uploadBytes:Uint8Array|null=null;
   try{
    const contentType=req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
@@ -43,8 +45,8 @@ Deno.serve(withBasecampCors(async req=>{
    const folderPath=parseFolderPath(fields.folder_path);
    if(folderPath===null)throw Error();
    input={action:stringField("action"),unit_id:stringField("unit_id"),resource_id:stringField("resource_id"),
-     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),document_id:stringField("document_id"),event_key:stringField("event_key"),folder_path:folderPath,credential_json:fields.credential_json,feature_code:stringField("feature_code"),folder_url:stringField("folder_url"),expected_version:fields.expected_version};
-   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","credential-upload","credential-verify","list","upload","download","delete","list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree","feature-folder-status","feature-folder-verify","feature-folder-save"].includes(input.action)||
+     file_id:stringField("file_id"),file_name:stringField("file_name"),mime_type:stringField("mime_type"),button_id:stringField("button_id"),document_id:stringField("document_id"),event_key:stringField("event_key"),folder_path:folderPath,credential_json:fields.credential_json,feature_code:stringField("feature_code"),folder_url:stringField("folder_url"),expected_version:fields.expected_version,record_id:stringField("record_id"),operation_id:stringField("operation_id"),history:fields.history,from_date:stringField("from_date"),to_date:stringField("to_date")};
+   if(binary!==(input.action==="upload")||!uuid.test(input.unit_id)||!["capabilities","drive-status","credential-upload","credential-verify","list","upload","download","delete","list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree","feature-folder-status","feature-folder-verify","feature-folder-save","historian-list","historian-attendance-options","historian-read","historian-view","historian-save","historian-trash","historian-sync-attendance"].includes(input.action)||
       ["list","upload"].includes(input.action)&&!uuid.test(input.resource_id)||
       ["list-navigation-folder","read-navigation-document","read-navigation-pdf","dashboard-newest-file","dashboard-folder-tree"].includes(input.action)&&!uuid.test(input.button_id)||
       ["download","delete"].includes(input.action)&&!uuid.test(input.file_id)||["feature-folder-save","feature-folder-verify"].includes(input.action)&&typeof fields.folder_url!=="string")throw Error();
@@ -100,6 +102,10 @@ Deno.serve(withBasecampCors(async req=>{
    return selectVerifiedUnitAccount(Deno.env.get("RESOURCE_DRIVE_ACCOUNTS"),Deno.env.get("RESOURCE_DRIVE_VERIFIED_UNITS"),input.unit_id);
   };
   stage=input.action;
+  if(input.action.startsWith("historian-")){
+   try{return reply(await historianOperation({input,actor:id,api,headers:privileged,fetcher,getAccount,authorizeSync:async(attendanceId)=>{const a=await rpc("get_toolbox_attendance_access",{p_unit_id:input.unit_id});if(a?.can_edit!==true)return false;const r=await rpc("get_toolbox_attendance_record",{p_unit_id:input.unit_id,p_id:attendanceId});return !!r?.id&&(a.unit_edit===true||r.roster?.some((x:any)=>x.can_edit===true));},authorize:async()=>{const a=await rpc("get_toolbox_historian_access",{p_unit_id:input.unit_id});return Number.isInteger(a?.level)&&a.level>=0&&a.level<=3?a.level:0;}}));}
+   catch(e){if(e instanceof HistorianDriveError)return reply({error:e.message},e.status);throw e;}
+  }
   if(input.action.startsWith("feature-folder-")){
    try{return reply(await featureFolderOperation({action:input.action,unit:input.unit_id,actor:id,feature:input.feature_code,url:input.folder_url,expected:input.expected_version,api,headers:privileged,fetcher,authorize:async()=>{const state=await rpc("get_toolbox_unit_admin_permissions",{p_unit_id:input.unit_id});return state?.site_admin===true&&state?.can_edit===true;},getAccount}));}
    catch(e){if(e instanceof FeatureFolderError)return reply({error:e.message},e.status);if(e instanceof DriveFolderAccessError)return reply({error:"Folder inaccessible"},403);throw e;}

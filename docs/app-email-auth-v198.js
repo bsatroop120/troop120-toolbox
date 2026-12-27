@@ -214,6 +214,7 @@ async function start() {
       reports:leadershipDestination("Reports","reports"),
       attendance:leadershipDestination("Attendance","attendance"),
       quartermaster:leadershipDestination("Quartermaster","quartermaster"),
+      historian:leadershipDestination("Historian","historian"),
       "plc-agendas":leadershipDestination("PLC Agendas","plc"),
       "plc-minutes":leadershipDestination("PLC Minutes","minutes"),
       "committee-minutes":leadershipDestination("Troop Committee Minutes","committee-minutes"),
@@ -284,7 +285,7 @@ async function start() {
   let appearanceUnit=null,appearanceReady=false,appearanceLoading=false,appearanceSaved=[],appearanceLoadSerial=0;
   const branding=window.createBasecampBranding({client,el,message,getUnit:()=>appearanceUnit,getAdminUnit:()=>canDelegate("settings")?adminUnit:null,getGeneration:()=>generation});
   void branding.refreshPublic();
-  let leadershipUnit=null,leadershipSectionAccess=null,advancementPlanningAllowed=false;
+  let leadershipUnit=null,leadershipSectionAccess=null,advancementPlanningAllowed=false,historianAllowed=false,historyAttendanceEvent=null;
   const advancementPlanning=window.createBasecampAdvancementPlanning({client,el,getUnit:()=>leadershipUnit,getGeneration:()=>generation});
   const tripPlanner=window.createBasecampTripPlanner({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
   const leadershipReports=window.createBasecampLeadershipReports({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
@@ -314,7 +315,8 @@ async function start() {
      }catch{/* An unrelated Scout or a temporary connection problem should not interrupt the dashboard. */}
    }
    el("dashboard-plc-reminder-open").addEventListener("click",()=>openPanel("leadership-reports-panel","structured-reports","troop"));
-  const attendance=window.createBasecampAttendance({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now())});
+  const attendance=window.createBasecampAttendance({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,todayKey:()=>bandLocalDateKey(Date.now()),onSaved:data=>{const unit=leadershipUnit;void client.functions.invoke("resource-document-sources",{body:{action:"historian-sync-attendance",unit_id:unit,record_id:data.id}}).catch(()=>{});if(historian.resumeAttendance(data.id)){showLeadershipSection("historian",true);browserHistory.record(["leadership-reports-panel","historian","troop"]);}}});
+  const historian=window.createBasecampHistorian({client,container:el("leadership-historian-content"),getUnit:()=>leadershipUnit,getGeneration:()=>generation,getActor:()=>currentUser,getCalendarEvents:()=>window.BasecampAttendanceRules.readCalendarEvents(client,leadershipUnit,window.BasecampEventSources),canTakeAttendance:()=>leadershipSectionAllowed("attendance"),takeAttendance:event=>{if(!leadershipSectionAllowed("attendance"))return false;historyAttendanceEvent={title:event.title,date:window.BasecampHistorianModel.dateKey(event.starts_at)};showLeadershipSection("attendance");return !el("leadership-attendance-content").hidden;}});
   const attendanceAdmin=window.createBasecampAttendanceAdmin({client,el,message,getUnit:()=>canDelegate("attendance")?adminUnit:null,getGeneration:()=>generation});
   const quartermaster=window.createBasecampQuartermaster({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,admin:false,manage:()=>openPanel("quartermaster-admin-panel")});
   const quartermasterAdmin=window.createBasecampQuartermaster({client,el,message,getUnit:()=>adminUnit||leadershipUnit,getGeneration:()=>generation,admin:true});
@@ -638,7 +640,7 @@ async function start() {
     resetBand();
     resetAnnouncements();
     resetEagles();
-    tripPlanner.reset();leadershipReports.reset();plcMinutes.reset();attendance.reset();attendanceAdmin.reset();quartermaster.reset();quartermasterAdmin.reset();leadershipUnit=null;leadershipSectionAccess=null;advancementPlanningAllowed=false;advancementPlanning.close();clearPlcReminders();syncLeadershipSectionAccess();
+    tripPlanner.reset();leadershipReports.reset();plcMinutes.reset();attendance.reset();attendanceAdmin.reset();quartermaster.reset();quartermasterAdmin.reset();leadershipUnit=null;leadershipSectionAccess=null;advancementPlanningAllowed=false;historianAllowed=false;historyAttendanceEvent=null;historian.reset();advancementPlanning.close();clearPlcReminders();syncLeadershipSectionAccess();
     branding.close();resetAppearance();mySettings.reset();quickAccess.reset();whatsNew.reset();scoutmasterMessages.reset();issueMessages.reset();resetPendingAccounts();
     mealPlanning.reset();
     el("photos-add").hidden=true;
@@ -748,6 +750,7 @@ async function start() {
     const administrationHome=id==="admin-panel"&&mode==="admin"&&tool==="administration-home";
     if(!permissionsEditor.canLeave(id))return;
     if(id!=="historian-settings-panel"&&!historianSettings.canLeave())return;
+    if(!historian.canLeave(id==="leadership-reports-panel"?tool:null))return;
     // Restore a mounted admin photo panel before switching to another route,
     // including the ordinary member Pictures & Albums view.
     el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
@@ -790,7 +793,7 @@ async function start() {
     if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview","study-guide"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
     el("leadership-navigation").hidden=true;
     if(id!=="trip-planner-panel"&&id!=="trip-drive-admin-panel")tripPlanner.close();
-    if(id!=="leadership-reports-panel"){advancementPlanning.close();leadershipReports.close();plcAgendas.close();meetingPlans.close();plcMinutes.close();attendance.close();quartermaster.reset();}
+    if(id!=="leadership-reports-panel"){historian.close();historyAttendanceEvent=null;advancementPlanning.close();leadershipReports.close();plcAgendas.close();meetingPlans.close();plcMinutes.close();attendance.close();quartermaster.reset();}
     el("patrol-navigation").hidden=true;
     for(const back of document.querySelectorAll(".patrol-center-back")){back.hidden=!patrolPanel||id==="patrol-center-panel"||back.parentElement.id!==id;if(patrolPanel)back.querySelector(".patrol-back-label").textContent="Back to "+patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));}
     if(patrolPanel)el("patrol-center-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
@@ -836,7 +839,7 @@ async function start() {
     for(const [button,panel] of [["patrol-menu-planning","meal-planning-panel"],["patrol-roster-nav","patrol-roster-panel"]]){if(id===panel)el(button).setAttribute("aria-current","page");else el(button).removeAttribute("aria-current");}
     if(patrolChecklist)el("patrol-chuck-box-nav").setAttribute("aria-current","page");else el("patrol-chuck-box-nav").removeAttribute("aria-current");
     if(activePatrolId)el("patrol-navigation-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
-    if(id==="leadership-reports-panel")showLeadershipSection(["plc","meetings","reports","structured-reports","minutes","committee-minutes","quartermaster","attendance","advancement-planning"].includes(tool)?tool:"home",true,googleAdminPanel);
+    if(id==="leadership-reports-panel")showLeadershipSection(["plc","meetings","reports","structured-reports","minutes","committee-minutes","quartermaster","attendance","advancement-planning","historian"].includes(tool)?tool:"home",true,googleAdminPanel);
     if(id==="photos-panel"){renderPhotos();void loadPhotoRecords(generation);void photoUpload.load(); }
     if(id==="bylaws-panel"){syncBylawsControls();void loadBylaws(generation); }
     if(id==="electronic-policy-panel")void electronicPolicy.open(googleAdminPanel);
@@ -945,7 +948,7 @@ async function start() {
   }
   for(const button of el("advancement-navigation").querySelectorAll("[data-rank]"))button.addEventListener("click",()=>showAdvancementRank(button.dataset.rank));
   const leadershipSectionKeys=Object.freeze({reports:"reports","structured-reports":"reports",plc:"plc-agendas",minutes:"plc-minutes","committee-minutes":"committee-minutes",attendance:"attendance",quartermaster:"quartermaster",meetings:"meeting-plans"});
-  function leadershipSectionAllowed(section){if(section==="advancement-planning")return advancementPlanningAllowed;return section==="home"||!leadershipSectionAccess||leadershipSectionAccess[leadershipSectionKeys[section]]===true;}
+  function leadershipSectionAllowed(section){if(section==="historian")return historianAllowed;if(section==="advancement-planning")return advancementPlanningAllowed;return section==="home"||!leadershipSectionAccess||leadershipSectionAccess[leadershipSectionKeys[section]]===true;}
   function syncLeadershipSectionAccess(){
     for(const b of el("leadership-navigation").querySelectorAll("[data-section]"))b.hidden=!leadershipSectionAllowed(b.dataset.section);
     for(const b of el("leadership-center").querySelectorAll("[data-leadership-card]"))b.hidden=!leadershipSectionAllowed(b.dataset.leadershipCard);
@@ -955,20 +958,20 @@ async function start() {
   }
   async function refreshLeadershipSectionAccess(unit,ticket){
     try{
-      const [{data,error},planning]=await Promise.all([client.rpc("get_toolbox_my_leadership_sections",{p_unit_id:unit}),client.rpc("can_read_toolbox_advancement_planning",{p_unit_id:unit})]);
+      const [{data,error},planning,history]=await Promise.all([client.rpc("get_toolbox_my_leadership_sections",{p_unit_id:unit}),client.rpc("can_read_toolbox_advancement_planning",{p_unit_id:unit}),client.rpc("get_toolbox_historian_access",{p_unit_id:unit})]);
       if(ticket!==generation||unit!==leadershipUnit)return;
-      advancementPlanningAllowed=!planning.error&&planning.data===true;
+      advancementPlanningAllowed=!planning.error&&planning.data===true;historianAllowed=!history.error&&history.data?.can_view===true;if(!historianAllowed&&!el("leadership-historian-content").hidden)showLeadershipSection("home",true);
       if(!advancementPlanningAllowed&&!el("leadership-advancement-planning-content").hidden)showLeadershipSection("home",true);
       if(!error&&data?.enforced===true&&data.features&&Object.values(leadershipSectionKeys).every(k=>typeof data.features[k]==="boolean"))leadershipSectionAccess=data.features;
       else if(!error&&data?.enforced===false)leadershipSectionAccess=null;
       else if(error?.code==="PGRST202"||error?.code==="42883")leadershipSectionAccess=null;
       // Other failures retain the last verified navigation state; actual
       // feature data always remains subject to its server-side predicates.
-    }catch{if(ticket===generation&&unit===leadershipUnit){advancementPlanningAllowed=false;if(!el("leadership-advancement-planning-content").hidden)showLeadershipSection("home",true);}}
+    }catch{if(ticket===generation&&unit===leadershipUnit){advancementPlanningAllowed=false;historianAllowed=false;if(!el("leadership-historian-content").hidden)showLeadershipSection("home",true);if(!el("leadership-advancement-planning-content").hidden)showLeadershipSection("home",true);}}
     if(ticket===generation&&unit===leadershipUnit)syncLeadershipSectionAccess();
   }
   function showLeadershipSection(section,fromPanel=false,adminMode=false){
-    if(!allowedPanels.has("leadership-reports-panel")||el("leadership-reports-panel").hidden||(!fromPanel&&(!el("admin-navigation").hidden||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!quartermaster.canLeave())))return;
+    if(!allowedPanels.has("leadership-reports-panel")||el("leadership-reports-panel").hidden||(!fromPanel&&(!el("admin-navigation").hidden||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!quartermaster.canLeave()||!historian.canLeave(section))))return;
     if(!leadershipSectionAllowed(section))section="home";
     syncLeadershipSectionAccess();
     resetWorkspaceContentScroll();
@@ -976,6 +979,7 @@ async function start() {
     if(section==="home"&&!adminMode)void resources.openAdditionalArea("plc-leadership");else resources.closeAdditionalArea();
     el("leadership-center-back").hidden=section==="home"||adminMode;
     el("leadership-center-back-label").textContent="Back to PLC & Leadership";
+    el("leadership-historian-content").hidden=section!=="historian";if(section==="historian")void historian.open();else historian.close(section==="attendance");
     el("leadership-advancement-planning-content").hidden=section!=="advancement-planning";
     if(section==="advancement-planning")void advancementPlanning.open();else advancementPlanning.close();
     el("leadership-report-content").hidden=section!=="reports";
@@ -995,7 +999,7 @@ async function start() {
     if(section==="minutes")plcMinutes.open();
     if(section==="structured-reports")void plcMinutes.openReports();
     if(section!=="attendance")attendance.close();
-    if(section==="attendance")attendance.open();
+    if(section==="attendance"){const event=historyAttendanceEvent;historyAttendanceEvent=null;attendance.open(event);}
     if(section!=="quartermaster")quartermaster.reset();else void quartermaster.open();
     for(const b of el("leadership-navigation").querySelectorAll("button")){if(b.dataset.section===(section==="structured-reports"?"reports":section))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
     // All leadership transitions (including in-page Back and history replay) own the directory render.
@@ -1007,6 +1011,7 @@ async function start() {
   el("leadership-center-back").addEventListener("click",()=>{
     if(!el("leadership-quartermaster-content").hidden&&quartermaster.handleBack())return;
     if(!el("leadership-minutes-content").hidden&&plcMinutes.handleBack())return;
+    if(!el("leadership-attendance-content").hidden&&historian.isHandoff()){if(attendance.canLeave())showLeadershipSection("historian");return;}
     if(!el("leadership-attendance-content").hidden&&attendance.handleBack())return;
     if(!el("leadership-report-content").hidden&&leadershipReports.handleBack())return;
     showLeadershipSection("home");
@@ -4381,7 +4386,7 @@ async function start() {
     el("first-campout-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"first-campout-title":"generic-campout-title");
     for(const content of document.querySelectorAll(
       '#resource-center-panel [data-resource-target]:not([data-resource-target="resources-annual-calendar-nav"]):not([data-resource-target="resources-eagles-nav"]),'
-      +'#leadership-center [data-leadership-card]:not([data-leadership-card="reports"]):not([data-leadership-card="attendance"]):not([data-leadership-card="quartermaster"]),'
+      +'#leadership-center [data-leadership-card]:not([data-leadership-card="reports"]):not([data-leadership-card="attendance"]):not([data-leadership-card="quartermaster"]):not([data-leadership-card="historian"]),'
       +'#packing-navigation [data-packing-category],#patrol-chuck-box-nav,[data-patrol-target="patrol-chuck-box-nav"]'
     ))content.toggleAttribute("data-administration-generic-suppressed",!resourceLegacyUnit||content.matches('#packing-navigation [data-packing-category],#patrol-chuck-box-nav,[data-patrol-target="patrol-chuck-box-nav"]'));
     el("parent-handbook-nav").toggleAttribute("data-administration-hidden",!resourceLegacyUnit);

@@ -44,11 +44,11 @@ export class DriveFolderAccessError extends Error {}
 const bytes=(s:string)=>new TextEncoder().encode(s);
 const b64url=(a:Uint8Array)=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const json64=(v:unknown)=>b64url(bytes(JSON.stringify(v)));
-export async function googleToken(account:Account,fetcher:Fetcher,readContent=false){
+export async function googleToken(account:Account,fetcher:Fetcher,readContent:boolean|"historian-write"=false){
   const pem=account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
   const key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const iat=Math.floor(Date.now()/1000);
-  const assertion=json64({alg:"RS256",typ:"JWT"})+"."+json64({iss:account.client_email,scope:readContent?"https://www.googleapis.com/auth/drive.readonly":"https://www.googleapis.com/auth/drive.metadata.readonly",aud:"https://oauth2.googleapis.com/token",iat,exp:iat+300});
+  const assertion=json64({alg:"RS256",typ:"JWT"})+"."+json64({iss:account.client_email,scope:readContent==="historian-write"?"https://www.googleapis.com/auth/drive":readContent?"https://www.googleapis.com/auth/drive.readonly":"https://www.googleapis.com/auth/drive.metadata.readonly",aud:"https://oauth2.googleapis.com/token",iat,exp:iat+300});
   const signature=new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,bytes(assertion)));
   const response=await fetcher("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:assertion+"."+b64url(signature)})});
   if(!response.ok)throw Error("Google authentication failed");

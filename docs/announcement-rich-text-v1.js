@@ -57,14 +57,14 @@
   const doc=visit(container.childNodes,0),body=validate(doc);
   return {body,rich_body:doc.some(n=>typeof n!=="string")?doc:null};
  }
- function createEditor(el){
+ function createEditor(el,{maxChars=240}={}){
   const plain=el("announcement-text"),wrap=el("announcement-rich-wrap"),editor=el("announcement-rich-editor"),toolbar=el("announcement-rich-toolbar"),counter=el("announcement-length");
   let richReady=false,enabled=false,savedRange=null;
   const selection=()=>document.getSelection(),inside=r=>r&&editor.contains(r.commonAncestorContainer);
   function remember(){const s=selection();if(s?.rangeCount&&inside(s.getRangeAt(0)))savedRange=s.getRangeAt(0).cloneRange();}
   function get(){return richReady?collect(editor):{body:normalize(plain.value),rich_body:null};}
   function update(){
-   try{const value=get();if(richReady)plain.value=value.body;counter.textContent=Array.from(value.body).length+" / 240 characters";}
+   try{const value=get();if(richReady)plain.value=value.body;counter.textContent=Array.from(value.body).length+" / "+maxChars+" characters";}
    catch{counter.textContent="Formatting too complex; simplify this message.";}
   }
   function set(row){plain.value=row?.body??"";render(editor,row,true);savedRange=null;update();}

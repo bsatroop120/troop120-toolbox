@@ -1,0 +1,29 @@
+.historian-workspace[hidden]{display:none!important}
+.historian-workspace{min-width:0}
+.historian-toolbar,.historian-actions,.historian-filters-row,.historian-attendance,.historian-rich-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.historian-toolbar{justify-content:space-between;margin-bottom:10px}
+.historian-toolbar h2{margin:0}
+.historian-workspace button{width:auto;min-height:36px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.historian-filters{display:grid;gap:8px;margin:10px 0}
+.historian-filters-row{align-items:end}
+.historian-filters-row .field{margin:0;min-width:105px;flex:0 1 170px}
+.historian-filters-row select{min-width:0;width:100%;white-space:nowrap}
+.historian-events{display:grid;gap:8px}
+.historian-events>button{justify-self:start;text-align:left;white-space:normal}
+.historian-record{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--theme-border,#b9c7bf);border-radius:8px}
+.historian-record h3,.historian-record p{margin:0 0 4px;overflow-wrap:anywhere}
+.historian-editor{display:grid;gap:12px}
+.historian-fields{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.historian-fields .field:first-child{grid-column:1/-1}
+.historian-attendance{border:1px solid var(--theme-border,#b9c7bf);border-radius:8px;padding:10px}
+.historian-attendance .field{display:flex;flex-direction:row-reverse;align-items:center;gap:6px;margin:0}
+.historian-attendance h3{width:100%;margin:0}
+.historian-rich-wrap{border:1px solid var(--theme-border,#b9c7bf);border-radius:8px;background:var(--theme-surface,#fff);color:var(--theme-deep,#173b32)}
+.historian-rich-toolbar{padding:6px;border-bottom:1px solid var(--theme-border,#b9c7bf)}
+.historian-rich-toolbar button{min-height:32px;padding:4px 8px}
+.historian-rich-editor{min-height:160px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.historian-rich-editor p{margin:0 0 .4em}
+.historian-rich-editor ul,.historian-rich-editor ol{padding-inline-start:1.5em}
+.historian-rich-editor[aria-disabled=true]{opacity:.7;cursor:not-allowed}
+.historian-workspace [hidden]{display:none!important}
+@media(max-width:580px){.historian-fields{grid-template-columns:1fr}.historian-filters-row .field{flex:1 1 130px}.historian-record{align-items:flex-start;flex-direction:column}.historian-workspace button{min-height:42px}.historian-toolbar{align-items:flex-start}.historian-rich-editor{font-size:16px}}

@@ -35,13 +35,14 @@ window.BasecampAttendanceRules={
   return {label:"Save Attendance",disabled:busy||!editing,recorded:false};
  }
 };
-window.createBasecampAttendance=function({client,el,message,getUnit,getGeneration,todayKey}){
+window.createBasecampAttendance=function({client,el,message,getUnit,getGeneration,todayKey,onSaved=()=>{}}){
  let types=[];
  const typeName=code=>types.find(t=>t.code===code)?.name||"Unknown activity type";
  const labels={unmarked:"Not marked",present:"Present",absent:"Absent",excused:"Excused"};
  const table="toolbox_attendance",pageSize=50;
  const form=el("attendance-form"),list=el("attendance-list"),roster=el("attendance-roster");
  let seq=0,active=false,ready=false,busy=false,record=null,rows=[],baseline=null,offset=0,hasMore=false,matrix=false,canWrite=false,unitEdit=false,canManage=false;
+ let adults=null,adultEnabled=false,adultRecorded=false;const adultSection=document.createElement("section");adultSection.className="attendance-patrol";adultSection.hidden=true;roster.after(adultSection);
  const rowWritable=r=>!matrix||r.can_edit===true;
  const canSave=()=>canWrite&&rows.some(rowWritable);
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -49,7 +50,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
  const filters=window.createBasecampAttendanceHistoryFilters({el,prefix:"attendance-history",onApply:()=>void loadPage(),onError:s=>status(s,true)});
  const valid=(call,unit,ticket)=>active&&call===seq&&unit===getUnit()&&ticket===getGeneration();
  const fields=()=>[el("attendance-date").value,el("attendance-type").value,el("attendance-title").value];
- const snapshot=()=>JSON.stringify([fields(),rows.map(r=>[r.member_id,r.status])]);
+ const snapshot=()=>JSON.stringify([fields(),rows.map(r=>[r.member_id,r.status]),adultEnabled?adults?.map(r=>[r.member_id,r.status]):null]);
  const dirty=()=>baseline!==null&&snapshot()!==baseline;
  function canLeave(){return !busy&&(!dirty()||window.confirm("Discard unsaved attendance changes?"));}
  function syncSaveButton(){
@@ -69,6 +70,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   el("attendance-more").disabled=busy;
   filters.controls(busy||!ready||editing);
   for(const c of form.querySelectorAll("button,select,input"))c.disabled=busy;
+  for(const c of adultSection.querySelectorAll("input,select"))c.disabled=busy||(c.type==="checkbox"?adultRecorded:!adultEnabled);
   if(matrix){
    for(const id of ["attendance-date","attendance-type","attendance-title"])el(id).disabled=busy||!canWrite||!!record&&!unitEdit;
    for(const c of roster.querySelectorAll("[data-lp-locked]"))c.disabled=busy||c.dataset.lpLocked==="true";
@@ -78,7 +80,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   syncSaveButton();
  }
  function clearEditor(){
-  record=null;rows=[];baseline=null;form.reset();roster.replaceChildren();form.hidden=true;
+  record=null;rows=[];baseline=null;adults=null;adultEnabled=false;adultRecorded=false;adultSection.hidden=true;adultSection.replaceChildren();form.reset();roster.replaceChildren();form.hidden=true;
   el("attendance-totals").textContent="";
   window.BasecampSubmissionAttribution.paint(el("attendance-submission-attribution"),null);
  }
@@ -125,9 +127,11 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   }
   tally();controls();
  }
+ function renderAdults(){adultSection.replaceChildren();adultSection.hidden=!adults;if(!adults)return;const heading=node("h3","","Adult Attendance"),toggle=node("input");toggle.type="checkbox";toggle.checked=adultEnabled;toggle.disabled=busy||adultRecorded;const choice=node("label","field","Record adult attendance");choice.prepend(toggle);adultSection.append(heading,choice);toggle.addEventListener("change",()=>{if(busy||adultRecorded)return;adultEnabled=toggle.checked;renderAdults();syncSaveButton();});if(!adultEnabled)return;for(const r of adults){const line=node("div","attendance-scout-row"),label=node("label","",r.display_name),s=node("select");s.id="attendance-adult-"+r.member_id;label.htmlFor=s.id;for(const [k,t] of Object.entries(labels))s.append(new Option(t,k));s.value=r.status;s.disabled=busy;s.addEventListener("change",()=>{if(!busy){r.status=s.value;syncSaveButton();}});line.append(label,s);adultSection.append(line);}}
+ async function loadAdults(call,unit,ticket,data=null){if(!matrix||!unitEdit){adults=null;renderAdults();return;}try{const a=data||await client.rpc("get_toolbox_attendance_adults",{p_unit_id:unit,p_id:record?.id||null}).then(r=>r.error?null:r.data);if(!valid(call,unit,ticket))return;if(!a||typeof a.recorded!=="boolean"||!Array.isArray(a.roster)||a.roster.some(r=>typeof r.member_id!=="string"||typeof r.display_name!=="string"||!Object.hasOwn(labels,r.status)))return;adults=a.roster.map(r=>({...r}));adultRecorded=a.recorded;adultEnabled=a.recorded;renderAdults();baseline=snapshot();}catch{}}
  function showEditor(saved,initialRows,events=[]){
   const checked=checkedRoster(initialRows);if(!checked.length){status("There are no active Scouts to record.",true);return;}
-  record=saved;rows=checked;form.hidden=false;el("attendance-archive").hidden=true;
+  record=saved;rows=checked;adults=null;adultEnabled=false;adultRecorded=false;adultSection.hidden=true;adultSection.replaceChildren();form.hidden=false;el("attendance-archive").hidden=true;
   el("attendance-date").value=saved?.event_date||todayKey();
   const choices=types.filter(t=>t.active||t.code===saved?.event_type);
   const selected=saved?.event_type||choices.find(t=>t.code==="troop-meeting")?.code||choices[0]?.code;
@@ -165,7 +169,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   }catch{if(valid(call,unit,ticket))status("Unable to load attendance. Refresh to try again.",true);}
   finally{if(valid(call,unit,ticket)){busy=false;controls();}}
  }
- async function open(){
+ async function open(historyEvent=null){
   reset();active=true;const unit=getUnit(),ticket=getGeneration(),call=++seq;if(!unit)return;
   busy=true;controls();status("Checking attendance access...");
   try{
@@ -184,11 +188,11 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
    const result=await client.rpc("get_toolbox_attendance_types",{p_unit_id:unit});
    if(!valid(call,unit,ticket))return;if(result.error||!Array.isArray(result.data))throw result.error||Error("Invalid activity types");
    types=result.data;filters.setTypes(types);
-   ready=true;el("attendance-archive").hidden=false;busy=false;controls();await loadPage();
+   ready=true;el("attendance-archive").hidden=false;busy=false;controls();if(historyEvent&&canWrite){await startNew(historyEvent);}else await loadPage();
   }catch{if(valid(call,unit,ticket))status("Attendance is not available yet. Refresh after the database update.",true);}
   finally{if(valid(call,unit,ticket)){busy=false;controls();}}
  }
- async function startNew(){
+ async function startNew(historyEvent=null){
   if(!active||!ready||busy||!canWrite)return;
   const unit=getUnit(),ticket=getGeneration(),call=++seq;busy=true;controls();status("Loading active Scout roster...");
   try{
@@ -196,7 +200,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
     client.rpc("get_toolbox_attendance_roster",{p_unit_id:unit}),
     window.BasecampAttendanceRules.readCalendarEvents(client,unit,window.BasecampEventSources)
    ]);
-   if(!valid(call,unit,ticket))return;if(error)throw error;showEditor(null,data,events);
+   if(!valid(call,unit,ticket))return;if(error)throw error;showEditor(null,data,events);await loadAdults(call,unit,ticket);if(!valid(call,unit,ticket))return;if(historyEvent&&!form.hidden&&unitEdit){if(historyEvent.date)el("attendance-date").value=historyEvent.date;if(historyEvent.title)el("attendance-title").value=historyEvent.title.slice(0,160);syncSaveButton();}
   }catch{if(valid(call,unit,ticket))status("Unable to load the Scout roster. Refresh or contact an administrator.",true);}
   finally{if(valid(call,unit,ticket)){busy=false;controls();}}
  }
@@ -205,7 +209,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   const unit=getUnit(),ticket=getGeneration(),call=++seq;busy=true;controls();status("Opening attendance...");
   try{
    const {data,error}=matrix?await client.rpc("get_toolbox_attendance_record",{p_unit_id:unit,p_id:id}):await window.BasecampSubmissionAttribution.select(columns=>client.from(table).select(columns).eq("unit_id",unit).eq("id",id).single(),"id,title,event_date,event_type,roster,version");
-   if(!valid(call,unit,ticket))return;if(error||!data)throw error||Error("Missing record");showEditor(data,data.roster);
+   if(!valid(call,unit,ticket))return;if(error||!data)throw error||Error("Missing record");showEditor(data,data.roster);await loadAdults(call,unit,ticket);
   }catch{if(valid(call,unit,ticket))status("Unable to open the saved attendance.",true);}
   finally{if(valid(call,unit,ticket)){busy=false;controls();}}
  }
@@ -213,15 +217,18 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   event.preventDefault();if(!active||!ready||busy||form.hidden||!canSave()||(record?.id&&!dirty()))return;
   const [date,type,rawTitle]=fields(),title=rawTitle.trim();
   if(!date||!el("attendance-date").checkValidity()||!types.some(t=>t.code===type&&(t.active||record?.event_type===type))||!title||title.length>160){status("Enter a valid date, activity type and title.",true);return;}
+  if(adultEnabled&&(!adults||adults.some(r=>r.status==="unmarked"))){status("Mark each adult before saving attendance.",true);return;}
   const unit=getUnit(),ticket=getGeneration(),call=++seq;busy=true;controls();status("Saving attendance...");
   try{
-   const {data,error}=await client.rpc("save_toolbox_attendance",{p_unit_id:unit,p_id:record?.id||null,p_event_date:date,p_event_type:type,p_title:title,p_statuses:Object.fromEntries(rows.filter(rowWritable).map(r=>[r.member_id,r.status])),p_expected_version:record?.version||0});
+   const params={p_unit_id:unit,p_id:record?.id||null,p_event_date:date,p_event_type:type,p_title:title,p_statuses:Object.fromEntries(rows.filter(rowWritable).map(r=>[r.member_id,r.status])),p_expected_version:record?.version||0};
+   if(adultEnabled)params.p_adult_statuses=Object.fromEntries(adults.map(r=>[r.member_id,r.status]));
+   const {data,error}=await client.rpc(adultEnabled?"save_toolbox_attendance_with_adults":"save_toolbox_attendance",params);
    if(!valid(call,unit,ticket))return;
    if(error){
     const safe=["Attendance management access required","Attendance changed; reopen before saving","Roster changed or invalid statuses; reopen before saving","Attendance archive capacity reached","No active Scouts to record","Select an active activity type"];
     status(error.code==="23505"?"An attendance sheet already exists for that date, type and title. Open it from history or choose a different title.":safe.includes(error.message)?error.message+".":"Unable to save attendance. Refresh and check access before retrying.",true);return;
    }
-   if(!data?.id)throw Error("Missing saved record");showEditor(data,data.roster);status("Attendance recorded successfully.");
+   if(!data?.id)throw Error("Missing saved record");showEditor(data,data.roster);await loadAdults(call,unit,ticket,data.adult_attendance||null);if(!valid(call,unit,ticket))return;status("Attendance recorded successfully.");queueMicrotask(()=>{if(valid(call,unit,ticket))onSaved(data);});
   }catch{if(valid(call,unit,ticket))status("Save status uncertain. Return to history and verify before retrying.",true);}
   finally{if(valid(call,unit,ticket)){busy=false;controls();}}
  }
