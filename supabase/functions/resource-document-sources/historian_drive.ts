@@ -19,7 +19,7 @@ export function historianDrive({root,unit,token,fetcher,excludedRoots=[]}:{root:
  async function request(url:string,method="GET",body?:unknown){
   const r=await fetcher(url,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});
   if(!r.ok){
-   if(r.status===403||r.status===404)throw new HistorianDriveError(403,"Historian folder or document access is unavailable");
+   if(r.status===403||r.status===404){if(url.startsWith(docs)){let disabled=false;try{const error=await r.json();disabled=error?.error?.details?.some((x:any)=>x.reason==="SERVICE_DISABLED")||error?.error?.errors?.some((x:any)=>x.reason==="accessNotConfigured");}catch{}throw new HistorianDriveError(403,disabled?"Enable the Google Docs API in the existing service account’s Google Cloud project, then retry.":"Google Docs editing access is unavailable for the unit service account. Verify the Google Docs API and document Editor sharing.");}throw new HistorianDriveError(403,"Historian folder or document access is unavailable");}
    if(r.status===400||r.status===409||r.status===412)throw new HistorianDriveError(409,"Google document changed or the operation was rejected; reopen before retrying");
    throw new HistorianDriveError(503,"Google document operation could not be confirmed");
   }
@@ -125,12 +125,13 @@ export function historianDrive({root,unit,token,fetcher,excludedRoots=[]}:{root:
   const m=await request(drive+"?supportsAllDrives=true&fields="+encodeURIComponent(fields),"POST",{name,mimeType:docMime,parents:[parent.id],appProperties:p});
   check(validId(m.id));await verifyDocument(m.id,recordId,true);return m.id as string;
  }
- async function read(fileId:string,recordId:string){
-  await verifyDocument(fileId,recordId);
+ async function documentBody(fileId:string){
   const doc=await request(docs+fileId);
   check(doc.documentId===fileId&&typeof doc.revisionId==="string"&&Array.isArray(doc.body?.content),"Invalid history document");
   return doc;
  }
+ async function preflight(fileId:string,recordId:string){await existingDocument(fileId,recordId);return documentBody(fileId);}
+ async function read(fileId:string,recordId:string){await verifyDocument(fileId,recordId);return documentBody(fileId);}
  async function replace(fileId:string,recordId:string,expectedRevision:string,requests:unknown[]){
   await verifyDocument(fileId,recordId,true);
   check(typeof expectedRevision==="string"&&expectedRevision.length>0&&requests.length>0,"A document revision is required");
@@ -155,5 +156,5 @@ export function historianDrive({root,unit,token,fetcher,excludedRoots=[]}:{root:
   const result=await request(drive+"/"+fileId+"?supportsAllDrives=true&fields=id,trashed","PATCH",{trashed:true});
   check(result?.id===fileId&&result.trashed===true,"Move to Trash could not be confirmed");
  }
- return {discover,existingDocument,adopt,findRecord,createOrRecover,read,replace,renameAndMove,trash,verifyDocument};
+ return {discover,existingDocument,preflight,adopt,findRecord,createOrRecover,read,replace,renameAndMove,trash,verifyDocument};
 }

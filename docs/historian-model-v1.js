@@ -15,6 +15,7 @@
   const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(date(v))).map(p=>[p.type,p.value]));
   return parts.year+"-"+parts.month+"-"+parts.day;
  };
+ function durationDays(start,end){const a=dateKey(start),b=dateKey(end);return a&&b&&b>=a?Math.round((Date.parse(b)-Date.parse(a))/86400000)+1:null;}
  function duration(start,end){
   const a=date(start),b=date(end);
   return Number.isFinite(a)&&Number.isFinite(b)&&b>=a?Math.round((b-a)/60000):null;
@@ -81,5 +82,5 @@
    return terms.every(term=>hay.includes(term));
   }).sort((a,b)=>date(b.starts_at)-date(a.starts_at)||String(a.id).localeCompare(String(b.id)));
  }
- return Object.freeze({eligibleCalendarEvents,attendanceSnapshot,photoLink,publishErrors,fileName,filterRecords,duration,dateKey});
+ return Object.freeze({eligibleCalendarEvents,attendanceSnapshot,photoLink,publishErrors,fileName,filterRecords,duration,durationDays,dateKey});
 });
