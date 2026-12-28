@@ -1,5 +1,5 @@
 /* Scout-centered family directory; display only, no authorization changes. */
-#family-directory[hidden],#directory-table-region[hidden],#inactive-directory-section[hidden],#family-view-note[hidden],#unlinked-view-note[hidden],#directory-request-note[hidden]{display:none!important}
+#family-directory[hidden],#inactive-adult-directory[hidden],#directory-table-region[hidden],#inactive-directory-section[hidden],#family-view-note[hidden],#unlinked-view-note[hidden],#directory-request-note[hidden]{display:none!important}
 #family-directory{margin:12px 0 16px}
 #admin-panel #family-view-note,#admin-panel #unlinked-view-note{margin:6px 0;color:#52615a}
 .family-directory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
@@ -74,6 +74,7 @@
 
 /* Inactive Scouts remain hidden until their section is explicitly expanded. */
 #inactive-scout-families[hidden]{display:none!important}
+#inactive-adults[hidden]{display:none!important}
 #admin-panel .family-directory-inactive{margin-top:14px}
 #admin-panel .family-directory-inactive .family-directory-section-title{margin:0}
 #admin-panel button.family-directory-inactive-toggle{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:34px;padding:7px 10px;font-size:13px;font-weight:650;text-align:left;border:1px solid var(--theme-border,#dde3dc);background:var(--theme-surface,#f1f5ef);color:var(--theme-deep,#173b32);border-radius:6px;box-shadow:none}
@@ -84,6 +85,9 @@
 #inactive-family-directory[hidden]{display:none!important}
 #inactive-family-directory{margin-top:28px;margin-bottom:12px}
 #inactive-family-directory .family-directory-inactive{margin-top:0}
+#inactive-adult-directory[hidden]{display:none!important}
+#inactive-adult-directory{margin-top:20px;margin-bottom:12px}
+#inactive-adult-directory .family-directory-inactive{margin-top:0}
 
 /* Standalone adults and accounts use the same compact family-directory cards. */
 #admin-panel .family-directory-standalone-header{padding:7px 8px 7px 10px}

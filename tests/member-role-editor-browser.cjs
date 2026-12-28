@@ -4,6 +4,7 @@ const {chromium}=require("playwright"),{activeAsset,linkedAssets}=require("./act
 const html=fs.readFileSync("docs/index.html","utf8");
 const app=fs.readFileSync("docs/"+activeAsset("app-email-auth"),"utf8");
 const block=(start,end)=>{const a=app.indexOf(start),b=app.indexOf(end,a);assert.ok(a>=0&&b>a);return app.slice(a,b)};
+const inactiveCode=block("  function renderInactiveAdults(","  function renderDirectory(");
 const code=block("  function closeManage()","  function clearDirectory(")+block("  function requestManageClose()","  function requestState(")+block("  function roleSelector(","  function requestItem(")+block("  function memberRoleReference(","  async function deleteMemberWithCleanup(")+block("  async function changeMember(","  async function review(");
 const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSync(path.join("docs",p),"utf8"));
 (async()=>{const browser=await chromium.launch({headless:true});try{
@@ -27,18 +28,22 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
     const message=(id,text,error=false)=>{el("manage-message").textContent=text;el("manage-message").dataset.error=String(error)};
     const setAdminBusy=value=>{adminBusy=value};
     const calls=[],confirms=[];
+    let inactiveAdultFamiliesExpanded=false;const directoryMemberMap=new Map(),familyLinks=()=>[],managed=[];
+    const openManage=row=>managed.push(row.member.id);
+    const renderInactiveAdults=eval(inactiveCode+"\nrenderInactiveAdults;");
     window.confirm=text=>{confirms.push(text);return confirmResult};
     const client={rpc:async(fn,args)=>{calls.push({fn,args});return fail?{error:{message:"Denied"}}:{error:null}}};
     const loadAdmin=async()=>{el("manage-dialog").close();el("manage-content").replaceChildren();return true;};
     const member={id:"fictional-member",display_name:"Fictional Adult",member_type:"adult",active:true};
     const buildRolePanel=eval(code+"\nmemberTools;");
-    window.__roleTest={calls,confirms,setConfirm:v=>{confirmResult=v},setFail:v=>{fail=v},mount(roles=["leader"],self=false,site=true){
+    window.__roleTest={calls,confirms,managed,setConfirm:v=>{confirmResult=v},setFail:v=>{fail=v},renderInactiveAdults(){renderInactiveAdults([{name:"Fictional Inactive Adult",email:"adult@example.invalid",profileId:"fictional-account",roles:["leader","parent"],member:{id:"inactive-adult",display_name:"Fictional Inactive Adult",member_type:"adult",active:false}}],el("inactive-adult-directory"));},mount(roles=["leader"],self=false,site=true){
        siteAdminMode=site;const tools=buildRolePanel(member,roles,{self,permanent:false,profileId:"fictional-account"},1);
        el("manage-content").replaceChildren(tools.roles);if(!el("manage-dialog").open)el("manage-dialog").showModal();
        return tools.roleDraft.hasPending();
     }};
+    window.__roleTest.renderInactiveAdults();
     window.__roleTest.mount();
-  },{code,mode});
+  },{code,inactiveCode,mode});
   const panel=page.locator(".member-role-panel"),select=panel.locator("select"),assign=panel.getByRole("button",{name:"Assign selected role"}),save=panel.getByRole("button",{name:"Save",exact:true}),cancel=panel.getByRole("button",{name:"Cancel change"});
   await panel.waitFor({state:"visible"});assert.deepEqual(await panel.locator("dt").allTextContents(),["Site Admin","Troop Admin","Adult Leader","Parent / Guardian","Scout"]);
   assert.deepEqual(await panel.locator("dd").allTextContents(),[
@@ -48,6 +53,15 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
     "Access to linked Scouts, advancement, events, RSVP, resources, posts and authorized chats.",
     "Access to personal advancement, patrol activities, events, leadership responsibilities, resources and authorized communications."
   ]);assert.equal(await select.evaluate(e=>e.getBoundingClientRect().width<=245),true);
+  const inactive=page.locator("#inactive-adult-directory");
+  const inactiveToggle=inactive.getByRole("button",{name:"Inactive Adults (1)"});
+  assert.equal(await inactive.isVisible(),true);assert.equal(await inactiveToggle.getAttribute("aria-expanded"),"false");
+  assert.equal(await inactive.locator(".family-directory-grid").isHidden(),true);
+  await inactiveToggle.click();assert.equal(await inactiveToggle.getAttribute("aria-expanded"),"true");
+  assert.equal(await inactive.locator(".family-directory-grid").isVisible(),true);
+  assert.equal(await inactive.getByText("Fictional Inactive Adult",{exact:true}).count(),1);
+  await inactive.getByRole("button",{name:"Manage Fictional Inactive Adult"}).click();
+  assert.deepEqual(await page.evaluate(()=>window.__roleTest.managed),["inactive-adult"]);
   const positions=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();const row=r(".member-role-actions"),a=r(".member-role-assign"),s=r(".member-role-save");return{rowRight:row.right,saveRight:s.right,aBottom:a.bottom,sBottom:s.bottom}});
   assert.ok(Math.abs(positions.aBottom-positions.sBottom)<3,"Save aligned with Assign");
   assert.ok(Math.abs(positions.rowRight-positions.saveRight)<3,"Save at far right");
@@ -86,5 +100,5 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   await page.evaluate(()=>window.__roleTest.mount(["leader"],false,false));assert.equal(await panel.locator('option[value="admin"],option[value="unit_admin"]').count(),0);
   await page.close();
  }
- console.log("PASS: compact role definitions and responsive Save alignment; staging, cancellation, authorized RPC, failure and protected accounts.");
+console.log("PASS: inactive adult disclosure and Manage control; compact role definitions and responsive Save alignment; staging, cancellation, authorized RPC, failure and protected accounts.");
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

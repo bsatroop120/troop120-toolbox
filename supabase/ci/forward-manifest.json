@@ -7884,5 +7884,49 @@
     ],
     "test": "supabase/tests/20261228170000b_historian_document_intent.sql",
     "git_blob": "460e4bc3f2524b272ee36e24346d2b83d0e85efa"
+  },
+  {
+    "version": "20261228180000",
+    "path": "supabase/migrations/20261228180000_inactive_adult_roles.sql",
+    "requires": [
+      "schema:toolbox_private",
+      "table:public.members",
+      "column:public.members.",
+      "constraint:public.members.",
+      "table:public.member_accounts",
+      "column:public.member_accounts.",
+      "constraint:public.member_accounts.",
+      "table:public.user_roles",
+      "column:public.user_roles.",
+      "constraint:public.user_roles.",
+      "table:public.family_relationships",
+      "column:public.family_relationships.",
+      "constraint:public.family_relationships.",
+      "table:public.toolbox_adult_positions",
+      "column:public.toolbox_adult_positions.",
+      "constraint:public.toolbox_adult_positions.",
+      "table:public.audit_logs",
+      "column:public.audit_logs.",
+      "constraint:public.audit_logs.",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.lock_unit_permission(",
+      "function:toolbox_private.adult_permission_target_allowed(",
+      "function:public.set_toolbox_member_active(p_unit_id uuid, p_member_id uuid, p_active boolean)"
+    ],
+    "creates": [
+      "table:toolbox_private.inactive_adult_roles",
+      "column:toolbox_private.inactive_adult_roles.",
+      "constraint:toolbox_private.inactive_adult_roles.",
+      "index:toolbox_private.inactive_adult_roles_",
+      "table:toolbox_private.inactive_adult_positions",
+      "column:toolbox_private.inactive_adult_positions.",
+      "constraint:toolbox_private.inactive_adult_positions.",
+      "index:toolbox_private.inactive_adult_positions_"
+    ],
+    "alters": [
+      "function:public.set_toolbox_member_active(p_unit_id uuid, p_member_id uuid, p_active boolean)"
+    ],
+    "test": "supabase/tests/20261228180000b_inactive_adult_roles.sql",
+    "git_blob": "ccdce437f667091282045f1ab6a7e17cd66989de"
   }
 ]
