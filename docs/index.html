@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="./advancement-nav-v10.css?v=desktop-workspace-1">
 <link rel="stylesheet" href="./advancement-merit-badges-v1.css">
 <link rel="stylesheet" href="./leadership-nav-v1.css">
-<link rel="stylesheet" href="./attendance-v5.css">
+<link rel="stylesheet" href="./attendance-v5.css?v=attendance-refresh-1">
 <link rel="stylesheet" href="./quartermaster-v5.css">
 <script src="./mobile-preview-start-v5.js?v=mobile-onboarding-1"></script>
 <script src="./personal-appearance-v2.js"></script>
@@ -119,14 +119,14 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css?v=denim-linen-1">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v197.js?v=20261227"></script>
+<script defer src="./whats-new-v197.js?v=20261228"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js?v=base-camp-restore-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=base-camp-restore-1"></script>
 <script defer src="./email-auth-config-v3.js"></script>
 <script defer src="./email-auth-v6.js?v=password-default-1"></script>
 <script defer src="./attendance-history-filters-v2.js"></script>
-<script defer src="./attendance-v7.js?v=historian-handoff-1"></script>
+<script defer src="./attendance-v7.js?v=attendance-refresh-1"></script>
 <script defer src="./historian-model-v1.js"></script>
 <script defer src="./historian-workspace-v1.js"></script>
 <link rel="stylesheet" href="./historian-workspace-v1.css">
@@ -525,14 +525,14 @@
 <div class="attendance-filter-actions"><button type="submit">Filter</button><button id="attendance-history-filter-clear" class="secondary" type="button">Clear Filters</button></div>
 </form><p class="small attendance-filter-count" id="attendance-history-filter-count" aria-live="polite"></p><h3>Attendance History</h3><div id="attendance-list"></div><button id="attendance-more" type="button" class="secondary" hidden>Load More</button></div>
 <form id="attendance-form" hidden>
-<div class="attendance-editor-top"><h3 id="attendance-editor-heading">New Attendance</h3><button id="attendance-back" type="button" class="secondary">Back to Attendance History</button></div>
+<div class="attendance-editor-top"><h3 id="attendance-editor-heading">New Attendance</h3><button id="attendance-print" type="button" class="secondary">Print</button></div>
 <div class="attendance-fields">
 <div class="field"><label for="attendance-date">Date</label><input id="attendance-date" type="date" min="2000-01-01" max="2100-12-31" required></div>
 <div class="field"><label for="attendance-type">Activity type</label><select id="attendance-type" required></select></div>
 <div class="field"><label for="attendance-title">Activity name</label><input id="attendance-title" maxlength="160" required></div>
 </div>
-<p id="attendance-totals" aria-live="polite"></p><div id="attendance-roster"></div>
-<p class="small">Unmarked Scouts are not counted as absent. Attendance is a Basecamp activity record, not an official Scoutbook advancement update.</p>
+<h3 class="attendance-section-heading">Scout Attendance</h3><p id="attendance-totals" aria-live="polite"></p><div id="attendance-roster"></div><section id="attendance-adult-section" hidden></section><p id="attendance-combined" aria-live="polite"></p>
+<p class="small">Attendance is a Basecamp activity record, not an official Scoutbook advancement update.</p>
 <div class="attendance-editor-footer"><button type="submit" id="attendance-save">Save Attendance</button><button id="attendance-delete" class="secondary" type="button" hidden>Delete Attendance</button></div>
 <p id="attendance-submission-attribution" class="small" hidden></p></form>
 </section>

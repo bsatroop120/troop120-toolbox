@@ -29,6 +29,10 @@ window.BasecampAttendanceRules={
    return sources.merge(band?.events,google?.events,scoutbook?.events,visibility);
   }catch{return [];}
  },
+ counts(rows){
+  const count={present:0,absent:0,excused:0,unmarked:0};for(const r of rows)count[r.status]++;return count;
+ },
+ statuses(rows){return Object.fromEntries(rows.map(r=>[r.member_id,r.status==="unmarked"?"absent":r.status]));},
  saveState({busy,editing,recorded,dirty}){
   if(busy&&editing)return {label:"Saving Attendance…",disabled:true,recorded:false};
   if(editing&&recorded&&!dirty)return {label:"Attendance Recorded",disabled:true,recorded:true};
@@ -42,7 +46,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
  const table="toolbox_attendance",pageSize=50;
  const form=el("attendance-form"),list=el("attendance-list"),roster=el("attendance-roster");
  let seq=0,active=false,ready=false,busy=false,record=null,rows=[],baseline=null,offset=0,hasMore=false,matrix=false,canWrite=false,unitEdit=false,canManage=false;
- let adults=null,adultEnabled=false,adultRecorded=false;const adultSection=document.createElement("section");adultSection.className="attendance-patrol";adultSection.hidden=true;roster.after(adultSection);
+ let adults=null,adultEnabled=false,adultRecorded=false,adultEdit=false;const adultSection=el("attendance-adult-section");
  const rowWritable=r=>!matrix||r.can_edit===true;
  const canSave=()=>canWrite&&rows.some(rowWritable);
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -70,17 +74,18 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   el("attendance-more").disabled=busy;
   filters.controls(busy||!ready||editing);
   for(const c of form.querySelectorAll("button,select,input"))c.disabled=busy;
-  for(const c of adultSection.querySelectorAll("input,select"))c.disabled=busy||(c.type==="checkbox"?adultRecorded:!adultEnabled);
+  for(const c of adultSection.querySelectorAll("input,select,button"))c.disabled=busy||!adultEdit||(c.type==="checkbox"?adultRecorded:!adultEnabled);
   if(matrix){
    for(const id of ["attendance-date","attendance-type","attendance-title"])el(id).disabled=busy||!canWrite||!!record&&!unitEdit;
    for(const c of roster.querySelectorAll("[data-lp-locked]"))c.disabled=busy||c.dataset.lpLocked==="true";
   }
   el("attendance-delete").hidden=!matrix||!canManage||!record?.id||!editing;
+  el("attendance-print").hidden=!editing;
   for(const c of list.querySelectorAll("button"))c.disabled=busy;
   syncSaveButton();
  }
  function clearEditor(){
-  record=null;rows=[];baseline=null;adults=null;adultEnabled=false;adultRecorded=false;adultSection.hidden=true;adultSection.replaceChildren();form.reset();roster.replaceChildren();form.hidden=true;
+  record=null;rows=[];baseline=null;adults=null;adultEnabled=false;adultRecorded=false;adultEdit=false;adultSection.hidden=true;adultSection.replaceChildren();form.reset();roster.replaceChildren();form.hidden=true;
   el("attendance-totals").textContent="";
   window.BasecampSubmissionAttribution.paint(el("attendance-submission-attribution"),null);
  }
@@ -88,10 +93,12 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   seq++;active=false;ready=false;busy=false;offset=0;hasMore=false;matrix=false;canWrite=false;unitEdit=false;canManage=false;types=[];filters.reset();el("attendance-type").replaceChildren();clearEditor();list.replaceChildren();
   el("attendance-archive").hidden=true;status("");controls();
  }
+ const countText=c=>c.present+" present · "+c.absent+" absent · "+c.excused+" excused"+(c.unmarked?" · "+c.unmarked+" not marked":"");
  function tally(){
-  const count={present:0,absent:0,excused:0,unmarked:0};
-  for(const r of rows)count[r.status]++;
-  el("attendance-totals").textContent=rows.length+" Scouts · "+count.present+" present · "+count.absent+" absent · "+count.excused+" excused · "+count.unmarked+" not marked";
+  const scouts=window.BasecampAttendanceRules.counts(rows),adult=adultEnabled&&adults?window.BasecampAttendanceRules.counts(adults):null;
+  el("attendance-totals").textContent=rows.length+" Scouts · "+countText(scouts);
+  el("attendance-combined").textContent="Total present: "+(scouts.present+(adult?.present||0))+(adult?"":" (Scouts only; adult attendance "+(adults?"not recorded":"not available")+")");
+  const adultTotals=el("attendance-adult-totals");if(adultTotals)adultTotals.textContent=adult?adults.length+" adults · "+countText(adult):"Adult attendance not recorded";
  }
  function checkedRoster(value){
   if(!Array.isArray(value)||value.length>500)throw Error("Invalid roster");
@@ -127,11 +134,41 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   }
   tally();controls();
  }
- function renderAdults(){adultSection.replaceChildren();adultSection.hidden=!adults;if(!adults)return;const heading=node("h3","","Adult Attendance"),toggle=node("input");toggle.type="checkbox";toggle.checked=adultEnabled;toggle.disabled=busy||adultRecorded;const choice=node("label","field","Record adult attendance");choice.prepend(toggle);adultSection.append(heading,choice);toggle.addEventListener("change",()=>{if(busy||adultRecorded)return;adultEnabled=toggle.checked;renderAdults();syncSaveButton();});if(!adultEnabled)return;for(const r of adults){const line=node("div","attendance-scout-row"),label=node("label","",r.display_name),s=node("select");s.id="attendance-adult-"+r.member_id;label.htmlFor=s.id;for(const [k,t] of Object.entries(labels))s.append(new Option(t,k));s.value=r.status;s.disabled=busy;s.addEventListener("change",()=>{if(!busy){r.status=s.value;syncSaveButton();}});line.append(label,s);adultSection.append(line);}}
- async function loadAdults(call,unit,ticket,data=null){if(!matrix||!unitEdit){adults=null;renderAdults();return;}try{const a=data||await client.rpc("get_toolbox_attendance_adults",{p_unit_id:unit,p_id:record?.id||null}).then(r=>r.error?null:r.data);if(!valid(call,unit,ticket))return;if(!a||typeof a.recorded!=="boolean"||!Array.isArray(a.roster)||a.roster.some(r=>typeof r.member_id!=="string"||typeof r.display_name!=="string"||!Object.hasOwn(labels,r.status)))return;adults=a.roster.map(r=>({...r}));adultRecorded=a.recorded;adultEnabled=a.recorded;renderAdults();baseline=snapshot();}catch{}}
+ function renderAdults(){
+  adultSection.replaceChildren();adultSection.hidden=!adults;if(!adults){tally();return;}
+  adultSection.append(node("h3","attendance-section-heading","Adult Attendance"));
+  if(adultEdit){
+   const toggle=node("input");toggle.type="checkbox";toggle.checked=adultEnabled;toggle.disabled=busy||adultRecorded;
+   const choice=node("label","attendance-adult-toggle");choice.append(toggle,node("span","","Record adult attendance"));adultSection.append(choice);
+   toggle.addEventListener("change",()=>{if(busy||adultRecorded||!adultEdit)return;adultEnabled=toggle.checked;renderAdults();controls();});
+  }
+  const summary=node("div","attendance-adult-summary"),totals=node("p");totals.id="attendance-adult-totals";totals.setAttribute("aria-live","polite");summary.append(totals);
+  if(adultEnabled&&adultEdit){const all=node("button","secondary attendance-small-button","Mark unmarked present");all.type="button";all.addEventListener("click",()=>{if(busy||!adultEdit)return;for(const r of adults)if(r.status==="unmarked")r.status="present";renderAdults();controls();});summary.append(all);}
+  adultSection.append(summary);
+  if(adultEnabled){
+   const grid=node("div","attendance-adult-grid"),columns=Math.min(3,Math.max(1,adults.length));grid.style.setProperty("--adult-columns",columns);
+   for(let i=0;i<columns;i++){
+    const card=node("div","attendance-patrol"),first=Math.floor(i*adults.length/columns),last=Math.floor((i+1)*adults.length/columns);
+    for(const r of adults.slice(first,last)){
+     const line=node("div","attendance-scout-row"),label=node("label","",r.display_name),select=node("select");select.id="attendance-adult-"+r.member_id;label.htmlFor=select.id;
+     for(const [k,t] of Object.entries(labels))select.append(new Option(t,k));select.value=r.status;select.dataset.status=r.status;select.disabled=busy||!adultEdit;
+     select.addEventListener("change",()=>{if(busy||!adultEdit)return;r.status=select.value;select.dataset.status=r.status;tally();syncSaveButton();});line.append(label,select);card.append(line);
+    }grid.append(card);
+   }adultSection.append(grid);
+  }tally();
+ }
+ async function loadAdults(call,unit,ticket,data=null){
+  if(!matrix){adults=null;renderAdults();return;}
+  try{
+   const a=data||await client.rpc("get_toolbox_attendance_adults",{p_unit_id:unit,p_id:record?.id||null}).then(r=>r.error?null:r.data);
+   if(!valid(call,unit,ticket))return;
+   if(!a||typeof a.recorded!=="boolean"||!Array.isArray(a.roster)||a.roster.some(r=>typeof r.member_id!=="string"||typeof r.display_name!=="string"||!Object.hasOwn(labels,r.status)))return;
+   adults=a.roster.map(r=>({...r}));adultRecorded=a.recorded;adultEnabled=a.recorded;adultEdit=unitEdit&&a.can_edit===true;renderAdults();baseline=snapshot();
+  }catch{}
+ }
  function showEditor(saved,initialRows,events=[]){
   const checked=checkedRoster(initialRows);if(!checked.length){status("There are no active Scouts to record.",true);return;}
-  record=saved;rows=checked;adults=null;adultEnabled=false;adultRecorded=false;adultSection.hidden=true;adultSection.replaceChildren();form.hidden=false;el("attendance-archive").hidden=true;
+  record=saved;rows=checked;adults=null;adultEnabled=false;adultRecorded=false;adultEdit=false;adultSection.hidden=true;adultSection.replaceChildren();form.hidden=false;el("attendance-archive").hidden=true;
   el("attendance-date").value=saved?.event_date||todayKey();
   const choices=types.filter(t=>t.active||t.code===saved?.event_type);
   const selected=saved?.event_type||choices.find(t=>t.code==="troop-meeting")?.code||choices[0]?.code;
@@ -147,6 +184,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   const row=node("div","attendance-archive-row"),info=node("div","attendance-archive-info");
   const attribution=node("small");window.BasecampSubmissionAttribution.paint(attribution,r);
   info.append(node("strong","",r.title),node("small","",r.event_date+" · "+typeName(r.event_type)),attribution);
+  const scout=r.scout_counts||(Array.isArray(r.roster)?window.BasecampAttendanceRules.counts(r.roster):null);if(scout){const adult=r.adult_counts;info.append(node("small","","Scouts: "+countText(scout)+(adult?" | Adults: "+countText(adult)+" | Total present: "+(scout.present+adult.present):" | Adult attendance "+(r.adult_recorded===false?"not recorded":"not available"))));}
   const b=node("button","secondary attendance-small-button","Open");b.type="button";b.disabled=busy;
   b.addEventListener("click",()=>void openRecord(r.id));row.append(info,b);return row;
  }
@@ -158,7 +196,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
    if(!append){list.replaceChildren();offset=0;hasMore=false;filters.clearCount();controls();}
    let response;
    if(matrix){const c=filters.criteria();const out=await client.rpc("list_toolbox_attendance_records",{p_unit_id:unit,p_offset:start,p_name:c.name,p_type:c.type,p_from:c.from||null,p_to:c.to||null,p_sort:c.sort});response={data:out.data?.records,count:out.data?.count,error:out.error};if(!response.error&&!Array.isArray(response.data))throw Error("Invalid scoped history");}
-   else response=await window.BasecampSubmissionAttribution.select(columns=>filters.query(client.from(table).select(columns,{count:"exact"}).eq("unit_id",unit)).range(start,start+pageSize),"id,title,event_date,event_type");
+   else response=await window.BasecampSubmissionAttribution.select(columns=>filters.query(client.from(table).select(columns,{count:"exact"}).eq("unit_id",unit)).range(start,start+pageSize),"id,title,event_date,event_type,roster");
    const {data,error,count}=response;
    if(!valid(call,unit,ticket))return;if(error)throw error;
    const result=data||[],shown=result.slice(0,pageSize);
@@ -217,12 +255,11 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
   event.preventDefault();if(!active||!ready||busy||form.hidden||!canSave()||(record?.id&&!dirty()))return;
   const [date,type,rawTitle]=fields(),title=rawTitle.trim();
   if(!date||!el("attendance-date").checkValidity()||!types.some(t=>t.code===type&&(t.active||record?.event_type===type))||!title||title.length>160){status("Enter a valid date, activity type and title.",true);return;}
-  if(adultEnabled&&(!adults||adults.some(r=>r.status==="unmarked"))){status("Mark each adult before saving attendance.",true);return;}
   const unit=getUnit(),ticket=getGeneration(),call=++seq;busy=true;controls();status("Saving attendance...");
   try{
-   const params={p_unit_id:unit,p_id:record?.id||null,p_event_date:date,p_event_type:type,p_title:title,p_statuses:Object.fromEntries(rows.filter(rowWritable).map(r=>[r.member_id,r.status])),p_expected_version:record?.version||0};
-   if(adultEnabled)params.p_adult_statuses=Object.fromEntries(adults.map(r=>[r.member_id,r.status]));
-   const {data,error}=await client.rpc(adultEnabled?"save_toolbox_attendance_with_adults":"save_toolbox_attendance",params);
+   const params={p_unit_id:unit,p_id:record?.id||null,p_event_date:date,p_event_type:type,p_title:title,p_statuses:window.BasecampAttendanceRules.statuses(rows.filter(rowWritable)),p_expected_version:record?.version||0};
+   if(adultEnabled&&adultEdit)params.p_adult_statuses=window.BasecampAttendanceRules.statuses(adults);
+   const {data,error}=await client.rpc(adultEnabled&&adultEdit?"save_toolbox_attendance_with_adults":"save_toolbox_attendance",params);
    if(!valid(call,unit,ticket))return;
    if(error){
     const safe=["Attendance management access required","Attendance changed; reopen before saving","Roster changed or invalid statuses; reopen before saving","Attendance archive capacity reached","No active Scouts to record","Select an active activity type"];
@@ -243,7 +280,15 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
  el("attendance-more").addEventListener("click",()=>void loadPage(true));
  el("attendance-type").addEventListener("change",()=>{if(!record&&types.some(t=>t.name===el("attendance-title").value))el("attendance-title").value=typeName(el("attendance-type").value);});
  function handleBack(){if(!active||form.hidden)return false;if(canLeave()){clearEditor();el("attendance-archive").hidden=false;controls();void loadPage();}return true;}
- el("attendance-back").addEventListener("click",handleBack);
+ el("attendance-print").addEventListener("click",()=>{
+  if(busy||form.hidden)return;
+  const output=node("section","attendance-print-sheet");output.append(node("h1","",fields()[2]),node("p","",fields()[0]+" · "+typeName(fields()[1])),node("p","",el("attendance-combined").textContent));
+  function printRows(title,items){output.append(node("h2","",title));for(const r of items)output.append(node("p","",r.display_name+" — "+labels[r.status]));}
+  printRows("Scout Attendance",rows);if(adultEnabled&&adults)printRows("Adult Attendance",adults);else output.append(node("p","","Adult attendance "+(adults?"not recorded":"not available")));
+  document.body.append(output);document.body.classList.add("attendance-printing");
+  try{window.print();}finally{document.body.classList.remove("attendance-printing");output.remove();}
+ });
+
  form.addEventListener("input",syncSaveButton);
  form.addEventListener("change",syncSaveButton);
  form.addEventListener("submit",save);
