@@ -69,3 +69,25 @@
 body.mobile-basecamp #posts-chats-panel .pc-layout{grid-template-columns:minmax(0,1fr);gap:12px}
 body.mobile-basecamp #posts-chats-panel .pc-menu-column{position:static;border-right:0;padding-right:0}
 body.mobile-basecamp #posts-chats-panel .pc-submenu{max-height:240px;overflow:auto;border-bottom:1px solid var(--theme-border,#dce4da);padding:0 0 9px}
+
+/* Posts and supervised chats: scoped presentation refresh. */
+#posts-chats-panel .pc-submenu button{border-radius:10px}
+#posts-chats-panel .pc-submenu button[aria-current="page"]{box-shadow:inset 3px 0 #c4a96c}
+#posts-chats-panel #pc-post-list>.pc-post{border-radius:14px;box-shadow:0 3px 12px #263f5314}
+#posts-chats-panel #pc-post-list .pc-post-actions{justify-content:flex-start;padding:4px 12px;background:transparent}
+#posts-chats-panel #pc-post-list .pc-comment-toggle{width:auto;min-height:36px;padding:5px 10px;border-radius:18px;font-size:13px}
+#posts-chats-panel .pc-chat-heading{padding:14px 16px;border-radius:12px 12px 0 0;background:var(--theme-deep,#2c4c64);border-bottom:0}
+#posts-chats-panel #cr-managed-conversation .cr-safety{margin:0;border-radius:0;border-width:0 0 0 3px;white-space:normal;overflow:visible}
+#posts-chats-panel #cr-members{padding:8px 14px;margin:0;font-size:12px;background:var(--theme-surface,#f1f5ef);overflow-wrap:anywhere}
+#posts-chats-panel #cr-managed-conversation #cr-messages{height:clamp(260px,48dvh,640px);max-height:none;margin:0;padding:16px;gap:8px;background:var(--theme-surface,#f4f7f8)}
+#posts-chats-panel #cr-messages .pc-bubble{max-width:min(78%,680px);border-radius:14px 14px 14px 4px;box-shadow:0 2px 6px #1d334010}
+#posts-chats-panel #cr-messages .pc-bubble[data-mine=true]{border-radius:14px 14px 4px 14px;background:var(--theme-selected,#e6eef4)}
+#posts-chats-panel #cr-messages .pc-entry-head time{font-size:12px;white-space:normal}
+#posts-chats-panel #cr-messages .pc-body{overflow-wrap:anywhere;word-break:break-word}
+#posts-chats-panel .pc-date-separator{align-self:center;font-size:12px;color:var(--theme-deep,#365c7a);padding:4px 10px;border-radius:12px;background:var(--theme-canvas,#fff)}
+#posts-chats-panel #cr-form{padding:12px;border:1px solid var(--theme-border,#dce4da);border-radius:0 0 12px 12px;background:var(--theme-canvas,#fff)}
+#posts-chats-panel #cr-form textarea{min-height:44px;max-height:180px;border-radius:12px;resize:vertical}
+#posts-chats-panel #cr-form button{min-height:38px;border-radius:9px}
+:root[data-basecamp-appearance="dark"] #posts-chats-panel #cr-managed-conversation .cr-safety{background:#3b3521;color:#f9edc7}
+:root[data-basecamp-appearance="dark"] #posts-chats-panel #cr-managed-conversation .cr-safety a{color:#f7dc92}
+@media(max-width:600px){#posts-chats-panel #cr-messages .pc-bubble{max-width:92%}#posts-chats-panel #cr-form{flex-direction:row;align-items:flex-end}#posts-chats-panel #cr-form button{min-height:44px}}

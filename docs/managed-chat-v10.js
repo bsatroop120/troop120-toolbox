@@ -30,7 +30,9 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
   const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80,top=list.scrollTop,previous=list.scrollHeight;
   list.replaceChildren();
   if(!rows.length)list.append(make("p","small","No messages yet."));
+  let previousDay="";
   for(const r of rows.slice().reverse()){
+   const day=new Date(r.created_at).toLocaleDateString();if(day!==previousDay){const separator=make("div","pc-date-separator",day);list.append(separator);previousDay=day;}
    const card=make("article","pc-bubble"),head=make("div","pc-entry-head");
    card.dataset.mine=String(!!r.mine);card.dataset.messageId=String(r.id);head.append(make("strong","",r.name||"Member"),make("time","",new Date(r.created_at).toLocaleString()));if(r.edited_at)head.append(make("span","pc-edited","Edited"));card.append(head,make("p","pc-body",r.body||""));
    if(r.can_manage===true){const footer=make("footer","pc-message-actions");actions.attach(footer,r,{kind:"chat",roomId:selected});card.append(footer);}
