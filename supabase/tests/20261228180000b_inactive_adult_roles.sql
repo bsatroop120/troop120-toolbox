@@ -22,6 +22,9 @@ begin
     insert into auth.users (id, email, email_confirmed_at) values
         (v_admin, v_admin::text || '@example.invalid', now()),
         (v_target, v_target::text || '@example.invalid', now());
+    insert into public.profiles(id, display_name) values
+        (v_admin, 'Fictional Inactive Adult Admin'),
+        (v_target, 'Fictional Inactive Adult Account');
 
     insert into public.members(unit_id, display_name, member_type)
     values (v_unit, 'Fictional Unit Admin', 'adult') returning id into v_admin_member;
