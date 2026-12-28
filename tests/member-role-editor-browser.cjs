@@ -42,7 +42,6 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
        return tools.roleDraft.hasPending();
     }};
     window.__roleTest.renderInactiveAdults();
-    window.__roleTest.mount();
   },{code,inactiveCode,mode});
   const panel=page.locator(".member-role-panel"),select=panel.locator("select"),assign=panel.getByRole("button",{name:"Assign selected role"}),save=panel.getByRole("button",{name:"Save",exact:true}),cancel=panel.getByRole("button",{name:"Cancel change"});
   await panel.waitFor({state:"visible"});assert.deepEqual(await panel.locator("dt").allTextContents(),["Site Admin","Troop Admin","Adult Leader","Parent / Guardian","Scout"]);
@@ -62,6 +61,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   assert.equal(await inactive.getByText("Fictional Inactive Adult",{exact:true}).count(),1);
   await inactive.getByRole("button",{name:"Manage Fictional Inactive Adult"}).click();
   assert.deepEqual(await page.evaluate(()=>window.__roleTest.managed),["inactive-adult"]);
+  await page.evaluate(()=>window.__roleTest.mount());
   const positions=await page.evaluate(()=>{const r=s=>document.querySelector(s).getBoundingClientRect();const row=r(".member-role-actions"),a=r(".member-role-assign"),s=r(".member-role-save");return{rowRight:row.right,saveRight:s.right,aBottom:a.bottom,sBottom:s.bottom}});
   assert.ok(Math.abs(positions.aBottom-positions.sBottom)<3,"Save aligned with Assign");
   assert.ok(Math.abs(positions.rowRight-positions.saveRight)<3,"Save at far right");
