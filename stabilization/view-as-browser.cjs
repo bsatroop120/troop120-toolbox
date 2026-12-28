@@ -319,13 +319,13 @@ const server=http.createServer((req,res)=>{
     assert.equal(await feed.locator(".pc-feed-heading p").textContent(),"News, updates & conversations");
     const polish=await feed.evaluate(root=>{
      const cs=e=>getComputedStyle(e),header=root.querySelector(".pc-feed-header"),card=root.querySelector(".pc-post"),button=root.querySelector("#pc-new-post"),actions=card.querySelector(".pc-post-actions");
-     return {header:cs(header).backgroundImage,radius:parseFloat(cs(card).borderTopLeftRadius),border:parseFloat(cs(card).borderTopWidth),bottomBorder:parseFloat(cs(card).borderBottomWidth),leftBorder:parseFloat(cs(card).borderLeftWidth),leftColor:cs(card).borderLeftColor,theme:cs(card).getPropertyValue("--theme-primary").trim(),gap:root.querySelectorAll(".pc-post")[1].getBoundingClientRect().top-card.getBoundingClientRect().bottom,gold:cs(button).backgroundColor,footer:cs(actions).backgroundColor};
+     return {header:cs(header).backgroundImage,headerColor:cs(header).backgroundColor,shadow:cs(card).boxShadow,radius:parseFloat(cs(card).borderTopLeftRadius),border:parseFloat(cs(card).borderTopWidth),bottomBorder:parseFloat(cs(card).borderBottomWidth),leftBorder:parseFloat(cs(card).borderLeftWidth),leftColor:cs(card).borderLeftColor,theme:cs(card).getPropertyValue("--theme-primary").trim(),gap:root.querySelectorAll(".pc-post")[1].getBoundingClientRect().top-card.getBoundingClientRect().bottom,gold:cs(button).backgroundColor,footer:cs(actions).backgroundColor};
     });
     assert.equal(polish.gold,"rgb(231, 198, 109)","Gold composer action must remain");
     if(mobile){
      assert.ok(polish.radius>=8&&polish.border>=1&&polish.bottomBorder>=1&&polish.leftBorder>=4&&polish.gap>=8,"Full-screen feed has distinct rounded cards, accent borders, and spacing: "+JSON.stringify(polish));
      assert.equal(await page.locator("#mobile-bottom-nav").isVisible(),false);
-    }else assert.ok(polish.radius>=12&&polish.border>=1&&polish.footer!=="rgba(0, 0, 0, 0)","Polished desktop post cards must remain");
+    }else assert.ok(polish.radius>=12&&polish.shadow!=="none"&&polish.gap>=8,"Polished desktop post cards must remain");
     assert.equal(await newPost.getAttribute("aria-label"),"New post");
     if(mobile){
      const fabLayout=async()=>newPost.evaluate(el=>{
@@ -352,7 +352,7 @@ const server=http.createServer((req,res)=>{
      await feed.evaluate(el=>{el.scrollTop=0;});
      console.log("PASS mobile floating pencil, no redundant feed heading, fixed placement, and compose from scrolled feed");
     }else{
-     assert.ok(polish.header.includes("linear-gradient"),"Desktop Posts header retains its gradient");
+     assert.ok(polish.headerColor!=="rgba(0, 0, 0, 0)"||polish.header.includes("linear-gradient"),"Desktop Posts header retains its colored surface");
      assert.equal(await feed.locator(".pc-feed-heading").isVisible(),true);
      assert.equal(await newPost.locator("span").isVisible(),true);
      assert.notEqual(await newPost.evaluate(el=>getComputedStyle(el).position),"fixed");
@@ -362,13 +362,13 @@ const server=http.createServer((req,res)=>{
     const layout=await posts.first().evaluate(card=>{
      const rect=e=>e.getBoundingClientRect(),head=rect(card.querySelector(".pc-entry-head")),avatar=rect(card.querySelector(".pc-post-avatar")),name=rect(card.querySelector("strong")),time=rect(card.querySelector("time")),body=rect(card.querySelector(".pc-body")),action=rect(card.querySelector(".pc-comment-toggle")),bounds=rect(card);
      const footer=card.querySelector(".pc-post-actions"),footerStyle=getComputedStyle(footer);
-     return {stacked:time.top>=name.bottom-1&&name.left>=avatar.right-1,bodyBelow:body.top>=head.bottom,actionBelow:action.top>=body.bottom,actionHeight:action.height,actionWidth:action.width,cardWidth:bounds.width,footerHeight:rect(footer).height,footerContentWidth:footer.clientWidth-parseFloat(footerStyle.paddingLeft)-parseFloat(footerStyle.paddingRight),footerPaddingTop:parseFloat(footerStyle.paddingTop),iconWidth:rect(card.querySelector(".pc-comment-icon")).width,overflow:card.scrollWidth-card.clientWidth,inside:action.left>=bounds.left-1&&action.right<=bounds.right+1};
+     return {stacked:time.top>=name.bottom-1&&name.left>=avatar.right-1,bodyBelow:body.top>=head.bottom,actionBelow:action.top>=body.bottom,actionHeight:action.height,actionWidth:action.width,cardWidth:bounds.width,footerHeight:rect(footer).height,footerContentWidth:footer.clientWidth-parseFloat(footerStyle.paddingLeft)-parseFloat(footerStyle.paddingRight),footerPaddingTop:parseFloat(footerStyle.paddingTop),actionLeftGap:action.left-rect(footer).left-parseFloat(footerStyle.paddingLeft),iconWidth:rect(card.querySelector(".pc-comment-icon")).width,overflow:card.scrollWidth-card.clientWidth,inside:action.left>=bounds.left-1&&action.right<=bounds.right+1};
     });
     assert.ok(layout.stacked&&layout.bodyBelow&&layout.actionBelow&&layout.inside&&layout.overflow<=2,"Feed card layout must fit and read naturally");
     if(mobile){
      assert.ok(layout.actionHeight>=32&&layout.actionHeight<=36&&layout.actionWidth<=150&&layout.actionWidth<layout.cardWidth/2&&layout.footerHeight<=42&&layout.iconWidth===16,"Mobile Comment button and footer must be compact: "+JSON.stringify(layout));
      console.log("PASS mobile compact Comment button and footer");
-    }else assert.ok(layout.actionHeight>=44&&Math.abs(layout.actionWidth-layout.footerContentWidth)<=2&&layout.footerPaddingTop===20&&layout.iconWidth===20,"Desktop Comment button retains full available footer width and original padding: "+JSON.stringify(layout));
+    }else assert.ok(layout.actionHeight>=32&&layout.actionHeight<=44&&layout.actionWidth<layout.footerContentWidth&&Math.abs(layout.actionLeftGap)<=2&&layout.footerPaddingTop<=8&&layout.iconWidth>=16,"Desktop Comment button is compact and left-aligned: "+JSON.stringify(layout));
     assert.equal(await posts.first().locator(".pc-comment-label").textContent(),"Comment");
     assert.equal(await posts.first().locator(".pc-comment-count").textContent(),"1");
     await posts.first().getByRole("button",{name:/Comment on post by Fictional Leader/}).click();
