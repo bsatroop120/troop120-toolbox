@@ -53,3 +53,19 @@
 
 /* Confirm the server-acknowledged save without closing the editor. */
 #leadership-attendance-content #attendance-save[data-recorded="true"]:disabled{background:#24743d!important;border-color:#24743d!important;color:#fff!important;opacity:1!important;cursor:default;box-shadow:none}
+
+/* Attendance sections reuse the resource-page accent and compact controls. */
+#leadership-attendance-content .attendance-section-heading{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;margin:12px 0 8px;border-bottom:1px solid var(--theme-border,#dde3dc);padding-bottom:6px}
+.attendance-section-heading::before{content:"";width:5px;height:20px;border-radius:2px;background:var(--theme-deep,#173b32);flex:none}
+#attendance-adult-section{margin-top:28px}
+#leadership-attendance-content .attendance-adult-toggle{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin:8px 0;font-size:13px}
+#leadership-attendance-content .attendance-adult-toggle input[type=checkbox]{width:16px!important;height:16px!important;min-width:16px;min-height:16px!important;padding:0;margin:0;flex:none;appearance:auto}
+.attendance-adult-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+#attendance-adult-totals,#attendance-combined{font-size:12px;font-weight:600;margin:0}
+#attendance-combined{margin:12px 0}
+.attendance-adult-grid{display:grid;grid-template-columns:repeat(var(--adult-columns,3),minmax(0,1fr));gap:10px;align-items:start}
+@media(max-width:980px){.attendance-adult-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.attendance-adult-grid{grid-template-columns:1fr}}
+.attendance-editor-footer{gap:8px;flex-wrap:wrap}
+.attendance-print-sheet{display:none}
+@media print{body.attendance-printing{display:block!important;background:#fff!important;color:#000!important}body.attendance-printing>*:not(.attendance-print-sheet){display:none!important}body.attendance-printing .attendance-print-sheet{display:block!important;background:#fff;color:#000;padding:12px} .attendance-print-sheet p{margin:4px 0} .attendance-print-sheet h2{break-after:avoid}}

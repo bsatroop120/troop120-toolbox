@@ -54,5 +54,11 @@ test("Saved attendance names bypass calendar defaults; calendar lookup occurs on
 
 test("Attendance shared Back uses the same guarded history return as the local control",()=>{
  const js=fs.readFileSync("docs/"+activeAsset("attendance","js"),"utf8"),app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8");
- assert.ok(js.includes('el("attendance-back").addEventListener("click",handleBack)'));assert.ok(js.includes('if(!active||form.hidden)return false;if(canLeave())'));assert.ok(js.includes('"Back to Attendance History":"Back to PLC & Leadership"'));assert.ok(app.includes('if(!el("leadership-attendance-content").hidden&&attendance.handleBack())return;'));
+ assert.ok(!fs.readFileSync("docs/index.html","utf8").includes('id="attendance-back"'));assert.ok(js.includes('if(!active||form.hidden)return false;if(canLeave())'));assert.ok(js.includes('"Back to Attendance History":"Back to PLC & Leadership"'));assert.ok(app.includes('if(!el("leadership-attendance-content").hidden&&attendance.handleBack())return;'));
+});
+
+test("Unmarked writable members save as absent without replacing explicit statuses",()=>{
+ const rows=[{member_id:"a",status:"unmarked"},{member_id:"b",status:"present"},{member_id:"c",status:"excused"},{member_id:"d",status:"absent"}];
+ assert.equal(JSON.stringify(rules.statuses(rows)),JSON.stringify({a:"absent",b:"present",c:"excused",d:"absent"}));
+ assert.equal(JSON.stringify(rules.counts(rows)),JSON.stringify({present:1,absent:1,excused:1,unmarked:1}));assert.equal(rows[0].status,"unmarked");
 });
