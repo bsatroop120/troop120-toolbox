@@ -70,13 +70,35 @@
   async function recover(r){
    if(busy||!write)return;const n=++seq;busy=true;report("Checking the interrupted history operation.");try{const result=await call("historian-recover",{record_id:r.id,expected_version:r.version});if(!current(n))return;if(!result?.recovered&&!result?.synchronized){report("The history operation is still pending. Try again after the current save lease expires.",true);return;}const data=await call("historian-list");if(!current(n))return;accept(data);showArchive();report(result?.needs_content?"The previous operation did not write content. Resume the draft or edit the saved version; never-confirmed text may need to be re-entered.":"History operation recovered.");}catch(e){if(current(n))report(e.message,true);}finally{if(current(n))busy=false;}
   }
+  // Annual Calendar retains past Scoutbook and Google events by scouting year.
+  async function historyCalendarEvents(){
+   const unit=scope.unit,sources=root.BasecampEventSources;
+   const visibility=await sources.readVisibility(client,unit);
+   if(!visibility)throw Error("Calendar visibility unavailable");
+   const retention=await client.rpc("get_toolbox_annual_calendar_retention",{p_unit_id:unit});
+   if(retention.error||!Number.isInteger(retention.data)||retention.data<1||retention.data>5)throw Error("Calendar history unavailable");
+   const day=m.dateKey(new Date().toISOString()),current=Number(day.slice(0,4))-(Number(day.slice(5,7))<8?1:0);
+   const years=Array.from({length:retention.data+1},(_,i)=>current-i);
+   const jobs=years.flatMap(year=>["scoutbook","google"].filter(source=>visibility[source]).map(async source=>{
+    const result=await client.rpc("get_toolbox_annual_calendar_classified_year",{p_unit_id:unit,p_source:source,p_year:year});
+    if(result.error)throw Error("Calendar history unavailable");
+    if(result.data===null)return [];
+    if(!Array.isArray(result.data.events))throw Error("Invalid calendar history");
+    return result.data.events.map(e=>({...e,source}));
+   }));
+   const [currentEvents,...history]=await Promise.all([getCalendarEvents(),...jobs]);
+   if(!valid())throw Error("Unit changed");
+   const seen=new Set(),out=[];
+   for(const event of [...currentEvents,...history.flat()]){const key=root.BasecampRSVPRules.key(event);if(!key||seen.has(key))continue;seen.add(key);out.push(event);}
+   return out;
+  }
   let picker=null,attendanceSerial=0;
   async function chooseEvent(documentId){
    if(!active||!write||busy||picker||!available.some(d=>d.id===documentId))return;
    const modal=picker=make("dialog","","historian-event-picker"),search=field("search"),list=make("div","","historian-event-options"),info=make("p","Loading completed events…","small");
    search.placeholder="Search past events";search.setAttribute("aria-label","Search past events");
    modal.append(titleBar("Choose a past event",[button("Cancel",()=>modal.close())]),search,info,list);doc.body.append(modal);modal.addEventListener("close",()=>{modal.remove();if(picker===modal)picker=null;},{once:true});modal.showModal();
-   const n=++seq,s=scope;let events=[];try{events=await getCalendarEvents();}catch{info.textContent="Calendar unavailable.";return;}if(!current(n,s)||!modal.isConnected)return;
+   const n=++seq,s=scope;let events=[];try{events=await historyCalendarEvents();}catch{info.textContent="Calendar history could not be loaded. Close and try again.";return;}if(!current(n,s)||!modal.isConnected)return;
    let older=false;const draw=()=>{list.replaceChildren();const q=search.value.trim().toLowerCase();const all=m.eligibleCalendarEvents(events,rows,{getKey:e=>root.BasecampRSVPRules.key(e),isCancelled:e=>root.basecampNextOutingRules.isCancelled(e),showOlder:true}).events;
     const matching=all.filter(e=>!q||[e.title,e.location,m.dateKey(e.starts_at)].join(" ").toLowerCase().includes(q));const shown=older||q?matching:matching.slice(0,7);
     info.textContent=shown.length?"Select the event to populate the history entry.":"No eligible completed events found.";
@@ -95,7 +117,7 @@
     if(groups.length>1)panel.append(make("p",total+(groups.length<3?" total recorded":" total present"),"small"));
    }catch{if(token===attendanceSerial&&record===r&&panel.isConnected)panel.replaceChildren(make("h3","Attendance"),make("p","Attendance could not be loaded. Save will check again.","small"));}
   }
-  async function editRecord(r){if(busy)return;const n=++seq;report("Opening history event…");try{const data=await call("historian-read",{record_id:r.id});if(!current(n))return;record=data;if(!record.version&&record.calendar_event_key){try{const events=await getCalendarEvents();if(!current(n))return;record.original_event_name=events.find(e=>root.BasecampRSVPRules.key(e)===record.calendar_event_key)?.title||record.title;}catch{record.original_event_name=record.title;}}baseline="";dirty=false;showEditor();}catch(e){if(current(n))report(e.message,true);}}
+  async function editRecord(r){if(busy)return;const n=++seq;report("Opening history event…");try{const data=await call("historian-read",{record_id:r.id});if(!current(n))return;record=data;if(!record.version&&record.calendar_event_key){try{const events=await historyCalendarEvents();if(!current(n))return;record.original_event_name=events.find(e=>root.BasecampRSVPRules.key(e)===record.calendar_event_key)?.title||record.title;}catch{record.original_event_name=record.title;}}baseline="";dirty=false;showEditor();}catch(e){if(current(n))report(e.message,true);}}
   async function viewRecord(r){if(busy)return;const n=++seq;report("Opening document…");try{const data=await call("historian-view",{record_id:r.id});if(!current(n))return;report("");root.BasecampStructuredDocumentViewer.open({source:archive,title:r.title,text:data.formatted_text||data.full_text||r.title,format:data.format||"plain",backLabel:"Back to Historian"});}catch(e){if(current(n))report(e.message,true);}}
   async function remove(r){if(busy||!root.confirm("Move this history document to Google Drive Trash? Attendance, calendar events and albums will not be deleted."))return;busy=true;try{await call("historian-trash",{record_id:r.id,operation_id:crypto.randomUUID(),expected_version:r.version});rows=rows.filter(x=>x.id!==r.id);showArchive();}catch(e){report(e.message,true);}finally{busy=false;}}
   const dateValue=v=>v?v+"T12:00:00Z":"";
