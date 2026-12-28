@@ -43,7 +43,7 @@ Deno.test("recover committed document from durable metadata after reload without
  const f=fixture();const r=await f.invoke("historian-recover") as any;assert(r.recovered&&f.state.row.pending_operation===null);assert(f.state.row.version===2);assert(!f.state.requests.some(x=>x.url.includes(":batchUpdate")));
 });
 Deno.test("recover untouched draft; changed Google document fails closed",async()=>{
- const f=fixture();f.state.namedRanges={};f.state.row.version=0;f.state.blank=true;const r=await f.invoke("historian-recover") as any;assert(r.needs_content&&f.state.row.pending_operation===null);assert(!f.state.requests.some(x=>x.method==="PATCH"||x.method==="DELETE"));
+ const f=fixture();f.state.namedRanges={};f.state.row.version=0;f.state.blank=true;f.state.revision="base";const r=await f.invoke("historian-recover") as any;assert(r.needs_content&&f.state.row.pending_operation===null);assert(!f.state.requests.some(x=>x.method==="PATCH"||x.method==="DELETE"));
  const changed=fixture();changed.state.namedRanges={};let denied=false;try{await changed.invoke("historian-recover");}catch(e){denied=e instanceof Error&&e.message.includes("administrator review");}assert(denied&&changed.state.row.pending_operation===op);
  const viewer=fixture();viewer.state.level=1;let rejected=false;try{await viewer.invoke("historian-recover");}catch{rejected=true;}assert(rejected&&!viewer.state.requests.some(x=>x.method==="POST"));
 });
@@ -54,4 +54,45 @@ Deno.test("deferred sync uses current attendance after interrupted prior write a
  const second=await f.invoke("historian-sync-deferred") as any;assert(second.synchronized===1&&f.state.row.attendance_version===2&&f.state.row.adult_count===1&&f.state.row.guest_count===1&&f.state.row.pending_operation===null);
  const updates=f.state.requests.filter(x=>x.url.includes(":batchUpdate"));assert(updates.length===2&&JSON.stringify(updates[1].body).includes("Fictional Adult")&&JSON.stringify(updates[1].body).includes("Fictional Guest"));
  const viewer=fixture();viewer.state.level=1;let rejected=false;try{await viewer.invoke("historian-sync-deferred");}catch{rejected=true;}assert(rejected&&!viewer.state.requests.some(x=>x.method==="POST"));
+});
+
+Deno.test("existing-document save attaches before touching Drive and never creates a native document",async()=>{
+ const f=fixture(),s=f.state;
+ s.row={...s.row,version:0,state:"pending",file_id:null,pending_operation:null,pending_metadata:null,pending_base_revision:null,google_revision:null};
+ let docMeta:any={id:docId,name:"Prepared Doc",mimeType:dm,parents:[yearId],capabilities:{canEdit:true,canRename:true}};
+ let doc:any={documentId:docId,revisionId:"original",body:{content:[{endIndex:12}]},namedRanges:{}};
+ let attached=false,placed=false,level=2;
+ const res=(data:unknown,status=200)=>Response.json(data,{status});
+ const fetcher=async(url:string,opts:RequestInit={})=>{
+  const u=new URL(url),method=opts.method||"GET",body=opts.body&&u.hostname!=="oauth2.googleapis.com"?JSON.parse(String(opts.body)):null;
+  if(u.hostname==="oauth2.googleapis.com")return res({access_token:"mock-token"});
+  if(u.hostname==="api.fixture.invalid"){
+   if(u.pathname.endsWith("/toolbox_google_feature_folders"))return res([{folder_id:rootId,resource_key:null,shared_drive:false}]);
+   if(u.pathname.endsWith("/toolbox_historian_archive"))return res(s.row?[s.row]:[]);
+   if(u.pathname.endsWith("/profiles"))return res([{display_name:"Fictional Historian"}]);
+   if(u.pathname.endsWith("/reserve_toolbox_historian_operation")){s.row.pending_operation=op;return res(s.row);}
+   if(u.pathname.endsWith("/stage_toolbox_historian_operation")){s.row.pending_metadata=body.p_metadata;s.row.pending_base_revision=body.p_base_revision;return res(true);}
+   if(u.pathname.endsWith("/attach_toolbox_historian_document")){attached=true;s.row.file_id=body.p_file_id;return res(true);}
+   if(u.pathname.endsWith("/finish_toolbox_historian_operation")){Object.assign(s.row,body.p_metadata,{pending_operation:null,version:1,google_revision:body.p_google_revision,state:"ready"});return res(s.row);}
+  }
+  if(u.hostname==="docs.googleapis.com"){
+   if(method==="POST"){
+    assert(attached,"Drive write before index association");assert(body.writeControl.requiredRevisionId==="original");
+    assert(!body.requests.some((x:any)=>x.deleteContentRange),"Original content overwritten");
+    const insert=body.requests.find((x:any)=>x.insertText).insertText;assert(insert.location.index===11);assert(insert.text.includes("Prepared by: Fictional Historian")&&insert.text.includes("Attendance not recorded"));
+    placed=true;doc={...doc,revisionId:"written",namedRanges:{[marker]:{},basecamp_historian_narrative:{namedRanges:[{ranges:[{startIndex:100,endIndex:101}]}]}},body:{content:[]}};
+    return res({documentId:docId});
+   }return res(doc);
+  }
+  const id=u.pathname.split("/").pop();
+  if(id==="files"&&method==="POST")throw Error("Native file creation attempted");
+  if(id===rootId)return res({id:rootId,mimeType:fm,capabilities:{canAddChildren:true}});
+  if(id===yearId)return res({id:yearId,mimeType:fm,parents:[rootId]});
+  if(id===docId){if(method==="PATCH"){assert(attached);docMeta={...docMeta,...body};}return res(docMeta);}
+  throw Error("Unexpected request "+url);
+ };
+ const input={action:"historian-save",unit_id:unit,record_id:rid,operation_id:op,expected_version:0,history:{...meta,document_id:docId,calendar_event_key:null,attendance_id:null,status:"draft",narrative:["Visit"],google_revision:null},from_date:"",to_date:""};
+ const invoke=()=>historianOperation({input,actor,api:"https://api.fixture.invalid",headers:{},fetcher,authorize:async()=>level,authorizeSync:async()=>false,getAccount:async()=>account});
+ level=1;let denied=false;try{await invoke();}catch{denied=true;}assert(denied&&!attached);
+ level=2;const result=await invoke() as any;assert(attached&&placed&&result.document_id===docId&&result.version===1&&docMeta.name==="2025-02-01 - Test Camp");
 });

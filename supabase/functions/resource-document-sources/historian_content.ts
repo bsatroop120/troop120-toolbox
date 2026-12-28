@@ -3,7 +3,7 @@ type Rich=string|{tag:string;children:Rich[];href?:string};
 type Run={text:string;style:Record<string,unknown>};
 type Line={runs:Run[];heading?:string;bullet?:string};
 type Attendee={display_name:string;member_type:"adult"|"youth"|"guest"};
-export type HistoryContent={title:string;starts_at:string;ends_at:string;duration_minutes:number;location:string;category:string;status:"draft"|"published";attendance_unavailable:boolean;adult_attendance_recorded?:boolean;attendees:Attendee[];tags:string[];album_links:string[];narrative:Rich[]};
+export type HistoryContent={title:string;starts_at:string;ends_at:string;duration_minutes:number;location:string;category:string;status:"draft"|"published";attendance_unavailable:boolean;adult_attendance_recorded?:boolean;guest_attendance_recorded?:boolean;attendance_recorded?:boolean;prepared_by?:string;updated_at?:string;attendees:Attendee[];tags:string[];album_links:string[];narrative:Rich[]};
 const safe=(s:unknown,max=2000)=>typeof s==="string"&&s.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s);
 function url(s:unknown,photo=false){
  if(typeof s!=="string"||s.length>2048)return null;
@@ -30,19 +30,29 @@ export function validateHistoryContent(raw:unknown):HistoryContent{
  const r=raw as HistoryContent;
  if(!r||!safe(r.title,200)||!r.title.trim()||!safe(r.starts_at,40)||!safe(r.ends_at,40)||!Number.isFinite(Date.parse(r.starts_at))||!Number.isFinite(Date.parse(r.ends_at))||Date.parse(r.ends_at)<Date.parse(r.starts_at)||!safe(r.location,300)||!safe(r.category,100)||!["draft","published"].includes(r.status)||typeof r.attendance_unavailable!=="boolean"||!Array.isArray(r.tags)||r.tags.length>40||!r.tags.every(t=>safe(t,80))||!Array.isArray(r.album_links)||r.album_links.length>20||!r.album_links.every(a=>url(a,true))||!Array.isArray(r.attendees)||r.attendees.length>1100||!r.attendees.every(a=>a&&safe(a.display_name,200)&&["adult","youth","guest"].includes(a.member_type)))throw Error("Invalid history event details");
  if(r.status==="published"&&!r.category.trim())throw Error("Event category required");
- return {title:r.title.trim(),starts_at:r.starts_at,ends_at:r.ends_at,location:r.location,category:r.category,status:r.status,attendance_unavailable:r.attendance_unavailable,adult_attendance_recorded:r.adult_attendance_recorded===true,attendees:r.attendees,tags:r.tags,album_links:r.album_links,duration_minutes:Math.round((Date.parse(r.ends_at)-Date.parse(r.starts_at))/60000),narrative:validateRich(r.narrative)};
+ return {title:r.title.trim(),starts_at:r.starts_at,ends_at:r.ends_at,location:r.location,category:r.category,status:r.status,attendance_unavailable:r.attendance_unavailable,adult_attendance_recorded:r.adult_attendance_recorded===true,guest_attendance_recorded:r.guest_attendance_recorded===true||r.attendees.some(a=>a.member_type==="guest"),attendance_recorded:r.attendance_recorded===true||(r.attendance_recorded===undefined&&r.attendees.length>0),prepared_by:safe(r.prepared_by,200)?r.prepared_by:"",updated_at:safe(r.updated_at,40)?r.updated_at:"",attendees:r.attendees,tags:r.tags,album_links:r.album_links,duration_minutes:Math.round((Date.parse(r.ends_at)-Date.parse(r.starts_at))/60000),narrative:validateRich(r.narrative)};
 }
-export function templateRequests(raw:HistoryContent,endIndex:number,namedRanges:any={},operationMarker?:string){
+// For a pre-existing document append a managed template after its original content.
+// Later saves replace only that template's named range.
+export function templateRequests(raw:HistoryContent,endIndex:number,namedRanges:any={},operationMarker?:string,initial=false){
+ const managed=namedRanges?.basecamp_historian_document?.namedRanges;
+ let startIndex=1,replaceEnd=endIndex-1,prefix="";
+ if(initial){if(Object.keys(namedRanges||{}).some(k=>k.startsWith("basecamp_historian_")))throw Error("Existing history template requires administrator review");startIndex=endIndex-1;replaceEnd=startIndex;if(startIndex>1)prefix="\n";}
+ else if(managed){if(managed.length!==1||managed[0].ranges?.length!==1)throw Error("History template range is ambiguous");
+  const range=managed[0].ranges[0];startIndex=range.startIndex;replaceEnd=range.endIndex;
+  if(!Number.isInteger(startIndex)||!Number.isInteger(replaceEnd)||startIndex<1||replaceEnd<=startIndex||replaceEnd>endIndex-1)throw Error("Invalid history template range");
+ }
+
  const r=validateHistoryContent(raw);if(!Number.isInteger(endIndex)||endIndex<2)throw Error("Invalid document body");
  const lines:Line[]=[];const plain=(text:string,heading?:string)=>lines.push({runs:[{text:text.replace(/[\r\n]+/g," "),style:{}}],heading});
  const label=(key:string,value:string)=>lines.push({runs:[{text:key+": ",style:{bold:true}},{text:value.replace(/[\r\n]+/g," "),style:{}}]});
  plain(r.title,"TITLE");label("Start",r.starts_at);label("End",r.ends_at);
  label("Duration",Math.floor(r.duration_minutes/60)+" h "+r.duration_minutes%60+" min");label("Location",r.location||"Not specified");label("Category",r.category||"Uncategorized");label("Status",r.status==="published"?"Published":"Draft");
  const attendanceStartLine=lines.length;plain("Attendance","HEADING_2");
- const scouts=r.attendees.filter(a=>a.member_type==="youth").map(a=>a.display_name),adults=r.attendees.filter(a=>a.member_type==="adult").map(a=>a.display_name),guests=r.attendees.filter(a=>a.member_type==="guest").map(a=>a.display_name);
- if(r.attendance_unavailable)plain("Attendance Unavailable");else {if(!r.attendees.length)plain("No attendees recorded");
- label("Scouts ("+scouts.length+")",scouts.join(", ")||"None");label("Adults",r.adult_attendance_recorded?(adults.length+" — "+(adults.join(", ")||"None")):"Not recorded");label("Guests ("+guests.length+")",guests.join(", ")||"None");label("Total",String(scouts.length+adults.length+guests.length)+(r.adult_attendance_recorded?"":" (adult attendance not recorded)"));}
+ const attendanceLines=attendanceSummary(r.attendees,r.adult_attendance_recorded===true,r.guest_attendance_recorded===true,r.attendance_recorded===true);
+ for(const [key,value] of attendanceLines)if(value===null)plain(key);else label(key,value);
  const attendanceEndLine=lines.length;label("Tags",r.tags.join(", ")||"None");if(r.album_links.length){plain("Google Photos albums","HEADING_2");for(const a of r.album_links)lines.push({runs:[{text:a,style:{link:{url:a}}}]});}
+ if(r.prepared_by)label("Prepared by",r.prepared_by);if(r.updated_at)label("Last updated",r.updated_at);
  plain("Historical Narrative","HEADING_2");
  const narrativeStartLine=lines.length;
  let line:Line={runs:[]};const flush=()=>{if(line.runs.length||line.heading||line.bullet)lines.push(line);line={runs:[]};};
@@ -58,7 +68,7 @@ export function templateRequests(raw:HistoryContent,endIndex:number,namedRanges:
   }
  };
  walk(r.narrative);flush();if(lines.length===narrativeStartLine)plain("");
- let body="",index=1;const format:unknown[]=[],bullets:unknown[]=[];let narrativeStart=1,narrativeEnd=1,attendanceStart=1,attendanceEnd=1;
+ let body=prefix,index=startIndex+prefix.length;const templateStart=index;const format:unknown[]=[],bullets:unknown[]=[];let narrativeStart=1,narrativeEnd=1,attendanceStart=1,attendanceEnd=1;
  for(const [i,l] of lines.entries()){
   const start=index;if(i===narrativeStartLine)narrativeStart=start;if(i===attendanceStartLine)attendanceStart=start;if(i===attendanceEndLine)attendanceEnd=start;
   for(const run of l.runs){body+=run.text;const end=index+run.text.length;
@@ -72,11 +82,11 @@ export function templateRequests(raw:HistoryContent,endIndex:number,namedRanges:
  }
  const requests:unknown[]=[];
  for(const [name,entry] of Object.entries(namedRanges||{})){if(name.startsWith("basecamp_historian_"))for(const item of (entry as any).namedRanges||[]){if(typeof item.namedRangeId==="string")requests.push({deleteNamedRange:{namedRangeId:item.namedRangeId}});}}
- if(endIndex>2)requests.push({deleteContentRange:{range:{startIndex:1,endIndex:endIndex-1}}});
- requests.push({insertText:{location:{index:1},text:body}},...format,...bullets);
+ if(replaceEnd>startIndex)requests.push({deleteContentRange:{range:{startIndex,endIndex:replaceEnd}}});
+ requests.push({insertText:{location:{index:startIndex},text:body}},...format,...bullets);
  // Keep a named range over the actual editable narrative for read/edit round trips.
- requests.push({createNamedRange:{name:"basecamp_historian_narrative",range:{startIndex:narrativeStart,endIndex:narrativeEnd}}},{createNamedRange:{name:"basecamp_historian_attendance",range:{startIndex:attendanceStart,endIndex:attendanceEnd}}});
- if(operationMarker)requests.push({createNamedRange:{name:operationMarker,range:{startIndex:1,endIndex:2}}});
+ requests.push({createNamedRange:{name:"basecamp_historian_document",range:{startIndex:templateStart,endIndex:index}}},{createNamedRange:{name:"basecamp_historian_narrative",range:{startIndex:narrativeStart,endIndex:narrativeEnd}}},{createNamedRange:{name:"basecamp_historian_attendance",range:{startIndex:attendanceStart,endIndex:attendanceEnd}}});
+ if(operationMarker)requests.push({createNamedRange:{name:operationMarker,range:{startIndex:templateStart,endIndex:templateStart+1}}});
  return requests;
 }
 export function readNarrative(doc:any):Rich[]{
@@ -100,15 +110,24 @@ export function readNarrative(doc:any):Rich[]{
  return validateRich(results);
 }
 
-export function attendanceRequests(doc:any,attendees:Attendee[],adultsRecorded:boolean,operationMarker:string){
+export function attendanceSummary(attendees:Attendee[],adultsRecorded:boolean,guestsRecorded:boolean,recorded:boolean):[string,string|null][]{
+ if(!recorded)return [["Attendance not recorded",null]];
+ const names=(type:string)=>attendees.filter(x=>x.member_type===type).map(x=>x.display_name);
+ const scouts=names("youth"),adults=names("adult"),guests=names("guest");
+ const lines:[string,string|null][]=[["Scouts ("+scouts.length+")",scouts.join(", ")||"None"]];
+ if(adultsRecorded)lines.push(["Adults",adults.length+" — "+(adults.join(", ")||"None")]);
+ if(guestsRecorded)lines.push(["Guests ("+guests.length+")",guests.join(", ")||"None"]);
+ if(adultsRecorded||guestsRecorded)lines.push([adultsRecorded&&guestsRecorded?"Total":"Total recorded",String(scouts.length+(adultsRecorded?adults.length:0)+(guestsRecorded?guests.length:0))]);
+ return lines;
+}
+export function attendanceRequests(doc:any,attendees:Attendee[],adultsRecorded:boolean,operationMarker:string,guestsRecorded=attendees.some(x=>x.member_type==="guest")){
  const name="basecamp_historian_attendance",list=doc?.namedRanges?.[name]?.namedRanges;
  if(!Array.isArray(list)||list.length!==1||list[0].ranges?.length!==1)throw Error("Attendance section cannot be located safely");
  const {startIndex,endIndex}=list[0].ranges[0];
  const narrative=doc?.namedRanges?.basecamp_historian_narrative?.namedRanges;
  if(!Array.isArray(narrative)||narrative.length!==1||narrative[0].ranges?.length!==1||!Number.isInteger(narrative[0].ranges[0].startIndex)||endIndex>narrative[0].ranges[0].startIndex)throw Error("Attendance and narrative ranges cannot be distinguished safely");
  if(!Number.isInteger(startIndex)||!Number.isInteger(endIndex)||startIndex<1||endIndex<=startIndex||endIndex>=doc.body.content.at(-1).endIndex)throw Error("Attendance range is invalid");
- const scouts=attendees.filter(x=>x.member_type==="youth").map(x=>x.display_name),adults=attendees.filter(x=>x.member_type==="adult").map(x=>x.display_name),guests=attendees.filter(x=>x.member_type==="guest").map(x=>x.display_name);
- const lines=["Attendance","Scouts ("+scouts.length+"): "+(scouts.join(", ")||"None"),"Adults: "+(adultsRecorded?adults.length+" — "+(adults.join(", ")||"None"):"Not recorded"),"Guests ("+guests.length+"): "+(guests.join(", ")||"None"),"Total: "+(scouts.length+adults.length+guests.length)+(adultsRecorded?"":" (adult attendance not recorded)")];
+ const lines=["Attendance",...attendanceSummary(attendees,adultsRecorded,guestsRecorded,true).map(([k,v])=>v===null?k:k+": "+v)];
  const text=lines.map(x=>x.replace(/[\r\n]+/g," ")).join("\n")+"\n";
  const requests:unknown[]=[{deleteNamedRange:{namedRangeId:list[0].namedRangeId}}];
  for(const [key,entry] of Object.entries(doc.namedRanges||{})){if(key.startsWith("basecamp_historian_operation_"))for(const r of (entry as any).namedRanges||[])requests.push({deleteNamedRange:{namedRangeId:r.namedRangeId}});}

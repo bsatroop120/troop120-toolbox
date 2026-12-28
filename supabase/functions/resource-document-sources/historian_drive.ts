@@ -4,14 +4,15 @@ type Fetcher=(url:string,opts?:RequestInit)=>Promise<Response>;
 type Root={folder_id:string;resource_key:string|null;shared_drive:boolean};
 type Meta={id:string;name:string;mimeType:string;trashed?:boolean;driveId?:string;parents?:string[];appProperties?:Record<string,string>;capabilities?:Record<string,boolean>};
 const folderMime="application/vnd.google-apps.folder",docMime="application/vnd.google-apps.document";
-const fields="id,name,mimeType,trashed,driveId,parents,appProperties,capabilities(canEdit,canAddChildren,canTrash)";
+const fields="id,name,mimeType,trashed,driveId,parents,appProperties,capabilities(canEdit,canRename,canAddChildren,canTrash)";
 const validId=(id:unknown):id is string=>typeof id==="string"&&/^[A-Za-z0-9_-]{10,200}$/.test(id);
 const uuid=(id:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 export class HistorianDriveError extends Error {constructor(public status:number,message:string){super(message);}}
 const check=(yes:unknown,msg="History document is outside the configured archive")=>{if(!yes)throw new HistorianDriveError(409,msg);};
 const qvalue=(v:string)=>"'"+v.replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";
-export function historianDrive({root,unit,token,fetcher}:{root:Root;unit:string;token:string;fetcher:Fetcher}){
+export function historianDrive({root,unit,token,fetcher,excludedRoots=[]}:{root:Root;unit:string;token:string;fetcher:Fetcher;excludedRoots?:string[]}){
  check(uuid(unit)&&validId(root.folder_id)&&(!root.resource_key||/^[A-Za-z0-9_-]{1,200}$/.test(root.resource_key)),"Invalid archive configuration");
+ const blocked=new Set(excludedRoots.filter(id=>id!==root.folder_id));
  const headers:Record<string,string>={Authorization:"Bearer "+token,"Content-Type":"application/json"};
  if(root.resource_key)headers["X-Goog-Drive-Resource-Keys"]=root.folder_id+"/"+root.resource_key;
  const drive="https://www.googleapis.com/drive/v3/files",docs="https://docs.googleapis.com/v1/documents/";
@@ -54,21 +55,71 @@ export function historianDrive({root,unit,token,fetcher}:{root:Root;unit:string;
   if(!m)m=await request(drive+"?supportsAllDrives=true&fields="+encodeURIComponent(fields),"POST",{name:year,mimeType:folderMime,parents:[r.id],appProperties:p});
   return checkYear(m!,r,year);
  }
+ // Resolve every ancestor to the configured root. Never follow shortcuts.
+ async function within(m:Meta,r:Meta){
+  const seen=new Set([m.id]);let current=m,parent:Meta|undefined;
+  for(let i=0;i<32;i++){
+   check(current.parents?.length===1&&validId(current.parents[0])&&!seen.has(current.parents[0]));
+   const next=await metadata(current.parents![0]);check(next.id===current.parents![0]&&next.mimeType===folderMime&&!next.trashed&&next.driveId===r.driveId);
+   parent??=next;if(next.id===r.id)return parent;
+   check(!blocked.has(next.id));
+   check(!next.appProperties?.basecampHistorianUnit||next.appProperties.basecampHistorianUnit===unit);
+   seen.add(next.id);current=next;
+  }
+  throw new HistorianDriveError(409,"History folder nesting is too deep");
+ }
+ async function tree(){
+  const r=await rootMeta(),queue=[r.id],seen=new Set<string>(),found:Meta[]=[];
+  for(let i=0;i<queue.length;i++){
+   const parent=queue[i];if(seen.has(parent))continue;seen.add(parent);check(seen.size<=300,"Historian folder is too large to scan safely");
+   let pageToken="",pages=0;do{
+    check(++pages<=100,"Historian folder listing is too large");
+    const q=new URLSearchParams({q:qvalue(parent)+" in parents and trashed = false and (mimeType = "+qvalue(folderMime)+" or mimeType = "+qvalue(docMime)+")",supportsAllDrives:"true",includeItemsFromAllDrives:"true",corpora:r.driveId?"drive":"user",fields:"nextPageToken,incompleteSearch,files("+fields+")",pageSize:"100",...(r.driveId?{driveId:r.driveId}:{}),...(pageToken?{pageToken}:{})});
+    const data=await request(drive+"?"+q);check(!data.incompleteSearch&&Array.isArray(data.files),"Incomplete Historian folder listing");
+    for(const m of data.files){if(!validId(m.id)||m.trashed||m.driveId!==r.driveId||m.parents?.length!==1||m.parents[0]!==parent)continue;
+     if(m.appProperties?.basecampHistorianUnit&&m.appProperties.basecampHistorianUnit!==unit)continue;
+     if(m.mimeType===folderMime){if(!blocked.has(m.id))queue.push(m.id);}else if(m.mimeType===docMime)found.push(m);
+     check(found.length<=5000,"Historian folder has too many documents to scan safely");
+    }pageToken=data.nextPageToken||"";
+   }while(pageToken);
+  }
+  return found;
+ }
+ const unclaimed=(m:Meta)=>!m.appProperties?.basecampHistorianUnit&&!m.appProperties?.basecampHistorianRecord;
+ async function discover(){
+  return (await tree()).filter(m=>unclaimed(m)&&m.capabilities?.canEdit===true&&m.capabilities?.canRename!==false).map(m=>({id:m.id,name:m.name})).sort((a,b)=>a.name.localeCompare(b.name));
+ }
+ async function existingDocument(fileId:string,recordId:string){
+  check(uuid(recordId));const r=await rootMeta(),m=await metadata(fileId);
+  check(m.id===fileId&&m.mimeType===docMime&&!m.trashed&&m.driveId===r.driveId);
+  await within(m,r);
+  check(unclaimed(m)||(m.appProperties?.basecampHistorianUnit===unit&&m.appProperties?.basecampHistorianRecord===recordId),"Document belongs to another history record");
+  check(m.capabilities?.canEdit===true&&m.capabilities?.canRename!==false,"Document is read-only");
+  return m;
+ }
+ // The trusted caller must reserve the globally unique document ID before marking it.
+ async function adopt(fileId:string,recordId:string){
+  const m=await existingDocument(fileId,recordId);
+  if(unclaimed(m))await request(drive+"/"+fileId+"?supportsAllDrives=true&fields="+encodeURIComponent(fields),"PATCH",{appProperties:{...m.appProperties,...props({basecampHistorianRecord:recordId})}});
+  await verifyDocument(fileId,recordId,true);return fileId;
+ }
  async function verifyDocument(fileId:string,recordId:string,write=false,allowTrashed=false){
-  check(uuid(recordId));const r=await rootMeta(write),m=await metadata(fileId);
+  check(uuid(recordId));const r=await rootMeta(),m=await metadata(fileId);
   check(m.id===fileId&&m.mimeType===docMime&&(!m.trashed||allowTrashed)&&m.driveId===r.driveId&&m.parents?.length===1&&validId(m.parents[0])&&m.appProperties?.basecampHistorianUnit===unit&&m.appProperties?.basecampHistorianRecord===recordId);
-  const parent=checkYear(await metadata(m.parents![0]),r);
+  const parent=await within(m,r);
+  if(r.driveId&&parent.appProperties?.basecampHistorianYear)checkYear(parent,r);
   if(write&&!m.trashed)check(m.capabilities?.canEdit===true,"Document is read-only");
   return {m,parent};
  }
  async function findRecord(recordId:string){
-  check(uuid(recordId));const r=await rootMeta(true);const existing=await children(null,props({basecampHistorianRecord:recordId}),docMime,r.driveId!);
+  check(uuid(recordId));const r=await rootMeta();const marked=r.driveId?[]:(await tree()).filter(m=>m.appProperties?.basecampHistorianUnit===unit&&m.appProperties?.basecampHistorianRecord===recordId);check(marked.length<=1,"Ambiguous archive files; administrator review required");const existing=r.driveId?await children(null,props({basecampHistorianRecord:recordId}),docMime,r.driveId):marked[0];
   if(!existing)return null;await verifyDocument(existing.id,recordId,true);return existing.id;
  }
  // Must run under the archive's exclusive operation reservation. If creation's
  // response is lost, retry searches the immutable record marker instead of duplicating.
  async function createOrRecover(recordId:string,year:string,name:string){
   check(uuid(recordId)&&name.length>0&&name.length<=300,"Invalid history document");
+  if(!root.shared_drive)throw new HistorianDriveError(409,"Historian document creation requires an existing Google Shared Drive folder");
   const existing=await findRecord(recordId);if(existing)return existing;
   const parent=await annualFolder(year),p=props({basecampHistorianRecord:recordId});
   const m=await request(drive+"?supportsAllDrives=true&fields="+encodeURIComponent(fields),"POST",{name,mimeType:docMime,parents:[parent.id],appProperties:p});
@@ -88,7 +139,9 @@ export function historianDrive({root,unit,token,fetcher}:{root:Root;unit:string;
  }
  async function renameAndMove(fileId:string,recordId:string,year:string,name:string){
   check(name.length>0&&name.length<=300,"Invalid filename");
-  const {m,parent}=await verifyDocument(fileId,recordId,true),next=await annualFolder(year);
+  const {m,parent}=await verifyDocument(fileId,recordId,true);
+  // Leave administrator-created files in their chosen folder (ownership unchanged).
+  const next=root.shared_drive&&parent.appProperties?.basecampHistorianYear?await annualFolder(year):parent;
   const query=new URLSearchParams({supportsAllDrives:"true",fields});
   if(parent.id!==next.id){query.set("addParents",next.id);query.set("removeParents",parent.id);}
   if(parent.id!==next.id||m.name!==name){
@@ -102,5 +155,5 @@ export function historianDrive({root,unit,token,fetcher}:{root:Root;unit:string;
   const result=await request(drive+"/"+fileId+"?supportsAllDrives=true&fields=id,trashed","PATCH",{trashed:true});
   check(result?.id===fileId&&result.trashed===true,"Move to Trash could not be confirmed");
  }
- return {findRecord,createOrRecover,read,replace,renameAndMove,trash,verifyDocument};
+ return {discover,existingDocument,adopt,findRecord,createOrRecover,read,replace,renameAndMove,trash,verifyDocument};
 }

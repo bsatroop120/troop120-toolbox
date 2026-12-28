@@ -7847,5 +7847,27 @@
     ],
     "test": "supabase/tests/20261228150000b_attendance_roster_guests.sql",
     "git_blob": "b46b9051194230ad28db8d9a71a0ee9857d9cda1"
+  },
+  {
+    "version": "20261228160000",
+    "path": "supabase/migrations/20261228160000_historian_precreated_docs.sql",
+    "requires": [
+      "function:public.reserve_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_actor uuid, p_operation uuid, p_hash text, p_kind text, p_version integer, p_calendar_key text, p_title text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone)",
+      "function:public.get_historian_attendance_snapshot(p_unit_id uuid, p_id uuid)",
+      "function:public.claim_toolbox_historian_recovery(p_unit_id uuid, p_id uuid, p_operation uuid, p_version integer)",
+      "table:public.toolbox_google_feature_folders",
+      "table:public.toolbox_historian_archive",
+      "table:toolbox_private.attendance_guest_snapshots",
+      "table:public.toolbox_attendance",
+      "table:toolbox_private.attendance_adult_snapshots"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.reserve_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_actor uuid, p_operation uuid, p_hash text, p_kind text, p_version integer, p_calendar_key text, p_title text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone)",
+      "function:public.get_historian_attendance_snapshot(p_unit_id uuid, p_id uuid)",
+      "function:public.claim_toolbox_historian_recovery(p_unit_id uuid, p_id uuid, p_operation uuid, p_version integer)"
+    ],
+    "test": "supabase/tests/20261228160000b_historian_precreated_docs.sql",
+    "git_blob": "fce2098f034c94ce4eba123489f1d7dd6bbc9e40"
   }
 ]
