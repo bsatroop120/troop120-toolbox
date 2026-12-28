@@ -19,12 +19,9 @@ begin
     values ('Fictional Inactive Adult Other Unit', 'inactive-adult-' || gen_random_uuid()::text)
     returning id into v_other_unit;
 
-    insert into auth.users (
-        id, aud, role, email, email_confirmed_at, created_at, updated_at,
-        raw_app_meta_data, raw_user_meta_data
-    ) values
-        (v_admin, 'authenticated', 'authenticated', v_admin::text || '@example.invalid', now(), now(), now(), '{}'::jsonb, '{}'::jsonb),
-        (v_target, 'authenticated', 'authenticated', v_target::text || '@example.invalid', now(), now(), now(), '{}'::jsonb, '{}'::jsonb);
+    insert into auth.users (id, email, email_confirmed_at) values
+        (v_admin, v_admin::text || '@example.invalid', now()),
+        (v_target, v_target::text || '@example.invalid', now());
 
     insert into public.members(unit_id, display_name, member_type)
     values (v_unit, 'Fictional Unit Admin', 'adult') returning id into v_admin_member;
