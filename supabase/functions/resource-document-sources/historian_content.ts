@@ -2,7 +2,7 @@
 type Rich=string|{tag:string;children:Rich[];href?:string};
 type Run={text:string;style:Record<string,unknown>};
 type Line={runs:Run[];heading?:string;bullet?:string};
-type Attendee={display_name:string;member_type:"adult"|"youth"};
+type Attendee={display_name:string;member_type:"adult"|"youth"|"guest"};
 export type HistoryContent={title:string;starts_at:string;ends_at:string;duration_minutes:number;location:string;category:string;status:"draft"|"published";attendance_unavailable:boolean;adult_attendance_recorded?:boolean;attendees:Attendee[];tags:string[];album_links:string[];narrative:Rich[]};
 const safe=(s:unknown,max=2000)=>typeof s==="string"&&s.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(s);
 function url(s:unknown,photo=false){
@@ -28,7 +28,7 @@ function validateRich(input:unknown):Rich[]{
 }
 export function validateHistoryContent(raw:unknown):HistoryContent{
  const r=raw as HistoryContent;
- if(!r||!safe(r.title,200)||!r.title.trim()||!safe(r.starts_at,40)||!safe(r.ends_at,40)||!Number.isFinite(Date.parse(r.starts_at))||!Number.isFinite(Date.parse(r.ends_at))||Date.parse(r.ends_at)<Date.parse(r.starts_at)||!safe(r.location,300)||!safe(r.category,100)||!["draft","published"].includes(r.status)||typeof r.attendance_unavailable!=="boolean"||!Array.isArray(r.tags)||r.tags.length>40||!r.tags.every(t=>safe(t,80))||!Array.isArray(r.album_links)||r.album_links.length>20||!r.album_links.every(a=>url(a,true))||!Array.isArray(r.attendees)||r.attendees.length>500||!r.attendees.every(a=>a&&safe(a.display_name,200)&&["adult","youth"].includes(a.member_type)))throw Error("Invalid history event details");
+ if(!r||!safe(r.title,200)||!r.title.trim()||!safe(r.starts_at,40)||!safe(r.ends_at,40)||!Number.isFinite(Date.parse(r.starts_at))||!Number.isFinite(Date.parse(r.ends_at))||Date.parse(r.ends_at)<Date.parse(r.starts_at)||!safe(r.location,300)||!safe(r.category,100)||!["draft","published"].includes(r.status)||typeof r.attendance_unavailable!=="boolean"||!Array.isArray(r.tags)||r.tags.length>40||!r.tags.every(t=>safe(t,80))||!Array.isArray(r.album_links)||r.album_links.length>20||!r.album_links.every(a=>url(a,true))||!Array.isArray(r.attendees)||r.attendees.length>1100||!r.attendees.every(a=>a&&safe(a.display_name,200)&&["adult","youth","guest"].includes(a.member_type)))throw Error("Invalid history event details");
  if(r.status==="published"&&!r.category.trim())throw Error("Event category required");
  return {title:r.title.trim(),starts_at:r.starts_at,ends_at:r.ends_at,location:r.location,category:r.category,status:r.status,attendance_unavailable:r.attendance_unavailable,adult_attendance_recorded:r.adult_attendance_recorded===true,attendees:r.attendees,tags:r.tags,album_links:r.album_links,duration_minutes:Math.round((Date.parse(r.ends_at)-Date.parse(r.starts_at))/60000),narrative:validateRich(r.narrative)};
 }
@@ -39,9 +39,9 @@ export function templateRequests(raw:HistoryContent,endIndex:number,namedRanges:
  plain(r.title,"TITLE");label("Start",r.starts_at);label("End",r.ends_at);
  label("Duration",Math.floor(r.duration_minutes/60)+" h "+r.duration_minutes%60+" min");label("Location",r.location||"Not specified");label("Category",r.category||"Uncategorized");label("Status",r.status==="published"?"Published":"Draft");
  const attendanceStartLine=lines.length;plain("Attendance","HEADING_2");
- const scouts=r.attendees.filter(a=>a.member_type==="youth").map(a=>a.display_name),adults=r.attendees.filter(a=>a.member_type==="adult").map(a=>a.display_name);
+ const scouts=r.attendees.filter(a=>a.member_type==="youth").map(a=>a.display_name),adults=r.attendees.filter(a=>a.member_type==="adult").map(a=>a.display_name),guests=r.attendees.filter(a=>a.member_type==="guest").map(a=>a.display_name);
  if(r.attendance_unavailable)plain("Attendance Unavailable");else {if(!r.attendees.length)plain("No attendees recorded");
- label("Scouts ("+scouts.length+")",scouts.join(", ")||"None");label("Adults",r.adult_attendance_recorded?(adults.length+" — "+(adults.join(", ")||"None")):"Not recorded");label("Total",r.adult_attendance_recorded?String(scouts.length+adults.length):"Scout count only; adult attendance not recorded");}
+ label("Scouts ("+scouts.length+")",scouts.join(", ")||"None");label("Adults",r.adult_attendance_recorded?(adults.length+" — "+(adults.join(", ")||"None")):"Not recorded");label("Guests ("+guests.length+")",guests.join(", ")||"None");label("Total",String(scouts.length+adults.length+guests.length)+(r.adult_attendance_recorded?"":" (adult attendance not recorded)"));}
  const attendanceEndLine=lines.length;label("Tags",r.tags.join(", ")||"None");if(r.album_links.length){plain("Google Photos albums","HEADING_2");for(const a of r.album_links)lines.push({runs:[{text:a,style:{link:{url:a}}}]});}
  plain("Historical Narrative","HEADING_2");
  const narrativeStartLine=lines.length;
@@ -107,8 +107,8 @@ export function attendanceRequests(doc:any,attendees:Attendee[],adultsRecorded:b
  const narrative=doc?.namedRanges?.basecamp_historian_narrative?.namedRanges;
  if(!Array.isArray(narrative)||narrative.length!==1||narrative[0].ranges?.length!==1||!Number.isInteger(narrative[0].ranges[0].startIndex)||endIndex>narrative[0].ranges[0].startIndex)throw Error("Attendance and narrative ranges cannot be distinguished safely");
  if(!Number.isInteger(startIndex)||!Number.isInteger(endIndex)||startIndex<1||endIndex<=startIndex||endIndex>=doc.body.content.at(-1).endIndex)throw Error("Attendance range is invalid");
- const scouts=attendees.filter(x=>x.member_type==="youth").map(x=>x.display_name),adults=attendees.filter(x=>x.member_type==="adult").map(x=>x.display_name);
- const lines=["Attendance","Scouts ("+scouts.length+"): "+(scouts.join(", ")||"None"),"Adults: "+(adultsRecorded?adults.length+" — "+(adults.join(", ")||"None"):"Not recorded"),"Total: "+(adultsRecorded?String(scouts.length+adults.length):"Scout count only; adult attendance not recorded")];
+ const scouts=attendees.filter(x=>x.member_type==="youth").map(x=>x.display_name),adults=attendees.filter(x=>x.member_type==="adult").map(x=>x.display_name),guests=attendees.filter(x=>x.member_type==="guest").map(x=>x.display_name);
+ const lines=["Attendance","Scouts ("+scouts.length+"): "+(scouts.join(", ")||"None"),"Adults: "+(adultsRecorded?adults.length+" — "+(adults.join(", ")||"None"):"Not recorded"),"Guests ("+guests.length+"): "+(guests.join(", ")||"None"),"Total: "+(scouts.length+adults.length+guests.length)+(adultsRecorded?"":" (adult attendance not recorded)")];
  const text=lines.map(x=>x.replace(/[\r\n]+/g," ")).join("\n")+"\n";
  const requests:unknown[]=[{deleteNamedRange:{namedRangeId:list[0].namedRangeId}}];
  for(const [key,entry] of Object.entries(doc.namedRanges||{})){if(key.startsWith("basecamp_historian_operation_"))for(const r of (entry as any).namedRanges||[])requests.push({deleteNamedRange:{namedRangeId:r.namedRangeId}});}

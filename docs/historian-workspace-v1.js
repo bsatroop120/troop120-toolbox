@@ -33,7 +33,7 @@
    filters.append(grid);archive.append(filters,list);container.append(archive);
    const cache=new Map();
    function render(items){list.replaceChildren();for(const r of items){const card=make("article","","historian-record");const summary=make("div");summary.append(make("h3",r.title),make("p",[m.dateKey(r.starts_at),r.category,r.location].filter(Boolean).join(" · "),"small"));
-     const attendance=r.attendance_unavailable?"Attendance unavailable":r.scout_count==null?"Attendance not recorded":r.scout_count+" Scouts · "+(r.adult_count==null?"Adults not recorded":r.adult_count+" adults · "+(r.scout_count+r.adult_count)+" total");
+     const attendance=r.attendance_unavailable?"Attendance unavailable":r.scout_count==null?"Attendance not recorded":r.scout_count+" Scouts · "+(r.adult_count==null?"Adults not recorded":r.adult_count+" adults")+" · "+(r.guest_count||0)+" guests · "+(r.scout_count+(r.adult_count||0)+(r.guest_count||0))+" total";
      summary.append(make("p",attendance+(r.attendance_dirty?" · Attendance update pending":"")+(level>=2?" · "+(r.status==="draft"?"Draft":"Published"):""),"small"));
      if(r.tags?.length)summary.append(make("p",r.tags.join(" · "),"small"));const actions=make("div","","historian-actions");
      if(r.pending){actions.append(make("span","Previous operation pending","small"));if(write&&level>=(r.pending_kind==="trash"?3:2))actions.append(button("Recover",()=>void recover(r)));}else{if(r.version>0)actions.append(button("View",()=>void viewRecord(r)));if(level>=2&&write)actions.append(button(r.version?"Edit":"Resume Draft",()=>void editRecord(r)));if(level>=3&&write)actions.append(button("Delete",()=>void remove(r)));}card.append(summary,actions);list.append(card);}

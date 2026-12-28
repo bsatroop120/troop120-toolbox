@@ -69,3 +69,11 @@
 .attendance-editor-footer{gap:8px;flex-wrap:wrap}
 .attendance-print-sheet{display:none}
 @media print{body.attendance-printing{display:block!important;background:#fff!important;color:#000!important}body.attendance-printing>*:not(.attendance-print-sheet){display:none!important}body.attendance-printing .attendance-print-sheet{display:block!important;background:#fff;color:#000;padding:12px} .attendance-print-sheet p{margin:4px 0} .attendance-print-sheet h2{break-after:avoid}}
+
+#attendance-guests{margin-top:28px}
+.attendance-guest-heading{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--theme-border,#dde3dc);margin-bottom:8px}
+#leadership-attendance-content .attendance-guest-heading h3{flex:1;border:0;margin:0;padding:6px 0}
+.attendance-guest-row{display:flex;gap:8px;align-items:center;margin:6px 0;max-width:420px}
+#leadership-attendance-content .attendance-guest-row input{flex:1;min-width:0;font-size:13px;padding:5px 8px;min-height:30px}
+#leadership-attendance-content .attendance-guest-row button{flex:none}
+#leadership-attendance-content #attendance-save-top[data-recorded="true"]:disabled{background:#24743d!important;border-color:#24743d!important;color:#fff!important;opacity:1!important;cursor:default;box-shadow:none}
