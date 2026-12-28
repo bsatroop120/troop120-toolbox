@@ -8,10 +8,10 @@ const {chromium}=require('playwright');
   await page.route('https://fixture.invalid/',r=>r.fulfill({contentType:'text/html',body:'<section id="historian"></section>'})); await page.goto('https://fixture.invalid/');
   for(const f of ['historian-model-v1.js','announcement-rich-text-v1.js','historian-workspace-v1.js'])await page.addScriptTag({path:path.join(__dirname,'../docs',f)});
   await page.evaluate(()=>{
-   window.BasecampRSVPRules={key:e=>e.key};window.basecampNextOutingRules={isCancelled:e=>e.cancelled===true};
+   window.BasecampEventSources={readVisibility:async()=>({band:true,scoutbook:true,google:false})};window.BasecampRSVPRules={key:e=>e.key};window.basecampNextOutingRules={isCancelled:e=>e.cancelled===true};
    window.testSetup={level:2,write:false,records:[],saves:[],events:Array.from({length:10},(_,i)=>({key:'e'+i,title:'Event '+i,starts_at:'2025-02-'+String(i+1).padStart(2,'0')+'T13:00:00Z',ends_at:'2025-02-'+String(i+1).padStart(2,'0')+'T15:00:00Z'}))};
    const f=window.testSetup;f.events[9].cancelled=true;
-   const actor='act',unit='unit',client={from:()=>{const chain={select:()=>chain,eq:()=>chain,order:()=>chain,range:async()=>({data:[{title:"Fixture album",album_url:"https://photos.app.goo.gl/fixture",event_month:"2025-02",created_at:"2025-02-01"}]})};return chain;},rpc:async()=>({data:{can_edit:true,unit_edit:true},error:null}),functions:{invoke:async(_name,{body})=>{
+   const actor='act',unit='unit',client={from:()=>{const chain={select:()=>chain,eq:()=>chain,order:()=>chain,range:async()=>({data:[{title:"Fixture album",album_url:"https://photos.app.goo.gl/fixture",event_month:"2025-02",created_at:"2025-02-01"}]})};return chain;},rpc:async(name)=>name==='get_toolbox_annual_calendar_retention'?{data:1}:name==='get_toolbox_annual_calendar_classified_year'?{data:{events:f.events},error:null}:{data:{can_edit:true,unit_edit:true},error:null},functions:{invoke:async(_name,{body})=>{
     if(body.action==='historian-list')return {data:{level:f.level,records:f.records,write_ready:f.write,available_documents:f.records.length?[]:[{id:"precreatedDoc000",name:"Prepared doc"}],create_ready:false}};
     if(body.action==='historian-save'){f.saves.push(body);if(f.failOnce){f.failOnce=false;return {error:new Error('Connection interrupted')};}const r={...body.history,id:body.record_id,version:body.expected_version+1,google_revision:'mock-rev'};f.records=[r];return {data:r};}
     if(body.action==='historian-sync-deferred'){f.sync=(f.sync||0)+1;f.records=f.records.map(r=>({...r,attendance_dirty:false}));return {data:{synchronized:1,deferred:false}};}
@@ -19,7 +19,7 @@ const {chromium}=require('playwright');
     if(body.action==='historian-attendance-options')return {data:{id:'att-1',event_date:'2025-02-09',title:'Event 8',attendees:[{member_type:'youth',display_name:'Fictional Scout'}],adult_attendance_recorded:false,guest_attendance_recorded:false}};
     return {error:new Error('unexpected')};
    }}};
-   window.historian=window.createBasecampHistorian({client,container:document.querySelector('#historian'),getUnit:()=>unit,getGeneration:()=>1,getActor:()=>actor,getCalendarEvents:async()=>f.events,takeAttendance:()=>true,canTakeAttendance:()=>true});
+   window.historian=window.createBasecampHistorian({client,container:document.querySelector('#historian'),getUnit:()=>unit,getGeneration:()=>1,getActor:()=>actor,getCalendarEvents:async()=>[],takeAttendance:()=>true,canTakeAttendance:()=>true});
   });
   await page.evaluate(()=>window.historian.open());
   assert.equal(await page.getByRole('button',{name:'Use Document'}).count(),0);
