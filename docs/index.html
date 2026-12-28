@@ -145,8 +145,8 @@
 <link rel="stylesheet" href="./posts-chats-v3.css?v=unread-theme-1">
 <script defer src="./communication-actions-v1.js"></script>
 <script defer src="./posts-chats-v10.js?v=individual-read-1"></script>
-<link rel="stylesheet" href="./managed-chat-v4.css?v=visual-refresh-1?v=member-picker-1">
-<script defer src="./managed-chat-v10.js?v=visual-refresh-1?v=base-camp-restore-1"></script>
+<link rel="stylesheet" href="./managed-chat-v4.css?v=conversation-2">
+<script defer src="./managed-chat-v10.js?v=conversation-2"></script>
 <script defer src="./communication-realtime-v1.js"></script>
 <script defer src="./mobile-auth-storage-v2.js"></script>
 <script defer src="./announcement-expiration-v1.js"></script>
@@ -1331,6 +1331,7 @@
 <h3 id="pc-tab-chat" class="pc-chat-label">Chats</h3>
 <div id="pc-room-list" aria-labelledby="pc-tab-chat"></div>
 </nav>
+<p class="pc-protection">Supervised group chats only. No private replies.</p>
 </div>
 <div class="pc-content">
 <p id="pc-status" class="status" role="status" aria-live="polite"></p>
@@ -1347,7 +1348,8 @@
 <button type="button" class="secondary pc-more" id="pc-more-chat" hidden>Load older messages</button><div id="pc-chat-list" class="pc-history" aria-label="Group chat messages"></div>
 <form id="pc-chat-form" class="pc-compose pc-chat-compose"><label for="pc-chat-text">Message</label><textarea id="pc-chat-text" maxlength="2000" required placeholder="Type a message…" disabled></textarea><button type="submit" disabled>Send</button></form></div>
 <div id="cr-managed-conversation" hidden>
-<header class="pc-chat-heading"><h3 id="cr-current-title"></h3></header>
+<header class="pc-chat-heading"><div class="pc-room-heading"><h3 id="cr-current-title"></h3><p id="cr-counts"></p></div>
+<span id="cr-avatars" class="pc-participant-avatars" aria-hidden="true"></span></header>
 <p class="cr-safety">Group communication only. Verified adult supervisors and administrators can review messages. No direct messages or private replies. If a message makes you uncomfortable, tell a parent, trusted adult or Scout executive. <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">Safeguarding Youth resources</a>. For immediate danger contact emergency services.</p>
 <p id="cr-members"></p><button id="cr-older" class="secondary" type="button" hidden>Load older messages</button>
 <div id="cr-messages" class="pc-history" aria-label="Room messages"></div><form id="cr-form"><textarea id="cr-message" maxlength="2000" aria-label="Message" placeholder="Type a group message…" required disabled></textarea><button type="submit" id="cr-send" disabled>Send</button></form>
