@@ -24,7 +24,18 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
  }
  function clearConversation(){
   actions.reset();
-  seq++;selected=null;rows=[];retry=null;text.value="";list.replaceChildren();el("cr-members").textContent="";controls();
+  seq++;selected=null;rows=[];retry=null;text.value="";list.replaceChildren();el("cr-members").textContent="";
+  participantNames=[];el("cr-counts").textContent="";el("cr-avatars").replaceChildren();controls();
+ }
+ let participantNames=[];
+ function avatar(name){
+  const words=String(name||"").trim().split(/\s+/);
+  const initials=[words[0],words.length>1?words.at(-1):""].map(w=>Array.from(w)[0]||"").join("").toUpperCase();
+  const badge=make("span","pc-participant-avatar",initials||"?");
+  badge.title=name||"Member";
+  badge.dataset.tone=String(Math.max(0,participantNames.indexOf(name))%4);
+  badge.setAttribute("aria-hidden","true");
+  return badge;
  }
  function paint(reset=false){
   const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80,top=list.scrollTop,previous=list.scrollHeight;
@@ -34,8 +45,19 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
   for(const r of rows.slice().reverse()){
    const day=new Date(r.created_at).toLocaleDateString();if(day!==previousDay){const separator=make("div","pc-date-separator",day);list.append(separator);previousDay=day;previousMessage=null;}
    const card=make("article","pc-bubble"),head=make("div","pc-entry-head");
-   const same=previousMessage&&day===previousDay&&r.name&&r.name===previousMessage.name&&r.mine===previousMessage.mine&&Date.parse(r.created_at)-Date.parse(previousMessage.created_at)<=300000;card.dataset.grouped=String(!!same);previousMessage=r;
-   card.dataset.mine=String(!!r.mine);card.dataset.messageId=String(r.id);head.append(make("strong","",r.name||"Member"),make("time","",new Date(r.created_at).toLocaleString()));if(r.edited_at)head.append(make("span","pc-edited","Edited"));card.append(head,make("p","pc-body",r.body||""));
+   // Room messages expose display names. Avoid grouping ambiguous names.
+   const same=previousMessage&&r.mine===previousMessage.mine&&r.name===previousMessage.name&&
+    (r.mine||(r.name&&participantNames.indexOf(r.name)>=0&&participantNames.indexOf(r.name)===participantNames.lastIndexOf(r.name)));
+   card.dataset.grouped=String(!!same);
+   previousMessage=r;
+   card.dataset.mine=String(!!r.mine);card.dataset.messageId=String(r.id);
+   if(!r.mine&&!same)card.append(avatar(r.name));
+   const date=new Date(r.created_at);
+   const time=make("time","",date.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}));
+   time.title=date.toLocaleString();
+   head.append(make("strong","",r.mine?"You":r.name||"Member"),time);
+   if(r.edited_at)head.append(make("span","pc-edited","Edited"));
+   card.append(head,make("p","pc-body",r.body||""));
    if(r.can_manage===true){const footer=make("footer","pc-message-actions");actions.attach(footer,r,{kind:"chat",roomId:selected});card.append(footer);}
    list.append(card);
   }
@@ -84,10 +106,14 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
    const members=el("cr-members");members.replaceChildren();
    const names=data.members.map(m=>m.name+(m.supervisor?" (verified leader)":""));
    const roster=make("span","pc-participant-names","Participants: "+names.join(", "));members.append(roster);
-   const avatars=make("span","pc-participant-avatars");avatars.setAttribute("aria-hidden","true");
-   for(const m of data.members.slice(0,4)){const name=String(m.name||"Member"),initials=name.trim().split(/s+/).slice(0,2).map(part=>Array.from(part)[0]||"").join("").toUpperCase();const avatar=make("span","pc-participant-avatar",initials||"?");avatar.title=name;avatars.append(avatar);}
-   if(data.members.length>4)avatars.append(make("span","pc-participant-avatar","+"+(data.members.length-4)));members.append(avatars);
-   if(previous!==JSON.stringify(rows)||wasEmpty)paint(wasEmpty);
+   const namesChanged=JSON.stringify(participantNames)!==JSON.stringify(data.members.map(m=>m.name));
+   participantNames=data.members.map(m=>m.name);
+   const count=participantNames.length,leaders=data.members.filter(m=>m.supervisor).length;
+   el("cr-counts").textContent=count+" participant"+(count===1?"":"s")+" · "+leaders+" verified leader"+(leaders===1?"":"s");
+   const avatars=el("cr-avatars");
+   avatars.replaceChildren(...participantNames.slice(0,4).map(avatar));
+   if(count>4)avatars.append(make("span","pc-participant-avatar","+"+(count-4)));
+   if(previous!==JSON.stringify(rows)||wasEmpty||namesChanged)paint(wasEmpty);
    // Never acknowledge a background, older-page, closed-room or admin-review request.
    if(!older&&!document.hidden&&valid(s,e,id)&&rows.length){
     const through=rows[0].id;
@@ -110,7 +136,7 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
     if(selected){
      const room=rooms.find(r=>r.id===selected);
      if(!room){clearConversation();say("Room access removed.",true);}
-     else if(!room.available&&(rows.length||text.value)){const locked=selected;clearConversation();selected=locked;seq++;}
+     else if(!room.available&&(rows.length||text.value||participantNames.length)){const locked=selected;clearConversation();selected=locked;seq++;}
     }
     if(!selected&&rooms.some(r=>r.available)){selected=rooms.find(r=>r.available).id;seq++;}
     paintRooms();controls();showSelected();
