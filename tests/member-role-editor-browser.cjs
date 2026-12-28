@@ -30,13 +30,13 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
     const calls=[],confirms=[];
     let inactiveAdultFamiliesExpanded=false;const directoryMemberMap=new Map(),familyLinks=()=>[],managed=[];
     const openManage=row=>managed.push(row.member.id);
-    const renderInactiveAdults=eval(inactiveCode+"\nrenderInactiveAdults;");
+    const renderInactiveAdultsTestFn=eval(inactiveCode+"\nrenderInactiveAdults;");
     window.confirm=text=>{confirms.push(text);return confirmResult};
     const client={rpc:async(fn,args)=>{calls.push({fn,args});return fail?{error:{message:"Denied"}}:{error:null}}};
     const loadAdmin=async()=>{el("manage-dialog").close();el("manage-content").replaceChildren();return true;};
     const member={id:"fictional-member",display_name:"Fictional Adult",member_type:"adult",active:true};
     const buildRolePanel=eval(code+"\nmemberTools;");
-    window.__roleTest={calls,confirms,managed,setConfirm:v=>{confirmResult=v},setFail:v=>{fail=v},renderInactiveAdults(){renderInactiveAdults([{name:"Fictional Inactive Adult",email:"adult@example.invalid",profileId:"fictional-account",roles:["leader","parent"],member:{id:"inactive-adult",display_name:"Fictional Inactive Adult",member_type:"adult",active:false}}],el("inactive-adult-directory"));},mount(roles=["leader"],self=false,site=true){
+    window.__roleTest={calls,confirms,managed,setConfirm:v=>{confirmResult=v},setFail:v=>{fail=v},renderInactiveAdults(){renderInactiveAdultsTestFn([{name:"Fictional Inactive Adult",email:"adult@example.invalid",profileId:"fictional-account",roles:["leader","parent"],member:{id:"inactive-adult",display_name:"Fictional Inactive Adult",member_type:"adult",active:false}}],el("inactive-adult-directory"));},mount(roles=["leader"],self=false,site=true){
        siteAdminMode=site;const tools=buildRolePanel(member,roles,{self,permanent:false,profileId:"fictional-account"},1);
        el("manage-content").replaceChildren(tools.roles);if(!el("manage-dialog").open)el("manage-dialog").showModal();
        return tools.roleDraft.hasPending();
