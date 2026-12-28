@@ -4,7 +4,7 @@ do $$
 declare
     v_unit uuid;
     v_other_unit uuid;
-    v_admin uuid;
+    v_admin uuid := gen_random_uuid();
     v_admin_member uuid;
     v_target uuid := gen_random_uuid();
     v_adult uuid;
@@ -12,26 +12,22 @@ declare
     v_other_adult uuid;
     v_other_member uuid;
 begin
-    select id into strict v_unit from public.units where slug = 'troop-120';
-    select ur.profile_id into strict v_admin
-    from public.user_roles ur
-    where ur.unit_id = v_unit and ur.role_code = 'admin'
-    order by ur.profile_id limit 1;
-    select ma.member_id into strict v_admin_member
-    from public.member_accounts ma
-    where ma.unit_id = v_unit and ma.profile_id = v_admin;
+    insert into public.units(name, slug)
+    values ('Fictional Inactive Adult Unit', 'inactive-adult-' || gen_random_uuid()::text)
+    returning id into v_unit;
+    insert into public.units(name, slug)
+    values ('Fictional Inactive Adult Other Unit', 'inactive-adult-' || gen_random_uuid()::text)
+    returning id into v_other_unit;
 
     insert into auth.users (
         id, aud, role, email, email_confirmed_at, created_at, updated_at,
         raw_app_meta_data, raw_user_meta_data
-    ) values (
-        v_target, 'authenticated', 'authenticated',
-        v_target::text || '@example.invalid', now(), now(), now(), '{}'::jsonb, '{}'::jsonb
-    );
+    ) values
+        (v_admin, 'authenticated', 'authenticated', v_admin::text || '@example.invalid', now(), now(), now(), '{}'::jsonb, '{}'::jsonb),
+        (v_target, 'authenticated', 'authenticated', v_target::text || '@example.invalid', now(), now(), now(), '{}'::jsonb, '{}'::jsonb);
 
-    insert into public.units(name, slug)
-    values ('Fictional Inactive Adult Other Unit', 'inactive-adult-' || gen_random_uuid()::text)
-    returning id into v_other_unit;
+    insert into public.members(unit_id, display_name, member_type)
+    values (v_unit, 'Fictional Unit Admin', 'adult') returning id into v_admin_member;
     insert into public.members(unit_id, display_name, member_type)
     values (v_unit, 'Fictional Inactive Adult', 'adult') returning id into v_adult;
     insert into public.members(unit_id, display_name, member_type)
@@ -42,13 +38,13 @@ begin
     values (v_other_unit, 'Fictional Other Unit Adult', 'adult') returning id into v_other_member;
 
     insert into public.member_accounts(profile_id, unit_id, member_id)
-    values (v_target, v_unit, v_adult), (v_target, v_other_unit, v_other_member);
+    values (v_admin, v_unit, v_admin_member), (v_target, v_unit, v_adult), (v_target, v_other_unit, v_other_member);
     insert into public.toolbox_adult_positions(unit_id, member_id, unit_position, committee_positions)
     values (v_unit, v_adult, 'committee-member', array['training']);
     insert into public.family_relationships(unit_id, adult_member_id, scout_member_id, relationship_type)
     values (v_unit, v_adult, v_scout, 'parent'), (v_unit, v_other_adult, v_scout, 'guardian');
     insert into public.user_roles(profile_id, unit_id, role_code)
-    values (v_target, v_unit, 'leader'), (v_target, v_unit, 'parent'),
+    values (v_admin, v_unit, 'admin'), (v_target, v_unit, 'leader'), (v_target, v_unit, 'parent'),
            (v_target, v_other_unit, 'leader');
 
     perform set_config('inactive_adult.unit', v_unit::text, true);

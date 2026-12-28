@@ -12,7 +12,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   const page=await browser.newPage({viewport:{width,height:850}});
   await page.setContent(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<link\b[^>]*>/gi,"").replace(/<meta\b[^>]*http-equiv="Content-Security-Policy"[^>]*>/gi,""));
   for(const content of css)await page.addStyleTag({content});
-  await page.evaluate(({code,mode})=>{
+  await page.evaluate(({code,inactiveCode,mode})=>{
     document.documentElement.dataset.basecampAppearance=mode;
     const el=id=>document.getElementById(id),generation=1,adminUnit="fictional-unit";
     // Match the signed-in Administration route before opening its nested dialog.
