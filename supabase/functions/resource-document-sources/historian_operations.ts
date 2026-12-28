@@ -20,6 +20,8 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
  const table=api+"/rest/v1/toolbox_historian_archive",base={unit_id:"eq."+unit};
  const get=async(path:string,query:Record<string,string>):Promise<any[]>=>{const r=await fetcher(path+"?"+new URLSearchParams(query),{headers});if(!r.ok)fail(503,"Historian archive unavailable");const data=await r.json();if(!Array.isArray(data))fail(503,"Invalid archive response");return data;};
  const rpc=async(name:string,body:Record<string,unknown>)=>{const r=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(body)});if(!r.ok){if(r.status===400||r.status===409)fail(409,"History record or settings changed; reopen or recover the previous save");fail(503,"History operation could not be confirmed");}return r.json();};
+ const snapshot=async(id:string)=>rpc("get_historian_attendance_snapshot",{p_unit_id:unit,p_id:id});
+ const findAttendance=async(title:string,from:string,to:string,id:any)=>{if(id){if(!uuid(id))fail(400,"Invalid attendance association");const a=await snapshot(id);if(!a)fail(409,"Attendance record is unavailable for this unit");return a;}if(!title)return null;const list=await rpc("list_toolbox_historian_attendance",{p_unit_id:unit,p_from:from,p_to:to});const norm=(v:string)=>String(v||"").normalize("NFKC").trim().toLowerCase();const matches=Array.isArray(list)?list.filter(a=>norm(a.title)===norm(title)):[];return matches.length===1?await snapshot(matches[0].id):null;};
  const root= (await get(api+"/rest/v1/toolbox_google_feature_folders",{...base,feature_code:"eq.historian",select:"folder_id,resource_key,shared_drive"}))[0];
  const scoped=async(id:string)=>{if(!uuid(id))fail(400,"Invalid history record");const rows=await get(table,{...base,id:"eq."+id});const r=rows[0];if(!r||r.state==="trashed"||(level<2&&(r.state!=="ready"||r.status!=="published"||r.pending_operation)))fail(404,"History record unavailable");return r;};
  const recheck=async(min:number)=>{if(await authorize()<min)fail(403,"Historian access changed");};
@@ -75,7 +77,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
  if(input.action==="historian-attendance-options"){
   if(level<2)fail(403,"Historian edit access required");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(input.from_date)||!/^\d{4}-\d{2}-\d{2}$/.test(input.to_date))fail(400,"Select event dates first");
-  const list=await rpc("list_toolbox_historian_attendance",{p_unit_id:unit,p_from:input.from_date,p_to:input.to_date});await recheck(2);return list;
+  if(input.history&&typeof input.history==="object"){const h=input.history as any;const result=await findAttendance(text(h.title),input.from_date,input.to_date,h.attendance_id);await recheck(2);return result;}const list=await rpc("list_toolbox_historian_attendance",{p_unit_id:unit,p_from:input.from_date,p_to:input.to_date});await recheck(2);return list;
  }
  if(!root?.folder_id)fail(409,"Configure the Historian folder in Google Integrations");
  const account=await getAccount();if(!account)fail(409,"Verify the unit Google service account first");
@@ -83,7 +85,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
  // read operations continue to request their original read-only scope.
  const editing=["historian-save","historian-trash","historian-recover"].includes(input.action);
  if(editing&&level<(input.action==="historian-trash"?3:2))fail(403,"Historian permission required");
- const drive=historianDrive({root,unit,excludedRoots:await otherRoots(),token:await googleToken(account,fetcher,editing?"historian-write":true),fetcher});
+ const drive=historianDrive({root,unit,excludedRoots:await otherRoots(),token:await googleToken(account,fetcher,editing||(input.action==="historian-read"&&level>=2)?"historian-write":true),fetcher});
  if(input.action==="historian-read"||input.action==="historian-view"){
   const r=await scoped(input.record_id);if(r.pending_operation)fail(409,"This record has an unfinished save; recover it from the history archive");
   if(r.version===0&&input.action==="historian-read"){await recheck(2);return {...publicRow(r),google_revision:null,narrative:[],full_text:""};}
@@ -103,6 +105,9 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
   }
   if(r.operation_kind!=="save")fail(409,"Unknown history operation");
   const id=r.file_id||await drive.findRecord(r.id);
+  // No document revision was staged: the previous save never reached batchUpdate.
+  // An attached file remains reserved for the same draft, without any Drive writes.
+  if(r.version===0&&r.file_id&&!r.pending_base_revision){await recheck(2);const released=await rpc("release_toolbox_historian_operation",{p_unit_id:unit,p_id:r.id,p_operation:r.pending_operation});return {recovered:true,needs_content:true,record:publicRow(released)};}
   if(id){
    if(r.file_id&&r.version===0)await drive.adopt(id,r.id);
    if(!r.file_id&&!await rpc("attach_toolbox_historian_document",{p_unit_id:unit,p_id:r.id,p_operation:r.pending_operation,p_file_id:id}))fail(409,"History reservation expired");
@@ -110,7 +115,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
    if(doc.namedRanges?.[marker]){
     if(!r.pending_metadata)fail(409,"Document metadata requires administrator review");
     const meta=r.pending_metadata,date=day(meta.starts_at);await recheck(2);
-    await drive.renameAndMove(id,r.id,date.slice(0,4),date+" - "+meta.title);await finish(r,doc.revisionId,meta);return {recovered:true};
+    if(r.version===0)await drive.renameAndMove(id,r.id,date.slice(0,4),meta.document_name||r.title);await finish(r,doc.revisionId,meta);return {recovered:true};
    }
    if(r.version===0?(r.pending_base_revision?doc.revisionId!==r.pending_base_revision:doc.body?.content?.at(-1)?.endIndex!==2):doc.revisionId!==(r.pending_base_revision||r.google_revision))fail(409,"Google document changed; administrator review required. No content was overwritten.");
   }else if(r.version>0)fail(409,"Saved Google document is missing; administrator review required");
@@ -131,29 +136,29 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
  const raw=input.history as any;if(!raw||typeof raw!=="object")fail(400,"Invalid history editor data");
  if(raw.calendar_event_key!==null&&(typeof raw.calendar_event_key!=="string"||!raw.calendar_event_key||raw.calendar_event_key.length>2000))fail(400,"Invalid calendar association");
  if(raw.attendance_id!==null&&!uuid(raw.attendance_id))fail(400,"Invalid attendance association");
- const attendance=raw.attendance_id?await rpc("get_historian_attendance_snapshot",{p_unit_id:unit,p_id:raw.attendance_id}):null;
- if(raw.attendance_id&&!attendance)fail(409,"Attendance record is unavailable for this unit");
-
- if(raw.attendance_id&&raw.attendance_unavailable===true)fail(400,"Select attendance or mark unavailable");
- if(raw.status==="published"&&!attendance&&raw.attendance_unavailable!==true)fail(400,"Link attendance or mark Attendance Unavailable");
- let content;try{content=validateHistoryContent({...raw,attendees:attendance?.attendees||[],attendance_recorded:!!attendance,adult_attendance_recorded:attendance?.adult_attendance_recorded===true,guest_attendance_recorded:attendance?.guest_attendance_recorded===true});}catch{fail(400,"Invalid event details or formatted narrative");}
+ const originalName=text(raw.original_event_name).trim()||text(raw.title).trim();
+ if(!originalName||originalName.length>200||/[\u0000-\u001f\u007f]/.test(originalName))fail(400,"Invalid original event name");
+ if(!Number.isFinite(Date.parse(raw.starts_at))||!Number.isFinite(Date.parse(raw.ends_at)))fail(400,"Invalid event dates");
+ const attendance=await findAttendance(originalName,day(raw.starts_at),day(raw.ends_at),raw.attendance_id);
+ let content;try{content=validateHistoryContent({...raw,attendance_unavailable:!attendance,attendees:attendance?.attendees||[],attendance_recorded:!!attendance,adult_attendance_recorded:attendance?.adult_attendance_recorded===true,guest_attendance_recorded:attendance?.guest_attendance_recorded===true});}catch{fail(400,"Invalid event details or formatted narrative");}
  if(!content)fail(400,"Invalid history event");if(attendance&&(attendance.event_date<day(content.starts_at)||attendance.event_date>day(content.ends_at)))fail(400,"Attendance date must fall within the history event dates");
  const version=Number(input.expected_version),existing=(await get(table,{...base,id:"eq."+input.record_id}))[0],pre=version>0?await scoped(input.record_id):null;
  const selected=raw.document_id??null;
  if(selected!==null&&(typeof selected!=="string"||!/^[A-Za-z0-9_-]{10,200}$/.test(selected)))fail(400,"Invalid Google document");
  if(existing?.file_id&&selected&&selected!==existing.file_id)fail(409,"This history event already has a Google document");
  if(version===0&&!existing?.file_id&&!selected&&!root.shared_drive)fail(400,"Select an available Google document first");
- if(version===0&&selected&&!existing?.file_id){await drive.existingDocument(selected,input.record_id);}
+ // Before reserving or marking a prepared document, ensure the Docs API can read its editable revision.
+ if(version===0&&(selected||existing?.file_id)&&!existing?.pending_operation){try{await drive.preflight(selected||existing.file_id,input.record_id);}catch(e){if(e instanceof HistorianDriveError)fail(e.status,e.message+" No history record was reserved by this attempt.");throw e;}}
  const retryMarker="basecamp_historian_operation_"+input.operation_id.replace(/-/g,"");
  if(existing?.state==="ready"&&!existing.pending_operation&&existing.version===version+1&&existing.file_id){const d=await drive.read(existing.file_id,existing.id);if(d.namedRanges?.[retryMarker]){await recheck(2);return {...publicRow(existing),google_revision:d.revisionId,narrative:readNarrative(d)};}}
  if(pre&&pre.version!==version)fail(409,"Record changed; reopen it");
  const calendarKey=raw.calendar_event_key??null;
  if(pre&&!pre.pending_operation){const doc=await drive.read(pre.file_id,pre.id);if(doc.revisionId!==raw.google_revision||(!doc.namedRanges?.basecamp_historian_document&&doc.revisionId!==pre.google_revision))fail(409,"Google document changed outside BASE C.A.M.P.; administrator review required to preserve its content");}
- const opHash=await hash({content:{...content,prepared_by:"",updated_at:"",attendees:[],adult_attendance_recorded:false,guest_attendance_recorded:false},document_id:selected,attendance_id:raw.attendance_id,calendarKey,version});
- const metadata={...indexFields({...content,attendance_id:raw.attendance_id}),...attendanceFields(attendance)};
+ const opHash=await hash({content:{...content,prepared_by:"",updated_at:"",attendees:[],adult_attendance_recorded:false,guest_attendance_recorded:false},document_id:selected,attendance_id:raw.attendance_id,calendarKey,version,originalName});
+ const metadata={...indexFields({...content,attendance_id:attendance?.id??null}),...attendanceFields(attendance),...(version===0?{document_name:originalName}:{})};
  await recheck(2);
- const r=await rpc("reserve_toolbox_historian_operation",{...baseArgs,p_hash:opHash,p_kind:"save",p_calendar_key:calendarKey,p_title:content.title,p_starts_at:content.starts_at,p_ends_at:content.ends_at});
- const date=day(content.starts_at),name=date+" - "+content.title,year=date.slice(0,4);
+ const r=await rpc("reserve_toolbox_historian_operation",{...baseArgs,p_hash:opHash,p_kind:"save",p_calendar_key:calendarKey,p_title:version===0?originalName:content.title,p_starts_at:content.starts_at,p_ends_at:content.ends_at});
+ const date=day(content.starts_at),name=r.pending_metadata?.document_name||originalName,year=date.slice(0,4);
  if(!r.pending_metadata)await stage(r,metadata,raw.google_revision||null);
  await recheck(2);
  const id=r.file_id||selected||await drive.createOrRecover(r.id,year,name);
@@ -173,7 +178,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
   await recheck(2);doc=await drive.replace(id,r.id,doc.revisionId,requests);
  }
  if(!doc.namedRanges?.[marker])fail(409,"History write marker could not be confirmed");
- await recheck(2);await drive.renameAndMove(id,r.id,year,name);
+ await recheck(2);if(version===0)await drive.renameAndMove(id,r.id,year,name);
  const finished=await finish(r,doc.revisionId,committed);
  await recheck(2);return {...publicRow(finished),google_revision:doc.revisionId,narrative:readNarrative(doc)};
 }

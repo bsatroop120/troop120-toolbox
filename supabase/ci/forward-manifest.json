@@ -7869,5 +7869,20 @@
     ],
     "test": "supabase/tests/20261228160000b_historian_precreated_docs.sql",
     "git_blob": "fce2098f034c94ce4eba123489f1d7dd6bbc9e40"
+  },
+  {
+    "version": "20261228170000",
+    "path": "supabase/migrations/20261228170000_historian_document_intent.sql",
+    "requires": [
+      "function:public.stage_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_operation uuid, p_metadata jsonb, p_base_revision text)",
+      "table:public.toolbox_historian_archive",
+      "table:public.toolbox_attendance"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.stage_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_operation uuid, p_metadata jsonb, p_base_revision text)"
+    ],
+    "test": "supabase/tests/20261228170000b_historian_document_intent.sql",
+    "git_blob": "460e4bc3f2524b272ee36e24346d2b83d0e85efa"
   }
 ]

@@ -22,6 +22,7 @@ function fixture(){
    if(u.pathname.endsWith("/finish_toolbox_historian_operation")){assert(JSON.stringify(body.p_metadata)===JSON.stringify(state.row.pending_metadata),"staged metadata");if(state.failFinish){state.failFinish=false;return res({},503);}Object.assign(state.row,body.p_metadata,{pending_operation:null,pending_metadata:null,operation_kind:null,attendance_dirty:false,version:state.row.version+1,google_revision:body.p_google_revision});return res(state.row);}
    if(u.pathname.endsWith("/release_toolbox_historian_operation")){state.row.pending_operation=null;state.row.pending_metadata=null;return res(state.row);}
    if(u.pathname.endsWith("/get_historian_attendance_snapshot"))return res(state.attendance);
+   if(u.pathname.endsWith("/list_toolbox_historian_attendance"))return res([{id:attendanceId,title:"Test Camp",event_date:"2025-02-01"}]);
    throw Error("Unexpected mocked RPC "+u.pathname);
   }
   if(u.hostname==="docs.googleapis.com"){
@@ -36,11 +37,11 @@ function fixture(){
   if(id===docId)return res({id:docId,name:"2025-02-01 - Test Camp",mimeType:dm,driveId,parents:[yearId],appProperties:{basecampHistorianUnit:unit,basecampHistorianRecord:rid},capabilities:{canEdit:true,canTrash:true}});
   throw Error("Unexpected fake Drive request "+url);
  };
- const invoke=(action:string,record_id=rid)=>historianOperation({input:{action,unit_id:unit,record_id,operation_id:"",expected_version:state.row.version,history:null,from_date:"",to_date:""},actor,api:"https://api.fixture.invalid",headers:{},fetcher,authorize:async()=>state.level,authorizeSync:async()=>true,getAccount:async()=>account});
+ const invoke=(action:string,record_id=rid,history:unknown=null)=>historianOperation({input:{action,unit_id:unit,record_id,operation_id:"",expected_version:state.row.version,history,from_date:"2025-02-01",to_date:"2025-02-01"},actor,api:"https://api.fixture.invalid",headers:{},fetcher,authorize:async()=>state.level,authorizeSync:async()=>true,getAccount:async()=>account});
  return {state,invoke};
 }
 Deno.test("recover committed document from durable metadata after reload without rewriting",async()=>{
- const f=fixture();const r=await f.invoke("historian-recover") as any;assert(r.recovered&&f.state.row.pending_operation===null);assert(f.state.row.version===2);assert(!f.state.requests.some(x=>x.url.includes(":batchUpdate")));
+ const f=fixture();const r=await f.invoke("historian-recover") as any;assert(r.recovered&&f.state.row.pending_operation===null);assert(f.state.row.version===2);assert(!f.state.requests.some(x=>x.url.includes(":batchUpdate")||x.method==="PATCH"),"Recovery renamed an already-saved document");
 });
 Deno.test("recover untouched draft; changed Google document fails closed",async()=>{
  const f=fixture();f.state.namedRanges={};f.state.row.version=0;f.state.blank=true;f.state.revision="base";const r=await f.invoke("historian-recover") as any;assert(r.needs_content&&f.state.row.pending_operation===null);assert(!f.state.requests.some(x=>x.method==="PATCH"||x.method==="DELETE"));
@@ -61,7 +62,7 @@ Deno.test("existing-document save attaches before touching Drive and never creat
  s.row={...s.row,version:0,state:"pending",file_id:null,pending_operation:null,pending_metadata:null,pending_base_revision:null,google_revision:null};
  let docMeta:any={id:docId,name:"Prepared Doc",mimeType:dm,parents:[yearId],capabilities:{canEdit:true,canRename:true}};
  let doc:any={documentId:docId,revisionId:"original",body:{content:[{endIndex:12}]},namedRanges:{}};
- let attached=false,placed=false,level=2;
+ let attached=false,placed=false,level=2,denyDocs=false;
  const res=(data:unknown,status=200)=>Response.json(data,{status});
  const fetcher=async(url:string,opts:RequestInit={})=>{
   const u=new URL(url),method=opts.method||"GET",body=opts.body&&u.hostname!=="oauth2.googleapis.com"?JSON.parse(String(opts.body)):null;
@@ -70,12 +71,14 @@ Deno.test("existing-document save attaches before touching Drive and never creat
    if(u.pathname.endsWith("/toolbox_google_feature_folders"))return res([{folder_id:rootId,resource_key:null,shared_drive:false}]);
    if(u.pathname.endsWith("/toolbox_historian_archive"))return res(s.row?[s.row]:[]);
    if(u.pathname.endsWith("/profiles"))return res([{display_name:"Fictional Historian"}]);
+   if(u.pathname.endsWith("/list_toolbox_historian_attendance"))return res([]);
    if(u.pathname.endsWith("/reserve_toolbox_historian_operation")){s.row.pending_operation=op;return res(s.row);}
    if(u.pathname.endsWith("/stage_toolbox_historian_operation")){s.row.pending_metadata=body.p_metadata;s.row.pending_base_revision=body.p_base_revision;return res(true);}
    if(u.pathname.endsWith("/attach_toolbox_historian_document")){attached=true;s.row.file_id=body.p_file_id;return res(true);}
    if(u.pathname.endsWith("/finish_toolbox_historian_operation")){Object.assign(s.row,body.p_metadata,{pending_operation:null,version:1,google_revision:body.p_google_revision,state:"ready"});return res(s.row);}
   }
   if(u.hostname==="docs.googleapis.com"){
+   if(denyDocs)return res({error:{details:[{reason:"SERVICE_DISABLED"}]}},403);
    if(method==="POST"){
     assert(attached,"Drive write before index association");assert(body.writeControl.requiredRevisionId==="original");
     assert(!body.requests.some((x:any)=>x.deleteContentRange),"Original content overwritten");
@@ -91,8 +94,12 @@ Deno.test("existing-document save attaches before touching Drive and never creat
   if(id===docId){if(method==="PATCH"){assert(attached);docMeta={...docMeta,...body};}return res(docMeta);}
   throw Error("Unexpected request "+url);
  };
- const input={action:"historian-save",unit_id:unit,record_id:rid,operation_id:op,expected_version:0,history:{...meta,document_id:docId,calendar_event_key:null,attendance_id:null,status:"draft",narrative:["Visit"],google_revision:null},from_date:"",to_date:""};
+ const input={action:"historian-save",unit_id:unit,record_id:rid,operation_id:op,expected_version:0,history:{...meta,title:"Edited Report Title",original_event_name:"Test Camp",document_id:docId,calendar_event_key:null,attendance_id:null,status:"draft",narrative:["Visit"],google_revision:null},from_date:"",to_date:""};
  const invoke=()=>historianOperation({input,actor,api:"https://api.fixture.invalid",headers:{},fetcher,authorize:async()=>level,authorizeSync:async()=>false,getAccount:async()=>account});
  level=1;let denied=false;try{await invoke();}catch{denied=true;}assert(denied&&!attached);
- level=2;const result=await invoke() as any;assert(attached&&placed&&result.document_id===docId&&result.version===1&&docMeta.name==="2025-02-01 - Test Camp");
+ level=2;denyDocs=true;let blocked=false;try{await invoke();}catch(e){blocked=e instanceof Error&&e.message.includes("Enable the Google Docs API");}assert(blocked&&!attached&&!s.row.pending_operation,"Docs denial reserved a record");denyDocs=false;const result=await invoke() as any;assert(attached&&placed&&result.document_id===docId&&result.version===1&&docMeta.name==="Test Camp"&&result.title==="Edited Report Title");
 });
+
+Deno.test("recover a first-save reservation before any revision was staged without touching Drive",async()=>{const f=fixture();f.state.row.version=0;f.state.row.pending_base_revision=null;f.state.namedRanges={};const result=await f.invoke("historian-recover") as any;assert(result.needs_content&&!f.state.row.pending_operation);assert(!f.state.requests.some(r=>r.url.includes("googleapis.com")&&r.method!=="GET"&&!r.url.includes("oauth2")));});
+
+Deno.test("automatic attendance uses a unique matching title within the event dates and requires edit access",async()=>{const f=fixture();const a=await f.invoke("historian-attendance-options",rid,{title:" test camp ",attendance_id:null}) as any;assert(a.id===attendanceId&&a.attendees[0].display_name==="Fictional Scout");assert(await f.invoke("historian-attendance-options",rid,{title:"Other event",attendance_id:null})===null);f.state.level=1;let denied=false;try{await f.invoke("historian-attendance-options",rid,{title:"Test Camp",attendance_id:null});}catch{denied=true;}assert(denied);});

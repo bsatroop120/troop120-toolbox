@@ -27,3 +27,24 @@
 .historian-rich-editor[aria-disabled=true]{opacity:.7;cursor:not-allowed}
 .historian-workspace [hidden]{display:none!important}
 @media(max-width:580px){.historian-fields{grid-template-columns:1fr}.historian-filters-row .field{flex:1 1 130px}.historian-record{align-items:flex-start;flex-direction:column}.historian-workspace button{min-height:42px}.historian-toolbar{align-items:flex-start}.historian-rich-editor{font-size:16px}}
+
+.historian-workspace{max-width:1100px;margin-inline:0 auto}
+.historian-heading{justify-content:flex-start;margin-bottom:2px}
+.historian-heading-icon{color:var(--theme-accent,#405b78)}
+.historian-subtitle{margin:0 0 16px;color:var(--theme-muted,#64748b);font-size:14px}
+.historian-section{display:grid;gap:10px;padding:16px;border:1px solid var(--theme-border,#b9c7bf);border-radius:12px;margin:0 0 18px;background:var(--theme-surface,transparent)}
+.historian-section-title{font-size:17px;font-weight:700;margin:0;border-left:4px solid var(--theme-accent,#405b78);padding-left:9px}
+.historian-section .historian-toolbar{justify-content:flex-start;gap:14px;margin:0}
+.historian-document{justify-content:flex-start;gap:10px;flex-wrap:wrap;padding:9px 12px}
+.historian-doc-icon{display:inline-grid;place-items:center;width:27px;height:32px;background:#2563a9;color:#fff;border-radius:4px;font-size:22px;flex:none}
+.historian-doc-name{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.historian-event-picker{width:min(520px,calc(100% - 24px));max-height:85vh;padding:18px;box-sizing:border-box;border:1px solid var(--theme-border,#b9c7bf);border-radius:12px;background:var(--theme-surface,#fff);color:var(--theme-deep,#173b32)}
+.historian-event-picker::backdrop{background:#0007}
+.historian-event-picker input{width:100%}
+.historian-event-picker button{width:auto;min-height:36px;padding:6px 12px;font-size:14px}
+.historian-event-options{display:grid;gap:6px}.historian-event-options button{text-align:left;white-space:normal}
+.historian-attendance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.historian-attendance h3,.historian-attendance>p{grid-column:1/-1;margin:0}
+.historian-attendance-group{min-width:0;overflow-wrap:anywhere}.historian-attendance-group p{margin:4px 0}
+.historian-editor+.historian-actions{margin-top:16px;justify-content:flex-end}
+@media(max-width:580px){.historian-section{padding:12px}.historian-document{flex-direction:row;align-items:center}.historian-attendance{grid-template-columns:1fr}.historian-event-picker button{min-height:42px}}

@@ -29,7 +29,7 @@ function validateRich(input:unknown):Rich[]{
 export function validateHistoryContent(raw:unknown):HistoryContent{
  const r=raw as HistoryContent;
  if(!r||!safe(r.title,200)||!r.title.trim()||!safe(r.starts_at,40)||!safe(r.ends_at,40)||!Number.isFinite(Date.parse(r.starts_at))||!Number.isFinite(Date.parse(r.ends_at))||Date.parse(r.ends_at)<Date.parse(r.starts_at)||!safe(r.location,300)||!safe(r.category,100)||!["draft","published"].includes(r.status)||typeof r.attendance_unavailable!=="boolean"||!Array.isArray(r.tags)||r.tags.length>40||!r.tags.every(t=>safe(t,80))||!Array.isArray(r.album_links)||r.album_links.length>20||!r.album_links.every(a=>url(a,true))||!Array.isArray(r.attendees)||r.attendees.length>1100||!r.attendees.every(a=>a&&safe(a.display_name,200)&&["adult","youth","guest"].includes(a.member_type)))throw Error("Invalid history event details");
- if(r.status==="published"&&!r.category.trim())throw Error("Event category required");
+
  return {title:r.title.trim(),starts_at:r.starts_at,ends_at:r.ends_at,location:r.location,category:r.category,status:r.status,attendance_unavailable:r.attendance_unavailable,adult_attendance_recorded:r.adult_attendance_recorded===true,guest_attendance_recorded:r.guest_attendance_recorded===true||r.attendees.some(a=>a.member_type==="guest"),attendance_recorded:r.attendance_recorded===true||(r.attendance_recorded===undefined&&r.attendees.length>0),prepared_by:safe(r.prepared_by,200)?r.prepared_by:"",updated_at:safe(r.updated_at,40)?r.updated_at:"",attendees:r.attendees,tags:r.tags,album_links:r.album_links,duration_minutes:Math.round((Date.parse(r.ends_at)-Date.parse(r.starts_at))/60000),narrative:validateRich(r.narrative)};
 }
 // For a pre-existing document append a managed template after its original content.
@@ -46,8 +46,9 @@ export function templateRequests(raw:HistoryContent,endIndex:number,namedRanges:
  const r=validateHistoryContent(raw);if(!Number.isInteger(endIndex)||endIndex<2)throw Error("Invalid document body");
  const lines:Line[]=[];const plain=(text:string,heading?:string)=>lines.push({runs:[{text:text.replace(/[\r\n]+/g," "),style:{}}],heading});
  const label=(key:string,value:string)=>lines.push({runs:[{text:key+": ",style:{bold:true}},{text:value.replace(/[\r\n]+/g," "),style:{}}]});
- plain(r.title,"TITLE");label("Start",r.starts_at);label("End",r.ends_at);
- label("Duration",Math.floor(r.duration_minutes/60)+" h "+r.duration_minutes%60+" min");label("Location",r.location||"Not specified");label("Category",r.category||"Uncategorized");label("Status",r.status==="published"?"Published":"Draft");
+ const date=(v:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));const start=date(r.starts_at),end=date(r.ends_at),days=Math.round((Date.parse(end)-Date.parse(start))/86400000)+1;
+ plain(r.title,"TITLE");label("Start Date",start);label("End Date",end);
+ label("Duration",days+" day"+(days===1?"":"s"));label("Location",r.location||"Not specified");label("Category",r.category||"Uncategorized");if(r.status==="draft")label("Status","Draft");
  const attendanceStartLine=lines.length;plain("Attendance","HEADING_2");
  const attendanceLines=attendanceSummary(r.attendees,r.adult_attendance_recorded===true,r.guest_attendance_recorded===true,r.attendance_recorded===true);
  for(const [key,value] of attendanceLines)if(value===null)plain(key);else label(key,value);
