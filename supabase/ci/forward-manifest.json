@@ -7805,5 +7805,47 @@
     ],
     "test": "supabase/tests/20261228120000b_attendance_improvements.sql",
     "git_blob": "befe21b8bbffb5f0eb24f63187c415277ebe19fd"
+  },
+  {
+    "version": "20261228150000",
+    "path": "supabase/migrations/20261228150000_attendance_roster_guests.sql",
+    "requires": [
+      "function:public.get_toolbox_attendance_record(p_unit_id uuid, p_id uuid)",
+      "function:toolbox_private.lp_save_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)",
+      "function:toolbox_private.attendance_adult_roster(p_unit_id uuid, p_id uuid)",
+      "function:public.get_toolbox_attendance_adults(p_unit_id uuid, p_id uuid)",
+      "function:public.list_toolbox_attendance_records(p_unit_id uuid, p_offset integer, p_name text, p_type text, p_from date, p_to date, p_sort text)",
+      "function:public.get_historian_attendance_snapshot(p_unit_id uuid, p_id uuid)",
+      "function:public.stage_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_operation uuid, p_metadata jsonb, p_base_revision text)",
+      "function:public.finish_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_operation uuid, p_google_revision text, p_metadata jsonb)",
+      "table:public.toolbox_attendance",
+      "table:public.units",
+      "table:public.toolbox_historian_archive",
+      "table:toolbox_private.attendance_adult_snapshots",
+      "function:toolbox_private.attendance_adult_access(p_unit_id uuid, p_write boolean)"
+    ],
+    "creates": [
+      "table:toolbox_private.attendance_guest_snapshots",
+      "column:toolbox_private.attendance_guest_snapshots.",
+      "constraint:toolbox_private.attendance_guest_snapshots.",
+      "index:toolbox_private.attendance_guest_snapshots_",
+      "column:public.toolbox_historian_archive.guest_count",
+      "constraint:public.toolbox_historian_archive.toolbox_historian_archive_guest_count_check",
+      "function:toolbox_private.attendance_merge_roster(p_saved jsonb, p_current jsonb)",
+      "function:toolbox_private.attendance_expanded_scouts(p_unit_id uuid, p_grants jsonb, p_saved jsonb)",
+      "function:public.save_toolbox_attendance_with_guests(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer, p_adult_statuses jsonb, p_guests jsonb)"
+    ],
+    "alters": [
+      "function:public.get_toolbox_attendance_record(p_unit_id uuid, p_id uuid)",
+      "function:toolbox_private.lp_save_attendance(p_unit_id uuid, p_id uuid, p_event_date date, p_event_type text, p_title text, p_statuses jsonb, p_expected_version integer)",
+      "function:toolbox_private.attendance_adult_roster(p_unit_id uuid, p_id uuid)",
+      "function:public.get_toolbox_attendance_adults(p_unit_id uuid, p_id uuid)",
+      "function:public.list_toolbox_attendance_records(p_unit_id uuid, p_offset integer, p_name text, p_type text, p_from date, p_to date, p_sort text)",
+      "function:public.get_historian_attendance_snapshot(p_unit_id uuid, p_id uuid)",
+      "function:public.stage_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_operation uuid, p_metadata jsonb, p_base_revision text)",
+      "function:public.finish_toolbox_historian_operation(p_unit_id uuid, p_id uuid, p_operation uuid, p_google_revision text, p_metadata jsonb)"
+    ],
+    "test": "supabase/tests/20261228150000b_attendance_roster_guests.sql",
+    "git_blob": "b46b9051194230ad28db8d9a71a0ee9857d9cda1"
   }
 ]

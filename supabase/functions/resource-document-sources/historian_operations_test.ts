@@ -50,8 +50,8 @@ Deno.test("recover untouched draft; changed Google document fails closed",async(
 Deno.test("deferred sync uses current attendance after interrupted prior write and never replaces narrative",async()=>{
  const f=fixture();f.state.row.operation_kind="attendance";f.state.row.attendance_dirty=true;f.state.failFinish=true;
  const first=await f.invoke("historian-sync-deferred") as any;assert(first.deferred&&f.state.row.pending_operation===op);
- f.state.attendance.version=2;f.state.attendance.attendees.push({display_name:"Fictional Adult",member_type:"adult"});f.state.attendance.adult_attendance_recorded=true;
- const second=await f.invoke("historian-sync-deferred") as any;assert(second.synchronized===1&&f.state.row.attendance_version===2&&f.state.row.adult_count===1&&f.state.row.pending_operation===null);
- const updates=f.state.requests.filter(x=>x.url.includes(":batchUpdate"));assert(updates.length===2&&JSON.stringify(updates[1].body).includes("Fictional Adult"));
+ f.state.attendance.version=2;f.state.attendance.attendees.push({display_name:"Fictional Adult",member_type:"adult"});f.state.attendance.adult_attendance_recorded=true;f.state.attendance.attendees.push({display_name:"Fictional Guest",member_type:"guest"});
+ const second=await f.invoke("historian-sync-deferred") as any;assert(second.synchronized===1&&f.state.row.attendance_version===2&&f.state.row.adult_count===1&&f.state.row.guest_count===1&&f.state.row.pending_operation===null);
+ const updates=f.state.requests.filter(x=>x.url.includes(":batchUpdate"));assert(updates.length===2&&JSON.stringify(updates[1].body).includes("Fictional Adult")&&JSON.stringify(updates[1].body).includes("Fictional Guest"));
  const viewer=fixture();viewer.state.level=1;let rejected=false;try{await viewer.invoke("historian-sync-deferred");}catch{rejected=true;}assert(rejected&&!viewer.state.requests.some(x=>x.method==="POST"));
 });

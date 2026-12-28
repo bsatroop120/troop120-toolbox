@@ -53,9 +53,9 @@ Deno.test("no writes against My Drive, cross-unit marker or moved document",asyn
  await rejects(()=>d.trash(docId,record),"outside");assert(!f.requests.some(r=>r.method==="PATCH"));
 });
 Deno.test("template includes attendance, links, headings, and restricted rich formatting",()=>{
- const r=validateHistoryContent({title:"Camp",starts_at:"2026-12-26T10:00:00Z",ends_at:"2026-12-27T10:00:00Z",location:"Lake",category:"Outing",status:"published",attendance_unavailable:false,adult_attendance_recorded:true,attendees:[{display_name:"Fictional Scout",member_type:"youth"},{display_name:"Fictional Adult",member_type:"adult"}],tags:["Water"],album_links:["https://photos.app.goo.gl/abc"],narrative:[{tag:"p",children:[{tag:"strong",children:["A day outside"]}]}]});
+ const r=validateHistoryContent({title:"Camp",starts_at:"2026-12-26T10:00:00Z",ends_at:"2026-12-27T10:00:00Z",location:"Lake",category:"Outing",status:"published",attendance_unavailable:false,adult_attendance_recorded:true,attendees:[{display_name:"Fictional Scout",member_type:"youth"},{display_name:"Fictional Adult",member_type:"adult"},{display_name:"Fictional Guest",member_type:"guest"}],tags:["Water"],album_links:["https://photos.app.goo.gl/abc"],narrative:[{tag:"p",children:[{tag:"strong",children:["A day outside"]}]}]});
  const req=templateRequests(r,22) as any[];const s=req.find(x=>x.insertText).insertText.text;
- assert(s.includes("Scouts (1): Fictional Scout")&&s.includes("Adults: 1 — Fictional Adult")&&s.includes("A day outside")&&s.includes("Historical Narrative"));
+ assert(s.includes("Scouts (1): Fictional Scout")&&s.includes("Adults: 1 — Fictional Adult")&&s.includes("Guests (1): Fictional Guest")&&s.includes("Total: 3")&&s.includes("A day outside")&&s.includes("Historical Narrative"));
  assert(req.some(x=>x.updateTextStyle?.textStyle.bold));assert(req.some(x=>x.createNamedRange));
  const narrative=readNarrative({namedRanges:{basecamp_historian_narrative:{namedRanges:[{ranges:[{startIndex:1,endIndex:5}]}]}},body:{content:[{startIndex:1,endIndex:5,paragraph:{elements:[{startIndex:1,endIndex:5,textRun:{content:"Yes\n",textStyle:{bold:true}}}]}}]}});
  assert(JSON.stringify(narrative).includes("strong"));
