@@ -30,10 +30,11 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
   const atBottom=list.scrollHeight-list.scrollTop-list.clientHeight<80,top=list.scrollTop,previous=list.scrollHeight;
   list.replaceChildren();
   if(!rows.length)list.append(make("p","small","No messages yet."));
-  let previousDay="";
+  let previousDay="",previousMessage=null;
   for(const r of rows.slice().reverse()){
-   const day=new Date(r.created_at).toLocaleDateString();if(day!==previousDay){const separator=make("div","pc-date-separator",day);list.append(separator);previousDay=day;}
+   const day=new Date(r.created_at).toLocaleDateString();if(day!==previousDay){const separator=make("div","pc-date-separator",day);list.append(separator);previousDay=day;previousMessage=null;}
    const card=make("article","pc-bubble"),head=make("div","pc-entry-head");
+   const same=previousMessage&&day===previousDay&&r.name&&r.name===previousMessage.name&&r.mine===previousMessage.mine&&Date.parse(r.created_at)-Date.parse(previousMessage.created_at)<=300000;card.dataset.grouped=String(!!same);previousMessage=r;
    card.dataset.mine=String(!!r.mine);card.dataset.messageId=String(r.id);head.append(make("strong","",r.name||"Member"),make("time","",new Date(r.created_at).toLocaleString()));if(r.edited_at)head.append(make("span","pc-edited","Edited"));card.append(head,make("p","pc-body",r.body||""));
    if(r.can_manage===true){const footer=make("footer","pc-message-actions");actions.attach(footer,r,{kind:"chat",roomId:selected});card.append(footer);}
    list.append(card);
@@ -80,7 +81,12 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
      rows=current.filter(row=>known.has(String(row.id))).sort((a,b)=>b.id-a.id);
     }
    }
-   el("cr-members").textContent="Participants: "+data.members.map(m=>m.name+(m.supervisor?" (verified leader)":"")).join(", ");
+   const members=el("cr-members");members.replaceChildren();
+   const names=data.members.map(m=>m.name+(m.supervisor?" (verified leader)":""));
+   const roster=make("span","pc-participant-names","Participants: "+names.join(", "));members.append(roster);
+   const avatars=make("span","pc-participant-avatars");avatars.setAttribute("aria-hidden","true");
+   for(const m of data.members.slice(0,4)){const name=String(m.name||"Member"),initials=name.trim().split(/s+/).slice(0,2).map(part=>Array.from(part)[0]||"").join("").toUpperCase();const avatar=make("span","pc-participant-avatar",initials||"?");avatar.title=name;avatars.append(avatar);}
+   if(data.members.length>4)avatars.append(make("span","pc-participant-avatar","+"+(data.members.length-4)));members.append(avatars);
    if(previous!==JSON.stringify(rows)||wasEmpty)paint(wasEmpty);
    // Never acknowledge a background, older-page, closed-room or admin-review request.
    if(!older&&!document.hidden&&valid(s,e,id)&&rows.length){
