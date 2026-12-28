@@ -8,9 +8,9 @@ type Account=Parameters<typeof googleToken>[0];
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
 function fail(s:number,m:string):never{throw new HistorianDriveError(s,m);}
 const text=(v:unknown)=>typeof v==="string"?v:"";
-const publicRow=(r:any)=>({id:r.id,calendar_event_key:r.calendar_event_key,title:r.title,starts_at:r.starts_at,ends_at:r.ends_at,location:r.location,category:r.category,tags:r.tags,album_links:r.album_links,attendance_id:r.attendance_id,attendance_unavailable:r.attendance_unavailable,attendance_dirty:r.attendance_dirty,scout_count:r.scout_count,adult_count:r.adult_count,guest_count:r.guest_count,status:r.status,pending:!!r.pending_operation,pending_kind:r.operation_kind,version:r.version});
+const publicRow=(r:any)=>({id:r.id,document_id:r.file_id??null,calendar_event_key:r.calendar_event_key,title:r.title,starts_at:r.starts_at,ends_at:r.ends_at,location:r.location,category:r.category,tags:r.tags,album_links:r.album_links,attendance_id:r.attendance_id,attendance_unavailable:r.attendance_unavailable,attendance_dirty:r.attendance_dirty,scout_count:r.scout_count,adult_count:r.adult_count,guest_count:r.guest_count,status:r.status,pending:!!r.pending_operation,pending_kind:r.operation_kind,version:r.version});
 const indexFields=(r:any)=>({title:r.title,starts_at:r.starts_at,ends_at:r.ends_at,location:r.location,category:r.category,tags:r.tags,album_links:r.album_links,attendance_id:r.attendance_id,attendance_version:r.attendance_version,attendance_unavailable:r.attendance_unavailable,scout_count:r.scout_count,adult_count:r.adult_count,guest_count:r.guest_count,status:r.status});
-const attendanceFields=(a:any)=>({attendance_version:a?.version??null,scout_count:a?a.attendees.filter((x:any)=>x.member_type==="youth").length:null,adult_count:a?.adult_attendance_recorded?a.attendees.filter((x:any)=>x.member_type==="adult").length:null,guest_count:a?a.attendees.filter((x:any)=>x.member_type==="guest").length:null});
+const attendanceFields=(a:any)=>({attendance_version:a?.version??null,scout_count:a?a.attendees.filter((x:any)=>x.member_type==="youth").length:null,adult_count:a?.adult_attendance_recorded?a.attendees.filter((x:any)=>x.member_type==="adult").length:null,guest_count:a&&(a.guest_attendance_recorded===true||a.attendees.some((x:any)=>x.member_type==="guest"))?a.attendees.filter((x:any)=>x.member_type==="guest").length:null});
 const zone="America/New_York";
 function day(v:string){const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(v)).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;}
 const hash=async(v:unknown)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(v))))).map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -24,7 +24,8 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
  const scoped=async(id:string)=>{if(!uuid(id))fail(400,"Invalid history record");const rows=await get(table,{...base,id:"eq."+id});const r=rows[0];if(!r||r.state==="trashed"||(level<2&&(r.state!=="ready"||r.status!=="published"||r.pending_operation)))fail(404,"History record unavailable");return r;};
  const recheck=async(min:number)=>{if(await authorize()<min)fail(403,"Historian access changed");};
  const confirmRead=async(r:any)=>{const latest=await scoped(r.id);if(latest.pending_operation||latest.version!==r.version||latest.status!==r.status||latest.file_id!==r.file_id)fail(409,"History record changed; reopen it");await recheck(r.status==="draft"?2:1);};
- const accountReady=!!root?.folder_id&&root.shared_drive===true;
+ const accountReady=!!root?.folder_id;
+ const otherRoots=async()=> (await get(api+"/rest/v1/toolbox_google_feature_folders",{unit_id:"neq."+unit,feature_code:"eq.historian",select:"folder_id",folder_id:"not.is.null"})).map(r=>r.folder_id).filter(id=>typeof id==="string"&&id!==root?.folder_id);
 
  const stage=async(r:any,metadata:any,baseline:string|null)=>{if(!await rpc("stage_toolbox_historian_operation",{p_unit_id:unit,p_id:r.id,p_operation:r.pending_operation,p_metadata:metadata,p_base_revision:baseline}))fail(409,"History reservation expired");};
  const finish=async(r:any,revision:string|null,metadata:any)=>rpc("finish_toolbox_historian_operation",{p_unit_id:unit,p_id:r.id,p_operation:r.pending_operation,p_google_revision:revision,p_metadata:metadata});
@@ -42,7 +43,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
    // retaining all narrative content, before committing the matching index version.
    await stage(reserved,metadata,doc.revisionId);
    if(!await allowed(r))continue;
-   doc=await drive.replace(r.file_id,r.id,doc.revisionId,attendanceRequests(doc,attendance.attendees,attendance.adult_attendance_recorded,marker));
+   doc=await drive.replace(r.file_id,r.id,doc.revisionId,attendanceRequests(doc,attendance.attendees,attendance.adult_attendance_recorded,marker,attendance.guest_attendance_recorded===true||attendance.attendees.some((a:any)=>a.member_type==="guest")));
    if(!doc.namedRanges?.[marker])fail(409,"Attendance update marker could not be confirmed");
    await finish(reserved,doc.revisionId,metadata);synchronized++;
   }catch{/* Keep the durable dirty marker and recoverable operation for a later authorized visit. */}}
@@ -54,12 +55,22 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
   const records=await get(table,{...base,...(sync?{attendance_id:"eq."+input.record_id}:{}),attendance_dirty:"eq.true",state:"eq.ready",order:"updated_at.asc,id.asc",limit:"20"});
   if(!records.length)return {synchronized:0,deferred:false};
   const a=await getAccount();if(!a)return {synchronized:0,deferred:true};
-  const drive=historianDrive({root,unit,token:await googleToken(a,fetcher,"historian-write"),fetcher});
+  const drive=historianDrive({root,unit,excludedRoots:await otherRoots(),token:await googleToken(a,fetcher,"historian-write"),fetcher});
   return await synchronize(records,drive,async r=>sync?await authorizeSync(r.attendance_id):await authorize()>=2);
  }
  if(input.action==="historian-list"){
   const rows=await get(table,{...base,state:"neq.trashed",order:"starts_at.desc,id.asc",limit:"2000",...(level<2?{status:"eq.published",pending_operation:"is.null"}:{})});
-  await recheck(level>=2?2:1);return {level,configured:!!root?.folder_id,write_ready:level>=2&&accountReady&&!!(await getAccount()),records:rows.filter(r=>level>=2||r.state==="ready").map(publicRow)};
+  let available_documents:{id:string;name:string}[]=[],discovery_error=false,write_ready=false;
+  if(level>=2&&accountReady){const account=await getAccount();write_ready=!!account;
+   if(account){try{
+    const drive=historianDrive({root,unit,excludedRoots:await otherRoots(),token:await googleToken(account,fetcher,"historian-write"),fetcher});
+    const available=await drive.discover();
+    // Also exclude attached documents if a prior save has not yet written its Drive marker.
+    const claimed=await get(table,{...base,select:"file_id",file_id:"not.is.null"});
+    const used=new Set(claimed.map(r=>r.file_id));available_documents=available.filter(m=>!used.has(m.id));
+   }catch{discovery_error=true;}}
+  }
+  await recheck(level>=2?2:1);return {level,configured:!!root?.folder_id,write_ready,create_ready:write_ready&&root?.shared_drive===true,available_documents,discovery_error,records:rows.filter(r=>level>=2||r.state==="ready").map(r=>{const result=publicRow(r);if(level<2)delete (result as any).document_id;return result;})};
  }
  if(input.action==="historian-attendance-options"){
   if(level<2)fail(403,"Historian edit access required");
@@ -67,13 +78,12 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
   const list=await rpc("list_toolbox_historian_attendance",{p_unit_id:unit,p_from:input.from_date,p_to:input.to_date});await recheck(2);return list;
  }
  if(!root?.folder_id)fail(409,"Configure the Historian folder in Google Integrations");
- if((["historian-save","historian-trash","historian-recover"].includes(input.action))&&!accountReady)fail(409,"Historian document creation requires an existing Google Shared Drive folder");
  const account=await getAccount();if(!account)fail(409,"Verify the unit Google service account first");
  // Only Historian write endpoints request the write scope; all ordinary Drive
  // read operations continue to request their original read-only scope.
  const editing=["historian-save","historian-trash","historian-recover"].includes(input.action);
  if(editing&&level<(input.action==="historian-trash"?3:2))fail(403,"Historian permission required");
- const drive=historianDrive({root,unit,token:await googleToken(account,fetcher,editing?"historian-write":true),fetcher});
+ const drive=historianDrive({root,unit,excludedRoots:await otherRoots(),token:await googleToken(account,fetcher,editing?"historian-write":true),fetcher});
  if(input.action==="historian-read"||input.action==="historian-view"){
   const r=await scoped(input.record_id);if(r.pending_operation)fail(409,"This record has an unfinished save; recover it from the history archive");
   if(r.version===0&&input.action==="historian-read"){await recheck(2);return {...publicRow(r),google_revision:null,narrative:[],full_text:""};}
@@ -94,6 +104,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
   if(r.operation_kind!=="save")fail(409,"Unknown history operation");
   const id=r.file_id||await drive.findRecord(r.id);
   if(id){
+   if(r.file_id&&r.version===0)await drive.adopt(id,r.id);
    if(!r.file_id&&!await rpc("attach_toolbox_historian_document",{p_unit_id:unit,p_id:r.id,p_operation:r.pending_operation,p_file_id:id}))fail(409,"History reservation expired");
    const doc=await drive.read(id,r.id),marker="basecamp_historian_operation_"+r.pending_operation.replace(/-/g,"");
    if(doc.namedRanges?.[marker]){
@@ -101,7 +112,7 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
     const meta=r.pending_metadata,date=day(meta.starts_at);await recheck(2);
     await drive.renameAndMove(id,r.id,date.slice(0,4),date+" - "+meta.title);await finish(r,doc.revisionId,meta);return {recovered:true};
    }
-   if(r.version===0?doc.body?.content?.at(-1)?.endIndex!==2:doc.revisionId!==(r.pending_base_revision||r.google_revision))fail(409,"Google document changed; administrator review required. No content was overwritten.");
+   if(r.version===0?(r.pending_base_revision?doc.revisionId!==r.pending_base_revision:doc.body?.content?.at(-1)?.endIndex!==2):doc.revisionId!==(r.pending_base_revision||r.google_revision))fail(409,"Google document changed; administrator review required. No content was overwritten.");
   }else if(r.version>0)fail(409,"Saved Google document is missing; administrator review required");
   await recheck(2);const released=await rpc("release_toolbox_historian_operation",{p_unit_id:unit,p_id:r.id,p_operation:r.pending_operation});
   return {recovered:true,needs_content:true,record:publicRow(released)};
@@ -125,30 +136,40 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
 
  if(raw.attendance_id&&raw.attendance_unavailable===true)fail(400,"Select attendance or mark unavailable");
  if(raw.status==="published"&&!attendance&&raw.attendance_unavailable!==true)fail(400,"Link attendance or mark Attendance Unavailable");
- let content;try{content=validateHistoryContent({...raw,attendees:attendance?.attendees||[],adult_attendance_recorded:attendance?.adult_attendance_recorded===true});}catch{fail(400,"Invalid event details or formatted narrative");}
+ let content;try{content=validateHistoryContent({...raw,attendees:attendance?.attendees||[],attendance_recorded:!!attendance,adult_attendance_recorded:attendance?.adult_attendance_recorded===true,guest_attendance_recorded:attendance?.guest_attendance_recorded===true});}catch{fail(400,"Invalid event details or formatted narrative");}
  if(!content)fail(400,"Invalid history event");if(attendance&&(attendance.event_date<day(content.starts_at)||attendance.event_date>day(content.ends_at)))fail(400,"Attendance date must fall within the history event dates");
  const version=Number(input.expected_version),existing=(await get(table,{...base,id:"eq."+input.record_id}))[0],pre=version>0?await scoped(input.record_id):null;
+ const selected=raw.document_id??null;
+ if(selected!==null&&(typeof selected!=="string"||!/^[A-Za-z0-9_-]{10,200}$/.test(selected)))fail(400,"Invalid Google document");
+ if(existing?.file_id&&selected&&selected!==existing.file_id)fail(409,"This history event already has a Google document");
+ if(version===0&&!existing?.file_id&&!selected&&!root.shared_drive)fail(400,"Select an available Google document first");
+ if(version===0&&selected&&!existing?.file_id){await drive.existingDocument(selected,input.record_id);}
  const retryMarker="basecamp_historian_operation_"+input.operation_id.replace(/-/g,"");
  if(existing?.state==="ready"&&!existing.pending_operation&&existing.version===version+1&&existing.file_id){const d=await drive.read(existing.file_id,existing.id);if(d.namedRanges?.[retryMarker]){await recheck(2);return {...publicRow(existing),google_revision:d.revisionId,narrative:readNarrative(d)};}}
  if(pre&&pre.version!==version)fail(409,"Record changed; reopen it");
  const calendarKey=raw.calendar_event_key??null;
- if(pre&&!pre.pending_operation){const doc=await drive.read(pre.file_id,pre.id);if(doc.revisionId!==raw.google_revision)fail(409,"Google document changed; reopen it before saving");}
- const opHash=await hash({content:{...content,attendees:[],adult_attendance_recorded:false},attendance_id:raw.attendance_id,calendarKey,version});
+ if(pre&&!pre.pending_operation){const doc=await drive.read(pre.file_id,pre.id);if(doc.revisionId!==raw.google_revision||(!doc.namedRanges?.basecamp_historian_document&&doc.revisionId!==pre.google_revision))fail(409,"Google document changed outside BASE C.A.M.P.; administrator review required to preserve its content");}
+ const opHash=await hash({content:{...content,prepared_by:"",updated_at:"",attendees:[],adult_attendance_recorded:false,guest_attendance_recorded:false},document_id:selected,attendance_id:raw.attendance_id,calendarKey,version});
  const metadata={...indexFields({...content,attendance_id:raw.attendance_id}),...attendanceFields(attendance)};
  await recheck(2);
  const r=await rpc("reserve_toolbox_historian_operation",{...baseArgs,p_hash:opHash,p_kind:"save",p_calendar_key:calendarKey,p_title:content.title,p_starts_at:content.starts_at,p_ends_at:content.ends_at});
  const date=day(content.starts_at),name=date+" - "+content.title,year=date.slice(0,4);
  if(!r.pending_metadata)await stage(r,metadata,raw.google_revision||null);
  await recheck(2);
- const id=r.file_id||await drive.createOrRecover(r.id,year,name);
+ const id=r.file_id||selected||await drive.createOrRecover(r.id,year,name);
  if(!await rpc("attach_toolbox_historian_document",{...finishArgs,p_file_id:id}))fail(409,"History reservation expired");
+ if(version===0)await drive.adopt(id,r.id);
  let doc=await drive.read(id,r.id);const marker="basecamp_historian_operation_"+input.operation_id.replace(/-/g,"");
  let committed= r.pending_metadata||metadata;
  if(!doc.namedRanges?.[marker]){
   if(version>0&&doc.revisionId!==raw.google_revision)fail(409,"Google document changed; recover this reservation before editing");
-  if(version===0&&(doc.body?.content?.at(-1)?.endIndex!==2))fail(409,"A recovered document already contains unconfirmed content");
-  await stage(r,metadata,raw.google_revision||null);committed=metadata;
-  const requests=templateRequests(content,doc.body.content.at(-1)?.endIndex,doc.namedRanges,marker);
+  if(version===0&&r.pending_base_revision&&doc.revisionId!==r.pending_base_revision)fail(409,"Google document changed during association; administrator review required");
+  if(version===0&&!selected&&!r.file_id&&doc.body?.content?.at(-1)?.endIndex!==2)fail(409,"A recovered document already contains unconfirmed content");
+  // Do not use user-supplied identity or time in the document.
+  const author=(await get(api+"/rest/v1/profiles",{id:"eq."+actor,select:"display_name"}).catch(()=>[]))[0];
+  content={...content,prepared_by:text(author?.display_name)||"Troop Historian",updated_at:new Date().toISOString()};
+  await stage(r,metadata,doc.revisionId);committed=metadata;
+  const requests=templateRequests(content,doc.body.content.at(-1)?.endIndex,doc.namedRanges,marker,version===0);
   await recheck(2);doc=await drive.replace(id,r.id,doc.revisionId,requests);
  }
  if(!doc.namedRanges?.[marker])fail(409,"History write marker could not be confirmed");

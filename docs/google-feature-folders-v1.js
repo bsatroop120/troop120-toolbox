@@ -14,7 +14,7 @@
    const info=verified?.result||(!dirty()?baseline:null);
    details.replaceChildren();if(info?.folder_name){
     const strong=panel.ownerDocument.createElement("strong");strong.textContent=info.folder_name;
-    const state=panel.ownerDocument.createElement("p");state.textContent=info.shared_drive?"Shared Drive folder. Document creation requires separate verification.":"My Drive folder. Google service accounts cannot create native documents in this storage type.";
+    const state=panel.ownerDocument.createElement("p");state.textContent=info.shared_drive?"Shared Drive folder. Document creation requires separate verification.":"My Drive folder. Add Google Docs in this folder for the Historian to edit. New native document creation is unavailable.";
     details.append(strong,state);
     if(info.verified_at){const at=panel.ownerDocument.createElement("p");at.className="small";at.textContent="Last access verification: "+new Date(info.verified_at).toLocaleString();details.append(at);}
    }

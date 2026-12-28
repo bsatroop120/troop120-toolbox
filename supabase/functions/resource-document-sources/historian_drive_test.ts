@@ -50,7 +50,7 @@ Deno.test("no writes against My Drive, cross-unit marker or moved document",asyn
  await d.createOrRecover(record,"2026","Camp");
  f.data.get(docId).appProperties.basecampHistorianUnit="other";await rejects(()=>d.read(docId,record),"outside");
  f.data.get(docId).appProperties.basecampHistorianUnit=unit;f.data.get(yearId).parents=["outside000"];
- await rejects(()=>d.trash(docId,record),"outside");assert(!f.requests.some(r=>r.method==="PATCH"));
+ await rejects(()=>d.trash(docId,record),"access is unavailable");assert(!f.requests.some(r=>r.method==="PATCH"));
 });
 Deno.test("template includes attendance, links, headings, and restricted rich formatting",()=>{
  const r=validateHistoryContent({title:"Camp",starts_at:"2026-12-26T10:00:00Z",ends_at:"2026-12-27T10:00:00Z",location:"Lake",category:"Outing",status:"published",attendance_unavailable:false,adult_attendance_recorded:true,attendees:[{display_name:"Fictional Scout",member_type:"youth"},{display_name:"Fictional Adult",member_type:"adult"},{display_name:"Fictional Guest",member_type:"guest"}],tags:["Water"],album_links:["https://photos.app.goo.gl/abc"],narrative:[{tag:"p",children:[{tag:"strong",children:["A day outside"]}]}]});
@@ -60,4 +60,37 @@ Deno.test("template includes attendance, links, headings, and restricted rich fo
  const narrative=readNarrative({namedRanges:{basecamp_historian_narrative:{namedRanges:[{ranges:[{startIndex:1,endIndex:5}]}]}},body:{content:[{startIndex:1,endIndex:5,paragraph:{elements:[{startIndex:1,endIndex:5,textRun:{content:"Yes\n",textStyle:{bold:true}}}]}}]}});
  assert(JSON.stringify(narrative).includes("strong"));
  let denied=false;try{validateHistoryContent({...r,narrative:[{tag:"script",children:["unsafe"]}]});}catch{denied=true;}assert(denied);
+});
+
+Deno.test("pre-created My Drive documents are discovered, adopted without creation, and checked on every write",async()=>{
+ const f=fake(),nested="nestedFolder000",other="outsideDoc000",pre="precreatedDoc000";
+ f.data.set(rootId,{id:rootId,name:"Historian",mimeType:fm,capabilities:{canAddChildren:true}});
+ f.data.set(nested,{id:nested,name:"2026",mimeType:fm,parents:[rootId]});
+ f.data.set(pre,{id:pre,name:"Prepared doc",mimeType:dm,parents:[nested],capabilities:{canEdit:true,canRename:true,canTrash:false}});
+ f.data.set(other,{id:other,name:"Outside",mimeType:dm,parents:["outsideFolder000"],capabilities:{canEdit:true}});
+ const d=historianDrive({root:{folder_id:rootId,resource_key:null,shared_drive:false},unit,token:"fictional",fetcher:f.fetcher});
+ assert(JSON.stringify(await d.discover())===JSON.stringify([{id:pre,name:"Prepared doc"}]));
+ const isolated=historianDrive({root:{folder_id:rootId,resource_key:null,shared_drive:false},unit,token:"fictional",fetcher:f.fetcher,excludedRoots:[nested]});assert((await isolated.discover()).length===0);await rejects(()=>isolated.adopt(pre,record),"outside");
+ await rejects(()=>d.adopt(other,record),"access is unavailable");
+ await d.adopt(pre,record);await d.renameAndMove(pre,record,"2026","2026-12-28 - Camp");
+ assert(f.data.get(pre).name.endsWith("Camp")&&f.data.get(pre).parents[0]===nested);
+ assert(!f.requests.some(x=>x.method==="POST"),"No native document creation");
+ await rejects(()=>d.adopt(pre,"00000000-0000-4000-8000-000000000003"),"another history record");
+ await rejects(()=>d.trash(pre,record),"Trash permission");
+ f.data.get(nested).parents=["outsideFolder000"];await rejects(()=>d.verifyDocument(pre,record,true),"access is unavailable");
+});
+Deno.test("conditional attendance and existing document content are preserved",()=>{
+ const base={title:"Camp",starts_at:"2026-12-26T10:00:00Z",ends_at:"2026-12-27T10:00:00Z",location:"Lake",category:"Outing",status:"draft",attendance_unavailable:false,attendance_recorded:true,adult_attendance_recorded:false,guest_attendance_recorded:false,attendees:[],tags:[],album_links:[],narrative:["History"]};
+ const req=templateRequests(validateHistoryContent(base),22,{},"operation",true) as any[];
+ assert(!req.some(x=>x.deleteContentRange),"Existing document contents must survive association");
+ assert(req.find(x=>x.insertText).insertText.location.index===21);
+ const txt=req.find(x=>x.insertText).insertText.text;
+ assert(txt.includes("Scouts (0)")&&!txt.includes("Adults")&&!txt.includes("Guests")&&!txt.includes("Total"));
+ const zero=templateRequests(validateHistoryContent({...base,adult_attendance_recorded:true,guest_attendance_recorded:true}),2) as any[];
+ assert(zero.find(x=>x.insertText).insertText.text.includes("Total: 0"));
+ const missing=templateRequests(validateHistoryContent({...base,attendance_recorded:false}),2) as any[];
+ assert(missing.find(x=>x.insertText).insertText.text.includes("Attendance not recorded"));
+ const range={namedRanges:[{namedRangeId:"template",ranges:[{startIndex:22,endIndex:100}]}]};
+ const replacement=templateRequests(validateHistoryContent(base),120,{basecamp_historian_document:range}) as any[];
+ assert(replacement.find(x=>x.deleteContentRange).deleteContentRange.range.startIndex===22&&replacement.find(x=>x.deleteContentRange).deleteContentRange.range.endIndex===100);
 });
