@@ -171,7 +171,8 @@
 
   :root[data-basecamp-appearance="dark"] :is(#main, dialog, #account-menu) :is(
     a:not(.button-link, .venmo-pay-link, .scoutbook-quick-link, .resource-center-card,
-      .welcome-action, .mobile-band-link, #login-mobile-app-link, #eagle-resources-original),
+      .welcome-action, .mobile-band-link, #login-mobile-app-link, #eagle-resources-original,
+      .band-event-date[data-month-tone]),
     button.dashboard-link, .annual-reset-link, .band-meeting-toggle,
     .dashboard-personal-arrows button, .dashboard-ticker-controls button,
     .layout-grip, .layout-resize, #annual-calendar-reset-filters
@@ -180,11 +181,23 @@
   }
 
   :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
-    .dashboard-stat-icon, .dashboard-event-date, .band-event-date,
+    .dashboard-stat-icon, .dashboard-event-date, .band-event-date:not([data-month-tone]),
     .dashboard-quick-tile, .dashboard-personal-stat,
     .dashboard-ticker-controls button:hover, .dashboard-personal-arrows button:hover
   ) {
     background: var(--night-selected);
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+
+  /* Preserve calendar month alternation on dark surfaces with readable text. */
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) .band-event-date[data-month-tone="odd"] {
+    background: #263e55;
+    border-color: var(--night-border);
+    color: var(--night-text);
+  }
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) .band-event-date[data-month-tone="even"] {
+    background: #284733;
     border-color: var(--night-border);
     color: var(--night-text);
   }
