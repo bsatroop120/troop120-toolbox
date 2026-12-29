@@ -237,14 +237,6 @@
   }
 }
 
-/* Packing checklist buttons keep their established usable height. */
-@media screen and (min-width:901px) {
-  body:not(.mobile-basecamp) #main :is(#workspace,.panel) #packing-center .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card { min-height:44px; }
-}
-@media screen and (max-width:900px) {
-  body.mobile-basecamp #main :is(#workspace,.panel) #packing-center .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card { min-height:58px; }
-}
-
 /* Unit-wide section color. Scope deliberately excludes Dashboard and other native pages. */
 @media screen {
   :root {
@@ -305,4 +297,58 @@
   :root[data-basecamp-section-background="sage-green"] #main #administration-workspace #administration-layout .administration-custom-section:is([data-section-background-scope="desk"],[data-section-background-scope="leadership"],[data-section-background-scope="packing"],[data-section-background-scope="custom"]) {background-color:var(--section-sage-green)!important;}
   :root[data-basecamp-section-background="light-gray"] #main #administration-workspace #administration-layout .administration-custom-section:is([data-section-background-scope="desk"],[data-section-background-scope="leadership"],[data-section-background-scope="packing"],[data-section-background-scope="custom"]) {background-color:var(--section-light-gray)!important;}
   :root[data-basecamp-section-background="none"] #main #administration-workspace #administration-layout .administration-custom-section:is([data-section-background-scope="desk"],[data-section-background-scope="leadership"],[data-section-background-scope="packing"],[data-section-background-scope="custom"]) {background-color:var(--section-none)!important;}
+}
+
+/* A shared visual Back button: retain the existing destination-specific text
+   for assistive technology and controllers that update it as navigation changes.
+   Generated visible content has an empty accessible alternative, so the existing
+   accessible name remains authoritative. No display or visibility overrides. */
+@media screen {
+  button:is(.basecamp-back-button,.resource-back-button,.patrol-center-back,.mobile-card-back,.sidebar-back,.admin-calendar-back,.qm2-mobile-back,.pc-post-back,#email-auth-cancel-code,#event-detail-back,#leadership-back,#minutes-back,#trip-back,#meal-back,#qma-back,#message-back-inbox,#issue-message-back-inbox) {
+    box-sizing:border-box;
+    width:fit-content!important;
+    min-width:0!important;
+    max-width:100%;
+    height:auto!important;
+    min-height:36px!important;
+    padding:5px 13px!important;
+    border-radius:999px!important;
+    border-width:1px!important;
+    border-style:solid!important;
+    align-items:center!important;
+    justify-content:center!important;
+    text-align:center!important;
+    gap:0!important;
+    font-size:0!important;
+    line-height:0!important;
+    font-weight:650!important;
+    white-space:nowrap;
+  }
+  button:is(.basecamp-back-button,.resource-back-button,.patrol-center-back,.mobile-card-back,.sidebar-back,.admin-calendar-back,.qm2-mobile-back,.pc-post-back,#email-auth-cancel-code,#event-detail-back,#leadership-back,#minutes-back,#trip-back,#meal-back,#qma-back,#message-back-inbox,#issue-message-back-inbox) > :is(span,svg) {
+    position:absolute!important;
+    width:0!important;
+    height:0!important;
+    overflow:hidden!important;
+    font-size:0!important;
+    line-height:0!important;
+    padding:0!important;
+    margin:0!important;
+  }
+  button:is(.basecamp-back-button,.resource-back-button,.patrol-center-back,.mobile-card-back,.sidebar-back,.admin-calendar-back,.qm2-mobile-back,.pc-post-back,#email-auth-cancel-code,#event-detail-back,#leadership-back,#minutes-back,#trip-back,#meal-back,#qma-back,#message-back-inbox,#issue-message-back-inbox)::before {
+    content:none!important;
+  }
+  button:is(.basecamp-back-button,.resource-back-button,.patrol-center-back,.mobile-card-back,.sidebar-back,.admin-calendar-back,.qm2-mobile-back,.pc-post-back,#email-auth-cancel-code,#event-detail-back,#leadership-back,#minutes-back,#trip-back,#meal-back,#qma-back,#message-back-inbox,#issue-message-back-inbox)::after {
+    content:"\2190\0020 Back" / "";
+    font-size:14px;
+    line-height:1.25;
+    font-weight:650;
+    color:inherit;
+    display:inline-block;
+  }
+}
+@media screen and (max-width:900px), screen and (pointer:coarse) {
+  button:is(.basecamp-back-button,.resource-back-button,.patrol-center-back,.mobile-card-back,.sidebar-back,.admin-calendar-back,.qm2-mobile-back,.pc-post-back,#email-auth-cancel-code,#event-detail-back,#leadership-back,#minutes-back,#trip-back,#meal-back,#qma-back,#message-back-inbox,#issue-message-back-inbox) {
+    min-height:44px!important;
+    padding:7px 13px!important;
+  }
 }

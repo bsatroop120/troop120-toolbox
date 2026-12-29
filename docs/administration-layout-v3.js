@@ -184,7 +184,7 @@
       return node;
     };
     const action = (label, act) => {
-      const button = make("button", label, "secondary");
+      const button = make("button", label, label==="Back to Admin"?"secondary basecamp-back-button":"secondary");
       button.type = "button";
       button.addEventListener("click", act);
       return button;

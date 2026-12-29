@@ -8,7 +8,7 @@
   let active=false,showLegacy=false,reportOnly=false,role=null,rows=[],record=null,model=null,writer=null,seq=0,statusNode=null,editorNode=null,refreshTimer=null,reportTimer=null,reportRequest=0,attendanceRequest=0,meetingDate=null;
   let backStep=null,navigationBusy=false;
   const n=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
-  const button=(text,fn)=>{const b=n("button",text);b.type="button";b.addEventListener("click",fn);return b;};
+  const button=(text,fn)=>{const b=n("button",text);b.type="button";if(text==="Back")b.className="basecamp-back-button";b.addEventListener("click",fn);return b;};
   function pickerField(label,input){
    const field=n("label");field.className="plc-picker-field";
    field.append(n("span",label),input);return field;
@@ -22,7 +22,7 @@
    if(reminders&&reminders.childNodes.length)card.append(reminders);
    card.append(grid,buttons);host.replaceChildren(n("h2",heading),card);
   }
-  function pickerBack(){const back=button("Back",handleBack);back.className="secondary";return back;}
+  function pickerBack(){const back=button("Back",handleBack);back.className="secondary basecamp-back-button";return back;}
   const valid=(ticket,unit,generation)=>active&&ticket===seq&&unit===getUnit()&&generation===getGeneration();
   const hideLegacy=()=>{heading.hidden=true;el("minutes-archive").hidden=true;el("minutes-document").hidden=true;};
   const mayEdit=()=>!!record&&((['draft','returned'].includes(record.status)&&((record.creator_member_id===role.member_id&&role.can_create)||role.can_edit_shared))||(record.status==='submitted'&&role.can_review));

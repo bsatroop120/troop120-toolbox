@@ -136,7 +136,7 @@
    if(!list.length){body.append(node("p","","No learning paths are available for your current role."));return;}
    if(active){
     const {path,tour,index}=active,steps=tour[4],key=tourKey(path,tour);
-    body.append(button("← Back to Learning Center",()=>{active=null;render();}));
+    body.append(button("← Back to Learning Center",()=>{active=null;render();},"secondary basecamp-back-button"));
     const card=node("section","lc-tour"),done=index===steps.length;
     card.append(node("p","lc-kicker",preview?"Administrator preview · Practice mode · Fictional data":"Practice mode · Fictional data"),node("h3","",tour[1]));
     const meter=node("progress","lc-progress");meter.max=steps.length;meter.value=index;meter.setAttribute("aria-label","Tour progress");card.append(meter,node("p","lc-muted",index+" of "+steps.length+" steps complete"));
