@@ -4,7 +4,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
  let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,dashboardRefreshBusy=false;
  const latestFiles=new Map();
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
- const fileKey=(unit,button)=>unit+":"+button.id+":"+button.target+":"+JSON.stringify([button.dashboardIncludeSubfolders===true,Array.isArray(button.dashboardExcludedFolders)?button.dashboardExcludedFolders:[]]);
+ const fileKey=(unit,button)=>unit+":"+button.id+":"+button.target+":"+JSON.stringify([button.dashboardOpenBehavior,button.dashboardIncludeSubfolders===true,Array.isArray(button.dashboardExcludedFolders)?button.dashboardExcludedFolders:[]]);
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const empty=(id,text)=>el(id).replaceChildren(node("p","dashboard-muted",text));
  const routes={events:["overview-panel"],"annual-calendar":["annual-calendar-panel"],photos:["photos-panel"],venmo:["venmo-panel"],packing:["packing-panel"],scoutbook:["scoutbook-admin-panel"],reports:["leadership-reports-panel","reports"]};
@@ -157,44 +157,54 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
     if(seen.has(button.dashboardOrder))continue;
     seen.add(button.dashboardOrder);
     const card=node("article","dashboard-card dashboard-document-card dashboard-configurable-card");
-    const header=node("header","dashboard-card-heading"),heading=node("h3"),glyph=node("span");
-    glyph.append(icon(button.icon));heading.append(glyph,node("span","",button.label));header.append(heading);
+    card.dataset.dashboardOrder=String(button.dashboardOrder);
+    const header=node("header","dashboard-card-heading"),heading=node("h3"),glyph=node("span","dashboard-resource-icon");
+    glyph.append(icon(button.icon));heading.append(glyph,node("span","dashboard-resource-title",button.label));header.append(heading);
     const body=node("div","dashboard-document-body"),details=node("div","dashboard-newest-file-row");
-    let file=null,filename=null;
-    const newest=button.kind==="google-folder"&&button.dashboardOpenBehavior==="newest-file";
-    const showFilename=newest&&button.dashboardShowFilename!==false;
-    if(newest){filename=node("span","dashboard-newest-filename","Loading…");filename.setAttribute("aria-live","polite");filename.hidden=!showFilename;details.append(filename);}
-    const openButton=node("button","dashboard-link","Open");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);openButton.disabled=newest;
+    let file=null;
+    const folder=button.kind==="google-folder",newest=folder&&button.dashboardOpenBehavior==="newest-file";
+    const showFilename=folder&&(!newest||button.dashboardShowFilename!==false);
+    const filename=node("span","dashboard-newest-filename",folder?"Loading…":"No documents available"),updated=node("span","dashboard-document-updated","");
+    filename.setAttribute("aria-live","polite");details.append(filename,updated);body.append(details);
+    const openButton=node("button","dashboard-card-open");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);openButton.disabled=newest;
     openButton.addEventListener("click",()=>{if(!valid())return;if(newest){if(file)void openDashboardFile(button,file);}else void openAssignment(button);});
-    if(newest)details.append(openButton);else header.append(openButton);
-    if(newest){
+    if(folder){
      const key=fileKey(unit,button);
-     const setFile=(value,emptyLabel="No files available")=>{
+     const setFile=(value,emptyLabel="No documents available")=>{
       file=value;
-      if(filename){filename.textContent=value?.name||emptyLabel;filename.title=value?.name||"";filename.hidden=!!value&&!showFilename;}
-      openButton.disabled=!value;
-      openButton.setAttribute("aria-label",value?"Open "+value.name:"Open "+button.label);
+      filename.textContent=value?.name||emptyLabel;filename.title=value?.name||"";filename.hidden=!!value&&!showFilename;
+      openButton.title=showFilename&&value?value.name:button.label;
+      const modified=value?.modified_time?new Date(value.modified_time):null;
+      updated.textContent=value&&showFilename?(modified&&Number.isFinite(modified.getTime())?"Last updated: "+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",year:"numeric"}).format(modified):"Last updated unavailable"):"";
+      openButton.disabled=newest&&!value;
+      openButton.setAttribute("aria-label",newest&&value?"Open "+value.name:"Open "+button.label);
     };
      if(latestFiles.has(key))setFile(latestFiles.get(key));
      refreshes.push(async()=>{
       if(!valid()||!visible()||document.hidden)return;
       try{
-       const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:"dashboard-newest-file",unit_id:unit,button_id:button.id}});
+       const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:newest?"dashboard-newest-file":"list-navigation-folder",unit_id:unit,button_id:button.id}});
        if(!valid())return;
-       if(failure||!data||!(data.file===null||data.file&&typeof data.file.id==="string"&&typeof data.file.name==="string"&&typeof data.file.url==="string"))throw failure||Error();
-       if(data.file){latestFiles.set(key,data.file);setFile(data.file);}
+       const validFile=f=>f&&typeof f.id==="string"&&typeof f.name==="string"&&typeof f.url==="string";
+       if(failure||!data)throw failure||Error();
+       let latest;
+       if(newest){if(data.file!==null&&!validFile(data.file))throw Error();latest=data.file;}
+       else{
+        if(!Array.isArray(data.files))throw Error();
+        latest=data.files.filter(f=>validFile(f)&&f.mime_type!=="application/vnd.google-apps.folder"&&Number.isFinite(Date.parse(f.created_time))).sort((a,b)=>Date.parse(b.created_time)-Date.parse(a.created_time)||a.id.localeCompare(b.id))[0]||null;
+       }
+       if(latest){latestFiles.set(key,latest);setFile(latest);}
        else{latestFiles.delete(key);setFile(null);}
       }catch(failure){
        if(!valid())return;
        const status=Number(failure?.context?.status||failure?.status||0);
        if(status===401||status===403||status===404||status===409){latestFiles.delete(key);setFile(null,"File unavailable");}
        else if(latestFiles.has(key))setFile(latestFiles.get(key));
-       else if(filename){filename.textContent="Unable to load file";filename.title="";filename.hidden=false;}
+       else setFile(null,"Unable to load file");
       }
      });
-    }else body.append(node("p","dashboard-muted","Open this resource."));
-    if(newest)body.append(details);
-    card.append(header,body);container.append(card);
+    }
+    card.append(header,body,openButton);container.append(card);
    }
    row.dataset.cardCount=String(seen.size+1);
    dashboardFileRefresh=async()=>{if(dashboardRefreshBusy)return;dashboardRefreshBusy=true;try{await Promise.all(refreshes.map(refresh=>refresh()));}finally{dashboardRefreshBusy=false;}};
