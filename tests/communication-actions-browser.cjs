@@ -32,7 +32,7 @@ async function mount(browser,{width=1440,mobile=false,admin=false}={}){
   function paged(rows,args){return rows.filter(r=>(args.p_before==null||r.id<args.p_before)&&(args.p_after==null||r.id>args.p_after)).slice(0,50);}
   window.__client={rpc:async(name,args)=>{
    state.calls.push({name,args:clone(args)});
-   if(name==="list_toolbox_troop_posts")return {data:clone(paged(args.p_kind==="comment"?state.comments:state.posts,args))};
+   if(name==="list_toolbox_troop_posts")return {data:clone(paged(args.p_kind==="comment"?state.comments.filter(r=>r.parent_id===args.p_parent_id):state.posts,args))};
    if(name==="get_toolbox_troop_removed_posts")return {data:args.p_ids.filter(id=>!state.posts.some(r=>r.id===id))};
    if(name==="sync_toolbox_troop_posts")return {data:clone([...state.posts,...state.comments].filter(r=>args.p_ids.includes(r.id)))};
    if(name==="list_toolbox_chat_rooms")return {data:[clone(state.room)]};
@@ -41,9 +41,13 @@ async function mount(browser,{width=1440,mobile=false,admin=false}={}){
    if(name==="read_toolbox_chat_room")return {data:{messages:clone(paged(state.messages,args)),members:clone(state.members)}};
    if(name==="sync_toolbox_chat_messages")return {data:clone(state.messages.filter(r=>args.p_ids.includes(r.id)))};
    if(name==="get_toolbox_communication_unread_details_v2"){
-    if(args.p_kind==="post")state.readPosts=(state.readPosts||[]).concat(args.p_through);
-    const ids=state.posts.filter(r=>!r.mine&&!(state.readPosts||[]).includes(r.id)).map(r=>r.id);
-    return {data:{post:ids.length,post_ids:ids,chat:0,rooms:{}}};
+    if(args.p_kind==="post"||args.p_kind==="post_activity"){
+     const entry=[...state.posts,...state.comments].find(r=>r.id===args.p_through);
+     if(entry){const root=entry.parent_id??entry.id;state.readPosts=(state.readPosts||[]).concat(root);state.receipts??={};state.receipts[root]=Math.max(state.receipts[root]||0,entry.id);}
+    }
+    const unread=[...state.posts,...state.comments].filter(r=>!r.mine&&r.id>(state.receipts?.[r.parent_id??r.id]||0));
+    const ids=[...new Set(unread.map(r=>r.parent_id??r.id))];
+    return {data:{post:unread.length,post_ids:ids,chat:0,rooms:{}}};
    }
    if(name.startsWith("get_toolbox_communication_unread"))return {data:{post:0,chat:0,rooms:{}}};
    if(["edit_toolbox_post","delete_toolbox_post","edit_toolbox_chat_message","delete_toolbox_chat_message"].includes(name)){
@@ -216,6 +220,13 @@ async function checkPlacement(card,label){
    await post(page,99).locator(".pc-post-unread-dot").waitFor({state:"visible"});
    assert.equal(await post(page,102).getAttribute("data-unread"),"false");
    assert.deepEqual(await page.evaluate(()=>window.__fixture.readPosts),[102]);
+   await page.evaluate(()=>{const s=window.__fixture;s.comments.push({...s.posts[1],id:104,parent_id:103,body:"New reply on my post"});window.__posts.reconcile();});
+   await post(page,103).locator(".pc-post-unread-dot").waitFor({state:"visible"});
+   await post(page,103).locator(".pc-post-preview").click();
+   await page.waitForFunction(()=>document.querySelector('[data-post-id="103"]')?.dataset.unread==="false");
+   assert.equal(await page.evaluate(()=>window.__fixture.receipts[103]),104);
+   await page.locator("#pc-post-back").click();
+   await post(page,99).locator(".pc-post-unread-dot").waitFor({state:"visible"});
    assert.deepEqual(errors,[]);await page.close();
   }
   // The preview uses the existing body as plain text, exactly three visual
