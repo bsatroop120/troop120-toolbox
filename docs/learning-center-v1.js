@@ -79,7 +79,7 @@
   }
   return out;
  }
- function create({el,icon,closeAccount,getScope}){
+ function createTours({el,icon,closeAccount,getScope}){
   const dialog=el("learning-center-dialog"),body=el("learning-center-body"),close=el("learning-center-close");
   let context=null,pathId=null,active=null,progress={},storageFailed=false,revision=0,preview=false;
   const node=(tag,cls,content)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(content!==undefined)n.textContent=content;return n;};
@@ -174,7 +174,117 @@
   dialog.addEventListener("close",()=>{revision++;context=null;active=null;preview=false;progress={};body.replaceChildren();if(!el("account-control").hidden)el("account-toggle").focus();});
   return {addMenu,reset};
  }
- const api={paths,canPreview,visiblePaths,keyFor,normalizeProgress,create};
+
+ const permissions=new Map([
+  ["Unit & Members","members"],["Troop Settings","settings"],["Navigation & Resources","resources"],
+  ["Roles & Permissions","permissions"],["Integrations","permissions"],["Calendar & Events","events"],
+  ["Communication & Moderation","communication"],["System Health","health"]
+ ]);
+ function catalog(markdown,scope){
+  if(!scope?.actor||!scope.unit)return [];
+  const groups=[];
+  for(const block of markdown.replace(/\r/g,"").split(/^# /m).filter(Boolean)){
+   const [name,...entries]=block.split(/^## /m),title=name.trim();
+   const topics=[];
+   for(const entry of entries){
+    const [label,...lines]=entry.split("\n"),text=lines.join("\n").trim();
+    if(title==="Administration"&&(!canPreview(scope)||!permissions.has(label)||scope.features?.["admin:"+permissions.get(label)]!==true))continue;
+    if(text)topics.push({label,text});
+   }
+   if(title==="Help & Support")topics.push({label:"What's New",action:"news",text:"Release notes and updates"},{label:"Report a Problem",action:"report",text:"Contact administrators about an issue or error"});
+   if(topics.length)groups.push({title,topics});
+  }
+  return groups;
+ }
+ const matches=(group,topic,query)=>{
+  const haystack=(group.title+" "+topic.label+" "+topic.text).toLowerCase();
+  return haystack.replace(/\s+/g," ").includes(query.toLowerCase().trim().replace(/\s+/g," "));
+ };
+ // This is the original platform guide shortcut. Other unit folders keep their own destinations.
+ const isGuideButton=b=>b?.id==="a2a6556a-e6fb-46cf-a0b0-481ba275a8d4"&&b.kind==="google-folder"&&b.label==="User Guides";
+ const isGuidePage=item=>item?.id==="6f16b568-6f4e-402f-9373-764611b663b8"&&item.label==="User Guide"&&item.sections.length===1&&item.sections[0].buttons.length===1&&isGuideButton(item.sections[0].buttons[0]);
+ function create({el,icon,closeAccount,getScope,reportProblem}){
+  const dialog=el("learning-center-dialog"),body=el("learning-center-body"),close=el("learning-center-close");
+  const node=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
+  const button=(label,fn,cls="secondary")=>{const b=node("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;};
+  let revision=0,reader=null,library=null,opener=null;
+  function clear(){
+   revision++;
+   if(reader)root.BasecampDocumentFullscreen?.close(reader);
+   reader=null;body.replaceChildren();
+  }
+  function reset(){opener=null;clear();if(dialog.open)dialog.close();el("account-learning-center")?.remove();}
+  function addMenu(){
+   if(el("account-learning-center")||!getScope()?.actor)return;
+   const nav=el("account-navigation"),b=button("",()=>void open(),"");
+   b.id="account-learning-center";b.setAttribute("aria-haspopup","dialog");b.setAttribute("aria-controls",dialog.id);
+   b.append(icon("book"),node("span","","Learning Center"));
+   nav.insertBefore(b,nav.querySelector('button[data-panel="my-settings-panel"]')||null);
+  }
+  function read(topic,home,trigger){
+   const scroll=body.scrollTop;
+   reader=node("section","structured-document-page lc-reader");
+   reader.setAttribute("aria-label",topic.label);
+   const back=button("← Back",()=>{
+    root.BasecampDocumentFullscreen?.close(reader);reader.remove();reader=null;
+    home.hidden=false;body.scrollTop=scroll;trigger.focus({preventScroll:true});
+   },"secondary resource-back-button");
+   const header=node("header","structured-document-header"),heading=node("h2","",topic.label),actions=node("div","structured-document-actions");
+   header.append(heading,actions);
+   const field=node("label","field structured-document-search","Search document"),search=node("input");
+   search.type="search";field.append(search);
+   const count=node("p","small"),layout=node("div","structured-document-layout"),toc=node("nav","structured-document-toc"),content=node("article","structured-document-content");
+   count.setAttribute("role","status");toc.setAttribute("aria-label",topic.label+" table of contents");
+   layout.append(toc,content);reader.append(back,header,field,count,layout);
+   const draw=()=>root.BasecampStructuredDocumentViewer.render({document,toc,content,search,count,text:topic.text,format:"markdown",prefix:"learning-guide"});
+   search.addEventListener("input",draw);draw();
+   home.hidden=true;body.append(reader);root.BasecampDocumentFullscreen.attach(reader,layout,actions);
+   body.scrollTop=0;back.focus({preventScroll:true});
+  }
+  async function open(){
+   const scope=getScope();if(!scope?.actor||!scope.unit||dialog.open)return false;
+   const ticket=++revision;
+   const current=()=>{const now=getScope();return dialog.open&&ticket===revision&&now?.actor===scope.actor&&now.unit===scope.unit&&now.generation===scope.generation;};
+   opener=el("account-navigation").contains(document.activeElement)?el("account-toggle"):document.activeElement;
+   closeAccount();body.replaceChildren(node("p","","Loading guides…"));dialog.showModal();close.focus();
+   try{
+    if(!library)library=root.fetch("./learning-center-v1.md?v=1").then(r=>{if(!r.ok)throw Error();return r.text();}).catch(e=>{library=null;throw e;});
+    const [markdown,resolved]=await Promise.all([library,scope.resolve()]);
+    if(!current())return false;
+    const groups=catalog(markdown,resolved);
+    if(!groups.some(g=>g.title==="User Guides"))throw Error();
+    const home=node("div","lc-home"),search=node("input","lc-search"),results=node("div","lc-results"),status=node("p","lc-muted");
+    search.type="search";search.placeholder="Search guides and help topics…";search.setAttribute("aria-label","Search guides and help topics");
+    status.setAttribute("role","status");home.append(search,status,results);
+    function filter(){
+     results.replaceChildren();let total=0;
+     for(const group of groups){
+      const section=node("section","lc-section"),row=node("div","lc-links");
+      section.dataset.group=group.title;
+      section.append(node("h3","",group.title),row);
+      for(const topic of group.topics){
+       if(!matches(group,topic,search.value))continue;
+       const b=button("",()=>{
+        if(!current())return;
+        if(topic.action==="news")el("header-whats-new").click();
+        else if(topic.action==="report")reportProblem();
+        else read(topic,home,b);
+       },"secondary lc-link");
+       b.append(icon(topic.action==="report"?"message":"book"),node("span","",topic.label));
+       row.append(b);total++;
+      }
+      if(row.childElementCount)results.append(section);
+     }
+     status.textContent=!total?"No matching topics. Try a shorter search.":search.value.trim()?total+" matching topic"+(total===1?"":"s"):"";
+    }
+    search.addEventListener("input",filter);filter();body.replaceChildren(home);body.scrollTop=0;return true;
+   }catch{if(current())body.replaceChildren(node("p","","Unable to load the guides. Close the Learning Center and try again."));return false;}
+  }
+  close.addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("close",()=>{if(dialog.open)return;clear();if(opener?.isConnected)opener.focus();opener=null;});
+  return {open,reset,addMenu};
+ }
+ const api={paths,canPreview,visiblePaths,keyFor,normalizeProgress,createTours,create,catalog,matches,isGuideButton,isGuidePage};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
- else root.createBasecampLearningCenter=create;
+ else {root.createBasecampLearningCenter=create;root.BasecampLearningLinks={isGuideButton,isGuidePage};}
 })(typeof window!=="undefined"?window:globalThis);
