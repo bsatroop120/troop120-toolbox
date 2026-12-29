@@ -343,17 +343,20 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     const field=document.getElementById("next-event-field"),edit=document.getElementById("event-info-edit"),group=document.createElement("div");group.className="event-detail-edit-actions";edit.before(group);group.append(field,edit);
     const save=document.createElement("button");save.id="event-info-save";save.textContent="Save Changes";group.append(save);
     const cancel=document.createElement("button");cancel.id="event-info-cancel";cancel.className="secondary";cancel.textContent="Cancel";group.append(cancel);
-    const chat=document.createElement("button");chat.type="button";chat.className="secondary event-chat-trigger";chat.textContent="Event Chat";edit.before(chat);
+    const layout=document.createElement("div");layout.id="event-layout";
+    const content=document.createElement("div");content.className="event-content";content.innerHTML="<h3>Event Information</h3>";
+    const chat=document.createElement("aside");chat.id="event-chat-flyout";chat.className="event-chat-flyout";chat.textContent="Event Chat";
+    layout.append(content,chat);document.getElementById("event-details-panel").append(layout);
    });
    for(const [width,height] of [[1600,900],[1366,768],[1024,768],[390,844],[320,640]]){
     await nextEventPage.setViewportSize({width,height});
     const layout=await nextEventPage.evaluate(()=>{
-     const field=document.getElementById("next-event-field"),checkbox=document.getElementById("event-show-next-event"),edit=document.getElementById("event-info-edit"),save=document.getElementById("event-info-save"),cancel=document.getElementById("event-info-cancel"),chat=document.querySelector(".event-chat-trigger");
+     const field=document.getElementById("next-event-field"),checkbox=document.getElementById("event-show-next-event"),edit=document.getElementById("event-info-edit"),save=document.getElementById("event-info-save"),cancel=document.getElementById("event-info-cancel");
      const box=id=>document.getElementById(id).getBoundingClientRect().toJSON(),banner=document.getElementById("next-outing-banner");
      field.hidden=true;edit.hidden=false;save.hidden=true;cancel.hidden=true;
      const normal={edit:!edit.hidden,save:save.hidden,cancel:cancel.hidden,scrollWidth:document.documentElement.scrollWidth};
      field.hidden=false;edit.hidden=true;save.hidden=false;cancel.hidden=false;
-     const editing={field:box("next-event-field"),chat:chat.getBoundingClientRect().toJSON(),save:box("event-info-save"),cancel:box("event-info-cancel"),order:Array.from(chat.parentElement.children).map(el=>el.id||el.className),scrollWidth:document.documentElement.scrollWidth,offset:getComputedStyle(banner).marginInlineStart,label:document.querySelector(".next-outing-label").textContent};
+     const editing={field:box("next-event-field"),chat:box("event-chat-flyout"),content:document.querySelector(".event-content").getBoundingClientRect().toJSON(),sticky:getComputedStyle(document.getElementById("event-chat-flyout")).position==="sticky",save:box("event-info-save"),cancel:box("event-info-cancel"),order:Array.from(field.parentElement.children).filter(el=>!el.hidden).map(el=>el.id||el.className),scrollWidth:document.documentElement.scrollWidth,offset:getComputedStyle(banner).marginInlineStart,label:document.querySelector(".next-outing-label").textContent};
      return {normal,editing,checkboxWidth:checkbox.getBoundingClientRect().width};
     });
     assert.equal(layout.editing.label,"Next Event");
@@ -361,10 +364,15 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
     assert.ok(layout.normal.scrollWidth<=width+1,width+" normal mode has no horizontal overflow");
     assert.ok(layout.editing.scrollWidth<=width+1,width+" edit mode has no horizontal overflow");
     assert.ok(layout.checkboxWidth>0,width+" keeps the checkbox visible");
-    assert.ok(layout.editing.field.right<=layout.editing.chat.left+1,width+" places the checkbox before Event Chat");
-    assert.ok(layout.editing.chat.left-layout.editing.field.right<16,width+" keeps the checkbox compact beside Event Chat");
-    assert.ok(layout.editing.chat.right<=layout.editing.save.left+1,width+" places Save Changes immediately after Event Chat");
-    assert.ok(layout.editing.order.indexOf("event-chat-trigger")<layout.editing.order.indexOf("event-info-save")&&layout.editing.order.indexOf("event-info-save")<layout.editing.order.indexOf("event-info-cancel"),width+" keeps Event Chat, Save and Cancel in order");
+    const {field,save,cancel,chat,content,sticky,order}=layout.editing;
+    assert.deepEqual(order,["next-event-field","event-info-save","event-info-cancel"],width+" keeps the checkbox, Save and Cancel in order without a chat launcher");
+    const before=(first,second)=>first.bottom<=second.top+1||first.right<=second.left+1&&first.top<second.bottom;
+    assert.ok(save.width>0&&cancel.width>0&&before(field,save)&&before(save,cancel),width+" edit actions remain visible and ordered when wrapping");
+    assert.ok(chat.width>0&&chat.height>0&&chat.left>=0&&chat.right<=width+1,width+" inline chat fits the page");
+    if(width>=901){
+     assert.ok(sticky&&chat.left>=content.right-1&&chat.top<content.bottom,width+" keeps chat sticky alongside event information");
+     assert.ok(save.left-field.right<16&&field.right<=save.left+1,width+" keeps the checkbox compact beside Save");
+    }else assert.ok(chat.top>=content.bottom-1&&Math.abs(chat.left-content.left)<=1,width+" stacks chat below event information");
     if(width>1250)assert.ok(parseFloat(layout.editing.offset)>=10,"Desktop Next Event area shifts slightly right");
     else assert.equal(parseFloat(layout.editing.offset),0,"Tablet and mobile header alignment is unchanged");
    }
