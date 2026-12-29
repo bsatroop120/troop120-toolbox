@@ -25,8 +25,8 @@ async function run(){
   await page.addStyleTag({content:fs.readFileSync("docs/dashboard-v9.css","utf8")});
   await page.addScriptTag({content:fs.readFileSync("docs/dashboard-v19.js","utf8")});
   await page.evaluate(()=>{
-   let layout={items:[]},allowed=new Set(),opened=[],dashboardFile={id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},driveFailure=false,layoutGate=null;
-   const client={functions:{invoke:async(name,args)=>{if(name!=="resource-document-sources"||!["dashboard-newest-file","list-navigation-folder"].includes(args.body.action))throw Error("Unexpected function");if(driveFailure)return {error:{status:503,context:{status:503}}};return {data:args.body.action==="list-navigation-folder"?{files:dashboardFile?[dashboardFile]:[]}:{file:dashboardFile},error:null};}},rpc:async(name,args)=>{
+   let layout={items:[]},allowed=new Set(),opened=[],dashboardFile={id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},driveFailure=false,layoutGate=null,nextFileGate=null;
+   const client={functions:{invoke:async(name,args)=>{if(name!=="resource-document-sources"||!["dashboard-newest-file","list-navigation-folder"].includes(args.body.action))throw Error("Unexpected function");const file=dashboardFile,failed=driveFailure,gate=nextFileGate;nextFileGate=null;if(gate){window.__fileRequestStarted=true;await gate;}if(failed)return {error:{status:503,context:{status:503}}};return {data:args.body.action==="list-navigation-folder"?{files:file?[file]:[]}:{file},error:null};}},rpc:async(name,args)=>{
     if(name==="get_toolbox_admin_navigation_layout"){window.__dashboardUnit=args.p_unit_id;if(layoutGate)await layoutGate;return {data:structuredClone(layout)};}
     if(name==="get_toolbox_dashboard_sb_report_dates")return {data:{advancement_uploaded_at:null,merit_badge_uploaded_at:null}};
     if(name==="get_toolbox_dashboard_counts")return {data:{active_scouts:12,adult_leaders:4,active_patrols:2}};
@@ -38,6 +38,7 @@ async function run(){
     layout={items:[{id:"page",label:"Resources",hidden:false,sections:[{id:"section",label:"Resources",hidden:false,buttons}]}]};
     allowed=new Set(buttons.map(button=>button.id));
    };
+   window.__delayNextFile=()=>{window.__fileRequestStarted=false;nextFileGate=new Promise(resolve=>{window.__releaseFile=resolve;});};
    window.__delayLayout=()=>{layoutGate=new Promise(resolve=>{window.__releaseLayout=()=>{layoutGate=null;resolve();};});};
    window.__setCardsWaiting=(count)=>{window.__setCards(count);allowed=new Set();};
    window.__completeNavigationLoad=()=>{allowed=new Set(layout.items.flatMap(item=>item.sections.flatMap(section=>section.buttons.map(button=>button.id))));};
@@ -119,6 +120,20 @@ async function run(){
   assert.equal(await page.locator(".dashboard-document-updated").textContent(),"Last updated: Dec 20, 2026");
   await page.getByRole("button",{name:"Open Meeting Plans"}).click();
   assert.equal(await page.evaluate(()=>window.__opened.at(-1)),"drive-button","folder destination remains the opening action");
+  // A pending request owned by an old render must never block the new cards.
+  await page.evaluate(()=>{
+   window.__setLatest({id:"old_file_12345",name:"Old pending document.pdf",url:"https://drive.google.com/open?id=old_file_12345",mime_type:"application/pdf"});
+   window.__delayNextFile();
+   void window.__dashboard.refreshConfiguredCards();
+  });
+  await page.waitForFunction(()=>window.__fileRequestStarted===true);
+  await page.evaluate(()=>{
+   window.__setLatest({id:"new_file_12345",name:"New document.pdf",url:"https://drive.google.com/open?id=new_file_12345",mime_type:"application/pdf",modified_time:"2026-12-21T12:00:00Z"});
+   return window.__dashboard.refreshConfiguredCards();
+  });
+  await page.getByText("New document.pdf").waitFor();
+  await page.evaluate(async()=>{window.__releaseFile();await Promise.resolve();});
+  assert.equal(await page.locator(".dashboard-newest-filename").textContent(),"New document.pdf","stale request cannot block or overwrite replacement card metadata");
   console.log("PASS: delayed navigation-data load, zero to four cards, independent order, permanent Scoutbook Reports, permissions, latest-file display/open, temporary failure retention, empty state and responsive layouts.");
  }finally{await browser.close();}
 }

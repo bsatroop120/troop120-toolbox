@@ -1,7 +1,7 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
 window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,eventUnread,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
- let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,dashboardRefreshBusy=false;
+ let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null;
  const latestFiles=new Map();
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
  const fileKey=(unit,button)=>unit+":"+button.id+":"+button.target+":"+JSON.stringify([button.dashboardOpenBehavior,button.dashboardIncludeSubfolders===true,Array.isArray(button.dashboardExcludedFolders)?button.dashboardExcludedFolders:[]]);
@@ -86,7 +86,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
  }
  function reset(){
   latestAnnouncementRows=null;resetTicker();
-  seq++;hasEvents=false;
+  seq++;hasEvents=false;dashboardFileRefresh=null;
   el("dashboard-panel").querySelector('[data-dashboard-route="scoutbook"]').hidden=true;
   for(const id of ["dashboard-advancement-report-date","dashboard-merit-report-date"])el(id).removeAttribute("title");
   for(const id of metrics)el(id).textContent="—";
@@ -207,7 +207,10 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
     card.append(header,body,openButton);container.append(card);
    }
    row.dataset.cardCount=String(seen.size+1);
-   dashboardFileRefresh=async()=>{if(dashboardRefreshBusy)return;dashboardRefreshBusy=true;try{await Promise.all(refreshes.map(refresh=>refresh()));}finally{dashboardRefreshBusy=false;}};
+   // Each render owns its refresh state. An obsolete request must not suppress
+   // the replacement render after navigation assignments finish loading.
+   let refreshBusy=false;
+   dashboardFileRefresh=async()=>{if(!valid()||refreshBusy)return;refreshBusy=true;try{await Promise.all(refreshes.map(refresh=>refresh()));}finally{refreshBusy=false;}};
    if(refreshes.length)void dashboardFileRefresh();
   }catch{
    if(valid()){container.replaceChildren();row.dataset.cardCount="1";dashboardFileRefresh=null;}
@@ -270,6 +273,7 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
   ];
   await Promise.allSettled(tasks);
  }
+ document.addEventListener("visibilitychange",()=>{if(visible()&&!document.hidden&&dashboardFileRefresh)void dashboardFileRefresh();});
  if(typeof window.setInterval==="function")window.setInterval(()=>{if(visible()&&!document.hidden&&dashboardFileRefresh)void dashboardFileRefresh();},300000);
  for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.addEventListener("click",()=>{
    const key=button.dataset.dashboardRoute,route=routes[key];
