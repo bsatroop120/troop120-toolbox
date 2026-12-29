@@ -112,3 +112,36 @@ test("The updated CAMP tagline is consistent across the live brand and release h
   assert.doesNotMatch(fs.readFileSync("docs/"+asset,"utf8"),old,"Old tagline in "+asset);
  }
 });
+ 
+test("Welcome location loads independently, saves compact form, updates the heading and clears",async()=>{
+ const elements=new Map(),heading={dataset:{welcomeUnitText:"{unit}"}},doc={querySelectorAll:q=>q==="[data-welcome-unit-text]"?[heading]:[]};
+ const el=id=>{if(!elements.has(id))elements.set(id,{value:"",hidden:false,disabled:false,textContent:"",events:{},addEventListener(n,f){this.events[n]=f;},setAttribute(){}});return elements.get(id)};
+ let unit="a",admin="a",generation=1,rows={a:{unit_name:"Troop 120",city:"Seneca",state:"SC",version:1},b:{unit_name:"Troop 222",city:null,state:null,version:0}},calls=[];
+ const client={async rpc(name,args){calls.push({name,args});let row=rows[args.p_unit_id];if(name==="get_toolbox_unit_location")return {data:row};assert.equal(name,"save_toolbox_unit_location");assert.equal(args.p_expected_version,row.version);row=rows[args.p_unit_id]={...row,city:args.p_city,state:args.p_state,version:row.version+1};return {data:row}}};
+ const window={confirm:()=>true};vm.runInNewContext(js,{window,document:doc});
+ const api=window.createBasecampBranding({client,el,message:(id,value)=>el(id).textContent=value,getUnit:()=>unit,getAdminUnit:()=>admin,getGeneration:()=>generation});
+ await api.refreshLocation("Troop 120");await api.openLocation();
+ assert.equal(heading.textContent,"Troop 120");assert.equal(el("welcome-unit-location").textContent," · Seneca, SC");
+ assert.equal(el("unit-location-city").value,"Seneca");assert.equal(el("unit-location-state").value,"SC");
+ el("unit-location-city").value="Greenville";el("unit-location-city").events.input();
+ assert.equal(el("unit-location-save").disabled,false);
+ await el("unit-location-form").events.submit({preventDefault(){}});assert.equal(el("welcome-unit-location").textContent," · Greenville, SC");
+ el("unit-location-city").value="";el("unit-location-state").value="";el("unit-location-state").events.change();
+ await el("unit-location-form").events.submit({preventDefault(){}});assert.equal(el("welcome-unit-location").hidden,true);
+ unit="b";admin=null;generation++;await api.refreshLocation("Troop 222");
+ assert.equal(heading.textContent,"Troop 222");assert.equal(el("welcome-unit-location").hidden,true);assert.equal(el("unit-location-save").disabled,true);
+ el("unit-location-city").value="Other";el("unit-location-state").value="SC";await el("unit-location-form").events.submit({preventDefault(){}});
+ assert.equal(calls.filter(c=>c.name==="save_toolbox_unit_location").length,2);
+ api.resetLocation();assert.equal(el("welcome-unit-location").textContent,"");
+});
+test("Welcome retains layout, universal content and original orientation, gear and dashboard destinations",()=>{
+ const page=html.slice(html.indexOf('<section id="welcome-panel"'),html.indexOf('<section id="first-campout-panel"'));
+ assert.doesNotMatch(page,/Troop 120|Pack 162|Scout Hut|Golf Drive|Keowee|BAND|Electronic Use Policy|data-resource-legacy-only/);
+ for(const phrase of ["Stay informed. Stay involved.","How We Communicate","Keeping Scouts and families informed","Scouting Resources","Explore helpful resources for Scouts and parents.","Orientation Slideshow","First Campout Gear","welcome-dashboard-link","welcome-unit-location"])assert.ok(page.includes(phrase),phrase);
+ assert.equal((page.match(/class="welcome-section"/g)||[]).length,4);
+ const app=fs.readFileSync("docs/"+activeAsset("app-email-auth","js"),"utf8");
+ assert.ok(app.includes('el("welcome-handbook-link").addEventListener("click",()=>window.open("https://www.scouting.org/programs/scouts-bsa/","_blank","noopener,noreferrer"))'));
+ assert.ok(app.includes('el("welcome-orientation-link").addEventListener("click",()=>openPanel("orientation-panel"'));
+ assert.ok(app.includes('el("welcome-campout-link").addEventListener("click",()=>openPanel("first-campout-panel"'));
+ assert.ok(app.includes('el("welcome-dashboard-link").addEventListener("click",()=>openPanel("dashboard-panel"'));
+});
