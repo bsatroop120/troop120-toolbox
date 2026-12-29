@@ -27,3 +27,11 @@
 #appearance-panel .troop-number-input{display:flex;align-items:center;gap:8px;min-width:0}
 #appearance-panel .troop-number-input>span{flex:none;font-weight:650}
 #appearance-panel .unit-name-edit-row .field input{width:100%;min-width:0;box-sizing:border-box}
+
+/* Compact location controls, sharing existing troop number form styling. */
+#appearance-panel .unit-location-subsection{margin-top:16px;padding-top:12px;border-top:1px solid var(--line,rgba(128,128,128,.3))}
+#appearance-panel .unit-name-edit-row .unit-city-field{flex:0 1 220px;max-width:220px}
+#appearance-panel .unit-name-edit-row .unit-state-field{flex:0 1 90px;max-width:90px}
+#appearance-panel .unit-state-field select{width:100%;min-width:0;box-sizing:border-box}
+#unit-location-status:empty{display:none}
+#welcome-unit-location[hidden]{display:none!important}

@@ -177,7 +177,9 @@ async function run(engine,mobile){
   assert.equal(await page.locator('#welcome-panel [data-saved-area-resource] a[href="https://example.invalid/family"]').count(),1);
   assert.match(await page.locator('#welcome-panel [data-saved-area-resource="welcome"]').textContent(),/Generic welcome card/);
   await page.evaluate(async()=>{window.useNewResourceUnit();await resources.openAdditionalArea("new-scouts-parents");});
-  assert.equal(await page.locator("#welcome-panel .welcome-hero").isVisible(),false);
+  assert.equal(await page.locator("#welcome-panel .welcome-hero").isVisible(),true);
+  assert.equal(await page.locator("#welcome-tools-heading").textContent(),"Stay informed. Stay involved.");
+  assert.equal(await page.locator("#welcome-handbook-link strong").textContent(),"Scouting Resources");
   assert.equal(await page.locator('#welcome-panel [data-saved-area-resource="welcome"]').isVisible(),true);
   await page.evaluate(async()=>{window.useLegacyResourceUnit();await resources.openAdditionalArea("new-scouts-parents");});
   assert.equal(await page.locator("#welcome-panel .welcome-hero").isVisible(),true);
