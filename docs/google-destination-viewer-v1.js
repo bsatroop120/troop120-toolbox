@@ -88,7 +88,7 @@
   const doc=container.ownerDocument;
   const workspace=doc.querySelector("#workspace > .panel")||dialog.parentElement;
   const make=(tag,label,cls)=>{const e=doc.createElement(tag);if(label)e.textContent=label;if(cls)e.className=cls;return e;};
-  const action=(label,handler)=>{const b=make("button",label,"secondary");b.type="button";b.addEventListener("click",handler);return b;};
+  const action=(label,handler)=>{const b=make("button",label,/^Back(?: to\b|$)/.test(label)?"secondary basecamp-back-button":"secondary");b.type="button";b.addEventListener("click",handler);return b;};
   function reset(restore=false){
    ++serial;
    if(!active)return;
