@@ -20,6 +20,7 @@
 - Keep responsive wrapping, accessibility, keyboard focus, light/dark themes and existing unit branding consistent.
 - Preserve navigation, drag-and-drop, destinations, permissions, visibility, dashboard configuration, saved data and unrelated features.
 - Avoid arbitrary delays or reload workarounds for initialization races. Load independent nonessential data without blocking essential UI.
+- Review docs/learning-center-v1.md whenever a feature, permission or workflow changes. Update affected guides in the same PR, keep examples unit-neutral and safe for public distribution, and bump the Markdown cache key in the active Learning Center script and its script URL when content changes.
 - Update What's New for meaningful user-facing changes using the existing mechanism.
 
 ## Security, data and integrations
