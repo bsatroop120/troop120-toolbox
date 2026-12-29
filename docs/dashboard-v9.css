@@ -111,3 +111,23 @@ html[data-mobile-preview="true"] #dashboard-announcement-ticker,body.mobile-base
 @media(max-width:720px){#dashboard-panel button.dashboard-annual-calendar-shortcut{width:40px;min-width:40px;height:40px}}
 
 .dashboard-newest-file-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-width:0;width:100%}.dashboard-newest-filename{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}.dashboard-newest-filename[hidden]{display:none}.dashboard-newest-file-row .dashboard-link{flex:0 0 auto}
+
+/* Position-based colors apply only to the four configurable resource cards. */
+#dashboard-panel .dashboard-configurable-card{position:relative;display:flex;flex-direction:column;overflow:hidden;padding:0;--resource-accent:#285b76;--resource-tint:#eaf4fa}
+#dashboard-panel .dashboard-configurable-card[data-dashboard-order="2"]{--resource-accent:#956c16;--resource-tint:#fbf6e4}
+#dashboard-panel .dashboard-configurable-card[data-dashboard-order="3"]{--resource-accent:#a74646;--resource-tint:#fcf0ef}
+#dashboard-panel .dashboard-configurable-card[data-dashboard-order="4"]{--resource-accent:#36765e;--resource-tint:#eaf7f0}
+#dashboard-panel .dashboard-configurable-card .dashboard-card-heading{margin:0;padding:10px 12px;background:var(--resource-tint);min-height:54px;box-sizing:border-box}
+#dashboard-panel .dashboard-configurable-card .dashboard-card-heading h3{width:100%;min-width:0;color:var(--resource-accent);gap:8px}
+#dashboard-panel .dashboard-configurable-card .dashboard-resource-icon{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:7px;background:var(--resource-accent);color:#fff}
+#dashboard-panel .dashboard-configurable-card .dashboard-resource-title{display:block;min-width:0;flex:1;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dashboard-panel .dashboard-configurable-card .dashboard-document-body{box-sizing:border-box;min-height:60px;padding:11px 12px;flex:1}
+#dashboard-panel .dashboard-configurable-card .dashboard-newest-file-row{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px}
+#dashboard-panel .dashboard-configurable-card .dashboard-newest-filename{font-size:13px;line-height:18px;font-weight:600;color:var(--night-text,var(--theme-deep,#173b32))}
+#dashboard-panel .dashboard-configurable-card .dashboard-document-updated{display:block;min-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;color:var(--night-muted,var(--theme-muted,#52615a))}
+#dashboard-panel .dashboard-configurable-card button.dashboard-card-open{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;box-shadow:none;min-height:0;cursor:pointer}
+#dashboard-panel .dashboard-configurable-card button.dashboard-card-open:disabled{cursor:default}
+#dashboard-panel .dashboard-configurable-card button.dashboard-card-open:not(:disabled):hover{background:color-mix(in srgb,var(--resource-accent) 4%,transparent)}
+#dashboard-panel .dashboard-configurable-card button.dashboard-card-open:focus-visible{outline:2px solid var(--resource-accent);outline-offset:-3px}
+:root[data-basecamp-appearance="dark"] #dashboard-panel .dashboard-configurable-card .dashboard-card-heading{background:color-mix(in srgb,var(--resource-accent) 28%,var(--night-panel,#20272b));border-color:var(--theme-border,#424a50)}
+:root[data-basecamp-appearance="dark"] #dashboard-panel .dashboard-configurable-card .dashboard-card-heading h3{color:var(--night-text,#f1f3f4)}
