@@ -883,7 +883,7 @@ async function start() {
     if(id==="all-patrols-panel")void renderAllPatrols();
     if(id==="meal-planning-panel")void mealPlanning.open(patrolId,tool?.mealPlanId||null,!!tool?.mealPlanId);
     if(id==="patrol-roster-panel"&&(!rosterViewRecord||rosterViewRecord.patrol_id!==patrolId))void loadRosterView(patrolId);
-    if(id==="appearance-panel"){void branding.open();}else branding.close();
+    if(id==="appearance-panel"){void branding.open();void branding.openLocation();}else{branding.close();branding.closeLocation();}
     if(id==="my-settings-panel"){mySettings.open(tool,mode==="admin");quickAccess.open();}
     if(id==="profile-panel"){void loadOwnResponsibility(generation);void adultPositions.loadOwn(generation);void loadHeaderPosition(generation);openProfileAdultDetails();}else clearProfileAdultDetails();
     if(id==="my-scouts-panel")void loadMyScouts(generation,scoutTarget);
@@ -934,7 +934,7 @@ async function start() {
   el("first-campout-nav").addEventListener("click",()=>openPanel("first-campout-panel",null,"troop"));
   el("welcome-campout-link").addEventListener("click",()=>openPanel("first-campout-panel",null,"troop"));
   el("campout-packing-link").addEventListener("click",()=>openPanel("packing-panel",null,"troop"));
-  el("welcome-handbook-link").addEventListener("click",()=>openPanel("parent-handbook-panel",null,"troop"));
+  el("welcome-handbook-link").addEventListener("click",()=>window.open("https://www.scouting.org/programs/scouts-bsa/","_blank","noopener,noreferrer"));
   el("welcome-orientation-link").addEventListener("click",()=>openPanel("orientation-panel",null,"troop"));
   el("welcome-dashboard-link").addEventListener("click",()=>openPanel("dashboard-panel",null,"troop"));
   el("parent-handbook-nav").addEventListener("click",()=>openPanel("parent-handbook-panel",null,"troop"));
@@ -1316,7 +1316,7 @@ async function start() {
   }
 
   // Unit-wide order only; never creates or grants access to navigation items.
-  function resetAppearance(){appearanceLoadSerial++;appearanceUnit=null;appearanceReady=false;appearanceLoading=false;appearanceSaved=appearanceDefaults.slice();}
+  function resetAppearance(){appearanceLoadSerial++;appearanceUnit=null;branding.resetLocation();appearanceReady=false;appearanceLoading=false;appearanceSaved=appearanceDefaults.slice();}
   function applyAppearanceOrder(){
     const nav=el("navigation");
     const buttons=new Map(Array.from(nav.children).filter(b=>!b.dataset.administrationBranch).map(b=>[b.dataset.navKey,b]));
@@ -4429,7 +4429,7 @@ async function start() {
     mealUnit=unit.id;resourceLegacyUnit=unit.slug==="troop-120";
     void administrationLayout.load().then(()=>dashboard.refreshConfiguredCards());
     for(const content of document.querySelectorAll("[data-generic-onboarding]"))content.hidden=resourceLegacyUnit;
-    el("welcome-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"welcome-title":"generic-welcome-title");
+    el("welcome-panel").setAttribute("aria-labelledby","welcome-title");
     el("first-campout-panel").setAttribute("aria-labelledby",resourceLegacyUnit?"first-campout-title":"generic-campout-title");
     for(const content of document.querySelectorAll(
       '#resource-center-panel [data-resource-target]:not([data-resource-target="resources-annual-calendar-nav"]):not([data-resource-target="resources-eagles-nav"]),'
@@ -4452,7 +4452,7 @@ async function start() {
     ownAdultId=member.member_type==="adult"&&member.id!==systemMemberId?member.id:null;
     headerMemberName=member.display_name?.trim()||el("profile-name").textContent;
     renderHeaderIdentity();void loadHeaderPosition(ticket);
-    appearanceUnit=unit.id;
+    appearanceUnit=unit.id;void branding.refreshLocation(unit.name);
     addNav("my-settings-panel","My Settings","account-navigation","settings");
     if(member.member_type==="adult"&&(siteAdminMode||ownRoles.includes("unit_admin"))){
       systemHealthUnit=unit.id;
