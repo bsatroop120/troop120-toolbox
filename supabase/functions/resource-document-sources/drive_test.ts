@@ -64,6 +64,7 @@ Deno.test("Dashboard newest file uses creation time, recursion and ID exclusions
  };
  const direct=await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,false,new Set());
  assert(direct?.id==="direct_created_newest","creation timestamp wins over modification timestamp and folder records");
+ assert(direct?.modified_time==="2026-01-01T00:00:00Z","latest file retains its actual modification timestamp");
  const recursive=await scanDashboardNewestFile({id:root,resourceKey:null},"token",fake,true,new Set([excluded,excludedTwo]));
  assert(direct?.folder_path.length===0 && recursive?.folder_path.join("/")===included,"Dashboard preserves the relative folder path");
  assert(recursive?.id==="nested_newest","recursive search respects multiple excluded folder IDs and descendants");
