@@ -1,6 +1,6 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
-window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,eventUnread,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
+window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,eventUnread,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
  let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,dashboardRefreshBusy=false;
  const latestFiles=new Map();
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
@@ -162,9 +162,10 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
     glyph.append(icon(button.icon));heading.append(glyph,node("span","dashboard-resource-title",button.label));header.append(heading);
     const body=node("div","dashboard-document-body"),details=node("div","dashboard-newest-file-row");
     let file=null;
-    const folder=button.kind==="google-folder",newest=folder&&button.dashboardOpenBehavior==="newest-file";
+    const guides=isGuideButton(button),folder=!guides&&button.kind==="google-folder",newest=folder&&button.dashboardOpenBehavior==="newest-file";
     const showFilename=folder&&(!newest||button.dashboardShowFilename!==false);
     const filename=node("span","dashboard-newest-filename",folder?"Loading…":"No documents available"),updated=node("span","dashboard-document-updated","");
+    if(guides){filename.textContent="Learning Center";updated.textContent="Search guides and help topics";}
     filename.setAttribute("aria-live","polite");details.append(filename,updated);body.append(details);
     const openButton=node("button","dashboard-card-open");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);openButton.disabled=newest;
     openButton.addEventListener("click",()=>{if(!valid())return;if(newest){if(file)void openDashboardFile(button,file);}else void openAssignment(button);});

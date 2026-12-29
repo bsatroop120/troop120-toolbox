@@ -173,7 +173,7 @@
     desk:'#navigation [data-nav-key="resources"], #account-navigation [data-panel="resource-center-panel"]'
   };
 
-  function create({client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
+  function create({isGuidePage=()=>false,isGuideButton=()=>false,openGuides=()=>false,client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
                    enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null, readNavOrder=null, writeNavOrder=null, afterNavRender=()=>{}}) {
     const doc = editor.ownerDocument;
     editor.classList.add("administration-visual-editor");
@@ -371,6 +371,7 @@
         // Recheck the latest server-filtered layout and current tool permission on activation.
         const current=members.find(entry=>entry.id===item.id)?.sections.find(entry=>entry.id===section.id)?.buttons.find(entry=>entry.id===button.id);
         if(!current||current.kind!==button.kind||current.target!==button.target||!destinationAvailable(current))return;
+        if(isGuideButton(current))return openGuides();
         let result;
         if(button.kind==="tool")result=tools[button.target].open({item,section,button:current});
         else if(button.kind==="packing-list")result=openPacking(button.target);
@@ -487,6 +488,7 @@
         }
       }
       for(const item of members){
+        if(isGuidePage(item))continue;
         let parent=item.anchor&&parentSelectors[item.anchor]
           ? roots.map(element=>element.querySelector(parentSelectors[item.anchor])).find(Boolean) : null;
         if(!item.anchor){
@@ -1690,6 +1692,7 @@
       if(!live())return false;
       const current=members.flatMap(item=>item.sections.flatMap(group=>group.buttons)).find(candidate=>candidate.id===button.id);
       if(!current)return false;
+      if(isGuideButton(current))return openGuides();
       if(current.kind==="tool")return tools[current.target]?.open?.()??false;
       if(current.kind==="packing-list")return openPacking(current.target);
       if(referenceKinds.has(current.kind))return openResource(current.target,!!current.structured);
@@ -1710,7 +1713,7 @@
       if(!current||current.kind!=="google-folder")return false;
       return openGoogle({...current,kind:"google-document",target:links.original,dashboardFolderPath:file.folder_path,label:typeof file.name==="string"?file.name:current.label},live);
     }
-    return {canOpenMemberPage,showMemberPage,assignmentAvailable,openAssignment,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers,canLeave};
+    return {isGuideRoute:id=>members.some(item=>item.id===id&&isGuidePage(item)),canOpenMemberPage,showMemberPage,assignmentAvailable,openAssignment,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers,canLeave};
   }
 
   root.createBasecampAdministrationLayout = create;

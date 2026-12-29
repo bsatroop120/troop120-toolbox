@@ -232,5 +232,5 @@ window.createBasecampIssueMessages=function({client,el,icon,closeAccount,onCount
  $("message-prev-page").addEventListener("click",()=>{offset=Math.max(0,offset-30);void loadInbox();});
  $("message-next-page").addEventListener("click",()=>{offset+=30;void loadInbox();});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshCount();});
- return {start,reset,refreshCount};
+ return {start,reset,refreshCount,openCompose};
 };

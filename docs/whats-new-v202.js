@@ -1130,7 +1130,8 @@ const basecampReleaseHistory=[
   ["2026-12-28",false,"Consistent compact buttons","Packing Lists now use the same compact oval destinations as PLC & Leadership and Troop Desk. Back controls have a consistent arrow and Back label without changing their destinations.","compact-back-buttons"],
   ["2026-12-29",false,"Alternating month colors restored","Upcoming Events date badges alternate blue and green by calendar month again, including in dark mode, so month boundaries are easier to spot.","upcoming-month-date-colors"],
   ["2026-12-29",false,"Event Chat alongside event details","Join the discussion directly on an event page. Unread counts appear beside event titles and in Upcoming Events navigation.","inline-event-chat"] ,
-  ["2026-12-29",false,"Welcome for every troop","New Scouts & Parents now uses the unit’s configured troop number and location, universal communication guidance and national Scouting resources. Administrators can save their troop’s city and state in Troop Settings.","universal-welcome"]
+  ["2026-12-29",false,"Welcome for every troop","New Scouts & Parents now uses the unit’s configured troop number and location, universal communication guidance and national Scouting resources. Administrators can save their troop’s city and state in Troop Settings.","universal-welcome"] ,
+  ["2026-12-29",false,"Search the Learning Center","Open the Learning Center from your profile to find setup steps, user guides, answers to common questions and a way to report problems. Search across topics or expand a guide to full screen.","learning-library"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

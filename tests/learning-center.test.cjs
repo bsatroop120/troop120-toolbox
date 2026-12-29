@@ -46,3 +46,33 @@ test("Scout preview uses the same tours and exercises as the real Scout learning
  assert.deepEqual(preview,scout);
  assert.deepEqual(visiblePaths(scope(["parent","leader","admin"],"adult",{features:{"admin:members":true}})).map(p=>p.id),["parent","adult","admin"]);
 });
+
+const {catalog,matches,isGuidePage,isGuideButton}=require("../docs/learning-center-v1.js");
+const markdown=require("node:fs").readFileSync("docs/learning-center-v1.md","utf8");
+test("shared library contains searchable guides and support without admin or unit content",()=>{
+ const groups=catalog(markdown,scope(["scout"],"youth"));
+ assert.deepEqual(groups.map(g=>g.title),["Getting Started","User Guides","Help & Support"]);
+ assert.equal(groups[1].topics.length,12);
+ assert.deepEqual(groups[1].topics.filter(t=>matches(groups[1],t,"duty roster")).map(t=>t.label),["Patrols"]);
+ assert.deepEqual(groups[2].topics.map(t=>t.action).filter(Boolean),["news","report"]);
+ assert.doesNotMatch(markdown,/Troop 120|Pack 162|drive\.google|coming soon/i);
+ assert.deepEqual(catalog(markdown,null),[]);
+});
+test("administration topics follow verified capabilities",()=>{
+ const available=s=>catalog(markdown,s).find(g=>g.title==="Administration")?.topics.map(t=>t.label)||[];
+ const features={"admin:members":true,"admin:settings":true};
+ assert.deepEqual(available(scope(["unit_admin"],"adult",{features})),[]);
+ assert.deepEqual(available(scope(["unit_admin"],"adult",{verifiedAdmin:true,features})),["Unit & Members","Troop Settings"]);
+ assert.deepEqual(available(scope(["admin"],"youth",{features})),[]);
+ const all=catalog(markdown,scope(["admin"],"adult",{features:new Proxy({},{get:()=>true})}));
+ assert.equal(all[2].topics.length,8);
+ for(const group of all)for(const topic of group.topics)if(!topic.action)assert.ok(topic.text.includes("### ")&&topic.text.length>200,topic.label);
+});
+test("retire only the dedicated original shortcut and preserve custom resources",()=>{
+ const button={id:"a2a6556a-e6fb-46cf-a0b0-481ba275a8d4",kind:"google-folder",label:"User Guides"};
+ const page={id:"6f16b568-6f4e-402f-9373-764611b663b8",label:"User Guide",sections:[{buttons:[button]}]};
+ assert.ok(isGuidePage(page));assert.ok(isGuideButton(button));
+ assert.equal(isGuideButton({...button,id:"unrelated"}),false);
+ assert.equal(isGuidePage({...page,id:"custom"}),false);
+ page.sections[0].buttons.push({...button,id:"another"});assert.equal(isGuidePage(page),false);
+});
