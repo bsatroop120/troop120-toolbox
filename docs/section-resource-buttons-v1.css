@@ -346,7 +346,7 @@
     display:inline-block;
   }
 }
-@media screen and (max-width:900px) {
+@media screen and (max-width:900px), screen and (pointer:coarse) {
   button:is(.basecamp-back-button,.resource-back-button,.patrol-center-back,.mobile-card-back,.sidebar-back,.admin-calendar-back,.qm2-mobile-back,.pc-post-back,#email-auth-cancel-code,#event-detail-back,#leadership-back,#minutes-back,#trip-back,#meal-back,#qma-back,#message-back-inbox,#issue-message-back-inbox) {
     min-height:44px!important;
     padding:7px 13px!important;
