@@ -67,10 +67,10 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher,incl
   const meta=await root.json();
   if(meta.id!==folder.id||meta.trashed===true||meta.mimeType!==folderMime)throw Error("Invalid folder");
   if(expectedParent&&(!Array.isArray(meta.parents)||!meta.parents.includes(expectedParent)))throw new DriveFolderAccessError("Folder moved");
-  const result:{id:string;name:string;url:string;mime_type:string;created_time?:string}[]=[];
+  const result:{id:string;name:string;url:string;mime_type:string;created_time?:string;modified_time?:string}[]=[];
   const seen=new Set<string>();let pageToken:string|undefined;
   for(let page=0;page<5;page++){
-    const q=new URLSearchParams({q:"'"+folder.id+"' in parents and trashed = false and ("+[...types].map(t=>"mimeType = '"+t+"'").join(" or ")+")",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,parents,resourceKey,createdTime)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
+    const q=new URLSearchParams({q:"'"+folder.id+"' in parents and trashed = false and ("+[...types].map(t=>"mimeType = '"+t+"'").join(" or ")+")",fields:"nextPageToken,incompleteSearch,files(id,name,mimeType,parents,resourceKey,createdTime,modifiedTime)",pageSize:"100",supportsAllDrives:"true",includeItemsFromAllDrives:"true",orderBy:"name"});
     if(pageToken)q.set("pageToken",pageToken);
     const response=await fetcher("https://www.googleapis.com/drive/v3/files?"+q,{headers});
     if(response.status===403||response.status===404)throw new DriveFolderAccessError("Folder inaccessible");
@@ -79,12 +79,12 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher,incl
     if(data.incompleteSearch||!Array.isArray(data.files))throw Error("Incomplete listing");
     for(const f of data.files){
       if(!f||typeof f.id!=="string"||!idPattern.test(f.id)||typeof f.name!=="string"||!f.name.trim()||f.name.length>1024||
-        /[\u0000-\u001f\u007f]/.test(f.name)||!types.has(f.mimeType)||!Array.isArray(f.parents)||!f.parents.includes(folder.id)||seen.has(f.id)||(f.createdTime!==undefined&&(typeof f.createdTime!=="string"||!Number.isFinite(Date.parse(f.createdTime)))))throw Error("Unexpected listing");
+        /[\u0000-\u001f\u007f]/.test(f.name)||!types.has(f.mimeType)||!Array.isArray(f.parents)||!f.parents.includes(folder.id)||seen.has(f.id)||(f.createdTime!==undefined&&(typeof f.createdTime!=="string"||!Number.isFinite(Date.parse(f.createdTime))))||(f.modifiedTime!==undefined&&(typeof f.modifiedTime!=="string"||!Number.isFinite(Date.parse(f.modifiedTime)))))throw Error("Unexpected listing");
       seen.add(f.id);
       const key=typeof f.resourceKey==="string"&&/^[A-Za-z0-9_-]{1,200}$/.test(f.resourceKey)?f.resourceKey:null;
       const isFolder=f.mimeType===folderMime;
       const url=isFolder?"https://drive.google.com/drive/folders/"+f.id+(key?"?resourcekey="+key:""):"https://drive.google.com/open?id="+f.id+(key?"&resourcekey="+key:"");
-      result.push({id:f.id,name:f.name,url,mime_type:f.mimeType,...(typeof f.createdTime==="string"?{created_time:f.createdTime}:{})});
+      result.push({id:f.id,name:f.name,url,mime_type:f.mimeType,...(typeof f.createdTime==="string"?{created_time:f.createdTime}:{}),...(typeof f.modifiedTime==="string"?{modified_time:f.modifiedTime}:{})});
     }
     if(result.length>500)throw Error("Folder capacity exceeded");
     if(!data.nextPageToken)return result;
@@ -94,7 +94,7 @@ export async function listFolder(folder:Folder,token:string,fetcher:Fetcher,incl
   throw Error("Folder capacity exceeded");
 }
 
-export type DashboardDriveFile={id:string;name:string;url:string;mime_type:string;created_time:string;folder_path:string[]};
+export type DashboardDriveFile={id:string;name:string;url:string;mime_type:string;created_time:string;modified_time?:string;folder_path:string[]};
 export async function scanDashboardNewestFile(folder:Folder,token:string,fetcher:Fetcher,includeSubfolders:boolean,excludedFolderIds:ReadonlySet<string>):Promise<DashboardDriveFile|null>{
  const candidates:DashboardDriveFile[]=[],visited=new Set<string>([folder.id]);let scanned=0;
  const walk=async(current:Folder,path:string[],parent?:string):Promise<void>=>{
