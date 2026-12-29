@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="./basecamp-icon-192.png">
 <link rel="stylesheet" href="./styles-v149.css?v=event-month-2">
 <link rel="stylesheet" href="./venmo-v3.css">
-<link rel="stylesheet" href="./troop-brand-v6.css?v=no-troop-emblem-1">
+<link rel="stylesheet" href="./troop-brand-v6.css?v=unit-location-1">
 <link rel="stylesheet" href="./google-integrations-v1.css?v=drive-guide-1">
 <link rel="stylesheet" href="./google-calendar-v1.css">
 <link rel="stylesheet" href="./patrol-admin-v1.css">
@@ -119,7 +119,7 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css?v=denim-linen-1">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v202.js?v=inline-event-chat-1"></script>
+<script defer src="./whats-new-v202.js?v=unit-location-1"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js?v=base-camp-restore-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=base-camp-restore-1"></script>
@@ -134,7 +134,7 @@
 <script defer src="./attendance-plc-verify-v1.js"></script>
 <script defer src="./quartermaster-model-v1.js"></script>
 <script defer src="./quartermaster-v8.js?v=back-navigation-3"></script>
-<script defer src="./troop-branding-v5.js?v=no-troop-emblem-1"></script>
+<script defer src="./troop-branding-v5.js?v=unit-location-1"></script>
 <link rel="stylesheet" href="./trail-v1.css">
 <script defer src="./trail-v1.js"></script>
 <script defer src="./basecamp-logo-tooltip-v1.js"></script>
@@ -190,7 +190,7 @@
 <link rel="stylesheet" href="./scoutbook-subscription-v1.css">
 <script defer src="./scoutbook-subscription-v1.js"></script>
 <script defer src="./roles-permissions-editor-v1.js?v=historian-permissions-1"></script>
-<script defer src="./app-email-auth-v199.js?v=inline-event-chat-1"></script>
+<script defer src="./app-email-auth-v199.js?v=unit-location-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <script defer src="./qr-generator-v1.js"></script>
 <script defer src="./portable-mobile-qr-v1.js"></script>
@@ -794,28 +794,21 @@
 </div>
 </section>
 <section id="welcome-panel" aria-labelledby="welcome-title" hidden>
-<header class="administration-onboarding-guide" data-generic-onboarding data-resource-builtin-section="welcome" hidden>
-  <div class="welcome-hero-copy">
-    <h2 id="generic-welcome-title">Welcome to Scouting</h2>
-    <p>Start with the Orientation Slideshow, then check Upcoming Events for your next meeting or outing.</p>
-    <p>Ask a unit leader about meeting times, registration, uniforms and ways your family can help.</p>
-  </div>
-</header>
-<header data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-hero">
+<header data-resource-builtin-section="welcome" class="welcome-hero">
   <div class="welcome-hero-copy">
     <p class="welcome-kicker">New Scouts &amp; Parents · Start Here</p>
-    <h2 id="welcome-title" data-unit-brand-text="Welcome to {unit}!">Welcome to Troop 120!</h2>
+    <h2 id="welcome-title" data-welcome-unit-text="Welcome to {unit}!">Welcome to your troop!</h2>
     <p class="welcome-lead">Adventure begins here. Leadership grows along the way.</p>
-    <p data-unit-brand-text="We're glad your family is joining us. Whether you're crossing over from Cub Scouts or starting Scouting for the first time, there's a place for you in {unit}. You don't need to know everything, have all the gear, or be an experienced camper. Bring your curiosity, a willingness to learn, and a spirit of adventure.">We're glad your family is joining us. Whether you're crossing over from Cub Scouts or starting Scouting for the first time, there's a place for you in Troop 120. You don't need to know everything, have all the gear, or be an experienced camper. Bring your curiosity, a willingness to learn, and a spirit of adventure.</p>
+    <p data-welcome-unit-text="We're glad your family is joining us. Whether you're crossing over from Cub Scouts or starting Scouting for the first time, there's a place for you in {unit}. You don't need to know everything, have all the gear, or be an experienced camper. Bring your curiosity, a willingness to learn, and a spirit of adventure.">We're glad your family is joining us. Whether you're crossing over from Cub Scouts or starting Scouting for the first time, there's a place for you in your troop. You don't need to know everything, have all the gear, or be an experienced camper. Bring your curiosity, a willingness to learn, and a spirit of adventure.</p>
     <p>Our goal is bigger than earning badges. We help Scouts become dependable, confident young people who make good decisions, take responsibility, serve others, and lead with character.</p>
   </div>
 </header>
-<div data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-start-links" aria-label="Getting started resources">
+<div data-resource-builtin-section="welcome" class="welcome-start-links" aria-label="Getting started resources">
   <button type="button" id="welcome-orientation-link" class="secondary welcome-action"><span><strong>Orientation Slideshow</strong><small>Start with a quick introduction to our program.</small></span><span aria-hidden="true">→</span></button>
-  <button type="button" id="welcome-handbook-link" class="secondary welcome-action"><span><strong>Parent &amp; Scout Handbook</strong><small>Get to know our troop policies and expectations.</small></span><span aria-hidden="true">→</span></button>
+  <button type="button" id="welcome-handbook-link" class="secondary welcome-action"><span><strong>Scouting Resources</strong><small>Explore helpful resources for Scouts and parents.</small></span><span aria-hidden="true">→</span></button>
   <button type="button" id="welcome-campout-link" class="secondary welcome-action"><span><strong>First Campout Gear</strong><small>Pack the essentials without buying everything at once.</small></span><span aria-hidden="true">→</span></button>
 </div>
-<section data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-scouting-heading">
+<section data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-scouting-heading">
   <p class="welcome-kicker">01 · The Scouting experience</p>
   <h3 id="welcome-scouting-heading">More than camping and merit badges</h3>
   <p>Scouts BSA is a youth-led, hands-on program built around the Scout Oath and Scout Law. Camping, hiking, outdoor skills, service projects, advancement and leadership are ways Scouts practice the values they will carry throughout their lives.</p>
@@ -827,50 +820,50 @@
   </div>
   <p class="welcome-inline-link">Explore the national program: <a href="https://www.scouting.org/programs/scouts-bsa/" target="_blank" rel="noopener noreferrer">Scouts BSA</a>.</p>
 </section>
-<section data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-troop-heading">
+<section data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-troop-heading">
   <p class="welcome-kicker">02 · Your new troop</p>
-  <h3 id="welcome-troop-heading" data-unit-brand-text="{unit} · Seneca, South Carolina">Troop 120 · Seneca, South Carolina</h3>
-  <p data-unit-brand-text="Our home is the Scout Hut on Golf Drive near Keowee Elementary School, which we share with Cub Scout Pack 162. {unit} is a community of Scouts, parents and volunteers working together to build an active outdoor and leadership program.">Our home is the Scout Hut on Golf Drive near Keowee Elementary School, which we share with Cub Scout Pack 162. Troop 120 is a community of Scouts, parents and volunteers working together to build an active outdoor and leadership program.</p>
+  <h3 id="welcome-troop-heading"><span data-welcome-unit-text="{unit}">Your troop</span><span id="welcome-unit-location" hidden></span></h3>
+  <p>Our troop is a community of Scouts, parents and adult volunteers working together to build an active, youth-led Scouting program. Through outdoor adventures, leadership opportunities, community service and personal growth, Scouts develop skills, confidence and friendships that last a lifetime. Every family has a role in supporting the success of our troop.</p>
   <div class="welcome-two">
     <article class="welcome-info"><h4>Scouts lead the troop</h4><p>Every Scout belongs to a patrol: a small team that plans, cooks, camps and learns together. Patrol Leaders and the Senior Patrol Leader guide troop activities, with adult leaders providing mentorship, training and supervision. Scouts are encouraged to take initiative and learn from experience.</p></article>
     <article class="welcome-info"><h4>Parents make the program possible</h4><p>Encourage your Scout to participate, prepare for meetings and outings, communicate with youth leaders, and work toward personal goals. Help with transportation, service projects, fundraising or the troop committee. Support your Scout without doing the work for them.</p></article>
   </div>
   <div class="welcome-callout"><strong>Learning by doing</strong><p>We don't expect every meal, meeting or campout to go perfectly. We expect Scouts to try, reflect, improve and take ownership. Adults guide the process; Scouts gain the experience.</p></div>
-  <p>Check the current troop calendar in BAND for meeting times, locations, outings and changes. Before buying expensive camping equipment, read the handbook and ask an adult leader what your Scout actually needs.</p>
+  <p>Check the current troop calendar for meeting times, locations, outings and changes. Before buying expensive camping equipment, review First Campout Gear and ask an adult leader what your Scout actually needs.</p>
 </section>
-<section data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-tools-heading">
+<section data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-tools-heading">
   <p class="welcome-kicker">03 · Stay connected</p>
-  <h3 id="welcome-tools-heading">Two tools. One troop.</h3>
-  <p>Basecamp and BAND work together, but they serve different purposes. Make both part of your family's Scouting routine.</p>
+  <h3 id="welcome-tools-heading">Stay informed. Stay involved.</h3>
+  <p>Stay connected with your troop and make communication part of your family's Scouting routine.</p>
   <div class="welcome-tools">
-    <article class="welcome-tool"><div class="welcome-tool-heading"><span class="welcome-tool-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20 12 4l9 16H3Zm6 0 3-6 3 6"/></svg></span><div><h4 data-unit-brand-text="{unit} Basecamp">Troop 120 Basecamp</h4><p class="welcome-tool-tag">Your troop resource and planning hub</p></div></div>
+    <article class="welcome-tool"><div class="welcome-tool-heading"><span class="welcome-tool-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20 12 4l9 16H3Zm6 0 3-6 3 6"/></svg></span><div><h4 data-welcome-unit-text="{unit} BASE C.A.M.P.">Your troop BASE C.A.M.P.</h4><p class="welcome-tool-tag">Your troop resource and planning hub</p></div></div>
       <p>Use Basecamp to find troop information, learn Scout skills, prepare for activities and stay organized.</p>
-      <ul><li>Read the handbook, troop policies and packing lists.</li><li>See upcoming events and troop announcements on the dashboard.</li><li>Use My Advancement to work on ranks and merit badges as available to your account.</li><li>Access patrol tools, meal planning and leadership resources when authorized.</li><li>Find Eagle Scout resources as you progress through the program.</li></ul>
+      <ul><li>Read troop policies and packing lists, where available.</li><li>See upcoming events and troop announcements on the dashboard.</li><li>Use My Advancement to work on ranks and merit badges as available to your account.</li><li>Access patrol tools, meal planning and leadership resources when authorized.</li><li>Find Eagle Scout resources as you progress through the program.</li></ul>
       <p class="welcome-tool-note">Sign in with your own approved account. Parents with linked Scouts can support their Scouts' progress through authorized family access.</p>
       <button type="button" id="welcome-dashboard-link" class="secondary welcome-action"><span>Go to Basecamp Dashboard</span><span aria-hidden="true">→</span></button>
     </article>
-    <article class="welcome-tool"><div class="welcome-tool-heading"><span class="welcome-tool-mark welcome-band-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M20 11a8 8 0 0 1-8 8H5l2-4a8 8 0 1 1 13-4Z"/><path d="M9 10h6m-6 4h4"/></svg></span><div><h4>BAND</h4><p class="welcome-tool-tag">Your troop communications and calendar</p></div></div>
-      <p>BAND is where families stay informed and coordinate participation in the troop's activities.</p>
-      <ul><li>Read troop announcements and important reminders.</li><li>Check meeting, campout and event details.</li><li>Respond to event RSVPs so the troop can plan accurately.</li><li>Follow approved group conversations and updates.</li><li>Turn on appropriate notifications so you don't miss changes.</li></ul>
-      <p class="welcome-tool-note">Use BAND on your phone or computer. Follow our Electronic Use Policy and ask a troop leader for help joining the correct group.</p>
+    <article class="welcome-tool"><div class="welcome-tool-heading"><span class="welcome-tool-mark welcome-band-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M20 11a8 8 0 0 1-8 8H5l2-4a8 8 0 1 1 13-4Z"/><path d="M9 10h6m-6 4h4"/></svg></span><div><h4>How We Communicate</h4><p class="welcome-tool-tag">Keeping Scouts and families informed</p></div></div>
+      <p>Good communication helps everyone stay prepared, informed and involved in our troop's activities.</p>
+      <ul><li>Check troop announcements regularly.</li><li>Stay informed about meetings, outings and upcoming activities.</li><li>Respond to event invitations promptly.</li><li>Communicate with your youth and adult leaders.</li><li>Follow the troop's communication guidelines.</li></ul>
+      <p class="welcome-tool-note">If you have questions about staying connected, contact one of your troop's adult leaders.</p>
 
     </article>
   </div>
   <div class="welcome-callout"><strong>What about Scoutbook?</strong><p>Scoutbook is the official Scouting advancement record. Basecamp is a tool to help Scouts prepare, organize and track their work; it does not replace official advancement approval and recording. Ask a troop leader if you have questions about a requirement or your record.</p><a href="https://advancements.scouting.org/roster" target="_blank" rel="noopener noreferrer">Open Scoutbook Plus</a></div>
 </section>
-<section data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-steps-heading">
+<section data-resource-builtin-section="welcome" class="welcome-section" aria-labelledby="welcome-steps-heading">
   <p class="welcome-kicker">04 · Your first few weeks</p>
   <h3 id="welcome-steps-heading">A simple starting plan for every family</h3>
   <ol class="welcome-steps">
-    <li><div><strong>Get acquainted.</strong><p>Watch the orientation slideshow and read the Parent &amp; Scout Handbook.</p></div></li>
-    <li><div><strong>Get connected.</strong><p>Make sure your Basecamp access and BAND membership are set up. Parents should know where to find event information and how to respond.</p></div></li>
+    <li><div><strong>Get acquainted.</strong><p>Watch the orientation slideshow and explore Scouting Resources.</p></div></li>
+    <li><div><strong>Get connected.</strong><p>Make sure your BASE C.A.M.P. access is set up and ask your troop how it shares information. Parents should know where to find event information and how to respond.</p></div></li>
     <li><div><strong>Meet your patrol.</strong><p>Learn your Patrol Leader's name, meet the Scoutmaster and ask how to prepare for your next meeting or outing.</p></div></li>
     <li><div><strong>Prepare the basics.</strong><p>Get your Scouts BSA Handbook, discuss uniform and equipment needs with a leader, and complete any required registration or health paperwork.</p></div></li>
     <li><div><strong>Get involved.</strong><p>Attend meetings, sign up for activities, ask questions and be ready to learn. Advancement will come with participation and practice.</p></div></li>
   </ol>
   <div class="welcome-callout"><strong>Safety and communication</strong><p>We follow Scouting America's safeguarding youth policies. Routine questions should generally start with the Scout's youth leaders, with adult guidance as needed. Do not use private one-on-one adult-to-youth messages. For health, safety or safeguarding concerns, contact an appropriate adult immediately and follow <a href="https://www.scouting.org/training/safeguarding-youth/" target="_blank" rel="noopener noreferrer">official reporting guidance</a>; do not rely on an app for emergencies.</p></div>
 </section>
-<div data-resource-legacy-only="true" data-resource-builtin-section="welcome" class="welcome-closing"><h3>Every Scout's journey starts with a first step.</h3><p>Show up. Try something new. Help your patrol. Ask questions. Make mistakes, learn from them, and keep moving forward. We look forward to the adventures ahead.</p><strong data-unit-brand-text="Welcome to the {unit} family!">Welcome to the Troop 120 family!</strong></div>
+<div data-resource-builtin-section="welcome" class="welcome-closing"><h3>Every Scout's journey starts with a first step.</h3><p>Show up. Try something new. Help your patrol. Ask questions. Make mistakes, learn from them, and keep moving forward. We look forward to the adventures ahead.</p><strong data-welcome-unit-text="Welcome to the {unit} family!">Welcome to your troop family!</strong></div>
 </section>
 <section id="first-campout-panel" aria-labelledby="first-campout-title" hidden>
 <header class="administration-onboarding-guide" data-generic-onboarding data-resource-builtin-section="first-campout" hidden>
@@ -1479,6 +1472,8 @@
 <h3 id="unit-display-name-title">Troop Number</h3>
 <p class="small">Enter the troop number used throughout BASE C.A.M.P. The saved troop name is shared by all members and visible before sign-in.</p>
 <form id="unit-display-name-form" novalidate><div class="unit-name-edit-row"><label class="field unit-number-field" for="unit-display-name">Unit Number<span class="troop-number-input"><span aria-hidden="true">Troop</span><input id="unit-display-name" type="text" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" autocomplete="off" value="120" required disabled></span></label><button id="unit-display-name-save" type="submit" disabled>Save Troop Number</button><button id="unit-display-name-reload" type="button" class="secondary" disabled>Reload</button></div><p id="unit-display-name-status" class="status" role="status" aria-live="polite"></p></form>
+<div class="unit-location-subsection"><h3 id="unit-location-title">Troop Location</h3>
+<form id="unit-location-form" aria-labelledby="unit-location-title" novalidate><div class="unit-name-edit-row"><label class="field unit-city-field" for="unit-location-city">City<input id="unit-location-city" type="text" maxlength="80" autocomplete="address-level2" disabled></label><label class="field unit-state-field" for="unit-location-state">State<select id="unit-location-state" autocomplete="address-level1" disabled><option value="">Select</option><option value="AL">AL</option><option value="AK">AK</option><option value="AZ">AZ</option><option value="AR">AR</option><option value="CA">CA</option><option value="CO">CO</option><option value="CT">CT</option><option value="DE">DE</option><option value="DC">DC</option><option value="FL">FL</option><option value="GA">GA</option><option value="HI">HI</option><option value="ID">ID</option><option value="IL">IL</option><option value="IN">IN</option><option value="IA">IA</option><option value="KS">KS</option><option value="KY">KY</option><option value="LA">LA</option><option value="ME">ME</option><option value="MD">MD</option><option value="MA">MA</option><option value="MI">MI</option><option value="MN">MN</option><option value="MS">MS</option><option value="MO">MO</option><option value="MT">MT</option><option value="NE">NE</option><option value="NV">NV</option><option value="NH">NH</option><option value="NJ">NJ</option><option value="NM">NM</option><option value="NY">NY</option><option value="NC">NC</option><option value="ND">ND</option><option value="OH">OH</option><option value="OK">OK</option><option value="OR">OR</option><option value="PA">PA</option><option value="RI">RI</option><option value="SC">SC</option><option value="SD">SD</option><option value="TN">TN</option><option value="TX">TX</option><option value="UT">UT</option><option value="VT">VT</option><option value="VA">VA</option><option value="WA">WA</option><option value="WV">WV</option><option value="WI">WI</option><option value="WY">WY</option></select></label><button id="unit-location-save" type="submit" disabled>Save Location</button></div><p id="unit-location-status" class="status" role="status" aria-live="polite"></p></form></div>
 </section>
 <span id="branding-name-preview" hidden></span>
 
