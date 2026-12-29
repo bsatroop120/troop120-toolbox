@@ -189,6 +189,16 @@
     color: var(--night-text);
   }
 
+  /* Preserve calendar month alternation on dark surfaces with readable text. */
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) .band-event-date[data-month-tone="odd"] {
+    background: #263e55;
+    color: var(--night-text);
+  }
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) .band-event-date[data-month-tone="even"] {
+    background: #284733;
+    color: var(--night-text);
+  }
+
   :root[data-basecamp-appearance="dark"] #dashboard-panel :is(
     .dashboard-quick-tile .nav-icon, .dashboard-card-heading h3 > span,
     .dashboard-announcement-item .nav-icon, #dashboard-ticker-message,

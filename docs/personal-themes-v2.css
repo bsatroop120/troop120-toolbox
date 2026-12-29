@@ -74,7 +74,7 @@
 [data-basecamp-theme] #meal-planning-panel .meal-tabs button[aria-current="page"],[data-basecamp-theme] #eagle-resources-documents button[aria-current="page"]{background:var(--theme-selected);color:var(--theme-deep);border-color:var(--theme-primary)}
 [data-basecamp-theme] .band-upcoming{background:var(--theme-surface);border-color:var(--theme-border)}
 [data-basecamp-theme] .band-link,[data-basecamp-theme] a.band-event-open:not([data-fallback="true"]),[data-basecamp-theme] .band-meeting-toggle{color:var(--theme-primary)}
-[data-basecamp-theme] .band-event-date[data-month-tone="even"]{background:var(--theme-selected);color:var(--theme-deep)}
+/* Calendar month date badges retain the original blue/green palette independently of unit theme. */
 [data-basecamp-theme] #dashboard-panel .dashboard-heading h2,[data-basecamp-theme] #dashboard-panel .dashboard-stat h3,[data-basecamp-theme] #dashboard-panel .dashboard-card-heading h3,[data-basecamp-theme] .dashboard-event-row,[data-basecamp-theme] .dashboard-document-body strong{color:var(--theme-deep)}
 [data-basecamp-theme] .dashboard-number,[data-basecamp-theme] .dashboard-card-heading h3>span,[data-basecamp-theme] #dashboard-panel button.dashboard-link,[data-basecamp-theme] .dashboard-announcement-item .nav-icon{color:var(--theme-primary)}
 [data-basecamp-theme] .dashboard-stat-icon,[data-basecamp-theme] .dashboard-event-date{background:var(--theme-selected);color:var(--theme-deep)}

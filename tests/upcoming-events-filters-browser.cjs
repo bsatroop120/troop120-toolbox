@@ -12,7 +12,7 @@ const events=["Fictional Outing","Troop Meeting","PLC Meeting","Parent Committee
  const d=new Date();d.setUTCMonth(d.getUTCMonth()+i+1,10);d.setUTCHours(15,0,0,0);
  return {title,source:i===4?"supplemental:fixture":"scoutbook",starts_at:d.toISOString(),ends_at:new Date(+d+3600000).toISOString()};
 });
-(async()=>{
+async function run(){
  const browser=await chromium.launch({headless:true});
  try{
   for(const width of [1440,1280,390,320]){
@@ -47,7 +47,24 @@ const events=["Fictional Outing","Troop Meeting","PLC Meeting","Parent Committee
    });
    if(width>=1280)assert.ok(Math.max(...layout.tops)-Math.min(...layout.tops)<3,JSON.stringify(layout));
    assert.ok(layout.scroll<=layout.width+1&&layout.body<=layout.viewport+1,JSON.stringify(layout));
-   await page.close();console.log(width+"px: filters, month choices, reopen reset, dashboard isolation, layout passed");
+   // Use Eastern calendar dates, including a UTC date in the preceding local month.
+   const samples=["2032-01-02T15:00:00Z","2032-02-01T02:00:00Z","2032-02-03T15:00:00Z","2032-03-04T15:00:00Z"].map((starts_at,i)=>({title:"Sample outing "+i,source:i===2?"supplemental:fixture":"scoutbook",starts_at,ends_at:new Date(Date.parse(starts_at)+3600000).toISOString()}));
+   await page.evaluate(samples=>renderBandEvents("home",samples,null),samples);
+   const badges=page.locator("#band-home-events .band-event-date");
+   assert.equal(await badges.count(),4);
+   for(const theme of ["forest","denim-linen","blue-ridge"]){
+    await page.evaluate(theme=>document.documentElement.dataset.basecampTheme=theme,theme);
+    for(const mode of ["light","dark"]){
+     await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
+     const colors=await badges.evaluateAll(nodes=>nodes.map(n=>({tone:n.dataset.monthTone,bg:getComputedStyle(n).backgroundColor,fg:getComputedStyle(n).color})));
+     const odd=mode==="light"?{tone:"odd",bg:"rgb(226, 234, 245)",fg:"rgb(39, 76, 118)"}:{tone:"odd",bg:"rgb(38, 62, 85)",fg:"rgb(237, 243, 245)"};
+     const even=mode==="light"?{tone:"even",bg:"rgb(229, 239, 226)",fg:"rgb(36, 91, 69)"}:{tone:"even",bg:"rgb(40, 71, 51)",fg:"rgb(237, 243, 245)"};
+     assert.deepEqual(colors,[odd,odd,even,odd],theme+" "+mode+" "+width);
+    }
+   }
+   await page.close();console.log(width+"px: filters, month choices, reopen reset, dashboard isolation, layout and monthly badge colors passed");
   }
  }finally{await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1;});
+}
+module.exports=run;
+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1;});
