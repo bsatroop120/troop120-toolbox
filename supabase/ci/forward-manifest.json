@@ -7928,5 +7928,28 @@
     ],
     "test": "supabase/tests/20261228180000b_inactive_adult_roles.sql",
     "git_blob": "ccdce437f667091282045f1ab6a7e17cd66989de"
+  },
+  {
+    "version": "20261228190000",
+    "path": "supabase/migrations/20261228190000_posts_chat_activity_unread.sql",
+    "requires": [
+      "schema:toolbox_private",
+      "table:toolbox_private.posts_chat_entries",
+      "table:toolbox_private.troop_post_read_receipts",
+      "table:toolbox_private.troop_post_read_baselines",
+      "table:toolbox_private.posts_chat_read_state",
+      "table:toolbox_private.post_moderation",
+      "function:toolbox_private.troop_posts_access(",
+      "function:public.get_toolbox_communication_unread_details(",
+      "function:public.get_toolbox_communication_unread_details_v2("
+    ],
+    "creates": [
+      "column:toolbox_private.troop_post_read_receipts.activity_through"
+    ],
+    "alters": [
+      "function:public.get_toolbox_communication_unread_details_v2("
+    ],
+    "test": "supabase/tests/20261228190000b_posts_chat_activity_unread.sql",
+    "git_blob": "6622d5e4fcefb0b7b0a33114d6e6845c643c96e5"
   }
 ]

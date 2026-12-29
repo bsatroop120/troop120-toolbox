@@ -46,6 +46,8 @@ test("Unread navigation badges share a member-scoped count and acknowledge only 
  assert.deepEqual(calls.at(-1).args,{p_unit_id:"unit",p_kind:"room",p_through:12,p_room_id:"room-a"});
  assert.equal(badge("navigation","chat").textContent,"2");assert.equal(badge("navigation","post").textContent,"2");
  assert.equal(roomBadge("room-a").hidden,true);assert.equal(roomBadge("room-b").textContent,"2");
+ counts.post=7;counts.post_ids=[101,102];ctrl.reconcile();await flush();
+ assert.equal(badge("navigation","post").textContent,"7","Post unread badge counts comments individually while IDs still identify affected posts");
  const n=calls.length;
  document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-a",through:12}}));await flush();assert.equal(calls.length,n);
  document.hidden=true;document.dispatchEvent(new CustomEvent("basecamp:managed-chat-viewed",{detail:{roomId:"room-b",through:14}}));await flush();assert.equal(calls.length,n);
@@ -62,4 +64,19 @@ test("Managed chat acknowledges only the newest returned message from its active
  assert.match(rooms,/const through=rows\[0\]\.id/);
  assert.match(rooms,/detail:\{roomId:id,through\}/);
  assert.equal((rooms.match(/basecamp:managed-chat-viewed/g)||[]).length,1);
+});
+
+test("Post detail acknowledges only loaded activity, including replies to an author's own post",()=>{
+ const fn=posts.match(/function markPostOpened\(id,through\)\{[\s\S]*?\n \}/)[0];
+ const run=new Function("data","pendingPosts","syncUnread","document","panel","postFeedCovered","unreadPostIds", "let unreadEnabled=true,active=true,tab='post',selected=101;"+fn+";return markPostOpened;");
+ const pending=new Map();let sent=0;
+ const ack=run({post:[{id:101,mine:true}]},pending,()=>sent++,{hidden:false},{hidden:false},()=>false,new Set([101]));
+ ack(101,110);assert.equal(pending.get(101),110);assert.equal(sent,1);
+ ack(101,109);assert.equal(pending.get(101),110,"Older snapshots cannot overwrite a newer pending cursor");
+ ack(102,120);assert.equal(pending.has(102),false,"No other post may be cleared");
+ assert.match(posts,/postId!==null\?"post_activity":null/);
+ assert.match(posts,/if\(postId!==null&&pendingPosts\.get\(postId\)<=through\)pendingPosts\.delete\(postId\)/);
+ assert.match(posts,/if\(kind==="comment"&&before===null\)markPostOpened\(parent,Math\.max\(parent,data\.comment\[0\]\?\.id\?\?parent\)\)/);
+ assert.doesNotMatch(posts,/paint\("post"\);markPostOpened/);
+ assert.doesNotMatch(posts,/function markViewed\(kind,through\)\{[\s\S]{0,200}pendingRead\.post/);
 });

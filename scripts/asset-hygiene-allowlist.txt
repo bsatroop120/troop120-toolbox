@@ -340,4 +340,6 @@ whats-new-v98.js
 
 # Previous active app and What's New assets retained as rollback references.
 app-email-auth-v198.js
+posts-chats-v10.js
+whats-new-v198.js
 whats-new-v197.js
