@@ -12,6 +12,9 @@ async function run(engine,mobile){
   for(const family of ["styles","resource-management","mobile-shell","document-fullscreen"])await page.addStyleTag({path:"docs/"+activeAsset(family,"css")});
   await page.evaluate(mobile=>{
    const el=id=>document.getElementById(id);el("workspace").hidden=false;el("event-details-panel").hidden=false;
+   // Exercise the shared checklist independently of the Event Details page.
+   if(el("event-resource-packing"))throw Error("Unexpected inline checklist");
+   el("event-details-panel").insertAdjacentHTML("afterend",'<section id="event-resource-packing" class="event-document-card event-resource-packing" aria-labelledby="event-resource-packing-heading" hidden><h3 id="event-resource-packing-heading">Event Packing Checklists</h3><p id="event-resource-packing-status" class="status" role="status" aria-live="polite"></p><div id="event-resource-packing-content"></div></section>');
    document.documentElement.dataset.mobilePreview=String(mobile);document.body.classList.toggle("mobile-basecamp",mobile);
    const id=n=>String(n).padStart(8,"0")+"-1111-4111-8111-111111111111";
    const copy=x=>JSON.parse(JSON.stringify(x)),items=[{id:id(1),label:"Water bottle"},{id:id(2),label:"Rain jacket"}];

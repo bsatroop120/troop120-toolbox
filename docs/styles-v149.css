@@ -436,8 +436,8 @@ button.unit-brand:disabled{opacity:1;cursor:default}
 .band-heading-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.band-heading-filter select,.band-default-settings select{width:auto;min-width:122px;min-height:34px;padding:5px 9px;font-size:13px}.band-default-settings{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin:12px 0;padding:10px 12px;border:1px solid #d8e0d6;border-radius:8px;background:#f5f8f3}.band-default-settings .field{margin:0}.band-default-settings button{width:auto;min-height:34px;padding:6px 12px;font-size:13px;justify-content:center}.band-default-settings p{flex-basis:100%;margin:0}.band-default-settings .status:empty{display:none}
 
 /* Alternate month date badge colors in both BAND event lists. */
-.band-event-date[data-month-tone="even"]{background:#e5efe2;color:#245b45}
-.band-event-date[data-month-tone="odd"]{background:#e2eaf5;color:#274c76}
+:is(.band-event-date,#dashboard-events .dashboard-event-date)[data-month-tone="even"]{background:#e5efe2;color:#245b45}
+:is(.band-event-date,#dashboard-events .dashboard-event-date)[data-month-tone="odd"]{background:#e2eaf5;color:#274c76}
 
 /* Actual BAND event link uses the same visual treatment as the details button. */
 a.band-event-open{display:inline-flex;align-items:center;justify-content:flex-end;box-sizing:border-box;border:0;border-radius:0;background:transparent;color:#245b45;font-weight:400;text-decoration:underline;text-underline-offset:2px;padding:3px 0;min-height:24px;justify-self:end}a.band-event-open:hover{background:transparent;color:#173b32}a.band-event-open:focus-visible{outline:2px solid #bd952f;outline-offset:3px}

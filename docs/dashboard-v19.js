@@ -1,6 +1,6 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
-window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
+window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,eventUnread,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
  let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,dashboardRefreshBusy=false;
  const latestFiles=new Map();
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
@@ -105,13 +105,20 @@ window.createBasecampDashboard=function({client,el,icon,getUnit,getGeneration,ca
    const supplemental=window.BasecampSupplementalEvents,readOnly=supplemental.isEvent(e);
    const link=node(!readOnly&&(eventOpen||!window.BasecampEventSources.label(e))?"a":"div","dashboard-event-row");if(!readOnly&&eventOpen){link.href="#";link.addEventListener("click",ev=>{ev.preventDefault();eventOpen(e);});link.setAttribute("aria-label","View details for "+e.title);}else if(!readOnly&&!window.BasecampEventSources.label(e)){link.href=eventLink(e.event_url)||"https://band.us/band/89924015";link.target="_blank";link.rel="noopener noreferrer";}
    const day=dateKey(Date.parse(e.starts_at)),date=new Date(day+"T00:00:00Z");
-   const badge=node("span","dashboard-event-date");
+   const badge=node("span","dashboard-event-date");badge.dataset.monthTone=Number(day.slice(5,7))%2===0?"even":"odd";
    badge.append(node("small","",new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"short"}).format(date).toUpperCase()),node("strong","",String(date.getUTCDate())));
    const body=node("span","dashboard-event-detail");
-   body.append(node("strong","",e.title),node("small","",eventWhen(e)));
+   const name=node("strong","",e.title);
+   body.append(name,node("small","",eventWhen(e)));
    if(readOnly)body.append(node("small","dashboard-event-location",supplemental.label(e)));
    else if(e.location)body.append(node("small","dashboard-event-location",e.location));
-   link.append(badge,body,node("span","dashboard-event-arrow",!readOnly&&(eventOpen||!window.BasecampEventSources.label(e))?"›":""));const row=node("div","dashboard-rsvp-row");if(readOnly)row.dataset.supplementalEvent="true";row.append(link);if(rsvpButton&&!readOnly)row.append(rsvpButton(e));list.append(row);
+   link.append(badge,body,node("span","dashboard-event-arrow",!readOnly&&(eventOpen||!window.BasecampEventSources.label(e))?"›":""));const row=node("div","dashboard-rsvp-row");if(readOnly)row.dataset.supplementalEvent="true";const unread=!readOnly&&eventOpen&&eventUnread?.(e);
+   if(unread){
+    const container=node("div","dashboard-event-row event-with-chat");
+    link.className="dashboard-event-link";link.replaceChildren(document.createTextNode(e.title));
+    name.replaceChildren(link,unread);
+    container.append(badge,body,node("span","dashboard-event-arrow","›"));row.append(container);
+   }else row.append(link);if(rsvpButton&&!readOnly)row.append(rsvpButton(e));list.append(row);
   }
  }
  function eventNotice(text){

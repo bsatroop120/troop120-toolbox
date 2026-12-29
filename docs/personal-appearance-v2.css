@@ -181,7 +181,7 @@
   }
 
   :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(
-    .dashboard-stat-icon, .dashboard-event-date, .band-event-date:not([data-month-tone]),
+    .dashboard-stat-icon, .dashboard-event-date:not([data-month-tone]), .band-event-date:not([data-month-tone]),
     .dashboard-quick-tile, .dashboard-personal-stat,
     .dashboard-ticker-controls button:hover, .dashboard-personal-arrows button:hover
   ) {
@@ -191,12 +191,12 @@
   }
 
   /* Preserve calendar month alternation on dark surfaces with readable text. */
-  :root[data-basecamp-appearance="dark"] :is(#main, dialog) .band-event-date[data-month-tone="odd"] {
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(.band-event-date,.dashboard-event-date)[data-month-tone="odd"] {
     background: #263e55;
     border-color: var(--night-border);
     color: var(--night-text);
   }
-  :root[data-basecamp-appearance="dark"] :is(#main, dialog) .band-event-date[data-month-tone="even"] {
+  :root[data-basecamp-appearance="dark"] :is(#main, dialog) :is(.band-event-date,.dashboard-event-date)[data-month-tone="even"] {
     background: #284733;
     border-color: var(--night-border);
     color: var(--night-text);
