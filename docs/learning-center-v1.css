@@ -26,3 +26,23 @@
 #learning-center-dialog .lc-target{outline:2px solid #c59c46;outline-offset:3px}
 :root[data-basecamp-appearance="dark"] #learning-center-dialog{--lc-paper:var(--night-panel,#202c35);--lc-surface:var(--night-surface,#283740);--lc-ink:#eef3f6;--lc-muted:#bdcbd3;--lc-border:#4d5e68;--lc-accent:#456a86}
 @media(max-width:600px){#learning-center-dialog{width:calc(100% - 14px);max-height:calc(100dvh - 14px)}#learning-center-dialog .lc-header,#learning-center-dialog #learning-center-body{padding:14px}#learning-center-dialog .lc-header h2{font-size:22px}#learning-center-dialog .lc-paths button{flex:1 1 135px}}
+
+#learning-center-dialog .lc-search{box-sizing:border-box;width:100%;padding:10px 12px;background:var(--lc-paper);color:var(--lc-ink);border:1px solid var(--lc-border);border-radius:8px}
+#learning-center-dialog .lc-home>.lc-muted{margin:8px 0}
+#learning-center-dialog .lc-results{display:grid;gap:16px}
+#learning-center-dialog .lc-section{--bar:#497b9e;padding:14px 16px;background:var(--lc-surface);border:1px solid var(--lc-border);border-radius:10px;min-width:0}
+#learning-center-dialog [data-group="User Guides"]{--bar:#527b4e}
+#learning-center-dialog [data-group="Administration"]{--bar:#b28a3e}
+#learning-center-dialog [data-group="Help & Support"]{--bar:#89709e}
+#learning-center-dialog .lc-section h3{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;border-bottom:1px solid var(--lc-border);padding-bottom:7px;margin-bottom:12px}
+.lc-section h3::before{content:"";width:5px;height:19px;background:var(--bar);border-radius:2px}
+.lc-links{display:flex;flex-wrap:wrap;gap:8px}
+#learning-center-dialog .lc-link{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;min-height:32px;font-size:13px;line-height:1.3;border:1px solid var(--lc-border);border-radius:999px;background:var(--lc-paper);color:var(--lc-ink)}
+#learning-center-dialog .lc-link:is(:hover,:focus-visible){border-color:var(--lc-accent);box-shadow:0 0 0 1px var(--lc-accent)}
+#learning-center-dialog .lc-link svg{width:15px;height:15px;flex:none}
+#learning-center-dialog .lc-reader{min-width:0;color:var(--lc-ink);background:var(--lc-paper)}
+#learning-center-dialog .lc-reader .structured-document-toc-link{text-align:left;justify-content:flex-start;min-height:32px}
+#learning-center-dialog .lc-reader h2{color:inherit}
+#learning-center-dialog .lc-reader .resource-back-button{min-height:34px;border-radius:999px}
+#learning-center-dialog:has(.lc-reader.document-fullscreen){width:100%;height:100%;max-height:100dvh;margin:0;border:0;border-radius:0}
+@media(max-width:600px),(pointer:coarse){#learning-center-dialog .lc-link,#learning-center-dialog .lc-reader .structured-document-toc-link{min-height:44px}#learning-center-dialog .lc-section{padding:12px}}
