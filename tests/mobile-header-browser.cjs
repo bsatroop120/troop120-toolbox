@@ -176,7 +176,14 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.ok(a.menu.right<=a.logo.left+1&&a.logo.right<=a.chat.left+1&&a.chat.right<=a.gear.left+1,width+"px: no overlapping controls");
    assert.ok(a.gear.right<=a.header+1,width+"px: header fits");
   }
-  // Exercise the real Learning Center module, with an isolated fictional Scout.
+  // Use the shipped library and viewer with isolated fictional member roles.
+  for(const asset of ["markdown-it-14.3.4.min.js","structured-document-viewer-v1.js","document-fullscreen-v1.js"]){
+   await page.addScriptTag({content:fs.readFileSync(path.join("docs",asset),"utf8")});
+  }
+  await page.evaluate(markdown=>{
+   window.learningOriginalFetch=window.fetch;
+   window.fetch=(url,...args)=>String(url).startsWith("./learning-center-v1.md?")?Promise.resolve(new Response(markdown)):window.learningOriginalFetch(url,...args);
+  },fs.readFileSync("docs/learning-center-v1.md","utf8"));
   await page.addScriptTag({content:fs.readFileSync(path.join("docs",activeAsset("learning-center","js")),"utf8")});
   await page.evaluate(()=>{
    const el=id=>document.getElementById(id);
@@ -201,11 +208,22 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   await page.setViewportSize({width:390,height:844});
   await learning.click();
   await page.locator("#learning-center-dialog").waitFor({state:"visible"});
-  await page.locator("#learning-center-dialog").getByRole("heading",{name:"Your learning journey"}).waitFor({state:"visible"});
   const learningDialog=page.locator("#learning-center-dialog");
-  assert.equal(await learningDialog.getByRole("button",{name:"Preview All Learning Paths",exact:true}).count(),0);
-  const scoutTours=await learningDialog.locator(".lc-card h4").allTextContents();
-  assert.ok(scoutTours.includes("Events & Campouts"));
+  await learningDialog.getByRole("heading",{name:"User Guides",exact:true}).waitFor({state:"visible"});
+  assert.deepEqual(await learningDialog.locator(".lc-section h3").allTextContents(),["Getting Started","User Guides","Help & Support"]);
+  assert.equal(await learningDialog.locator(".lc-card,.lc-paths").count(),0);
+  const guideSearch=learningDialog.locator(".lc-search");
+  await guideSearch.fill("duty roster");
+  await learningDialog.getByRole("button",{name:"Patrols",exact:true}).click();
+  assert.ok(await learningDialog.locator(".structured-document-toc-link").count()>=2);
+  await learningDialog.locator(".structured-document-search input").fill("Shopping List");
+  assert.equal(await learningDialog.locator(".structured-document-section").count(),1);
+  const expandGuide=learningDialog.locator(".document-fullscreen-button");
+  await expandGuide.click();
+  await learningDialog.locator(".lc-reader.document-fullscreen").waitFor({state:"visible"});
+  await expandGuide.click();
+  await learningDialog.locator(".resource-back-button").click();
+  assert.equal(await guideSearch.inputValue(),"duty roster");
   await page.locator("#learning-center-close").click();
   await learningDialog.waitFor({state:"hidden"});
   await page.waitForFunction(()=>!document.getElementById("learning-center-body").hasChildNodes());
@@ -219,23 +237,16 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    document.getElementById("account-menu").hidden=false;
   });
   await learning.click();
-  const previewToggle=learningDialog.getByRole("button",{name:"Preview All Learning Paths",exact:true});
-  await previewToggle.waitFor({state:"visible"});
-  assert.deepEqual(await learningDialog.locator(".lc-paths button").allTextContents(),["Parent & Guardian","Adult Leadership","Administration"]);
+  await learningDialog.getByRole("heading",{name:"Administration",exact:true}).waitFor({state:"visible"});
+  assert.deepEqual(await learningDialog.locator('[data-group="Administration"] .lc-link > span:last-child').allTextContents(),["Unit & Members"]);
   for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:850});
-   await previewToggle.click();
-   assert.deepEqual(await learningDialog.locator(".lc-paths button").allTextContents(),["Scout","Youth Leadership","Parent & Guardian","Adult Leadership","Administration"]);
-   assert.deepEqual(await learningDialog.locator(".lc-card h4").allTextContents(),scoutTours);
-   await learningDialog.getByRole("button",{name:"Start tour: Events & Campouts",exact:true}).click();
+   await guideSearch.fill("RSVP");
    await learningDialog.getByRole("button",{name:"Upcoming Events",exact:true}).click();
-   await learningDialog.getByRole("button",{name:"Winter Campout — sample event",exact:true}).click();
-   await learningDialog.getByRole("button",{name:"Going — practice RSVP",exact:true}).click();
-   await learningDialog.getByRole("button",{name:"Review sample packing list",exact:true}).click();
-   await learningDialog.getByRole("heading",{name:"Tour complete!",exact:true}).waitFor({state:"visible"});
-   await learningDialog.getByRole("button",{name:"Return to Learning Center",exact:true}).click();
-   await learningDialog.getByRole("button",{name:"Exit preview",exact:true}).click();
-   assert.deepEqual(await learningDialog.locator(".lc-paths button").allTextContents(),["Parent & Guardian","Adult Leadership","Administration"]);
+   await learningDialog.locator(".lc-reader h2").waitFor({state:"visible"});
+   assert.equal(await learningDialog.locator(".lc-reader h2").textContent(),"Upcoming Events");
+   await learningDialog.locator(".resource-back-button").click();
+   await guideSearch.fill("");
   }
   assert.deepEqual(await page.evaluate(()=>window.learningPreviewWrites),[]);
   await page.locator("#learning-center-close").click();
@@ -244,6 +255,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(window.learningPreviewStorage)Object.defineProperty(window,"localStorage",window.learningPreviewStorage);
    else delete window.localStorage;
    delete window.learningPreviewStorage;delete window.learningPreviewWrites;delete window.learningMenuScope;
+   window.fetch=window.learningOriginalFetch;delete window.learningOriginalFetch;
   });
   await page.setViewportSize({width:390,height:844});
   await page.locator("#mobile-troop-menu-toggle").click();
