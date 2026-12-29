@@ -26,7 +26,7 @@ async function run(){
   await page.addScriptTag({content:fs.readFileSync("docs/dashboard-v19.js","utf8")});
   await page.evaluate(()=>{
    let layout={items:[]},allowed=new Set(),opened=[],dashboardFile={id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},driveFailure=false,layoutGate=null;
-   const client={functions:{invoke:async(name,args)=>{if(name!=="resource-document-sources"||args.body.action!=="dashboard-newest-file")throw Error("Unexpected function");if(driveFailure)return {error:{status:503,context:{status:503}}};return {data:{file:dashboardFile},error:null};}},rpc:async(name,args)=>{
+   const client={functions:{invoke:async(name,args)=>{if(name!=="resource-document-sources"||!["dashboard-newest-file","list-navigation-folder"].includes(args.body.action))throw Error("Unexpected function");if(driveFailure)return {error:{status:503,context:{status:503}}};return {data:args.body.action==="list-navigation-folder"?{files:dashboardFile?[dashboardFile]:[]}:{file:dashboardFile},error:null};}},rpc:async(name,args)=>{
     if(name==="get_toolbox_admin_navigation_layout"){window.__dashboardUnit=args.p_unit_id;if(layoutGate)await layoutGate;return {data:structuredClone(layout)};}
     if(name==="get_toolbox_dashboard_sb_report_dates")return {data:{advancement_uploaded_at:null,merit_badge_uploaded_at:null}};
     if(name==="get_toolbox_dashboard_counts")return {data:{active_scouts:12,adult_leaders:4,active_patrols:2}};
@@ -47,7 +47,7 @@ async function run(){
     allowed=new Set(["allowed-1","allowed-2"]);
    };
    window.__opened=opened;
-   window.__setLatest=(file,failed=false,show=true)=>{dashboardFile=file;driveFailure=failed;layout={items:[{id:"page",label:"Resources",hidden:false,sections:[{id:"section",label:"Resources",hidden:false,buttons:[{id:"drive-button",label:"Meeting Plans",icon:"file",kind:"google-folder",target:"https://drive.google.com/drive/folders/folder_123456789",hidden:false,dashboard:true,dashboardOrder:1,dashboardOpenBehavior:"newest-file",dashboardShowFilename:show,dashboardIncludeSubfolders:false,dashboardExcludedFolders:[]}]}]}]};allowed=new Set(["drive-button"]);};
+   window.__setLatest=(file,failed=false,show=true,behavior="newest-file")=>{dashboardFile=file;driveFailure=failed;layout={items:[{id:"page",label:"Resources",hidden:false,sections:[{id:"section",label:"Resources",hidden:false,buttons:[{id:"drive-button",label:"Meeting Plans",icon:"file",kind:"google-folder",target:"https://drive.google.com/drive/folders/folder_123456789",hidden:false,dashboard:true,dashboardOrder:1,dashboardOpenBehavior:behavior,dashboardShowFilename:show,dashboardIncludeSubfolders:false,dashboardExcludedFolders:[]}]}]}]};allowed=new Set(["drive-button"]);};
    window.__dashboard=window.createBasecampDashboard({client,el,icon:name=>{const icon=document.createElement("span");icon.className="nav-icon";icon.dataset.icon=name;return icon;},getUnit:()=>"fictional-unit",getGeneration:()=>1,canOpen:()=>true,navigate:()=>{},dateKey:()=>"",eventWhen:()=>"",eventLink:()=>"",eventOpen:()=>{},openAssignment:button=>{opened.push(button.id);return true;},openDashboardFile:(button,file)=>{opened.push(button.id+":"+file.id);return true;},assignmentAvailable:button=>allowed.has(button.id)});
   });
   await page.evaluate(()=>{window.__setCards(2);window.__delayLayout();window.__opening=window.__dashboard.open();});
@@ -88,11 +88,13 @@ async function run(){
   assert.deepEqual(await page.locator("#dashboard-configurable-cards .dashboard-configurable-card h3 > span:last-child").allTextContents(),["Allowed resource","Second allowed"],"Member-specific button permissions suppress unavailable Dashboard cards");
   await page.getByRole("button",{name:"Open Allowed resource"}).click();
   assert.deepEqual(await page.evaluate(()=>window.__opened),["allowed-1"],"Dashboard card opens its source button");
-  await page.evaluate(()=>window.__setLatest({id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},false));
+  await page.evaluate(()=>window.__setLatest({id:"drive_file_12345",name:"Latest meeting plan.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf",modified_time:"2026-12-18T16:30:00Z"},false));
   await page.evaluate(()=>window.__dashboard.open());
   await page.getByText("Latest meeting plan.pdf").waitFor();
   assert.equal(await page.locator(".dashboard-newest-filename").textContent(),"Latest meeting plan.pdf","newest supported file name is shown");
-  assert.equal(await page.locator(".dashboard-newest-file-row").evaluate(row=>getComputedStyle(row).display),"flex","filename and Open share one responsive line");
+  assert.equal(await page.locator(".dashboard-newest-file-row").evaluate(row=>getComputedStyle(row).display),"flex","filename and modification date use the existing responsive row");
+  assert.equal(await page.locator(".dashboard-document-updated").textContent(),"Last updated: Dec 18, 2026");
+  assert.equal(await page.locator(".dashboard-configurable-card").getByRole("button").evaluate(el=>{const b=el.getBoundingClientRect(),c=el.closest("article").getBoundingClientRect();return Math.abs(b.width-c.width)<=2&&Math.abs(b.height-c.height)<=2;}),true,"full card is the primary opening control");
   await page.getByRole("button",{name:"Open Latest meeting plan.pdf"}).click();
   assert.deepEqual(await page.evaluate(()=>window.__opened),["allowed-1","drive-button:drive_file_12345"],"newest-file card opens through the existing document viewer callback");
   await page.evaluate(()=>window.__setLatest(null,true));
@@ -100,17 +102,23 @@ async function run(){
   assert.equal(await page.locator(".dashboard-newest-filename").textContent(),"Latest meeting plan.pdf","temporary provider failure retains the prior successful file");
   await page.evaluate(()=>window.__setLatest(null,false));
   await page.evaluate(()=>window.__dashboard.open());
-  await page.getByText("No files available").waitFor();
-  assert.equal(await page.locator(".dashboard-newest-filename").textContent(),"No files available","empty folder state is clear");
+  await page.getByText("No documents available").waitFor();
+  assert.equal(await page.locator(".dashboard-newest-filename").textContent(),"No documents available","empty folder state is clear");
   assert.equal(await page.getByRole("button",{name:"Open Meeting Plans"}).isDisabled(),true,"empty folder does not offer a stale Open action");
-  await page.evaluate(()=>window.__setLatest({id:"drive_file_12345",name:"Hidden filename.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf"},false,false));
+  await page.evaluate(()=>window.__setLatest({id:"drive_file_12345",name:"Hidden filename.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf",modified_time:"2026-12-18T16:30:00Z"},false,false));
   await page.evaluate(()=>window.__dashboard.open());
   await page.getByRole("button",{name:"Open Hidden filename.pdf"}).waitFor();
   assert.equal(await page.locator(".dashboard-newest-filename").isHidden(),true,"filename checkbox hides filenames while leaving file opening available");
   await page.evaluate(()=>window.__setLatest(null,false,false));
   await page.evaluate(()=>window.__dashboard.open());
-  await page.getByText("No files available").waitFor();
+  await page.getByText("No documents available").waitFor();
   assert.equal(await page.locator(".dashboard-newest-filename").isHidden(),false,"empty state remains visible when filename display is unchecked");
+  await page.evaluate(()=>window.__setLatest({id:"drive_file_12345",name:"Folder document.pdf",url:"https://drive.google.com/open?id=drive_file_12345",mime_type:"application/pdf",created_time:"2026-12-01T12:00:00Z",modified_time:"2026-12-20T12:00:00Z"},false,true,"destination"));
+  await page.evaluate(()=>window.__dashboard.open());
+  await page.getByText("Folder document.pdf").waitFor();
+  assert.equal(await page.locator(".dashboard-document-updated").textContent(),"Last updated: Dec 20, 2026");
+  await page.getByRole("button",{name:"Open Meeting Plans"}).click();
+  assert.equal(await page.evaluate(()=>window.__opened.at(-1)),"drive-button","folder destination remains the opening action");
   console.log("PASS: delayed navigation-data load, zero to four cards, independent order, permanent Scoutbook Reports, permissions, latest-file display/open, temporary failure retention, empty state and responsive layouts.");
  }finally{await browser.close();}
 }
