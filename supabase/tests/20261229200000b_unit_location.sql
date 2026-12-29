@@ -12,7 +12,7 @@ begin
  perform set_config('location.test.a',u::text,true);perform set_config('location.test.b',v::text,true);
  foreach mode in array array['admin_a','parent_a','admin_b','outsider'] loop
   a:=gen_random_uuid();
-  insert into auth.users(id,email) values(a,a::text||'@example.invalid');
+  insert into auth.users(id,email,email_confirmed_at) values(a,a::text||'@example.invalid',now());
   insert into public.profiles(id,display_name) values(a,'Location Fixture '||mode);
   perform set_config('location.test.'||mode,a::text,true);
   if mode='outsider' then continue;end if;
