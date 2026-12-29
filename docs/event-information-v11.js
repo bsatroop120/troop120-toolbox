@@ -134,17 +134,33 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  }
  function savedPacking(){const doc=record?.packing_document;return doc?{...doc,id:"doc:"+doc.id,title:doc.label,category:"google-document"}:record?.packing_list||null;}
  function supportsPacking(){return !!record&&Object.hasOwn(record,"packing_list");}
- function packingOptions(rows=[],masters=[],copies=[],documents=[]){
-  packingChoices=new Map(rows.map(row=>[row.id,{title:row.display_title||row.title}]));
-  for(const d of documents)packingChoices.set("doc:"+d.id,{title:d.label,document:d});
+ // Use only the member-visible Packing Lists layout to label choices from the
+ // existing event-authorized catalog. The catalog still determines what can be saved.
+ function packingOptions(rows=[],masters=[],copies=[],documents=[],layout=[]){
+  const sections=new Map(),masterSections=new Map();
+  for(const page of layout){
+   if(page.anchor!=="packing"||page.hidden)continue;
+   for(const section of page.sections||[]){
+    if(section.hidden||!section.label)continue;
+    for(const button of section.buttons||[]){
+     if(button.hidden)continue;
+     if(button.kind==="google-document")sections.set(button.id,section.label);
+     if(button.kind==="checklist"&&!masterSections.has(button.target))masterSections.set(button.target,section.label);
+    }
+   }
+  }
+  packingChoices=new Map(rows.map(row=>[row.id,{title:row.display_title||row.title,section:"Packing Lists"}]));
+  for(const d of documents)packingChoices.set("doc:"+d.id,{title:d.label,section:sections.get(d.id)||"Packing Lists",document:d});
   const saved=savedPacking();
-  if(saved&&!packingChoices.has(saved.id))packingChoices.set(saved.id,{title:saved.title});
-  for(const m of masters)packingChoices.set("native:"+m.id,{title:m.title+" (attach interactive copy)",master:m});
-  for(const c of copies)packingChoices.set("copy:"+c.id,{title:c.title+" (already attached)",disabled:true});
+  if(saved&&!packingChoices.has(saved.id))packingChoices.set(saved.id,{title:saved.title,section:sections.get(saved.id.replace(/^doc:/,""))||"Saved Selection"});
+  for(const m of masters)packingChoices.set("native:"+m.id,{title:m.title+" (attach interactive copy)",section:masterSections.get(m.id)||"Packing Lists",master:m});
+  for(const c of copies)packingChoices.set("copy:"+c.id,{title:c.title+" (already attached)",section:"Attached Copies",disabled:true});
   const empty=document.createElement("option");empty.value="";empty.textContent="None";
   packingSelect.replaceChildren(empty);
-  for(const [id,entry] of [...packingChoices].sort((a,b)=>a[1].title.localeCompare(b[1].title)||a[0].localeCompare(b[0]))){
-   const option=document.createElement("option");option.value=id;option.textContent=entry.title;option.disabled=!!entry.disabled;packingSelect.append(option);
+  let previousSection=null;
+  for(const [id,entry] of [...packingChoices].sort((a,b)=>a[1].section.localeCompare(b[1].section)||a[1].title.localeCompare(b[1].title)||a[0].localeCompare(b[0]))){
+   if(entry.section!==previousSection){packingSelect.append(document.createElement("hr"));previousSection=entry.section;}
+   const option=document.createElement("option");option.value=id;option.textContent=entry.section+" – "+entry.title;option.disabled=!!entry.disabled;packingSelect.append(option);
   }
   packingSelect.value=draftPackingId||"";
  }
@@ -164,14 +180,15 @@ window.createBasecampEventDetails=function({client,el,getUnit,getGeneration,even
  async function loadPackingOptions(){
   const ticket=++catalogSeq,{unit,key,generation}=current,request=seq;
   catalogReady=false;packingOptions();controls();
-  const [interactive,docs]=await Promise.allSettled([interactivePackingOptions(unit,key),Object.hasOwn(record,"packing_document")?client.rpc("get_toolbox_event_packing_documents",{p_unit_id:unit,p_event_key:key}).then(({data,error})=>{if(error||!Array.isArray(data))throw Error();return data;}):Promise.resolve([])]);
+  const [interactive,docs,navigation]=await Promise.allSettled([interactivePackingOptions(unit,key),Object.hasOwn(record,"packing_document")?client.rpc("get_toolbox_event_packing_documents",{p_unit_id:unit,p_event_key:key}).then(({data,error})=>{if(error||!Array.isArray(data))throw Error();return data;}):Promise.resolve([]),Object.hasOwn(record,"packing_document")?client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false}).then(({data,error})=>{if(error||!Array.isArray(data?.items))throw Error();return data.items;}):Promise.resolve([])]);
   if(ticket!==catalogSeq||!editing||!valid(request,unit,generation))return;
   const rows=[];
   const {masters,copies}=interactive.status==="fulfilled"?interactive.value:{masters:[],copies:[]};
-  packingOptions(rows,masters,copies,docs.status==="fulfilled"?docs.value:[]);
+  packingOptions(rows,masters,copies,docs.status==="fulfilled"?docs.value:[],navigation.status==="fulfilled"?navigation.value:[]);
   catalogReady=interactive.status==="fulfilled"&&docs.status==="fulfilled";
   controls();
   if(interactive.status==="rejected"||docs.status==="rejected")status("Some packing lists could not be loaded. Existing selections are retained; reopen Edit to retry.",true);
+  else if(navigation.status==="rejected")status("Packing list section names are unavailable. Reopen Edit to retry.",true);
  }
  function status(text,error=false){const n=el("event-detail-status");n.textContent=text;n.dataset.error=String(error);}
  function snapshot(){const sanitized=rules.clean(body.innerHTML);return sanitized.textContent.trim()||sanitized.querySelector("hr")?sanitized.innerHTML:"";}
