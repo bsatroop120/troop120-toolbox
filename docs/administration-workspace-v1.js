@@ -71,7 +71,7 @@
   // left-navigation assignments and data remain intact and independently managed.
   const retiredDirectoryShortcuts = new Set([
     "resource-admin-panel", "resource-admin-panel:leadership-resources",
-    "eagle-resources-admin-panel", "bylaws-panel",
+    "eagle-resources-admin-panel",
     "electronic-policy-panel", "resource-admin-panel:camping-gear",
     "parent-handbook-panel", "packing-admin-panel", "leadership-reports-panel:meetings"
   ]);

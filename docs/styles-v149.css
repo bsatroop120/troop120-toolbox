@@ -390,12 +390,8 @@ main.workspace,main.workspace:has(#admin-panel:not([hidden])){width:100%;max-wid
 /* Searchable private bylaws reader */
 .bylaws-heading,.bylaws-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
 .bylaws-heading h2{margin:0}.bylaws-actions button{width:auto;min-height:38px;padding:7px 12px}.bylaws-source{color:#245b45;font-size:13px;font-weight:650}
-#bylaws-version{margin:8px 0;color:#59685e}#bylaws-status:empty,#bylaws-count:empty,#bylaws-version:empty{display:none}
 .bylaws-search{margin:14px 0}.bylaws-search input{min-height:38px}.bylaws-layout{display:grid;grid-template-columns:minmax(175px,220px) minmax(0,1fr);gap:22px;align-items:start}
-#bylaws-toc{position:sticky;top:12px;display:grid;gap:4px;max-height:70vh;overflow:auto}
-#bylaws-toc button{min-height:30px;padding:5px 8px;text-align:left;justify-content:flex-start;font-size:12px;border-color:#d8e0d6;font-weight:550}
-#bylaws-content{min-width:0;max-width:900px}#bylaws-content section{scroll-margin-top:16px;margin-bottom:25px}#bylaws-content h3{font-size:20px;margin:0 0 12px;color:#173b32;border-bottom:1px solid #d8e0d6;padding-bottom:6px}#bylaws-content h4{font-size:15px;color:#245b45;margin:18px 0 7px}#bylaws-content p{font-size:14px;line-height:1.65;white-space:pre-wrap;margin:0 0 10px;overflow-wrap:anywhere}#bylaws-content mark{background:#f7e5a3;color:inherit}
-@media(max-width:720px){.bylaws-layout{grid-template-columns:1fr;gap:12px}#bylaws-toc{position:static;max-height:180px}}
+@media(max-width:720px){.bylaws-layout{grid-template-columns:1fr;gap:12px}}
 
 /* Keep the desktop troop/administration navigation in view while the page scrolls. */
 .sidebar-sticky{display:contents}

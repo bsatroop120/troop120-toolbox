@@ -110,7 +110,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       {id:"merit-badges",title:"Merit Badges",note:"Protected advancement tool. Requirements and records are managed in My Advancement.",builtins:["Merit badge workbooks"]},
       {id:"playbook",title:"Sites & Resources",keys:["advancement-resources"],note:"Add troop resources.",builtins:[]}]},
     {id:"troop-desk",title:"Troop Desk",sections:[
-      {id:"troop-information",title:"Troop Information",keys:["electronic-use-policy"],builtins:["Annual Calendar","Eagles Nest","Troop Bylaws","Electronic Use Policy"]},
+      {id:"troop-information",title:"Troop Information",keys:["electronic-use-policy"],builtins:["Annual Calendar","Eagles Nest","Electronic Use Policy"]},
       {id:"planning-preparation",title:"Planning & Preparation",keys:["camping-gear","eagle-source"],builtins:["Trip Planner","Camping Gear","Trail to Eagle"]},
       {id:"troop-services",title:"Troop Services",keys:["troop-services"],builtins:["Troop Certificate Builder","Venmo"]}]},
     {id:"new-scouts-parents",title:"New Scouts & Parents",sections:[

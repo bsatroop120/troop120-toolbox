@@ -2,18 +2,22 @@
 const {activeAsset}=require("./active-assets.cjs");
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const read=p=>fs.readFileSync(path.join(__dirname,"../docs",p),"utf8");
-test("Resource Center routes all remaining resource entries and retires Uniform Guide",()=>{
+test("Resource Center routes all remaining resource entries and retires Uniform Guide and legacy Bylaws",()=>{
  const html=read("index.html"),app=read(activeAsset("app-email-auth","js")),resources=read(activeAsset("resources","js")),quick=read(activeAsset("quick-access","js"));
  for(const js of [app,resources,quick,read(activeAsset("whats-new","js"))])new vm.Script(js);
  const nav=html.match(/<aside id="resources-navigation"[\s\S]*?<\/aside>/)[0];
  assert.match(nav,/<nav><button type="button" id="resources-center-nav"/);
  const panel=html.match(/<section id="resource-center-panel"[\s\S]*?<\/section>/)[0];
- const required=["resources-annual-calendar-nav","resources-eagles-nav","resources-bylaws-nav","resources-policy-nav","resources-trip-nav","resources-camping-nav","resources-road-eagle-nav","resources-venmo-nav"];
+ const required=["resources-annual-calendar-nav","resources-eagles-nav","resources-policy-nav","resources-trip-nav","resources-camping-nav","resources-road-eagle-nav","resources-venmo-nav"];
  for(const target of required){assert.ok(nav.includes('id="'+target+'"'));assert.ok(panel.includes('data-resource-target="'+target+'"'));}
  for(const match of panel.matchAll(/data-resource-target="([^"]+)"/g))assert.ok(nav.includes('id="'+match[1]+'"'),"Missing submenu destination "+match[1]);
  assert.ok(app.includes('allowedPanels.has("resource-center-panel")')&&app.includes('el(card.dataset.resourceTarget).click()'));
  assert.match(panel,/https:\/\/bsatroop120\.github\.io\/scout-certificate\//);
  for(const source of [nav,panel,resources,quick])assert.doesNotMatch(source,/Uniform Guide|uniform-guide/);
+ for(const source of [html,app,resources,quick,read(activeAsset("administration-layout","js")),read(activeAsset("admin-navigation","js")),read(activeAsset("administration-workspace","js"))])assert.doesNotMatch(source,/resources-bylaws-nav|resource-admin-bylaws-nav|bylaws-panel|bylaws-refresh|\["desk","information","bylaws"/);
+ assert.match(app,/tool\[0\]==="resources"\?"resource-center-panel"/);
+ assert.match(quick,/retiredKeys=new Set\(\["uniform","bylaws"/);
+ assert.ok(html.includes('id="policy-reader"')&&html.includes('id="handbook-reader"'),"Shared document readers remain");
  assert.match(app,/allowedPanels\.add\("resource-center-panel"\)/);
  assert.match(app,/openPanel\("resource-center-panel",null,"troop"\)/);
  assert.match(quick,/"key":"resources","title":"Troop Desk","icon":"book","panel":"resource-center-panel"/);

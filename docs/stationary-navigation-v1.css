@@ -68,7 +68,6 @@
   }
   /* Keep in-document indexes stationary in the document scroll pane too. */
   #workspace #eagle-resources-documents,
-  #workspace #bylaws-toc,
   #workspace #policy-toc,
   #workspace #handbook-toc {
     position:sticky;

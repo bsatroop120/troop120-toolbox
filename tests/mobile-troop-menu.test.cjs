@@ -8,7 +8,7 @@ test("Troop drawer mirrors role-authorized routes and keeps personal settings se
  assert.ok(start>=0&&end>start);
  const make=(panel,navKey,hidden=false,id="")=>({dataset:{panel,navKey},hidden,id,isConnected:true,parentElement:null,attributes:new Set(),hasAttribute(name){return this.attributes.has(name)}});
  const root=items=>{const r={hidden:true,contains:b=>items.includes(b),querySelectorAll:()=>items};for(const b of items)b.parentElement=r;return r;};
- const nav=[make("dashboard-panel"),make("patrol-center-panel","menus"),make("patrol-center-panel","menus"),make("bylaws-panel","resources"),make("packing-panel"),make("posts-chats-panel")];
+ const nav=[make("dashboard-panel"),make("patrol-center-panel","menus"),make("patrol-center-panel","menus"),make("resource-center-panel","resources"),make("packing-panel"),make("posts-chats-panel")];
  const account=[make("resource-center-panel"),make("packing-panel"),make("posts-chats-panel"),make("profile-panel"),make("my-settings-panel"),make("access-panel"),make("admin-panel"),make("announcements-admin-panel"),make(undefined),make(undefined,null,false,"account-learning-center"),make(undefined,null,false,"account-whats-new"),make(undefined,null,false,"scoutmaster-message-menu-send"),make(undefined,null,false,"scoutmaster-message-menu-read"),make(undefined,null,false,"issue-report-menu-item"),make(undefined,null,false,"issue-message-menu-read"),make("revoked",null,true)];
  const scoutbook={hidden:false};let signed=true;
  const cogDeclaration=source.match(/const cogActions=new Set\(\[(.*?)\]\);/);
