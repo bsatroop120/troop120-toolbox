@@ -1,7 +1,7 @@
 begin;
 do $test$
 declare u uuid;
- layout jsonb:='[{"id":"00000000-0000-4000-8000-000000000001","anchor":"desk","label":"Troop Desk","icon":"book","hidden":false,"roles":["everyone"],"sections":[{"id":"00000000-0000-4000-8000-000000000002","builtin":"information","label":"Troop Information","hidden":false,"buttons":[{"id":"00000000-0000-4000-8000-000000000003","label":"Troop Bylaws","kind":"google-document","target":"https://docs.google.com/document/d/fictional-document/edit","structured":true,"icon":"book","roles":["everyone"],"hidden":false},{"id":"00000000-0000-4000-8000-000000000004","label":"Annual Calendar","kind":"tool","native":"annual-calendar","target":"annual-calendar","icon":"calendar","roles":["everyone"],"hidden":false}]}]}]';
+ layout jsonb:='[{"id":"00000000-0000-4000-8000-000000000001","anchor":"desk","label":"Troop Desk","icon":"book","hidden":false,"roles":["everyone"],"sections":[{"id":"00000000-0000-4000-8000-000000000002","builtin":"information","display":"both","label":"Troop Information","hidden":false,"buttons":[{"id":"00000000-0000-4000-8000-000000000003","label":"Troop Bylaws","kind":"google-document","target":"https://docs.google.com/document/d/fictional-document/edit","structured":true,"icon":"book","roles":["everyone"],"hidden":false},{"id":"00000000-0000-4000-8000-000000000004","label":"Annual Calendar","kind":"tool","native":"annual-calendar","target":"annual-calendar","icon":"calendar","roles":["everyone"],"hidden":false}]}]}]';
  obsolete jsonb;
 begin
  if exists(select 1 from toolbox_private.admin_navigation_layout l,
