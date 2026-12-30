@@ -37,6 +37,10 @@ Use the page’s **Back** button to return to the previous list or event. If ask
 
 During the same signed-in browser session, supported tabs, filters, selections and scroll positions are remembered when you revisit a page. Use the browser’s Back and Forward buttons for navigation. Unsaved edits still require the usual save or discard decision. Remembered view choices are cleared when you sign out or switch accounts or units; reloading the application starts a new in-memory view session.
 
+### Faster page revisits
+
+Recently loaded calendar snapshots, patrol counts, advancement summaries and guide content can be reused during the same signed-in session. Restricted destinations and editable records still require current access checks. Use the existing refresh or reload controls to request current data.
+
 ### Search help
 
 Type a task such as “duty roster” or “RSVP” into the Learning Center search. Open a guide and use its contents to jump to a section. **Search document** narrows the guide to matching sections. Clear the search to restore them. **Full screen** expands the reader. Use **Back** to return to your search.

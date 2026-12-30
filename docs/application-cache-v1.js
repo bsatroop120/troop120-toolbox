@@ -10,13 +10,13 @@ window.createBasecampApplicationCache=function({
  let active=null;
  const copy=value=>structuredClone(value);
  function clear(){
-  if(active)active.entries.clear();
+  if(active){active.entries.clear();active.requests.clear();}
   active=null;
  }
  function bind(actor,unit){
   if(typeof actor!=="string"||!actor||typeof unit!=="string"||!unit)throw Error("Verified account and unit required");
   clear();
-  const scope={entries:new Map()},entries=scope.entries;
+  const scope={entries:new Map(),requests:new Map()},entries=scope.entries,requests=scope.requests;
   active=scope;
   const isActive=()=>active===scope;
   const assertActive=()=>{if(!isActive())throw Error("Cache scope ended");};
@@ -27,11 +27,11 @@ window.createBasecampApplicationCache=function({
   }
   function invalidate(...keys){
    if(!isActive())return;
-   for(const key of keys)entries.delete(key);
+   for(const key of keys){entries.delete(key);requests.delete(key);}
   }
   function invalidatePrefix(prefix){
    if(!isActive()||typeof prefix!=="string"||!prefix)return;
-   for(const key of entries.keys())if(key.startsWith(prefix))entries.delete(key);
+   for(const store of [entries,requests])for(const key of store.keys())if(key.startsWith(prefix))store.delete(key);
   }
   function load(key,entry,loader){
    if(entry.pending)return entry.pending;
@@ -77,7 +77,21 @@ window.createBasecampApplicationCache=function({
    assertEntry(key,entry);
    return {value:copy(value),stale:false,refresh:null};
   }
-  return Object.freeze({read,isFresh,invalidate,invalidatePrefix,matches:(expectedActor,expectedUnit)=>isActive()&&actor===expectedActor&&unit===expectedUnit});
+  // Live reads (including permission checks) may share an in-flight request
+  // but never a settled result. Invalidation and account changes revoke it.
+  function share(key,loader){
+   assertActive();
+   if(requests.has(key))return requests.get(key);
+   const pending=Promise.resolve().then(()=>{
+    assertActive();if(requests.get(key)!==pending)throw Error("Request invalidated");
+    return loader();
+   }).then(value=>{
+    assertActive();if(requests.get(key)!==pending)throw Error("Request invalidated");
+    return value;
+   }).finally(()=>{if(requests.get(key)===pending)requests.delete(key);});
+   requests.set(key,pending);return pending;
+  }
+  return Object.freeze({read,share,isFresh,invalidate,invalidatePrefix,matches:(expectedActor,expectedUnit)=>isActive()&&actor===expectedActor&&unit===expectedUnit});
  }
  return Object.freeze({bind,clear});
 };

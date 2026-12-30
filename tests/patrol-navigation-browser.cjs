@@ -36,7 +36,7 @@ const css=["styles-v149.css",activeAsset("patrol-navigation","css")].map(f=>fs.r
    await page.addStyleTag({content:css});
    await page.addScriptTag({content:fs.readFileSync("docs/patrol-navigation-v1.js","utf8")});
    await page.addScriptTag({content:`let mealUnit="fixture-unit",generation=1,currentUser="fixture-user",activePatrolId=null,patrolNavRows=[],patrolNavLoad=0,patrolNavRoles=["admin"],patrolNavMemberType="adult",ownPatrolId=null;
-     const el=id=>document.getElementById(id),icon=()=>document.createElement("i"),applyAppearanceOrder=()=>{},quickAccess={setPatrols(){}},openPanel=()=>{};
+     const dashboardCache=()=>null,el=id=>document.getElementById(id),icon=()=>document.createElement("i"),applyAppearanceOrder=()=>{},quickAccess={setPatrols(){}},openPanel=()=>{};
      const client={rpc:async (_name,{p_patrol_id})=>({data:{patrol_id:p_patrol_id,members:[{display_name:"Alex",position:"patrol-leader"},{display_name:"Sam",position:"assistant-patrol-leader"}]}})};
      ${component}
      window.fixture={setPatrolNavigation,renderAllPatrols,setRole:(roles,type,own=null)=>{patrolNavRoles=roles;patrolNavMemberType=type;ownPatrolId=own}};`});
