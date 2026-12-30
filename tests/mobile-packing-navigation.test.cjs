@@ -56,3 +56,11 @@ test("Mobile account menu stays above the fixed bottom navigation and fits the v
  assert.ok(css.includes("overscroll-behavior:contain;z-index:30"));
  assert.ok(css.includes("#mobile-bottom-nav:not([hidden])) #account-menu{max-height:calc(100dvh - 150px - env(safe-area-inset-bottom))"));
 });
+
+test("Packing Lists header contains the existing Back button and heading without a breadcrumb",()=>{
+ const html=read("docs/index.html"),app=read("docs/"+activeAsset("app-email-auth","js"));
+ const header=html.match(/<div id="packing-center"[^>]*>\s*(<header[\s\S]*?<\/header>)/)?.[1];
+ assert.equal(header,'<header class="resource-center-heading"><button type="button" id="packing-parent-back" class="resource-back-button">Back to Troop Desk</button><h2 id="packing-center-title">Packing Lists</h2></header>');
+ assert.doesNotMatch(html,/id="packing-breadcrumb"/);
+ assert.ok(app.includes('el("packing-parent-back").addEventListener("click",()=>{const p=activeSubpageParent||subpageParents["packing-panel"];openPanel(p.panel,p.tool||null,"troop");});'));
+});
