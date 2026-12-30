@@ -66,7 +66,7 @@ test("Dashboard loads active announcements for ordinary approved members even wi
   const chain={select(columns){requested.push(columns);return chain;},eq(){return chain;},order(){return chain;},limit(){return {then(resolve,reject){return Promise.resolve({data:[current,expired],error:null}).then(resolve,reject);}};}};
   return chain;
  };
- Object.assign(ctx,{announcementUnit:"test-unit",announcementLoad:0,generation:1,announcementBusy:false,announcementReady:false,announcementLoginReady:false,announcementRichReady:false,announcementRows:[],announcementCanView:false,announcementCanManage:false,
+ Object.assign(ctx,{dashboardRead:(_key,loader)=>loader(),announcementUnit:"test-unit",announcementLoad:0,generation:1,announcementBusy:false,announcementReady:false,announcementLoginReady:false,announcementRichReady:false,announcementRows:[],announcementCanView:false,announcementCanManage:false,
   applyAnnouncementAccess(a){ctx.announcementCanView=a.can_view;ctx.announcementCanManage=a.can_edit;},
   syncAnnouncementExpiry(){rendered.push(...ctx.announcementRows.filter(row=>row.expires_at===null||Date.parse(row.expires_at)>Date.parse("2026-12-08T00:00:00Z")));},
   renderAnnouncementList(){},syncAnnouncementForm(){},clearAnnouncementExpiryTimer(){},dashboard:{announcements(rows){rendered.push(rows);}},el:()=>({hidden:true}),message(){}

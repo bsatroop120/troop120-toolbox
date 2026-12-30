@@ -35,7 +35,7 @@ function racePosition(rect,viewportWidth,viewportHeight,mobile=viewportWidth<=65
  const top=Math.max(8,Math.min(anchor,viewportHeight-180));
  return {left,top,width,maxHeight:Math.max(0,viewportHeight-top-8)};
 }
-function create({client,el,getUnit,getActor,getGeneration}){
+function create({client,el,getUnit,getActor,getGeneration,getCache=()=>null}){
  const card=el("dashboard-login-race"),dialog=el("login-race-dialog"),lanes=el("login-race-lanes"),personal=el("login-race-personal"),adults=el("login-race-adults"),metric=el("login-race-metric"),periodSelect=el("login-race-period-select");
  let weekSerial=0,raceSerial=0,recording=null,active=false,today=easternToday();
  function scope(){return {unit:getUnit(),actor:getActor(),generation:getGeneration()};}
@@ -61,15 +61,17 @@ function create({client,el,getUnit,getActor,getGeneration}){
   if(period!=="since"&&!includeAdults&&!(period==="month"&&date)&&["PGRST202","42883"].includes(result.error?.code))return client.rpc("get_toolbox_login_race",args);
   return result;
  }
- async function refreshWeek(){
+ async function refreshWeek(force=false){
   if(!active)return;
   const s=scope(),request=++weekSerial;
   try{
    if(recording)await recording;
    if(!valid(s)||request!==weekSerial)return;
-   const {data,error}=await query(s,"week",null);
+   const cache=getCache(),key="dashboard:login-week";
+   const load=async()=>{const {data,error}=await query(s,"week",null);if(error||!data)throw error||Error();return {today:data.today,mine:data.mine};};
+   const data=cache?(await cache.read(key,load,{force:force||!cache.isFresh(key)})).value:await load();
    if(!valid(s)||request!==weekSerial)return;
-   if(error||!data){el("login-race-card-label").textContent="View leaderboard →";return;}
+   if(!data){el("login-race-card-label").textContent="View leaderboard →";return;}
    updateCard(data);
   }catch{/* Optional dashboard feature must not disrupt sign-in. */}
  }

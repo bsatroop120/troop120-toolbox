@@ -17,7 +17,7 @@ test("leaderboard defaults to activities and rolling twelve months, with both gr
  assert.match(html,/<option value="last-12" selected>Last 12 Months<\/option>/);
  for(const value of ["this-month","previous-month","last-3","last-6","last-24","lifetime"])assert.match(html,new RegExp('option value="'+value+'"'));
  assert.match(html,/id="login-race-lanes"/);assert.match(html,/id="login-race-patrol-personal"/);
- assert.match(html,/login-race-v1\.js\?v=continuous-periods-1/);
+ assert.match(html,/login-race-v1\.js\?v=dashboard-cache-1/);
 });
 test("existing login events remain private, deduplicated and unit-scoped",()=>{
  const sql=read("supabase/migrations/20261210212000_login_race.sql");

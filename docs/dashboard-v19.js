@@ -1,9 +1,23 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
-window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,eventUnread,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
+window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,getUnit,getGeneration,getCache=()=>null,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,eventUnread,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
  let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,cardSignature=null,cardVersion=0;
  const latestFiles=new Map();
+ let openedContext=null,layoutPending=null,manualRefresh=false;
+ const prefix="dashboard:";
+ async function read(key,loader,force=false){
+  const scope=getCache();
+  if(!scope)return loader();
+  const full=prefix+key;
+  // The previous DOM remains visible while stale reads revalidate.
+  return (await scope.read(full,loader,{force:force||!scope.isFresh(full)})).value;
+ }
+ function close(){stopTicker();}
+ function takeManualRefresh(){const force=manualRefresh;manualRefresh=false;return force;}
+ function invalidate(...keys){getCache()?.invalidate(...keys.map(key=>prefix+key));}
+
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
+ const keyFor=button=>fileKey(getUnit(),button);
  const fileKey=(unit,button)=>unit+":"+button.id+":"+button.target+":"+JSON.stringify([button.dashboardOpenBehavior,button.dashboardIncludeSubfolders===true,Array.isArray(button.dashboardExcludedFolders)?button.dashboardExcludedFolders:[]]);
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const empty=(id,text)=>el(id).replaceChildren(node("p","dashboard-muted",text));
@@ -85,7 +99,7 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
   if(visible())updateTicker(latestAnnouncementRows);
  }
  function reset(){
-  latestAnnouncementRows=null;resetTicker();
+  latestAnnouncementRows=null;resetTicker();openedContext=null;layoutPending=null;latestFiles.clear();
   seq++;hasEvents=false;cardVersion++;cardSignature=null;dashboardFileRefresh=null;
   el("dashboard-panel").querySelector('[data-dashboard-route="scoutbook"]').hidden=true;
   for(const id of ["dashboard-advancement-report-date","dashboard-merit-report-date"])el(id).removeAttribute("title");
@@ -128,8 +142,10 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
  }
  function announcements(rows){
   if(!visible())return;
+  const unchanged=JSON.stringify(latestAnnouncementRows)===JSON.stringify(rows);
   latestAnnouncementRows=Array.isArray(rows)?rows:null;
   updateTicker(rows);
+  if(unchanged&&Array.isArray(rows))return;
   if(!Array.isArray(rows)){empty("dashboard-announcements","Announcements are unavailable.");return;}
   const list=el("dashboard-announcements");list.replaceChildren();
   if(!rows.length){empty("dashboard-announcements","No announcements at this time.");return;}
@@ -140,12 +156,18 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
    item.append(icon("chat"),body);list.append(item);
   }
  }
- async function loadDashboardButtons(unit,routeValid){
+ async function loadDashboardButtons(unit,routeValid,force=false){
   const request=++buttonSerial,current=()=>request===buttonSerial&&routeValid();
   const container=el("dashboard-configurable-cards"),row=el("dashboard-document-row");
 
   try{
-   const {data,error}=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
+   // Live authorization/layout check, deduplicated only while in flight.
+   const context=unit+":"+getGeneration();
+   if(!layoutPending||layoutPending.context!==context){
+    const request={context,promise:Promise.resolve().then(()=>client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false}))};
+    layoutPending=request;request.promise.finally(()=>{if(layoutPending===request)layoutPending=null;}).catch(()=>{});
+   }
+   const {data,error}=await layoutPending.promise;
    if(!current())return;
    if(error||!Array.isArray(data?.items))throw Error();
    const buttons=data.items.flatMap(item=>Array.isArray(item.sections)?item.sections.flatMap(section=>Array.isArray(section.buttons)?section.buttons:[]):[])
@@ -154,7 +176,7 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
     .sort((a,b)=>a.dashboardOrder-b.dashboardOrder).slice(0,4);
    // A layout check must not invalidate file requests for unchanged cards.
    const signature=JSON.stringify([unit,getGeneration(),data.revision,buttons]);
-   if(signature===cardSignature)return;
+   if(signature===cardSignature){if(getCache())dashboardFileRefresh?.(force);return;}
    const version=++cardVersion,valid=()=>version===cardVersion&&routeValid();
    cardSignature=signature;container.replaceChildren();dashboardFileRefresh=null;
    const seen=new Set(),refreshes=[];
@@ -173,7 +195,21 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
     if(guides){filename.textContent="Learning Center";updated.textContent="Search guides and help topics";}
     filename.setAttribute("aria-live","polite");details.append(filename,updated);body.append(details);
     const openButton=node("button","dashboard-card-open");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);openButton.disabled=newest;
-    openButton.addEventListener("click",()=>{if(!valid())return;if(newest){if(file)void openDashboardFile(button,file);}else void openAssignment(button);});
+    openButton.addEventListener("click",async()=>{
+     if(!valid())return;
+     if(!newest){void openAssignment(button);return;}
+     if(!file)return;
+     if(!getCache()){void openDashboardFile(button,file);return;}
+     // Cache display metadata only; fetch the authorized document on demand.
+     const expected=file.id;openButton.disabled=true;
+     try{
+      const {data,error}=await client.functions.invoke("resource-document-sources",{body:{action:"dashboard-newest-file",unit_id:unit,button_id:button.id}});
+      if(!valid())return;
+      if(error||!data?.file||data.file.id!==expected){invalidate("file:"+keyFor(button));dashboardFileRefresh?.(true);return;}
+      await openDashboardFile(button,data.file);
+     }catch{if(valid())dashboardFileRefresh?.(true);}
+     finally{if(valid())openButton.disabled=!file;}
+    });
     if(folder){
      const key=getGeneration()+":"+fileKey(unit,button);
      const setFile=(value,emptyLabel="No documents available")=>{
@@ -187,12 +223,12 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
     };
      if(latestFiles.has(key))setFile(latestFiles.get(key));
      let busy=false;
-     refreshes.push(async()=>{
+     refreshes.push(async(force=false)=>{
       if(busy||!valid()||document.hidden)return;
       busy=true;
       try{
+       const latest=await read("file:"+fileKey(unit,button),async()=>{
        const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:newest?"dashboard-newest-file":"list-navigation-folder",unit_id:unit,button_id:button.id}});
-       if(!valid())return;
        const validFile=f=>f&&typeof f.id==="string"&&typeof f.name==="string"&&typeof f.url==="string";
        if(failure||!data)throw failure||Error();
        let latest;
@@ -201,12 +237,15 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
         if(!Array.isArray(data.files))throw Error();
         latest=data.files.filter(f=>validFile(f)&&f.mime_type!=="application/vnd.google-apps.folder"&&Number.isFinite(Date.parse(f.created_time))).sort((a,b)=>Date.parse(b.created_time)-Date.parse(a.created_time)||a.id.localeCompare(b.id))[0]||null;
        }
+       return getCache()&&latest?{id:latest.id,name:latest.name,modified_time:latest.modified_time}:latest;
+       },force);
+       if(!valid())return;
        if(latest){latestFiles.set(key,latest);setFile(latest);}
        else{latestFiles.delete(key);setFile(null);}
       }catch(failure){
        if(!valid())return;
        const status=Number(failure?.context?.status||failure?.status||0);
-       if(status===401||status===403||status===404||status===409){latestFiles.delete(key);setFile(null,"File unavailable");}
+       if(status===401||status===403||status===404||status===409){invalidate("file:"+fileKey(unit,button));latestFiles.delete(key);setFile(null,"File unavailable");}
        else if(latestFiles.has(key))setFile(latestFiles.get(key));
        else setFile(null,"Unable to load file");
       }finally{busy=false;}
@@ -215,8 +254,8 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
     card.append(header,body,openButton);container.append(card);
    }
    row.dataset.cardCount=String(seen.size+1);
-   dashboardFileRefresh=()=>{for(const refresh of refreshes)void refresh();};
-   if(refreshes.length)void dashboardFileRefresh();
+   dashboardFileRefresh=(force=false)=>{for(const refresh of refreshes)void refresh(force);};
+   if(refreshes.length)void dashboardFileRefresh(force);
   }catch{
    if(current()){cardSignature=null;cardVersion++;container.replaceChildren();row.dataset.cardCount="1";dashboardFileRefresh=null;}
   }
@@ -227,8 +266,11 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
   const valid=()=>visible()&&unit===getUnit()&&g===getGeneration()&&call===seq;
   await loadDashboardButtons(unit,valid);
  }
- async function open(){
-  reset();if(!visible())return;
+ async function open(force=false){
+  if(!visible())return;
+  const context=getUnit()+":"+getGeneration();
+  if(openedContext!==context||!getCache()){reset();openedContext=context;}
+  else if(tickerMessages.length&&desktopTicker())showTicker(false);
   const unit=getUnit(),g=getGeneration(),call=seq,cacheContext=unit+":"+g;
   if(latestCacheContext!==cacheContext){latestFiles.clear();latestCacheContext=cacheContext;}
   const valid=()=>visible()&&unit===getUnit()&&g===getGeneration()&&call===seq;
@@ -239,7 +281,7 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
    if(["scoutbook","annual-calendar"].includes(button.dataset.dashboardRoute))button.hidden=!permitted;
   }
   const tasks=[
-   loadDashboardButtons(unit,valid),
+   loadDashboardButtons(unit,valid,force),
    (async()=>{
     const advancement=el("dashboard-advancement-report-date"),merit=el("dashboard-merit-report-date");
     function showDate(target,value){
@@ -251,9 +293,12 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
      target.title=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"long",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(uploaded);
     }
     try{
-     const {data,error}=await client.rpc("get_toolbox_dashboard_sb_report_dates",{p_unit_id:unit});
+     const data=await read("report-dates",async()=>{
+      const {data,error}=await client.rpc("get_toolbox_dashboard_sb_report_dates",{p_unit_id:unit});
+      if(error||!data||!Object.hasOwn(data,"advancement_uploaded_at")||!Object.hasOwn(data,"merit_badge_uploaded_at"))throw error||Error();
+      return {advancement_uploaded_at:data.advancement_uploaded_at,merit_badge_uploaded_at:data.merit_badge_uploaded_at};
+     },force);
      if(!valid())return;
-     if(error||!data||!Object.hasOwn(data,"advancement_uploaded_at")||!Object.hasOwn(data,"merit_badge_uploaded_at"))throw Error();
      showDate(advancement,data.advancement_uploaded_at);showDate(merit,data.merit_badge_uploaded_at);
     }catch{
      if(!valid())return;
@@ -267,9 +312,13 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
    })(),
    (async()=>{
     try{
-     const {data,error}=await client.rpc("get_toolbox_dashboard_counts",{p_unit_id:unit});
+     const data=await read("counts",async()=>{
+      const {data,error}=await client.rpc("get_toolbox_dashboard_counts",{p_unit_id:unit});
+      if(error||!data||!["active_scouts","adult_leaders","active_patrols"].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw error||Error();
+      return {active_scouts:data.active_scouts,adult_leaders:data.adult_leaders,active_patrols:data.active_patrols};
+     },force);
      if(!valid())return;
-     if(error||!data||!["active_scouts","adult_leaders","active_patrols"].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw Error();
+     el("dashboard-count-status").textContent="";
      el("dashboard-scout-count").textContent=String(data.active_scouts);
      el("dashboard-leader-count").textContent=String(data.adult_leaders);
      el("dashboard-patrol-count").textContent=String(data.active_patrols);
@@ -288,6 +337,6 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
    navigate(...route);
    if(document.documentElement.dataset.mobilePreview==="true"&&!el(route[0]).hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:route[0],tool:route[1]??null,key}}));
  });
- el("dashboard-refresh").addEventListener("click",()=>{if(visible())navigate("dashboard-panel");});
- return {reset,open,refreshConfiguredCards,events,eventNotice,announcements,setTickerVisible};
+ el("dashboard-refresh").addEventListener("click",()=>{if(visible()){manualRefresh=true;navigate("dashboard-panel");}});
+ return {reset,close,open,refreshConfiguredCards,events,eventNotice,announcements,setTickerVisible,takeManualRefresh,invalidate};
 };
