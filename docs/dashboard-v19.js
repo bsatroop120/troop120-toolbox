@@ -98,8 +98,9 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
   if(!allowed){resetTicker();return;}
   if(visible())updateTicker(latestAnnouncementRows);
  }
- function reset(){
-  latestAnnouncementRows=null;resetTicker();openedContext=null;layoutPending=null;latestFiles.clear();
+ function reset(preserveFiles=false){
+  latestAnnouncementRows=null;resetTicker();openedContext=null;layoutPending=null;
+  if(!preserveFiles){latestFiles.clear();latestCacheContext=null;}
   seq++;hasEvents=false;cardVersion++;cardSignature=null;dashboardFileRefresh=null;
   el("dashboard-panel").querySelector('[data-dashboard-route="scoutbook"]').hidden=true;
   for(const id of ["dashboard-advancement-report-date","dashboard-merit-report-date"])el(id).removeAttribute("title");
@@ -269,7 +270,7 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
  async function open(force=false){
   if(!visible())return;
   const context=getUnit()+":"+getGeneration();
-  if(openedContext!==context||!getCache()){reset();openedContext=context;}
+  if(openedContext!==context||!getCache()){reset(openedContext===context);openedContext=context;}
   else if(tickerMessages.length&&desktopTicker())showTicker(false);
   const unit=getUnit(),g=getGeneration(),call=seq,cacheContext=unit+":"+g;
   if(latestCacheContext!==cacheContext){latestFiles.clear();latestCacheContext=cacheContext;}

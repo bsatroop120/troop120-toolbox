@@ -22,7 +22,7 @@ function fixture(cached=false){
  const dashboard=window.createBasecampDashboard({client,el,icon:()=>"",getUnit:()=>state.unit,getGeneration:()=>state.generation,getCache:()=>cache,canOpen:()=>true,openDashboardFile:(_button,file)=>opened.push(file),assignmentAvailable:()=>state.allowed});
  return {state,document,requests,calls,opened,el,dashboard,refresh:dashboard.refreshConfiguredCards,
  card:i=>el("dashboard-configurable-cards").children[i],
- finish:async(i,name)=>{requests[i].resolve(name?{data:{file:{id:name,name,url:"https://example.invalid"}}}:{error:{status:403}});await new Promise(setImmediate);}};
+ finish:async(i,name,status=403)=>{requests[i].resolve(name?{data:{file:{id:name,name,url:"https://example.invalid"}}}:{error:{status}});await new Promise(setImmediate);}};
 }
 const label=card=>card.children[1].children[0].children[0].textContent;
 test("navigation readiness preserves an in-flight file on identical layout refresh",async()=>{
@@ -57,4 +57,15 @@ test("returning to Dashboard retains the same card and reads fresh cache; stale/
  const click=first.children[2].click();await f.finish(3,"Manual");await click;
  assert.equal(f.opened[0].url,"https://example.invalid");
  f.dashboard.invalidate("counts");await f.dashboard.open();assert.equal(countCalls(),4);
+});
+
+test("uncached same-session reopen retains file on temporary provider failure but not denial or workspace reset",async()=>{
+ const f=fixture();await f.dashboard.open();await f.finish(0,"Minutes");
+ await f.dashboard.open();await f.finish(1,null,503);
+ assert.equal(label(f.card(0)),"Minutes");
+ await f.dashboard.open();await f.finish(2,null,403);
+ assert.equal(label(f.card(0)),"File unavailable");
+ await f.dashboard.open();await f.finish(3,"Fresh");
+ f.dashboard.reset();await f.dashboard.open();await f.finish(4,null,503);
+ assert.equal(label(f.card(0)),"Unable to load file");
 });
