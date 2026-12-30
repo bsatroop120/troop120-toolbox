@@ -13,7 +13,7 @@ test("Scrolling ticker setting saves only an authenticated user's preference and
  assert.ok(dash.includes('const list=el("dashboard-announcements");list.replaceChildren()'));
 });
 test("Disabling cancels the ticker; enabling restores current rows only on the visible dashboard",()=>{
- const start=dash.indexOf(" function setTickerVisible(show){"),end=dash.indexOf(" function reset(){",start);
+ const start=dash.indexOf(" function setTickerVisible(show){"),end=dash.indexOf(" function reset(",start);
  assert.ok(start>=0&&end>start);
  const calls=[],scope={tickerAllowed:true,latestAnnouncementRows:[{body:"Example"}],visible:()=>true,resetTicker:()=>calls.push("stop"),updateTicker:rows=>calls.push(rows[0].body)};
  vm.createContext(scope);vm.runInContext(dash.slice(start,end)+"\nthis.set=setTickerVisible;",scope);
