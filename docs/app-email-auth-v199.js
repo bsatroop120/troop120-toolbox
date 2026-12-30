@@ -790,7 +790,6 @@ async function start() {
     if(id!=="dashboard-panel"){dashboard.reset();loginRace.close();}
     el("my-settings-navigation").hidden=id!=="my-settings-panel"||mode==="admin";
     el("advancement-navigation").hidden=id!=="advancement-panel";
-    if(id==="advancement-panel")void resources.openAdvancementResources();else resources.closeAdvancementResources();
     if(id==="resource-center-panel")void resources.openDesk();else resources.closeDesk();
     resources.closeAdditionalArea();
     if(newParentsPanel)void resources.openAdditionalArea("new-scouts-parents",id);

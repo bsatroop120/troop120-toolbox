@@ -33,7 +33,7 @@
   }
   const groups=[["rank","Rank Advancement","rank"],["badges","Merit Badges","badge"],["resources","Sites & Resources","book"]];
   const states=new Map();
-  const groupTitle=k=>(k==="resources"?$("advancement-resource-links")?.getAttribute("aria-label"):null)||groups.find(g=>g[0]===k)?.[1]||Array.from($("advancement-navigation").querySelectorAll("nav[data-custom-advancement-section]")).find(n=>n.dataset.customAdvancementSection===k)?.getAttribute("aria-label")||"My Advancement";
+  const groupTitle=k=>(k==="resources"?$("advancement-resource-links")?.getAttribute("aria-label"):null)||groups.find(g=>g[0]===k)?.[1]||"My Advancement";
   const packingLists=$("packing-list-navigation");
   function packingListTitle(){return $("packing-list-navigation-title")?.textContent.trim()||"Packing Lists";}
   function packingStageBack(s){
@@ -54,7 +54,6 @@
     if(stage==="home")s.group=null;
     s.stage=stage;
     s.aside.dataset.mobileCardStage=stage;
-    for(const nav of s.aside.querySelectorAll("nav[data-custom-advancement-section]"))nav.toggleAttribute("data-mobile-current",nav.dataset.customAdvancementSection===stage);
     s.aside.classList.toggle("mobile-cards-open",stage!=="detail");
     s.heading.textContent=stage==="home"?s.title:stage==="detail"?"":groupTitle(stage);
     s.heading.hidden=stage==="detail";
@@ -183,24 +182,8 @@
       }else window.scrollTo(0,0);
     });
   });
-  const advancementState=states.get("advancement");
-  if(advancementState){
-    const s=advancementState,grid=s.aside.querySelector(".mobile-card-groups");
-    function syncCustomGroups(){
-      for(const b of grid.querySelectorAll("[data-custom-mobile-group]"))b.remove();
-      const custom=Array.from(s.aside.querySelectorAll("nav[data-custom-advancement-section]"));
-      for(const nav of custom){
-        const key=nav.dataset.customAdvancementSection,b=make("button","mobile-card-group");b.type="button";b.dataset.customMobileGroup=key;
-        b.append(icon("book"),make("span","",nav.getAttribute("aria-label")));b.addEventListener("click",()=>setStage(s,key,true));grid.append(b);
-      }
-      decorate(s);
-      if(s.stage.startsWith("custom-")){if(!custom.some(n=>n.dataset.customAdvancementSection===s.stage))setStage(s,"home");else setStage(s,s.stage);}
-    }
-    new MutationObserver(syncCustomGroups).observe(s.aside,{childList:true});syncCustomGroups();
-  }
   const resources=$("advancement-resource-links");
   if(resources&&states.has("advancement")){
-    new MutationObserver(()=>decorate(states.get("advancement"))).observe(resources,{childList:true,subtree:true});
     const syncResourcesTitle=()=>{
       const s=states.get("advancement"),title=groupTitle("resources"),label=s.aside.querySelector('[data-mobile-builtin-group="resources"] span');
       if(label){label.textContent=title;label.parentElement.hidden=resources.hidden;}

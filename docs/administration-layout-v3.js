@@ -476,7 +476,6 @@
       const visible=membersReady&&!section?.hidden&&!suppressed.includes("advancement/playbook");
       const label=section?.label&&section.label!=="Playbook"?section.label:"Sites & Resources";
       nav.hidden=!visible;
-      nav.dataset.configuredTitle=section?"true":"";
       nav.setAttribute("aria-label",label);
       for(const heading of doc.querySelectorAll("[data-advancement-resources-heading]")){heading.hidden=!visible;if(heading.tagName==="H3")heading.textContent=label;}
       const tab=doc.querySelector('[data-advancement-view="resources"]');
