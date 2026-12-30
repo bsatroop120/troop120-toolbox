@@ -1,7 +1,7 @@
 "use strict";
 // The dashboard reuses the existing authorized BAND, announcement and document sources.
 window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,getUnit,getGeneration,canOpen,navigate,dateKey,eventWhen,eventLink,rsvpButton,eventOpen,eventUnread,openAssignment=()=>false,openDashboardFile=()=>false,assignmentAvailable=()=>true}){
- let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,dashboardRefreshBusy=false;
+ let seq=0,buttonSerial=0,hasEvents=false,dashboardFileRefresh=null,latestCacheContext=null,cardSignature=null,cardVersion=0;
  const latestFiles=new Map();
  const visible=()=>!!getUnit()&&!el("dashboard-panel").hidden;
  const fileKey=(unit,button)=>unit+":"+button.id+":"+button.target+":"+JSON.stringify([button.dashboardOpenBehavior,button.dashboardIncludeSubfolders===true,Array.isArray(button.dashboardExcludedFolders)?button.dashboardExcludedFolders:[]]);
@@ -86,7 +86,7 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
  }
  function reset(){
   latestAnnouncementRows=null;resetTicker();
-  seq++;hasEvents=false;
+  seq++;hasEvents=false;cardVersion++;cardSignature=null;dashboardFileRefresh=null;
   el("dashboard-panel").querySelector('[data-dashboard-route="scoutbook"]').hidden=true;
   for(const id of ["dashboard-advancement-report-date","dashboard-merit-report-date"])el(id).removeAttribute("title");
   for(const id of metrics)el(id).textContent="—";
@@ -141,17 +141,22 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
   }
  }
  async function loadDashboardButtons(unit,routeValid){
-  const request=++buttonSerial,valid=()=>request===buttonSerial&&routeValid();
+  const request=++buttonSerial,current=()=>request===buttonSerial&&routeValid();
   const container=el("dashboard-configurable-cards"),row=el("dashboard-document-row");
-  container.replaceChildren();dashboardFileRefresh=null;
+
   try{
    const {data,error}=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
-   if(!valid())return;
+   if(!current())return;
    if(error||!Array.isArray(data?.items))throw Error();
    const buttons=data.items.flatMap(item=>Array.isArray(item.sections)?item.sections.flatMap(section=>Array.isArray(section.buttons)?section.buttons:[]):[])
     .filter(button=>button&&button.dashboard===true&&button.hidden!==true&&assignmentAvailable(button)&&typeof button.label==="string"&&button.label.trim()&&
       typeof button.icon==="string"&&Number.isInteger(button.dashboardOrder)&&button.dashboardOrder>=1&&button.dashboardOrder<=4)
     .sort((a,b)=>a.dashboardOrder-b.dashboardOrder).slice(0,4);
+   // A layout check must not invalidate file requests for unchanged cards.
+   const signature=JSON.stringify([unit,getGeneration(),data.revision,buttons]);
+   if(signature===cardSignature)return;
+   const version=++cardVersion,valid=()=>version===cardVersion&&routeValid();
+   cardSignature=signature;container.replaceChildren();dashboardFileRefresh=null;
    const seen=new Set(),refreshes=[];
    for(const button of buttons){
     if(seen.has(button.dashboardOrder))continue;
@@ -170,7 +175,7 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
     const openButton=node("button","dashboard-card-open");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);openButton.disabled=newest;
     openButton.addEventListener("click",()=>{if(!valid())return;if(newest){if(file)void openDashboardFile(button,file);}else void openAssignment(button);});
     if(folder){
-     const key=fileKey(unit,button);
+     const key=getGeneration()+":"+fileKey(unit,button);
      const setFile=(value,emptyLabel="No documents available")=>{
       file=value;
       filename.textContent=value?.name||emptyLabel;filename.title=value?.name||"";filename.hidden=!!value&&!showFilename;
@@ -181,8 +186,10 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
       openButton.setAttribute("aria-label",newest&&value?"Open "+value.name:"Open "+button.label);
     };
      if(latestFiles.has(key))setFile(latestFiles.get(key));
+     let busy=false;
      refreshes.push(async()=>{
-      if(!valid()||!visible()||document.hidden)return;
+      if(busy||!valid()||document.hidden)return;
+      busy=true;
       try{
        const {data,error:failure}=await client.functions.invoke("resource-document-sources",{body:{action:newest?"dashboard-newest-file":"list-navigation-folder",unit_id:unit,button_id:button.id}});
        if(!valid())return;
@@ -202,16 +209,16 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
        if(status===401||status===403||status===404||status===409){latestFiles.delete(key);setFile(null,"File unavailable");}
        else if(latestFiles.has(key))setFile(latestFiles.get(key));
        else setFile(null,"Unable to load file");
-      }
+      }finally{busy=false;}
      });
     }
     card.append(header,body,openButton);container.append(card);
    }
    row.dataset.cardCount=String(seen.size+1);
-   dashboardFileRefresh=async()=>{if(dashboardRefreshBusy)return;dashboardRefreshBusy=true;try{await Promise.all(refreshes.map(refresh=>refresh()));}finally{dashboardRefreshBusy=false;}};
+   dashboardFileRefresh=()=>{for(const refresh of refreshes)void refresh();};
    if(refreshes.length)void dashboardFileRefresh();
   }catch{
-   if(valid()){container.replaceChildren();row.dataset.cardCount="1";dashboardFileRefresh=null;}
+   if(current()){cardSignature=null;cardVersion++;container.replaceChildren();row.dataset.cardCount="1";dashboardFileRefresh=null;}
   }
  }
  async function refreshConfiguredCards(){
@@ -271,6 +278,9 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
   ];
   await Promise.allSettled(tasks);
  }
+ document.addEventListener?.("visibilitychange",()=>{
+  if(!document.hidden&&visible())dashboardFileRefresh?.();
+ });
  if(typeof window.setInterval==="function")window.setInterval(()=>{if(visible()&&!document.hidden&&dashboardFileRefresh)void dashboardFileRefresh();},300000);
  for(const button of el("dashboard-panel").querySelectorAll("[data-dashboard-route]"))button.addEventListener("click",()=>{
    const key=button.dataset.dashboardRoute,route=routes[key];
