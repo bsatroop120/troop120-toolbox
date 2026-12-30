@@ -1,10 +1,10 @@
 "use strict";
-// Separate mobile authentication namespace. Remembering a session is an explicit,
-// device-local choice; desktop storage and server-side authorization are unchanged.
+// Mobile remembering remains an explicit, device-local choice. Desktop tabs
+// share temporary sessions in memory, without opting into durable storage.
 window.createBasecampMobileAuthStorage=function(win,doc){
  const mobile=doc.documentElement.dataset.mobilePreview==="true";
  const key="troop120-toolbox-mobile-auth",modeKey=key+"-mode",verifierKey=key+"-code-verifier";
- if(!mobile)return {storage:win.sessionStorage,storageKey:"troop120-toolbox-auth",lockChoice(){},unlockChoice(){}};
+ if(!mobile)return desktopAuth(win);
  const field=doc.getElementById("mobile-stay-signed-in"),choice=doc.getElementById("mobile-stay-signed-in-choice"),note=doc.getElementById("mobile-stay-signed-in-note");
  function available(name){
   try{const s=win[name],probe=key+"-storage-test";s.setItem(probe,"1");s.removeItem(probe);return s;}catch{return null;}
@@ -39,5 +39,55 @@ window.createBasecampMobileAuthStorage=function(win,doc){
    getItem:k=>selected().getItem(k),
    setItem:(k,v)=>selected().setItem(k,v),
    removeItem:k=>selected().removeItem(k)
+  },subscribe(listener){
+   win.addEventListener?.("storage",event=>{if(remembered&&event.storageArea===persistent&&event.key===key)listener(event.newValue);});
   },lockChoice(){field.disabled=true;},unlockChoice(){syncChoice();}};
 };
+
+
+// Supabase supports asynchronous custom storage. Share only its session entry;
+// the OAuth PKCE verifier remains tab-local. The SDK still controls expiration,
+// renewal, locking and revocation. Unsupported browsers retain tab storage.
+function desktopAuth(win){
+ const key="troop120-toolbox-auth",memory=new Map();
+ let tab;
+ try{tab=win.sessionStorage;tab.getItem(key);}catch{
+  tab={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)};
+ }
+ const listeners=new Set();
+ const result={storageKey:key,storage:tab,lockChoice(){},unlockChoice(){},subscribe(fn){listeners.add(fn);}};
+ if(!win.SharedWorker)return result;
+ let port;
+ try{port=new win.SharedWorker("./desktop-auth-session-worker-v1.js","basecamp-desktop-auth").port;}catch{return result;}
+ let sequence=0,connected=false,disabled=false;
+ const pending=new Map();
+ function mirror(value){if(value===null)tab.removeItem(key);else tab.setItem(key,value);}
+ function request(op,fields={}){
+  return new Promise((resolve,reject)=>{
+   const id=++sequence;
+   const timer=setTimeout(()=>{pending.delete(id);reject(new Error("Session storage unavailable"));},2500);
+   pending.set(id,{resolve,reject,timer});
+   try{port.postMessage({id,op,...fields});}catch(error){clearTimeout(timer);pending.delete(id);reject(error);}
+  });
+ }
+ port.onmessage=({data:m})=>{
+  if(disabled||!m)return;
+  if(m.changed){mirror(m.value);for(const fn of listeners)fn(m.value);return;}
+  const item=pending.get(m.id);
+  if(item){clearTimeout(item.timer);pending.delete(m.id);item.resolve(m.value);}
+ };
+ port.start();
+ const ready=request("init",{seed:tab.getItem(key)}).then(value=>{connected=true;mirror(value);},()=>{
+  disabled=true;port.close();
+ });
+ async function access(op,k,value){
+  if(k!==key)return op==="get"?tab.getItem(k):op==="set"?tab.setItem(k,value):tab.removeItem(k);
+  await ready;
+  if(!connected)return op==="get"?tab.getItem(k):op==="set"?tab.setItem(k,value):tab.removeItem(k);
+  const current=await request(op,{value});
+  mirror(current);
+  return op==="get"?current:undefined;
+ }
+ result.storage={getItem:k=>access("get",k),setItem:(k,v)=>access("set",k,v),removeItem:k=>access("remove",k)};
+ return result;
+}

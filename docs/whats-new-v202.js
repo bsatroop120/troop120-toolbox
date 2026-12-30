@@ -1132,7 +1132,8 @@ const basecampReleaseHistory=[
   ["2026-12-29",false,"Event Chat alongside event details","Join the discussion directly on an event page. Unread counts appear beside event titles and in Upcoming Events navigation.","inline-event-chat"] ,
   ["2026-12-29",false,"Welcome for every troop","New Scouts & Parents now uses the unit’s configured troop number and location, universal communication guidance and national Scouting resources. Administrators can save their troop’s city and state in Troop Settings.","universal-welcome"] ,
   ["2026-12-29",false,"Search the Learning Center","Open the Learning Center from your profile to find setup steps, user guides, answers to common questions and a way to report problems. Search across topics or expand a guide to full screen.","learning-library"],
-  ["2026-12-29",false,"Sites & Resources in My Advancement","Troops can rename, hide and manage the third My Advancement tab in Navigation & Resources. The old built-in Playbook links have been removed; configured resources remain available.","advancement-sites-resources"]
+  ["2026-12-29",false,"Sites & Resources in My Advancement","Troops can rename, hide and manage the third My Advancement tab in Navigation & Resources. The old built-in Playbook links have been removed; configured resources remain available.","advancement-sites-resources"],
+  ["2026-12-30",false,"More reliable sign-in","Supported desktop browsers can share a temporary session across open tabs, synchronize sign-out, and recover from connection interruptions without restarting routine work. The mobile stay-signed-in choice and account access rules are unchanged.","session-lifecycle"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

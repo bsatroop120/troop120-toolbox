@@ -254,7 +254,7 @@ Review the notification options available for your account. Device and browser p
 
 ### Leave a shared device
 
-Wait for work to save, open the profile menu and choose **Sign Out**. Check that the sign-in screen appears before handing the device to someone else.
+Desktop tabs in supported browsers can share a temporary sign-in while the application is open. The mobile **Stay signed in** choice is unchanged. Wait for work to save, open the profile menu and choose **Sign Out**. This signs out the shared desktop session and its open tabs. Check that the sign-in screen appears before handing the device to someone else. If a connection is interrupted, reconnect and return to the app; it will attempt to restore the session without restarting your work.
 
 # Administration
 
