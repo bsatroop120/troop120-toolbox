@@ -8004,5 +8004,22 @@
     "test": "supabase/tests/20261229223000b_advancement_sites_resources.sql",
     "git_blob": "0b77e387955a8ef6e8c2269d8ecfe2abe8d6ee3b",
     "creates": []
+  },
+  {
+    "version": "20261230051000",
+    "path": "supabase/migrations/20261230051000_retire_legacy_bylaws_navigation.sql",
+    "requires": [
+      "table:toolbox_private.admin_navigation_layout",
+      "column:toolbox_private.admin_navigation_layout.",
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "test": "supabase/tests/20261230051000b_retire_legacy_bylaws_navigation.sql",
+    "git_blob": "49f8c8924b15be888a3758072b20fed795d69f89"
   }
 ]

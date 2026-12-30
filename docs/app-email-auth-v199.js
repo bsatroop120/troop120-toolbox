@@ -208,7 +208,6 @@ async function start() {
       "annual-calendar":administrationTool("Annual Calendar","annual-calendar-panel",null,button=>annualReleaseAvailable&&(button?.native||!el("resources-annual-calendar-nav").hasAttribute("data-administration-hidden"))),
       "eagles-nest":administrationTool("Eagles Nest","eagles-panel",null,button=>button?.native||!el("resources-eagles-nav").hasAttribute("data-administration-hidden")),
       "trip-planner":administrationTool("Trip Planner","trip-planner-panel"),
-      bylaws:administrationTool("Troop Bylaws","bylaws-panel"),
       "electronic-use-policy":administrationTool("Electronic Use Policy","electronic-policy-panel"),
       "camping-gear":administrationTool("Camping Gear","resource-library-panel","camping-gear"),
       "trail-to-eagle":administrationTool("Trail to Eagle","eagle-resources-panel"),
@@ -333,7 +332,6 @@ async function start() {
   let bandUnit=null,bandCanRefresh=false,bandBusy=false,bandLoad=0,bandMonthOverride="",bandHomeSnapshot=null;
   const scoutbookSubscription=window.createScoutbookSubscription({client,getUnit:()=>bandUnit,getGeneration:()=>generation});
   let calendarUnit=null;
-  let bylawsUnit=null,bylawsCanRefresh=false,bylawsData=null,bylawsLoad=0,bylawsBusy=false;
   let adminBusy = false;
   let adminLoaded = false;
   const adultPositions=window.createBasecampAdultPositions({client,el,getUnit:()=>mealUnit,getAdminUnit:()=>adminUnit,getGeneration:()=>generation,getOwnAdultId:()=>ownAdultId,adminReady:()=>adminLoaded&&!adminBusy,onOwnPositionChanged:()=>void loadHeaderPosition(generation)});
@@ -406,7 +404,7 @@ async function start() {
     emailAuth.resetLogin();authStorage.unlockChoice();
     message("status", text, error);
   }
-  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","bylaws-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","google-drive-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel"];
+  const panelIds=["merit-badge-library-panel","system-accounts-panel","roles-permissions-panel","access-panel","dashboard-panel","overview-panel","event-details-panel","my-scouts-panel","admin-panel","backups-panel","system-health-panel","profile-panel","advancement-panel","planned-panel","posts-chats-panel","chat-admin-panel","photos-panel","electronic-policy-panel","welcome-panel","parent-handbook-panel","orientation-panel","first-campout-panel","venmo-panel","eagle-resources-panel","eagle-resources-admin-panel","annual-calendar-panel","trip-planner-panel","trip-drive-admin-panel","band-admin-panel","google-calendar-admin-panel","google-drive-admin-panel","calendar-sources-admin-panel","announcements-admin-panel","eagles-panel","eagle-admin-panel","leadership-reports-panel","appearance-panel","my-settings-panel","patrol-admin-panel","patrol-center-panel","meal-planning-panel","patrol-roster-panel","resource-center-panel","resource-library-panel","resource-admin-panel","issue-admin-panel","scoutbook-admin-panel","scoutbook-calendar-admin-panel","attendance-admin-panel","quartermaster-admin-panel","packing-panel"];
   panelIds.push("all-patrols-panel","historian-settings-panel");
   const allowedPanels=new Set();
   const annualCalendarBackLabels={"overview-panel":"Upcoming Events","resource-center-panel":"Troop Desk","dashboard-panel":"Dashboard"};
@@ -637,7 +635,6 @@ async function start() {
     el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];patrolNavRoles=[];patrolNavMemberType=null;ownPatrolId=null;activePatrolId=null;patrolNavLoad++;resetRosterView();clearPatrolAreaPatches();el("all-patrols-grid").replaceChildren();
     setSidebarMode("troop");
     resetPhotos();
-    resetBylaws();
     calendarUnit=null;annualCalendar.reset();calendarSourcesAdmin.reset();
     dashboard.reset();personalDashboard.reset();presence.reset();loginRace.reset();
     resetBand();
@@ -727,12 +724,6 @@ async function start() {
       if(adminUnit&&mode==="admin")el("google-integrations-navigation").querySelector("nav button")?.click();
       return;
     }
-    // Both the Resources sidebar entry and dashboard card open the first submenu item.
-    // Explicit submenu clicks have no Resources tool array and keep their own routes.
-    if(id==="bylaws-panel"&&Array.isArray(tool)&&tool[0]==="resources"&&mode!=="admin"){
-      const first=el("resources-navigation").querySelector("nav button");
-      if(first){first.click();return;}
-    }
     const packingPanel=id==="packing-panel",packingCategory=packingPanel&&typeof tool==="string"?tool:null;
     const packingHome=packingPanel&&packingCategory===null;
     const parent=subpageParents[id];
@@ -741,10 +732,10 @@ async function start() {
     if(packingHome&&(packingListId||patrolId))return;
     const patrolChecklist=false;
     const patrolPanel=id==="patrol-center-panel"||id==="meal-planning-panel"||id==="patrol-roster-panel"||patrolChecklist;
-    const googleAdminPanel=!!adminUnit&&mode==="admin"&&(["bylaws-panel","electronic-policy-panel","parent-handbook-panel","eagle-resources-admin-panel","trip-drive-admin-panel","google-calendar-admin-panel"].includes(id)||(id==="resource-admin-panel"&&["camping-gear","eagle-source"].includes(tool))||(id==="leadership-reports-panel"&&["plc","meetings"].includes(tool)));
+    const googleAdminPanel=!!adminUnit&&mode==="admin"&&(["electronic-policy-panel","parent-handbook-panel","eagle-resources-admin-panel","trip-drive-admin-panel","google-calendar-admin-panel"].includes(id)||(id==="resource-admin-panel"&&["camping-gear","eagle-source"].includes(tool))||(id==="leadership-reports-panel"&&["plc","meetings"].includes(tool)));
     const resourceAdminPanel=!!adminUnit&&!googleAdminPanel&&(id==="resource-admin-panel"||(mode==="admin"&&id==="venmo-panel"));
     const newParentsPanel=(id==="welcome-panel"||id==="parent-handbook-panel"||id==="orientation-panel"||id==="first-campout-panel")&&!resourceAdminPanel&&mode!=="admin";
-    const resourcesPanel=!resourceAdminPanel&&!newParentsPanel&&mode!=="admin"&&(id==="resource-center-panel"||id==="annual-calendar-panel"||id==="eagles-panel"||id==="trip-planner-panel"||id==="bylaws-panel"||id==="electronic-policy-panel"||id==="eagle-resources-panel"||id==="resource-library-panel"||id==="venmo-panel");
+    const resourcesPanel=!resourceAdminPanel&&!newParentsPanel&&mode!=="admin"&&(id==="resource-center-panel"||id==="annual-calendar-panel"||id==="eagles-panel"||id==="trip-planner-panel"||id==="electronic-policy-panel"||id==="eagle-resources-panel"||id==="resource-library-panel"||id==="venmo-panel");
     if(id==="resource-library-panel"&&!resources.hasCategory(tool))return;
     if(id==="resource-admin-panel"&&!resources.isAdminScope(tool))return;
     if(patrolPanel&&!patrolNavRows.some(p=>p.id===patrolId))return;
@@ -831,16 +822,15 @@ async function start() {
     for(const [button,selected] of [
       ["google-admin-camping-nav",id==="resource-admin-panel"&&tool==="camping-gear"],
       ["resource-admin-policy-nav",id==="electronic-policy-panel"],
-      ["google-admin-meetings-nav",id==="leadership-reports-panel"&&tool==="meetings"],      ["resource-admin-handbook-nav",id==="parent-handbook-panel"],
+      ["google-admin-meetings-nav",id==="leadership-reports-panel"&&tool==="meetings"],
+      ["resource-admin-handbook-nav",id==="parent-handbook-panel"],
       ["google-admin-plc-nav",id==="leadership-reports-panel"&&tool==="plc"],
       ["resource-admin-road-eagle-nav",id==="eagle-resources-admin-panel"||(id==="resource-admin-panel"&&tool==="eagle-source")],
-      ["resource-admin-bylaws-nav",id==="bylaws-panel"],
       ["google-admin-trip-nav",id==="trip-drive-admin-panel"],
        ["google-admin-calendar-nav",id==="google-calendar-admin-panel"]
     ]){if(googleAdminPanel&&selected)el(button).setAttribute("aria-current","page");else el(button).removeAttribute("aria-current");}
     for(const b of el("resource-admin-navigation").querySelectorAll("[data-admin-resource-category]")){if(resourceAdminPanel&&id==="resource-admin-panel"&&b.dataset.adminResourceCategory===tool)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
     if(resourcesPanel&&id==="resource-center-panel")el("resources-center-nav").setAttribute("aria-current","page");else el("resources-center-nav").removeAttribute("aria-current");
-    if(resourcesPanel&&id==="bylaws-panel")el("resources-bylaws-nav").setAttribute("aria-current","page");else el("resources-bylaws-nav").removeAttribute("aria-current");
     if(resourcesPanel&&id==="electronic-policy-panel")el("resources-policy-nav").setAttribute("aria-current","page");else el("resources-policy-nav").removeAttribute("aria-current");
     if(resourcesPanel&&id==="eagle-resources-panel")el("resources-road-eagle-nav").setAttribute("aria-current","page");else el("resources-road-eagle-nav").removeAttribute("aria-current");
     if(resourcesPanel&&id==="venmo-panel")el("resources-venmo-nav").setAttribute("aria-current","page");else el("resources-venmo-nav").removeAttribute("aria-current");
@@ -850,7 +840,6 @@ async function start() {
     if(activePatrolId)el("patrol-navigation-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
     if(id==="leadership-reports-panel")showLeadershipSection(["plc","meetings","reports","structured-reports","minutes","committee-minutes","quartermaster","attendance","advancement-planning","historian"].includes(tool)?tool:"home",true,googleAdminPanel);
     if(id==="photos-panel"){renderPhotos();void loadPhotoRecords(generation);void photoUpload.load(); }
-    if(id==="bylaws-panel"){syncBylawsControls();void loadBylaws(generation); }
     if(id==="electronic-policy-panel")void electronicPolicy.open(googleAdminPanel);
     if(id==="parent-handbook-panel")void parentHandbook.open(googleAdminPanel,resourceDraft);
     if(id==="venmo-panel")void venmo.open(resourceAdminPanel);
@@ -926,11 +915,9 @@ async function start() {
   el("resources-trip-nav").addEventListener("click",()=>openPanel("trip-planner-panel",null,"troop"));
   el("resources-annual-calendar-nav").addEventListener("click",()=>openPanel("annual-calendar-panel",{annualBack:"resource-center-panel"},"troop"));
   el("band-home-annual-calendar").addEventListener("click",()=>{if(annualReleaseAvailable&&!el("overview-panel").hidden)openPanel("annual-calendar-panel",{annualBack:"overview-panel"},"troop");});
-  el("resources-bylaws-nav").addEventListener("click",()=>openPanel("bylaws-panel",null,"troop"));
   el("resource-admin-library-nav").addEventListener("click",()=>openPanel("resource-admin-panel",null,"admin"));
   el("google-admin-trip-nav").addEventListener("click",()=>openPanel("trip-drive-admin-panel",null,"admin"));
   el("google-admin-calendar-nav").addEventListener("click",()=>openPanel("google-calendar-admin-panel",null,"admin"));
-  el("resource-admin-bylaws-nav").addEventListener("click",()=>openPanel("bylaws-panel",null,"admin"));
   el("resources-policy-nav").addEventListener("click",()=>openPanel("electronic-policy-panel",null,"troop"));
   el("welcome-nav").addEventListener("click",()=>openPanel("welcome-panel",null,"troop"));
   el("first-campout-nav").addEventListener("click",()=>openPanel("first-campout-panel",null,"troop"));
@@ -948,7 +935,8 @@ async function start() {
   el("resources-road-eagle-nav").addEventListener("click",()=>openPanel("eagle-resources-panel",null,"troop"));
   el("resource-admin-road-eagle-nav").addEventListener("click",()=>openPanel("eagle-resources-admin-panel",null,"admin"));
   el("google-admin-eagle-links").addEventListener("click",()=>openPanel("resource-admin-panel","eagle-source","admin"));
-  el("google-admin-camping-nav").addEventListener("click",()=>openPanel("resource-admin-panel","camping-gear","admin"));  el("google-admin-plc-nav").addEventListener("click",()=>openPanel("leadership-reports-panel","plc","admin"));
+  el("google-admin-camping-nav").addEventListener("click",()=>openPanel("resource-admin-panel","camping-gear","admin"));
+  el("google-admin-plc-nav").addEventListener("click",()=>openPanel("leadership-reports-panel","plc","admin"));
   el("google-admin-meetings-nav").addEventListener("click",()=>openPanel("leadership-reports-panel","meetings","admin"));
   for(const b of el("resource-admin-navigation").querySelectorAll("[data-admin-resource-category]"))b.addEventListener("click",()=>openPanel("resource-admin-panel",b.dataset.adminResourceCategory,"admin"));
   for(const b of el("resources-navigation").querySelectorAll("[data-resource-category]"))b.addEventListener("click",()=>openPanel("resource-library-panel",b.dataset.resourceCategory,"troop"));
@@ -1305,7 +1293,7 @@ async function start() {
     }
     if(tool[0]==="new-scouts-parents"&&destination==="navigation"){allowedPanels.add("parent-handbook-panel");allowedPanels.add("orientation-panel");allowedPanels.add("first-campout-panel");}
     if(tool[0]==="resources"&&destination==="navigation"){allowedPanels.add("resource-center-panel");if(annualReleaseAvailable)allowedPanels.add("annual-calendar-panel");allowedPanels.add("eagles-panel");allowedPanels.add("resource-library-panel");allowedPanels.add("electronic-policy-panel");allowedPanels.add("eagle-resources-panel");allowedPanels.add("venmo-panel");}
-    const panel=tool[0]==="pictures"?"photos-panel":tool[0]==="resources"?"bylaws-panel":tool[0]==="packing"?"packing-panel":tool[0]==="trip-planner"?"trip-planner-panel":tool[0]==="eagles"?"eagles-panel":tool[0]==="leadership-reports"?"leadership-reports-panel":(tool[0]==="advancement"||tool[0]==="my-advancement")?"advancement-panel":tool[0]==="menus"?"meal-planning-panel":tool[0]==="new-scouts-parents"?"welcome-panel":"planned-panel";
+    const panel=tool[0]==="pictures"?"photos-panel":tool[0]==="resources"?"resource-center-panel":tool[0]==="packing"?"packing-panel":tool[0]==="trip-planner"?"trip-planner-panel":tool[0]==="eagles"?"eagles-panel":tool[0]==="leadership-reports"?"leadership-reports-panel":(tool[0]==="advancement"||tool[0]==="my-advancement")?"advancement-panel":tool[0]==="menus"?"meal-planning-panel":tool[0]==="new-scouts-parents"?"welcome-panel":"planned-panel";
     addNav(panel,tool[1],destination,tool[3],tool);
     if(destination==="navigation"){
       const b=document.createElement("button");b.type="button";b.className="module tool-card";
@@ -2586,99 +2574,6 @@ async function start() {
   });
 
   for(const b of document.querySelectorAll("[data-admin-calendar-back]"))b.addEventListener("click",()=>openPanel("calendar-sources-admin-panel","sources","admin"));
-
-  function bylawsAdminMode(){return bylawsCanRefresh&&!!adminUnit&&adminUnit===bylawsUnit&&!el("admin-navigation").hidden;}
-  function syncBylawsControls(){
-    el("bylaws-refresh").hidden=!bylawsAdminMode();
-    el("bylaws-refresh").disabled=bylawsBusy;
-  }
-  function resetBylaws(){
-    bylawsLoad++;bylawsUnit=null;bylawsCanRefresh=false;bylawsBusy=false;bylawsData=null;
-    el("bylaws-refresh").hidden=true;
-    el("bylaws-reader").hidden=true;el("bylaws-search").value="";el("bylaws-version").textContent="";
-    el("bylaws-toc").replaceChildren();el("bylaws-content").replaceChildren();el("bylaws-count").textContent="";
-    message("bylaws-status","");
-  }
-  function splitBylaws(text){
-    const lines=text.replace(/\r\n?/g,"\n").split("\n");
-    const start=lines.reduce((i,l,n)=>/^\s*1\.\s+Introduction\s*$/i.test(l)?n:i,-1);
-    // Omit duplicate cover/contents only if the numbered main body is present.
-    const sections=[];let current={heading:"Document",lines:[]};
-    for(const line of lines.slice(start<0?0:start)){
-      if(/^\s*[1-9]\.\s+\S/.test(line)&&line.length<180){
-        if(current.lines.length||current.heading!=="Document")sections.push(current);
-        current={heading:line.trim(),lines:[]};
-      }else current.lines.push(line);
-    }
-    if(current.lines.length||current.heading!=="Document")sections.push(current);
-    return sections;
-  }
-  function highlightedText(node,text,query){
-    if(!query){node.append(document.createTextNode(text));return;}
-    const needle=query.toLowerCase(),hay=text.toLowerCase();let from=0,i;
-    while((i=hay.indexOf(needle,from))!==-1){
-      node.append(document.createTextNode(text.slice(from,i)));
-      const mark=document.createElement("mark");mark.textContent=text.slice(i,i+needle.length);node.append(mark);from=i+needle.length;
-    }
-    node.append(document.createTextNode(text.slice(from)));
-  }
-  function renderBylaws(){
-    const toc=el("bylaws-toc"),content=el("bylaws-content");toc.replaceChildren();content.replaceChildren();
-    if(!bylawsData)return;
-    if(window.BasecampStructuredDocumentViewer?.render){
-      window.BasecampStructuredDocumentViewer.render({document,toc,content,search:el("bylaws-search"),count:el("bylaws-count"),text:bylawsData.body_text,prefix:"bylaws",discardLeadingDocument:true});
-      return;
-    }
-    const query=el("bylaws-search").value.trim().toLowerCase(),sections=splitBylaws(bylawsData.body_text);
-    const matching=sections.filter(s=>!query||[s.heading,...s.lines].join("\n").toLowerCase().includes(query));
-    el("bylaws-count").textContent=query?matching.length+" matching section"+(matching.length===1?"":"s"):"";
-    for(const [index,s] of matching.entries()){
-      const section=document.createElement("section"),heading=document.createElement("h3");
-      section.id="bylaws-section-"+index;highlightedText(heading,s.heading,query);section.append(heading);
-      const link=document.createElement("button");link.type="button";link.className="secondary";link.textContent=s.heading;
-      link.addEventListener("click",()=>section.scrollIntoView({block:"start",behavior:"smooth"}));toc.append(link);
-      for(const line of s.lines){
-        if(!line.trim())continue;
-        const sub=/^\s*[1-9](?:\.\d+)+\.?\s+\S/.test(line)&&line.length<180;
-        const p=document.createElement(sub?"h4":"p");highlightedText(p,line,query);section.append(p);
-      }
-      content.append(section);
-    }
-    if(!matching.length){const p=document.createElement("p");p.textContent="No matching sections. Try a shorter keyword.";content.append(p);}
-  }
-  async function loadBylaws(ticket){
-    const unit=bylawsUnit,call=++bylawsLoad,valid=()=>ticket===generation&&call===bylawsLoad&&unit===bylawsUnit&&!el("bylaws-panel").hidden;
-    if(!unit||!valid())return;
-    message("bylaws-status","Loading bylaws…");
-    try{
-      const {data,error}=await client.from("toolbox_bylaws").select("title,body_text,source_modified_at,refreshed_at").eq("unit_id",unit).maybeSingle();
-      if(!valid())return;
-      if(error)throw Error("Bylaws unavailable");
-      bylawsData=data;
-      el("bylaws-reader").hidden=!data;el("bylaws-version").textContent="";
-      if(!data){message("bylaws-status",bylawsAdminMode()?"No bylaws imported yet. Use Sync Bylaws from Google Drive to import the document.":"The bylaws have not been imported yet.");return;}
-
-      const draft=/working draft|pending troop committee approval/i.test(data.body_text);
-      el("bylaws-version").textContent=(draft?"Working Draft — Pending Troop Committee Approval • ":"")+"Source modified "+new Date(data.source_modified_at).toLocaleString()+" • Imported "+new Date(data.refreshed_at).toLocaleString();
-      message("bylaws-status","");renderBylaws();
-    }catch{
-      if(valid()){el("bylaws-reader").hidden=true;el("bylaws-version").textContent="";message("bylaws-status","Bylaws storage is unavailable. Complete the database setup or reopen this page.",true);}
-    }
-  }
-  el("bylaws-search").addEventListener("input",renderBylaws);
-  el("bylaws-refresh").addEventListener("click",async()=>{
-    if(!bylawsAdminMode()||bylawsBusy||el("bylaws-panel").hidden)return;
-    const unit=bylawsUnit,ticket=generation;
-    const valid=()=>ticket===generation&&unit===bylawsUnit&&!el("bylaws-panel").hidden;
-    bylawsBusy=true;syncBylawsControls();message("bylaws-status","Syncing bylaws from Google Drive…");
-    try{
-      const {data,error}=await client.functions.invoke("bylaws-refresh",{body:{unit_id:unit}});
-      if(ticket!==generation||unit!==bylawsUnit)return;
-      if(error||!data?.refreshed_at)throw Error("Refresh failed");
-      if(valid()){el("bylaws-search").value="";await loadBylaws(ticket);}
-    }catch{if(valid())message("bylaws-status","Unable to sync bylaws from Google Drive. Check the server connection and document permissions. Any existing snapshot is retained.",true);}
-    finally{if(ticket===generation&&unit===bylawsUnit){bylawsBusy=false;syncBylawsControls();}}
-  });
 
   function clearMyScouts(resetUnit=false) {
     familyLoad++;
@@ -4486,7 +4381,6 @@ async function start() {
     bandUnit=unit.id;bandCanRefresh=ownRoles.includes("admin")&&member.member_type==="adult"&&unit.slug==="troop-120";
     nextOuting.open();
     calendarUnit=unit.id;
-    bylawsUnit=unit.id;bylawsCanRefresh=ownRoles.includes("admin")&&member.member_type==="adult"&&unit.slug==="troop-120";
     photosUnit=unit.id;photosCanAdd=canDelegate("photos")&&member.member_type==="adult";
     syncPhotoHeaderActions();
     if(ownRoles.includes("parent") && member.member_type==="adult") {
@@ -4534,7 +4428,6 @@ async function start() {
       addNav("historian-settings-panel","Historian","admin-navigation","folder",null,"admin");
       addNav("trip-drive-admin-panel","Trip Planner","admin-navigation","tent",null,"admin");
       addNav("eagle-resources-admin-panel","Trail to Eagle","admin-navigation","book",null,"admin");
-      addNav("bylaws-panel","Troop Bylaws","admin-navigation","book",null,"admin");
       addNav("electronic-policy-panel","Electronic Use Policy","admin-navigation","book",null,"admin");
       addNav("parent-handbook-panel","Parent & Scout Handbook","admin-navigation","book",null,"admin");
       addNav("leadership-reports-panel","Meeting Plans","admin-navigation","meeting","meetings","admin");

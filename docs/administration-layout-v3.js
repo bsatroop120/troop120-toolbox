@@ -146,7 +146,6 @@
     ["desk","information","trip-archive","Trip Details Archive","file","#trip-archive-open"],
     ["desk","information","annual-calendar","Annual Calendar","calendar",'[data-resource-target="resources-annual-calendar-nav"]'],
     ["desk","information","eagles-nest","Eagles Nest","award",'[data-resource-target="resources-eagles-nav"]'],
-    ["desk","information","bylaws","Troop Bylaws","book",'[data-resource-target="resources-bylaws-nav"]'],
     ["desk","information","electronic-use-policy","Electronic Use Policy","file",'[data-resource-target="resources-policy-nav"]'],
     ["desk","planning","packing-lists","Packing Lists","pack","#troop-desk-packing"],
     ["desk","planning","camping-gear","Camping Gear","pack",'[data-resource-target="resources-camping-nav"]'],
