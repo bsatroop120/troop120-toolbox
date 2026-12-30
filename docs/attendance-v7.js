@@ -39,7 +39,7 @@ window.BasecampAttendanceRules={
   return {label:"Save Attendance",disabled:busy||!editing,recorded:false};
  }
 };
-window.createBasecampAttendance=function({client,el,message,getUnit,getGeneration,todayKey,onSaved=()=>{}}){
+window.createBasecampAttendance=function({client,el,message,getUnit,getGeneration,todayKey,onSaved=()=>{},pageState}){
  let types=[];
  const typeName=code=>types.find(t=>t.code===code)?.name||"Unknown activity type";
  const labels={unmarked:"Not marked",present:"Present",absent:"Absent",excused:"Excused"};
@@ -51,7 +51,7 @@ window.createBasecampAttendance=function({client,el,message,getUnit,getGeneratio
  const canSave=()=>canWrite&&rows.some(rowWritable);
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const status=(text,error=false)=>message("attendance-status",text,error);
- const filters=window.createBasecampAttendanceHistoryFilters({el,prefix:"attendance-history",onApply:()=>void loadPage(),onError:s=>status(s,true)});
+ const filters=window.createBasecampAttendanceHistoryFilters({el,prefix:"attendance-history",pageState,onApply:()=>void loadPage(),onError:s=>status(s,true)});
  const valid=(call,unit,ticket)=>active&&call===seq&&unit===getUnit()&&ticket===getGeneration();
  const fields=()=>[el("attendance-date").value,el("attendance-type").value,el("attendance-title").value];
  const snapshot=()=>JSON.stringify([fields(),rows.map(r=>[r.member_id,r.status]),adultEnabled?adults?.map(r=>[r.member_id,r.status]):null,guests.map(x=>x.trim()).filter(Boolean)]);

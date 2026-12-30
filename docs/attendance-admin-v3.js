@@ -1,11 +1,11 @@
 "use strict";
-window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGeneration}){
+window.createBasecampAttendanceAdmin=function({client,el,message,getUnit,getGeneration,pageState}){
  const form=el("attendance-admin-form"),name=el("attendance-admin-name"),list=el("attendance-admin-list"),history=el("attendance-admin-records");
  let seq=0,active=false,busy=false,ready=false,manageAllowed=false,rows=[],editing=null,original="",records=[],hasMore=false,offset=0;
  const pageSize=50;let total=null;
  const say=(s,e=false)=>message("attendance-admin-status",s,e);
  const recordStatus=(s,e=false)=>message("attendance-admin-records-status",s,e);
- const filters=window.createBasecampAttendanceHistoryFilters({el,prefix:"attendance-admin-history",onApply:()=>void loadRecords(),onError:s=>recordStatus(s,true)});
+ const filters=window.createBasecampAttendanceHistoryFilters({el,prefix:"attendance-admin-history",pageState,onApply:()=>void loadRecords(),onError:s=>recordStatus(s,true)});
  const valid=(call,unit,ticket)=>active&&seq===call&&getUnit()===unit&&getGeneration()===ticket;
  function canLeave(){return !busy&&(name.value.trim()===original||window.confirm("Discard unsaved activity type changes?"));}
  function controls(){

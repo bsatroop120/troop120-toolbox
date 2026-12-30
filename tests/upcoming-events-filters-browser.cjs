@@ -6,8 +6,8 @@ const docs=path.join(__dirname,"..","docs"),html=fs.readFileSync(path.join(docs,
 const panel=html.slice(html.indexOf('<section id="overview-panel"'),html.indexOf('<section id="event-details-panel"')).replace('id="overview-panel" hidden','id="overview-panel"').replace('data-annual-release hidden','data-annual-release');
 const functions=app.slice(app.indexOf("  const bandDate="),app.indexOf("  async function loadBand("));
 assert.ok(functions.startsWith("  const bandDate=")&&functions.includes("function selectedBandHomeEvents"));
-const resetOnOpen=app.match(/if\(id==="overview-panel"&&el\("overview-panel"\)\.hidden\)\{resetBandMeetingFilters\(\);redrawBandHome\(\);\}/)?.[0];
-assert.ok(resetOnOpen,"reopening the page must reset both filters");
+const resetOnOpen=app.match(/if\(id==="overview-panel"&&el\("overview-panel"\)\.hidden\)\{redrawBandHome\(\);\}/)?.[0];
+assert.ok(resetOnOpen,"reopening the page must redraw retained filters");
 const events=["Fictional Outing","Troop Meeting","PLC Meeting","Parent Committee Meeting","Troop Meeting","No Troop Meeting"].map((title,i)=>{
  const d=new Date();d.setUTCMonth(d.getUTCMonth()+i+1,10);d.setUTCHours(15,0,0,0);
  return {title,source:i===4?"supplemental:fixture":"scoutbook",starts_at:d.toISOString(),ends_at:new Date(+d+3600000).toISOString()};
@@ -40,7 +40,7 @@ async function run(){
    assert.deepEqual(await page.evaluate(()=>window.personalTitles),["Fictional Outing","No Troop Meeting"]);
    await troop.check();await month.selectOption({index:2});assert.deepEqual(await titles(),["Troop Meeting"]);
    await troop.uncheck();assert.equal(await month.inputValue(),"");assert.equal(await month.locator("option").count(),originalMonths+2);
-   await troop.check();await page.evaluate(()=>window.reopen());assert.equal(await plc.isChecked(),false);assert.equal(await troop.isChecked(),false);assert.deepEqual(await titles(),expectedDefault);
+   await troop.check();await page.evaluate(()=>window.reopen());assert.equal(await plc.isChecked(),true);assert.equal(await troop.isChecked(),true);assert.deepEqual(await titles(),events.map(e=>e.title));
    const layout=await page.locator(".band-heading-filter").evaluate(node=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
     return {tops:["band-home-month","band-show-leadership","band-show-troop-meetings"].map(id=>rect(id).top+rect(id).height/2),width:node.clientWidth,scroll:node.scrollWidth,body:document.documentElement.scrollWidth,viewport:innerWidth};
