@@ -21,7 +21,11 @@ test("Posts and assigned chat rooms share one user navigation and submenu",()=>{
  assert.ok(js.includes('b.addEventListener("click",()=>onRoomSelection(r.id))'));
  assert.ok(!h.includes('id="cr-room"'));
  assert.ok(h.includes('class="pc-layout"')&&h.includes('class="pc-submenu"')&&h.includes('class="pc-content"'));
- assert.ok(app.includes('managedChat.open(roomId)')&&app.includes('managedChat.selectRoom(roomId)'));
+ // Explicit destinations take precedence over remembered rooms; both still
+ // go through the managed-chat controller's current membership checks.
+ assert.ok(app.includes('managedChat.open(roomId??pageState.get("chat-room")??null)')&&app.includes('managedChat.selectRoom(roomId)'));
+ assert.ok(js.includes('if(rooms.some(r=>r.id===roomId&&r.available))selected=roomId;'));
+ assert.ok(js.includes('rooms.find(r=>r.id===saved&&r.available)'));
  assert.ok(app.includes('el("pc-tab-post").hidden=!postsChatsAvailable;'));
  assert.ok(js.includes("if(!rooms.some(r=>r.id===id))return;"));
  assert.ok(js.includes('el("cr-managed-conversation").hidden=!active||!room;'));
