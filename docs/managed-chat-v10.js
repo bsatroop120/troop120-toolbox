@@ -1,6 +1,6 @@
 "use strict";
 // Explicitly invited, continuously checked, supervised rooms. No direct-message endpoint.
-window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAvailability,onRoomSelection=()=>{}}){
+window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAvailability,onRoomSelection=()=>{},pageState}){
  const panel=el("chat-rooms-panel"),list=el("cr-messages"),picker=el("pc-room-list"),text=el("cr-message"),form=el("cr-form");
  const make=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
  let refreshPending=false;
@@ -138,7 +138,7 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
      if(!room){clearConversation();say("Room access removed.",true);}
      else if(!room.available&&(rows.length||text.value||participantNames.length)){const locked=selected;clearConversation();selected=locked;seq++;}
     }
-    if(!selected&&rooms.some(r=>r.available)){selected=rooms.find(r=>r.available).id;seq++;}
+    if(!selected&&rooms.some(r=>r.available)){const saved=pageState?.get("chat-room");selected=rooms.find(r=>r.id===saved&&r.available)?.id||rooms.find(r=>r.available).id;seq++;}
     paintRooms();controls();showSelected();
     if(rooms.some(r=>r.id===selected&&r.available))await readRoom();
     else if(selected)say("This room is locked. Contact an administrator.",true);
@@ -155,15 +155,16 @@ window.createBasecampManagedChat=function({client,el,getUnit,getGeneration,onAva
  function open(roomId=null){
   if(!session()||active)return;
   active=true;clearConversation();
-  if(rooms.some(r=>r.id===roomId))selected=roomId;
+  if(rooms.some(r=>r.id===roomId&&r.available))selected=roomId;
   else selected=rooms.find(r=>r.available)?.id||null;
+  if(selected)pageState?.set("chat-room",selected);
   seq++;paintRooms();controls();showSelected();say("Checking room access…");void refresh();
  }
  function selectRoom(id){
   if(!session()||!active||busy||id===selected||!actions.canSwitch())return;
   if(!rooms.some(r=>r.id===id))return;
   if(text.value.trim()&&!window.confirm("Discard your unsent message?"))return;
-  clearConversation();selected=id;seq++;paintRooms();controls();showSelected();
+  clearConversation();selected=id;pageState?.set("chat-room",id);seq++;paintRooms();controls();showSelected();
   if(rooms.some(r=>r.id===selected&&r.available)){say("Loading chat…");void readRoom();}
   else say("This room is locked. Contact an administrator.",true);
  }

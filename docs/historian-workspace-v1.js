@@ -1,7 +1,7 @@
 "use strict";
 (function(root){
  const m=root.BasecampHistorianModel;
- root.createBasecampHistorian=function({client,container,getUnit,getGeneration,getActor,getCalendarEvents,takeAttendance,canTakeAttendance}){
+ root.createBasecampHistorian=function({client,container,getUnit,getGeneration,getActor,getCalendarEvents,takeAttendance,canTakeAttendance,pageState}){
   const doc=container.ownerDocument,make=(tag,t="",cls="")=>{const e=doc.createElement(tag);if(t)e.textContent=t;if(cls)e.className=cls;return e;};
   const button=(t,fn,primary=false)=>{const b=make("button",t,primary?"":"secondary");b.type="button";b.addEventListener("click",fn);return b;};
   const label=(name,input)=>{const field=make("label",name,"field");field.append(input);return field;};
@@ -33,8 +33,11 @@
    const years=[...new Set(rows.map(r=>m.dateKey(r.starts_at).slice(0,4)).filter(Boolean))].sort().reverse();
    const tags=[...new Set(rows.flatMap(r=>r.tags||[]))].sort(),categories=[...new Set(rows.map(r=>r.category).filter(Boolean))].sort();
    const year=select([["","All Years"],...years.map(t=>[t,t])]),tag=select([["","All Tags"],...tags.map(t=>[t,t])]),category=select([["","All Categories"],...categories.map(t=>[t,t])]);
+   const saved=pageState?.get("historian-filters");
+   if(saved){search.value=saved.search||"";for(const [input,value] of [[year,saved.year],[tag,saved.tag],[category,saved.category]])if([...input.options].some(o=>o.value===value))input.value=value;}
+   const remember=()=>pageState?.set("historian-filters",{search:search.value,year:year.value,tag:tag.value,category:category.value});
    const filters=make("div","","historian-filters"),grid=make("div","","historian-filters-row"),list=make("div","","historian-events");
-   filters.append(search);grid.append(label("Year",year),label("Tags",tag),label("Event Categories",category),button("Clear Filters",()=>{search.value=year.value=tag.value=category.value="";void draw();}));
+   filters.append(search);grid.append(label("Year",year),label("Tags",tag),label("Event Categories",category),button("Clear Filters",()=>{search.value=year.value=tag.value=category.value="";remember();void draw();}));
    filters.append(grid);const historySection=make("section","","historian-section");historySection.append(make("h3","History Archive","historian-section-title"),filters,list);
    if(level>=2&&write){const docs=make("section","","historian-section historian-docs"),head=make("div","","historian-toolbar");
     head.append(make("h3","Available Google Documents","historian-section-title"),button("Refresh",()=>void refreshArchive()));docs.append(head,make("p",available.length+" unused editable document"+(available.length===1?"":"s")+" available.","small"));
@@ -58,7 +61,7 @@
      const results=await Promise.all(remaining.slice(i,i+3).map(async r=>{try{if(!cache.has(r.id)){const d=await call("historian-read",{record_id:r.id});cache.set(r.id,String(d.full_text||"").toLowerCase());}return terms.every(t=>cache.get(r.id).includes(t))?r:null;}catch{incomplete=true;return null;}}));found.push(...results.filter(Boolean));}
     if(ticket===searchSerial&&active&&valid()){render(m.filterRecords(found));if(incomplete)list.append(make("p","Some documents could not be searched.","small"));}
    }
-   let debounce;search.addEventListener("input",()=>{clearTimeout(debounce);debounce=setTimeout(()=>void draw(),350);});for(const x of [year,tag,category])x.addEventListener("change",()=>void draw());void draw();
+   let debounce;search.addEventListener("input",()=>{remember();clearTimeout(debounce);debounce=setTimeout(()=>void draw(),350);});for(const x of [year,tag,category])x.addEventListener("change",()=>{remember();void draw();});void draw();
   }
   async function open(){if(handoff&&record&&valid()){active=true;handoff=false;showEditor();changed();return;}
    reset();active=true;scope=context();const n=seq;container.append(make("h2","Historian"));status=make("p","Loading troop history…","status");container.append(status);

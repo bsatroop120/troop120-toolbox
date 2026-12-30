@@ -1,5 +1,5 @@
 "use strict";
-window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGeneration,canAdmin=()=>false,openEvent=()=>{}}){
+window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGeneration,canAdmin=()=>false,openEvent=()=>{},pageState}){
  const model=window.BasecampAnnualModel,legacyLabels={scoutbook:"Scoutbook",band:"BAND",google:"Google Calendar"};
  const legacyKeys=Object.keys(legacyLabels),selected=Object.create(null),types=Object.create(null);
  let catalog=model.defaultCatalog(),definitions=model.catalogMap(catalog);
@@ -327,7 +327,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      el("annual-calendar-reset-filters").disabled=false;
      preferenceMessage(saved?"Your filters are saved to your account.":"Saved filters unavailable; changes apply to this visit only.",!saved);
      yearSelect().replaceChildren(...Array.from({length:count+2},(_,i)=>current-count+i).map(y=>new Option(y+"–"+(y+1),String(y))));
-     yearSelect().value=String(chosen);
+     yearSelect().value=String(chosen);pageState?.set("annual-year",chosen);
      loaded=true;filters();render();message(data.status+(data.catalogAvailable?"":" • Event type settings unavailable; using standard colors."),data.hasError||!data.catalogAvailable,true);
      if(allowAuto&&chosen===current&&supplementalAvailable&&keys.some(model.isSupplementalSource)){
        const savedEdit=editSeq;

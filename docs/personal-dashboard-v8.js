@@ -40,7 +40,7 @@ window.BasecampPersonalDashboardRules=(()=>{
  }
  return {authorizedTarget,familyTargets,rankSummary,badgeSummary,partialCount,badgeMetrics,reportStates,personalRSVP,eventRows};
 })();
-window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getGeneration,getCache=()=>null,getOwnScoutId,getOwnAdultId,canOpen,navigate,openEvent,openPacking,eventWhen,dateKey,readResponsibility,responsibilityText,positionName}){
+window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getGeneration,getCache=()=>null,pageState,getOwnScoutId,getOwnAdultId,canOpen,navigate,openEvent,openPacking,eventWhen,dateKey,readResponsibility,responsibilityText,positionName}){
  const R=window.BasecampPersonalDashboardRules,SB=window.BasecampScoutbookOverlay,key=window.BasecampRSVPRules.key;
  const home=el("home-personal-dashboard"),family=el("family-personal-dashboard"),shortcut=el("home-family-dashboard"),openShortcut=el("dashboard-personal-open"),arrows=el("dashboard-personal-arrows"),previous=el("dashboard-personal-prev"),next=el("dashboard-personal-next");
  let mode=null,targets=[],target=null,session=null,seq=0,eventSeq=0,authorized=false,events,signature="",eventSignature=null,slots=null,homeState=null;
@@ -197,7 +197,7 @@ window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getG
   const notice=node("p","personal-dashboard-muted","Checking your personal access…");notice.setAttribute("role","status");detail.append(notice);
   try{
    if(!await verify(chosen.id)){if(valid(call))notice.textContent="Personal access is not currently available. Refresh or contact an administrator.";return;}
-   if(!valid(call))return;authorized=true;notice.remove();
+   if(!valid(call))return;authorized=true;if(mode==="family")pageState?.set("family-scout",chosen.id);notice.remove();
    if(mode==="scout"&&canOpen("my-scouts-panel"))head.append(action("Open My Scouting Trail",()=>navigate("my-scouts-panel",null,target.id)));
    const grid=node("div","personal-dashboard-grid"),[rank,rankBody]=panel("Rank advancement"),[badges,badgeBody]=panel("Merit badges"),[reports,reportBody]=panel("Leadership reports"),[activity,eventBody]=panel("Upcoming activities & preparation");
    slots={rank:rankBody,badges:badgeBody,reports:reportBody,events:eventBody};

@@ -1,6 +1,6 @@
 "use strict";
 // Reusable history filters: apply to the server query before pagination.
-window.createBasecampAttendanceHistoryFilters=function({el,prefix,onApply,onError}){
+window.createBasecampAttendanceHistoryFilters=function({el,prefix,onApply,onError,pageState}){
  const form=el(prefix+"-filters"),name=el(prefix+"-filter-name"),type=el(prefix+"-filter-type"),from=el(prefix+"-filter-from"),to=el(prefix+"-filter-to"),sort=el(prefix+"-filter-sort"),count=el(prefix+"-filter-count");
  const defaults=()=>({name:"",type:"",from:"",to:"",sort:"newest"});
  let applied=defaults(),disabled=true;
@@ -10,6 +10,11 @@ window.createBasecampAttendanceHistoryFilters=function({el,prefix,onApply,onErro
   type.replaceChildren(new Option("All types",""),...types.map(t=>new Option(t.name+(t.active?"":" (retired)"),t.code)));
   if(applied.type&&!types.some(t=>t.code===applied.type))applied.type="";
   type.value=applied.type;
+  const saved=pageState?.get(prefix);
+  if(saved){
+   applied={...defaults(),...saved,type:types.some(t=>t.code===saved.type)?saved.type:""};
+   name.value=applied.name;type.value=applied.type;from.value=applied.from;to.value=applied.to;sort.value=applied.sort;
+  }
  }
  function filtered(){return !!(applied.name||applied.type||applied.from||applied.to);}
  function setCount(shown,total){
@@ -30,10 +35,10 @@ window.createBasecampAttendanceHistoryFilters=function({el,prefix,onApply,onErro
   e.preventDefault();if(disabled)return;
   if(!from.checkValidity()||!to.checkValidity()||(from.value&&to.value&&from.value>to.value)){onError("Choose a valid date range. From date must not be after To date.");return;}
   applied={name:name.value.trim(),type:type.value,from:from.value,to:to.value,sort:["newest","oldest","name"].includes(sort.value)?sort.value:"newest"};
-  clearCount();onApply();
+  pageState?.set(prefix,applied);clearCount();onApply();
  });
  el(prefix+"-filter-clear").addEventListener("click",()=>{
-  if(disabled)return;applied=defaults();form.reset();clearCount();onApply();
+  if(disabled)return;applied=defaults();form.reset();pageState?.set(prefix,applied);clearCount();onApply();
  });
  return {controls,reset,setTypes,filtered,setCount,clearCount,query,criteria:()=>({...applied})};
 };

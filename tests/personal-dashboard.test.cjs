@@ -149,7 +149,7 @@ test("Upcoming Events annual calendar shortcut uses guarded dashboard routing wi
 test("browser history replaces sign-in, restores permitted routes, and preserves canceled edits",()=>{
  const create=require("../docs/browser-history-v1.js"),entries=[null],calls=[];
  let pos=0,onPop,allowed=true,visible=null;
- const win={history:{replaceState(s){entries[pos]=s;},pushState(s){entries.splice(++pos);entries[pos]=s;},go(delta){pos+=delta;onPop({state:entries[pos]});}},addEventListener(name,fn){assert.equal(name,"popstate");onPop=fn;}};
+ const win={history:{replaceState(s){entries[pos]=s;},pushState(s){entries.splice(++pos);entries[pos]=s;},go(delta){pos+=delta;onPop({state:entries[pos]});}},addEventListener(name,fn){if(name==="popstate")onPop=fn;}};
  const nav=create(win,(...args)=>{calls.push(args);if(!allowed)return false;visible=args[0];nav.record(args);return true;});
  nav.record(["dashboard"]);assert.equal(entries.length,1);
  nav.record(["dashboard"]);assert.equal(entries.length,1);
@@ -278,4 +278,25 @@ test("report publication clears only personal rank cache keys",async()=>{
  assert.equal(scope.isFresh("dashboard:personal-rank:a"),false);
  assert.equal(scope.isFresh("dashboard:personal-rank:b"),false);
  assert.equal((await scope.read("dashboard:counts",()=>99)).value,3);
+});
+
+
+test("page state is session scoped, bounded, and restores scroll after content arrives",()=>{
+ const create=require("../docs/browser-history-v1.js"),listeners={},observers=[];
+ class Observer{constructor(fn){this.fn=fn;observers.push(this);}observe(){}disconnect(){this.disconnected=true;}}
+ let desktop=true,top=0,max=500;
+ const pane={get scrollTop(){return top;},set scrollTop(v){top=Math.min(v,max);}};
+ const win={history:{},scrollY:0,scrollTo(x,y){this.scrollY=y;},matchMedia(){return {matches:desktop};},addEventListener(k,fn){listeners[k]=fn;},MutationObserver:Observer,ResizeObserver:Observer};
+ const nav=create(win,()=>true),state=nav.pageState,content={hidden:false};
+ state.set("filter","ignored");assert.equal(state.get("filter"),undefined);
+ state.bind("actor","unit",1);state.set("filter",{year:2025});const value=state.get("filter");value.year=2026;assert.equal(state.get("filter").year,2025);
+ state.enter("events",pane,content);pane.scrollTop=360;state.leave();
+ max=80;pane.scrollTop=0;state.enter("events",pane,content);assert.equal(top,80);
+ max=500;observers.at(-1).fn();assert.equal(top,360);assert.ok(observers.at(-1).disconnected);
+ state.leave();desktop=false;state.enter("photos",pane,content);win.scrollY=280;state.leave();win.scrollY=0;state.enter("photos",pane,content);assert.equal(win.scrollY,280);
+ state.leave();desktop=true;max=10;state.enter("events",pane,content);listeners.wheel();assert.ok(observers.at(-1).disconnected);
+ state.bind("actor","unit",1);assert.equal(state.get("filter").year,2025);
+ state.bind("actor","other-unit",1);assert.equal(state.get("filter"),undefined);
+ state.set("filter",1);state.bind("other-actor","other-unit",1);assert.equal(state.get("filter"),undefined);
+ state.set("filter",2);nav.clear();assert.equal(state.get("filter"),undefined);
 });
