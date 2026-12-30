@@ -75,6 +75,7 @@ async function start() {
   let generation = 0;
   const browserHistory=window.createBasecampBrowserHistory(window,(...args)=>openPanel(...args));
   let currentUser = null;
+  let sessionActor=null,accessRetry=false,rendering=false,startingSession=true,sessionCheck=null,signingOut=false,sessionRevision=0,sessionRecheck=false;
   let postsChatsAvailable=false,managedChatAvailable=false,communicationTab=null;
   const postsChats=window.createBasecampPostsChats({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation});
   const managedChat=window.createBasecampManagedChat({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation,onAvailability:setManagedChatNavigation,onRoomSelection:selectCommunicationRoom});
@@ -395,6 +396,7 @@ async function start() {
     el("request-submit").disabled = false;
   }
   function signedOut(text, error = false) {
+    sessionActor=null;accessRetry=false;rendering=false;sessionRevision++;
     generation++;
     clearWorkspace();
     el("main").classList.remove("workspace");
@@ -4196,6 +4198,7 @@ async function start() {
   async function render(session,registrationName="") {
     if (!session) { signedOut("Ready to sign in."); return; }
     const ticket = ++generation;
+    sessionActor=session.user?.id||null;accessRetry=true;rendering=true;
     clearWorkspace();
     el("main").classList.add("workspace");
     emailAuth.clearLogin();
@@ -4212,7 +4215,7 @@ async function start() {
     try {
     const {data:userData,error:userError} = await client.auth.getUser();
     if (ticket !== generation) return;
-    if (userError || !userData?.user) {
+    if (userError || !userData?.user || userData.user.id!==sessionActor) {
       message("workspace-status","Unable to verify the account. Sign out and try again.",true);
       return;
     }
@@ -4234,6 +4237,7 @@ async function start() {
       }
     };
     const requestAccess=(notice="")=>{
+      accessRetry=false;
       showAccountTools(true);
       message("workspace-status",notice,!!notice);
       openPanel("access-panel");
@@ -4298,6 +4302,7 @@ async function start() {
       return;
     }
 
+    accessRetry=false;
     siteAdminMode=member.member_type==="adult"&&ownRoles.includes("admin");
     const capability=async name=>{try{const result=await client.rpc(name,{p_unit_id:unit.id});return result.error?null:result.data;}catch{return null;}};
     const rollout=window.BasecampAnnualCalendarRelease;
@@ -4468,7 +4473,7 @@ async function start() {
     } catch {
       if(ticket===generation)message("workspace-status","Unable to initialize Basecamp. Refresh or sign out and try again.",true);
     } finally {
-      if(ticket===generation)setAccessLoading(false);
+      if(ticket===generation){rendering=false;setAccessLoading(false);}
     }
   }
 
@@ -4512,6 +4517,7 @@ async function start() {
   });
   el("sign-out").addEventListener("click",async () => {
     if(!historian.canLeave()||!systemHealth.canLeave("sign-out")||!tripPlanner.canLeave("sign-out")||!branding.canLeave("sign-out")||!quickAccess.canLeave("sign-out")||!mySettings.canLeave("sign-out")||!issues.canLeave("sign-out")||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView("sign-out")||!mealPlanning.canLeave("sign-out")||!eventDetails.canLeave()||!eventChat.canLeave()||!chatAdmin.canLeave())return;
+    signingOut=true;sessionRevision++;
     const leavingPresence=presence.leave();
     ++generation;
     clearMyScouts(true);
@@ -4534,22 +4540,91 @@ async function start() {
     } catch {
       el("sign-out").disabled = false;
       message("workspace-status","Sign-out failed. Try again before leaving this computer.",true);
+    } finally {signingOut=false;}
+  });
+
+  // Never call the Auth API inside its auth-state callback (the SDK may hold
+  // its refresh lock). Read the authoritative storage after the callback.
+  // Renewals for the same identity must not reset navigation or unsaved work.
+  function reconcileSession(){
+    if(startingSession||signingOut||rendering||emailAuth.isLoginInProgress())return;
+    if(sessionCheck){sessionRecheck=true;return sessionCheck;}
+    const revision=sessionRevision;
+    sessionCheck=(async()=>{
+      try{
+        const {data,error}=await client.auth.getSession();
+        if(revision!==sessionRevision||signingOut||rendering||emailAuth.isLoginInProgress())return;
+        if(error){
+          if(error.name==="AuthSessionMissingError"||[400,401,403].includes(error.status)){
+            signedOut("Your session has ended. Sign in again.");return;
+          }
+          if(!sessionActor)message("status","Connection unavailable. Reconnecting when the connection returns.",true);
+          return;
+        }
+        const session=data?.session;
+        if(signingOut)return;
+        if(!session){
+          if(sessionActor||!el("workspace").hidden)signedOut("Signed out.");
+          else message("status","Ready to sign in.");
+          return;
+        }
+        if(sessionActor!==session.user?.id||accessRetry)await render(session);
+      }catch{
+        if(!sessionActor)message("status","Connection unavailable. Reconnecting when the connection returns.",true);
+      }
+    })().finally(()=>{
+      sessionCheck=null;
+      if(sessionRecheck){sessionRecheck=false;void reconcileSession();}
+    });
+    return sessionCheck;
+  }
+  function storedSessionChanged(raw){
+    if(startingSession||signingOut)return;
+    if(raw===null){
+      if(sessionActor||!el("workspace").hidden||emailAuth.isLoginInProgress())signedOut("Signed out.");
+      return;
     }
-  });
+    let actor;try{actor=JSON.parse(raw)?.user?.id;}catch{return;}
+    if(actor&&actor!==sessionActor){
+      // Clear the old account immediately, before verifying the new one.
+      if(sessionActor)signedOut("Verifying account...");
+      else sessionRevision++;
+      void reconcileSession();
+    }
+  }
+  authStorage.subscribe(storedSessionChanged);
   client.auth.onAuthStateChange(event => {
-    if(event === "SIGNED_OUT") signedOut("Signed out.");
+    if(event==="SIGNED_OUT")setTimeout(async()=>{
+      try{storedSessionChanged(await authStorage.storage.getItem(authStorage.storageKey));}catch{}
+    },0);
   });
+  window.addEventListener("online",()=>void reconcileSession());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)void reconcileSession();});
+
   const query = new URLSearchParams(location.search);
   const fragment = new URLSearchParams(location.hash.slice(1));
   const callbackError = query.has("error") || fragment.has("error");
   const callbackCode = query.has("code");
-  const {data,error} = await client.auth.getSession();
-  if(callbackError || error || (callbackCode && !data?.session)) {
+  let data,error;
+  try{({data,error}=await client.auth.getSession());}catch(e){error=e;}
+  if(callbackError || (callbackCode && (error || !data?.session))) {
     if(callbackError || callbackCode) history.replaceState(null,"",location.pathname);
+    startingSession=false;
     signedOut("Sign-in did not complete. Use your authorized account and try again.",true);
     return;
   }
+  if(error){
+    startingSession=false;setAccessLoading(false);
+    if(error.name==="AuthSessionMissingError"||[400,401,403].includes(error.status)){
+      signedOut("Your session has ended. Sign in again.");return;
+    }
+    message("status","Connection unavailable. Reconnecting when the connection returns.",true);
+    return;
+  }
   await render(data?.session);
+  startingSession=false;
+  // Reconcile any cross-tab change received while initial access was checked.
+  try{storedSessionChanged(await authStorage.storage.getItem(authStorage.storageKey));}catch{}
   // A fragment may prefill a private admin form, but never saves or shares anything automatically.
   if(fragment.get("resource-draft")==="new-scouts-parents"){
     history.replaceState(null,"",location.pathname+location.search);

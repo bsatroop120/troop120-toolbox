@@ -187,5 +187,5 @@ window.createBasecampEmailAuth=function({client,el,message,getGeneration,getCurr
  el("email-auth-resend").addEventListener("click",sendCode);
  el("email-auth-cancel-code").addEventListener("click",()=>chooseMode("choice"));
  el("email-auth-profile-form").addEventListener("submit",savePassword);
- return {resetLogin,clearLogin,lockForGoogle,clearProfile,showProfile};
+ return {resetLogin,clearLogin,lockForGoogle,clearProfile,showProfile,isLoginInProgress:()=>busy||!!registrationSession};
 };
