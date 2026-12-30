@@ -248,7 +248,7 @@
    opener=el("account-navigation").contains(document.activeElement)?el("account-toggle"):document.activeElement;
    closeAccount();body.replaceChildren(node("p","","Loading guides…"));dialog.showModal();close.focus();
    try{
-    if(!library)library=root.fetch("./learning-center-v1.md?v=3").then(r=>{if(!r.ok)throw Error();return r.text();}).catch(e=>{library=null;throw e;});
+    if(!library)library=root.fetch("./learning-center-v1.md?v=4").then(r=>{if(!r.ok)throw Error();return r.text();}).catch(e=>{library=null;throw e;});
     const [markdown,resolved]=await Promise.all([library,scope.resolve()]);
     if(!current())return false;
     const groups=catalog(markdown,resolved);

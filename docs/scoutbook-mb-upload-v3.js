@@ -1,5 +1,5 @@
 "use strict";
-window.createBasecampScoutbookMBUpload=function({client,el,message,getAdminUnit,getActor,getGeneration}){
+window.createBasecampScoutbookMBUpload=function({client,el,message,getAdminUnit,getActor,getGeneration,onReportChanged=()=>{}}){
  const MAX=2*1024*1024, panel=el("scoutbook-admin-panel"),fileInput=el("scoutbook-mb-csv-file");
  let sequence=0,ready=false,busy=false,report=null;
  const authorized=()=>!!getAdminUnit()&&!!getActor()&&!panel.hidden;
@@ -72,6 +72,7 @@ window.createBasecampScoutbookMBUpload=function({client,el,message,getAdminUnit,
    try{data=await rpc("upload_toolbox_scoutbook_mb_report",unit,args);}catch(e){if(e?.code!=="PGRST202"&&e?.code!=="42883")throw e;data=await rpc("save_toolbox_scoutbook_mb_report",unit,args);}
    if(!valid())return;
    if(!data||!validMeta(data))throw Error("Invalid metadata");
+   onReportChanged();
    report=data;fileInput.value="";show(window.basecampScoutbookAutomationSummary(data.automation));
    window.dispatchEvent(new CustomEvent("basecamp-scoutbook-mb-upload-complete",{detail:{unit,automation:data.automation??null}}));
   }catch(error){if(valid())show(explain(error,"Upload could not be confirmed. Refresh before retrying."),true);}
@@ -95,7 +96,7 @@ window.createBasecampScoutbookMBUpload=function({client,el,message,getAdminUnit,
   const id=report.id,{unit,valid}=ticket();busy=true;sync();show("Removing report…");
   try{
    await rpc("remove_toolbox_scoutbook_mb_report",unit,{p_report_id:id});
-   if(!valid())return;report=null;fileInput.value="";show("Stored merit badge report removed. Advancement data is unchanged.");
+   if(!valid())return;onReportChanged();report=null;fileInput.value="";show("Stored merit badge report removed. Advancement data is unchanged.");
   }catch(error){if(valid())show(explain(error,"Removal could not be confirmed. Refresh before retrying."),true);}
   finally{if(valid()){busy=false;render();}}
  });

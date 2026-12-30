@@ -1,20 +1,28 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
 const source=fs.readFileSync("docs/"+require("./active-assets.cjs").activeAsset("dashboard"),"utf8");
-function fixture(){
- const nodes={},requests=[],window={},state={unit:"one",generation:1,allowed:true,ids:["a"]};
+function fixture(cached=false){
+ const nodes={},requests=[],window={},state={unit:"one",generation:1,allowed:true,ids:["a"],now:0,counts:12},calls=[],opened=[];
  const document={hidden:false,addEventListener(name,fn){this[name]=fn;},createElement:()=>({
   dataset:{},children:[],append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},
-  querySelectorAll(){return [];},addEventListener(){},setAttribute(){}
+  querySelectorAll(){return [];},querySelector(){return document.createElement();},addEventListener(name,fn){this[name]=fn;},setAttribute(){},removeAttribute(){},toggleAttribute(){}
  })};
  const el=id=>nodes[id]??=document.createElement();
  vm.runInNewContext(source,{window,document});
- const client={rpc:async()=>({data:{items:[{sections:[{buttons:state.ids.map((id,i)=>({id,label:id,icon:"book",kind:"google-folder",dashboard:true,dashboardOrder:i+1,dashboardOpenBehavior:"newest-file"}))}]}]}}),
+ let cache=null;
+ if(cached){
+  vm.runInNewContext(fs.readFileSync("docs/application-cache-v1.js","utf8"),{window,structuredClone});
+  cache=window.createBasecampApplicationCache({now:()=>state.now}).bind("actor","one");
+ }
+ const client={rpc:async name=>{calls.push(name);
+ if(name==="get_toolbox_dashboard_counts")return {data:{active_scouts:state.counts,adult_leaders:2,active_patrols:1}};
+ if(name==="get_toolbox_dashboard_sb_report_dates")return {data:{advancement_uploaded_at:null,merit_badge_uploaded_at:null}};
+ return {data:{items:[{sections:[{buttons:state.ids.map((id,i)=>({id,label:id,icon:"book",kind:"google-folder",dashboard:true,dashboardOrder:i+1,dashboardOpenBehavior:"newest-file"}))}]}]}};},
  functions:{invoke:(_,args)=>new Promise(resolve=>requests.push({resolve,body:args.body}))}};
- const dashboard=window.createBasecampDashboard({client,el,icon:()=>"",getUnit:()=>state.unit,getGeneration:()=>state.generation,assignmentAvailable:()=>state.allowed});
- return {state,document,requests,refresh:dashboard.refreshConfiguredCards,
+ const dashboard=window.createBasecampDashboard({client,el,icon:()=>"",getUnit:()=>state.unit,getGeneration:()=>state.generation,getCache:()=>cache,canOpen:()=>true,openDashboardFile:(_button,file)=>opened.push(file),assignmentAvailable:()=>state.allowed});
+ return {state,document,requests,calls,opened,el,dashboard,refresh:dashboard.refreshConfiguredCards,
  card:i=>el("dashboard-configurable-cards").children[i],
- finish:async(i,name)=>{requests[i].resolve(name?{data:{file:{id:name,name,url:"https://example.invalid"}}}:{error:{status:403}});await new Promise(setImmediate);}};
+ finish:async(i,name,status=403)=>{requests[i].resolve(name?{data:{file:{id:name,name,url:"https://example.invalid"}}}:{error:{status}});await new Promise(setImmediate);}};
 }
 const label=card=>card.children[1].children[0].children[0].textContent;
 test("navigation readiness preserves an in-flight file on identical layout refresh",async()=>{
@@ -31,4 +39,33 @@ test("hidden tab resumes immediately and busy cards do not block siblings",async
  const f=fixture();f.document.hidden=true;f.state.ids=["a","b"];await f.refresh();assert.equal(f.requests.length,0);
  f.document.hidden=false;f.document.visibilitychange();await f.finish(1,"First");f.document.visibilitychange();
  assert.equal(f.requests.length,3);assert.equal(f.requests[2].body.button_id,"b");await f.finish(2,"Second");assert.equal(label(f.card(1)),"Second");
+});
+
+test("returning to Dashboard retains the same card and reads fresh cache; stale/manual refresh remains independent",async()=>{
+ const f=fixture(true);await f.dashboard.open();await f.finish(0,"Minutes");
+ const first=f.card(0),countCalls=()=>f.calls.filter(n=>n==="get_toolbox_dashboard_counts").length;
+ assert.equal(label(first),"Minutes");assert.equal(countCalls(),1);
+ assert.equal(f.el("dashboard-scout-count").textContent,"12");
+ f.el("dashboard-panel").hidden=true;f.dashboard.close();
+ f.el("dashboard-panel").hidden=false;await f.dashboard.open();
+ assert.equal(f.card(0),first);assert.equal(label(first),"Minutes");assert.equal(countCalls(),1);assert.equal(f.requests.length,1);
+ f.state.now=300000;f.state.counts=13;await f.dashboard.open();
+ assert.equal(label(first),"Minutes");assert.equal(countCalls(),2);
+ await f.finish(1,"Updated");assert.equal(label(first),"Updated");assert.equal(f.el("dashboard-scout-count").textContent,"13");
+ await f.dashboard.open(true);assert.equal(countCalls(),3);await f.finish(2,"Manual");
+ // A cached metadata card fetches the original authorized file again on click.
+ const click=first.children[2].click();await f.finish(3,"Manual");await click;
+ assert.equal(f.opened[0].url,"https://example.invalid");
+ f.dashboard.invalidate("counts");await f.dashboard.open();assert.equal(countCalls(),4);
+});
+
+test("uncached same-session reopen retains file on temporary provider failure but not denial or workspace reset",async()=>{
+ const f=fixture();await f.dashboard.open();await f.finish(0,"Minutes");
+ await f.dashboard.open();await f.finish(1,null,503);
+ assert.equal(label(f.card(0)),"Minutes");
+ await f.dashboard.open();await f.finish(2,null,403);
+ assert.equal(label(f.card(0)),"File unavailable");
+ await f.dashboard.open();await f.finish(3,"Fresh");
+ f.dashboard.reset();await f.dashboard.open();await f.finish(4,null,503);
+ assert.equal(label(f.card(0)),"Unable to load file");
 });

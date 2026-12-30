@@ -29,6 +29,10 @@ window.createBasecampApplicationCache=function({
    if(!isActive())return;
    for(const key of keys)entries.delete(key);
   }
+  function invalidatePrefix(prefix){
+   if(!isActive()||typeof prefix!=="string"||!prefix)return;
+   for(const key of entries.keys())if(key.startsWith(prefix))entries.delete(key);
+  }
   function load(key,entry,loader){
    if(entry.pending)return entry.pending;
    entry.pending=Promise.resolve().then(()=>{
@@ -73,7 +77,7 @@ window.createBasecampApplicationCache=function({
    assertEntry(key,entry);
    return {value:copy(value),stale:false,refresh:null};
   }
-  return Object.freeze({read,isFresh,invalidate,matches:(expectedActor,expectedUnit)=>isActive()&&actor===expectedActor&&unit===expectedUnit});
+  return Object.freeze({read,isFresh,invalidate,invalidatePrefix,matches:(expectedActor,expectedUnit)=>isActive()&&actor===expectedActor&&unit===expectedUnit});
  }
  return Object.freeze({bind,clear});
 };

@@ -25,7 +25,7 @@ test("Calendar controls have distinct panels and the hub stays highlighted on so
  assert.equal(api.selected({dataset:{panel:"resource-admin-panel",tool:"camping-gear"}},"resource-admin-panel","leadership-resources",true),false);
  assert.equal(api.selected({dataset:{panel:"leadership-reports-panel",tool:"plc"}},"leadership-reports-panel","plc",true),true);
  assert.match(app,/if\(!calendarSourcesAdmin\.canLeave\(id\)\|\|!tripPlanner\.canLeave\(id\)/);
- assert.match(app,/id==="scoutbook-calendar-admin-panel"\)void loadScoutbookCalendarAdmin/);
+ assert.match(app,/id==="scoutbook-calendar-admin-panel"\)\{dashboard\.invalidate\("scoutbook-calendar"\);void loadScoutbookCalendarAdmin\(generation\);\}else clearScoutbookCalendarAdmin\(\)/);
  assert.match(css,/#mobile-admin-navigation\.mobile-expanded>#admin-navigation/);
 });
 test("Expansion preferences are isolated by unit and administrator and tolerate unavailable storage",()=>{

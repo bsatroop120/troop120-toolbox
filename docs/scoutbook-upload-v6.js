@@ -9,7 +9,7 @@ window.basecampScoutbookAutomationSummary=function(result){
  if(result.advancement_invalid||result.merit_badge_invalid)text+=" One stored report could not be interpreted; its previous published data was preserved.";
  return text;
 };
-window.createBasecampScoutbookUpload=function({client,el,message,getAdminUnit,getActor,getGeneration}){
+window.createBasecampScoutbookUpload=function({client,el,message,getAdminUnit,getActor,getGeneration,onReportChanged=()=>{}}){
  const MAX=2*1024*1024, panel=el("scoutbook-admin-panel"),fileInput=el("scoutbook-csv-file");
  let sequence=0,ready=false,busy=false,report=null,preview=null;
  const authorized=()=>!!getAdminUnit()&&!!getActor()&&!panel.hidden;
@@ -85,6 +85,7 @@ window.createBasecampScoutbookUpload=function({client,el,message,getAdminUnit,ge
    try{data=await rpc("upload_toolbox_scoutbook_report",unit,args);}catch(e){if(e?.code!=="PGRST202"&&e?.code!=="42883")throw e;data=await rpc("save_toolbox_scoutbook_report",unit,args);}
    if(!valid())return;
    if(!data||!validMeta(data))throw Error("Invalid metadata");
+   onReportChanged();
    clearPreview();report=data;fileInput.value="";show(window.basecampScoutbookAutomationSummary(data.automation));
    if(data.automation)window.dispatchEvent(new Event("basecamp-scoutbook-reports-published"));
    matchStatus(window.basecampScoutbookAutomationSummary(data.automation));
@@ -109,7 +110,7 @@ window.createBasecampScoutbookUpload=function({client,el,message,getAdminUnit,ge
   const id=report.id,{unit,valid}=ticket();busy=true;sync();show("Removing report…");
   try{
    await rpc("remove_toolbox_scoutbook_report",unit,{p_report_id:id});
-   if(!valid())return;clearPreview();report=null;fileInput.value="";show("Stored report removed. Published data is unchanged.");
+   if(!valid())return;onReportChanged();clearPreview();report=null;fileInput.value="";show("Stored report removed. Published data is unchanged.");
   }catch(error){if(valid())show(explain(error,"Removal could not be confirmed. Refresh before retrying."),true);}
   finally{if(valid()){busy=false;render();}}
  });

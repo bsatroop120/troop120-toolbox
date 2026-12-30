@@ -40,7 +40,7 @@ window.BasecampPersonalDashboardRules=(()=>{
  }
  return {authorizedTarget,familyTargets,rankSummary,badgeSummary,partialCount,badgeMetrics,reportStates,personalRSVP,eventRows};
 })();
-window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getGeneration,getOwnScoutId,getOwnAdultId,canOpen,navigate,openEvent,openPacking,eventWhen,dateKey,readResponsibility,responsibilityText,positionName}){
+window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getGeneration,getCache=()=>null,getOwnScoutId,getOwnAdultId,canOpen,navigate,openEvent,openPacking,eventWhen,dateKey,readResponsibility,responsibilityText,positionName}){
  const R=window.BasecampPersonalDashboardRules,SB=window.BasecampScoutbookOverlay,key=window.BasecampRSVPRules.key;
  const home=el("home-personal-dashboard"),family=el("family-personal-dashboard"),shortcut=el("home-family-dashboard"),openShortcut=el("dashboard-personal-open"),arrows=el("dashboard-personal-arrows"),previous=el("dashboard-personal-prev"),next=el("dashboard-personal-next");
  let mode=null,targets=[],target=null,session=null,seq=0,eventSeq=0,authorized=false,events,signature="",eventSignature=null,slots=null,homeState=null;
@@ -78,7 +78,7 @@ window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getG
   }
   const detail=node("div","personal-dashboard-detail");root.append(detail);void selectTarget(initial);
  }
- async function openHome(id,name,hasFamily){
+ async function openHome(id,name,hasFamily,force=false){
   resetHomeSelection();
   const scout=!!id&&id===getOwnScoutId(),adult=getOwnAdultId(),unit=getUnit(),actor=getActor(),generation=getGeneration(),call=++seq;
   const summary=el("dashboard-personal-summary"),title=el("dashboard-personal-title");
@@ -133,10 +133,18 @@ window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getG
     const required=metric("required","Eagle Required","Earned Eagle-required categories out of 13; alternative badges count once per category.");
     identity.append(who,line,progressRow);entry.append(identity,metrics);summary.append(entry);
     try{
-     const result=await client.rpc("get_toolbox_scoutbook_advancement",{p_unit_id:unit,p_scout_id:row.id});
+     // Access and parental relationship checks above always execute live.
+     // Cache only the small display summary, never a Scoutbook report or roster.
+     const cache=getCache(),cacheKey="dashboard:personal-rank:"+row.id;
+     const fetchSummary=async()=>{
+      const result=await client.rpc("get_toolbox_scoutbook_advancement",{p_unit_id:unit,p_scout_id:row.id});
+      if(result.error)throw result.error;
+      const model=SB.model(result.data),r=R.rankSummary(model,SB);
+      return {rank:r?{highest:r.highest,next:r.next,stale:r.stale,total:r.total,done:r.done,badgeText:r.badgeText}:null,badges:R.badgeMetrics(model)};
+     };
+     const {rank,badges}=cache?(await cache.read(cacheKey,fetchSummary,{force:force||!cache.isFresh(cacheKey)})).value:await fetchSummary();
+     force=false;
      if(!current())return;
-     if(result.error){line.textContent="Advancement unavailable";return;}
-     const model=SB.model(result.data),rank=R.rankSummary(model,SB),badges=R.badgeMetrics(model);
      if(badges){earned.textContent=String(badges.earned);partials.textContent=String(badges.partials);required.textContent=badges.required+"/13";}
      if(!rank){line.textContent="No published advancement";return;}
      line.replaceChildren();

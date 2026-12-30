@@ -58,6 +58,8 @@ Open the link directly in your browser instead of inside a messaging app. Look f
 
 ## Dashboard
 
+When returning to the Dashboard, previously loaded card information can remain visible while newer information is checked. Use the Dashboard refresh control to request an immediate update. Account and family access checks still apply.
+
 ### Plan your week
 
 Start with **Next Event** and **Upcoming Events**. Open the event to confirm times, location and RSVP details. A leader can choose which activities appear in Next Event, so check the full list for meetings. Read **Announcements** for changes.

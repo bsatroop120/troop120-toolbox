@@ -42,7 +42,7 @@ test("active integration uses existing server checks and clears personal content
  const app=read("app-email-auth"),personal=read("personal-dashboard"),html=fs.readFileSync("docs/index.html","utf8");
  assert.ok(app.includes("personalDashboard.reset();"));
  assert.ok(app.includes("BasecampPersonalDashboardRules.familyTargets"));
- assert.ok(app.includes('personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit)'));
+ assert.ok(app.includes('personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit,refreshDashboard)'));
  assert.ok(personal.includes('client.rpc("get_toolbox_advancement_access"'));
  assert.ok(personal.includes('.eq("scout_member_id",id).in("relationship_type",["parent","guardian"])'));
  assert.ok(personal.includes('.eq("owner_member_id",id).eq("report_month"'));
@@ -170,7 +170,7 @@ test("sign-in and dashboard card requests have independent critical paths",()=>{
  assert.match(app,/Promise.all\(\[displayName,linkRequest\]\)/);
  assert.match(app,/performance.measure\("basecamp-auth-to-dashboard"/);
  assert.match(app,/administrationLayout.load\(\).then\(\(\)=>dashboard.refreshConfiguredCards\(\)\)/);
- assert.match(dashboard,/const tasks=\[\s*loadDashboardButtons\(unit,valid\),/);
+ assert.match(dashboard,/const tasks=\[\s*loadDashboardButtons\(unit,valid,force\),/);
 });
 
 // Shared session-cache foundation (also used by future Dashboard data loaders).
@@ -269,4 +269,13 @@ test("shared cache is linked before app initialization and bounded by verified w
  assert.match(app,/signingOut=true;sessionRevision\+\+;\s*clearApplicationCache\(\)/);
  assert.match(app,/if\(ticket!==generation\|\|currentUser!==user.id\)return;[\s\S]*?cacheScope=applicationCache.bind\(user.id,unit.id\)/);
  assert.doesNotMatch(cache,/localStorage|sessionStorage|indexedDB|setInterval|fetch\(/);
+});
+
+test("report publication clears only personal rank cache keys",async()=>{
+ const scope=sharedCache().bind("a","u");
+ await scope.read("dashboard:personal-rank:a",()=>1);await scope.read("dashboard:personal-rank:b",()=>2);await scope.read("dashboard:counts",()=>3);
+ scope.invalidatePrefix("dashboard:personal-rank:");
+ assert.equal(scope.isFresh("dashboard:personal-rank:a"),false);
+ assert.equal(scope.isFresh("dashboard:personal-rank:b"),false);
+ assert.equal((await scope.read("dashboard:counts",()=>99)).value,3);
 });
