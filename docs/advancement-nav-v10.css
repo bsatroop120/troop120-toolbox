@@ -3,15 +3,15 @@
 #advancement-navigation .advancement-nav-divider{border:0;border-top:2px solid var(--theme-border,#d4dfd3);margin:26px 0 16px}
 @media(max-width:900px){#advancement-navigation .advancement-nav-divider{margin:20px 0 12px}}
 
-/* External Playbook destinations use the same visual language as the workbook menu. */
-#advancement-navigation nav:is([aria-label="Playbook"],[data-custom-advancement-section]) .resource-external-link{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;min-height:48px;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--theme-deep,#234739);text-decoration:none;font-family:inherit;font-size:14px;font-weight:650;line-height:1.3;text-align:left}
-#advancement-navigation nav:is([aria-label="Playbook"],[data-custom-advancement-section]) .resource-external-link span{flex:1;min-width:0;overflow-wrap:break-word}
-#advancement-navigation nav:is([aria-label="Playbook"],[data-custom-advancement-section]) .resource-external-link svg{width:12px;height:12px;flex:0 0 12px;opacity:.7}
-#advancement-navigation nav:is([aria-label="Playbook"],[data-custom-advancement-section]) .resource-external-link:hover{background:var(--theme-selected,#dbe8d5);color:var(--theme-deep,#173b32);text-decoration:none}
-#advancement-navigation nav:is([aria-label="Playbook"],[data-custom-advancement-section]) .resource-external-link:focus-visible{outline:2px solid #bd952f;outline-offset:2px;background:var(--theme-selected,#dbe8d5)}
-@media(max-width:900px){#advancement-navigation nav:is([aria-label="Playbook"],[data-custom-advancement-section]) .resource-external-link{width:auto;max-width:100%;flex:0 1 auto}}
+/* External resource destinations use the same visual language as the workbook menu. */
+#advancement-navigation nav:is(#advancement-resource-links,[data-custom-advancement-section]) .resource-external-link{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;min-height:48px;padding:10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--theme-deep,#234739);text-decoration:none;font-family:inherit;font-size:14px;font-weight:650;line-height:1.3;text-align:left}
+#advancement-navigation nav:is(#advancement-resource-links,[data-custom-advancement-section]) .resource-external-link span{flex:1;min-width:0;overflow-wrap:break-word}
+#advancement-navigation nav:is(#advancement-resource-links,[data-custom-advancement-section]) .resource-external-link svg{width:12px;height:12px;flex:0 0 12px;opacity:.7}
+#advancement-navigation nav:is(#advancement-resource-links,[data-custom-advancement-section]) .resource-external-link:hover{background:var(--theme-selected,#dbe8d5);color:var(--theme-deep,#173b32);text-decoration:none}
+#advancement-navigation nav:is(#advancement-resource-links,[data-custom-advancement-section]) .resource-external-link:focus-visible{outline:2px solid #bd952f;outline-offset:2px;background:var(--theme-selected,#dbe8d5)}
+@media(max-width:900px){#advancement-navigation nav:is(#advancement-resource-links,[data-custom-advancement-section]) .resource-external-link{width:auto;max-width:100%;flex:0 1 auto}}
 
-/* Limit imported badges to six complete rows; Overview and Playbook stay outside this scroll area. */
+/* Limit imported badges to six complete rows; Overview and resources stay outside this scroll area. */
 #advancement-navigation #advancement-badge-navigation{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
 #advancement-navigation #advancement-imported-badges{--badge-row-height:48px;--badge-row-gap:3px;box-sizing:border-box;display:flex;flex-direction:column;flex-wrap:nowrap;gap:var(--badge-row-gap);max-height:calc(6 * var(--badge-row-height) + 5 * var(--badge-row-gap));min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--theme-primary,#78947e) transparent;scrollbar-gutter:stable}
 #advancement-navigation #advancement-imported-badges:empty{display:none}
@@ -19,16 +19,7 @@
 #advancement-navigation #advancement-imported-badges .advancement-badge-nav-name{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 #advancement-navigation #advancement-imported-badges button:focus-visible{outline-offset:-3px}
 
-/* Read the existing Drive PDF in place, without leaving advancement navigation. */
-.workspace-grid>.panel:has(#advancement-panel:not([hidden]) #scout-study-guide-content:not([hidden])){margin-top:12px;padding:12px 16px;min-width:0}
-#advancement-panel #advancement-workbook-content[hidden],#advancement-panel #scout-study-guide-content[hidden]{display:none!important}
-#scout-study-guide-content .scout-study-guide-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px}
-#scout-study-guide-content h2{margin:0;font-size:21px;color:var(--theme-deep,#173b32)}
-#scout-study-guide-content .scout-study-guide-original{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid var(--theme-border,#dce4da);border-radius:6px;font-weight:650;font-size:12px;text-decoration:none;color:var(--theme-deep,#234739)}
-#scout-study-guide-content .scout-study-guide-original:hover{background:var(--theme-selected,#dbe8d5)}
-#scout-study-guide-frame{display:block;box-sizing:border-box;width:100%;height:calc(100dvh - 205px);min-height:480px;border:1px solid var(--theme-border,#dce4da);border-radius:7px;background:#f5f6f4}
-#scout-study-guide-content .scout-study-guide-note{margin:8px 0 0;font-size:11px;color:#52615a}
-@media(max-width:600px){.workspace-grid>.panel:has(#advancement-panel:not([hidden]) #scout-study-guide-content:not([hidden])){padding:10px 12px;margin-top:8px}#scout-study-guide-frame{height:70vh;min-height:380px}}
+#advancement-panel #advancement-workbook-content[hidden]{display:none!important}
 
 #advancement-navigation .advancement-section-heading{white-space:nowrap;letter-spacing:.035em;font-size:11px;padding-inline:6px}
 #advancement-navigation nav:has(>button[data-rank]){gap:2px}
@@ -86,8 +77,7 @@
 #advancement-panel[data-desktop-advancement] #advancement-section-buttons img{width:30px;height:30px;object-fit:contain;flex:none}
 #advancement-panel[data-desktop-advancement] #advancement-section-buttons svg{width:24px;height:24px;flex:none}
 #advancement-panel[data-desktop-advancement] #advancement-navigation[hidden],
-#advancement-panel[data-desktop-advancement]:not([data-desktop-view="playbook"]) #advancement-navigation,
-#advancement-panel[data-desktop-advancement][data-desktop-guide-open] #advancement-navigation,
+#advancement-panel[data-desktop-advancement]:not([data-desktop-view="resources"]) #advancement-navigation,
 #advancement-panel[data-desktop-advancement] #advancement-navigation>nav[aria-label="Rank advancement"],
 #advancement-panel[data-desktop-advancement] #advancement-navigation>#advancement-badge-navigation,
 #advancement-panel[data-desktop-advancement] #advancement-navigation>.advancement-section-heading:not([data-custom-advancement-section]):not(:nth-of-type(3)),
@@ -106,3 +96,14 @@
  #advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-card{flex-direction:column;justify-content:center;text-align:center;gap:5px;min-height:76px;padding:8px 3px}
  #advancement-panel[data-desktop-advancement] #advancement-section-buttons .resource-center-name{font-size:12px}
 }
+
+/* The same configured destination controls as Navigation & Resources. */
+#advancement-resource-links[hidden],#advancement-section-buttons [hidden],[data-mobile-builtin-group][hidden]{display:none!important}
+#advancement-resource-links:has([data-saved-advancement-resource],#advancement-configured-resources > *)>.advancement-resources-empty{display:none}
+#advancement-panel[data-desktop-advancement] #advancement-resource-links:not([hidden]){display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+#advancement-configured-resources:empty{display:none!important}
+#advancement-configured-resources:not(:empty){display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+body #main #advancement-resource-links>.resource-external-link,body #main #advancement-resource-links #advancement-configured-resources>.resource-center-card{width:auto!important;min-height:36px;border-radius:999px;padding:7px 13px;flex:0 1 auto}
+#advancement-resource-links>p,#advancement-resource-links>details{flex-basis:100%}
+body.mobile-basecamp #workspace>#advancement-navigation[data-mobile-card-stage="resources"]>#advancement-resource-links:not([hidden]){display:flex!important;flex-wrap:wrap;gap:8px}
+body.mobile-basecamp #workspace>#advancement-navigation #advancement-resource-links :is(a,button):not([hidden]){width:auto;min-height:44px;border-radius:999px;flex-direction:row;padding:8px 12px}

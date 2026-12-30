@@ -59,8 +59,7 @@ function renderMobileRankProgress(ready=false){
   }
 }
 const badgeNav=el("advancement-imported-badges"),titleAction=el("advancement-title-action"),guidelinesDialog=el("mb-guidelines-dialog");
-let guideOpen=false,desktopPlaybookOpen=false;
-const studyGuidePreview="https://drive.google.com/file/d/1PsMu_2r-xBRXUa-u3bgORbAse_Ptqgn_/preview";
+let resourcesOpen=false;
 function textNode(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;}
 function mbButton(label,handler,secondary=true){const b=textNode("button",secondary?"secondary":"",label);b.type="button";b.dataset.mbAction="1";b.addEventListener("click",handler);return b;}
 function mbTrash(scout,w){
@@ -139,39 +138,27 @@ function renderBadgeNav(){
 }
 function markNavigation(){
   if(desktopButtons.length){
-    const view=desktopPlaybookOpen||guideOpen?"playbook":isMerit(rank)?"badges":"rank";
+    const view=resourcesOpen?"resources":isMerit(rank)?"badges":"rank";
     const panel=el("advancement-panel");
     panel.dataset.desktopView=view;
-    panel.toggleAttribute("data-desktop-guide-open",guideOpen);
     for(const button of desktopButtons)button.setAttribute("aria-pressed",String(button.dataset.advancementView===view));
   }
   for(const b of el("advancement-navigation").querySelectorAll("[data-rank],[data-mb-view]")){
-    if(!guideOpen&&(b.dataset.rank||b.dataset.mbView)===rank)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+    if(!resourcesOpen&&(b.dataset.rank||b.dataset.mbView)===rank)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
   }
-  const guide=el("scout-study-guide-nav");
-  if(guideOpen)guide.setAttribute("aria-current","page");else guide.removeAttribute("aria-current");
 }
-function showStudyGuide(show){
-  guideOpen=show;
-  desktopPlaybookOpen=!!desktopButtons.length&&show;
+function showResources(show){
+  resourcesOpen=show;
   el("advancement-workbook-content").hidden=show;
-  el("scout-study-guide-content").hidden=!show;
-  const frame=el("scout-study-guide-frame");
-  if(show){if(frame.getAttribute("src")!==studyGuidePreview)frame.src=studyGuidePreview;}
-  else frame.removeAttribute("src");
   markNavigation();
 }
-function openDesktopPlaybook(){
-  if(!desktopButtons.length||!active||!getUnit()||loading||!canLeave())return;
-  showStudyGuide(false);
-  desktopPlaybookOpen=true;
-  el("advancement-workbook-content").hidden=true;
-  markNavigation();
+function openDesktopResources(){
+  if(!desktopButtons.length||!active||!getUnit()||loading||!canLeave()||el("advancement-resource-links").hidden)return;
+  showResources(true);
 }
-function openStudyGuide(){
-  if(!active||!getUnit()||guideOpen||loading||!canLeave())return;
-  showStudyGuide(true);
-}
+new MutationObserver(()=>{
+  if(resourcesOpen&&el("advancement-resource-links").hidden)showResources(false);
+}).observe(el("advancement-resource-links"),{attributes:true,attributeFilter:["hidden"]});
  // Scoutbook owns progress; reviewed GitHub files provide the requirement structures.
 async function getCatalog(){return readPublishedCatalog("./merit-badge-catalog-v1.json");}
 async function getBrowseCatalog(){
@@ -213,7 +200,6 @@ function mayEditScout(id){
 function controls(){
   selector.disabled=loading||writing;
   for(const button of desktopButtons)button.disabled=loading||writing;
-  el("scout-study-guide-nav").disabled=loading||writing;
   const awaitingScout=mobileMode&&staff&&!selected;
   for(const b of el("advancement-navigation").querySelectorAll("[data-rank],[data-mb-view],[data-mobile-scout-required]"))b.disabled=loading||writing||awaitingScout;
   for(const root of [holder,titleAction])for(const b of root.querySelectorAll("[data-mb-action]"))b.disabled=loading||writing||!!(b.dataset.mbEditScout&&!mayEditScout(b.dataset.mbEditScout));
@@ -225,7 +211,7 @@ function controls(){
 function clearFields(){fields=[];groups=[];holder.replaceChildren();titleAction.replaceChildren();}
 function reset(){
   if(guidelinesDialog.open)guidelinesDialog.close();
-  showStudyGuide(false);
+  showResources(false);
   seq++;active=false;clearTimeout(timer);timer=null;writing=false;loading=false;paused=false;scouts=[];staff=false;selected="";reviewNote="";
   badgeRows=[];badgeReady=false;officialRows.clear();renderMobileRankProgress();renderBadgeNav();clearFields();selector.replaceChildren(new Option("Select Scout",""));el("advancement-review-choice").hidden=true;status("");controls();
 }
@@ -711,12 +697,12 @@ async function loadRank(){
   finally{if(valid(call,unit,ticket)){loading=false;controls();}}
 }
 async function open(next="rank-overview",preserve=""){
-  reset();active=true;const guide=next==="study-guide";showRank(guide?"rank-overview":next);selected=preserve;
-  if(!getUnit())return;if(guide){showStudyGuide(true);return;}await loadRank();
+  reset();active=true;showRank(next);selected=preserve;
+  if(!getUnit())return;await loadRank();
 }
 async function changeRank(next){
-  if(!active||loading||(mobileMode&&staff&&!selected)||(!Object.hasOwn(catalog,next)&&!isRankOverview(next)&&next!=="mb-overview"&&(!isBadge(next)||!allBadgeTitles().has(next.slice(3))))||(!guideOpen&&!desktopPlaybookOpen&&next===rank)||!canLeave())return;
-  if(guideOpen||desktopPlaybookOpen)showStudyGuide(false);
+  if(!active||loading||(mobileMode&&staff&&!selected)||(!Object.hasOwn(catalog,next)&&!isRankOverview(next)&&next!=="mb-overview"&&(!isBadge(next)||!allBadgeTitles().has(next.slice(3))))||(!resourcesOpen&&next===rank)||!canLeave())return;
+  if(resourcesOpen)showResources(false);
   showRank(next);await loadRank();
 }
 async function flush(){
@@ -744,10 +730,9 @@ async function flush(){
 for(const button of desktopButtons)button.addEventListener("click",()=>{
   if(button.disabled)return;
   const view=button.dataset.advancementView;
-  if(view==="playbook")openDesktopPlaybook();
+  if(view==="resources")openDesktopResources();
   else void changeRank(view==="rank"?"rank-overview":"mb-overview");
 });
-el("scout-study-guide-nav").addEventListener("click",openStudyGuide);
 el("mb-guidelines-close").addEventListener("click",()=>guidelinesDialog.close());
 el("mb-guidelines-close-bottom").addEventListener("click",()=>guidelinesDialog.close());
 el("advancement-badge-navigation").addEventListener("click",e=>{const b=e.target.closest("button[data-mb-view]");if(b&&!b.disabled)void changeRank(b.dataset.mbView);});

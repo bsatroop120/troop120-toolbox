@@ -12,7 +12,7 @@
  body.mobile-basecamp #workspace>.mobile-card-nav.mobile-cards-open:not(#advancement-navigation)>nav:not([hidden]),
  body.mobile-basecamp #workspace>#advancement-navigation[data-mobile-card-stage="rank"]>nav[aria-label="Rank advancement"]:not([hidden]),
  body.mobile-basecamp #workspace>#advancement-navigation[data-mobile-card-stage="badges"]>#advancement-badge-navigation:not([hidden]),
- body.mobile-basecamp #workspace>#advancement-navigation[data-mobile-card-stage="playbook"]>nav[aria-label="Playbook"]:not([hidden]),
+ body.mobile-basecamp #workspace>#advancement-navigation[data-mobile-card-stage="resources"]>#advancement-resource-links:not([hidden]),
  body.mobile-basecamp #workspace>#advancement-navigation>nav[data-custom-advancement-section][data-mobile-current]:not([hidden]),
  body.mobile-basecamp #workspace>#advancement-navigation[data-mobile-card-stage="home"]>.mobile-card-groups{
    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;max-height:none;overflow:visible
@@ -95,4 +95,4 @@
 }
 @media print{.mobile-card-heading,.mobile-card-back,.mobile-card-groups,.mobile-card-icon{display:none!important}}
 
-body.mobile-basecamp #advancement-navigation nav[data-custom-advancement-section]>.small,body.mobile-basecamp #advancement-navigation nav[data-custom-advancement-section]>details,body.mobile-basecamp #advancement-playbook-links>details{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+body.mobile-basecamp #advancement-navigation nav[data-custom-advancement-section]>.small,body.mobile-basecamp #advancement-navigation nav[data-custom-advancement-section]>details,body.mobile-basecamp #advancement-resource-links>details{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}

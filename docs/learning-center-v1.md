@@ -114,7 +114,7 @@ Enter notes beside each requirement or subrequirement. Use **Show Completed Requ
 
 ### Review with a leader
 
-Bring your notes to the person authorized to review the work. A saved note does not award credit. **Scoutbook** is the official advancement record. Check the report date if completed work has not appeared yet. Use the study guide or Playbook resources where available for extra practice.
+Bring your notes to the person authorized to review the work. A saved note does not award credit. **Scoutbook** is the official advancement record. Check the report date if completed work has not appeared yet. Open **Sites & Resources** (or your troop’s chosen tab name) for troop-provided links and study materials, if enabled.
 
 ## Pictures & Albums
 

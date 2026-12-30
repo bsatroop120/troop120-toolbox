@@ -158,7 +158,7 @@
     border-radius:2px;
     background:currentColor;
   }
-  #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid,
+  #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid,#advancement-configured-resources,
   #main .administration-navigation-page > .administration-group:not(.administration-attached-buttons),
   #main .administration-navigation-page > .administration-attached-buttons.administration-group {
     display:flex;
@@ -167,7 +167,7 @@
     gap:8px;
     max-width:960px;
   }
-  #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card,
+  #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card,#advancement-configured-resources > :is(button,a).resource-center-card,
   #main .administration-navigation-page > .administration-group > .administration-module,
   #main .administration-navigation-page > .administration-attached-buttons.administration-group > .administration-module {
     box-sizing:border-box;
@@ -187,12 +187,12 @@
     flex:0 0 100%;
   }
   @media(max-width:900px) {
-    #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid,
+    #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid,#advancement-configured-resources,
     #main .administration-navigation-page > .administration-group:not(.administration-attached-buttons),
     #main .administration-navigation-page > .administration-attached-buttons.administration-group {
       gap:8px;
     }
-    #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card,
+    #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card,#advancement-configured-resources > :is(button,a).resource-center-card,
     #main .administration-navigation-page > .administration-group > .administration-module,
     #main .administration-navigation-page > .administration-attached-buttons.administration-group > .administration-module {
       min-height:44px;
@@ -207,14 +207,14 @@
 /* Stronger layout overrides for the existing desktop layout and its mobile
    companion. Destination colors remain owned by the existing palette rules. */
 @media screen and (min-width:901px) {
-  body:not(.mobile-basecamp) #main :is(#workspace,.panel) :is(:is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid,.administration-navigation-page > .administration-group:not(.administration-attached-buttons),.administration-navigation-page > .administration-attached-buttons.administration-group) {
+  body:not(.mobile-basecamp) #main :is(#workspace,.panel) :is(:is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid,#advancement-configured-resources,.administration-navigation-page > .administration-group:not(.administration-attached-buttons),.administration-navigation-page > .administration-attached-buttons.administration-group) {
     display:flex!important;
     flex-wrap:wrap;
     align-items:center;
     grid-template-columns:none;
     gap:8px;
   }
-  body:not(.mobile-basecamp) #main :is(#workspace,.panel) :is(:is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-navigation-page > .administration-attached-buttons.administration-group > .administration-module) {
+  body:not(.mobile-basecamp) #main :is(#workspace,.panel) :is(:is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card,#advancement-configured-resources > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-navigation-page > .administration-attached-buttons.administration-group > .administration-module) {
     flex:0 1 auto;
     width:auto;
     min-height:36px;
@@ -222,14 +222,14 @@
   }
 }
 @media screen and (max-width:900px) {
-  body.mobile-basecamp #main :is(#workspace,.panel) :is(:is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid,.administration-navigation-page > .administration-group:not(.administration-attached-buttons),.administration-navigation-page > .administration-attached-buttons.administration-group) {
+  body.mobile-basecamp #main :is(#workspace,.panel) :is(:is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid,#advancement-configured-resources,.administration-navigation-page > .administration-group:not(.administration-attached-buttons),.administration-navigation-page > .administration-attached-buttons.administration-group) {
     display:flex!important;
     flex-wrap:wrap;
     align-items:center;
     grid-template-columns:none;
     gap:8px;
   }
-  body.mobile-basecamp #main :is(#workspace,.panel) :is(:is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-navigation-page > .administration-attached-buttons.administration-group > .administration-module) {
+  body.mobile-basecamp #main :is(#workspace,.panel) :is(:is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group > .resource-center-grid > :is(button,a).resource-center-card,#advancement-configured-resources > :is(button,a).resource-center-card,.administration-navigation-page > .administration-group > .administration-module,.administration-navigation-page > .administration-attached-buttons.administration-group > .administration-module) {
     flex:0 1 auto;
     width:auto;
     min-height:44px;

@@ -108,7 +108,7 @@
     advancement: [
       ["rank","Rank",null,null,["Rank advancement"]],
       ["badges","Merit Badges",null,null,["Merit badge workbooks"]],
-      ["playbook","Playbook"]
+      ["playbook","Sites & Resources"]
     ],
     desk: [
       ["information","Troop Information","[data-resource-builtin-section=troop-information]"],
@@ -244,6 +244,7 @@
     if (!topActions) editor.append(controls);
     editor.append(workspace, footer, status, dialog);
     let revision = 0, serial = 0, loaded = false, busy = false;
+    let membersReady=false;
     let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [];
     let catalogWarning="",editSession=0,catalogRequest=0,legacyHidden=[],managedNative=[];
     let navSaved=null,navDraft=null,navSaving=false;
@@ -305,6 +306,7 @@
         if(!["editable","extendable"].includes(mode))continue;
         let item=result.find(entry=>entry.anchor===anchor);
         if(!item){const prior=previous.find(entry=>entry.anchor===anchor);item=fresh(label,{...(prior?{id:prior.id}:{}),anchor,icon:glyph,roles:["everyone"],sections:[]});result.push(item);}
+        if(anchor==="advancement"){const slot=item.sections.find(section=>section.builtin==="playbook");if(slot?.label==="Playbook")slot.label="Sites & Resources";}
         const legacy=availablePlacements.filter(p=>legacyAreas[p.area]===anchor&&p.key?.startsWith("custom-")&&validId(p.key.slice(7))).map(p=>["resource-"+p.key.slice(7),p.title.slice(p.title.indexOf(" - ")+3)]);
         for(const [builtin,title] of [...protectedSections[anchor],...legacy]){
           if(!item.sections.some(section=>section.builtin===builtin)){
@@ -466,7 +468,30 @@
         if(branch.hidden!==hidden)branch.hidden=hidden;
       }
     }
+    function renderAdvancementResources(){
+      const nav=doc.getElementById("advancement-resource-links"),grid=doc.getElementById("advancement-configured-resources");
+      if(!nav||!grid)return;
+      const item=members.find(entry=>entry.anchor==="advancement");
+      const section=item?.sections.find(entry=>entry.builtin==="playbook");
+      const visible=membersReady&&!section?.hidden&&!suppressed.includes("advancement/playbook");
+      const label=section?.label&&section.label!=="Playbook"?section.label:"Sites & Resources";
+      nav.hidden=!visible;
+      nav.dataset.configuredTitle=section?"true":"";
+      nav.setAttribute("aria-label",label);
+      for(const heading of doc.querySelectorAll("[data-advancement-resources-heading]")){heading.hidden=!visible;if(heading.tagName==="H3")heading.textContent=label;}
+      const tab=doc.querySelector('[data-advancement-view="resources"]');
+      if(tab){tab.hidden=!visible;tab.querySelector(".resource-center-name").textContent=label;}
+      grid.replaceChildren();
+      if(visible&&section)for(const button of section.buttons.filter(button=>!button.hidden&&onSurface(button,"page")&&destinationAvailable(button))){
+        const control=destinationControl(item,section,button,false);
+        if(!control)continue;
+        control.className="resource-center-card";
+        control.replaceChildren(icon(button.icon),make("span",button.label,"resource-center-name"));
+        grid.append(control);
+      }
+    }
     function renderMembers(){
+      renderAdvancementResources();
       for(const [, ,key,,,selector] of nativeCatalog)for(const node of doc.querySelectorAll(selector))node.toggleAttribute("data-administration-native-managed",managedNative.includes(key));
       const roots=[nav,doc.getElementById("account-navigation")].filter(Boolean);
       for(const branch of parentBranches.keys())branch.remove();
@@ -536,10 +561,10 @@
         if(result.error||!Array.isArray(result.data?.items))throw Error("Navigation unavailable");
         const next=result.data.items,hidden=result.data.suppressed||[];
         const signature=JSON.stringify(next.flatMap(item=>item.sections.flatMap(section=>section.buttons.map(button=>[button.id,destinationAvailable(button)]))));
-        if(JSON.stringify(next)===JSON.stringify(members)&&JSON.stringify(hidden)===JSON.stringify(suppressed)&&JSON.stringify(result.data.managedNative||[])===JSON.stringify(managedNative)&&signature===permissionSignature){repositionBranches();return;}
-        members=next;suppressed=hidden;managedNative=result.data.managedNative||[];renderMembers();updateOpenPage();
+        if(membersReady&&JSON.stringify(next)===JSON.stringify(members)&&JSON.stringify(hidden)===JSON.stringify(suppressed)&&JSON.stringify(result.data.managedNative||[])===JSON.stringify(managedNative)&&signature===permissionSignature){repositionBranches();return;}
+        membersReady=true;members=next;suppressed=hidden;managedNative=result.data.managedNative||[];renderMembers();updateOpenPage();
       }catch{
-        if(matches()){members=[];activeDestination=null;renderMembers();updateOpenPage();}
+        if(matches()){membersReady=false;members=[];activeDestination=null;renderMembers();updateOpenPage();}
       }
     }
     function canOpenMemberPage(id){return !!members.find(item=>item.id===id&&!item.anchor&&!item.hidden);}
@@ -579,7 +604,7 @@
       }
       if(!item?.sections.length&&!["desk","leadership"].includes(builtin[0]))return;
       if(!item)return;
-      const sections=onboarding?item.sections.filter(section=>section.builtin===onboarding||(!section.builtin&&onboarding==="welcome")):item.sections;
+      const sections=onboarding?item.sections.filter(section=>section.builtin===onboarding||(!section.builtin&&onboarding==="welcome")):builtin[0]==="advancement"?item.sections.filter(section=>section.builtin!=="playbook"):item.sections;
       const cardPage=["desk","leadership"].includes(builtin[0]);
       const addition=memberPage({...item,sections},false,"everyone",packingDirectory||cardPage);
       addition.firstElementChild.remove();
@@ -1548,7 +1573,7 @@
           getAdminUnit()===unit ? Promise.all([read(true),listResources().catch(()=>null),listPacking().catch(()=>null),listPlacements().catch(()=>null)]) : null
         ]);
         if (matches() && !result.error && Array.isArray(result.data?.items)) {
-          members = result.data.items;
+          membersReady=true;members = result.data.items;
           suppressed = result.data.suppressed || [];
           managedNative=result.data.managedNative||[];
           renderMembers();updateOpenPage();
@@ -1631,13 +1656,13 @@
         try { member=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false}); } catch {}
         if (!matches()) return;
         if (member && !member.error && Array.isArray(member.data?.items)) {
-          members=member.data.items;
+          membersReady=true;members=member.data.items;
           suppressed=member.data.suppressed||[];
           managedNative=member.data.managedNative||[];
           renderMembers();updateOpenPage();
           status.textContent="Navigation layout saved.";
         }else{
-          members=[];activeDestination=null;renderMembers();updateOpenPage();
+          membersReady=false;members=[];activeDestination=null;renderMembers();updateOpenPage();
           status.textContent="Layout saved. Member navigation could not refresh; reload to verify.";
         }
         for(const id of removedResources){
@@ -1661,7 +1686,7 @@
       selected=defaultSelection;
       filter.value="";navSaved=navDraft=null;navSaving=false;navOrderStatus.textContent="";
       for(const group of doc.querySelectorAll("[data-administration-empty-group]"))group.removeAttribute("data-administration-empty-group");
-      draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
+      membersReady=false;draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
       pendingResources.clear();pendingUploads.clear();catalogWarning="";legacyHidden=[];managedNative=[];
       status.textContent="";
       if (dialog.open) dialog.close();

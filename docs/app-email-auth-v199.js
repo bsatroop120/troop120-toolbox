@@ -790,7 +790,7 @@ async function start() {
     if(id!=="dashboard-panel"){dashboard.reset();loginRace.close();}
     el("my-settings-navigation").hidden=id!=="my-settings-panel"||mode==="admin";
     el("advancement-navigation").hidden=id!=="advancement-panel";
-    if(id==="advancement-panel")void resources.openPlaybook();else resources.closePlaybook();
+    if(id==="advancement-panel")void resources.openAdvancementResources();else resources.closeAdvancementResources();
     if(id==="resource-center-panel")void resources.openDesk();else resources.closeDesk();
     resources.closeAdditionalArea();
     if(newParentsPanel)void resources.openAdditionalArea("new-scouts-parents",id);
@@ -800,7 +800,7 @@ async function start() {
     el("troop-desk-packing").hidden=!allowedPanels.has("packing-panel");
     el("packing-reader").hidden=!packingPanel||packingHome;
     if(packingHome)void resources.openAdditionalArea("packing-lists");
-    if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview","study-guide"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
+    if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview"].includes(tool)?tool:"rank-overview",scoutTarget||"");else advancement.reset();
     el("leadership-navigation").hidden=true;
     if(id!=="trip-planner-panel"&&id!=="trip-drive-admin-panel")tripPlanner.close();
     if(id!=="leadership-reports-panel"){historian.close();historyAttendanceEvent=null;advancementPlanning.close();leadershipReports.close();plcAgendas.close();meetingPlans.close();plcMinutes.close();attendance.close();quartermaster.reset();}
