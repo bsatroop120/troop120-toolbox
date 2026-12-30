@@ -80,11 +80,13 @@ async function start() {
   let cacheScope=null;
   function clearApplicationCache(){applicationCache.clear();cacheScope=null;pageState.clear();}
   const dashboardCache=()=>cacheScope?.matches(currentUser,mealUnit)?cacheScope:null;
-  async function dashboardRead(key,loader,force=false){
+  async function dashboardRead(key,loader,force=false,refreshes=null){
     const cache=dashboardCache();
     if(!cache)return loader();
     const full="dashboard:"+key;
-    return (await cache.read(full,loader,{force:force||!cache.isFresh(full)})).value;
+    const result=await cache.read(full,loader,{force:force||(!refreshes&&!cache.isFresh(full))});
+    if(result.refresh&&refreshes)refreshes.push(result.refresh);
+    return result.value;
   }
   let sessionActor=null,accessRetry=false,rendering=false,startingSession=true,sessionCheck=null,signingOut=false,sessionRevision=0,sessionRecheck=false;
   let postsChatsAvailable=false,managedChatAvailable=false,communicationTab=null;
@@ -186,7 +188,7 @@ async function start() {
   }
   const responsibilityPositions=new Map([["senior-patrol-leader","Senior Patrol Leader"],["assistant-senior-patrol-leader","Assistant Senior Patrol Leader"],["troop-guide","Troop Guide"],["quartermaster","Quartermaster"],["scribe","Scribe"],["historian","Historian"],["librarian","Librarian"],["chaplain-aide","Chaplain's Aide"],["instructor","Instructor"],["den-chief","Den Chief"],["outdoor-ethics","Outdoor Ethics Guide"],["webmaster","Webmaster"],["bugler","Bugler"],["oa-representative","Order of the Arrow Representative"],["junior-assistant-scoutmaster","Junior Assistant Scoutmaster"]]);
   const patrolResponsibilityPositions=new Map([["patrol-leader","Patrol Leader"],["assistant-patrol-leader","Assistant Patrol Leader"]]);
-  const resources=window.createToolboxResources({client,el,message,icon,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation,getLegacyUnit:()=>resourceLegacyUnit});
+  const resources=window.createToolboxResources({client,el,message,icon,getCache:dashboardCache,getUnit:()=>mealUnit,getAdminUnit:()=>canDelegate("resources")?adminUnit:null,getGeneration:()=>generation,getLegacyUnit:()=>resourceLegacyUnit});
   const administrationVisibility=window.createBasecampAdministrationVisibility({
     client, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null,
     getGeneration:()=>generation, editor:el("administration-visibility"), nav:el("navigation")
@@ -206,7 +208,7 @@ async function start() {
   const isGuideButton=button=>resourceLegacyUnit&&window.BasecampLearningLinks.isGuideButton(button);
   const administrationLayout=window.createBasecampAdministrationLayout({
     isGuideButton,isGuidePage:item=>resourceLegacyUnit&&window.BasecampLearningLinks.isGuidePage(item),openGuides:()=>learningCenter.open(),
-    client, icon, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
+    client, icon, getCache:dashboardCache, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
     readNavOrder:async()=>{if(!canDelegate("settings"))return null;const {data,error}=await client.from("toolbox_navigation_order").select("item_order").eq("unit_id",mealUnit).maybeSingle();if(error)throw error;return data?.item_order||appearanceDefaults;},
     writeNavOrder:async order=>{const unit=mealUnit,ticket=generation;if(!unit||unit!==adminUnit||!canDelegate("settings"))throw Error("Settings permission required");const {error}=await client.rpc("save_toolbox_navigation_order",{p_unit_id:unit,p_item_order:order});if(error)throw error;if(ticket!==generation||unit!==mealUnit)throw Error("Unit changed");appearanceSaved=order.slice();appearanceReady=true;appearanceLoadSerial++;appearanceLoading=false;applyAppearanceOrder();},
     afterNavRender:()=>{if(appearanceReady)applyAppearanceOrder();},
@@ -285,15 +287,15 @@ async function start() {
   const eagleResources=window.createBasecampEagleResources({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   let resourceLegacyUnit=false;
   let mealUnit = null, patrolNavRows=[],activePatrolId=null,patrolNavLoad=0,patrolNavRoles=[],patrolNavMemberType=null,ownPatrolId=null;
-  window.addEventListener("basecamp-scoutbook-reports-published",()=>dashboardCache()?.invalidatePrefix("dashboard:personal-rank:"));
-  const scoutbookUpload=window.createBasecampScoutbookUpload({client,el,message,onReportChanged:()=>{dashboard.invalidate("report-dates");dashboardCache()?.invalidatePrefix("dashboard:personal-rank:");},getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
-  const scoutbookMBUpload=window.createBasecampScoutbookMBUpload({client,el,message,onReportChanged:()=>{dashboard.invalidate("report-dates");dashboardCache()?.invalidatePrefix("dashboard:personal-rank:");},getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
+  window.addEventListener("basecamp-scoutbook-reports-published",()=>{dashboardCache()?.invalidatePrefix("dashboard:personal-rank:");dashboardCache()?.invalidatePrefix("advancement:official:");});
+  const scoutbookUpload=window.createBasecampScoutbookUpload({client,el,message,onReportChanged:()=>{dashboard.invalidate("report-dates");dashboardCache()?.invalidatePrefix("dashboard:personal-rank:");dashboardCache()?.invalidatePrefix("advancement:official:");},getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
+  const scoutbookMBUpload=window.createBasecampScoutbookMBUpload({client,el,message,onReportChanged:()=>{dashboard.invalidate("report-dates");dashboardCache()?.invalidatePrefix("dashboard:personal-rank:");dashboardCache()?.invalidatePrefix("advancement:official:");},getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
   const issues=window.createToolboxIssues({client,el,message,icon,closeAccount,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   el("mb-report-discrepancy").addEventListener("click",()=>{if(adminUnit&&unitAdminRoute("merit-badge-library-panel"))issues.openReport("Merit badge catalog discrepancy");});
   let rosterViewSeq=0,rosterViewRecord=null,rosterViewBusy=false;
   const mealPlanning=window.createToolboxMealPlanning({client,getUnit:()=>adminUnit,getMealUnit:()=>mealUnit,getGeneration:()=>generation,el,message,icon,
     onPatrolAccess:rows=>{patrolNavLoad++;setPatrolNavigation(rows)},
-    onPatrolChanged:()=>void loadPatrolNavigation(generation),
+    onPatrolChanged:()=>{dashboardCache()?.invalidatePrefix("patrol:");void loadPatrolNavigation(generation);},
     onEventBack:()=>openPanel("overview-panel",null,"troop")
   });
   let appearanceUnit=null,appearanceReady=false,appearanceLoading=false,appearanceSaved=[],appearanceLoadSerial=0;
@@ -335,7 +337,7 @@ async function start() {
   const quartermaster=window.createBasecampQuartermaster({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,admin:false,manage:()=>openPanel("quartermaster-admin-panel")});
   const quartermasterAdmin=window.createBasecampQuartermaster({client,el,message,getUnit:()=>adminUnit||leadershipUnit,getGeneration:()=>generation,admin:true});
   el("qma-back").addEventListener("click",()=>{if(!quartermasterAdmin.handleBack())openPanel("leadership-reports-panel","quartermaster","troop");});
-  const advancement=window.createBasecampAdvancement({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,getActor:()=>currentUser,getOwnScoutId:()=>ownScoutId,pageState});
+  const advancement=window.createBasecampAdvancement({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,getActor:()=>currentUser,getOwnScoutId:()=>ownScoutId,pageState,getCache:dashboardCache});
   let eagleUnit=null,eagleLoad=0,eagleRows=[];
   let eagleCanManage=false,eagleAdminLoad=0,eagleAdminRows=[],eagleAdminReady=false,eagleAdminBusy=false,eagleEditing=null;
   let announcementUnit=null,announcementCanView=false,announcementCanManage=false,announcementCanRemove=false,announcementReady=false,announcementBusy=false,announcementLoad=0,announcementRows=[],announcementEdit=null,announcementExpiryTimer=null,announcementLoginReady=false,announcementRichReady=false;
@@ -517,13 +519,13 @@ async function start() {
   }});
   const loginRace=window.createBasecampLoginRace({client,el,getCache:dashboardCache,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation});
   const personalDashboard=window.createBasecampPersonalDashboard({client,el,getCache:dashboardCache,pageState,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,getOwnScoutId:()=>ownScoutId,getOwnAdultId:()=>ownAdultId,canOpen:panel=>allowedPanels.has(panel),navigate:(panel,tool,scoutId)=>{openPanel(panel,tool,"troop",null,null,null,scoutId);if(!el(panel).hidden&&document.documentElement.dataset.mobilePreview==="true")document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel,tool}}));},openEvent:showEventDetails,openPacking:(category,id)=>{openPanel("packing-panel",category,"troop",null,null,id);if(!el("packing-panel").hidden)document.dispatchEvent(new CustomEvent("basecamp:dashboard-destination",{detail:{panel:"packing-panel",tool:category}}));},eventWhen:bandEventWhen,dateKey:bandLocalDateKey,readResponsibility,responsibilityText,positionName:code=>responsibilityPositions.get(code)||patrolResponsibilityPositions.get(code)||code});
-  const annualCalendar=window.createBasecampAnnualCalendar({client,el,getUnit:()=>calendarUnit,getActor:()=>currentUser,getGeneration:()=>generation,canAdmin:()=>canDelegate("events")&&!!adminUnit&&adminUnit===calendarUnit,pageState,openEvent:(e,year,sourceName)=>showEventDetails(e,"annual-calendar-panel",year,sourceName)});
+  const annualCalendar=window.createBasecampAnnualCalendar({client,el,getUnit:()=>calendarUnit,getActor:()=>currentUser,getGeneration:()=>generation,canAdmin:()=>canDelegate("events")&&!!adminUnit&&adminUnit===calendarUnit,pageState,getCache:dashboardCache,openEvent:(e,year,sourceName)=>showEventDetails(e,"annual-calendar-panel",year,sourceName)});
   const calendarSourcesAdmin=window.createBasecampCalendarSourcesAdmin({client,el,getUnit:siteAdminUnit,getActor:()=>currentUser,getGeneration:()=>generation,navigate:panel=>openPanel(panel,null,"admin")});
   const quickAccess=window.createBasecampQuickAccess({client,el,message,icon,personalDashboardLabel,getUnit:()=>appearanceUnit,getActor:()=>currentUser,getGeneration:()=>generation,canOpen:panel=>allowedPanels.has(panel),canAdmin:()=>siteAdminMode&&!!adminUnit&&adminUnit===appearanceUnit,canAction:id=>{const b=el(id);return !!b&&!b.hidden&&(id!=="profile-message-send"&&id!=="profile-message-read"||!el("profile-message-actions").hidden);},invokeAction:id=>el(id)?.click(),navigate:(panel,tool=null,mode="troop",patrolId=null)=>openPanel(panel,tool,mode,patrolId)});
   const presence=window.createBasecampPresence({client,el,getUnit:()=>mealUnit,getActor:()=>currentUser,getGeneration:()=>generation});
   const whatsNew=window.createBasecampWhatsNew({el,icon,canOpen:()=>!!currentUser&&!!mealUnit&&allowedPanels.has("profile-panel"),closeAccount});
   let learningIdentity=null;
-  const learningCenter=window.createBasecampLearningCenter({el,icon,closeAccount,reportProblem:()=>issueMessages.openCompose(),getScope:()=>{
+  const learningCenter=window.createBasecampLearningCenter({el,icon,closeAccount,getCache:dashboardCache,reportProblem:()=>issueMessages.openCompose(),getScope:()=>{
     const identity=learningIdentity;
     if(!identity||!currentUser||!mealUnit||identity.actor!==currentUser||identity.unit!==mealUnit||identity.generation!==generation)return null;
     return {...identity,resolve:async()=>{
@@ -862,13 +864,13 @@ async function start() {
     if(id==="issue-admin-panel")void issues.openAdmin();
     if(id==="admin-panel")dashboard.invalidate("counts");
     if(id==="scoutbook-admin-panel"){void scoutbookUpload.open();void scoutbookMBUpload.open();}else{scoutbookUpload.reset();scoutbookMBUpload.reset();}
-    if(id==="scoutbook-calendar-admin-panel"){dashboard.invalidate("scoutbook-calendar");void loadScoutbookCalendarAdmin(generation);}else clearScoutbookCalendarAdmin();
+    if(id==="scoutbook-calendar-admin-panel"){dashboardCache()?.invalidatePrefix("annual:scoutbook:");dashboard.invalidate("scoutbook-calendar");void loadScoutbookCalendarAdmin(generation);}else clearScoutbookCalendarAdmin();
     if(id==="attendance-admin-panel")void attendanceAdmin.open();else attendanceAdmin.reset();
     if(id==="quartermaster-admin-panel")void quartermasterAdmin.open();else quartermasterAdmin.reset();
     if(id==="trip-planner-panel")void tripPlanner.open(tool?.eventKey?tool:null);
     if(id==="trip-drive-admin-panel")void tripPlanner.openAdmin();
     if(id==="annual-calendar-panel")void annualCalendar.open(true,Number.isInteger(tool)?tool:pageState.get("annual-year")??null);else annualCalendar.reset();
-    if(id==="calendar-sources-admin-panel"){dashboard.invalidate("band","google-calendar","scoutbook-calendar");void calendarSourcesAdmin.open(tool);}else calendarSourcesAdmin.reset();
+    if(id==="calendar-sources-admin-panel"){dashboardCache()?.invalidatePrefix("annual:");dashboard.invalidate("band","google-calendar","scoutbook-calendar");void calendarSourcesAdmin.open(tool);}else calendarSourcesAdmin.reset();
     const refreshDashboard=id==="dashboard-panel"&&dashboard.takeManualRefresh();
     if(id==="dashboard-panel"){quickAccess.renderDashboard();dashboard.open(refreshDashboard);loginRace.refreshWeek(refreshDashboard);personalDashboard.openHome(ownScoutId,headerMemberName,!!familyUnit,refreshDashboard);void presence.heartbeat();void refreshPlcReminders();if(announcementReady)syncAnnouncementExpiry();}else clearPlcReminders();
     if(id!=="dashboard-panel"&&id!=="overview-panel"){
@@ -877,7 +879,7 @@ async function start() {
     }
     if(id==="overview-panel")void scoutbookSubscription.open();else scoutbookSubscription.reset();
     if(id==="dashboard-panel"||id==="overview-panel"||id==="band-admin-panel")void loadBand(generation,true,refreshDashboard);
-    if(id==="google-calendar-admin-panel"){dashboard.invalidate("google-calendar");void loadGoogleCalendarAdmin(generation);}else clearGoogleCalendarAdmin();
+    if(id==="google-calendar-admin-panel"){dashboardCache()?.invalidatePrefix("annual:google:");dashboard.invalidate("google-calendar");void loadGoogleCalendarAdmin(generation);}else clearGoogleCalendarAdmin();
     if(id==="google-drive-admin-panel")void loadGoogleDriveAdmin();else clearGoogleDriveAdmin();
     if(id==="historian-settings-panel")void historianSettings.open();else historianSettings.close();
     void rsvpSourceSettings.open(id);
@@ -1064,6 +1066,14 @@ async function start() {
     const name=p.name.trim().replace(/\s+patrol$/i,"").trim()||"Patrol";
     return name+(p.active?"":" (Archived)");
   }
+  // Do not cache the roster or its management access flag. Share concurrent
+  // live reads, and retain only an aggregate count for currently allowed patrols.
+  async function readPatrolRoster(unit,id){
+    const loader=async()=>{let r=await client.rpc("get_toolbox_patrol_roster_positions",{p_unit_id:unit,p_patrol_id:id});
+      if(r.error?.code==="PGRST202")r=await client.rpc("get_toolbox_patrol_roster",{p_unit_id:unit,p_patrol_id:id});
+      return r;};
+    const cache=dashboardCache();return cache?cache.share("patrol:live:"+id,loader):loader();
+  }
   let patrolCountSeq=0;
   function setPatrolNavigation(rows,failed=false){
     const countCall=++patrolCountSeq,unit=mealUnit,ticket=generation;
@@ -1099,10 +1109,12 @@ async function start() {
       const caption=document.createElement("span");caption.textContent=itemLabel();b.append(icon("people"),caption);
       // The authorized roster RPC counts active youth, even for read-only leaders.
       void (async()=>{try{
-        let r=await client.rpc("get_toolbox_patrol_roster_positions",{p_unit_id:unit,p_patrol_id:p.id});
-        if(r.error?.code==="PGRST202")r=await client.rpc("get_toolbox_patrol_roster",{p_unit_id:unit,p_patrol_id:p.id});
-        if(countCall!==patrolCountSeq||ticket!==generation||unit!==mealUnit||!b.isConnected)return;
-        if(!r.error&&r.data?.patrol_id===p.id&&Array.isArray(r.data.members))caption.textContent=itemLabel()+" ("+r.data.members.length+")";
+        const current=()=>countCall===patrolCountSeq&&ticket===generation&&unit===mealUnit&&b.isConnected&&patrolNavRows.some(row=>row.id===p.id);
+        const loader=async()=>{const r=await readPatrolRoster(unit,p.id);
+          if(r.error||r.data?.patrol_id!==p.id||!Array.isArray(r.data.members))throw Error("Count unavailable");return r.data.members.length;};
+        const cache=dashboardCache(),result=cache?await cache.read("patrol:count:"+p.id,loader):{value:await loader()};
+        if(current())caption.textContent=itemLabel()+" ("+result.value+")";
+        if(result.refresh){try{const count=await result.refresh;if(current())caption.textContent=itemLabel()+" ("+count+")";}catch{if(current())caption.textContent=itemLabel();}}
       }catch{/* Do not display a misleading zero when a count is unavailable. */}})();
       if(activePatrolId===p.id)b.setAttribute("aria-current","page");
       b.addEventListener("click",()=>openPanel("patrol-center-panel",null,"troop",p.id));
@@ -1167,8 +1179,7 @@ async function start() {
     await Promise.all(rows.map(async p=>{
       let result;
       try{
-        result=await client.rpc("get_toolbox_patrol_roster_positions",{p_unit_id:unit,p_patrol_id:p.id});
-        if(result.error?.code==="PGRST202")result=await client.rpc("get_toolbox_patrol_roster",{p_unit_id:unit,p_patrol_id:p.id});
+        result=await readPatrolRoster(unit,p.id);
       }catch{result={error:true};}
       return {p,result};
     })).then(results=>{
@@ -1301,7 +1312,7 @@ async function start() {
       const {error}=await client.rpc("save_toolbox_patrol_leadership",{p_unit_id:unit,p_patrol_id:patrolId,p_pl:pl,p_apl:apl,p_expected_pl:rosterPositionId("patrol-leader")||null,p_expected_apl:rosterPositionId("assistant-patrol-leader")||null});
       if(!valid())return;
       if(error)throw error;
-      rosterViewBusy=false;await loadRosterView(patrolId);
+      dashboardCache()?.invalidate("patrol:count:"+patrolId,"patrol:live:"+patrolId);rosterViewBusy=false;await loadRosterView(patrolId);
     }catch(e){if(valid())message("roster-view-status",e?.message==="Patrol leadership changed; refresh before saving"?"Leadership has changed. Refresh the roster before saving again.":"Unable to save leadership. Verify both Scouts are active members of this patrol.",true)}
     finally{if(valid()){rosterViewBusy=false;syncRosterControls()}}
   });
@@ -2203,6 +2214,7 @@ async function start() {
   });
   async function loadBand(ticket,allowAuto=true,force=false){
     const unit=bandUnit,call=++bandLoad,scope=el("band-admin-panel").hidden?"home":"admin";
+    const refreshes=[];
     const sameSession=()=>ticket===generation&&call===bandLoad&&unit===bandUnit;
     const valid=()=>sameSession()&&(scope==="home"?(!el("overview-panel").hidden||!el("dashboard-panel").hidden||!el("my-scouts-panel").hidden):!el("band-admin-panel").hidden);
     if(!unit||!valid())return;
@@ -2218,9 +2230,9 @@ async function start() {
           const result=await client.from("toolbox_band_events").select("events,refreshed_at").eq("unit_id",unit).maybeSingle();
           if(result.error)throw result.error;
           return {data:result.data,error:null};
-        },force).catch(error=>({data:null,error})):client.from("toolbox_band_events").select("events,refreshed_at").eq("unit_id",unit).maybeSingle(),
-        scope==="home"?dashboardRead("google-calendar",async()=>{const value=await window.BasecampEventSources.readGoogle(client,unit);if(!value)throw Error("Calendar unavailable");return value;},force).catch(()=>null):Promise.resolve(null),
-        scope==="home"?dashboardRead("scoutbook-calendar",async()=>{const value=await window.BasecampEventSources.readScoutbook(client,unit);if(!value)throw Error("Calendar unavailable");return value;},force).catch(()=>null):Promise.resolve(null),
+        },force,refreshes).catch(error=>({data:null,error})):client.from("toolbox_band_events").select("events,refreshed_at").eq("unit_id",unit).maybeSingle(),
+        scope==="home"?dashboardRead("google-calendar",async()=>{const value=await window.BasecampEventSources.readGoogle(client,unit);if(!value)throw Error("Calendar unavailable");return value;},force,refreshes).catch(()=>null):Promise.resolve(null),
+        scope==="home"?dashboardRead("scoutbook-calendar",async()=>{const value=await window.BasecampEventSources.readScoutbook(client,unit);if(!value)throw Error("Calendar unavailable");return value;},force,refreshes).catch(()=>null):Promise.resolve(null),
         scope==="home"?window.BasecampEventSources.readVisibility(client,unit):Promise.resolve(null)
       ]);
       const {data,error}=band;let google=initialGoogle,scoutbook=initialScoutbook,additional=null;
@@ -2290,13 +2302,19 @@ async function start() {
         }
       }
       if(scope==="home"&&!visibility)return;
+      if(refreshes.length){
+        // Present the authorized saved events first. A later successful
+        // refresh repaints through the normal visibility-checked route.
+        void Promise.all(refreshes).then(()=>{if(valid())void loadBand(ticket,allowAuto);}).catch(()=>{if(valid())message("band-home-status","Showing previous events; refresh will retry on the next visit.",true);});
+        return;
+      }
       if(scope==="home"&&allowAuto&&google&&(!google.refreshed_at||Date.now()-Date.parse(google.refreshed_at)>=15*60*1000)){
         try{
           const sync=await client.functions.invoke("google-calendar-refresh",{body:{unit_id:unit,mode:"auto"}});
           if(!valid())return;
           if(sync.error)throw Error("Google calendar sync unavailable");
           if(["updated","cached","disabled"].includes(sync.data?.status)){
-            dashboard.invalidate("google-calendar");
+            dashboard.invalidate("google-calendar");dashboardCache()?.invalidatePrefix("annual:google:");
             google=await window.BasecampEventSources.readGoogle(client,unit);
             if(!valid())return;display(error?null:data);
           }else if(sync.data?.status==="backoff"&&visibility.google)message("band-home-status","Google Calendar refresh will retry; showing available saved events.");
@@ -2308,7 +2326,7 @@ async function start() {
           if(!valid())return;
           if(sync.error)throw Error("Scoutbook calendar sync unavailable");
           if(["updated","cached","disabled"].includes(sync.data?.status)){
-            dashboard.invalidate("scoutbook-calendar");
+            dashboard.invalidate("scoutbook-calendar");dashboardCache()?.invalidatePrefix("annual:scoutbook:");
             scoutbook=await window.BasecampEventSources.readScoutbook(client,unit);
             if(!valid())return;display(error?null:data);
           }else if(sync.data?.status==="backoff"&&visibility.scoutbook)message("band-home-status","Scoutbook Calendar refresh will retry; showing available saved events.");
@@ -2322,7 +2340,7 @@ async function start() {
           const {data:result,error:syncError}=await client.functions.invoke("band-events-refresh",{body:{unit_id:unit,mode:"auto"}});
           if(!valid())return;
           if(syncError)throw Error("Automatic sync failed");
-          if(result?.status==="updated"||result?.status==="cached"){dashboard.invalidate("band");await loadBand(ticket,false,true);return;}
+          if(result?.status==="updated"||result?.status==="cached"){dashboard.invalidate("band");dashboardCache()?.invalidatePrefix("annual:band:");await loadBand(ticket,false,true);return;}
           if(result?.status==="busy"){
             for(let attempt=0;attempt<5;attempt++){
               await new Promise(resolve=>setTimeout(resolve,2000));
@@ -2357,7 +2375,7 @@ async function start() {
       }
       if(data?.status==="busy"){if(valid())message("band-admin-status","A calendar sync is already in progress. Reopen this page or retry shortly.");return;}
       if(data?.status!=="updated"||!data?.refreshed_at)throw Error("Sync failed");
-      if(valid()){dashboard.invalidate("band");await loadBand(ticket,false,true);}
+      if(valid()){dashboard.invalidate("band");dashboardCache()?.invalidatePrefix("annual:band:");await loadBand(ticket,false,true);}
     }catch{if(valid())message("band-admin-status","Unable to sync BAND events. Previous events are retained.",true);}
     finally{if(ticket===generation&&unit===bandUnit){bandBusy=false;el("band-refresh").disabled=!bandCanRefresh;}}
   });
@@ -2517,7 +2535,7 @@ async function start() {
       const {data,error}=await client.rpc("save_toolbox_google_calendar_settings",{p_unit_id:unit,p_feed_url:url||null,p_enabled:enabled});
       if(!googleCalendarAdminValid(ticket,unit,call))return;
       if(error||typeof data?.configured!=="boolean")throw Error();
-      googleCalendarAdminState=data;message("google-calendar-status",data.enabled?"Settings saved. Select Sync Now to import events.":"Google Calendar disabled. BAND remains active.");
+      dashboard.invalidate("google-calendar");dashboardCache()?.invalidatePrefix("annual:google:");googleCalendarAdminState=data;message("google-calendar-status",data.enabled?"Settings saved. Select Sync Now to import events.":"Google Calendar disabled. BAND remains active.");
     }catch{if(googleCalendarAdminValid(ticket,unit,call))message("google-calendar-status","Could not save settings. Check the private address and administrator access.",true);}
     finally{if(googleCalendarAdminValid(ticket,unit,call)){googleCalendarAdminBusy=false;renderGoogleCalendarAdmin();}}
   });
@@ -2534,7 +2552,7 @@ async function start() {
       const result=await client.rpc("get_toolbox_google_calendar_settings",{p_unit_id:unit});
       if(!googleCalendarAdminValid(ticket,unit,call))return;
       if(result.error)throw Error();
-      googleCalendarAdminState=result.data;message("google-calendar-status","Imported "+data.event_count+" Google Calendar events.");
+      dashboard.invalidate("google-calendar");dashboardCache()?.invalidatePrefix("annual:google:");googleCalendarAdminState=result.data;message("google-calendar-status","Imported "+data.event_count+" Google Calendar events.");
     }catch{if(googleCalendarAdminValid(ticket,unit,call))message("google-calendar-status","Sync failed. Check that the Google Calendar Edge Function is deployed and the private address is valid. Previous events are retained.",true);}
     finally{if(googleCalendarAdminValid(ticket,unit,call)){googleCalendarAdminBusy=false;renderGoogleCalendarAdmin();}}
   });
@@ -2578,7 +2596,7 @@ async function start() {
       const {data,error}=await client.rpc("save_toolbox_scoutbook_calendar_settings",{p_unit_id:unit,p_feed_url:url||null,p_enabled:enabled});
       if(!scoutbookCalendarAdminValid(ticket,unit,call))return;
       if(error||typeof data?.configured!=="boolean")throw Error();
-      scoutbookCalendarAdminState=data;message("scoutbook-calendar-status",data.enabled?"Settings saved. Select Sync Now to import events.":"Scoutbook Calendar disabled. Other calendars remain active.");
+      dashboard.invalidate("scoutbook-calendar");dashboardCache()?.invalidatePrefix("annual:scoutbook:");scoutbookCalendarAdminState=data;message("scoutbook-calendar-status",data.enabled?"Settings saved. Select Sync Now to import events.":"Scoutbook Calendar disabled. Other calendars remain active.");
     }catch{if(scoutbookCalendarAdminValid(ticket,unit,call))message("scoutbook-calendar-status","Could not save settings. Check the subscription address and administrator access.",true);}
     finally{if(scoutbookCalendarAdminValid(ticket,unit,call)){scoutbookCalendarAdminBusy=false;renderScoutbookCalendarAdmin();}}
   });
@@ -2595,7 +2613,7 @@ async function start() {
       const result=await client.rpc("get_toolbox_scoutbook_calendar_settings",{p_unit_id:unit});
       if(!scoutbookCalendarAdminValid(ticket,unit,call))return;
       if(result.error)throw Error();
-      scoutbookCalendarAdminState=result.data;message("scoutbook-calendar-status","Imported "+data.event_count+" Scoutbook Calendar events.");
+      dashboard.invalidate("scoutbook-calendar");dashboardCache()?.invalidatePrefix("annual:scoutbook:");scoutbookCalendarAdminState=result.data;message("scoutbook-calendar-status","Imported "+data.event_count+" Scoutbook Calendar events.");
     }catch{if(scoutbookCalendarAdminValid(ticket,unit,call))message("scoutbook-calendar-status","Sync failed. Check that the Scoutbook Calendar Edge Function is deployed and the subscription address is valid. Previous events are retained.",true);}
     finally{if(scoutbookCalendarAdminValid(ticket,unit,call)){scoutbookCalendarAdminBusy=false;renderScoutbookCalendarAdmin();}}
   });

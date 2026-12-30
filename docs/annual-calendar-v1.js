@@ -1,5 +1,5 @@
 "use strict";
-window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGeneration,canAdmin=()=>false,openEvent=()=>{},pageState}){
+window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGeneration,canAdmin=()=>false,openEvent=()=>{},pageState,getCache=()=>null}){
  const model=window.BasecampAnnualModel,legacyLabels={scoutbook:"Scoutbook",band:"BAND",google:"Google Calendar"};
  const legacyKeys=Object.keys(legacyLabels),selected=Object.create(null),types=Object.create(null);
  let catalog=model.defaultCatalog(),definitions=model.catalogMap(catalog);
@@ -192,6 +192,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
          :await client.rpc("save_toolbox_annual_calendar_event_type",{p_unit_id:u,p_source:e.source,p_year:year,p_event_key:e.event_key,p_event_type:next});
        if(!active())return;
        if(r.error||r.data?.event_key!==e.event_key||r.data?.override_type!==next)throw Error("save");
+       getCache()?.invalidate("annual:"+e.source+":"+year);
        events=events.map(item=>item.source===e.source&&item.event_key===e.event_key?{...item,override_type:next}:item);
        finishEventEdit(e.event_key);message("Event type saved. Calendar colors updated.");
      }catch{if(active()){editBusy=false;syncEditMode();save.disabled=select.disabled=choose.disabled=cancel.disabled=false;remove.disabled=remove.hidden;status.textContent="Could not save the event type. Reload and try again.";}}
@@ -206,6 +207,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
        const r=await client.rpc("remove_toolbox_annual_archived_event",{p_unit_id:u,p_expected_actor:a,p_source:e.source,p_year:year,p_event_key:e.event_key});
        if(!active())return;
        if(r.error||r.data!==true)throw Error("remove");
+       getCache()?.invalidate("annual:"+e.source+":"+year);
        events=events.filter(item=>!(item.source===e.source&&item.event_key===e.event_key&&item.archived===true));
        const old=coverage[e.source];if(old)coverage[e.source]={...old,archive_count:Math.max(0,Number(old.archive_count||0)-1)};
        finishEventEdit(e.event_key);message("Archived copy removed from Basecamp. Source calendar unchanged.");
@@ -260,18 +262,26 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    buildSheet(sheet(),year,{events,labels,coverage,sourceAccess,supplementalAvailable,holidayFeed,catalog},shown,types);
    printControls(printing||editBusy||!supplementalAvailable);
  }
- async function fetchYear(u,year,actor){
+ async function fetchYear(u,year,actor,refreshes=null,force=false){
    const catalogPromise=model.readCatalog(client,u,actor);
    const v=await window.BasecampEventSources.readVisibility(client,u);
    if(!v)throw Error("visibility");
    const legacyPromises=legacyKeys.filter(k=>v[k]).map(async k=>{
-     try{
+     const loader=async()=>{
        if(k!=="band"){
          const annual=await client.rpc("get_toolbox_annual_calendar_classified_year",{p_unit_id:u,p_source:k,p_year:year});
          if(!annual.error&&annual.data&&Array.isArray(annual.data.events)&&typeof annual.data.window_start==="string"&&typeof annual.data.window_end==="string")return {k,data:annual.data,annual:true};
        }
        const {data,error}=await client.from(k==="band"?"toolbox_band_events":"toolbox_"+k+"_calendar_events").select(k==="band"?"events,refreshed_at":"enabled,events,refreshed_at").eq("unit_id",u).maybeSingle();
-       return {k,data:!error&&data&&Array.isArray(data.events)&&(k==="band"||data.enabled===true)?data:null};
+       if(error)throw error;
+       return {k,data:data&&Array.isArray(data.events)&&(k==="band"||data.enabled===true)?data:null};
+     };
+     try{
+       const cache=getCache();
+       if(!cache||!refreshes||canAdmin()===true)return await loader(); // print and editor permissions always use live data
+       const result=await cache.read("annual:"+k+":"+year,async()=>{const result=await loader();if(!result.data)throw Error("Calendar snapshot unavailable");return {...result,data:{...result.data,can_manage_types:false}};},{force});
+       if(result.refresh)refreshes.push(result.refresh);
+       return result.value;
      }catch{return {k,data:null};}
    });
    const additional=client.rpc("get_toolbox_supplemental_calendar_classified_year",{p_unit_id:u,p_year:year,p_public_only:false});
@@ -302,22 +312,26 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
    }else status.push("Additional calendar access could not be verified. Printing is disabled until reloaded successfully.");
    return {catalog:sharedCatalog||model.defaultCatalog(),catalogAvailable:!!sharedCatalog,holidayFeed,labels:allLabels,visibility:allVisibility,sourceAccess:allAccess,coverage:allCoverage,events:allEvents,supplementalAvailable:available,status:status.join(" • ")||"No calendar sources enabled.",hasError:!available||legacy.some(r=>!r.data)||supplementalRows.some(({row})=>["failed","interrupted"].includes(row.sync_status))};
  }
- async function open(allowAuto=true,preferredYear=null){
+ async function open(allowAuto=true,preferredYear=null,force=false,background=false){
    const u=getUnit(),a=getActor(),g=getGeneration(),ticket=++seq;
    if(!u||!a||panel().hidden)return;
-   editMode=false;loaded=false;closeEditor();clearPrint();clearPreferences();printing=false;
+   const beforeEdit=editSeq;
+   if(!background){editMode=false;loaded=false;closeEditor();clearPrint();clearPreferences();printing=false;}
    if(u!==unitContext||a!==actorContext){for(const store of [selected,types])for(const k of Object.keys(store))delete store[k];unitContext=u;actorContext=a;}
-   loaded=false;visibility=null;events=[];coverage={};clearSources();sheet().replaceChildren();el("annual-calendar-filters").replaceChildren();printControls(true);message("Loading saved calendar events…");
+   if(!background){loaded=false;visibility=null;events=[];coverage={};clearSources();sheet().replaceChildren();el("annual-calendar-filters").replaceChildren();printControls(true);message("Loading saved calendar events…");}
    try{
      const current=model.currentYear(),previous=Number.isInteger(preferredYear)?preferredYear:+yearSelect().value;
      const retention=await client.rpc("get_toolbox_annual_calendar_retention",{p_unit_id:u});
      if(!valid(ticket,u,a,g))return;
      const count=!retention.error&&Number.isInteger(retention.data)&&retention.data>=1&&retention.data<=5?retention.data:5;
      const chosen=previous>=current-count&&previous<=current+1?previous:current;
-     const [data,saved]=await Promise.all([fetchYear(u,chosen,a),preferences.read({unit:u,actor:a,generation:g})]);
+     const refreshes=[];
+     const [data,saved]=await Promise.all([fetchYear(u,chosen,a,refreshes,force),preferences.read({unit:u,actor:a,generation:g})]);
      if(!valid(ticket,u,a,g))return;
+     if(background&&(editMode||editBusy||printing||editSeq!==beforeEdit||chosen!==+yearSelect().value))return;
      ({labels,visibility,sourceAccess,coverage,events,supplementalAvailable,holidayFeed}=data);keys=Object.keys(labels);catalog=data.catalog;definitions=model.catalogMap(catalog);
      // Only use preferences for sources independently authorized by the data read.
+     if(!background){
      for(const store of [selected,types])for(const k of Object.keys(store))delete store[k];
      preferencesReady=!!saved;
      if(saved){
@@ -328,15 +342,20 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
      preferenceMessage(saved?"Your filters are saved to your account.":"Saved filters unavailable; changes apply to this visit only.",!saved);
      yearSelect().replaceChildren(...Array.from({length:count+2},(_,i)=>current-count+i).map(y=>new Option(y+"–"+(y+1),String(y))));
      yearSelect().value=String(chosen);pageState?.set("annual-year",chosen);
+     }
      loaded=true;filters();render();message(data.status+(data.catalogAvailable?"":" • Event type settings unavailable; using standard colors."),data.hasError||!data.catalogAvailable,true);
+     if(refreshes.length){
+       const savedEdit=editSeq;
+       void Promise.all(refreshes).then(()=>{if(valid(ticket,u,a,g)&&!printing&&!editMode&&!editBusy&&editSeq===savedEdit&&chosen===+yearSelect().value)void open(false,chosen,false,true);}).catch(()=>{if(valid(ticket,u,a,g))message("Showing previously loaded calendar events; reopen or reload to retry.",true);});
+     }
      if(allowAuto&&chosen===current&&supplementalAvailable&&keys.some(model.isSupplementalSource)){
        const savedEdit=editSeq;
        const refresh=await window.BasecampSupplementalEvents.refreshDue(client,u);
        if(!valid(ticket,u,a,g)||printing||editSeq!==savedEdit||chosen!==+yearSelect().value)return;
-       if(refresh==="updated")void open(false);
+       if(refresh==="updated"&&!editMode&&!editBusy)void open(false,chosen,false,true);
        else if(refresh==="unavailable")message(data.status+" • Automatic refresh unavailable; showing authorized saved events.",true);
      }
-   }catch{if(valid(ticket,u,a,g))message("Calendar access could not be verified. Reopen or reload to retry.",true);}
+   }catch{if(valid(ticket,u,a,g)){if(background){loaded=false;visibility=null;events=[];coverage={};clearSources();sheet().replaceChildren();el("annual-calendar-filters").replaceChildren();printControls(true);}message("Calendar access could not be verified. Reopen or reload to retry.",true);}}
  }
  // Fit the full authorized calendar at the physical Letter width, rather
  // than fitting to the browser viewport. Only density changes; never crop
@@ -413,7 +432,7 @@ window.createBasecampAnnualCalendar=function({client,el,getUnit,getActor,getGene
  }
  el("annual-calendar-edit-mode").addEventListener("click",toggleEditMode);
  el("annual-calendar-reset-filters").addEventListener("click",resetFilters);
- yearSelect().addEventListener("change",()=>void open());el("annual-calendar-reload").addEventListener("click",()=>void open());
+ yearSelect().addEventListener("change",()=>void open());el("annual-calendar-reload").addEventListener("click",()=>void open(true,null,true));
  el("annual-calendar-print").addEventListener("click",()=>void printCalendar());
  // Close on Escape or clicking elsewhere; keep an in-flight write intact.
  document.addEventListener("keydown",event=>{

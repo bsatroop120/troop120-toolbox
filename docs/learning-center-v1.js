@@ -203,11 +203,11 @@
  // This is the original platform guide shortcut. Other unit folders keep their own destinations.
  const isGuideButton=b=>b?.id==="a2a6556a-e6fb-46cf-a0b0-481ba275a8d4"&&b.kind==="google-folder"&&b.label==="User Guides";
  const isGuidePage=item=>item?.id==="6f16b568-6f4e-402f-9373-764611b663b8"&&item.label==="User Guide"&&item.sections.length===1&&item.sections[0].buttons.length===1&&isGuideButton(item.sections[0].buttons[0]);
- function create({el,icon,closeAccount,getScope,reportProblem}){
+ function create({el,icon,closeAccount,getScope,reportProblem,getCache=()=>null}){
   const dialog=el("learning-center-dialog"),body=el("learning-center-body"),close=el("learning-center-close");
   const node=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
   const button=(label,fn,cls="secondary")=>{const b=node("button",cls,label);b.type="button";b.addEventListener("click",fn);return b;};
-  let revision=0,reader=null,library=null,opener=null;
+  let revision=0,reader=null,opener=null;
   function clear(){
    revision++;
    if(reader)root.BasecampDocumentFullscreen?.close(reader);
@@ -248,8 +248,10 @@
    opener=el("account-navigation").contains(document.activeElement)?el("account-toggle"):document.activeElement;
    closeAccount();body.replaceChildren(node("p","","Loading guides…"));dialog.showModal();close.focus();
    try{
-    if(!library)library=root.fetch("./learning-center-v1.md?v=5").then(r=>{if(!r.ok)throw Error();return r.text();}).catch(e=>{library=null;throw e;});
-    const [markdown,resolved]=await Promise.all([library,scope.resolve()]);
+    const load=()=>root.fetch("./learning-center-v1.md?v=6").then(r=>{if(!r.ok)throw Error();return r.text();});
+    const cache=getCache(),library=cache?cache.read("learning:library:v6",load):load().then(value=>({value}));
+    const [entry,resolved]=await Promise.all([library,scope.resolve()]);
+    const markdown=entry.value;
     if(!current())return false;
     const groups=catalog(markdown,resolved);
     if(!groups.some(g=>g.title==="User Guides"))throw Error();

@@ -300,3 +300,29 @@ test("page state is session scoped, bounded, and restores scroll after content a
  state.set("filter",1);state.bind("other-actor","other-unit",1);assert.equal(state.get("filter"),undefined);
  state.set("filter",2);nav.clear();assert.equal(state.get("filter"),undefined);
 });
+
+
+test("live authorization reads deduplicate only concurrent work and reject invalidated scopes",async()=>{
+ const root=sharedCache(),scope=root.bind("a","u"),first=deferred();let calls=0;
+ const load=()=>{calls++;return first.promise;};
+ const a=scope.share("navigation:live:false",load),b=scope.share("navigation:live:false",load);
+ await Promise.resolve();assert.equal(calls,1);first.resolve({allowed:true});
+ assert.equal((await a).allowed,true);assert.equal((await b).allowed,true);
+ assert.equal(scope.isFresh("navigation:live:false"),false);
+ assert.equal((await scope.share("navigation:live:false",()=>({allowed:false}))).allowed,false);
+ const second=deferred(),pending=scope.share("patrol:live:1",()=>second.promise);await Promise.resolve();
+ scope.invalidatePrefix("patrol:");second.resolve({allowed:true});await assert.rejects(pending,/invalidated/);
+ const third=deferred(),out=scope.share("navigation:live:true",()=>third.promise);await Promise.resolve();
+ root.bind("b","u");third.resolve({allowed:true});await assert.rejects(out,/scope ended/);
+});
+test("page caches remain opt-in with live access and manual refresh",()=>{
+ const app=read("app-email-auth"),annual=read("annual-calendar"),advance=read("advancement"),navigation=read("administration-layout"),guide=read("learning-center");
+ assert.match(app,/readVisibility\(client,unit\)/);
+ assert.match(app,/cache\.read\("patrol:count:"/);
+ assert.match(annual,/if\(!cache\|\|!refreshes\|\|canAdmin\(\)===true\)return await loader\(\)/);
+ assert.match(annual,/can_manage_types:false/);
+ assert.match(advance,/if\(!cache\|\|!overview\)return/);
+ assert.match(advance,/get_toolbox_advancement_access/);
+ assert.match(navigation,/cache\.share\("navigation:live:"/);
+ assert.match(guide,/Promise\.all\(\[library,scope\.resolve\(\)\]\)/);
+});

@@ -60,7 +60,7 @@ window.createBasecampResourceAudienceEditor=function(doc,id,legend,onChange=()=>
     set(null);field.hidden=true;
     return {field,set,value};
 };
-window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminUnit,getGeneration,getLegacyUnit=()=>true}){
+window.createToolboxResources=function({getCache=()=>null,client,el,message,icon,getUnit,getAdminUnit,getGeneration,getLegacyUnit=()=>true}){
   const categories=new Map([["electronic-use-policy","Electronic Use Policy"],["eagle-source","Trail to Eagle"],["leadership-resources","Position of Responsibility"],["advancement-resources","Sites & Resources"],["camping-gear","Camping Gear"],["new-scouts-parents","New Scouts & Parents"]]);
   const dedicated=new Set(["leadership-resources","electronic-use-policy","camping-gear","new-scouts-parents","eagle-source"]);
   const placementLabels=new Map([["advancement-resources","My Advancement - Sites & Resources"],["camping-gear","Troop Desk - Camping Gear"],["eagle-source","Troop Desk - Trail to Eagle"],["troop-services","Troop Desk - Troop Services"],["electronic-use-policy","Troop Desk - Electronic Use Policy"],["new-scouts-parents","New Scouts & Parents - Parent & Scout Handbook"],["leadership-resources","PLC & Leadership - Position of Responsibility"]]);
@@ -137,9 +137,10 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
         (!admin||audienceRow(r)&&Number.isInteger(r.version)&&r.version>=0);
     });
   }
+  function sharedResourceRead(key,loader){const cache=getCache();return cache?cache.share("navigation:resource:"+key,loader):loader();}
   async function readBuiltinConfig(unit,admin=false){
     try{
-      const {data,error}=await client.rpc("get_toolbox_resource_builtin_sections",{p_unit_id:unit});
+      const {data,error}=await sharedResourceRead("builtin",()=>client.rpc("get_toolbox_resource_builtin_sections",{p_unit_id:unit}));
       return !error&&validBuiltinConfig(data,admin)?data:null;
     }catch{return null;}
   }
@@ -240,7 +241,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const {data,error}=await client.rpc("save_toolbox_resource_builtin_section",{p_unit_id:u,p_section_key:config.key,p_expected_version:config.version,p_title:title,p_visible_roles:value.visible_roles,p_hidden:value.hidden});
       if(!valid())return;
       if(error||data?.key!==config.key||data.version!==config.version+1||data.title!==title||!audienceEqual(data,value))throw error||Error();
-      builtinConfig={...builtinConfig,sections:builtinConfig.sections.map(s=>s.key===config.key?data:s)};
+      getCache()?.invalidatePrefix("navigation:resource:");builtinConfig={...builtinConfig,sections:builtinConfig.sections.map(s=>s.key===config.key?data:s)};
       configureScope(null);form();renderAdmin();renderSections();message("resource-admin-status","Section settings saved.");
     }catch{if(valid())message("resource-admin-status","Unable to save section settings. Check the title, visibility and current version.",true);}
     finally{if(valid()){busy=false;sync();}}
@@ -254,13 +255,14 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const {data,error}=await client.rpc("initialize_toolbox_resource_starters",{p_unit_id:u});
       if(!valid())return;
       if(error||!Number.isInteger(data)||data<0)throw error||Error();
-      busy=false;await openAdmin(null,true);
+      getCache()?.invalidatePrefix("navigation:resource:");busy=false;await openAdmin(null,true);
       if(u===getAdminUnit()&&g===getGeneration()&&adminVisible())message("resource-admin-status","Starter resources added: "+data+".");
     }catch{if(valid())message("resource-admin-status","Unable to add starter resources. Refresh and check available space and access.",true);}
     finally{if(valid()){busy=false;sync();}}
   }
   el("resource-starter-button").addEventListener("click",()=>void initializeStarters());
-  async function readSections(unit,admin=false){
+  function readSections(unit,admin=false){return sharedResourceRead("sections:"+admin,()=>fetchSections(unit,admin));}
+  async function fetchSections(unit,admin=false){
     const query=columns=>client.from("toolbox_resource_sections").select(columns).eq("unit_id",unit).order("area").order("sort_order").order("id").limit(30);
     let hasAudience=admin;
     let result=await query("id,area,title,sort_order,version"+(admin?",visible_roles,hidden":""));
@@ -482,7 +484,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       if(!custom||!valid())return;
       applyBuiltinDisplay(panel,config);
       const placements=custom.filter(row=>row.area==="troop-desk"),keys=["troop-services","electronic-use-policy","camping-gear","eagle-source",...placements.map(sectionKey)];
-      const {data,error}=await readResourceRows(columns=>client.from("toolbox_resources").select(columns).eq("unit_id",u).in("category",keys),"id,category,title,url,body");
+      const {data,error}=await sharedResourceRead("cards:"+JSON.stringify(keys.slice().sort()),()=>readResourceRows(columns=>client.from("toolbox_resources").select(columns).eq("unit_id",u).in("category",keys),"id,category,title,url,body"));
       if(!valid())return;
       if(error||!Array.isArray(data))throw Error();
       const services=el("troop-desk-services-grid");
@@ -1111,6 +1113,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const {data,error}=section?await client.rpc("remove_toolbox_resource_section",{p_unit_id:u,p_section_id:section.id}):sectionAudienceReady?await client.rpc("save_toolbox_resource_section_with_visibility",{p_unit_id:u,p_section_id:null,p_expected_version:0,p_area:area,p_title:title,p_visible_roles:visibility.visible_roles,p_hidden:visibility.hidden}):await client.rpc("add_toolbox_resource_section",{p_unit_id:u,p_area:area,p_title:title});
       if(!valid())return;
       if(error||(section?data!==true:!data?.id))throw error||Error();
+      getCache()?.invalidatePrefix("navigation:resource:");
       sections=sortSections(section?sections.filter(row=>row.id!==section.id):[...sections,data]);
       if(!section){selectedArea=data.area;selectedSection=sectionKey(data);}
       configureScope(null);form();renderAdmin();renderSections();
@@ -1170,7 +1173,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       });
       if(!valid())return;
       if(error||!data?.id||data.category!==destination||(!copy&&data.id!==row.id)||(copy&&data.id===row.id))throw error||Error();
-      rows=rows.filter(r=>r.id!==data.id);rows.push(data);
+      getCache()?.invalidatePrefix("navigation:resource:");rows=rows.filter(r=>r.id!==data.id);rows.push(data);
       rows=sortResources(rows);
       form();renderAdmin();
       message("resource-admin-status",(copy?"Resource copied to ":"Resource moved to ")+placementLabel(destination)+".");
@@ -1187,7 +1190,7 @@ window.createToolboxResources=function({client,el,message,icon,getUnit,getAdminU
       const {data,error}=await client.rpc("remove_toolbox_resource",{p_unit_id:u,p_resource_id:row.id,p_expected_version:row.version});
       if(!valid())return;
       if(error||data!==true)throw Error();
-      rows=rows.filter(r=>r.id!==row.id);form();renderAdmin();message("resource-admin-status","Resource removed.");
+      getCache()?.invalidatePrefix("navigation:resource:");rows=rows.filter(r=>r.id!==row.id);form();renderAdmin();message("resource-admin-status","Resource removed.");
     }catch{if(valid())message("resource-admin-status",row.card_type==="native-upload"?"Unable to remove resource. Edit it and remove all uploaded files first.":"Unable to remove the resource. Refresh before retrying.",true)}
     finally{if(valid()){busy=false;sync()}}
   }

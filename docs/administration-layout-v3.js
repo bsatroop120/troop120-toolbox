@@ -172,7 +172,7 @@
     desk:'#navigation [data-nav-key="resources"], #account-navigation [data-panel="resource-center-panel"]'
   };
 
-  function create({isGuidePage=()=>false,isGuideButton=()=>false,openGuides=()=>false,client, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
+  function create({isGuidePage=()=>false,isGuideButton=()=>false,openGuides=()=>false,client, getCache=()=>null, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
                    enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null, readNavOrder=null, writeNavOrder=null, afterNavRender=()=>{}}) {
     const doc = editor.ownerDocument;
     editor.classList.add("administration-visual-editor");
@@ -549,12 +549,16 @@
     }
     // The existing member RPC enforces role and resource visibility; refresh it without
     // discarding any administrator draft. Never retain custom destinations after access fails.
+    function readLayout(unit,edit){
+      const load=()=>client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:edit});
+      const cache=getCache();return cache?cache.share("navigation:live:"+edit,load):load();
+    }
     async function refreshMembers(){
       const unit=getUnit(),generation=getGeneration(),actor=getActor(),request=serial,call=++memberRequest;
       if(!unit)return;
       const matches=()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&request===serial&&call===memberRequest;
       try{
-        const result=await client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
+        const result=await readLayout(unit,false);
         if(!matches())return;
         if(result.error||!Array.isArray(result.data?.items))throw Error("Navigation unavailable");
         const next=result.data.items,hidden=result.data.suppressed||[];
@@ -1564,7 +1568,7 @@
       const unit = getUnit(), generation = getGeneration(), request = serial;
       if (!unit) return;
       const matches = () => request === serial && unit === getUnit() && generation === getGeneration();
-      const read = edit => client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:edit});
+      const read = edit => readLayout(unit,edit);
       try {
         const [result, edit] = await Promise.all([
           read(false),
@@ -1648,6 +1652,7 @@
         for(const id of referenced){pendingResources.delete(id);pendingUploads.delete(id);}
         if(resources.length){try{const refreshed=await listResources();if(matches()&&Array.isArray(refreshed))resourceOptions=refreshed;}catch{}}
         if(!matches())return;
+        getCache()?.invalidatePrefix("navigation:");
         ++memberRequest; // invalidate older background reads before fetching the saved layout
         // A failed follow-up read must not report a committed save as failed.
         let member;
