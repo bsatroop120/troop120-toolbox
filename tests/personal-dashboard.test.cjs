@@ -172,3 +172,101 @@ test("sign-in and dashboard card requests have independent critical paths",()=>{
  assert.match(app,/administrationLayout.load\(\).then\(\(\)=>dashboard.refreshConfiguredCards\(\)\)/);
  assert.match(dashboard,/const tasks=\[\s*loadDashboardButtons\(unit,valid\),/);
 });
+
+// Shared session-cache foundation (also used by future Dashboard data loaders).
+function sharedCache(options={}){
+ const sandbox={window:{},structuredClone,performance};
+ vm.runInNewContext(read("application-cache"),sandbox);
+ return sandbox.window.createBasecampApplicationCache(options);
+}
+const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
+test("shared cache has five-minute freshness, deduplicates reads and refreshes stale data in the background",async()=>{
+ let time=0,calls=0;const cache=sharedCache({now:()=>time}),scope=cache.bind("actor-a","unit-a");
+ const first=deferred(),loader=()=>{calls++;return first.promise;};
+ const a=scope.read("example:list",loader),b=scope.read("example:list",loader);
+ await Promise.resolve();assert.equal(calls,1);
+ first.resolve([{name:"Fictional value"}]);const [one,two]=await Promise.all([a,b]);
+ one.value[0].name="changed";assert.equal(two.value[0].name,"Fictional value");
+ time=299999;assert.equal(scope.isFresh("example:list"),true);
+ assert.equal((await scope.read("example:list",loader)).value[0].name,"Fictional value");assert.equal(calls,1);
+ time=300000;assert.equal(scope.isFresh("example:list"),false);
+ const renewed=deferred(),reload=()=>{calls++;return renewed.promise;};
+ const [stale,other]=await Promise.all([scope.read("example:list",reload),scope.read("example:list",reload)]);
+ assert.equal(stale.stale,true);assert.equal(other.value[0].name,"Fictional value");assert.equal(calls,2);
+ renewed.resolve([{name:"Updated value"}]);
+ assert.equal((await stale.refresh)[0].name,"Updated value");assert.equal((await other.refresh)[0].name,"Updated value");
+ assert.equal((await scope.read("example:list",reload)).stale,false);
+});
+test("cache failures are retryable, stale fallback is bounded, force refresh shares pending work",async()=>{
+ let time=0,calls=0;const scope=sharedCache({now:()=>time}).bind("a","u");
+ await assert.rejects(scope.read("failure",()=>Promise.reject(Error("temporary"))),/temporary/);
+ assert.equal((await scope.read("failure",()=>null)).value,null);
+ await scope.read("value",()=>42);
+ time=300000;const bad=await scope.read("value",()=>{throw Error("offline");});
+ assert.equal(bad.value,42);await assert.rejects(bad.refresh,/offline/);
+ time=600000;await assert.rejects(scope.read("value",()=>{throw Error("still offline");}),/still offline/);
+ const next=deferred(),loader=()=>{calls++;return next.promise;};
+ const a=scope.read("value",loader,{force:true}),b=scope.read("value",loader,{force:true});
+ await Promise.resolve();assert.equal(calls,1);next.resolve(43);
+ assert.equal((await a).value,43);assert.equal((await b).value,43);
+});
+test("targeted invalidation drops stale in-flight reads without affecting unrelated cached data",async()=>{
+ let time=0;const scope=sharedCache({now:()=>time}).bind("a","u");
+ await scope.read("a",()=>1);await scope.read("b",()=>2);
+ const old=deferred(),pending=scope.read("a",()=>old.promise,{force:true});
+ await Promise.resolve();scope.invalidate("a");
+ assert.equal((await scope.read("a",()=>3)).value,3);
+ old.resolve(1);await assert.rejects(pending,/invalidated/);
+ assert.equal((await scope.read("b",()=>99)).value,2);
+ assert.equal((await scope.read("a",()=>99)).value,3);
+});
+test("account and unit switches or sign-out revoke old cache handles and pending responses",async()=>{
+ const cache=sharedCache();
+ assert.throws(()=>cache.bind(null,"unit"),/Verified/);
+ const old=cache.bind("actor-a","unit-a"),pending=deferred();
+ assert.ok(old.matches("actor-a","unit-a"));assert.ok(!old.matches("actor-a","unit-b"));
+ const loading=old.read("private",()=>pending.promise);await Promise.resolve();
+ const next=cache.bind("actor-a","unit-b");assert.ok(!old.matches("actor-a","unit-a"));
+ assert.equal((await next.read("private",()=>2)).value,2);
+ pending.resolve(1);await assert.rejects(loading,/scope ended/);
+ await assert.rejects(old.read("private",()=>3),/scope ended/);
+ old.invalidate("private");assert.equal((await next.read("private",()=>99)).value,2);
+ const another=cache.bind("actor-b","unit-b");assert.equal((await another.read("private",()=>4)).value,4);
+ cache.clear();assert.equal(another.isFresh("private"),false);
+ await assert.rejects(another.read("private",()=>5),/scope ended/);
+});
+test("cache stays within capacity and evicts least recently used settled entries",async()=>{
+ const scope=sharedCache({maxEntries:2}).bind("a","u");
+ await scope.read("one",()=>1);await scope.read("two",()=>2);await scope.read("one",()=>99);
+ await scope.read("three",()=>3);assert.equal(scope.isFresh("two"),false);assert.equal(scope.isFresh("one"),true);
+ assert.equal((await scope.read("two",()=>22)).value,22);
+});
+test("personal appearance pilot caches reads, invalidates only successful writes, ignores obsolete refreshes",async()=>{
+ let time=0,reads=0,failSave=false,refresh=null,stored={mode:"light",mobile_mode:"system"};
+ const cache=sharedCache({now:()=>time}),scope=cache.bind("a","u");
+ const fields={},el=id=>fields[id]??=( {value:"",addEventListener(name,fn){this[name]=fn;}} );
+ const root={dataset:{}},window={matchMedia:()=>({matches:false,addEventListener(){}})};
+ vm.runInNewContext(read("personal-appearance"),{window,document:{documentElement:root}});
+ const client={from:()=>({select:()=>({eq:()=>({maybeSingle:()=>{reads++;return refresh?refresh.promise:Promise.resolve({data:{...stored},error:null});}})})}),
+  rpc:async(_name,args)=>{if(failSave)return {error:Error("failed")};stored={...stored,[args.p_platform==="desktop"?"mode":"mobile_mode"]:args.p_mode};return {data:{...stored}};}};
+ const controller=window.createBasecampPersonalAppearance({client,el,message(){},getActor:()=>"a",getGeneration:()=>1,getCache:()=>scope});
+ await controller.load();await controller.load();assert.equal(reads,1);assert.equal(root.dataset.basecampAppearance,"light");
+ const field=el("appearance-mode"),flush=()=>new Promise(resolve=>setImmediate(resolve));
+ failSave=true;field.value="dark";field.change();await flush();assert.equal(scope.isFresh("settings:personal-appearance"),true);
+ failSave=false;time=300000;refresh=deferred();
+ await controller.load();assert.equal(reads,2);
+ field.value="dark";field.change();await flush();
+ assert.equal(root.dataset.basecampAppearance,"dark");assert.equal(scope.isFresh("settings:personal-appearance"),false);
+ refresh.resolve({data:{mode:"light",mobile_mode:"system"}});await flush();
+ assert.equal(root.dataset.basecampAppearance,"dark"); // Old refresh cannot overwrite the successful save.
+ refresh=null;await controller.load();assert.equal(reads,3);assert.equal(root.dataset.basecampAppearance,"dark");
+ assert.equal(scope.isFresh("settings:personal-appearance"),true);
+});
+test("shared cache is linked before app initialization and bounded by verified workspace lifecycle",()=>{
+ const html=fs.readFileSync("docs/index.html","utf8"),app=read("app-email-auth"),cache=read("application-cache");
+ assert.ok(html.indexOf("application-cache-v1.js")<html.indexOf("app-email-auth-v199.js"));
+ assert.match(app,/function clearWorkspace\(\) \{\s*clearApplicationCache\(\)/);
+ assert.match(app,/signingOut=true;sessionRevision\+\+;\s*clearApplicationCache\(\)/);
+ assert.match(app,/if\(ticket!==generation\|\|currentUser!==user.id\)return;[\s\S]*?cacheScope=applicationCache.bind\(user.id,unit.id\)/);
+ assert.doesNotMatch(cache,/localStorage|sessionStorage|indexedDB|setInterval|fetch\(/);
+});

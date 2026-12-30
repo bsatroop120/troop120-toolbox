@@ -17,11 +17,19 @@
   apply();
   system.addEventListener("change", () => apply());
 
-  window.createBasecampPersonalAppearance = function ({client, el, message, getActor, getGeneration}) {
+  window.createBasecampPersonalAppearance = function ({client, el, message, getActor, getGeneration, getCache = () => null}) {
     const fields = {desktop: el("appearance-mode"), mobile: el("appearance-mobile-mode")};
     const keys = {desktop: "mode", mobile: "mobile_mode"};
     const retry = el("appearance-retry"), status = "personal-appearance-status";
+    const cacheKey = "settings:personal-appearance";
     let saved = defaults(), ready = false, busy = false, request = 0;
+    async function fetchPreferences(actor) {
+      const {data, error} = await client.from("toolbox_personal_appearance")
+        .select("mode,mobile_mode").eq("profile_id", actor).maybeSingle();
+      if (error) throw Object.assign(new Error("Separate appearance unavailable"),{legacyFallback:true});
+      if (data && !validPreferences(data)) throw new Error("Invalid appearance preferences");
+      return data ? {mode:data.mode,mobile_mode:data.mobile_mode} : defaults();
+    }
     function render() {
       for (const platform of Object.keys(fields)) {
         fields[platform].value = saved[keys[platform]];
@@ -39,7 +47,7 @@
       message(status, "");
     }
     async function change(platform, desired) {
-      const actor = getActor(), generation = getGeneration(), current = ++request;
+      const actor = getActor(), generation = getGeneration(), current = ++request, cache = getCache();
       const valid = () => current === request && actor === getActor() && generation === getGeneration();
       busy = true;
       render();
@@ -52,12 +60,15 @@
           if (!valid()) return;
           if (error || !validPreferences(data) || data[keys[platform]] !== desired)
             throw new Error("Appearance save unavailable");
+          cache?.invalidate(cacheKey);
           saved = {mode: data.mode, mobile_mode: data.mobile_mode};
         } else {
-          const {data, error} = await client.from("toolbox_personal_appearance")
-            .select("mode,mobile_mode").eq("profile_id", actor).maybeSingle();
-          if (!valid()) return;
-          if (error) {
+          let result;
+          try{
+            result=cache?await cache.read(cacheKey,()=>fetchPreferences(actor)):
+              {value:await fetchPreferences(actor),refresh:null};
+          }catch(error){
+            if(!valid()||!error.legacyFallback)throw error;
             // During a frontend/database rollout, keep the previous appearance
             // without allowing a shared-mode write to overwrite either preference.
             const legacy = await client.from("toolbox_personal_appearance")
@@ -70,16 +81,23 @@
             }
             throw new Error("Separate appearance unavailable");
           }
-          if (data && !validPreferences(data)) throw new Error("Invalid appearance preferences");
-          saved = data ? {mode: data.mode, mobile_mode: data.mobile_mode} : defaults();
+          if(!valid())return;
+          saved=result.value;
+          // Do not replace subsequent changes or a different signed-in account.
+          result.refresh?.then(value=>{
+            if(valid()){saved=value;apply(saved);render();}
+          }).catch(()=>{});
         }
         ready = true;
         apply(saved);
         message(status, platform ? (platform === "desktop" ? "Desktop" : "Mobile") + " appearance saved." : "");
       } catch {
-        if (valid()) message(status, platform
-          ? "Unable to confirm the save. Choose the mode again to retry."
-          : "Unable to load separate appearance settings. Select Retry.", true);
+        if (valid()) {
+          if (!platform) ready = false;
+          message(status, platform
+            ? "Unable to confirm the save. Choose the mode again to retry."
+            : "Unable to load separate appearance settings. Select Retry.", true);
+        }
       } finally {
         if (valid()) {
           busy = false;
@@ -88,7 +106,7 @@
       }
     }
     function load() {
-      if (getActor() && !ready && !busy) return change();
+      if (getActor() && !busy && (!ready || (getCache() && !getCache().isFresh(cacheKey)))) return change();
     }
     for (const platform of Object.keys(fields)) {
       const field = fields[platform];

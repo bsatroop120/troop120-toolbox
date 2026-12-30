@@ -75,6 +75,9 @@ async function start() {
   let generation = 0;
   const browserHistory=window.createBasecampBrowserHistory(window,(...args)=>openPanel(...args));
   let currentUser = null;
+  const applicationCache=window.createBasecampApplicationCache();
+  let cacheScope=null;
+  function clearApplicationCache(){applicationCache.clear();cacheScope=null;}
   let sessionActor=null,accessRetry=false,rendering=false,startingSession=true,sessionCheck=null,signingOut=false,sessionRevision=0,sessionRecheck=false;
   let postsChatsAvailable=false,managedChatAvailable=false,communicationTab=null;
   const postsChats=window.createBasecampPostsChats({client,el,getUnit:()=>mealUnit,getGeneration:()=>generation});
@@ -368,6 +371,7 @@ async function start() {
   }
 
   function clearWorkspace() {
+    clearApplicationCache();
     browserHistory.clear();
     clearGoogleDriveAdmin();
     historianSettings.close();
@@ -439,7 +443,7 @@ async function start() {
   const appearanceCatalog=[["overview-panel","Upcoming Events","calendar"],...troopTools.map(t=>[t[0],t[1],t[3]]),["my-scouts-panel","My Scouts","people"]];
   Object.defineProperty(appearanceCatalog[appearanceCatalog.length-1],"1",{get:personalDashboardLabel});
   const appearanceDefaults=appearanceCatalog.map(t=>t[0]);
-  const mySettings=window.createBasecampMySettings({client,el,message,getUnit:()=>appearanceUnit||mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,canManageTheme:()=>!!adminUnit&&adminUnit===mealUnit&&canDelegate("settings"),setTickerVisible:show=>dashboard.setTickerVisible(show)});
+  const mySettings=window.createBasecampMySettings({client,el,message,getCache:()=>cacheScope?.matches(currentUser,mealUnit)?cacheScope:null,getUnit:()=>appearanceUnit||mealUnit,getActor:()=>currentUser,getGeneration:()=>generation,canManageTheme:()=>!!adminUnit&&adminUnit===mealUnit&&canDelegate("settings"),setTickerVisible:show=>dashboard.setTickerVisible(show)});
   const personalTools=[
     ["calendar","Calendar & RSVP","View activities and responses when BAND integration is available.","calendar"],
     ["tasks","My Tasks","Personal and family action items and reminders.","list"],
@@ -4329,6 +4333,7 @@ async function start() {
     message("workspace-status","");
     el("troop-sidebar").hidden=false;
     mealUnit=unit.id;resourceLegacyUnit=unit.slug==="troop-120";
+    cacheScope=applicationCache.bind(user.id,unit.id);
     void administrationLayout.load().then(()=>dashboard.refreshConfiguredCards());
     for(const content of document.querySelectorAll("[data-generic-onboarding]"))content.hidden=resourceLegacyUnit;
     el("welcome-panel").setAttribute("aria-labelledby","welcome-title");
@@ -4518,6 +4523,7 @@ async function start() {
   el("sign-out").addEventListener("click",async () => {
     if(!historian.canLeave()||!systemHealth.canLeave("sign-out")||!tripPlanner.canLeave("sign-out")||!branding.canLeave("sign-out")||!quickAccess.canLeave("sign-out")||!mySettings.canLeave("sign-out")||!issues.canLeave("sign-out")||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView("sign-out")||!mealPlanning.canLeave("sign-out")||!eventDetails.canLeave()||!eventChat.canLeave()||!chatAdmin.canLeave())return;
     signingOut=true;sessionRevision++;
+    clearApplicationCache();
     const leavingPresence=presence.leave();
     ++generation;
     clearMyScouts(true);

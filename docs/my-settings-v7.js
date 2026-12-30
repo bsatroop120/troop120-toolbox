@@ -1,9 +1,9 @@
 "use strict";
-window.createBasecampMySettings=function({client,el,message,getUnit,getActor,getGeneration,canManageTheme,setTickerVisible}){
+window.createBasecampMySettings=function({client,el,message,getUnit,getActor,getGeneration,canManageTheme,setTickerVisible,getCache=()=>null}){
   let resolvedUnit=null,resolvedActor=null,contextResolve=null;
   const settingsUnit=()=>getUnit()||resolvedUnit;
   const settingsActor=()=>getActor()||resolvedActor;
-  const appearance=window.createBasecampPersonalAppearance({client,el,message,getActor:settingsActor,getGeneration});
+  const appearance=window.createBasecampPersonalAppearance({client,el,message,getActor:settingsActor,getGeneration,getCache});
   const logo=window.createBasecampPersonalLogo({client,el,message,getUnit:settingsUnit,getActor:settingsActor,getGeneration});
   const theme=window.createBasecampPersonalTheme({client,el,message,getUnit,getActor,getGeneration,canManage:canManageTheme});
   const notifications=window.createBasecampNotificationPreferences({client,el,message,getUnit:settingsUnit,getActor:settingsActor,getGeneration});
