@@ -35,7 +35,7 @@
   ["toolbox_google_calendar_events",[{unit_id:unit.id,enabled:false,events:[],refreshed_at:stamp}]],
   ["toolbox_scoutbook_calendar_events",[{unit_id:unit.id,enabled:false,events:[],refreshed_at:stamp}]]
  ]);
- let authListener=null;const calls=[];Object.defineProperty(window,"__fixtureCalls",{value:calls});
+ let authListener=null,authStorage=null,authKey=null,sessionInitialized=false;const calls=[];Object.defineProperty(window,"__fixtureCalls",{value:calls});
  const ok=data=>({data,error:null});
  function request(name,value){
   calls.push(name);
@@ -103,11 +103,22 @@
   },
   functions:{invoke(name){return request("function:"+name,{configured:false,documents:[],years:[]});}},
   auth:{
-   async getSession(){await sessionGate;return ok({session:kind==="signed-out"?null:{user,access_token:"FICTIONAL-NOT-A-TOKEN"}});},
+   async getSession(){
+    await sessionGate;
+    // Match the SDK's custom-storage contract; the app now reconciles the
+    // stored session with the verified session after startup and sign-out.
+    if(!sessionInitialized){
+     sessionInitialized=true;
+     if(kind!=="signed-out")await authStorage.setItem(authKey,JSON.stringify({user,access_token:"FICTIONAL-NOT-A-TOKEN"}));
+     else await authStorage.removeItem(authKey);
+    }
+    const raw=await authStorage.getItem(authKey);
+    return ok({session:raw?JSON.parse(raw):null});
+   },
    async getUser(){await userGate;return kind==="access-error"?{data:null,error:{message:"Fictional verification failure"}}:ok({user});},
    onAuthStateChange(fn){authListener=fn;return {data:{subscription:{unsubscribe(){authListener=null;}}}};},
-   async signOut(){if(authListener)authListener("SIGNED_OUT");return ok(null);}
+   async signOut(){await authStorage.removeItem(authKey);if(authListener)authListener("SIGNED_OUT");return ok(null);}
   }
  };
- window.supabase={createClient(){return client;}};
+ window.supabase={createClient(_url,_key,{auth}){authStorage=auth.storage;authKey=auth.storageKey;return client;}};
 })();
