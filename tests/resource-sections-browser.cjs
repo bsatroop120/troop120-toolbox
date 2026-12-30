@@ -154,17 +154,12 @@ async function run(engine,mobile){
   await page.addScriptTag({path:"docs/"+activeAsset("resources")});
   await page.evaluate(()=>{window.resources=window.createToolboxResources(window.sectionTest);});
   if(mobile)await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
-  await page.evaluate(async()=>{document.getElementById("advancement-navigation").hidden=false;await resources.openAdvancementResources();});
-  assert.equal(await page.locator('#advancement-resource-links a[href="https://example.invalid/playbook"]').count(),1);
-  assert.equal(await page.locator('nav[data-custom-advancement-section] a[href="https://example.invalid/skill"]').count(),1);
-  if(mobile){
-   const group=page.locator('[data-custom-mobile-group]').filter({hasText:"Skills Practice"});
-   await group.waitFor({state:"attached"});
-   await group.evaluate(b=>b.click());
-   assert.equal(await page.locator('nav[data-custom-advancement-section]').getAttribute("data-mobile-current"),"");
-   assert.equal(await page.locator('nav[data-custom-advancement-section]').evaluate(n=>getComputedStyle(n).display),"grid");
-  }
-  await page.evaluate(async()=>{resources.closeAdvancementResources();document.getElementById("advancement-navigation").hidden=true;document.getElementById("resource-center-panel").hidden=false;await resources.openDesk();});
+  // An unassigned saved link must never appear as a Sites & Resources button.
+  await page.evaluate(()=>{document.getElementById("advancement-navigation").hidden=false;});
+  assert.equal(await page.locator('#advancement-resource-links a[href="https://example.invalid/playbook"]').count(),0);
+  assert.equal(await page.locator('nav[data-custom-advancement-section]').count(),0);
+  assert.equal(await page.locator('#advancement-configured-resources > *').count(),0);
+  await page.evaluate(async()=>{document.getElementById("advancement-navigation").hidden=true;document.getElementById("resource-center-panel").hidden=false;await resources.openDesk();});
   assert.equal(await page.locator('#troop-desk-services-grid a[href="https://example.invalid/service"]').count(),1);
   assert.equal(await page.locator('#resource-center-panel a[href="https://example.invalid/form"]').count(),1);
   await page.getByRole("button",{name:"Open Written Field Guide in document reader",exact:true}).click();
@@ -208,10 +203,8 @@ async function run(engine,mobile){
   await page.getByRole("button",{name:"Save Section Settings",exact:true}).click();
   await page.waitForFunction(()=>document.getElementById("resource-admin-status").textContent==="Section settings saved.");
   assert.equal(await page.locator("#resource-section-display-title").textContent(),"Trail Practice");
-  await page.evaluate(async()=>{document.getElementById("resource-admin-panel").hidden=true;document.getElementById("advancement-navigation").hidden=false;await resources.openAdvancementResources();});
-  assert.equal(await page.locator("#advancement-resource-links").getAttribute("aria-label"),"Trail Practice");
-  if(mobile)assert.equal(await page.locator('[data-mobile-builtin-group="resources"] span').textContent(),"Trail Practice");
-  await page.evaluate(async()=>{resources.closeAdvancementResources();document.getElementById("advancement-navigation").hidden=true;document.getElementById("resource-admin-panel").hidden=false;await resources.openAdmin(null,true);});
+  // Legacy catalog metadata must not change the visible tab title.
+  assert.equal(await page.locator("#advancement-resource-links").getAttribute("aria-label"),"Sites & Resources");
   await page.locator('[data-resource-section="playbook"]').click();
   await page.getByRole("button",{name:"Configure Section",exact:true}).click();
   await page.locator("[data-builtin-title]").fill("Playbook");
@@ -551,6 +544,7 @@ async function advancementWorkspace(engine,mobile){
    const section={id:"section",builtin:"playbook",label:"Troop Study Links",display:"both",buttons:[{id:"button",label:"Practice Site",kind:"website",target:"https://example.invalid/practice",icon:"link",display:"page"}]};
    const client={rpc:async()=>({data:{items:[{id:"advancement",anchor:"advancement",label:"My Advancement",sections:hidden?[]:[section]}],suppressed:hidden?["advancement/playbook"]:[]}})};
    const editor=window.createBasecampAdministrationLayout({client,getUnit:()=>"fixture-unit",getAdminUnit:()=>null,getGeneration:()=>1,tools:{},icon:()=>document.createElementNS("http://www.w3.org/2000/svg","svg"),editor:$("administration-layout"),nav:$("navigation"),panel:$("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:()=>false});
+   window.clearFixtureResources=async()=>{section.buttons=[];await editor.load();};
    window.hideFixtureResources=async()=>{hidden=true;await editor.load();};
    await editor.load();
   });
@@ -561,6 +555,10 @@ async function advancementWorkspace(engine,mobile){
   assert.equal(await page.locator("#advancement-configured-resources .resource-center-card").count(),1);
   assert.equal(await page.locator("#advancement-configured-resources .resource-center-card").isVisible(),true);
   assert.equal(await page.locator(".advancement-resources-empty").isVisible(),false);
+  await page.evaluate(()=>clearFixtureResources());
+  await resourceTab.click();
+  assert.equal(await page.locator("#advancement-configured-resources > *").count(),0);
+  assert.equal(await page.locator(".advancement-resources-empty").isVisible(),true);
   await page.evaluate(()=>hideFixtureResources());
   assert.equal(await resourceTab.isVisible(),false);
   assert.equal(await page.locator("#advancement-configured-resources .resource-center-card").count(),0);
