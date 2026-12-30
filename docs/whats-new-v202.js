@@ -1131,7 +1131,8 @@ const basecampReleaseHistory=[
   ["2026-12-29",false,"Alternating month colors restored","Upcoming Events date badges alternate blue and green by calendar month again, including in dark mode, so month boundaries are easier to spot.","upcoming-month-date-colors"],
   ["2026-12-29",false,"Event Chat alongside event details","Join the discussion directly on an event page. Unread counts appear beside event titles and in Upcoming Events navigation.","inline-event-chat"] ,
   ["2026-12-29",false,"Welcome for every troop","New Scouts & Parents now uses the unit’s configured troop number and location, universal communication guidance and national Scouting resources. Administrators can save their troop’s city and state in Troop Settings.","universal-welcome"] ,
-  ["2026-12-29",false,"Search the Learning Center","Open the Learning Center from your profile to find setup steps, user guides, answers to common questions and a way to report problems. Search across topics or expand a guide to full screen.","learning-library"]
+  ["2026-12-29",false,"Search the Learning Center","Open the Learning Center from your profile to find setup steps, user guides, answers to common questions and a way to report problems. Search across topics or expand a guide to full screen.","learning-library"],
+  ["2026-12-29",false,"Sites & Resources in My Advancement","Troops can rename, hide and manage the third My Advancement tab in Navigation & Resources. The old built-in Playbook links have been removed; configured resources remain available.","advancement-sites-resources"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

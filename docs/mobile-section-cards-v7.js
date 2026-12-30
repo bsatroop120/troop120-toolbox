@@ -31,9 +31,9 @@
     svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");svg.classList.add("mobile-card-icon");
     p.setAttribute("d",paths[key]||paths.book);p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","1.7");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");svg.append(p);return svg;
   }
-  const groups=[["rank","Rank Advancement","rank"],["badges","Merit Badges","badge"],["playbook","Playbook","book"]];
+  const groups=[["rank","Rank Advancement","rank"],["badges","Merit Badges","badge"],["resources","Sites & Resources","book"]];
   const states=new Map();
-  const groupTitle=k=>(k==="playbook"?$("advancement-playbook-links")?.getAttribute("aria-label"):null)||groups.find(g=>g[0]===k)?.[1]||Array.from($("advancement-navigation").querySelectorAll("nav[data-custom-advancement-section]")).find(n=>n.dataset.customAdvancementSection===k)?.getAttribute("aria-label")||"My Advancement";
+  const groupTitle=k=>(k==="resources"?$("advancement-resource-links")?.getAttribute("aria-label"):null)||groups.find(g=>g[0]===k)?.[1]||Array.from($("advancement-navigation").querySelectorAll("nav[data-custom-advancement-section]")).find(n=>n.dataset.customAdvancementSection===k)?.getAttribute("aria-label")||"My Advancement";
   const packingLists=$("packing-list-navigation");
   function packingListTitle(){return $("packing-list-navigation-title")?.textContent.trim()||"Packing Lists";}
   function packingStageBack(s){
@@ -87,7 +87,7 @@
   }
   function decorate(s){
     for(const item of s.aside.querySelectorAll("nav button,nav a")){
-      if(item.querySelector(":scope > .mobile-card-icon"))continue;
+      if(item.closest("#advancement-configured-resources")||item.querySelector(":scope > .mobile-card-icon"))continue;
       const key=item.dataset.section||(item.dataset.packingCategory?"pack":item.dataset.listId?"menu":item.dataset.rank?"rank":item.dataset.mbView?"badge":({
         "patrol-menu-planning":"menu","patrol-roster-nav":"roster","patrol-chuck-box-nav":"quartermaster"
       }[item.id]||"book"));
@@ -111,7 +111,7 @@
       if(reviewChoice){reviewChoice.querySelector("label").textContent="Select Scout";heading.after(reviewChoice);}
       for(const [key,label,symbol] of groups){
         const b=make("button","mobile-card-group");b.type="button";b.dataset.mobileBuiltinGroup=key;b.append(advancementGroupIcon(symbol),make("span","",label));
-        if(key!=="playbook")b.dataset.mobileScoutRequired="true";
+        if(key!=="resources")b.dataset.mobileScoutRequired="true";
         b.addEventListener("click",()=>{if(!b.disabled)setStage(s,key,true);});grid.append(b);
       }
       (reviewChoice||heading).after(grid);
@@ -123,7 +123,7 @@
     const eligibleClicks=new WeakSet();
     aside.addEventListener("click",e=>{
       const target=e.target.closest("nav button,nav a");
-      if(!target||target.disabled||target.hidden||target.getAttribute("aria-disabled")==="true")return;
+      if(!target||target.closest("#advancement-configured-resources")||target.disabled||target.hidden||target.getAttribute("aria-disabled")==="true")return;
       if(target.tagName==="A"&&target.target==="_blank")return;
       eligibleClicks.add(e);
     },true);
@@ -174,7 +174,7 @@
       }else if(panel==="advancement-panel"){
         s=states.get("advancement");
         if(s&&!s.aside.hidden){
-          if(tool){s.group=tool==="study-guide"?"playbook":tool==="mb-overview"?"badges":"rank";setStage(s,"detail",true);}
+          if(tool){s.group=tool==="mb-overview"?"badges":"rank";setStage(s,"detail",true);}
           else setStage(s,"home",true);
         }
       }else if(panel==="packing-panel"){
@@ -198,16 +198,17 @@
     }
     new MutationObserver(syncCustomGroups).observe(s.aside,{childList:true});syncCustomGroups();
   }
-  const playbook=$("advancement-playbook-links");
-  if(playbook&&states.has("advancement")){
-    new MutationObserver(()=>decorate(states.get("advancement"))).observe(playbook,{childList:true,subtree:true});
-    const syncPlaybookTitle=()=>{
-      const s=states.get("advancement"),title=groupTitle("playbook"),label=s.aside.querySelector('[data-mobile-builtin-group="playbook"] span');
-      if(label)label.textContent=title;
-      if(s.stage==="playbook")s.heading.textContent=title;
-      if(s.stage==="detail"&&s.group==="playbook")s.backLabel.textContent="Back to "+title;
+  const resources=$("advancement-resource-links");
+  if(resources&&states.has("advancement")){
+    new MutationObserver(()=>decorate(states.get("advancement"))).observe(resources,{childList:true,subtree:true});
+    const syncResourcesTitle=()=>{
+      const s=states.get("advancement"),title=groupTitle("resources"),label=s.aside.querySelector('[data-mobile-builtin-group="resources"] span');
+      if(label){label.textContent=title;label.parentElement.hidden=resources.hidden;}
+      if(resources.hidden&&(s.stage==="resources"||s.group==="resources"))setStage(s,"home");
+      if(s.stage==="resources")s.heading.textContent=title;
+      if(s.stage==="detail"&&s.group==="resources")s.backLabel.textContent="Back to "+title;
     };
-    new MutationObserver(syncPlaybookTitle).observe(playbook,{attributes:true,attributeFilter:["aria-label"]});syncPlaybookTitle();
+    new MutationObserver(syncResourcesTitle).observe(resources,{attributes:true,attributeFilter:["aria-label","hidden"]});syncResourcesTitle();
   }
   const badges=$("advancement-imported-badges");
   if(badges&&states.has("advancement"))new MutationObserver(()=>decorate(states.get("advancement"))).observe(badges,{childList:true,subtree:true});

@@ -15,7 +15,7 @@
    ["packing","Packing & Preparation","Use packing lists and event checklists.","3 min"],
    ["patrol","My Patrol","Find your patrol and its leaders.","2 min"],
    ["communication","Staying Connected","Read announcements, posts and supervised chats.","3 min"],
-   ["resources","Resources & Reference","Find the Scout Study Guide and troop resources.","3 min"],
+   ["resources","Resources & Reference","Find troop-provided sites and resources.","3 min"],
    ["settings","Make It Yours","Set your appearance, colors and preferences.","2 min"]
   ]},
   {id:"youth",title:"Youth Leadership",description:"Learn tools for your assigned leadership responsibilities.",tours:[
@@ -248,7 +248,7 @@
    opener=el("account-navigation").contains(document.activeElement)?el("account-toggle"):document.activeElement;
    closeAccount();body.replaceChildren(node("p","","Loading guides…"));dialog.showModal();close.focus();
    try{
-    if(!library)library=root.fetch("./learning-center-v1.md?v=1").then(r=>{if(!r.ok)throw Error();return r.text();}).catch(e=>{library=null;throw e;});
+    if(!library)library=root.fetch("./learning-center-v1.md?v=2").then(r=>{if(!r.ok)throw Error();return r.text();}).catch(e=>{library=null;throw e;});
     const [markdown,resolved]=await Promise.all([library,scope.resolve()]);
     if(!current())return false;
     const groups=catalog(markdown,resolved);

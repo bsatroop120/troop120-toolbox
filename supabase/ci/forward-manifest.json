@@ -7981,5 +7981,28 @@
     ],
     "test": "supabase/tests/20261229200000b_unit_location.sql",
     "git_blob": "3392ebe3870463b14c065fab84b89216d4700c7d"
+  },
+  {
+    "version": "20261229223000",
+    "path": "supabase/migrations/20261229223000_advancement_sites_resources.sql",
+    "requires": [
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)",
+      "table:toolbox_private.admin_navigation_layout",
+      "function:toolbox_private.resource_audience_matches(",
+      "function:toolbox_private.admin_layout_resource_visible(",
+      "table:public.toolbox_resource_sections",
+      "column:public.toolbox_resource_sections.",
+      "function:toolbox_private.admin_layout_roles(",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "table:toolbox_private.admin_navigation_visibility",
+      "column:toolbox_private.admin_navigation_layout.",
+      "column:toolbox_private.admin_navigation_visibility."
+    ],
+    "alters": [
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
+    ],
+    "test": "supabase/tests/20261229223000b_advancement_sites_resources.sql",
+    "git_blob": "0b77e387955a8ef6e8c2269d8ecfe2abe8d6ee3b",
+    "creates": []
   }
 ]
