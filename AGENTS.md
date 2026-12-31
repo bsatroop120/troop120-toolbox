@@ -43,6 +43,11 @@
 - Follow documented recovery procedures; prefer reviewed compensating migrations over destructive rollback.
 
 ## Efficient execution and reporting
+- Scale local work to the actual risk. For copy, sizing or styling changes, inspect only affected code and run a quick focused check. For functional changes, test the feature and its affected dependencies. For authorization, youth safeguarding, unit isolation, database, authentication, integration or release-infrastructure changes, perform thorough relevant security and regression checks.
+- Use the existing automatic Release Readiness suite selection rather than creating a second release pipeline or manually running every feature suite. Keep core checks, selected checks, exact-tree release proof and guarded deployment verification mandatory. Broad shared-file changes can still require more suites; never bypass them.
+- Avoid duplicating CI checks locally unless needed to diagnose or validate a change. Batch related inspections and tests; reuse results for the same unchanged commit.
+- GitHub Actions runs independently. Do not repeatedly poll pending checks, re-fetch unchanged logs, or repeat completed checks. When only implementation/PR creation is requested, open the PR and stop; when merge/deployment is authorized, wait a meaningful interval based on typical workflow duration before checking and inspect failures only when necessary. Verify the final release once, using the existing guarded workflow evidence.
+- Use the lowest practical reasoning effort and smallest reliable tool workflow. Keep manual visual verification with the owner and do not add new paid services or dependencies for release automation.
 - Read only relevant files and instructions, avoid repeated inspections and planning, and batch related operations where safe.
 - Proceed with approved implementation without repeatedly asking for confirmation. Stop for genuine blockers, ambiguous material requirements or required approvals.
 - Report changed files, tests and actual outcomes, branch/PR/commit identifiers when applicable, deployment status and outstanding risks. Be concise.
