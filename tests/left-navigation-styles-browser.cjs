@@ -39,6 +39,8 @@ module.exports=async function run(){
    assert.equal(new Set(layout.cards.map(c=>c.background)).size,4);
    if(viewport.width>700){assert.equal(new Set(layout.cards.map(c=>c.height)).size,1);assert.equal(new Set(layout.cards.map(c=>c.top)).size,1);}
    for(const card of layout.cards){assert.ok(card.width>=250);assert.ok(Math.abs(card.gridWidth-20-card.buttonWidth)<=2);assert.notEqual(card.iconColor,card.buttonColor);}
+   // Actual navigation shows one page at a time; inactive panels must not intercept clicks.
+   await page.evaluate(()=>document.querySelectorAll("#leadership-center,#packing-panel,.administration-navigation-page,#back-fixture").forEach(n=>n.hidden=true));
    await page.locator("#resource-center-panel button").first().click();assert.equal(await page.evaluate(()=>window.resourceClicks),1);
    const light=layout.cards[0].background;
    await page.evaluate(()=>{document.documentElement.dataset.basecampAppearance="dark";document.documentElement.dataset.basecampSectionBackground="sage-green";});
@@ -46,6 +48,7 @@ module.exports=async function run(){
    assert.notEqual(dark,light);
    await page.evaluate(()=>document.documentElement.dataset.basecampSectionBackground="none");
    assert.equal(await page.locator("#resource-center-panel .troop-desk-group").first().evaluate(n=>getComputedStyle(n).backgroundColor),dark);
+   await page.evaluate(()=>{document.querySelector("#resource-center-panel").hidden=true;document.querySelector("#back-fixture").hidden=false;});
    const backButtons=page.locator("#back-fixture button:not([hidden]):not(#ordinary)");
    for(const button of await backButtons.all()){const shape=await button.evaluate(n=>({height:n.getBoundingClientRect().height,width:n.getBoundingClientRect().width,radius:getComputedStyle(n).borderRadius,label:getComputedStyle(n,"::after").content}));assert.equal(shape.height,minHeight);assert.equal(shape.radius,"999px");assert.ok(shape.width<130&&shape.label.includes("Back"),"Visible compact arrow/Back label");}
    const accessibleBack=page.getByRole("button",{name:"Back to Troop Desk",exact:true});await accessibleBack.click();assert.equal(await page.evaluate(()=>window.backClicks),1,"Original Back handler and accessible destination are preserved");
