@@ -734,17 +734,18 @@ async function run(){
         await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
         const geometry=await plcGrid.evaluate(grid=>{
           const cards=[...grid.children],rect=cards.map(c=>c.getBoundingClientRect()),heading=grid.parentElement.querySelector(":scope > .troop-desk-group-title");
-          return {widths:rect.map(r=>r.width),tops:rect.map(r=>r.top),heights:rect.map(r=>r.height),colors:cards.map(c=>getComputedStyle(c).backgroundColor),radii:cards.map(c=>getComputedStyle(c).borderRadius),fits:grid.scrollWidth<=grid.clientWidth+1,display:getComputedStyle(grid).display,heading:{weight:getComputedStyle(heading).fontWeight,size:parseFloat(getComputedStyle(heading).fontSize),border:getComputedStyle(heading).borderBottomWidth,accent:getComputedStyle(heading,"::before").width}};
+          return {widths:rect.map(r=>r.width),tops:rect.map(r=>r.top),heights:rect.map(r=>r.height),colors:cards.map(c=>getComputedStyle(c).backgroundColor),radii:cards.map(c=>getComputedStyle(c).borderRadius),fits:grid.scrollWidth<=grid.clientWidth+1,display:getComputedStyle(grid).display,heading:{weight:getComputedStyle(heading).fontWeight,size:parseFloat(getComputedStyle(heading).fontSize),border:getComputedStyle(heading).borderBottomWidth,accent:getComputedStyle(heading,"::before").content}};
         });
         assert.ok(geometry.fits);
         assert.equal(new Set(geometry.colors).size,1,"Custom PLC card inherits the native section color: "+JSON.stringify(geometry));
-        assert.equal(geometry.display,"flex","PLC destinations use compact label-sized wrapping");
-        assert.ok(Math.max(...geometry.widths)<240,"Destination pills stay label-sized");
-        assert.ok(geometry.radii.every(value=>value==="999px"),"Native and custom destinations remain oval");
-        assert.ok(geometry.heights.every(value=>value>=(viewport.width<=700?44:36)),"Pills retain compact desktop and accessible mobile heights");
-        assert.ok(Number(geometry.heading.weight)>=700&&geometry.heading.size>=18,"Section heading is bold and slightly larger");
+        assert.equal(geometry.display,"flex","PLC destinations stack vertically");
+        assert.ok(Math.max(...geometry.widths)-Math.min(...geometry.widths)<=1,"Destinations fill the same section width");
+        assert.ok(geometry.tops.every((top,i)=>i===0||top>geometry.tops[i-1]),"Buttons stack in configured order");
+        assert.ok(geometry.radii.every(value=>value==="8px"),"Native and custom destinations use rounded rectangles");
+        assert.ok(geometry.heights.every(value=>value>=52),"Buttons retain accessible 52px minimum height");
+        assert.ok(Number(geometry.heading.weight)>=700&&geometry.heading.size>=16,"Section heading is bold and slightly larger");
         assert.equal(geometry.heading.border,"1px");
-        assert.equal(geometry.heading.accent,"4px");
+        assert.equal(geometry.heading.accent,"none");
       }
       await page.evaluate(()=>document.body.classList.remove("mobile-basecamp"));
       // load() deliberately closes the current member view and clears its
@@ -841,14 +842,15 @@ async function run(){
             sectionWeight:Number(getComputedStyle(a.querySelector("strong")).fontWeight),buttonWeight:Number(getComputedStyle(b.querySelector("strong")).fontWeight),
             rowFits:card.scrollWidth<=card.clientWidth+1,buttonHeight:b.getBoundingClientRect().height};
         });
-        assert.equal(hierarchy.sectionBackground,hierarchy.cardBackground,"Section heading matches the card in "+mode);
+        assert.notEqual(hierarchy.sectionBackground,hierarchy.cardBackground,"Section heading has a stronger tint than the card in "+mode);
+        assert.notEqual(hierarchy.buttonBackground,hierarchy.cardBackground,"Neutral resource button remains distinct in "+mode);
         assert.notEqual(hierarchy.cardBackground,hierarchy.pageBackground,"Card is visibly distinct from page canvas in "+mode);
         assert.equal(hierarchy.sectionDivider,"1px","Section heading has a divider");
         assert.ok(hierarchy.buttonLeft>hierarchy.sectionLeft+5,"Buttons are visibly nested under their section");
         assert.ok(["flex-start","flow-start"].includes(hierarchy.sectionAlign));assert.ok(["flex-start","flow-start"].includes(hierarchy.buttonAlign));
         assert.ok(hierarchy.sectionWeight>hierarchy.buttonWeight,"Section title is visually dominant");
         assert.ok(hierarchy.rowFits,"Hierarchy fits "+viewport.width+"px in "+mode);
-        if(viewport.width<=700)assert.ok(hierarchy.buttonHeight>=44,"Mobile edit target remains touch friendly");
+        assert.ok(hierarchy.buttonHeight>=52,"Edit target remains touch friendly");
       }
       await page.evaluate(()=>document.documentElement.dataset.basecampAppearance="light");
       await sectionRow.getByRole("button",{name:"Sources",exact:true}).click();

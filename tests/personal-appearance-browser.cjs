@@ -219,7 +219,9 @@ async function platformPreferences(browser){
    for(const palette of ["denim-linen"]){
     await page.evaluate(palette=>document.documentElement.dataset.basecampButtonColors=palette,palette);
     await theme(page,"heather",false);const expected=withoutRatio(await colors(page,buttonSamples));
-    await theme(page,"heather",true);sameColors(withoutRatio(await colors(page,buttonSamples)),expected,label+" preserves "+palette+" navigation and samples");
+    await theme(page,"heather",true);const dark=await colors(page,buttonSamples);assertContrast(dark,label+" resource cards in dark mode");
+    assert.notDeepEqual(withoutRatio(dark),expected,"Resource cards use a distinct dark appearance");
+    await theme(page,"heather",false);sameColors(withoutRatio(await colors(page,buttonSamples)),expected,label+" restores resource card colors");
    }
    await page.emulateMedia({media:"print"});await theme(page,"heather",false);
    const print=withoutRatio(await colors(page,printSamples,{visible:false}));await theme(page,"heather",true);
