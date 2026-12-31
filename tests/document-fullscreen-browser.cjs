@@ -24,18 +24,39 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
     Object.defineProperty(document,"fullscreenEnabled",{configurable:true,value:false});
    },mobile);
    await page.addScriptTag({path:path.join("docs",activeAsset("document-fullscreen","js"))});
+   async function assertActionsContained(panel, selector){
+    if(!mobile)return;
+    const outside=await panel.evaluate((root,selector)=>{
+     const bounds=root.getBoundingClientRect();
+     return [...root.querySelectorAll(selector)].filter(el=>{
+      const r=el.getBoundingClientRect(),style=getComputedStyle(el);
+      return r.width>0&&r.height>0&&style.visibility!=="hidden"&&
+       (r.left<Math.max(0,bounds.left)-1||r.right>Math.min(innerWidth,bounds.right)+1);
+     }).map(el=>el.id||el.textContent.trim());
+    },selector);
+    assert.deepEqual(outside,[],"Mobile document actions must fit the viewer: "+JSON.stringify({viewport,outside}));
+   }
    for(const [section,prefix] of views){
     await page.evaluate(({section,prefix,views})=>{
      const el=id=>document.getElementById(id);
      for(const [id] of views)el(id).hidden=true;
      for(let n=el(section);n&&n!==document.body;n=n.parentElement)n.hidden=false;
      el(prefix+"-actions").hidden=false;el(prefix+"-preview").hidden=false;
+     // Reproduce the integrated Google Docs action row using the production classes.
+     for(const label of ["Document View","PDF View","Print","Download"]){
+      const control=document.createElement("button");control.type="button";control.textContent=label;
+      control.className="secondary google-doc-control"+(label==="Print"?" output-print-icon":label==="Download"?" output-download-icon":"");
+      el(prefix+"-actions").append(control);
+     }
      const frame=el(prefix+"-frame");frame.hidden=false;frame.srcdoc="<p>Fictional document</p>";
      window.qaFrame=frame;
      document.documentElement.dataset.basecampAppearance="dark";
     },{section,prefix,views});
     const button=page.locator("#"+prefix+"-fullscreen"),panel=page.locator("#"+section),frame=page.locator("#"+prefix+"-frame");
+    const controls=".meeting-plan-tools button,.plc-agenda-tools button,.meeting-plan-tools a,.plc-agenda-tools a";
+    await assertActionsContained(panel,controls);
     await button.click();
+    await assertActionsContained(panel,controls);
     await panel.evaluate(n=>{if(!n.classList.contains("document-fullscreen"))throw Error("Not expanded");});
     assert.equal(await button.getAttribute("aria-pressed"),"true");
     const box=await panel.boundingBox(),f=await frame.boundingBox();
@@ -72,7 +93,7 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
     window.BasecampStructuredDocumentViewer.open({source,title:'Test document',text:'1. Main topic\nFictional document content'});
    });
    async function verify(selector){
-    const panel=page.locator(selector),button=panel.locator('.document-fullscreen-button');await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');const box=await panel.boundingBox();assert.ok(Math.abs(box.x)<2&&Math.abs(box.y)<2&&Math.abs(box.width-viewport.width)<3&&Math.abs(box.height-viewport.height)<3,JSON.stringify({viewport,box,selector}));await button.click();assert.equal(await button.getAttribute('aria-pressed'),'false');await button.click();await page.keyboard.press('Escape');assert.equal(await button.getAttribute('aria-pressed'),'false');
+    const panel=page.locator(selector),button=panel.locator('.document-fullscreen-button');const controls='.google-destination-actions button,.google-destination-actions a,.structured-document-actions button,.structured-document-actions a';await assertActionsContained(panel,controls);await button.click();await assertActionsContained(panel,controls);assert.equal(await button.getAttribute('aria-pressed'),'true');const box=await panel.boundingBox();assert.ok(Math.abs(box.x)<2&&Math.abs(box.y)<2&&Math.abs(box.width-viewport.width)<3&&Math.abs(box.height-viewport.height)<3,JSON.stringify({viewport,box,selector}));await button.click();assert.equal(await button.getAttribute('aria-pressed'),'false');await button.click();await page.keyboard.press('Escape');assert.equal(await button.getAttribute('aria-pressed'),'false');
    }
    await verify('.structured-document-page');
    await page.locator('.structured-document-page .document-fullscreen-button').click();await page.evaluate(()=>window.BasecampStructuredDocumentViewer.close());assert.equal(await page.locator('[inert]').count(),0);
