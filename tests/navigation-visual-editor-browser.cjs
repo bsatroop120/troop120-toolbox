@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
+const {activeAsset}=require("./active-assets.cjs");
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -13,7 +14,7 @@ const {chromium}=require("playwright");
   await page.addStyleTag({content:fs.readFileSync("docs/administration-workspace-v1.css","utf8")});
   await page.addStyleTag({content:fs.readFileSync("docs/section-resource-buttons-v1.css","utf8")});
   await page.evaluate(()=>document.documentElement.dataset.basecampTheme="denim-linen");
-  await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v3.js","utf8")});
+  await page.addScriptTag({content:fs.readFileSync("docs/"+activeAsset("administration-layout"),"utf8")});
   await page.evaluate(async()=>{
    const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
    let serial=100;
@@ -62,6 +63,23 @@ const {chromium}=require("playwright");
   const rows=region=>region.locator(".administration-button-row .administration-entry-title").allTextContents();
   assert.deepEqual(await rows(first),["First button","Second button"]);
   assert.equal(await first.locator(".administration-section-buttons").evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(" ").length),1);
+  // Verify the actual active editor (not the legacy v2 fixture) mirrors resource cards.
+  const checkSectionStyle=async()=>{
+   for(const mode of ["light","dark"]){
+    await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
+    const card=await first.evaluate(node=>{
+     const header=node.querySelector(".administration-section-row"),row=node.querySelector(".administration-button-row"),button=row.querySelector(".administration-entry-edit");
+     return {tone:node.dataset.resourceTone,section:getComputedStyle(node).backgroundColor,header:getComputedStyle(header).backgroundColor,button:getComputedStyle(row).backgroundColor,divider:getComputedStyle(header).borderBottomWidth,height:button.getBoundingClientRect().height,fits:node.scrollWidth<=node.clientWidth+1};
+    });
+    assert.ok(card.tone!==undefined,"Active editor uses a section tone");
+    assert.notEqual(card.header,card.section,"Header has a stronger tint in "+mode);
+    assert.notEqual(card.button,card.section,"Neutral button stands apart in "+mode);
+    assert.equal(card.divider,"1px");
+    assert.ok(card.height>=52&&card.fits,"Resource editor fits and retains 52px edit targets: "+JSON.stringify(card));
+   }
+   await page.evaluate(()=>document.documentElement.dataset.basecampAppearance="light");
+  };
+  await checkSectionStyle();
   const tones=await page.evaluate(()=>{const a={id:"a"},b={id:"b"},item={sections:[a,b]};const before=[BasecampResourceSectionTone(item,a),BasecampResourceSectionTone(item,b)];item.sections.reverse();return {before,after:[BasecampResourceSectionTone(item,a),BasecampResourceSectionTone(item,b)]};});
   assert.deepEqual(tones.before,tones.after);assert.notEqual(...tones.before);
   await first.locator(".administration-button-row").first().dragTo(second.getByRole("button",{name:"Add Button"}));
@@ -91,6 +109,7 @@ const {chromium}=require("playwright");
   assert.deepEqual(await rows(first),["Renamed first","Second button"]);
   assert.equal(await save.isDisabled(),true);
   await page.setViewportSize({width:390,height:844});
+  await checkSectionStyle();
   assert.equal(await first.locator(".administration-section-buttons").evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(" ").length),1);
   assert.deepEqual(errors,[]);
   console.log("PASS: compact configured grid, desktop drag between sections, original-order dirty reset, flyout, mobile column count.");
