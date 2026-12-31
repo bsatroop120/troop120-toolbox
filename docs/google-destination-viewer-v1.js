@@ -169,14 +169,12 @@
     const documentActions=make("div","","google-destination-actions");
     if(back)documentActions.append(action("Back to folder",()=>{activePdfCleanup?.();activePdfCleanup=null;if(active?.previewUrl){URL.revokeObjectURL(active.previewUrl);active.previewUrl=null;}root.BasecampDocumentFullscreen?.close(page);back();}));
     if(links.print){
-     const print=make("a","","secondary google-destination-original google-destination-print");
+     const print=make("a","Print","secondary google-destination-original google-destination-print output-print-icon");
+     print.setAttribute("aria-label","Print");
      print.href=links.print;
      print.target="_blank";
      print.rel="noopener noreferrer";
      print.title="Open a printable PDF";
-     const icon=make("span","🖨");
-     icon.setAttribute("aria-hidden","true");
-     print.append(icon,doc.createTextNode(" Print"));
      documentActions.append(print);
     }
     const original=make("a","View Original","secondary google-destination-original");
@@ -195,7 +193,8 @@
      const original=make("a","View Original","secondary google-destination-original");
      original.href=links.original;original.target="_blank";original.rel="noopener noreferrer";
      const actions=make("div","","google-destination-actions");
-     const print=make("a","Print","secondary google-destination-original google-destination-print");
+     const print=make("a","Print","secondary google-destination-original google-destination-print output-print-icon");
+     print.title="Print";print.setAttribute("aria-label","Print");
      print.href=links.print;print.target="_blank";print.rel="noopener noreferrer";
      actions.append(print,original);header.append(actions);
      async function read(){

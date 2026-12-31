@@ -9,7 +9,7 @@ window.createBasecampAdvancementPlanning=function({client,el,getUnit,getGenerati
  let seq=0,rows=[],scouts=[],importDate="",missing=0,active=false,view="requirements",sort="count",descending=true;
  const filters={patrol:new Set(),scout:new Set(),rank:new Set(),category:new Set()},selected=new Set(),expanded=new Set();
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
- const button=(text,fn)=>{const b=node("button",text,"secondary");b.type="button";b.addEventListener("click",fn);return b;};
+ const button=(text,fn)=>{const b=node("button",text,"secondary");b.type="button";if(text.startsWith("Print ")){b.className+=" output-print-icon";b.title=text;b.setAttribute("aria-label",text);}b.addEventListener("click",fn);return b;};
  const key=r=>r.rank+"|"+r.id;
  const category=r=>r.category||"No official heading";
  const match=(set,v)=>!set.size||set.has(v);

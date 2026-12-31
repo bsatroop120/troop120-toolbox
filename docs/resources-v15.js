@@ -279,7 +279,7 @@ window.createToolboxResources=function({getCache=()=>null,client,el,message,icon
     return admin?{rows:sorted,audience:hasAudience&&sorted.every(audienceRow)}:sorted;
   }
   const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
-  const button=(text,fn,cls="secondary")=>{const b=node("button",cls,text);b.type="button";b.addEventListener("click",fn);return b};
+  const button=(text,fn,cls="secondary")=>{const b=node("button",cls,text);b.type="button";if(text==="Download"){b.className+=" output-download-icon";b.title=text;b.setAttribute("aria-label",text);}b.addEventListener("click",fn);return b};
   const makeAudienceEditor=(id,legend,onChange)=>window.createBasecampResourceAudienceEditor(document,id,legend,onChange);
   const cardAudience=makeAudienceEditor("resource-card-audience","Resource visibility",()=>sync());
   const sectionAudience=makeAudienceEditor("resource-new-section-audience","Section visibility");
@@ -374,7 +374,7 @@ window.createToolboxResources=function({getCache=()=>null,client,el,message,icon
       input.addEventListener("change",()=>void change(item.id,input.checked));
     }
     const reset=button("Reset Checklist",()=>{if(window.confirm("Clear your checkmarks on this list?"))void change(null,false);});
-    const print=button("Print List",()=>printChecklist(row));
+    const print=button("Print List",()=>printChecklist(row));print.className+=" output-print-icon";print.title="Print List";print.setAttribute("aria-label","Print List");
     actions.append(reset,print);root.append(status,list,actions);reset.disabled=true;
     const valid=()=>root.isConnected&&u===getUnit()&&g===getGeneration();
     const update=data=>{
@@ -672,7 +672,8 @@ window.createToolboxResources=function({getCache=()=>null,client,el,message,icon
               if(!valid())return;download.disabled=true;
               try{await downloadResourceFile(file,valid);}catch{if(valid())status.textContent="Unable to download file. Check access and refresh.";}finally{if(valid())download.disabled=false;}
             });
-            line.append(download,node("small","",fileSize(file.size_bytes)));list.append(line);
+            download.className+=" output-download-icon";download.title="Download "+file.file_name;download.setAttribute("aria-label","Download "+file.file_name);
+            line.append(node("span","",file.file_name),download,node("small","",fileSize(file.size_bytes)));list.append(line);
           }
           status.textContent=list.children.length?list.children.length+" file(s)":"No uploaded files.";
         }

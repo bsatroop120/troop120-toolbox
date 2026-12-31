@@ -16,7 +16,7 @@ window.createBasecampQuartermaster=function({client,el,message,getUnit,getGenera
  const buttons=node("div","qm2-actions"),nav=node("nav","qm2-tabs"),status=node("p","status"),content=node("div","qm2-content"),editor=node("section","qm2-editor");
  status.id=p+"-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  nav.setAttribute("aria-label","Quartermaster sections");editor.hidden=true;
- function btn(text,fn,primary=false){const b=node("button",primary?"":"secondary",text);b.type="button";b.disabled=busy;b.addEventListener("click",()=>{if(!busy)fn();});return b;}
+ function btn(text,fn,primary=false){const b=node("button",primary?"":"secondary",text);b.type="button";if(text==="Print"){b.className+=" output-print-icon";b.title=text;b.setAttribute("aria-label",text);}b.disabled=busy;b.addEventListener("click",()=>{if(!busy)fn();});return b;}
  function field(label,input){const l=node("label","qm2-field");input.setAttribute("aria-label",label);l.append(node("span","",label),input);return l;}
  function input(type="text",value="",required=false){const n=node("input");n.type=type;n.value=value??"";n.required=required;if(type==="text")n.maxLength=120;return n;}
  function area(value=""){const n=node("textarea");n.rows=2;n.maxLength=4000;n.value=value??"";return n;}
