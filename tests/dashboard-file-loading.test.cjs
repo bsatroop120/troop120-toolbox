@@ -17,10 +17,11 @@ function fixture(cached=false){
  const client={rpc:async name=>{calls.push(name);
  if(name==="get_toolbox_dashboard_counts")return {data:{active_scouts:state.counts,adult_leaders:2,active_patrols:1}};
  if(name==="get_toolbox_dashboard_sb_report_dates")return {data:{advancement_uploaded_at:null,merit_badge_uploaded_at:null}};
+ if(state.layoutGate)await state.layoutGate;
  return {data:{items:[{sections:[{buttons:state.ids.map((id,i)=>({id,label:id,icon:"book",kind:"google-folder",dashboard:true,dashboardOrder:i+1,dashboardOpenBehavior:"newest-file"}))}]}]}};},
  functions:{invoke:(_,args)=>new Promise(resolve=>requests.push({resolve,body:args.body}))}};
  const dashboard=window.createBasecampDashboard({client,el,icon:()=>"",getUnit:()=>state.unit,getGeneration:()=>state.generation,getCache:()=>cache,canOpen:()=>true,openDashboardFile:(_button,file)=>opened.push(file),assignmentAvailable:()=>state.allowed});
- return {state,document,requests,calls,opened,el,dashboard,refresh:dashboard.refreshConfiguredCards,
+ return {state,document,requests,calls,opened,el,dashboard,cache,client,refresh:dashboard.refreshConfiguredCards,
  card:i=>el("dashboard-configurable-cards").children[i],
  finish:async(i,name,status=403)=>{requests[i].resolve(name?{data:{file:{id:name,name,url:"https://example.invalid"}}}:{error:{status}});await new Promise(setImmediate);}};
 }
@@ -68,4 +69,24 @@ test("uncached same-session reopen retains file on temporary provider failure bu
  await f.dashboard.open();await f.finish(3,"Fresh");
  f.dashboard.reset();await f.dashboard.open();await f.finish(4,null,503);
  assert.equal(label(f.card(0)),"Unable to load file");
+});
+
+test("Dashboard and member navigation share one live layout read without caching authorization",async()=>{
+ const f=fixture(true),rpc="get_toolbox_admin_navigation_layout";
+ const navSource=fs.readFileSync("docs/"+require("./active-assets.cjs").activeAsset("administration-layout"),"utf8");
+ const start=navSource.indexOf("    function readLayout(unit,edit){"),end=navSource.indexOf("    async function refreshMembers()",start);
+ assert.ok(start>=0&&end>start);
+ // Exercise the actual member-layout read against the same scope and client.
+ const readLayout=new Function("client","getCache",navSource.slice(start,end)+";return readLayout;")(f.client,()=>f.cache);
+ let release;f.state.layoutGate=new Promise(resolve=>{release=resolve;});
+ const navigation=readLayout("one",false),dashboard=f.refresh();
+ await new Promise(setImmediate);
+ const calls=()=>f.calls.filter(name=>name===rpc).length;
+ assert.equal(calls(),1,"one in-flight member layout RPC across both modules");
+ release();await Promise.all([navigation,dashboard]);await f.finish(0,"Minutes");
+ // A later access check is always live. Editor authorization is separate.
+ f.state.layoutGate=null;
+ await readLayout("one",false);assert.equal(calls(),2);
+ await readLayout("one",true);assert.equal(calls(),3);
+ assert.equal(f.cache.isFresh("navigation:live:false"),false);
 });
