@@ -243,6 +243,7 @@ async function run(){
       for(const content of styles)await page.addStyleTag({content});
       for(const file of files){const version=file==="administration-layout"?"v2":"v1";await page.addScriptTag({content:fs.readFileSync("docs/"+file+"-"+version+".js","utf8")});}
       await page.addScriptTag({content:fs.readFileSync("docs/resources-v15.js","utf8")});
+      await page.addScriptTag({content:fs.readFileSync("docs/google-docs-html-v1.js","utf8")});
       await page.addScriptTag({content:fs.readFileSync("docs/google-destination-viewer-v1.js","utf8")});
       await page.evaluate(async()=>{
         const el=id=>document.getElementById(id);
@@ -983,7 +984,8 @@ async function run(){
           return back.bottom<=heading.top && Math.abs(back.left-preview.left)<2;
         }));
         assert.equal(await page.locator("#administration-resource-dialog").isVisible(),false);
-        assert.match(await reader.getByRole("link",{name:"Print",exact:true}).getAttribute("href"),/^blob:/);
+        assert.ok(await reader.getByRole("button",{name:"Print",exact:true}).isVisible());
+        assert.equal(await reader.getByRole("button",{name:"PDF View",exact:true}).getAttribute("aria-pressed"),"true");
         await reader.getByRole("link",{name:"View Original",exact:true}).waitFor({state:"visible"});
         await reader.getByRole("button",{name:"Back to Packing Lists",exact:false}).click();
         await reader.waitFor({state:"hidden"});
@@ -1025,8 +1027,8 @@ async function run(){
       assert.deepEqual(paths.slice(-3),[["fictional-year-folder"],["fictional-year-folder"],[]]);
       assert.equal(request.body.action,"list-navigation-folder");
       const pdfRequests=await page.evaluate(()=>window.__pdfRequests.map(r=>r.body));
-      assert.equal(pdfRequests.length,4,"ordinary Google Docs use the authenticated Basecamp PDF endpoint");
-      assert.ok(pdfRequests.every(r=>r.action==="read-navigation-pdf"&&r.unit_id==="fictional"&&r.button_id));
+      assert.equal(pdfRequests.length,8,"ordinary Google Docs try HTML and fall back to the authenticated PDF endpoint");
+      assert.ok(pdfRequests.every((r,i)=>r.action==="read-navigation-"+(i%2?"pdf":"html")&&r.unit_id==="fictional"&&r.button_id));
       assert.ok(pdfRequests.some(r=>r.document_id==="fictional-folder-document"&&JSON.stringify(r.folder_path)===JSON.stringify(["fictional-year-folder"])),"nested folder membership path is preserved");
       assert.equal(await page.evaluate(()=>window.__externalOpens.length),0,"Google destinations never open external tabs by default");
       assert.equal(await page.locator("#navigation").getByRole("button",{name:"Scout Frontcountry Pack List",exact:true}).count(),0,"Page-only button does not leak into the sidebar");
