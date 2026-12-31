@@ -1138,7 +1138,8 @@ const basecampReleaseHistory=[
   ["2026-12-30",false,"Remember your place","Return to previously visited pages with supported tabs, selections, filters and scroll positions remembered during the signed-in browser session. Unsaved-work protections and access checks remain unchanged.","session-page-state"],
   ["2026-12-30",false,"Faster page revisits","Calendar snapshots, authorized patrol counts, advancement overviews and guide content reuse recent reads in memory. Current access checks and editable records remain protected.","application-page-cache"],
   ["2026-12-30",false,"More reliable page returns","Refreshing returns to a supported authorized page; switching apps or temporarily losing connectivity no longer needlessly rebuilds the workspace. Private record details and unsaved edits are not persisted across refreshes.","navigation-resume"],
-  ["2026-12-30",false,"Google Docs reading options","Read supported Google Docs in Document View or switch to PDF View for the original page layout. Print and Download use the PDF.","google-docs-reader"]
+  ["2026-12-30",false,"Google Docs reading options","Read supported Google Docs in Document View or switch to PDF View for the original page layout. Print and Download use the PDF.","google-docs-reader"],
+  ["2026-12-31",false,"Responsive resource pages","Troop Desk, PLC & Leadership, Packing Lists and custom pages now use wrapping, softly colored sections with full-width resource buttons. Navigation & Resources mirrors the new layout while retaining the existing editing controls.","responsive-resource-layout"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

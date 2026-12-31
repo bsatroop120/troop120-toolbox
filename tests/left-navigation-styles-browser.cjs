@@ -19,11 +19,36 @@ module.exports=async function run(){
     window.backClicks=0;document.querySelector("#back-fixture .resource-back-button").addEventListener("click",()=>window.backClicks++);
    });
    for(const family of ["styles","resource-center","event-information","personal-button-colors","section-resource-buttons"])await page.addStyleTag({content:fs.readFileSync("docs/"+activeAsset(family,"css"),"utf8")});
+   await page.evaluate(()=>{
+    for(const group of document.querySelectorAll(".troop-desk-group,.administration-group"))group.dataset.resourceTone="0";
+    const custom=document.querySelector(".administration-navigation-page");custom.classList.add("resource-page-grid");
+    const desk=document.querySelector("#resource-center-panel"),original=desk.firstElementChild;
+    for(let i=1;i<4;i++){const group=original.cloneNode(true);group.dataset.resourceTone=String(i);if(i!==1)group.querySelector("button:last-child").remove();desk.append(group);}
+    desk.querySelector("button").addEventListener("click",()=>window.resourceClicks=(window.resourceClicks||0)+1);
+   });
    const results=await page.evaluate(()=>["#resource-center-panel","#leadership-center","#packing-center"].map(id=>{const group=document.querySelector(id+" .troop-desk-group"),grid=group.querySelector(".resource-center-grid"),heading=group.querySelector("h3");return {name:id,display:getComputedStyle(grid).display,buttons:[...grid.children].map(button=>({width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height,radius:getComputedStyle(button).borderRadius})),heading:{size:parseFloat(getComputedStyle(heading).fontSize),weight:parseInt(getComputedStyle(heading).fontWeight,10),border:getComputedStyle(heading).borderBottomWidth,accent:getComputedStyle(heading,"::before").width}}}).concat([...document.querySelectorAll(".administration-navigation-page > .administration-group")].map(group=>({name:"custom",display:getComputedStyle(group).display,buttons:[...group.querySelectorAll(".administration-module")].map(button=>({width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height,radius:getComputedStyle(button).borderRadius})),heading:{size:parseFloat(getComputedStyle(group.querySelector("h3")).fontSize),weight:parseInt(getComputedStyle(group.querySelector("h3")).fontWeight,10),border:getComputedStyle(group.querySelector("h3")).borderBottomWidth,accent:getComputedStyle(group.querySelector("h3"),"::before").width}}))));
    const minHeight=viewport.width<=700?44:36;
-   for(const result of results){assert.equal(result.display,"flex",result.name+" wraps compactly");assert.ok(result.buttons.every(button=>button.radius==="999px"&&button.width<240&&button.height>=minHeight),result.name+" has compact oval controls with adequate height");assert.ok(result.heading.size>=18&&result.heading.weight>=700&&result.heading.border==="1px"&&result.heading.accent==="4px",result.name+" has the styled section title");}
-   const shared=results.slice(0,3).map(result=>result.buttons[0]);
-   for(const button of shared){assert.equal(button.height,minHeight,"Packing, Troop Desk and PLC use the same exact height");assert.equal(button.width,shared[0].width,"Identical labels and icons use identical widths");}
+   for(const result of results){assert.equal(result.display,"flex",result.name+" vertically stacks destinations");assert.ok(result.buttons.every(button=>button.radius==="8px"&&button.height>=52),result.name+" has 52px rounded buttons");assert.ok(result.heading.size>=16&&result.heading.weight>=700,result.name+" has bold section title");}
+   const layout=await page.locator("#resource-center-panel").evaluate(panel=>{
+    const cards=[...panel.querySelectorAll(":scope > .troop-desk-group")];
+    return {columns:getComputedStyle(panel).gridTemplateColumns.split(" ").filter(track=>parseFloat(track)>0).length,rowGap:getComputedStyle(panel).rowGap,columnGap:getComputedStyle(panel).columnGap,
+      cards:cards.map(card=>{const rect=card.getBoundingClientRect(),button=card.querySelector("button"),grid=card.querySelector(".resource-center-grid");return {width:rect.width,top:rect.top,height:rect.height,background:getComputedStyle(card).backgroundColor,buttonWidth:button.offsetWidth,gridWidth:grid.clientWidth,buttonColor:getComputedStyle(button).backgroundColor,iconColor:getComputedStyle(button.querySelector("svg")).backgroundColor};})};
+   });
+   assert.equal(layout.rowGap,"28px");assert.equal(layout.columnGap,"16px");
+   assert.equal(layout.columns,viewport.width<=700?1:4);
+   assert.equal(new Set(layout.cards.map(c=>c.background)).size,4);
+   if(viewport.width>700){assert.equal(new Set(layout.cards.map(c=>c.height)).size,1);assert.equal(new Set(layout.cards.map(c=>c.top)).size,1);}
+   for(const card of layout.cards){assert.ok(card.width>=250);assert.ok(Math.abs(card.gridWidth-20-card.buttonWidth)<=2);assert.notEqual(card.iconColor,card.buttonColor);}
+   // Actual navigation shows one page at a time; inactive panels must not intercept clicks.
+   await page.evaluate(()=>document.querySelectorAll("#leadership-center,#packing-panel,.administration-navigation-page,#back-fixture").forEach(n=>n.hidden=true));
+   await page.locator("#resource-center-panel button").first().click();assert.equal(await page.evaluate(()=>window.resourceClicks),1);
+   const light=layout.cards[0].background;
+   await page.evaluate(()=>{document.documentElement.dataset.basecampAppearance="dark";document.documentElement.dataset.basecampSectionBackground="sage-green";});
+   const dark=await page.locator("#resource-center-panel .troop-desk-group").first().evaluate(n=>getComputedStyle(n).backgroundColor);
+   assert.notEqual(dark,light);
+   await page.evaluate(()=>document.documentElement.dataset.basecampSectionBackground="none");
+   assert.equal(await page.locator("#resource-center-panel .troop-desk-group").first().evaluate(n=>getComputedStyle(n).backgroundColor),dark);
+   await page.evaluate(()=>{document.querySelector("#resource-center-panel").hidden=true;document.querySelector("#back-fixture").hidden=false;});
    const backButtons=page.locator("#back-fixture button:not([hidden]):not(#ordinary)");
    for(const button of await backButtons.all()){const shape=await button.evaluate(n=>({height:n.getBoundingClientRect().height,width:n.getBoundingClientRect().width,radius:getComputedStyle(n).borderRadius,label:getComputedStyle(n,"::after").content}));assert.equal(shape.height,minHeight);assert.equal(shape.radius,"999px");assert.ok(shape.width<130&&shape.label.includes("Back"),"Visible compact arrow/Back label");}
    const accessibleBack=page.getByRole("button",{name:"Back to Troop Desk",exact:true});await accessibleBack.click();assert.equal(await page.evaluate(()=>window.backClicks),1,"Original Back handler and accessible destination are preserved");

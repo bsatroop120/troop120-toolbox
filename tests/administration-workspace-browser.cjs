@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
-const {linkedAssets}=require("./active-assets.cjs");
+const {activeAsset,linkedAssets}=require("./active-assets.cjs");
 
 const files=["system-health","administration-workspace","administration-visibility","administration-layout"];
 const html=fs.readFileSync("docs/index.html","utf8");
@@ -60,7 +60,7 @@ async function runPagesEditor(){
       try{
         await page.setContent(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="main" class="workspace"><div class="panel"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout" hidden></div></section><section id="custom-navigation-panel" hidden></section></div></main></body></html>`);
         for(const content of styles)await page.addStyleTag({content});
-        await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v3.js","utf8")});
+        await page.addScriptTag({content:fs.readFileSync("docs/"+activeAsset("administration-layout"),"utf8")});
         await page.evaluate(async()=>{
           const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
           let next=1000;
@@ -241,6 +241,7 @@ async function run(){
       await page.route("https://drive.google.com/**",route=>route.fulfill({contentType:"text/html",body:"<p>Fictional Drive preview</p>"}));
       await page.goto("https://fixture.example.invalid/");
       for(const content of styles)await page.addStyleTag({content});
+      // This compatibility fixture exercises the legacy v2 protected-tool editor; active v3 has its own coverage.
       for(const file of files){const version=file==="administration-layout"?"v2":"v1";await page.addScriptTag({content:fs.readFileSync("docs/"+file+"-"+version+".js","utf8")});}
       await page.addScriptTag({content:fs.readFileSync("docs/resources-v15.js","utf8")});
       await page.addScriptTag({content:fs.readFileSync("docs/google-docs-html-v1.js","utf8")});
@@ -734,17 +735,18 @@ async function run(){
         await page.evaluate(mode=>document.documentElement.dataset.basecampAppearance=mode,mode);
         const geometry=await plcGrid.evaluate(grid=>{
           const cards=[...grid.children],rect=cards.map(c=>c.getBoundingClientRect()),heading=grid.parentElement.querySelector(":scope > .troop-desk-group-title");
-          return {widths:rect.map(r=>r.width),tops:rect.map(r=>r.top),heights:rect.map(r=>r.height),colors:cards.map(c=>getComputedStyle(c).backgroundColor),radii:cards.map(c=>getComputedStyle(c).borderRadius),fits:grid.scrollWidth<=grid.clientWidth+1,display:getComputedStyle(grid).display,heading:{weight:getComputedStyle(heading).fontWeight,size:parseFloat(getComputedStyle(heading).fontSize),border:getComputedStyle(heading).borderBottomWidth,accent:getComputedStyle(heading,"::before").width}};
+          return {widths:rect.map(r=>r.width),tops:rect.map(r=>r.top),heights:rect.map(r=>r.height),colors:cards.map(c=>getComputedStyle(c).backgroundColor),radii:cards.map(c=>getComputedStyle(c).borderRadius),fits:grid.scrollWidth<=grid.clientWidth+1,display:getComputedStyle(grid).display,heading:{weight:getComputedStyle(heading).fontWeight,size:parseFloat(getComputedStyle(heading).fontSize),border:getComputedStyle(heading).borderBottomWidth,accent:getComputedStyle(heading,"::before").content}};
         });
         assert.ok(geometry.fits);
         assert.equal(new Set(geometry.colors).size,1,"Custom PLC card inherits the native section color: "+JSON.stringify(geometry));
-        assert.equal(geometry.display,"flex","PLC destinations use compact label-sized wrapping");
-        assert.ok(Math.max(...geometry.widths)<240,"Destination pills stay label-sized");
-        assert.ok(geometry.radii.every(value=>value==="999px"),"Native and custom destinations remain oval");
-        assert.ok(geometry.heights.every(value=>value>=(viewport.width<=700?44:36)),"Pills retain compact desktop and accessible mobile heights");
-        assert.ok(Number(geometry.heading.weight)>=700&&geometry.heading.size>=18,"Section heading is bold and slightly larger");
+        assert.equal(geometry.display,"flex","PLC destinations stack vertically");
+        assert.ok(Math.max(...geometry.widths)-Math.min(...geometry.widths)<=1,"Destinations fill the same section width");
+        assert.ok(geometry.tops.every((top,i)=>i===0||top>geometry.tops[i-1]),"Buttons stack in configured order");
+        assert.ok(geometry.radii.every(value=>value==="8px"),"Native and custom destinations use rounded rectangles");
+        assert.ok(geometry.heights.every(value=>value>=52),"Buttons retain accessible 52px minimum height");
+        assert.ok(Number(geometry.heading.weight)>=700&&geometry.heading.size>=16,"Section heading is bold and slightly larger");
         assert.equal(geometry.heading.border,"1px");
-        assert.equal(geometry.heading.accent,"4px");
+        assert.equal(geometry.heading.accent,"none");
       }
       await page.evaluate(()=>document.body.classList.remove("mobile-basecamp"));
       // load() deliberately closes the current member view and clears its
@@ -841,7 +843,7 @@ async function run(){
             sectionWeight:Number(getComputedStyle(a.querySelector("strong")).fontWeight),buttonWeight:Number(getComputedStyle(b.querySelector("strong")).fontWeight),
             rowFits:card.scrollWidth<=card.clientWidth+1,buttonHeight:b.getBoundingClientRect().height};
         });
-        assert.equal(hierarchy.sectionBackground,hierarchy.cardBackground,"Section heading matches the card in "+mode);
+        assert.equal(hierarchy.sectionBackground,hierarchy.cardBackground,"Legacy v2 section heading matches the card in "+mode);
         assert.notEqual(hierarchy.cardBackground,hierarchy.pageBackground,"Card is visibly distinct from page canvas in "+mode);
         assert.equal(hierarchy.sectionDivider,"1px","Section heading has a divider");
         assert.ok(hierarchy.buttonLeft>hierarchy.sectionLeft+5,"Buttons are visibly nested under their section");

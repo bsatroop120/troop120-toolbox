@@ -83,6 +83,15 @@
     ["settings","My Settings","settings","extendable","my-settings-panel"],
     ["family","My Scouts / My Trail to Eagle","award","fixed"]
   ];
+  // Determine colors from stable section identities, not their display order or labels.
+  const resourcePage = item => !item.anchor || ["desk","leadership","packing"].includes(item.anchor);
+  const sectionKey = section => section.builtin || section.id;
+  function sectionTone(item,section){
+    const native=(protectedSections[item.anchor]||[]).map(([key])=>key);
+    const keys=[...native,...item.sections.map(sectionKey).filter(key=>!native.includes(key)).sort()];
+    return String(Math.max(0,keys.indexOf(sectionKey(section)))%12);
+  }
+  root.BasecampResourceSectionTone=sectionTone;
   const defaultSelection = null;
   const defaultFor = anchor => builtins.find(([key]) => key === anchor);
   const protectedSections = {
@@ -406,10 +415,12 @@
     }
     function memberPage(item,preview=false,audience="everyone",grouped=false){
       const content=make("div","","administration-navigation-page");
+      if(resourcePage(item))content.classList.add("resource-page-grid");
       content.append(make("h2",item.label));
       for(const {section,buttons} of visibleGroups(item,"page",audience,button=>(item.anchor!=="packing"||button.target!=="packing-lists")&&(preview?previewAvailable(button,audience):destinationAvailable(button)))){
         const box=make("section","",grouped?"troop-desk-group":"administration-group");
         const heading=make("h3",section.label,grouped?"troop-desk-group-title":undefined);
+        if(resourcePage(item))box.dataset.resourceTone=sectionTone(item,section);
         if(section.builtin)box.dataset.builtinSection=section.builtin;
         box.append(heading);
         const grid=grouped?make("div","","resource-center-grid"):box;
@@ -613,6 +624,11 @@
       if(!addition.children.length&&!cardPage)return;
       addition.dataset.administrationExtension=builtin[0];
       const orderedGroups=[];
+      if(cardPage)for(const section of item.sections){
+        const selector=protectedSections[builtin[0]].find(([key])=>key===section.builtin)?.[2];
+        const host=selector&&target.querySelector(selector);
+        if(host)host.dataset.resourceTone=sectionTone(item,section);
+      }
       for(const box of [...addition.children]){
         const [, ,selector,parentSelector]=protectedSections[builtin[0]].find(([key])=>key===box.dataset.builtinSection)||[];
         if(!selector){if(cardPage)orderedGroups.push(box);continue;}
@@ -937,6 +953,7 @@
       }
       header.append(title);
       const body = make("div", "", "administration-detail-body");
+      if(item&&resourcePage(item))body.classList.add("resource-page-grid");
       detail.dataset.navItem = selected;
       detail.replaceChildren(header, body);
       if (visibility) {
@@ -959,6 +976,7 @@
       for(const section of item.sections){
         const box=make("section","","administration-group administration-custom-section");
         box.dataset.sectionBackgroundScope=item.anchor||"custom";
+        if(resourcePage(item))box.dataset.resourceTone=sectionTone(item,section);
         box.setAttribute("aria-label","Section: "+section.label);
         box.append(row(item.sections,section,item.sections.indexOf(section),()=>editEntry("Section",item.sections,section)));
         const children=make("div","","administration-section-children");

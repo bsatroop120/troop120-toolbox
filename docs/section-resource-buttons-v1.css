@@ -352,3 +352,146 @@
     padding:7px 13px!important;
   }
 }
+
+
+/* Responsive resource directories. Keep readers and unrelated functional pages
+   outside this layout; normal DOM order and existing controls stay authoritative. */
+@media screen {
+  #main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid):not([hidden]) {
+    display:grid!important;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+    gap:28px 16px!important;
+    align-items:stretch;
+    max-width:none;
+    min-width:0;
+  }
+  #main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) > :not(.troop-desk-group,.administration-group) {grid-column:1/-1;}
+  #main #packing-center > :is(#packing-resource-groups,.resource-page-grid),
+  #main :is(#resource-center-panel,#leadership-center) > .resource-page-grid {display:contents!important;}
+  #main #packing-resource-groups > :not(.troop-desk-group) {grid-column:1/-1;}
+  #main [data-resource-tone] {
+    --resource-hue:#38719a;
+    --resource-surface:#fff;
+    --resource-ink:#20303b;
+    --resource-icon:color-mix(in srgb,var(--resource-hue) 80%,#17232c);
+    --resource-header:color-mix(in srgb,var(--resource-hue) 22%,#fff);
+    --resource-tint:color-mix(in srgb,var(--resource-hue) 8%,#fff);
+    --resource-edge:color-mix(in srgb,var(--resource-hue) 30%,#fff);
+    --resource-hover:color-mix(in srgb,var(--resource-hue) 12%,#fff);
+  }
+  #main [data-resource-tone="1"]{--resource-hue:#47835a}
+  #main [data-resource-tone="2"]{--resource-hue:#a37640}
+  #main [data-resource-tone="3"]{--resource-hue:#8068a4}
+  #main [data-resource-tone="4"]{--resource-hue:#378a85}
+  #main [data-resource-tone="5"]{--resource-hue:#ad6477}
+  #main [data-resource-tone="6"]{--resource-hue:#5d7697}
+  #main [data-resource-tone="7"]{--resource-hue:#809348}
+  #main [data-resource-tone="8"]{--resource-hue:#b36f4e}
+  #main [data-resource-tone="9"]{--resource-hue:#93649b}
+  #main [data-resource-tone="10"]{--resource-hue:#478caa}
+  #main [data-resource-tone="11"]{--resource-hue:#927858}
+  :root[data-basecamp-appearance="dark"] #main [data-resource-tone]{
+    --resource-surface:#202832;
+    --resource-ink:#edf2f6;
+    --resource-icon:color-mix(in srgb,var(--resource-hue) 35%,#fff);
+    --resource-header:color-mix(in srgb,var(--resource-hue) 35%,#202832);
+    --resource-tint:color-mix(in srgb,var(--resource-hue) 15%,#1a2129);
+    --resource-edge:color-mix(in srgb,var(--resource-hue) 55%,#303a45);
+    --resource-hover:color-mix(in srgb,var(--resource-hue) 28%,#202832);
+  }
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,#custom-navigation-panel,.resource-page-grid) :is(.troop-desk-group,.administration-group)[data-resource-tone],
+  :root #main#main #administration-workspace #administration-layout .administration-custom-section[data-resource-tone][data-section-background-scope]{
+    box-sizing:border-box;
+    min-width:0;
+    max-width:none!important;
+    margin:0!important;
+    padding:0!important;
+    border:1px solid var(--resource-edge)!important;
+    border-radius:8px;
+    background:var(--resource-tint)!important;
+    color:var(--resource-ink);
+    box-shadow:none;
+  }
+  /* Inline documents and checklists are not navigation buttons. Give them room. */
+  #main :is(#resource-center-panel,#leadership-center,#packing-center) .troop-desk-group:has(article.resource-center-card){grid-column:1/-1;}
+  #main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] > :is(h3,.troop-desk-group-title){
+    display:block!important;
+    margin:0!important;
+    padding:12px!important;
+    background:var(--resource-header);
+    color:var(--resource-ink)!important;
+    border:0!important;
+    border-bottom:1px solid var(--resource-edge)!important;
+    border-radius:7px 7px 0 0;
+    font-size:16px!important;
+    font-weight:750;
+    overflow-wrap:anywhere;
+  }
+  #main [data-resource-tone] > :is(h3,.troop-desk-group-title)::before{content:none!important;}
+  #main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] > .resource-center-grid {
+    display:flex!important;
+    flex-direction:column!important;
+    flex-wrap:nowrap!important;
+    align-items:stretch!important;
+    max-width:none!important;
+    padding:10px;
+    gap:8px!important;
+  }
+  #main .resource-page-grid > .administration-group[data-resource-tone]{
+    display:flex!important;flex-direction:column;align-items:stretch!important;gap:8px!important;
+  }
+  #main .resource-page-grid > .administration-group[data-resource-tone] > .administration-module {margin-inline:10px!important;}
+  #main .resource-page-grid > .administration-group[data-resource-tone] > .administration-module:last-child{margin-bottom:10px!important;}
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card:not([hidden]),
+  :root #main#main .resource-page-grid [data-resource-tone] > .administration-module:not([hidden]){
+    --button-card-bg:var(--resource-surface);
+    --button-card-fg:var(--resource-ink);
+    --button-card-border:var(--resource-edge);
+    --button-card-hover:var(--resource-hover);
+    display:flex!important;box-sizing:border-box;flex:0 0 auto!important;
+    flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+    width:100%!important;min-width:0;max-width:none!important;min-height:52px!important;height:auto!important;
+    padding:8px!important;gap:10px!important;border:1px solid var(--resource-edge)!important;border-radius:8px!important;
+    background:var(--resource-surface)!important;color:var(--resource-ink)!important;
+    text-align:left!important;white-space:normal;overflow-wrap:anywhere;text-decoration:none;
+    font-size:14px;font-weight:650;line-height:1.3;box-shadow:none!important;
+  }
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card:hover:not(:disabled),
+  :root #main#main .resource-page-grid [data-resource-tone] > .administration-module:hover:not(:disabled){background:var(--resource-hover)!important;}
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card .resource-center-name{
+    color:var(--resource-ink)!important;font-size:14px;font-weight:650;text-align:left;min-width:0;
+  }
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card :is(.resource-center-description,.resource-center-action){display:none!important;}
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card svg,
+  :root #main#main .resource-page-grid [data-resource-tone] > .administration-module svg,
+  :root #main#main #administration-layout .resource-page-grid [data-resource-tone] .administration-button-row .administration-entry-icon{
+    box-sizing:border-box;flex:none;width:32px!important;height:32px!important;padding:6px!important;
+    border-radius:6px;background:var(--resource-header);color:var(--resource-icon)!important;
+  }
+  #main .resource-page-grid [data-resource-tone] :is(.resource-center-card,.administration-module):focus-visible,
+  #main :is(#resource-center-panel,#leadership-center,#packing-center) [data-resource-tone] .resource-center-card:focus-visible{
+    outline:2px solid var(--resource-icon)!important;outline-offset:2px;
+  }
+  /* Editing rows intentionally keep their existing edit/reorder affordances. */
+  #main #administration-workspace #administration-layout.administration-visual-editor .resource-page-grid [data-resource-tone] .administration-section-row{
+    background:var(--resource-header)!important;color:var(--resource-ink);border-bottom:1px solid var(--resource-edge)!important;
+  }
+  #main #administration-layout .resource-page-grid [data-resource-tone] .administration-section-row .administration-entry-icon{display:none;}
+  #main #administration-workspace #administration-layout.administration-visual-editor .resource-page-grid [data-resource-tone] .administration-section-buttons{
+    grid-template-columns:minmax(0,1fr);gap:8px;
+  }
+  #main #administration-workspace #administration-layout.administration-visual-editor .resource-page-grid [data-resource-tone] .administration-button-row{
+    background:var(--resource-surface)!important;border:1px solid var(--resource-edge);border-radius:8px;
+  }
+  #main #administration-workspace #administration-layout.administration-visual-editor .resource-page-grid [data-resource-tone] .administration-button-row .administration-entry-edit{
+    min-height:52px;gap:8px;
+  }
+  #main #administration-workspace #administration-layout.administration-visual-editor .resource-page-grid [data-resource-tone] .administration-entry-title{
+    white-space:normal;overflow-wrap:anywhere;color:var(--resource-ink);
+  }
+  #main #administration-layout .resource-page-grid > .administration-section-add{justify-self:start;width:auto;}
+  :root #main#main .resource-page-grid [data-resource-tone] > .administration-module:not([hidden]){width:calc(100% - 20px)!important;}
+  #main [data-resource-tone] .resource-center-name:has(>svg){display:flex;align-items:center;gap:10px;}
+  /* Never expose a native tool whose existing authorization/visibility hides it. */
+    :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) :is([data-administration-native-managed],[data-administration-empty-group],[data-administration-hidden],[data-administration-generic-suppressed],[data-resource-suppressed],[hidden]){display:none!important;}
+}
