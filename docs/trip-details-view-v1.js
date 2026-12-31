@@ -14,6 +14,7 @@ window.createBasecampTripDetails = function ({ client, el, isCurrent, getReferen
  print.type = "button";
  print.className = "secondary";
  print.textContent = "Print";
+ print.className+=" output-print-icon";print.title="Print";print.setAttribute("aria-label","Print");
  const closeButton = el("trip-details-close");
  const actions = document.createElement("div");
  actions.className = "trip-details-actions";

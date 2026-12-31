@@ -120,3 +120,23 @@
   break-inside:avoid;
 }
 #annual-calendar-print-root .annual-legend span{padding:calc(1pt * var(--annual-print-scale)) calc(2pt * var(--annual-print-scale))}
+
+
+/* Shared compact output actions. Text remains available for assistive technology,
+   and the existing button/link retains its handler, state and theme colors. */
+:is(button,a):is(.output-print-icon,.output-download-icon):not([hidden]){
+ display:inline-flex;align-items:center;justify-content:center;
+ box-sizing:border-box;flex:0 0 auto!important;width:34px!important;min-width:34px!important;
+ min-height:34px;padding:5px!important;gap:0!important;font-size:0!important;line-height:0;
+}
+:is(.output-print-icon,.output-download-icon)::before{
+ content:"";display:block;flex:none;width:18px;height:18px;background:currentColor;
+ mask:var(--output-icon) center/contain no-repeat;
+}
+.output-print-icon{--output-icon:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M6 9V3h12v6 M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2 M6 14h12v8H6z M18 12h.01%27/%3E%3C/svg%3E")}
+.output-download-icon{--output-icon:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 3v12 M7 10l5 5 5-5 M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5%27/%3E%3C/svg%3E")}
+@media(pointer:coarse),(max-width:700px){
+ :is(button,a):is(.output-print-icon,.output-download-icon):not([hidden]){
+  width:44px!important;min-width:44px!important;min-height:44px!important
+ }
+}

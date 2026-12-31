@@ -83,7 +83,7 @@ window.createBasecampEventResourcePacking=function({client,el,getUnit,getGenerat
    box.append(items);
    const actions=document.createElement("div");actions.className="resource-checklist-actions";
    const resetButton=button("Reset Checklist",()=>{if(!locked()&&window.confirm("Reset this person's checkmarks on this event list?"))void setCheck(list,null,false);});resetButton.dataset.packingReset="true";
-   const printButton=button("Print List",()=>printList(list));printButton.dataset.packingControl="true";actions.append(resetButton,printButton);
+   const printButton=button("Print List",()=>printList(list));printButton.dataset.packingControl="true";printButton.className+=" output-print-icon";printButton.title="Print List";printButton.setAttribute("aria-label","Print List");actions.append(resetButton,printButton);
    if(state.can_manage){
     const edit=button("Edit Event Copy",()=>{if(locked())return;draft={id:list.id,version:list.version,title:list.title,description:list.description,items:copyItems(list.checklist_items)};draft.baseline=JSON.stringify({title:draft.title,description:draft.description,items:draft.items});render();});
     const remove=button("Remove",()=>{if(!locked()&&window.confirm("Remove this event copy and its checkmarks? The master list will remain unchanged."))void modify("save_toolbox_event_resource_packing_copy",{p_list_id:list.id,p_expected_version:list.version,p_title:null,p_description:null,p_items:null,p_remove:true});});edit.dataset.packingControl=remove.dataset.packingControl="true";actions.append(edit,remove);

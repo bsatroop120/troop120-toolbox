@@ -1141,6 +1141,7 @@ const basecampReleaseHistory=[
   ["2026-12-30",false,"Google Docs reading options","Read supported Google Docs in Document View or switch to PDF View for the original page layout. Print and Download use the PDF.","google-docs-reader"],
   ["2026-12-31",false,"Responsive resource pages","Troop Desk, PLC & Leadership, Packing Lists and custom pages now use wrapping, softly colored sections with full-width resource buttons. Navigation & Resources mirrors the new layout while retaining the existing editing controls.","responsive-resource-layout"],
   ["2026-12-31",false,"Legacy resource shortcuts retired","The old default Meeting Plans, Troop Committee Minutes, Camping Gear and Electronic Use Policy buttons have been retired. Unit-configured replacements, existing Dashboard assignments and underlying resources remain available.","retire-legacy-native-buttons"],
+  ["2026-12-31",false,"Consistent print and download icons","Print and Download actions now use compact, familiar icons with descriptive tooltips throughout BASE C.A.M.P.","output-icons-1"],
   ["2026-12-31",false,"Integrated PDF reading","Google Docs now open in a seamless PDF view that preserves the original layout. HTML remains optional. Unit administrators can enable a sticky toolbar with page navigation, zoom and fit options.","integrated-pdf-viewer"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){

@@ -151,6 +151,7 @@ async function run() {
       });
       await readerPage.goto("https://pdf-fixture.invalid/");
       await readerPage.addStyleTag({path:"docs/google-docs-html-v1.css"});
+      await readerPage.addStyleTag({path:"docs/print-layout-v1.css"});
       await readerPage.addScriptTag({path:"docs/markdown-it-14.3.4.min.js"});
       await readerPage.addScriptTag({path:"docs/structured-document-viewer-v1.js"});
       await readerPage.addScriptTag({path:"docs/google-docs-html-v1.js"});
@@ -229,6 +230,17 @@ async function run() {
       assert.ok(await reader.locator("iframe").isHidden());
       assert.ok(await reader.getByRole("button",{name:"Print",exact:true}).isVisible());
       assert.ok(await reader.getByRole("button",{name:"Download",exact:true}).isVisible());
+      for(const name of ["Print","Download"]){
+        const output=reader.getByRole("button",{name,exact:true});
+        assert.equal(await output.getAttribute("title"),name);
+        const style=await output.evaluate(e=>({width:e.getBoundingClientRect().width,font:getComputedStyle(e).fontSize,mask:getComputedStyle(e,"::before").maskImage}));
+        assert.equal(style.width,34);
+        assert.equal(style.font,"0px");
+        assert.match(style.mask,/data:image\/svg\+xml/);
+      }
+      await readerPage.setViewportSize({width:390,height:844});
+      assert.equal(await reader.getByRole("button",{name:"Print",exact:true}).evaluate(e=>e.offsetWidth),44);
+      await readerPage.setViewportSize({width:1280,height:720});
       assert.equal(await reader.getByRole("link",{name:"View Original",exact:true}).getAttribute("href"),"https://docs.google.com/document/d/fictional-document/edit");
       assert.deepEqual(await readerPage.evaluate(()=>window.pdfRequests.map(r=>r.body)),["pdf","html"].map(format=>({action:"read-navigation-"+format,unit_id:"fixture-unit",button_id:"fixture-button",document_id:"fictional-document",folder_path:[]})));
       assert.equal(await readerPage.evaluate(()=>window.calls.length),1,"Explicit Structured Document Viewer retains its existing action");

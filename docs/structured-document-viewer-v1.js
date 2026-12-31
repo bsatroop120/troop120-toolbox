@@ -157,7 +157,7 @@
     const back=doc.createElement("button");back.type="button";back.className="resource-back-button";back.append(doc.createTextNode("← "+backLabel));
     const heading=doc.createElement("h2");heading.textContent=title;heading.tabIndex=-1;
     const actions=doc.createElement("div");actions.className="structured-document-actions";
-    const print=doc.createElement("button");print.type="button";print.className="secondary";print.textContent="Print";print.addEventListener("click",()=>root.print?.());actions.append(print);
+    const print=doc.createElement("button");print.type="button";print.className="secondary";print.textContent="Print";print.className+=" output-print-icon";print.title="Print";print.setAttribute("aria-label","Print");print.addEventListener("click",()=>root.print?.());actions.append(print);
     if(typeof originalUrl==="string"&&/^https:\/\//.test(originalUrl)){
       const original=doc.createElement("a");original.className="secondary";original.href=originalUrl;original.target="_blank";original.rel="noopener noreferrer";original.textContent=originalLabel;actions.append(original);
     }

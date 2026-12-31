@@ -172,7 +172,7 @@ window.mountGoogleDocument=function({frame,actions,status,title,valid,request,lo
  const current=()=>!closed&&valid();
  function button(label,fn){
   const b=document.createElement("button");b.type="button";b.className="secondary google-doc-control";
-  b.textContent=label;b.addEventListener("click",fn);actions.append(b);buttons.push(b);return b;
+  b.textContent=label;if(label==="Print"||label==="Download"){b.className+=" output-"+label.toLowerCase()+"-icon";b.title=label;b.setAttribute("aria-label",label);}b.addEventListener("click",fn);actions.append(b);buttons.push(b);return b;
  }
  function read(format){
   if(!current())throw Error();

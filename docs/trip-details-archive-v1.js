@@ -13,6 +13,7 @@ window.createBasecampTripDetailsArchive = function ({client,el,getUnit,getGenera
   const node=text("button",label);
   node.type="button";
   node.className="secondary";
+  if(label==="Print"){node.className+=" output-print-icon";node.title=label;node.setAttribute("aria-label",label);}
   node.addEventListener("click",action);
   return node;
  }
