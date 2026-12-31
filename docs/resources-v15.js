@@ -110,8 +110,8 @@ window.createToolboxResources=function({getCache=()=>null,client,el,message,icon
       {id:"merit-badges",title:"Merit Badges",note:"Protected advancement tool. Requirements and records are managed in My Advancement.",builtins:["Merit badge workbooks"]},
       {id:"playbook",title:"Sites & Resources",keys:["advancement-resources"],note:"Add troop resources.",builtins:[]}]},
     {id:"troop-desk",title:"Troop Desk",sections:[
-      {id:"troop-information",title:"Troop Information",keys:["electronic-use-policy"],builtins:["Annual Calendar","Eagles Nest","Electronic Use Policy"]},
-      {id:"planning-preparation",title:"Planning & Preparation",keys:["camping-gear","eagle-source"],builtins:["Trip Planner","Camping Gear","Trail to Eagle"]},
+      {id:"troop-information",title:"Troop Information",keys:["electronic-use-policy"],builtins:["Annual Calendar","Eagles Nest"]},
+      {id:"planning-preparation",title:"Planning & Preparation",keys:["camping-gear","eagle-source"],builtins:["Trip Planner","Trail to Eagle"]},
       {id:"troop-services",title:"Troop Services",keys:["troop-services"],builtins:["Troop Certificate Builder","Venmo"]}]},
     {id:"new-scouts-parents",title:"New Scouts & Parents",sections:[
       {id:"welcome",title:"Welcome",builtins:["Welcome"]},
@@ -121,8 +121,8 @@ window.createToolboxResources=function({getCache=()=>null,client,el,message,icon
     {id:"packing-lists",title:"Packing Lists",sections:[]},
     {id:"plc-leadership",title:"PLC & Leadership",sections:[
       {id:"plc",title:"Patrol Leaders’ Council",builtins:["PLC Agendas","PLC Minutes","Reports"]},
-      {id:"troop-operations",title:"Troop Operations",keys:["leadership-resources"],builtins:["Attendance","Quartermaster","Troop Committee Minutes","Position of Responsibility"]},
-      {id:"program-planning",title:"Program Planning",builtins:["Meeting Plans","Themed Modules"]}]}
+      {id:"troop-operations",title:"Troop Operations",keys:["leadership-resources"],builtins:["Attendance","Quartermaster","Position of Responsibility"]},
+      {id:"program-planning",title:"Program Planning",builtins:["Themed Modules"]}]}
   ];
   const builtinDefinitions=areaCatalog.flatMap(a=>a.sections.map(s=>({...s,area:a.id,keys:s.keys||(["rank","merit-badges"].includes(s.id)?[]:["builtin-"+s.id])})));
   const extraBuiltinKeys=builtinDefinitions.flatMap(s=>s.keys).filter(k=>k.startsWith("builtin-"));

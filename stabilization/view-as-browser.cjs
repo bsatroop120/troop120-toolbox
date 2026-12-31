@@ -30,8 +30,8 @@ const server=http.createServer((req,res)=>{
    const page=await ctx.newPage();
    page.on("pageerror",e=>console.log("PAGE ERROR: "+e.message.slice(0,400)));
    page.on("console",e=>{if(e.type()==="error")console.log("BROWSER: "+e.text().slice(0,350));});
-   const navigate=async (role,seniorRanks=false,multiScout=false)=>{
-    await page.goto(base+"?fixture="+role+"&mobile="+(mobile?"1":"0")+(seniorRanks?"&senior-ranks=1":"")+(multiScout?"&multi-scout=1":""),{waitUntil:"load"});
+   const navigate=async (role,seniorRanks=false,multiScout=false,committeeFixture=false)=>{
+    await page.goto(base+"?fixture="+role+"&mobile="+(mobile?"1":"0")+(seniorRanks?"&senior-ranks=1":"")+(multiScout?"&multi-scout=1":"")+(committeeFixture?"&committee-fixture=1":""),{waitUntil:"load"});
     await page.locator("#dashboard-panel").waitFor({state:"visible",timeout:20000});
     await page.locator("#account-toggle").click();
    };
@@ -499,9 +499,10 @@ const server=http.createServer((req,res)=>{
     console.log("PASS "+profile+" chat layout, scrolling, safety details, send, locked room, switching and normal navigation restored");
    };
    const checkCommitteeMinutes=async()=>{
-    await navigate("leader");
+    await navigate("leader",false,false,true);
     await page.evaluate(()=>document.querySelector('#navigation button[data-panel="leadership-reports-panel"]').click());
-    const home=page.locator("#leadership-center"),card=home.locator('[data-leadership-card="committee-minutes"]'),minutes=page.locator("#leadership-committee-minutes-content");
+    const home=page.locator("#leadership-center"),card=home.locator('[data-administration-destination="00000000-0000-4000-8000-000000000023"]'),minutes=page.locator("#leadership-committee-minutes-content");
+    assert.equal(await home.locator('[data-leadership-card="committee-minutes"]').count(),0,"Retired native card absent");
     await card.waitFor({state:"visible"});
     assert.equal(await card.textContent(),"Troop Committee Minutes");
     await card.click();

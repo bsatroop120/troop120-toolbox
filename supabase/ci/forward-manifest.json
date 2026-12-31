@@ -8021,5 +8021,22 @@
     ],
     "test": "supabase/tests/20261230051000b_retire_legacy_bylaws_navigation.sql",
     "git_blob": "49f8c8924b15be888a3758072b20fed795d69f89"
+  },
+  {
+    "version": "20261231142000",
+    "path": "supabase/migrations/20261231142000_retire_legacy_native_navigation.sql",
+    "requires": [
+      "table:toolbox_private.admin_navigation_layout",
+      "column:toolbox_private.admin_navigation_layout.",
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)"
+    ],
+    "test": "supabase/tests/20261231142000b_retire_legacy_native_navigation.sql",
+    "git_blob": "b0d3d51e6f7145d07c9d13d29a8c4327b5cc088c"
   }
 ]

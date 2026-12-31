@@ -85,6 +85,7 @@
  const client={
   from:query,
   rpc(name,args){
+   if(name==="get_toolbox_admin_navigation_layout"&&kind==="leader"&&params.get("committee-fixture")==="1")return request("rpc:"+name,{revision:1,items:[{id:"00000000-0000-4000-8000-000000000021",anchor:"leadership",label:"PLC & Leadership",icon:"list",sections:[{id:"00000000-0000-4000-8000-000000000022",builtin:"operations",label:"Troop Operations",display:"both",buttons:[{id:"00000000-0000-4000-8000-000000000023",label:"Troop Committee Minutes",kind:"tool",target:"committee-minutes",icon:"file",display:"page"}]}]}]});
    if(chatFixture&&name==="read_toolbox_chat_room")return request("rpc:"+name,{messages:roomMessages.get(args.p_room_id)||[],members:[{name:"Fictional Supervisor",supervisor:true},{name:"Fictional Parent",supervisor:false}]});
    if(chatFixture&&name==="send_toolbox_chat_room"&&roomMessages.has(args.p_room_id)){roomMessages.get(args.p_room_id).unshift({id:101,name:member.display_name,created_at:stamp,body:args.p_body,mine:true});return request("rpc:"+name,null);}
    if(name==="list_toolbox_troop_posts")return request("rpc:"+name,args.p_kind==="comment"?(args.p_parent_id===2?fixtureComments:[]):fixturePosts);

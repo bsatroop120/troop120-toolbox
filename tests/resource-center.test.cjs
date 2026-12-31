@@ -8,8 +8,9 @@ test("Resource Center routes all remaining resource entries and retires Uniform 
  const nav=html.match(/<aside id="resources-navigation"[\s\S]*?<\/aside>/)[0];
  assert.match(nav,/<nav><button type="button" id="resources-center-nav"/);
  const panel=html.match(/<section id="resource-center-panel"[\s\S]*?<\/section>/)[0];
- const required=["resources-annual-calendar-nav","resources-eagles-nav","resources-policy-nav","resources-trip-nav","resources-camping-nav","resources-road-eagle-nav","resources-venmo-nav"];
+ const required=["resources-annual-calendar-nav","resources-eagles-nav","resources-trip-nav","resources-road-eagle-nav","resources-venmo-nav"];
  for(const target of required){assert.ok(nav.includes('id="'+target+'"'));assert.ok(panel.includes('data-resource-target="'+target+'"'));}
+ for(const target of ["resources-policy-nav","resources-camping-nav"]){assert.ok(nav.includes('id="'+target+'"'),"Preserve underlying destination");assert.ok(!panel.includes('data-resource-target="'+target+'"'),"Retired native card cannot reappear");}
  for(const match of panel.matchAll(/data-resource-target="([^"]+)"/g))assert.ok(nav.includes('id="'+match[1]+'"'),"Missing submenu destination "+match[1]);
  assert.ok(app.includes('allowedPanels.has("resource-center-panel")')&&app.includes('el(card.dataset.resourceTarget).click()'));
  assert.match(panel,/https:\/\/bsatroop120\.github\.io\/scout-certificate\//);
@@ -146,4 +147,26 @@ test("Google folder viewer navigates nested paths, previews documents and ignore
  await tick();
  assert.ok(button("Back to parent folder"));assert.ok(button("Retry"));
  click("Back to parent folder");await reply([]);assert.ok(find(source,n=>n.textContent==="No supported documents or subfolders in this folder."));
+});
+
+
+test("Retired native shortcuts are not seeded; shared destinations and Dashboard-only assignments remain",()=>{
+ const html=read("index.html"),app=read(activeAsset("app-email-auth","js")),resources=read(activeAsset("resources","js")),layout=read(activeAsset("administration-layout","js"));
+ const catalog=layout.slice(layout.indexOf("const nativeCatalog="),layout.indexOf("const onboardingSections"));
+ for(const key of ["meeting-plans","committee-minutes","camping-gear","electronic-use-policy"]){
+  assert.ok(!catalog.includes('"'+key+'"'),"Retired native key: "+key);
+  assert.ok(app.includes('"'+key+'":'),"Shared tool destination remains: "+key);
+ }
+ for(const selector of ['data-leadership-card="meetings"','data-leadership-card="committee-minutes"','data-resource-target="resources-camping-nav"','data-resource-target="resources-policy-nav"'])assert.ok(!html.includes(selector),"No retired static card: "+selector);
+ assert.match(catalog,/"plc-minutes"/);assert.match(catalog,/"annual-calendar"/);
+ assert.ok(!resources.includes('builtins:["Meeting Plans"'));
+ const context={window:{}};vm.createContext(context);vm.runInContext(layout,context);
+ const api=context.window.BasecampNavigationPlacement;
+ const dashboard={id:"existing-dashboard",label:"Meeting Plans",kind:"tool",target:"meeting-plans",dashboard:true,dashboardOrder:1,display:"dashboard",hidden:false};
+ const replacement={...dashboard,id:"custom-button",display:"page",dashboard:false};
+ const section={id:"section",display:"both",buttons:[dashboard,replacement]},item={sections:[section]};
+ assert.deepEqual(Array.from(api.visibleGroups(item,"page")[0].buttons,b=>b.id),["custom-button"]);
+ assert.equal(api.visibleGroups(item,"nav").length,0);
+ assert.equal(api.fits({display:"nav"},dashboard),true);
+ assert.equal(api.locationOf(dashboard),"dashboard");
 });
