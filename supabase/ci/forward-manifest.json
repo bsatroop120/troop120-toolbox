@@ -8038,5 +8038,23 @@
     ],
     "test": "supabase/tests/20261231142000b_retire_legacy_native_navigation.sql",
     "git_blob": "b0d3d51e6f7145d07c9d13d29a8c4327b5cc088c"
+  },
+  {
+    "version": "20261231150000",
+    "path": "supabase/migrations/20261231150000_unit_pdf_navigation.sql",
+    "requires": [
+      "table:public.toolbox_unit_theme",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.lock_unit_permission(",
+      "table:public.audit_logs",
+      "policy:public.toolbox_unit_theme.unit_theme_read_member"
+    ],
+    "creates": [
+      "column:public.toolbox_unit_theme.show_pdf_navigation",
+      "function:toolbox_private.save_unit_pdf_navigation(p_unit_id uuid, p_show boolean)",
+      "function:public.save_toolbox_unit_pdf_navigation(p_unit_id uuid, p_show boolean)"
+    ],
+    "test": "supabase/tests/20261231150000b_unit_pdf_navigation.sql",
+    "git_blob": "d402667f4baff602b7f84ecef599605c1949e296"
   }
 ]

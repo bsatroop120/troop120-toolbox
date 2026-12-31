@@ -6,6 +6,7 @@
     ["unit", "Unit & Members", [
       ["Unit", ["appearance-panel", "venmo-panel"]],
       ["Colors", ["my-settings-panel:color-scheme", "my-settings-panel:section-background"]],
+      ["Document Viewer", ["my-settings-panel:document-viewer"]],
       ["Members & Patrols", ["admin-panel", "patrol-admin-panel"]],
       ["Advancement records", ["scoutbook-admin-panel", "merit-badge-library-panel", "eagle-admin-panel"]]
     ]],
@@ -32,6 +33,7 @@
   const labels = {
     "my-settings-panel:color-scheme": "Color Scheme",
     "my-settings-panel:section-background": "Section Background Color",
+    "my-settings-panel:document-viewer": "Document Viewer",
     "resource-admin-panel": "Sections & Buttons",
     "leadership-reports-panel:plc": "Reports & PLC Settings",
     "attendance-admin-panel": "Attendance Settings",

@@ -7,3 +7,16 @@
 @media(pointer:coarse){.google-destination-actions button.google-doc-control,:is(#meeting-plan-actions,#plc-agenda-actions) button.google-doc-control{min-height:44px}}
 
 #plc-agenda-print[hidden],#plc-agenda-frame[hidden]{display:none!important}
+
+/* Keep the PDF within the ordinary document flow. Only the explicit zoom modes
+   create horizontal overflow; page height always follows the original ratio. */
+.integrated-pdf-pages{width:100%;min-width:0;overflow-x:auto;overflow-y:visible}
+.integrated-pdf-pages canvas{display:block;width:100%;height:auto;max-width:1000px;margin:0 auto 12px;background:white}
+.integrated-pdf-pages[data-zoom="125"] canvas{width:125%;max-width:1250px;margin-left:0}
+.integrated-pdf-pages[data-zoom="150"] canvas{width:150%;max-width:1500px;margin-left:0}
+.integrated-pdf-navigation{display:none;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+:root[data-basecamp-pdf-controls="true"] .integrated-pdf-navigation{display:flex}
+.integrated-pdf-navigation :is(button,select){width:auto;min-height:32px;padding:4px 9px;font-size:.85rem}
+@media(pointer:coarse){.integrated-pdf-navigation :is(button,select){min-height:44px}}
+.document-fullscreen:has(.integrated-pdf-pages){overflow:auto!important;align-items:stretch}
+.document-fullscreen :is(.google-destination-body,#meeting-plan-preview,#plc-agenda-preview):has(.integrated-pdf-pages){display:block!important;flex:0 0 auto!important;overflow:visible!important;min-height:0}
