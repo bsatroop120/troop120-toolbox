@@ -328,7 +328,7 @@ Use **View As** where available to review navigation. Ask the member to confirm 
 
 ### Read a Google Doc
 
-For supported Google Docs, **Document View** adjusts the layout to your screen. Choose **PDF View** for the original page layout. **Print** opens the printable PDF in a new tab. **Download** saves that PDF. If a document cannot be rendered, the viewer tries PDF when access permits. Opening the original separately still requires Google access.
+For supported Google Docs, **PDF View** opens by default and displays the original pages in the normal BASE page scroll. Choose **Document View** for the optional HTML layout. Unit administrators can enable page navigation and zoom under **Unit & Members → Document Viewer**. **Print** opens the printable PDF in a new tab. **Download** saves that PDF. If a document cannot be rendered, the viewer tries PDF when access permits. Opening the original separately still requires Google access.
 
 ### Connect a unit’s Google Drive
 

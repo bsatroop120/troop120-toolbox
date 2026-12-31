@@ -166,7 +166,7 @@ window.renderGoogleExport = async function (file, frame) {
 };
 
 // One controller per open document. Never cache bytes across viewer lifetimes.
-window.mountGoogleDocument=function({frame,actions,status,title,valid,request}){
+window.mountGoogleDocument=function({frame,actions,status,title,valid,request,loadRenderer=()=>import("./mobile-pdf-renderer-v1.mjs?v=integrated-1")}){
  const controller=new AbortController(),pending=new Map(),buttons=[];
  let closed=false,revision=0,url,cleanup,host;
  const current=()=>!closed&&valid();
@@ -217,13 +217,23 @@ window.mountGoogleDocument=function({frame,actions,status,title,valid,request}){
     if(!staging.srcdoc)throw Error("Empty preview");
     frame.setAttribute("sandbox","");frame.referrerPolicy="no-referrer";
     frame.srcdoc=staging.srcdoc;frame.hidden=false;
-   }else if(window.matchMedia?.("(pointer: coarse)")?.matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
-    const renderer=await import("./mobile-pdf-renderer-v1.mjs");
+   }else{
+    try{
+    const renderer=await loadRenderer();
     if(!live())return;
-    host=document.createElement("div");host.className="google-destination-frame mobile-pdf-pages";
+    host=document.createElement("div");host.className="integrated-pdf-pages";
     host.setAttribute("role","document");host.setAttribute("aria-label",title+" PDF pages");frame.after(host);
     cleanup=renderer.renderMobilePdf(host,blob,live);await cleanup.ready;
-   }else{frame.src=url+"#toolbar=0&navpanes=0&view=FitH";frame.hidden=false}
+    }catch(error){
+     if(!live())return;
+     cleanup?.();cleanup=null;host?.remove();host=null;
+     // Keep the original PDF available when the integrated renderer cannot load it.
+     const showControls=document.documentElement?.getAttribute("data-basecamp-pdf-controls")==="true";
+     frame.src=url+"#toolbar="+(showControls?"1":"0")+"&navpanes=0&view=FitH";frame.hidden=false;
+     status.textContent="Integrated PDF preview unavailable. Showing original PDF.";
+     return;
+    }
+   }
    if(live()){
     performance.measure("document-"+format+"-prepare",{start});
     status.textContent=fallback?"Document view unavailable. Showing PDF.":"Read-only preview.";
@@ -248,7 +258,7 @@ window.mountGoogleDocument=function({frame,actions,status,title,valid,request}){
  }
  const htmlButton=button("Document View",()=>show("html")),pdfButton=button("PDF View",()=>show("pdf"));
  button("Print",()=>output(true));button("Download",()=>output(false));
- status.setAttribute("role","status");void show("html");
+ status.setAttribute("role","status");void show("pdf");
  return ()=>{closed=true;controller.abort();pending.clear();clear();buttons.forEach(b=>b.remove());if(url)URL.revokeObjectURL(url)};
 };
 window.requestGoogleExport=async function(client,endpoint,body,signal){

@@ -60,6 +60,10 @@ const gitBytes=p=>Buffer.from(read(p).replace(/\r\n/g,"\n"));
     const created=Object.keys(after).filter(k=>!(k in before)).sort();assert.deepEqual(created,Object.keys(after).filter(k=>row.creates.some(p=>p.endsWith(".")||p.endsWith("(")||p.endsWith("_")?k.startsWith(p):k===p)).sort());
     assert.deepEqual(Object.keys(before).filter(k=>k in after&&JSON.stringify(before[k])!==JSON.stringify(after[k])),[]);
     await db.exec(read(row.test));console.log("PASS unit theme security and exact retired-object catalog");
+   }else if(file==="20261231150000_unit_pdf_navigation.sql"){
+    await db.exec(read(path.join("supabase/migrations",file)));
+    await db.exec(read("supabase/tests/20261231150000b_unit_pdf_navigation.sql"));
+    console.log("PASS unit PDF navigation defaults, permissions and unit isolation");
    }else await db.exec(read(path.join("supabase/migrations",file)));
   }catch(e){console.error("MIGRATION FAILED",file,e.message);throw e;}
  }
