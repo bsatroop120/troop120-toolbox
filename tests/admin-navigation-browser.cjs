@@ -51,7 +51,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    if(mobile){await page.locator("#mobile-admin-navigation>.mobile-section-toggle").waitFor({state:"visible"});await page.locator("#mobile-admin-navigation>.mobile-section-toggle").click();}
    await nav.waitFor({state:"visible"});
    assert.equal(await nav.locator("details").count(),6);
-   assert.equal(await nav.locator("button[data-panel]").count(),33);
+   assert.equal(await nav.locator("button[data-panel]").count(),34);
    assert.equal(await nav.locator('button[data-panel="bylaws-panel"]').count(),0);
    assert.equal(await nav.locator('button[data-panel="packing-admin-panel"]').count(),0);
    assert.equal(await nav.locator('button[data-panel="google-drive-admin-panel"]').count(),1);
@@ -94,6 +94,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    for(const [label,group,target,panel,tool] of [
     ["Activities & Outings","activities","Trip Planner","trip-drive-admin-panel",null],
     ["Advancement","advancement","Scoutbook Advancement","scoutbook-admin-panel",null],
+    ["Troop Management","troop","Document Viewer","my-settings-panel","document-viewer"],
     ["Troop Management","troop","PLC Settings","leadership-reports-panel","plc"],
     ["Resource Management","resources","Meeting Plans","leadership-reports-panel","meetings"],
     ["Resource Management","resources","Camping Gear","resource-admin-panel","camping-gear"],
@@ -140,7 +141,7 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
    assert.equal(await nav.locator('button[data-panel="quartermaster-admin-panel"]').evaluate(e=>e.hidden),false,"Allowed equipment route remains available");
    await page.close();
   }
-  console.log("PASS: six real administration groups, all 33 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
+  console.log("PASS: six real administration groups, all 34 Site Admin routes, restricted Unit Admin routes, narrow phone layout, calendar selection and account request badge.");
  }finally{await browser.close();}
  await require("./administration-design-browser.cjs")();
  await require("./administration-workspace-browser.cjs")();
