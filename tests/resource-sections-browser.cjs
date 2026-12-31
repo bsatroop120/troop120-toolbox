@@ -454,7 +454,7 @@ async function run(engine,mobile){
   await page.evaluate(async()=>{resources.closeAdditionalArea();document.getElementById("leadership-reports-panel").hidden=true;document.getElementById("resource-center-panel").hidden=false;await resources.openDesk();});
   const card=page.locator('[data-document-source="'+uploadCard.id+'"]');
   await card.getByRole("button",{name:"Load files",exact:true}).click();
-  assert.ok(await card.getByText("minutes.txt",{exact:true}).isVisible());
+  await card.locator("span").filter({hasText:/^minutes\.txt$/}).waitFor();
   const download=card.getByRole("button",{name:"Download minutes.txt",exact:true});
   await download.waitFor();
   const [event]=await Promise.all([page.waitForEvent("download"),download.click()]);
