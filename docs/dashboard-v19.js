@@ -163,12 +163,20 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
 
   try{
    // Live authorization/layout check, deduplicated only while in flight.
-   const context=unit+":"+getGeneration();
-   if(!layoutPending||layoutPending.context!==context){
-    const request={context,promise:Promise.resolve().then(()=>client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false}))};
-    layoutPending=request;request.promise.finally(()=>{if(layoutPending===request)layoutPending=null;}).catch(()=>{});
+   const context=unit+":"+getGeneration(),scope=getCache();
+   const load=()=>client.rpc("get_toolbox_admin_navigation_layout",{p_unit_id:unit,p_edit:false});
+   // Share the member read with Navigation & Resources, not its edit read.
+   // A settled result is never cached, and layout saves invalidate this key.
+   let pending;
+   if(scope)pending=scope.share("navigation:live:false",load);
+   else{
+    if(!layoutPending||layoutPending.context!==context){
+     const request={context,promise:Promise.resolve().then(load)};
+     layoutPending=request;request.promise.finally(()=>{if(layoutPending===request)layoutPending=null;}).catch(()=>{});
+    }
+    pending=layoutPending.promise;
    }
-   const {data,error}=await layoutPending.promise;
+   const {data,error}=await pending;
    if(!current())return;
    if(error||!Array.isArray(data?.items))throw Error();
    const buttons=data.items.flatMap(item=>Array.isArray(item.sections)?item.sections.flatMap(section=>Array.isArray(section.buttons)?section.buttons:[]):[])
