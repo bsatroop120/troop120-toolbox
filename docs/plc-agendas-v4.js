@@ -18,7 +18,8 @@ window.createBasecampPlcAgendas=function({client,el,message,getUnit,getAdminUnit
   el("plc-agenda-source-url").disabled=busy||!sourceReady;
   el("plc-agenda-source-save").disabled=busy||!sourceReady||!getAdminUnit()||el("plc-agenda-source-url").value.trim()===sourceBaseline;
  }
- function clearPreview(){el("plc-agenda-preview").hidden=true;el("plc-agenda-actions").hidden=true;el("plc-agenda-frame").removeAttribute("src");el("plc-agenda-original").removeAttribute("href");el("plc-agenda-print").removeAttribute("href");el("plc-agenda-document-title").textContent="PLC Agendas";}
+ let disposeDocument;
+ function clearPreview(){disposeDocument?.();disposeDocument=null;el("plc-agenda-preview").hidden=true;el("plc-agenda-actions").hidden=true;el("plc-agenda-frame").removeAttribute("src");el("plc-agenda-original").removeAttribute("href");el("plc-agenda-print").removeAttribute("href");el("plc-agenda-document-title").textContent="PLC Agendas";}
  function close(){active=false;adminMode=false;settingsOnly=false;seq++;busy=false;yearValues=[];docs=[];selectedYear="";selectedId="";sourceReady=false;sourceBaseline="";el("plc-agenda-source-url").value="";el("plc-agenda-years").replaceChildren();el("plc-agenda-navigation").hidden=true;el("plc-agenda-config").hidden=true;clearPreview();controls();message("plc-agenda-status","");message("plc-agenda-config-status","");}
  function reset(){close();selectedYear="";selectedId="";}
  const monthName=n=>new Intl.DateTimeFormat("en-US",{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2020,n-1,1)));
@@ -34,7 +35,14 @@ window.createBasecampPlcAgendas=function({client,el,message,getUnit,getAdminUnit
   el("plc-agenda-original").href=base+"/edit";
   el("plc-agenda-actions").hidden=false;
   el("plc-agenda-frame").title=row.title+" — read-only Google Docs preview";
-  el("plc-agenda-frame").src=base+"/preview";
+  if(window.mountGoogleDocument){
+   const unit=getUnit(),generation=getGeneration(),year=selectedYear;
+   el("plc-agenda-print").hidden=true;el("plc-agenda-print").removeAttribute("href");
+   disposeDocument=window.mountGoogleDocument({frame:el("plc-agenda-frame"),actions:el("plc-agenda-actions"),
+    status:el("plc-agenda-preview").querySelector(".plc-agenda-preview-note"),title:row.title,
+    valid:()=>visible()&&unit===getUnit()&&generation===getGeneration()&&year===selectedYear&&selectedId===row.id,
+    request:(format,signal)=>window.requestGoogleExport(client,"plc-agendas",{unit_id:unit,action:"document",year,document_id:row.id,format},signal)});
+  }else el("plc-agenda-frame").src=base+"/preview";
   el("plc-agenda-preview").hidden=false;
  }
  function years(data,preferred){

@@ -146,17 +146,25 @@ async function run() {
       await readerPage.setContent('<main id="workspace"><div class="panel"><section><h2>Troop Desk</h2><button id="launch">Open</button></section></div></main><dialog id="dialog"><div id="container"></div></dialog>');
       await readerPage.addScriptTag({path:"docs/markdown-it-14.3.4.min.js"});
       await readerPage.addScriptTag({path:"docs/structured-document-viewer-v1.js"});
+      await readerPage.addScriptTag({path:"docs/google-docs-html-v1.js"});
       await readerPage.addScriptTag({path:"docs/google-destination-viewer-v1.js"});
+      // A minimal stored ZIP containing fictional Google-export markup.
+      const name=Buffer.from("fixture.html"),data=Buffer.from('<html><body><p style="color:rgb(12, 34, 56)">Fictional document</p><script>throw Error("unsafe")</script></body></html>');
+      const local=Buffer.alloc(30),central=Buffer.alloc(46),end=Buffer.alloc(22);
+      local.writeUInt32LE(0x04034b50);local.writeUInt16LE(20,4);local.writeUInt32LE(data.length,18);local.writeUInt32LE(data.length,22);local.writeUInt16LE(name.length,26);
+      central.writeUInt32LE(0x02014b50);central.writeUInt16LE(20,4);central.writeUInt16LE(20,6);central.writeUInt32LE(data.length,20);central.writeUInt32LE(data.length,24);central.writeUInt16LE(name.length,28);
+      end.writeUInt32LE(0x06054b50);end.writeUInt16LE(1,8);end.writeUInt16LE(1,10);end.writeUInt32LE(central.length+name.length,12);end.writeUInt32LE(local.length+name.length+data.length,16);
+      const zip=[...Buffer.concat([local,name,data,central,name,end])];
       await readerPage.route("https://docs.google.com/**",route=>route.fulfill({body:"ordinary preview"}));
-      await readerPage.evaluate(()=>{
+      await readerPage.evaluate(zip=>{
         const button={id:"fixture-button",label:"Bylaws",kind:"google-document",target:"https://docs.google.com/document/d/fictional-document/edit",structured:true};
         window.calls=[];window.pdfRequests=[];
-        window.fetch=async(url,options)=>{window.pdfRequests.push({url,body:JSON.parse(options.body)});return new Response(new Uint8Array([37,80,68,70,45,49]),{status:200,headers:{"Content-Type":"application/pdf"}});};
+        window.fetch=async(url,options)=>{const body=JSON.parse(options.body);window.pdfRequests.push({url,body});const html=body.action==="read-navigation-html";return new Response(new Uint8Array(html?zip:[37,80,68,70,45,49]),{status:200,headers:{"Content-Type":html?"application/zip":"application/pdf"}});};
         const client={supabaseKey:"fictional-public-key",auth:{getSession:async()=>({data:{session:{access_token:"fictional-access-token"}}})},functions:{url:"https://fixture.supabase.test/functions/v1",invoke:async(name,{body})=>{window.calls.push(body);if(window.richMode)return {data:{text:window.richText,format:"markdown"}};return {data:{text:"1. Membership\n"+"a".repeat(42518)+"\nScouts participate.\n2. Meetings\nWeekly meetings."}};}}};
         const viewer=window.createBasecampGoogleDestinationViewer({dialog:document.querySelector("#dialog"),container:document.querySelector("#container"),getUnit:()=>"fixture-unit",getGeneration:()=>1,client});
         document.querySelector("#launch").onclick=()=>viewer.open(button,()=>true);
         window.standard=()=>viewer.open({...button,structured:false},()=>true);
-      });
+      },zip);
       await readerPage.locator("#launch").click();
       const reader=readerPage.locator(".google-destination-page");
       const search=reader.getByRole("searchbox");await search.waitFor();
@@ -172,13 +180,21 @@ async function run() {
       assert.equal(await reader.count(),0);
       assert.deepEqual(await readerPage.evaluate(()=>window.calls),[{action:"read-navigation-document",unit_id:"fixture-unit",button_id:"fixture-button"}]);
       await readerPage.evaluate(()=>window.standard());
+      const paragraph=readerPage.frameLocator(".google-destination-page iframe").getByText("Fictional document",{exact:true});
+      await paragraph.waitFor();
+      assert.equal(await reader.locator("iframe").getAttribute("sandbox"),"");
+      assert.equal(await paragraph.evaluate(e=>getComputedStyle(e).color),"rgb(12, 34, 56)");
+      assert.equal(await readerPage.frameLocator(".google-destination-page iframe").locator("script").count(),0);
+      assert.deepEqual(await readerPage.evaluate(()=>window.pdfRequests.map(r=>r.body.action)),["read-navigation-html"]);
+      await reader.getByRole("button",{name:"PDF View",exact:true}).click();
       await readerPage.waitForFunction(()=>document.querySelector(".google-destination-page iframe")?.src.startsWith("blob:"));
       assert.match(await reader.locator("iframe").getAttribute("src"),/^blob:/);
-      assert.match(await reader.getByRole("link",{name:"Print",exact:true}).getAttribute("href"),/^blob:/);
+      assert.ok(await reader.getByRole("button",{name:"Print",exact:true}).isVisible());
+      assert.ok(await reader.getByRole("button",{name:"Download",exact:true}).isVisible());
       assert.equal(await reader.getByRole("link",{name:"View Original",exact:true}).getAttribute("href"),"https://docs.google.com/document/d/fictional-document/edit");
-      assert.deepEqual(await readerPage.evaluate(()=>window.pdfRequests.map(r=>r.body)),[{action:"read-navigation-pdf",unit_id:"fixture-unit",button_id:"fixture-button",document_id:"fictional-document",folder_path:[]}]);
+      assert.deepEqual(await readerPage.evaluate(()=>window.pdfRequests.map(r=>r.body)),["html","pdf"].map(format=>({action:"read-navigation-"+format,unit_id:"fixture-unit",button_id:"fixture-button",document_id:"fictional-document",folder_path:[]})));
       assert.equal(await readerPage.evaluate(()=>window.calls.length),1,"Explicit Structured Document Viewer retains its existing action");
-      console.log("PASS: structured viewer remains unchanged; ordinary Google Docs use the authenticated Basecamp PDF preview");
+      console.log("PASS: structured viewer remains unchanged; ordinary Google Docs default to sanitized HTML, then retrieve PDF on demand");
       await reader.getByRole("button",{name:/Back to Troop Desk/}).click();
       await readerPage.setViewportSize({width:390,height:844});
       await readerPage.addStyleTag({path:"docs/structured-document-viewer-v1.css"});

@@ -1,29 +1,11 @@
+import {unitPreviewToken} from "../_shared/document_export.ts";
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 // Read-only meeting plan metadata and on-demand authenticated previews.
 // Only dated plans in the configured folder or its direct Troop Meeting Archive are served.
 // No document bodies, resource keys, or service-account credentials are persisted in Basecamp.
 const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-region, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
-const bytes=(s:string)=>new TextEncoder().encode(s);
-const b64url=(a:Uint8Array)=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const json64=(v:unknown)=>b64url(bytes(JSON.stringify(v)));
 const safeFetch=(url:string,options:RequestInit={})=>fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
-async function googleToken(raw:string){
-  const account=JSON.parse(raw);
-  if(account.type!=="service_account"||typeof account.client_email!=="string"||typeof account.private_key!=="string")throw Error("Google service account not configured");
-  const pem=account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
-  const key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
-  const iat=Math.floor(Date.now()/1000);
-  const assertion=json64({alg:"RS256",typ:"JWT"})+"."+json64({iss:account.client_email,scope:"https://www.googleapis.com/auth/drive.readonly",aud:"https://oauth2.googleapis.com/token",iat,exp:iat+300});
-  const signature=new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,bytes(assertion)));
-  const response=await safeFetch("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:assertion+"."+b64url(signature)})});
-  if(!response.ok)throw Error("Google authentication failed");
-  const token=(await response.json()).access_token;
-  if(typeof token!=="string"||!token)throw Error("Google token unavailable");
-  return token;
-}
-
-
 const idPattern=/^[A-Za-z0-9_-]{10,200}$/;
 const folderType="application/vnd.google-apps.folder",docType="application/vnd.google-apps.document",wordType="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 type Folder={folder_id:string,resource_key:string|null};
@@ -94,7 +76,7 @@ async function boundedBody(response:Response){
  for(const chunk of chunks){content.set(chunk,offset);offset+=chunk.byteLength;}
  return content;
 }
-async function readDocument(folder:Folder,token:string,doc:{id:string;title:string;mime_type:string}){
+async function readDocument(folder:Folder,token:string,doc:{id:string;title:string;mime_type:string},html=false){
  const headers=driveHeaders(token,folder),base="https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(doc.id);
  const metaResponse=await safeFetch(base+"?fields=id,name,mimeType,trashed,capabilities(canDownload)&supportsAllDrives=true",{headers});
  if(!metaResponse.ok)throw new PreviewError("Drive could not read the selected meeting plan.");
@@ -102,12 +84,12 @@ async function readDocument(folder:Folder,token:string,doc:{id:string;title:stri
  if(meta.id!==doc.id||meta.trashed||meta.mimeType!==doc.mime_type||typeof meta.name!=="string"||meta.name.trim()!==doc.title)throw new PreviewError("Meeting plan changed. Refresh to try again.",409);
  if(meta.capabilities?.canDownload!==true)throw new PreviewError("Google Drive does not permit the service account to download this meeting plan.",403);
  const native=doc.mime_type===docType;
- const response=await safeFetch(base+(native?"/export?mimeType=application%2Fpdf":"?alt=media&supportsAllDrives=true"),{headers});
+ const response=await safeFetch(base+(native?"/export?mimeType=application%2F"+(html?"zip":"pdf"):"?alt=media&supportsAllDrives=true"),{headers});
  if(!response.ok)throw new PreviewError("Drive could not retrieve the selected meeting plan (HTTP "+response.status+").");
  const content=await boundedBody(response);
  const pdf=content.length>=5&&String.fromCharCode(...content.subarray(0,5))==="%PDF-";
  const zip=content.length>=4&&content[0]===80&&content[1]===75&&content[2]===3&&content[3]===4;
- if(native?!pdf:!zip)throw new PreviewError("Drive returned an unexpected document format.");
+ if(native&&!html?!pdf:!zip)throw new PreviewError("Drive returned an unexpected document format.");
  return content;
 }
 Deno.serve(withBasecampCors(async req=>{
@@ -134,15 +116,15 @@ Deno.serve(withBasecampCors(async req=>{
   const rows=await config.json(),folder=rows[0] as Folder|undefined;
   if(!folder)return body.action==="read"?reply({error:"Meeting plan archive not connected"},404):reply({configured:false,years:[],documents:[]});
   if(!idPattern.test(folder.folder_id)||folder.resource_key!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(folder.resource_key))throw Error("Invalid configuration");
-  const account=Deno.env.get("BYLAWS_GOOGLE_SERVICE_ACCOUNT");if(!account)throw Error("Drive account unavailable");
-  const token=await googleToken(account);
+  const token=await unitPreviewToken(api,service,body.unit_id,safeFetch);
   const result=await loadArchive(folder,token);
   let content:Uint8Array|undefined;
   if(body.action==="read"){
    // Never proxy arbitrary Drive IDs, URLs, shortcuts, templates or unrelated files.
    const doc=result.documents.find(d=>d.id===body.document_id);
    if(!doc)return reply({error:"Meeting plan is not in the configured archive"},404);
-   content=await readDocument(folder,token,doc);
+   if(body.format==="html"&&doc.mime_type!==docType)return reply({error:"Unsupported format"},400);
+   content=await readDocument(folder,token,doc,body.format==="html");
    // Verify that the document is still in the selected archive before returning bytes.
    const refreshed=await loadArchive(folder,token);
    if(!refreshed.documents.some(d=>d.id===doc.id&&d.title===doc.title&&d.mime_type===doc.mime_type))return reply({error:"Meeting plan changed or moved; refresh"},409);
