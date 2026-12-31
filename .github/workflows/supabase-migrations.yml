@@ -33,6 +33,7 @@ on:
       - 'supabase/functions/resource-document-sources/**'
       - 'supabase/ci/document_storage_release.py'
       - 'supabase/functions/_shared/basecamp_cors.ts'
+      - 'supabase/functions/_shared/document_export.ts'
       - 'supabase/ci/host_cors_release.py'
       - 'scripts/check-calendar-release.cjs'
       - 'supabase/ci/calendar_release_smoke.py'

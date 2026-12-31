@@ -1,3 +1,4 @@
+// Shared with the Meeting Plans and PLC Agendas export handlers; changes here require all three function bundles to be released together.
 type Fetcher=(url:string,options?:RequestInit)=>Promise<Response>;
 type Account={type:string,client_email:string,private_key:string};
 type Folder={id:string,resourceKey:string|null};

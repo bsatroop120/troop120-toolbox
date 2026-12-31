@@ -22,6 +22,13 @@ class HostReleaseTests(unittest.TestCase):
         self.assertEqual(hr.release_plan([hr.DOCUMENT_STORAGE_RELEASE, "supabase/functions/album-preview/index.ts"]),
                          ([], ["album-preview", "resource-document-sources"]))
         self.assertIs(hr.MODES["resource-document-sources"], False)
+    def test_document_export_dependency_release(self):
+        self.assertEqual(hr.release_plan([hr.DOCUMENT_EXPORT_SHARED]), ([], ["meeting-plans", "plc-agendas"]))
+        for dependency in sorted(hr.DOCUMENT_EXPORT_IMPORTS):
+            with self.subTest(dependency=dependency):
+                self.assertEqual(hr.release_plan([dependency]), ([], ["meeting-plans", "plc-agendas", "resource-document-sources"]))
+        with self.assertRaises(RuntimeError):
+            hr.release_plan([hr.DOCUMENT_EXPORT_SHARED, "supabase/functions/_shared/unreviewed.ts"])
     def test_gateway_modes_fail_closed(self):
         rows={n:dict(status="ACTIVE",verify_jwt=v,version=1) for n,v in hr.MODES.items()}
         hr.validate_modes(rows,hr.MODES)

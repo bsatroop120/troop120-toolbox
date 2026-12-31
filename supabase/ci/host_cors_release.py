@@ -26,6 +26,12 @@ HOST = {"album-preview": True, "band-events-refresh": True, "bylaws-refresh": Tr
 MODES = {**CALENDAR, **HOST}
 RETIRED = {"packing-lists-refresh"}
 SHARED = "supabase/functions/_shared/basecamp_cors.ts"
+DOCUMENT_EXPORT_SHARED = "supabase/functions/_shared/document_export.ts"
+DOCUMENT_EXPORT_CONSUMERS = {"meeting-plans", "plc-agendas"}
+DOCUMENT_EXPORT_IMPORTS = {
+    "supabase/functions/resource-document-sources/drive.ts",
+    "supabase/functions/resource-document-sources/credentials.ts",
+}
 DOCUMENT_STORAGE_RELEASE = "supabase/ci/document_storage_release.py"
 ORIGINS = ("https://bsatroop120.github.io", "https://basecamp-76q.pages.dev",
            "https://troop120b.org")
@@ -43,10 +49,15 @@ def release_plan(paths):
     unknown = dirs - set(MODES) - RETIRED - {"_shared"}
     require(not unknown, "Unsupported function change requires a reviewed deployment lane.")
     shared = [p for p in paths if p.startswith("supabase/functions/_shared/")]
-    require(all(p in (SHARED, SHARED.replace(".ts", "_test.ts")) for p in shared),
+    require(all(p in (SHARED, SHARED.replace(".ts", "_test.ts"), DOCUMENT_EXPORT_SHARED) for p in shared),
             "Unknown shared function dependency.")
     if SHARED in shared:
         dirs.update(MODES)
+    # Both archive functions bundle the shared export helper and its explicit
+    # imports from resource-document-sources. Redeploy those consumers when
+    # their imported modules change, while preserving the unknown-file gate.
+    if DOCUMENT_EXPORT_SHARED in shared or DOCUMENT_EXPORT_IMPORTS.intersection(paths):
+        dirs.update(DOCUMENT_EXPORT_CONSUMERS)
     # A change to the document storage release gate must deploy the reviewed
     # function even when its source is unchanged (including release recovery).
     if DOCUMENT_STORAGE_RELEASE in paths:
