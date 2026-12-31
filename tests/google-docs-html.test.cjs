@@ -14,7 +14,7 @@ function setup(failure){
  const frame=new Element(),actions=new Element(),status=new Element();
  const window={open(){const tab={location:{replace:u=>tabs.push(u)}};return tab}};
  vm.runInNewContext(fs.readFileSync("docs/google-docs-html-v1.js","utf8"),{window,document:{createElement:()=>new Element()},navigator:{},performance,Blob,AbortController,URL:{createObjectURL:()=>"blob:pdf",revokeObjectURL:u=>revoked.push(u)}});
- window.renderGoogleExport=async(_,f)=>{if(failure==="render")throw Error();f.srcdoc="safe"};
+ window.renderGoogleExport=async(_,f)=>{if(failure==="render")throw Error();if(failure==="empty")return;f.srcdoc="safe"};
  const dispose=window.mountGoogleDocument({frame,actions,status,title:"Test",valid:()=>true,request:async format=>{
   calls.push(format);if(format==="html"&&failure==="deny")throw Object.assign(Error(),{denied:true});
   return new Blob([format==="pdf"?"%PDF-":"PK\x03\x04fixture"]);
@@ -28,7 +28,8 @@ test("HTML first, lazy shared printable PDF, cleanup",async()=>{
  await h.buttons[0].click();assert.equal(h.frame.srcdoc,"safe");h.dispose();assert.equal(h.frame.srcdoc,undefined);assert.deepEqual(h.revoked,["blob:pdf"]);
 });
 test("failed render falls back, denied access stops",async()=>{
- const h=setup("render"),denied=setup("deny");await tick();
+ const h=setup("render"),denied=setup("deny"),empty=setup("empty");await tick();
+ assert.deepEqual(empty.calls,["html","pdf"]);
  assert.deepEqual(h.calls,["html","pdf"]);assert.match(h.frame.src,/^blob:/);assert.deepEqual(denied.calls,["html"]);
 });
 test("closing during retrieval suppresses stale content",async()=>{

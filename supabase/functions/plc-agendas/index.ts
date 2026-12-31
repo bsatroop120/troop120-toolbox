@@ -10,26 +10,7 @@ import { groupAgendaSections } from "./sections.ts";
 // The user's own Google account must have access to open the actual document.
 const cors={"Access-Control-Allow-Origin":"https://bsatroop120.github.io","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
-const bytes=(s:string)=>new TextEncoder().encode(s);
-const b64url=(a:Uint8Array)=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const json64=(v:unknown)=>b64url(bytes(JSON.stringify(v)));
 const safeFetch=(url:string,options:RequestInit={})=>fetch(url,{...options,redirect:"error",signal:AbortSignal.timeout(15000)});
-async function googleToken(raw:string){
-  const account=JSON.parse(raw);
-  if(account.type!=="service_account"||typeof account.client_email!=="string"||typeof account.private_key!=="string")throw Error("Google service account not configured");
-  const pem=account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
-  const key=await crypto.subtle.importKey("pkcs8",Uint8Array.from(atob(pem),c=>c.charCodeAt(0)),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
-  const iat=Math.floor(Date.now()/1000);
-  const assertion=json64({alg:"RS256",typ:"JWT"})+"."+json64({iss:account.client_email,scope:"https://www.googleapis.com/auth/drive.readonly",aud:"https://oauth2.googleapis.com/token",iat,exp:iat+300});
-  const signature=new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,bytes(assertion)));
-  const response=await safeFetch("https://oauth2.googleapis.com/token",{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:assertion+"."+b64url(signature)})});
-  if(!response.ok)throw Error("Google authentication failed");
-  const token=(await response.json()).access_token;
-  if(typeof token!=="string"||!token)throw Error("Google token unavailable");
-  return token;
-}
-
-
 const idPattern=/^[A-Za-z0-9_-]{10,200}$/;
 const yearPattern=/^20\d{2}$/;
 const folderType="application/vnd.google-apps.folder",docType="application/vnd.google-apps.document";
@@ -106,7 +87,7 @@ Deno.serve(withBasecampCors(async req=>{
   if(!idPattern.test(folder.folder_id)||folder.resource_key!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(folder.resource_key))throw Error("Invalid configuration");
   const preview=body.action==="document"&&(body.format==="html"||body.format==="pdf");
   stage="google-auth";
-  const token=preview?await unitPreviewToken(api,service,body.unit_id,safeFetch):await googleToken(Deno.env.get("BYLAWS_GOOGLE_SERVICE_ACCOUNT")||"");
+  const token=await unitPreviewToken(api,service,body.unit_id,safeFetch);
   stage="archive-list";
   const result=await loadArchive(folder,token,body.action!=="years"?body.year:undefined);
   let bytesOut:Uint8Array<ArrayBuffer>|undefined;

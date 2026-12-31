@@ -122,7 +122,7 @@ window.renderGoogleExport = async function (file, frame) {
   const css=cleanStyle(node.style);if(css)target.setAttribute("style",css);
  }
  if(originalPage)applySource(originalPage,out);
- let nodes=0;
+ let nodes=0,imageBytes=0;
  async function walk(node,parent,depth=0){
   if(++nodes>40000||depth>80)throw Error("Document complexity limit");
   if(node.nodeType===3){parent.append(document.createTextNode(node.textContent));return}
@@ -139,6 +139,8 @@ window.renderGoogleExport = async function (file, frame) {
   if(node.localName==="img"){
    let name;try{name=decodeURIComponent(node.getAttribute("src")||"").replace(/^\.\//,"")}catch{return}
    const img=images.get(directory+name);if(!img){if(entries.has(directory+name))throw Error("Unsupported image");return}
+   imageBytes+=img.length;
+   if(imageBytes>expanded*4/3)throw Error("Repeated image limit");
    el.src=img;el.alt=node.getAttribute("alt")||"Document image";
    const width=Number(node.getAttribute("width"));if(width>0&&width<=2000)el.width=width;
   }
@@ -149,7 +151,18 @@ window.renderGoogleExport = async function (file, frame) {
  if(!out.textContent.trim()&&!out.querySelector("img"))throw Error("Empty document");
  frame.setAttribute("sandbox","");
  frame.setAttribute("referrerpolicy","no-referrer");
- frame.srcdoc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><style> *{box-sizing:border-box;overflow-wrap:anywhere}body{margin:0;padding:16px;color:#222;background:white;font:16px/1.5 Arial,sans-serif}:where(article[data-doc-page]){box-sizing:content-box;max-width:850px;margin:auto}img{max-width:100%;height:auto}table{max-width:100%;width:100%;table-layout:fixed;border-collapse:collapse}td,th{padding:4px;border:1px solid #bbb}pre{white-space:pre-wrap}</style><style>'+rules.join("")+'</style><style>@media(max-width:900px){body{padding:8px}article[data-doc-page]{box-sizing:border-box!important;max-width:100%!important;padding-left:12px!important;padding-right:12px!important}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}td,th{min-width:0!important}} </style>'+out.outerHTML;
+ // srcdoc inherits the app CSP. Keep inline styles disabled and serialize only
+ // allowlisted declarations into a local stylesheet, including element styles.
+ let index=0;
+ for(const el of [out,...out.querySelectorAll("[style]")]){
+  const declarations=el.getAttribute("style");
+  if(!declarations)continue;
+  el.removeAttribute("style");
+  el.id="doc-format-"+(++index);
+  rules.push("#"+el.id+"{"+declarations+"}");
+ }
+ const css=' *{box-sizing:border-box;overflow-wrap:anywhere}body{margin:0;padding:16px;color:#222;background:white;font:16px/1.5 Arial,sans-serif}:where(article[data-doc-page]){box-sizing:content-box;max-width:850px;margin:auto}img{max-width:100%;height:auto}table{max-width:100%;width:100%;table-layout:fixed;border-collapse:collapse}td,th{padding:4px;border:1px solid #bbb}pre{white-space:pre-wrap}'+rules.join("")+'@media(max-width:900px){body{padding:8px}article[data-doc-page]{box-sizing:border-box!important;max-width:100%!important;padding-left:12px!important;padding-right:12px!important}img{max-width:100%!important;height:auto!important}table{max-width:100%!important}td,th{min-width:0!important}} ';
+ frame.srcdoc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src data:; base-uri \'none\'; form-action \'none\'"><link rel="stylesheet" href="data:text/css;charset=utf-8,'+encodeURIComponent(css)+'">'+out.outerHTML;
 };
 
 // One controller per open document. Never cache bytes across viewer lifetimes.
@@ -201,6 +214,7 @@ window.mountGoogleDocument=function({frame,actions,status,title,valid,request}){
     const staging=document.createElement("iframe");
     await window.renderGoogleExport(blob,staging);
     if(!live())return;
+    if(!staging.srcdoc)throw Error("Empty preview");
     frame.setAttribute("sandbox","");frame.referrerPolicy="no-referrer";
     frame.srcdoc=staging.srcdoc;frame.hidden=false;
    }else if(window.matchMedia?.("(pointer: coarse)")?.matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){
