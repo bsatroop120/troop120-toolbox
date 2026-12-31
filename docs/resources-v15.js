@@ -490,8 +490,10 @@ window.createToolboxResources=function({getCache=()=>null,client,el,message,icon
       const services=el("troop-desk-services-grid");
       for(const row of data.filter(row=>row.category==="troop-services"))services.append(deskResource(row));
       for(const row of data.filter(row=>row.category!=="troop-services"&&!row.category.startsWith("custom-")&&isDocumentSource(row))){const key=row.category==="electronic-use-policy"?"troop-information":"planning-preparation";panel.querySelector(`[data-resource-builtin-section="${key}"] .resource-center-grid`)?.append(deskResource(row));}
+      const deskTones=placements.map(s=>s.id).sort();
       for(const section of placements){
         const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
+        group.dataset.resourceTone=String((3+deskTones.indexOf(section.id))%12);
         group.dataset.savedDeskResource="true";group.dataset.legacySectionId=section.id;group.setAttribute("role","group");heading.id="desk-"+section.id;group.setAttribute("aria-labelledby",heading.id);
         for(const row of data.filter(row=>row.category===sectionKey(section)))grid.append(deskResource(row));
         if(!grid.children.length)grid.append(node("p","small","No resources have been added to this section yet."));
@@ -540,6 +542,7 @@ window.createToolboxResources=function({getCache=()=>null,client,el,message,icon
       // These are unit-owned resource groups, never new grants to protected tool routes.
       for(const section of groups){
         const group=node("div","troop-desk-group"),heading=node("h3","troop-desk-group-title",section.title),grid=node("div","resource-center-grid");
+        if(packingDirectory||area==="plc-leadership")group.dataset.resourceTone=String((3+groups.map(s=>s.id).sort().indexOf(section.id))%12);
         group.dataset.savedAreaResource=section.id;
         if(uuidPattern.test(section.id))group.dataset.legacySectionId=section.id;
         group.setAttribute("role","group");heading.id="area-resource-"+section.id;group.setAttribute("aria-labelledby",heading.id);

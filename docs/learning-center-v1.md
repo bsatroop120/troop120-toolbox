@@ -208,7 +208,7 @@ Ask the patrol leader how a new Scout can take part in the next meeting. Parents
 
 ### Find a resource
 
-Open **Troop Desk** and choose the section that matches your task. Look under **Planning & Preparation** for packing lists. Other sections may contain forms, troop policies or reference material. Labels and destinations depend on your unit.
+Open **Troop Desk** and choose the section that matches your task. Look under **Planning & Preparation** for packing lists. Other sections may contain forms, troop policies or reference material. Resource sections wrap into columns as space allows; select any full-width resource button to open it. Labels and destinations depend on your unit.
 
 ### Work with documents
 
@@ -292,7 +292,7 @@ Below it, enter the city and choose a two-letter state abbreviation. Choose **Sa
 
 ### Apply a unit appearance
 
-Use **Colors** to review the color scheme and section background. Check the preview before saving. These choices affect the troop. Use **My Settings** for your personal light or dark appearance.
+Use **Colors** to review the color scheme and legacy section background preference. Resource-page cards use automatic section colors. Check the preview before saving. These choices affect the troop. Use **My Settings** for your personal light or dark appearance.
 
 ## Navigation & Resources
 

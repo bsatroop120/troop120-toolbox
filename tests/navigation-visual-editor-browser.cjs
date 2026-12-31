@@ -11,6 +11,7 @@ const {chromium}=require("playwright");
   const sidebarStyles=[];
   for(const file of ["styles-v149.css","personal-themes-v2.css"])sidebarStyles.push(await page.addStyleTag({content:fs.readFileSync("docs/"+file,"utf8")}));
   await page.addStyleTag({content:fs.readFileSync("docs/administration-workspace-v1.css","utf8")});
+  await page.addStyleTag({content:fs.readFileSync("docs/section-resource-buttons-v1.css","utf8")});
   await page.evaluate(()=>document.documentElement.dataset.basecampTheme="denim-linen");
   await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v3.js","utf8")});
   await page.evaluate(async()=>{
@@ -60,7 +61,9 @@ const {chromium}=require("playwright");
   assert.equal(await save.isDisabled(),true);
   const rows=region=>region.locator(".administration-button-row .administration-entry-title").allTextContents();
   assert.deepEqual(await rows(first),["First button","Second button"]);
-  assert.equal(await first.locator(".administration-section-buttons").evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(" ").length),4);
+  assert.equal(await first.locator(".administration-section-buttons").evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(" ").length),1);
+  const tones=await page.evaluate(()=>{const a={id:"a"},b={id:"b"},item={sections:[a,b]};const before=[BasecampResourceSectionTone(item,a),BasecampResourceSectionTone(item,b)];item.sections.reverse();return {before,after:[BasecampResourceSectionTone(item,a),BasecampResourceSectionTone(item,b)]};});
+  assert.deepEqual(tones.before,tones.after);assert.notEqual(...tones.before);
   await first.locator(".administration-button-row").first().dragTo(second.getByRole("button",{name:"Add Button"}));
   assert.deepEqual(await rows(first),["Second button"]);
   assert.deepEqual(await rows(second),["First button"]);
@@ -88,7 +91,7 @@ const {chromium}=require("playwright");
   assert.deepEqual(await rows(first),["Renamed first","Second button"]);
   assert.equal(await save.isDisabled(),true);
   await page.setViewportSize({width:390,height:844});
-  assert.equal(await first.locator(".administration-section-buttons").evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(" ").length),2);
+  assert.equal(await first.locator(".administration-section-buttons").evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(" ").length),1);
   assert.deepEqual(errors,[]);
   console.log("PASS: compact configured grid, desktop drag between sections, original-order dirty reset, flyout, mobile column count.");
  }finally{await browser.close();}
