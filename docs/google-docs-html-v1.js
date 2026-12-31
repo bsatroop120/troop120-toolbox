@@ -166,7 +166,7 @@ window.renderGoogleExport = async function (file, frame) {
 };
 
 // One controller per open document. Never cache bytes across viewer lifetimes.
-window.mountGoogleDocument=function({frame,actions,status,title,valid,request,loadRenderer=()=>import("./mobile-pdf-renderer-v1.mjs?v=integrated-1")}){
+window.mountGoogleDocument=function({frame,actions,status,title,valid,request,loadRenderer=()=>import("./mobile-pdf-renderer-v1.mjs?v=integrated-2")}){
  const controller=new AbortController(),pending=new Map(),buttons=[];
  let closed=false,revision=0,url,cleanup,host;
  const current=()=>!closed&&valid();
