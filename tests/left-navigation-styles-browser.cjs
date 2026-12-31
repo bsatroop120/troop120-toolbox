@@ -125,6 +125,8 @@ async function checkLiveResourcePages(browser,viewport){
    document.getElementById("leadership-center").hidden=true;
    window.resourceEditor.showMemberPage(window.customResourceId);
   });
+  // The native click may leave the pointer over a newly rendered custom card.
+  await page.mouse.move(0,0);
   const custom=page.locator("#custom-navigation-panel .resource-page-grid");
   for(const mode of ["light","dark"]){
    await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;},mode);
