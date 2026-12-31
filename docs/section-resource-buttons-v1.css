@@ -474,7 +474,7 @@
   }
   /* Editing rows intentionally keep their existing edit/reorder affordances. */
   #main #administration-workspace #administration-layout.administration-visual-editor .resource-page-grid [data-resource-tone] .administration-section-row{
-    background:var(--resource-header)!important;color:var(--resource-ink);border-color:var(--resource-edge);
+    background:var(--resource-header)!important;color:var(--resource-ink);border-bottom:1px solid var(--resource-edge)!important;
   }
   #main #administration-layout .resource-page-grid [data-resource-tone] .administration-section-row .administration-entry-icon{display:none;}
   #main #administration-workspace #administration-layout.administration-visual-editor .resource-page-grid [data-resource-tone] .administration-section-buttons{
