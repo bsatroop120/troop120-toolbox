@@ -35,7 +35,7 @@ Use the page’s **Back** button to return to the previous list or event. If ask
 
 ### Return to a page
 
-During the same signed-in browser session, supported tabs, filters, selections and scroll positions are remembered when you revisit a page. Use the browser’s Back and Forward buttons for navigation. Unsaved edits still require the usual save or discard decision. Remembered view choices are cleared when you sign out or switch accounts or units; reloading the application starts a new in-memory view session.
+During the same signed-in browser session, supported tabs, filters, selections and scroll positions are remembered when you revisit a page. Use the browser’s Back and Forward buttons for navigation. Unsaved edits still require the usual save or discard decision. Remembered view choices are cleared when you sign out or switch accounts or units. Refreshing the app returns to a supported page after checking access again; detailed records and editors return to a safe parent page. Filters, selections and unsaved edits are not stored across refreshes. Returning from another app keeps the current workspace, and temporary connection failures are retried when the connection returns.
 
 ### Faster page revisits
 
