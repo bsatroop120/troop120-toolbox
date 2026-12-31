@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium}=require("playwright");
-const {linkedAssets}=require("./active-assets.cjs");
+const {activeAsset,linkedAssets}=require("./active-assets.cjs");
 
 const files=["system-health","administration-workspace","administration-visibility","administration-layout"];
 const html=fs.readFileSync("docs/index.html","utf8");
@@ -60,7 +60,7 @@ async function runPagesEditor(){
       try{
         await page.setContent(`<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="main" class="workspace"><div class="panel"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout" hidden></div></section><section id="custom-navigation-panel" hidden></section></div></main></body></html>`);
         for(const content of styles)await page.addStyleTag({content});
-        await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v3.js","utf8")});
+        await page.addScriptTag({content:fs.readFileSync("docs/"+activeAsset("administration-layout"),"utf8")});
         await page.evaluate(async()=>{
           const id=n=>"10000000-0000-4000-8000-"+String(n).padStart(12,"0");
           let next=1000;
@@ -241,7 +241,7 @@ async function run(){
       await page.route("https://drive.google.com/**",route=>route.fulfill({contentType:"text/html",body:"<p>Fictional Drive preview</p>"}));
       await page.goto("https://fixture.example.invalid/");
       for(const content of styles)await page.addStyleTag({content});
-      for(const file of files){const version=file==="administration-layout"?"v2":"v1";await page.addScriptTag({content:fs.readFileSync("docs/"+file+"-"+version+".js","utf8")});}
+      for(const file of files){const asset=file==="administration-layout"?activeAsset(file):file+"-v1.js";await page.addScriptTag({content:fs.readFileSync("docs/"+asset,"utf8")});}
       await page.addScriptTag({content:fs.readFileSync("docs/resources-v15.js","utf8")});
       await page.addScriptTag({content:fs.readFileSync("docs/google-docs-html-v1.js","utf8")});
       await page.addScriptTag({content:fs.readFileSync("docs/google-destination-viewer-v1.js","utf8")});
