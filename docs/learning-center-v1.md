@@ -156,7 +156,7 @@ If you have read-only access, review your assignments and send changes to the pa
 
 ### Prepare for the Patrol Leaders’ Council
 
-Open **PLC & Leadership**. Review the latest **PLC Minutes** for unfinished tasks, then read the **PLC Agenda**. Check the meeting date before relying on a document. Use **Meeting Plans** to see who is teaching, which materials are needed and how much time is available.
+Open **PLC & Leadership**. Review the latest **PLC Minutes** for unfinished tasks, then read the **PLC Agenda**. Check the meeting date before relying on a document. If your unit has configured a **Meeting Plans** resource or Dashboard card, use it to see who is teaching, which materials are needed and how much time is available.
 
 ### Submit a leadership report
 

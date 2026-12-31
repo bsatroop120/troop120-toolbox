@@ -27,9 +27,9 @@
   const isGoogleDestination=button=>googleKinds.has(button.kind)||(button.kind==="website"&&!!googleFileLinks(button.target));
   const editorKind=entry=>entry?.structured?"structured-document":entry?.kind==="packing-list"?"checklist":entry?.kind==="website"&&googleFileLinks(entry.target)?"google-document":entry?.kind||"resource";
   const displayLocations = [["page","Page Only"],["nav","Left Navigation Only"],["both","Both Page and Left Navigation"]];
-  const locationOf = entry => displayLocations.some(([value])=>value===entry?.display) ? entry.display : "page";
+  const locationOf = entry => entry?.display==="dashboard"||displayLocations.some(([value])=>value===entry?.display) ? entry.display : "page";
   const onSurface = (entry,surface) => locationOf(entry)===surface || locationOf(entry)==="both";
-  const displayName = entry => displayLocations.find(([value])=>value===locationOf(entry))[1];
+  const displayName = entry => locationOf(entry)==="dashboard" ? "Dashboard Only" : displayLocations.find(([value])=>value===locationOf(entry))[1];
   // Describe the stored audience, without claiming a member has access to its destination.
   const audienceName = entry => !entry.roles?.length || entry.roles.includes("everyone")
     ? "Everyone" : entry.roles.map(role=>audiences.find(([value])=>value===role)?.[1]||"Configured audience").join(", ");
@@ -155,9 +155,7 @@
     ["desk","information","trip-archive","Trip Details Archive","file","#trip-archive-open"],
     ["desk","information","annual-calendar","Annual Calendar","calendar",'[data-resource-target="resources-annual-calendar-nav"]'],
     ["desk","information","eagles-nest","Eagles Nest","award",'[data-resource-target="resources-eagles-nav"]'],
-    ["desk","information","electronic-use-policy","Electronic Use Policy","file",'[data-resource-target="resources-policy-nav"]'],
     ["desk","planning","packing-lists","Packing Lists","pack","#troop-desk-packing"],
-    ["desk","planning","camping-gear","Camping Gear","pack",'[data-resource-target="resources-camping-nav"]'],
     ["desk","planning","trail-to-eagle","Trail to Eagle","award",'[data-resource-target="resources-road-eagle-nav"]'],
     ["desk","services","certificate-builder","Troop Certificate Builder","award","#troop-desk-services-grid a[data-resource-legacy-only]"],
     ["desk","services","venmo","Venmo","file",'[data-resource-target="resources-venmo-nav"]'],
@@ -166,8 +164,6 @@
     ["leadership","operations","attendance","Attendance","people",'[data-leadership-card="attendance"]'],
     ["leadership","operations","quartermaster","Quartermaster","pack",'[data-leadership-card="quartermaster"]'],
     ["leadership","operations","historian","Historian","book",'[data-leadership-card="historian"]'],
-    ["leadership","operations","committee-minutes","Troop Committee Minutes","file",'[data-leadership-card="committee-minutes"]'],
-    ["leadership","planning","meeting-plans","Meeting Plans","calendar",'[data-leadership-card="meetings"]'],
     ["leadership","planning","advancement-planning","Advancement Planning","award",'[data-leadership-card="advancement-planning"]'],
     ["leadership","planning","themed-modules","Themed Modules","book",'#leadership-center a.resource-center-card[href*="program-features"]']
   ];
@@ -1072,7 +1068,7 @@
       const newKinds=["google-document","google-folder","structured-document","checklist","website"];
       const kind=choose([...newKinds.map(key=>kinds.find(([value])=>value===key)),...kinds.filter(([key])=>key===currentKind&&!newKinds.includes(key))],currentKind);
       const destination = make("div", "", "administration-destination-editor");
-      const display=choose(displayLocations,locationOf(entry));
+      const display=choose(type==="Button"&&entry?.display==="dashboard"?[...displayLocations,["dashboard","Dashboard Only"]]:displayLocations,locationOf(entry));
       const eligibleSections=type==="Button"?(entry?(entry.native?.startsWith("patrol-")?[item]:draft):[item]).filter(page=>entry?.target!=="packing-lists"||page.anchor!=="packing").flatMap(page=>page.sections.filter(section=>!colorOnly(section)).map(section=>({page,section}))):[];
       const sectionForPlacement=()=>eligibleSections.find(candidate=>candidate.section.id===placement.value)?.section;
       const originalSectionId=type==="Button"?item.sections.find(section=>section.buttons===entries)?.id:null;
@@ -1432,6 +1428,7 @@
         if(colorOnly(entry))Object.assign(attributes,{label:entry.label,hidden:entry.hidden,roles:entry.roles||["everyone"],display:"both"});
         if (type !== "Section") attributes.icon=glyph.value;
         if(type==="Button"){
+          if(display.value==="dashboard"&&!dashboardToggle.checked){showError("Choose a page or navigation location, or remove this Dashboard-only button.",display);return;}
           if(creating&&(!finishResource||!finishResource()))return;
           let confirmed=false;
           if(uploadInput||editingWritten&&editingWritten.value!==originalWritten.body){
