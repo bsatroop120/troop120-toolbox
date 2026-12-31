@@ -62,3 +62,34 @@
   :is(.resource-checklist-card,.event-resource-packing-list).document-fullscreen {overflow:auto;align-items:stretch;}
   :is(.resource-checklist-card,.event-resource-packing-list).document-fullscreen .resource-checklist-items {overflow:visible;}
 }
+
+/* Keep document actions inside the mobile workspace in both normal and
+   expanded views. The nested leadership action rows must be able to shrink. */
+@media screen and (max-width:700px), screen and (max-width:1024px) and (pointer:coarse){
+ :is(#leadership-meetings-content,#leadership-plc-content) :is(.meeting-plan-toolbar,.plc-agenda-toolbar){
+  min-width:0;max-width:100%;gap:6px;align-items:flex-start;
+ }
+ :is(#leadership-meetings-content,#leadership-plc-content) :is(.meeting-plan-toolbar,.plc-agenda-toolbar)>h2{
+  flex:1 1 100%;
+ }
+ :is(.meeting-plan-toolbar,.plc-agenda-toolbar)>:is(.meeting-plan-tools,.plc-agenda-tools){
+  flex:1 1 100%;min-width:0;max-width:100%;flex-wrap:wrap;align-items:flex-start;
+ }
+ :is(#meeting-plan-actions,#plc-agenda-actions):not([hidden]){
+  flex:1 1 0;min-width:0;max-width:100%;flex-wrap:wrap;gap:6px;
+ }
+ :is(.google-destination-actions,.structured-document-actions,.eagle-resource-tools,.meeting-plan-reader-actions){
+  min-width:0;max-width:100%;flex-wrap:wrap;
+ }
+ :is(#leadership-meetings-content,#leadership-plc-content,.google-destination-page,.structured-document-page,#eagle-resources-preview,#camping-sheet-actions)
+ :is(.meeting-plan-tools,.plc-agenda-tools,.google-destination-actions,.structured-document-actions,.eagle-resource-tools,.meeting-plan-reader-actions)
+ :is(button,a):not([hidden]){
+  box-sizing:border-box;min-width:0;width:auto;max-width:100%;min-height:44px;
+  flex:0 0 auto;white-space:normal;overflow-wrap:anywhere;
+ }
+ :is(#leadership-meetings-content,#leadership-plc-content,#eagle-resources-preview,#camping-sheet-actions)
+ :is(.meeting-plan-icon,.plc-agenda-icon,.eagle-resource-icon):not([hidden]){
+  width:44px;min-width:44px;min-height:44px;
+ }
+ .integrated-pdf-navigation>span{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center}
+}
