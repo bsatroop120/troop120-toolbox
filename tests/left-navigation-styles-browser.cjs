@@ -55,7 +55,111 @@ module.exports=async function run(){
    assert.equal(await page.locator("#back-fixture button[hidden]").isVisible(),false);
    assert.equal(await page.locator("#ordinary").evaluate(n=>getComputedStyle(n,"::after").content),"none","Ordinary action buttons are unchanged");
    await page.close();
+   await checkLiveResourcePages(browser,viewport);
   }
   console.log("PASS left navigation styles: Troop Desk, PLC & Leadership, Packing Lists and custom sections; desktop/mobile sizes and headings.");
  }finally{await browser.close();}
 };
+
+async function checkLiveResourcePages(browser,viewport){
+ const {activeAsset,linkedAssets}=require("./active-assets.cjs");
+ const html=fs.readFileSync("docs/index.html","utf8");
+ const page=await browser.newPage({viewport,hasTouch:viewport.width<=700,isMobile:viewport.width<=700});
+ try{
+  await page.setContent('<html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><main id="main" class="workspace"><section id="workspace" class="workspace-grid"><aside class="sidebar" id="troop-sidebar"><nav id="navigation"></nav></aside><div class="panel"><div id="administration-layout" hidden></div><section id="custom-navigation-panel" hidden></section></div></section></main></body></html>');
+  await page.evaluate(({html,mobile})=>{
+   const production=new DOMParser().parseFromString(html,"text/html");
+   const panel=document.querySelector("#workspace > .panel");
+   for(const id of ["resource-center-panel","leadership-center"])panel.append(production.getElementById(id));
+   document.body.classList.toggle("mobile-basecamp",mobile);
+  },{html,mobile:viewport.width<=700});
+  // Match the linked stylesheet order and the actual #workspace/.panel scope
+  // that previously allowed legacy styles to override resource cards.
+  const families=["styles","personal-themes","administration-workspace","resource-center","personal-button-colors","section-resource-buttons","mobile-shell","mobile-section-cards","mobile-home-colors","personal-appearance","stationary-navigation","event-information"];
+  const assets=new Set(families.map(f=>activeAsset(f,"css")));
+  for(const file of linkedAssets(html).filter(f=>assets.has(f)))await page.addStyleTag({content:fs.readFileSync("docs/"+file,"utf8")});
+  await page.addScriptTag({content:fs.readFileSync("docs/"+activeAsset("administration-layout"),"utf8")});
+  await page.evaluate(async()=>{
+   const id=n=>"20000000-0000-4000-8000-"+String(n).padStart(12,"0");
+   const button=(n,label,extra={})=>({id:id(n),label,icon:"file",kind:"website",target:"https://example.invalid/"+n,hidden:false,roles:["everyone"],display:"page",...extra});
+   const section=(n,label,buttons,extra={})=>({id:id(n),label,hidden:false,roles:["everyone"],display:"page",buttons,...extra});
+   const nav=(n,label,sections,extra={})=>({id:id(n),label,icon:"book",hidden:false,roles:["everyone"],sections,...extra});
+   const items=[
+    nav(1,"Troop Desk",[section(2,"Troop Information",[button(3,"Trip Details Archive",{kind:"tool",target:"trip-archive",native:"trip-archive"})],{builtin:"information"})],{anchor:"desk"}),
+    nav(4,"PLC & Leadership",[section(5,"Patrol Leaders' Council",[button(6,"PLC Minutes",{kind:"tool",target:"plc-minutes",native:"plc-minutes"})],{builtin:"plc"})],{anchor:"leadership"}),
+    nav(7,"Scouting Resources",Array.from({length:6},(_,i)=>section(20+i,"Section "+(i+1),Array.from({length:i===0?6:i%3+1},(_,j)=>button(100+i*10+j,j===0?"A longer resource title that should remain inside the section card":"Destination "+(j+1))))))
+   ];
+   const client={rpc:async()=>({data:{revision:1,items,managedNative:["trip-archive","plc-minutes"]}})};
+   const icon=()=>{const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("aria-hidden","true");return svg;};
+   window.fixtureOpens=[];
+   const tool=target=>({allowed:()=>true,open:()=>{window.fixtureOpens.push(target);return true;}});
+   const editor=window.createBasecampAdministrationLayout({client,getUnit:()=>"fixture",getAdminUnit:()=>null,getGeneration:()=>1,getActor:()=>"fixture-member",tools:{"trip-archive":tool("trip-archive"),"plc-minutes":tool("plc-minutes")},icon,editor:document.getElementById("administration-layout"),nav:document.getElementById("navigation"),panel:document.getElementById("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:()=>false});
+   window.resourceEditor=editor;window.customResourceId=id(7);
+   await editor.load();
+  });
+  for(const [id,route,native,title,fallback] of [
+   ["resource-center-panel","resource-center-panel","#trip-archive-open","Trip Details Archive","Eagles Nest"],
+   ["leadership-center","leadership-reports-panel",'[data-leadership-card="minutes"]',"PLC Minutes","Reports"]
+  ]){
+   await page.evaluate(({id,route})=>{
+    for(const name of ["resource-center-panel","leadership-center","custom-navigation-panel"])document.getElementById(name).hidden=name!==id;
+    window.resourceEditor.renderExtension(route,"home");
+   },{id,route});
+   const panel=page.locator("#"+id),original=panel.locator(native);
+   assert.equal(await original.getAttribute("data-administration-native-managed"),"","Native resource is managed by navigation");
+   assert.equal(await original.isVisible(),false,"Native card must stay suppressed");
+   const configured=panel.getByRole("button",{name:title,exact:true});
+   assert.equal(await configured.count(),1,"Only the configured destination is visible");
+   assert.equal(await panel.getByRole("button",{name:fallback}).isVisible(),true,"Unmanaged native destinations remain visible");
+   // Each visibility marker independently suppresses a full-size destination.
+   for(const marker of ["data-administration-hidden","data-administration-generic-suppressed","data-resource-suppressed","hidden"]){
+    await configured.evaluate((n,a)=>n.setAttribute(a,""),marker);
+    assert.equal(await panel.locator("[data-administration-destination]").first().isVisible(),false,marker);
+    await panel.locator("[data-administration-destination]").first().evaluate((n,a)=>n.removeAttribute(a),marker);
+   }
+   await configured.click();
+   assert.equal(await page.evaluate(()=>window.fixtureOpens.at(-1)),route==="resource-center-panel"?"trip-archive":"plc-minutes");
+  }
+  await page.evaluate(()=>{
+   document.getElementById("resource-center-panel").hidden=true;
+   document.getElementById("leadership-center").hidden=true;
+   window.resourceEditor.showMemberPage(window.customResourceId);
+  });
+  // The native click may leave the pointer over a newly rendered custom card.
+  await page.mouse.move(0,0);
+  const custom=page.locator("#custom-navigation-panel .resource-page-grid");
+  for(const mode of ["light","dark"]){
+   await page.evaluate(mode=>{document.documentElement.dataset.basecampAppearance=mode;},mode);
+   const geometry=await custom.evaluate(grid=>{
+    const bounds=el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,width:r.width};};
+    return {width:grid.clientWidth,scrollWidth:grid.scrollWidth,columns:getComputedStyle(grid).gridTemplateColumns.split(" ").length,rowGap:getComputedStyle(grid).rowGap,columnGap:getComputedStyle(grid).columnGap,cards:[...grid.querySelectorAll(":scope > .administration-group")].map(card=>{
+     const h=card.querySelector("h3");
+     return {bounds:bounds(card),wrap:getComputedStyle(card).flexWrap,header:{bounds:bounds(h),color:getComputedStyle(h).backgroundColor},tint:getComputedStyle(card).backgroundColor,buttons:[...card.querySelectorAll(":scope > .administration-module")].map(button=>({bounds:bounds(button),background:getComputedStyle(button).backgroundColor,radius:getComputedStyle(button).borderRadius,icon:getComputedStyle(button.querySelector("svg")).backgroundColor}))};
+    })};
+   });
+   assert.equal(geometry.cards.length,6);
+   assert.equal(geometry.rowGap,"28px");assert.equal(geometry.columnGap,"16px");
+   assert.ok(geometry.scrollWidth<=geometry.width+1,"Custom resource page has no horizontal overflow");
+   assert.ok(viewport.width<=700?geometry.columns===1:geometry.columns>1,"Sections wrap responsively");
+   assert.equal(new Set(geometry.cards.map(c=>c.tint)).size,6,"Each section has its own tint");
+   const rowHeights=new Map();
+   for(const card of geometry.cards){
+    const r=card.bounds;
+    assert.equal(card.wrap,"nowrap");
+    assert.notEqual(card.header.color,card.tint);
+    assert.ok(card.header.bounds.bottom<r.bottom,"Header does not consume the card");
+    const previous=rowHeights.get(r.top);
+    if(previous!==undefined)assert.ok(Math.abs(previous-r.height)<=1,"Equal height within a row");
+    rowHeights.set(r.top,r.height);
+    let y=card.header.bounds.bottom;
+    for(const b of card.buttons){
+     assert.ok(b.bounds.top>=y-1&&b.bounds.bottom<=r.bottom+1&&b.bounds.left>=r.left-1&&b.bounds.right<=r.right+1,"Button remains inside its section in vertical order");
+     assert.ok(b.bounds.height>=52&&b.bounds.width>=r.width-24&&b.radius==="8px","Full-width resource button geometry");
+     assert.equal(b.background,mode==="light"?"rgb(255, 255, 255)":"rgb(32, 40, 50)","Neutral resource button background");
+     assert.equal(b.icon,card.header.color,"Icon tint matches the header");
+     y=b.bounds.bottom;
+    }
+   }
+  }
+ }finally{await page.close();}
+}

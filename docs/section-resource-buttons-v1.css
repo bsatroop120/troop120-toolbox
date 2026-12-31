@@ -425,6 +425,7 @@
     border-radius:7px 7px 0 0;
     font-size:16px!important;
     font-weight:750;
+    flex:0 0 auto!important;
     overflow-wrap:anywhere;
   }
   #main [data-resource-tone] > :is(h3,.troop-desk-group-title)::before{content:none!important;}
@@ -437,13 +438,13 @@
     padding:10px;
     gap:8px!important;
   }
-  #main .resource-page-grid > .administration-group[data-resource-tone]{
-    display:flex!important;flex-direction:column;align-items:stretch!important;gap:8px!important;
+  #main#main .resource-page-grid > .administration-group[data-resource-tone]{
+    display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:8px!important;
   }
   #main .resource-page-grid > .administration-group[data-resource-tone] > .administration-module {margin-inline:10px!important;}
   #main .resource-page-grid > .administration-group[data-resource-tone] > .administration-module:last-child{margin-bottom:10px!important;}
-  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card:not([hidden]),
-  :root #main#main .resource-page-grid [data-resource-tone] > .administration-module:not([hidden]){
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card:not(:is([data-administration-native-managed],[data-administration-empty-group],[data-administration-hidden],[data-administration-generic-suppressed],[data-resource-suppressed],[hidden])),
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] > .administration-module:not(:is([data-administration-native-managed],[data-administration-empty-group],[data-administration-hidden],[data-administration-generic-suppressed],[data-resource-suppressed],[hidden])){
     --button-card-bg:var(--resource-surface);
     --button-card-fg:var(--resource-ink);
     --button-card-border:var(--resource-edge);
@@ -457,13 +458,13 @@
     font-size:14px;font-weight:650;line-height:1.3;box-shadow:none!important;
   }
   :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card:hover:not(:disabled),
-  :root #main#main .resource-page-grid [data-resource-tone] > .administration-module:hover:not(:disabled){background:var(--resource-hover)!important;}
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] > .administration-module:hover:not(:disabled){background:var(--resource-hover)!important;}
   :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card .resource-center-name{
     color:var(--resource-ink)!important;font-size:14px;font-weight:650;text-align:left;min-width:0;
   }
   :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card :is(.resource-center-description,.resource-center-action){display:none!important;}
   :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] :is(button,a).resource-center-card svg,
-  :root #main#main .resource-page-grid [data-resource-tone] > .administration-module svg,
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] > .administration-module svg,
   :root #main#main #administration-layout .resource-page-grid [data-resource-tone] .administration-button-row .administration-entry-icon{
     box-sizing:border-box;flex:none;width:32px!important;height:32px!important;padding:6px!important;
     border-radius:6px;background:var(--resource-header);color:var(--resource-icon)!important;
@@ -490,8 +491,8 @@
     white-space:normal;overflow-wrap:anywhere;color:var(--resource-ink);
   }
   #main #administration-layout .resource-page-grid > .administration-section-add{justify-self:start;width:auto;}
-  :root #main#main .resource-page-grid [data-resource-tone] > .administration-module:not([hidden]){width:calc(100% - 20px)!important;}
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) [data-resource-tone] > .administration-module:not(:is([data-administration-native-managed],[data-administration-empty-group],[data-administration-hidden],[data-administration-generic-suppressed],[data-resource-suppressed],[hidden])){width:calc(100% - 20px)!important;}
   #main [data-resource-tone] .resource-center-name:has(>svg){display:flex;align-items:center;gap:10px;}
   /* Never expose a native tool whose existing authorization/visibility hides it. */
-    :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) :is([data-administration-native-managed],[data-administration-empty-group],[data-administration-hidden],[data-administration-generic-suppressed],[data-resource-suppressed],[hidden]){display:none!important;}
+  :root #main#main :is(#resource-center-panel,#leadership-center,#packing-center,.resource-page-grid) :is([data-administration-native-managed],[data-administration-empty-group],[data-administration-hidden],[data-administration-generic-suppressed],[data-resource-suppressed],[hidden]){display:none!important;}
 }
