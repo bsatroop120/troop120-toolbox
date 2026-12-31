@@ -295,7 +295,7 @@ async function start() {
   let rosterViewSeq=0,rosterViewRecord=null,rosterViewBusy=false;
   const mealPlanning=window.createToolboxMealPlanning({client,getUnit:()=>adminUnit,getMealUnit:()=>mealUnit,getGeneration:()=>generation,el,message,icon,
     onPatrolAccess:rows=>{patrolNavLoad++;setPatrolNavigation(rows)},
-    onPatrolChanged:()=>{dashboardCache()?.invalidatePrefix("patrol:");void loadPatrolNavigation(generation);},
+    onPatrolChanged:()=>{patrolAccessSignature=null;dashboardCache()?.invalidatePrefix("patrol:");void loadPatrolNavigation(generation);},
     onEventBack:()=>openPanel("overview-panel",null,"troop")
   });
   let appearanceUnit=null,appearanceReady=false,appearanceLoading=false,appearanceSaved=[],appearanceLoadSerial=0;
@@ -411,6 +411,7 @@ async function start() {
     el("request-submit").disabled = false;
   }
   function signedOut(text, error = false) {
+    browserHistory.forgetResume();
     sessionActor=null;accessRetry=false;rendering=false;sessionRevision++;
     generation++;
     clearWorkspace();
@@ -649,7 +650,7 @@ async function start() {
     el("my-settings-navigation").hidden=true;
     el("advancement-navigation").hidden=true;advancement.reset();
     el("leadership-navigation").hidden=true;plcAgendas.reset();meetingPlans.reset();
-    el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];patrolNavRoles=[];patrolNavMemberType=null;ownPatrolId=null;activePatrolId=null;patrolNavLoad++;resetRosterView();clearPatrolAreaPatches();el("all-patrols-grid").replaceChildren();
+    el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];patrolNavRoles=[];patrolNavMemberType=null;ownPatrolId=null;activePatrolId=null;patrolNavLoad++;patrolAccessSignature=null;patrolRenderedAt=0;resetRosterView();clearPatrolAreaPatches();el("all-patrols-grid").replaceChildren();
     setSidebarMode("troop");
     resetPhotos();
     calendarUnit=null;annualCalendar.reset();calendarSourcesAdmin.reset();
@@ -852,6 +853,7 @@ async function start() {
     for(const [button,panel] of [["patrol-menu-planning","meal-planning-panel"],["patrol-roster-nav","patrol-roster-panel"]]){if(id===panel)el(button).setAttribute("aria-current","page");else el(button).removeAttribute("aria-current");}
     if(patrolChecklist)el("patrol-chuck-box-nav").setAttribute("aria-current","page");else el("patrol-chuck-box-nav").removeAttribute("aria-current");
     if(activePatrolId)el("patrol-navigation-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
+    if(id==="leadership-reports-panel"&&typeof tool==="string"&&!leadershipSectionAllowed(tool))tool="home";
     if(id==="leadership-reports-panel")showLeadershipSection(["plc","meetings","reports","structured-reports","minutes","committee-minutes","quartermaster","attendance","advancement-planning","historian"].includes(tool)?tool:"home",true,googleAdminPanel);
     if(id==="photos-panel"){renderPhotos();void loadPhotoRecords(generation);void photoUpload.load(); }
     if(id==="electronic-policy-panel")void electronicPolicy.open(googleAdminPanel);
@@ -973,18 +975,27 @@ async function start() {
       for(const b of el("admin-navigation").querySelectorAll('button[data-panel="'+panel+'"]'))b.hidden=!leadershipSectionAllowed(section);
     }
   }
+  // Only transport/service failures are retryable here. An explicit denial
+  // or a successful response with no access still removes that access.
+  function temporaryAccessFailure(error){
+    const status=Number(error?.status||0);
+    if(status===401||status===403||error?.code==="42501")return false;
+    return status===0&&(error?.name==="TypeError"||error?.name==="AuthRetryableFetchError"||(!error?.code&&/fetch|network|connection|timeout|offline/i.test(error?.message||"")))||status===408||status===429||status>=500||["PGRST000","PGRST001","PGRST002","PGRST003","57014"].includes(error?.code);
+  }
   async function refreshLeadershipSectionAccess(unit,ticket){
     try{
       const [{data,error},planning,history]=await Promise.all([client.rpc("get_toolbox_my_leadership_sections",{p_unit_id:unit}),client.rpc("can_read_toolbox_advancement_planning",{p_unit_id:unit}),client.rpc("get_toolbox_historian_access",{p_unit_id:unit})]);
       if(ticket!==generation||unit!==leadershipUnit)return;
-      advancementPlanningAllowed=!planning.error&&planning.data===true;historianAllowed=!history.error&&history.data?.can_view===true;if(!historianAllowed&&!el("leadership-historian-content").hidden)showLeadershipSection("home",true);
+      if(!temporaryAccessFailure(planning.error))advancementPlanningAllowed=!planning.error&&planning.data===true;
+      if(!temporaryAccessFailure(history.error))historianAllowed=!history.error&&history.data?.can_view===true;
+      if(!historianAllowed&&!el("leadership-historian-content").hidden)showLeadershipSection("home",true);
       if(!advancementPlanningAllowed&&!el("leadership-advancement-planning-content").hidden)showLeadershipSection("home",true);
       if(!error&&data?.enforced===true&&data.features&&Object.values(leadershipSectionKeys).every(k=>typeof data.features[k]==="boolean"))leadershipSectionAccess=data.features;
       else if(!error&&data?.enforced===false)leadershipSectionAccess=null;
       else if(error?.code==="PGRST202"||error?.code==="42883")leadershipSectionAccess=null;
       // Other failures retain the last verified navigation state; actual
       // feature data always remains subject to its server-side predicates.
-    }catch{if(ticket===generation&&unit===leadershipUnit){advancementPlanningAllowed=false;historianAllowed=false;if(!el("leadership-historian-content").hidden)showLeadershipSection("home",true);if(!el("leadership-advancement-planning-content").hidden)showLeadershipSection("home",true);}}
+    }catch(error){if(!temporaryAccessFailure(error)&&ticket===generation&&unit===leadershipUnit){advancementPlanningAllowed=false;historianAllowed=false;if(!el("leadership-historian-content").hidden)showLeadershipSection("home",true);if(!el("leadership-advancement-planning-content").hidden)showLeadershipSection("home",true);}}
     if(ticket===generation&&unit===leadershipUnit)syncLeadershipSectionAccess();
   }
   function showLeadershipSection(section,fromPanel=false,adminMode=false){
@@ -1074,8 +1085,9 @@ async function start() {
       return r;};
     const cache=dashboardCache();return cache?cache.share("patrol:live:"+id,loader):loader();
   }
-  let patrolCountSeq=0;
+  let patrolCountSeq=0,patrolAccessSignature=null,patrolRenderedAt=0;
   function setPatrolNavigation(rows,failed=false){
+    patrolAccessSignature=null;
     const countCall=++patrolCountSeq,unit=mealUnit,ticket=generation;
     // The RPC is the authority; never derive access from visible roster rows.
     const model=window.BasecampPatrolNavigation.model(rows,patrolNavRoles,patrolNavMemberType,ownPatrolId);
@@ -1140,15 +1152,33 @@ async function start() {
         ownScoutId?client.from("patrol_members").select("patrol_id").eq("unit_id",unit).eq("member_id",ownScoutId).maybeSingle():Promise.resolve({data:null})
       ]);
       if(seq!==patrolNavLoad||ticket!==generation||unit!==mealUnit)return;
-      if(error||rolesResult.error||!Array.isArray(data?.patrols))throw Error("Patrol access unavailable");
+      if(error||rolesResult.error)throw error||rolesResult.error;
+      if(patrolAccessSignature!==null&&temporaryAccessFailure(assignment.error))return;
+      if(!Array.isArray(data?.patrols))throw Error("Patrol access unavailable");
       patrolNavRoles=(rolesResult.data||[]).map(r=>r.role_code);
       ownPatrolId=assignment.error?null:assignment.data?.patrol_id||null;
       if(patrolNavMemberType==="adult"&&patrolNavRoles.some(r=>r==="admin"||r==="leader"))allowedPanels.add("all-patrols-panel");
       else {allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");}
-      setPatrolNavigation(data.patrols);
-    }catch{if(seq===patrolNavLoad&&ticket===generation&&unit===mealUnit){patrolNavRoles=[];allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");setPatrolNavigation([],true);}}
+      const signature=JSON.stringify([data.patrols,patrolNavRoles,ownPatrolId]);
+      // Live access is still checked on resume, but unchanged navigation
+      // need not be rebuilt while its count cache is fresh.
+      if(signature!==patrolAccessSignature||Date.now()-patrolRenderedAt>=300000){
+        setPatrolNavigation(data.patrols);patrolAccessSignature=signature;patrolRenderedAt=Date.now();
+      }
+    }catch(error){if(seq===patrolNavLoad&&ticket===generation&&unit===mealUnit){
+      if(patrolAccessSignature!==null&&temporaryAccessFailure(error))return;
+      patrolNavRoles=[];allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");setPatrolNavigation([],true);}}
   }
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);if(!document.hidden&&leadershipUnit)void refreshLeadershipSectionAccess(leadershipUnit,generation);});
+  let resumeAccessCheck=null;
+  function resumeNavigationAccess(){
+    if(document.hidden||rendering||!currentUser||resumeAccessCheck?.ticket===generation)return;
+    const ticket=generation,check={ticket};
+    resumeAccessCheck=check;
+    void Promise.allSettled([mealUnit&&loadPatrolNavigation(ticket),leadershipUnit&&refreshLeadershipSectionAccess(leadershipUnit,ticket)]).finally(()=>{if(resumeAccessCheck===check)resumeAccessCheck=null;});
+  }
+  document.addEventListener("visibilitychange",resumeNavigationAccess);
+  window.addEventListener("online",resumeNavigationAccess);
+  window.addEventListener("pageshow",event=>{if(event.persisted)resumeNavigationAccess();});
   window.setInterval(()=>{if(!document.hidden&&mealUnit)void loadPatrolNavigation(generation);},60000);
   function patrolPatchTargets(){
     return [["patrol-center-panel","patrol-center-panel"],["patrol-roster-panel","patrol-roster-patch-header"],["meal-planning-panel","meal-patch-header"],["packing-panel","packing-patch-header"]];
@@ -4281,6 +4311,7 @@ async function start() {
       }
     };
     const requestAccess=(notice="")=>{
+      browserHistory.forgetResume();
       accessRetry=false;
       showAccountTools(true);
       message("workspace-status",notice,!!notice);
@@ -4346,7 +4377,6 @@ async function start() {
       return;
     }
 
-    accessRetry=false;
     siteAdminMode=member.member_type==="adult"&&ownRoles.includes("admin");
     const capability=async name=>{try{const result=await client.rpc(name,{p_unit_id:unit.id});return result.error?null:result.data;}catch{return null;}};
     const rollout=window.BasecampAnnualCalendarRelease;
@@ -4428,7 +4458,7 @@ async function start() {
     if(tripAllowed)allowedPanels.add("trip-planner-panel");
     el("resources-trip-nav").hidden=!tripAllowed;
     el("resource-center-panel").querySelector('[data-resource-target="resources-trip-nav"]').hidden=!tripAllowed;
-    void loadPatrolNavigation(ticket);
+    const patrolNavigationReady=loadPatrolNavigation(ticket);
     bandUnit=unit.id;bandCanRefresh=ownRoles.includes("admin")&&member.member_type==="adult"&&unit.slug==="troop-120";
     nextOuting.open();
     calendarUnit=unit.id;
@@ -4495,7 +4525,13 @@ async function start() {
     }
     accessLoadingStage(100);
     if(ticket!==generation||currentUser!==user.id)return;
-    openPanel("dashboard-panel");
+    const resumeRoute=await browserHistory.bindResume(user.id,unit.id);
+    if(ticket!==generation||currentUser!==user.id)return;
+    // All Patrols is authorized by the independent, live patrol access read.
+    if(resumeRoute?.[0]==="all-patrols-panel")await patrolNavigationReady;
+    if(ticket!==generation||currentUser!==user.id)return;
+    if(!resumeRoute||openPanel(...resumeRoute)!==true)openPanel("dashboard-panel");
+    accessRetry=false;
     setAccessLoading(false);
     void loginAnnouncements.open();
     try{performance.clearMeasures("basecamp-auth-to-dashboard");performance.measure("basecamp-auth-to-dashboard",{start:accessScreenStartedAt,end:performance.now()});}catch{}
@@ -4565,6 +4601,7 @@ async function start() {
     if(!historian.canLeave()||!systemHealth.canLeave("sign-out")||!tripPlanner.canLeave("sign-out")||!branding.canLeave("sign-out")||!quickAccess.canLeave("sign-out")||!mySettings.canLeave("sign-out")||!issues.canLeave("sign-out")||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!attendanceAdmin.canLeave()||!quartermaster.canLeave()||!quartermasterAdmin.canLeave()||!advancement.canLeave()||!canLeaveRosterView("sign-out")||!mealPlanning.canLeave("sign-out")||!eventDetails.canLeave()||!eventChat.canLeave()||!chatAdmin.canLeave())return;
     signingOut=true;sessionRevision++;
     clearApplicationCache();
+    browserHistory.forgetResume();
     const leavingPresence=presence.leave();
     ++generation;
     clearMyScouts(true);
@@ -4645,7 +4682,18 @@ async function start() {
       try{storedSessionChanged(await authStorage.storage.getItem(authStorage.storageKey));}catch{}
     },0);
   });
-  window.addEventListener("online",()=>void reconcileSession());
+  window.addEventListener("online",async()=>{
+    await reconcileSession();
+    if(rendering||accessRetry||signingOut||!currentUser||!mealUnit||document.hidden)return;
+    // Retry visible read-only summary data using the same cache policy.
+    // Never reopen a page, restart an editor, or force a new request on resume.
+    const home=!el("dashboard-panel").hidden,events=!el("overview-panel").hidden;
+    if(home)void dashboard.open();
+    if(home||events){void loadBand(generation,true);if(!announcementBusy)void loadAnnouncements(generation);}
+  });
+  // A restored browser document (including an installed app) runs the same
+  // session verification, not a full workspace reload.
+  window.addEventListener("pageshow",event=>{if(event.persisted)void reconcileSession();});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)void reconcileSession();});
 
   const query = new URLSearchParams(location.search);

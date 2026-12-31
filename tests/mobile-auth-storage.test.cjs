@@ -118,7 +118,7 @@ test("existing desktop session is adopted on worker startup but not a mobile sav
 });
 test("session restore rechecks on connection and visibility; renewal does not reset active workspace",()=>{
  const s=read(activeAsset("app-email-auth","js"));
- assert.match(s,/window.addEventListener\("online",\(\)=>void reconcileSession\(\)\)/);
+ assert.match(s,/window.addEventListener\("online",async\(\)=>\{\s*await reconcileSession\(\)/);
  assert.match(s,/if\(sessionActor!==session.user\?\.id\|\|accessRetry\)await render\(session\)/);
  assert.match(s,/if\(revision!==sessionRevision\|\|signingOut\|\|rendering\|\|emailAuth.isLoginInProgress\(\)\)return/);
  assert.match(s,/if\(raw===null\)\{[\s\S]*?signedOut\("Signed out\."\)/);
@@ -167,4 +167,39 @@ test("actual session reconciliation retains work on renewal, retries failed init
  await lifecycle.reconcileSession();
  assert.equal(lifecycle.actor(),null);
  assert.equal(lifecycle.signouts(),2);
+});
+
+test("resume distinguishes connection failures from access denial and shares lifecycle hooks",()=>{
+ const s=read(activeAsset("app-email-auth","js"));
+ const start=s.indexOf("  function temporaryAccessFailure("),end=s.indexOf("  async function refreshLeadershipSectionAccess(",start);
+ assert.ok(start>=0&&end>start);
+ const retryable=new Function(s.slice(start,end)+";return temporaryAccessFailure;")();
+ for(const error of [new TypeError("Failed to fetch"),{status:503},{status:429},{code:"PGRST000"},{code:"",message:"Network request failed"}])assert.equal(retryable(error),true);
+ for(const error of [null,{status:401},{status:403},{code:"42501",message:"permission denied"},{code:"PGRST202"}])assert.equal(retryable(error),false);
+ assert.match(s,/if\(patrolAccessSignature!==null&&temporaryAccessFailure\(error\)\)return/);
+ assert.match(s,/if\(!temporaryAccessFailure\(history.error\)\)historianAllowed=/);
+ assert.match(s,/window.addEventListener\("online",resumeNavigationAccess\)/);
+ assert.match(s,/window.addEventListener\("pageshow",event=>\{if\(event.persisted\)void reconcileSession\(\);\}\)/);
+ assert.match(s,/const resumeRoute=await browserHistory.bindResume\(user.id,unit.id\)/);
+ assert.match(s,/if\(!resumeRoute\|\|openPanel\(\.\.\.resumeRoute\)!==true\)openPanel\("dashboard-panel"\)/);
+});
+
+test("live leadership checks retain the current workspace on transport errors but honor revoked permissions",async()=>{
+ const s=read(activeAsset("app-email-auth","js"));
+ const start=s.indexOf("  function temporaryAccessFailure("),end=s.indexOf("  function showLeadershipSection(",start);
+ const make=new Function("client",`
+  let generation=1,leadershipUnit="unit",advancementPlanningAllowed=true,historianAllowed=true,leadershipSectionAccess=null;
+  const leadershipSectionKeys={reports:"reports"},visits=[];
+  const el=()=>({hidden:false}),syncLeadershipSectionAccess=()=>{};
+  const showLeadershipSection=(section)=>visits.push(section);
+  ${s.slice(start,end)}
+  return {refreshLeadershipSectionAccess,state:()=>({advancementPlanningAllowed,historianAllowed,visits})};
+ `);
+ let responses=[{error:{status:503}},{error:{status:503}},{error:{status:503}}],i=0;
+ const access=make({rpc:async()=>responses[i++]});
+ await access.refreshLeadershipSectionAccess("unit",1);
+ assert.deepEqual(access.state(),{advancementPlanningAllowed:true,historianAllowed:true,visits:[]});
+ i=0;responses=[{data:{enforced:true,features:{reports:false}}},{data:false},{data:{can_view:false}}];
+ await access.refreshLeadershipSectionAccess("unit",1);
+ assert.deepEqual(access.state(),{advancementPlanningAllowed:false,historianAllowed:false,visits:["home","home"]});
 });

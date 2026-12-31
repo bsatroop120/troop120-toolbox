@@ -326,3 +326,45 @@ test("page caches remain opt-in with live access and manual refresh",()=>{
  assert.match(navigation,/cache\.share\("navigation:live:"/);
  assert.match(guide,/Promise\.all\(\[library,scope\.resolve\(\)\]\)/);
 });
+
+test("reload restores only static authorized routes in the same tab and scope",async()=>{
+ const create=require("../docs/browser-history-v1.js"),storage=new Map(),entries=[null];
+ let position=0,pop,nav,allowed=true,visible=null;
+ const win={crypto:require("node:crypto").webcrypto,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},history:{
+  get state(){return entries[position];},replaceState(s){entries[position]=s;},pushState(s){entries.splice(++position);entries[position]=s;},go(delta){position+=delta;pop({state:entries[position]});}
+ },addEventListener(name,fn){if(name==="popstate")pop=fn;}};
+ const load=()=>create(win,(...args)=>{if(!allowed)return false;visible=args;nav.record(args);return true;});
+ nav=load();assert.equal(await nav.bindResume("private-actor","private-unit"),null);
+ nav.record(["dashboard-panel"]);nav.record(["overview-panel"]);
+ nav.record(["event-details-panel",{event:{id:"private-event",name:"private-title"},back:"annual-calendar-panel"}]);
+ assert.equal(entries[2].page,"annual-calendar-panel");
+ assert.doesNotMatch(JSON.stringify([entries,[...storage.values()]]),/private-actor|private-unit|private-event|private-title/);
+ nav=load();assert.deepEqual(await nav.bindResume("private-actor","private-unit"),["annual-calendar-panel",null,"troop"]);
+ nav.record(["annual-calendar-panel",null,"troop"]);
+ assert.equal(entries.length,3);assert.equal(position,2);
+ win.history.go(-1);assert.equal(visible[0],"overview-panel");
+ allowed=false;win.history.go(1);assert.equal(position,1);assert.equal(visible[0],"overview-panel");
+ allowed=true;win.history.go(1);assert.equal(visible[0],"annual-calendar-panel");
+ nav.record(["leadership-reports-panel","historian","troop"]);
+ nav=load();assert.deepEqual(await nav.bindResume("private-actor","private-unit"),["leadership-reports-panel","historian","troop"]);
+ nav.record(["leadership-reports-panel","historian","troop"]);
+ nav=load();assert.equal(await nav.bindResume("another-actor","private-unit"),null);
+ nav.record(["dashboard-panel"]);
+ nav.record(["my-scouts-panel",null,"troop",null,null,null,"private-scout"]);
+ nav=load();assert.equal(await nav.bindResume("another-actor","other-unit"),null);
+ nav.record(["dashboard-panel"]);nav.record(["overview-panel"]);
+ nav.forgetResume();nav=load();assert.equal(await nav.bindResume("another-actor","other-unit"),null);
+ nav.record(["dashboard-panel"]);nav.record(["overview-panel"]);
+ entries[position].page="private-untrusted-route";
+ nav=load();assert.equal(await nav.bindResume("another-actor","other-unit"),null);
+});
+
+test("blocked tab storage disables reload hints without breaking navigation",async()=>{
+ const create=require("../docs/browser-history-v1.js"),states=[];
+ const win={crypto:require("node:crypto").webcrypto,get sessionStorage(){throw Error("blocked");},history:{replaceState:s=>states.push(s),pushState:s=>states.push(s)},addEventListener(){}};
+ const nav=create(win,()=>true);
+ assert.equal(await nav.bindResume("actor","unit"),null);
+ nav.record(["dashboard-panel"]);nav.record(["overview-panel"]);
+ assert.equal(states.length,2);assert.ok(states.every(s=>!s.page));
+ nav.forgetResume();
+});
