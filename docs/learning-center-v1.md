@@ -326,6 +326,10 @@ Use **View As** where available to review navigation. Ask the member to confirm 
 
 ## Integrations
 
+### Read a Google Doc
+
+For supported Google Docs, **Document View** adjusts the layout to your screen. Choose **PDF View** for the original page layout. **Print** opens the printable PDF in a new tab. **Download** saves that PDF. If a document cannot be rendered, the viewer tries PDF when access permits. Opening the original separately still requires Google access.
+
 ### Connect a unit’s Google Drive
 
 Start in **Administration → Integrations** and open the Google service account settings. Follow the built-in setup instructions for your own unit. Share only the intended folder with the service account. Use Viewer access for reading and grant Editor only where a feature needs to write.

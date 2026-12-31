@@ -1,3 +1,5 @@
+import {exportGoogleDocumentHtmlZip,exportGoogleDocumentPdf} from "../resource-document-sources/drive.ts";
+import {unitPreviewToken} from "../_shared/document_export.ts";
 import { withBasecampCors } from "../_shared/basecamp_cors.ts";
 import { agendaYearMonth, archiveYears } from "./archive.ts";
 import { type ParsedAgenda } from "./document_parser.ts";
@@ -102,11 +104,12 @@ Deno.serve(withBasecampCors(async req=>{
   const rows=await config.json(),folder=rows[0] as Folder|undefined;
   if(!folder)return reply({configured:false,years:[],documents:[]});
   if(!idPattern.test(folder.folder_id)||folder.resource_key!==null&&!/^[A-Za-z0-9_-]{1,200}$/.test(folder.resource_key))throw Error("Invalid configuration");
-  const account=Deno.env.get("BYLAWS_GOOGLE_SERVICE_ACCOUNT");if(!account)throw Error("Drive account unavailable");
+  const preview=body.action==="document"&&(body.format==="html"||body.format==="pdf");
   stage="google-auth";
-  const token=await googleToken(account);
+  const token=preview?await unitPreviewToken(api,service,body.unit_id,safeFetch):await googleToken(Deno.env.get("BYLAWS_GOOGLE_SERVICE_ACCOUNT")||"");
   stage="archive-list";
   const result=await loadArchive(folder,token,body.action!=="years"?body.year:undefined);
+  let bytesOut:Uint8Array<ArrayBuffer>|undefined;
   let document:ParsedAgenda|undefined;
   if(body.action==="document"){
    stage="document-role";
@@ -114,7 +117,12 @@ Deno.serve(withBasecampCors(async req=>{
    if(!access.ok||(await access.json())?.can_view!==true)return reply({error:"PLC minutes access required"},403);
    if(!result.documents?.some(d=>d.id===body.document_id))return reply({error:"Agenda not found in configured archive"},404);
    stage="document-read";
-   document=await readAgendaDocument(body.document_id,driveHeaders(token,folder),safeFetch);
+   if(preview){
+    const exporter=body.format==="html"?exportGoogleDocumentHtmlZip:exportGoogleDocumentPdf;
+    bytesOut=await exporter({id:body.document_id,resourceKey:null},token,safeFetch);
+    const refreshed=await loadArchive(folder,token,body.year);
+    if(!refreshed.documents?.some(d=>d.id===body.document_id))return reply({error:"Agenda changed"},409);
+   }else document=await readAgendaDocument(body.document_id,driveHeaders(token,folder),safeFetch);
   }
   // Re-check access and folder after the external read; do not return a stale source.
   stage="access-recheck";
@@ -130,6 +138,7 @@ Deno.serve(withBasecampCors(async req=>{
    const access=await safeFetch(api+"/rest/v1/rpc/get_toolbox_plc_role_access",{method:"POST",headers:caller,body:JSON.stringify({p_unit_id:body.unit_id})});
    if(!access.ok||(await access.json())?.can_view!==true)return reply({error:"PLC minutes access required"},403);
   }
+  if(bytesOut)return new Response(bytesOut,{headers:{...cors,"Content-Type":body.format==="html"?"application/zip":"application/pdf","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Disposition":"attachment"}});
   stage="group-document";
   return reply(body.action==="document"?{configured:true,document,grouped:document?groupAgendaSections(document.blocks):null}:{configured:true,...result});
  }catch(error){

@@ -5,6 +5,7 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
  function normalizePlans(data){return (Array.isArray(data)?data:[]).filter(d=>d&&typeof d.id==="string"&&/^[A-Za-z0-9_-]{10,200}$/.test(d.id)&&typeof d.title==="string"&&validDate(d.date)&&d.year===d.date.slice(0,4)&&(d.end_date===null||validDate(d.end_date)&&d.end_date>=d.date)&&["application/vnd.google-apps.document","application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(d.mime_type)).sort((a,b)=>b.date.localeCompare(a.date)||(b.end_date||b.date).localeCompare(a.end_date||a.date)||a.title.localeCompare(b.title)||a.id.localeCompare(b.id))}
  function planLinks(row){const native=row.mime_type==="application/vnd.google-apps.document";const base=native?"https://docs.google.com/document/d/"+row.id:"https://drive.google.com/file/d/"+row.id;return {preview:base+"/preview",original:base+(native?"/edit":"/view"),print:base+(native?"/export?format=pdf":"/view"),native}}
  function chooseLatest(values,preferred){return values.includes(preferred)?preferred:values[0]||""}
+ let disposeDocument;
  let previewSeq=0,previewUrl=null,readerMode="google";
  let seq=0,active=false,adminMode=false,busy=false,selectedYear="",selectedId="",yearValues=[],docs=[],sourceReady=false,sourceBaseline="";
  const visible=()=>active&&!el("leadership-reports-panel").hidden&&!el("leadership-meetings-content").hidden;
@@ -22,6 +23,7 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
   el("meeting-plan-source-save").disabled=busy||!sourceReady||!getAdminUnit()||el("meeting-plan-source-url").value.trim()===sourceBaseline;
  }
  function clearPreview(){
+  disposeDocument?.();disposeDocument=null;el("meeting-plan-reader-toggle").hidden=false;
   previewSeq++;readerMode="google";el("meeting-plan-preview").hidden=true;el("meeting-plan-actions").hidden=true;
   el("meeting-plan-reader-toggle").disabled=false;el("meeting-plan-reader-toggle").textContent="Read in Basecamp instead";el("meeting-plan-download").hidden=true;
   el("meeting-plan-frame").hidden=true;el("meeting-plan-frame").removeAttribute("src");
@@ -46,6 +48,7 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
   showGooglePreview(row);
  }
  function showGooglePreview(row){
+  disposeDocument?.();disposeDocument=null;el("meeting-plan-reader-toggle").hidden=false;
   previewSeq++;readerMode="google";
   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
   const links=planLinks(row),frame=el("meeting-plan-frame"),print=el("meeting-plan-print");
@@ -54,6 +57,16 @@ window.createBasecampMeetingPlans=function({client,el,message,getUnit,getAdminUn
   el("meeting-plan-original").href=links.original;
   print.hidden=false;print.href=links.print;print.title=links.native?"Print meeting plan (open printable PDF)":"Open original Word document for printing";
   print.setAttribute("aria-label",links.native?"Open printable meeting plan PDF in a new tab":"Open Word document for printing in a new tab");
+  if(links.native&&window.mountGoogleDocument){
+   const unit=getUnit(),generation=getGeneration(),call=previewSeq;
+   print.hidden=true;print.removeAttribute("href");el("meeting-plan-reader-toggle").hidden=true;
+   el("meeting-plan-actions").hidden=false;el("meeting-plan-preview").hidden=false;
+   frame.title=row.title+" — read-only meeting plan";
+   disposeDocument=window.mountGoogleDocument({frame,actions:el("meeting-plan-actions"),status:el("meeting-plan-preview-note"),title:row.title,
+    valid:()=>visible()&&unit===getUnit()&&generation===getGeneration()&&call===previewSeq&&selectedId===row.id,
+    request:(format,signal)=>window.requestGoogleExport(client,"meeting-plans",{unit_id:unit,action:"read",document_id:row.id,format},signal)});
+   message("meeting-plan-status","");return;
+  }
   frame.title=row.title+(links.native?" — read-only Google Docs preview":" — read-only Google Drive preview");frame.src=links.preview;frame.hidden=false;
   el("meeting-plan-actions").hidden=false;el("meeting-plan-preview").hidden=false;
   const toggle=el("meeting-plan-reader-toggle");toggle.disabled=false;toggle.textContent="Read in Basecamp instead";
