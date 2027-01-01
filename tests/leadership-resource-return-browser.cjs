@@ -33,6 +33,7 @@ module.exports=async function run(){
     const allowedPanels=new Set(panels),leadershipSectionAllowed=()=>true,syncLeadershipSectionAccess=()=>{},resetWorkspaceContentScroll=()=>{};
     let historyAttendanceEvent=null;const historian=tool,leadershipReports=tool,plcMinutes=tool,attendance=tool,quartermaster=tool,advancementPlanning=tool,plcAgendas=tool,meetingPlans=tool;
     const resources={openAdditionalArea:()=>{},closeAdditionalArea:()=>{}};
+    const googleDestinationViewer={resetFolder:()=>{}};
     const browserHistory=window.createBasecampBrowserHistory(window,(...args)=>openPanel(...args)),pageState=browserHistory.pageState;
     ${sectionCode}
     function openPanel(id,tool=null,mode="troop"){
