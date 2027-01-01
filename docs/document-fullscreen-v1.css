@@ -93,3 +93,42 @@
  }
  .integrated-pdf-navigation>span{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:center}
 }
+
+/* Mobile native fullscreen gets a new viewport. Some Android browsers keep
+   dvh tied to the pre-fullscreen viewport, leaving the document letterboxed.
+   Use the fullscreen containing block, not viewport units, in native mode. */
+@media screen {
+ :root:has(.document-fullscreen-mobile),body:has(.document-fullscreen-mobile){
+  overflow:hidden!important;
+ }
+ .document-fullscreen.document-fullscreen-mobile:not([hidden]){
+  inset:0!important;margin:0!important;width:100%!important;max-width:none!important;
+  min-height:0!important;max-height:none!important;
+  height:100vh!important;height:100dvh!important;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px)
+   env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)!important;
+  overscroll-behavior:contain;
+ }
+ .document-fullscreen.document-fullscreen-mobile:fullscreen{
+  width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;inset:0!important;margin:0!important;
+ }
+ .document-fullscreen-mobile:fullscreen::backdrop{background:white}
+ :root[data-basecamp-appearance="dark"] .document-fullscreen-mobile:fullscreen::backdrop{background:var(--night-panel,#1b252b)}
+ .document-fullscreen-mobile :is(.google-destination-header,.structured-document-header,.meeting-plan-toolbar,.plc-agenda-toolbar){
+  box-sizing:border-box;padding:4px 6px;margin-block:0 4px;gap:4px 6px;
+ }
+ .document-fullscreen-mobile .google-destination-header :is(h2,h3){
+  font-size:1rem;line-height:1.25;margin:0;
+ }
+ .document-fullscreen-mobile>.resource-back-button{
+  align-self:flex-start;margin:4px 6px;
+ }
+ .document-fullscreen-mobile :is(.google-destination-body,#meeting-plan-preview,#plc-agenda-preview){
+  width:100%;margin-block-start:0;min-width:0;
+ }
+ .document-fullscreen-mobile .integrated-pdf-pages{width:100%;max-width:none}
+ .document-fullscreen-mobile .integrated-pdf-navigation{
+  margin-block-end:4px;padding:3px;gap:3px 6px;
+ }
+}

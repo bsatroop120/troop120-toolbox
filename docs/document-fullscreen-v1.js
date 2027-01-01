@@ -22,7 +22,7 @@
   const {view:v,observer,inerted,attrs}=active;
   active=null;
   observer.disconnect();
-  v.section.classList.remove("document-fullscreen");
+  v.section.classList.remove("document-fullscreen","document-fullscreen-mobile");
   for(const [name,value] of attrs)if(value===null)v.section.removeAttribute(name);else v.section.setAttribute(name,value);
   for(const node of inerted)node.removeAttribute("inert");
   update(v,false);
@@ -52,6 +52,12 @@
   v.section.setAttribute("aria-modal","true");
   if(v.title)v.section.setAttribute("aria-labelledby",v.title);
   v.section.classList.add("document-fullscreen");
+  // Keep packing viewers on their existing fullscreen path. Apply the
+  // mobile viewport correction only to document readers.
+  const mobile=document.body.classList.contains("mobile-basecamp")||window.matchMedia("(max-width:1024px) and (pointer:coarse)").matches;
+  if(mobile&&v.section.matches("#leadership-meetings-content,#leadership-plc-content,.structured-document-page,.google-destination-page")&&!v.section.closest("#packing-panel,.event-resource-packing-list,[data-packing-document]")){
+   v.section.classList.add("document-fullscreen-mobile");
+  }
   update(v,true);
   v.button.focus({preventScroll:true});
   // Native fullscreen when permitted; CSS provides the same expanded reading area

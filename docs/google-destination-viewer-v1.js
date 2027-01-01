@@ -143,6 +143,7 @@
    if(!source)return false;
    const treeMode=button.kind==="google-folder"&&source.id!=="packing-panel"&&!button.eventKey&&!button.legacyFolder;
    const page=make("section","","google-destination-page"+(treeMode?" google-folder-browser":""));
+   if(source.id==="packing-panel"||button.legacyFolder||button.eventKey)page.setAttribute("data-packing-document","");
    const validRoute=()=>unit===getUnit()&&generation===getGeneration()&&isCurrent();
    const valid=()=>ticket===serial&&!source.hidden&&page.isConnected&&validRoute();
    active={page,source,trigger,scrollTop:workspace.scrollTop,scrollY:root.scrollY||0,validRoute,previewUrl:null,treeMode,buttonId:button.id};

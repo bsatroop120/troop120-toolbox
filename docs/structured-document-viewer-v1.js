@@ -154,6 +154,7 @@
     if(!host||!source.isConnected)return false;
     root.BasecampStructuredDocumentViewer?.close?.();
     const page=doc.createElement("section");page.className="structured-document-page";page.setAttribute("aria-label",title);
+    if(source.closest?.("#packing-panel,.event-resource-packing-list,[data-packing-document]"))page.setAttribute("data-packing-document","");
     const back=doc.createElement("button");back.type="button";back.className="resource-back-button";back.append(doc.createTextNode("← "+backLabel));
     const heading=doc.createElement("h2");heading.textContent=title;heading.tabIndex=-1;
     const actions=doc.createElement("div");actions.className="structured-document-actions";
