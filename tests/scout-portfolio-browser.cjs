@@ -135,6 +135,7 @@ async function run(){
    assert.doesNotMatch(await page.locator(".av-identity").innerText(),/Test Scout/);
    assert.deepEqual(errors,[]);
    console.log("Portfolio reports, workbook access, history, responsive ranks, attendance filters and PDF passed");
+   await require("./patrol-attendance-browser.cjs")(browser);
   }catch(err){console.error((await page.locator("#advancement-panel").innerText()).slice(0,550));throw err;}
  }finally{await browser.close();}
 }

@@ -287,6 +287,10 @@ async function start() {
   const eagleResources=window.createBasecampEagleResources({client,el,message,getUnit:()=>mealUnit,getAdminUnit:siteAdminUnit,getGeneration:()=>generation});
   let resourceLegacyUnit=false;
   let mealUnit = null, patrolNavRows=[],activePatrolId=null,patrolNavLoad=0,patrolNavRoles=[],patrolNavMemberType=null,ownPatrolId=null;
+  const patrolAttendance=window.createBasecampPatrolAttendance({client,el,icon,getUnit:()=>mealUnit,getGeneration:()=>generation,
+    go:(view,patrol)=>openPanel("patrol-center-panel",view==="home"?null:"attendance:"+view,"troop",patrol),
+    pageState});
+
   window.addEventListener("basecamp-scoutbook-reports-published",()=>{dashboardCache()?.invalidatePrefix("dashboard:personal-rank:");dashboardCache()?.invalidatePrefix("advancement:official:");});
   const scoutbookUpload=window.createBasecampScoutbookUpload({client,el,message,onReportChanged:()=>{dashboard.invalidate("report-dates");dashboardCache()?.invalidatePrefix("dashboard:personal-rank:");dashboardCache()?.invalidatePrefix("advancement:official:");},getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
   const scoutbookMBUpload=window.createBasecampScoutbookMBUpload({client,el,message,onReportChanged:()=>{dashboard.invalidate("report-dates");dashboardCache()?.invalidatePrefix("dashboard:personal-rank:");dashboardCache()?.invalidatePrefix("advancement:official:");},getAdminUnit:()=>canDelegate("advancement")?adminUnit:null,getActor:()=>currentUser,getGeneration:()=>generation});
@@ -652,7 +656,7 @@ async function start() {
     el("my-settings-navigation").hidden=true;
     el("advancement-navigation").hidden=true;advancement.reset();
     el("leadership-navigation").hidden=true;plcAgendas.reset();meetingPlans.reset();
-    el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];patrolNavRoles=[];patrolNavMemberType=null;ownPatrolId=null;activePatrolId=null;patrolNavLoad++;patrolAccessSignature=null;patrolRenderedAt=0;resetRosterView();clearPatrolAreaPatches();el("all-patrols-grid").replaceChildren();
+    el("patrol-navigation").hidden=true;el("patrol-navigation-title").textContent="Patrol";patrolNavRows=[];patrolNavRoles=[];patrolNavMemberType=null;ownPatrolId=null;activePatrolId=null;patrolAttendance.close();patrolNavLoad++;patrolAccessSignature=null;patrolRenderedAt=0;resetRosterView();clearPatrolAreaPatches();el("all-patrols-grid").replaceChildren();
     setSidebarMode("troop");
     resetPhotos();
     calendarUnit=null;annualCalendar.reset();calendarSourcesAdmin.reset();
@@ -816,6 +820,8 @@ async function start() {
     for(const back of document.querySelectorAll(".patrol-center-back")){back.hidden=!patrolPanel||id==="patrol-center-panel"||back.parentElement.id!==id;if(patrolPanel)back.querySelector(".patrol-back-label").textContent="Back to "+patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));}
     if(patrolPanel)el("patrol-center-title").textContent=patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId));
     refreshPatrolAreaPatch();
+    if(id==="patrol-center-panel")void patrolAttendance.open(activePatrolId,patrolNavLabel(patrolNavRows.find(p=>p.id===activePatrolId)),tool);
+    else patrolAttendance.close();
     if(id!=="all-patrols-panel")el("all-patrols-grid").replaceChildren();
     el("resources-navigation").hidden=true;
     for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back):not(#packing-parent-back):not(#trip-planner-parent-back)"))back.hidden=!resourcesPanel||id==="resource-center-panel"||back.parentElement.id!==id;

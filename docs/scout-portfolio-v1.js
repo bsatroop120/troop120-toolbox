@@ -20,6 +20,15 @@ window.BasecampPortfolio=(()=>{
   const days=(Date.parse(end)-Date.parse(start))/86400000;
   return days+(days===1?" day":" days");
  };
+ function attendanceType(r,defs,calendar=BasecampAnnualModel){
+  const key=calendar.classify(r,defs);
+  // New projections already share the server's eligibility/classification.
+  // Retain the prior fallback for older deployments and fixture data.
+  if(typeof r.meeting!=="boolean"&&(["noMeeting","leadership"].includes(key)||calendar.isCancellationTitle(r)))return null;
+  const meeting=typeof r.meeting==="boolean"?r.meeting:r.code==="troop-meeting"||key==="meeting";
+  const type=r.matched||r.override_type?key:"sheet:"+r.code;
+  return {...r,meeting,type,name:defs[type]?.label||r.name};
+ }
  function attendance(data,period,today,calendar=BasecampAnnualModel){
   if(!data||!Array.isArray(data.rows)||!Array.isArray(data.types))return null;
   const range=window.BasecampPeriods.periodRequest(period,today),defs=calendar.catalogMap(data);
@@ -27,12 +36,9 @@ window.BasecampPortfolio=(()=>{
   for(const r of data.rows){
    if(!["present","absent"].includes(r.status)||r.date>today||r.date<range.day||
     (range.period==="month"&&r.date.slice(0,7)!==range.day.slice(0,7)))continue;
-   const key=calendar.classify(r,defs);
-   if(["noMeeting","leadership"].includes(key)||calendar.isCancellationTitle(r))continue;
-   const meeting=r.code==="troop-meeting"||key==="meeting";
-   const type=r.matched||r.override_type?key:"sheet:"+r.code;
-   const name=defs[type]?.label||r.name;
-   const item={...r,meeting,type,name};
+   const item=attendanceType(r,defs,calendar);
+   if(!item)continue;
+   const {meeting,type,name}=item;
    rows.push(item);
    if(!meeting){
     if(!types.has(type))types.set(type,{name,rows:[]});
@@ -437,5 +443,5 @@ window.BasecampPortfolio=(()=>{
    finally{printing=false;print.disabled=pdf.disabled=false;}
   }
  }
- return {titles,mount,close,attendance,stats,eagleSlots,report,badgeDetails,byDate,age};
+ return {titles,mount,close,attendance,attendanceType,stats,eagleSlots,report,badgeDetails,byDate,age};
 })();

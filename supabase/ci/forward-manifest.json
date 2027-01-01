@@ -8124,5 +8124,39 @@
     ],
     "test": "supabase/tests/20270101110000b_scout_portfolio.sql",
     "git_blob": "cc82617c54ffe1a191dc5a663ef85be34b20d3b3"
+  },
+  {
+    "version": "20270101120000",
+    "path": "supabase/migrations/20270101120000_patrol_attendance_reports.sql",
+    "requires": [
+      "function:public.can_read_toolbox_advancement(p_unit_id uuid, p_scout_id uuid)",
+      "function:toolbox_private.plc_attendance_sheet_eligible(p_verified boolean, p_cancelled boolean, p_roster jsonb)",
+      "function:toolbox_private.annual_catalog_for_unit(p_unit_id uuid)",
+      "table:public.members",
+      "table:public.toolbox_attendance",
+      "table:public.toolbox_attendance_types",
+      "table:public.toolbox_scoutbook_calendar_events",
+      "table:public.toolbox_google_calendar_events",
+      "table:toolbox_private.annual_calendar_history",
+      "table:toolbox_private.annual_google_calendar_history",
+      "table:toolbox_private.annual_calendar_event_types",
+      "function:toolbox_private.read_attendance_leaderboard(p_unit_id uuid, p_metric text, p_group text, p_period text, p_day date)",
+      "function:public.get_toolbox_scout_portfolio_attendance(p_unit_id uuid, p_scout_id uuid)",
+      "function:toolbox_private.can_read_meal_patrol(p_unit_id uuid, p_patrol_id uuid)",
+      "function:toolbox_private.login_race_member(",
+      "table:public.patrol_members",
+      "table:public.patrols",
+      "table:public.member_accounts"
+    ],
+    "creates": [
+      "function:toolbox_private.attendance_opportunities(",
+      "function:public.get_toolbox_patrol_attendance_report("
+    ],
+    "alters": [
+      "function:toolbox_private.read_attendance_leaderboard(p_unit_id uuid, p_metric text, p_group text, p_period text, p_day date)",
+      "function:public.get_toolbox_scout_portfolio_attendance(p_unit_id uuid, p_scout_id uuid)"
+    ],
+    "test": "supabase/tests/20270101120000b_patrol_attendance_reports.sql",
+    "git_blob": "522f3c65f0fb7f42cb1c94406c27a0dbfef92d3b"
   }
 ]

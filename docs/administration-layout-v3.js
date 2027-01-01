@@ -104,7 +104,7 @@
       ["quick-access","Quick Access","#dashboard-quick-customize","article"]
     ],
     patrols: [
-      ["patrol-tools","Patrol Tools",".resource-center-grid",null,["Menu Planning","Patrol Roster"]]
+      ["patrol-tools","Patrol Tools","#patrol-tools-grid",null,["Menu Planning","Patrol Roster"]]
     ],
     packing: [
       ["directory","Packing List Directory"]
@@ -606,6 +606,7 @@
         if(activeExtension?.panelId===panelId)activeExtension=null;
         if(typeof tool==="string"&&tool!=="home")return;
       }
+      if(builtin[0]==="patrols"&&typeof tool==="string"&&tool.startsWith("attendance:"))return;
       const packingDirectory=builtin[0]==="packing";
       activeExtension={panelId,tool};
       const target=doc.getElementById(packingDirectory?"packing-center":builtin[0]==="leadership"?"leadership-center":panelId);
@@ -619,10 +620,27 @@
       if(!item)return;
       const sections=onboarding?item.sections.filter(section=>section.builtin===onboarding||(!section.builtin&&onboarding==="welcome")):builtin[0]==="advancement"?item.sections.filter(section=>section.builtin!=="playbook"):item.sections;
       const cardPage=["desk","leadership"].includes(builtin[0]);
-      const addition=memberPage({...item,sections},false,"everyone",packingDirectory||cardPage);
+      const addition=memberPage({...item,sections},false,"everyone",packingDirectory||cardPage||builtin[0]==="patrols");
       addition.firstElementChild.remove();
       if(!addition.children.length&&!cardPage)return;
       addition.dataset.administrationExtension=builtin[0];
+      if(builtin[0]==="patrols"){
+        const home=target.querySelector("#patrol-home-grid"),native=target.querySelector("#patrol-tools-grid");
+        if(!home||!native)return;
+        for(const box of [...addition.children]){
+          if(box.dataset.builtinSection==="patrol-tools"){
+            for(const control of [...box.querySelector(".resource-center-grid").children]){
+              control.dataset.administrationExtension="patrols";
+              const configured=item.sections.flatMap(s=>s.buttons).find(b=>b.id===control.dataset.administrationDestination);
+              (configured?.kind==="tool"&&configured.target==="patrol-roster"?target.querySelector("#patrol-information-grid"):native).append(control);
+            }
+          }else{
+            box.className="av-card av-purple";box.dataset.administrationExtension="patrols";home.append(box);
+          }
+        }
+        return;
+      }
+
       const orderedGroups=[];
       if(cardPage)for(const section of item.sections){
         const selector=protectedSections[builtin[0]].find(([key])=>key===section.builtin)?.[2];
