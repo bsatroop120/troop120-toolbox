@@ -1142,7 +1142,8 @@ const basecampReleaseHistory=[
   ["2026-12-31",false,"Responsive resource pages","Troop Desk, PLC & Leadership, Packing Lists and custom pages now use wrapping, softly colored sections with full-width resource buttons. Navigation & Resources mirrors the new layout while retaining the existing editing controls.","responsive-resource-layout"],
   ["2026-12-31",false,"Legacy resource shortcuts retired","The old default Meeting Plans, Troop Committee Minutes, Camping Gear and Electronic Use Policy buttons have been retired. Unit-configured replacements, existing Dashboard assignments and underlying resources remain available.","retire-legacy-native-buttons"],
   ["2026-12-31",false,"Consistent print and download icons","Print and Download actions now use compact, familiar icons with descriptive tooltips throughout BASE C.A.M.P.","output-icons-1"],
-  ["2026-12-31",false,"Integrated PDF reading","Google Docs now open in a seamless PDF view that preserves the original layout. HTML remains optional. Unit administrators can enable a sticky toolbar with page navigation, zoom and fit options.","integrated-pdf-viewer"]
+  ["2026-12-31",false,"Integrated PDF reading","Google Docs now open in a seamless PDF view that preserves the original layout. HTML remains optional. Unit administrators can enable a sticky toolbar with page navigation, zoom and fit options.","integrated-pdf-viewer"],
+  ["2026-12-31",false,"Refreshed Event Chat","Event discussions have a softer header, member initials, rounded messages, and compact post and like icons. The composer stays at the top with newest messages first.","modern-event-chat-1"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

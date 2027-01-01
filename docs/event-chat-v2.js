@@ -4,16 +4,18 @@
 window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor,navigate}){
  const make=(tag,cls="",text="")=>{const node=document.createElement(tag);node.className=cls;if(text)node.textContent=text;return node;};
  const button=(text,fn,cls="secondary")=>{const b=make("button",cls,text);b.type="button";b.addEventListener("click",fn);return b;};
+ const icon=(...paths)=>{const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");for(const [key,value] of Object.entries({viewBox:"0 0 24 24","aria-hidden":"true",fill:"none",stroke:"currentColor","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}))svg.setAttribute(key,value);for(const d of paths){const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",d);svg.append(path);}return svg;};
+ const initials=name=>{const words=name.trim().split(/\s+/).filter(Boolean);return (words.length?[words[0],...(words.length>1?[words.at(-1)]:[])].map(word=>Array.from(word)[0]).join("").toUpperCase():"M");};
  const key=e=>window.BasecampRSVPRules.key(e);
  const dayYear=e=>{const d=new Date(e.starts_at);if(!Number.isFinite(+d))return null;const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"numeric"}).formatToParts(d);const y=Number(p.find(x=>x.type==="year").value),m=Number(p.find(x=>x.type==="month").value);return y-(m<8?1:0);};
  const dialog=make("aside","event-chat-flyout");dialog.id="event-chat-flyout";dialog.setAttribute("aria-labelledby","event-chat-title");
- const header=make("header","event-chat-header"),heading=make("div"),title=make("h2","","Event Chat"),subtitle=make("p");title.id="event-chat-title";heading.append(title,subtitle);
+ const header=make("header","event-chat-header"),heading=make("div"),title=make("h2","","Event Chat"),subtitle=make("p");title.id="event-chat-title";title.prepend(icon("M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"));heading.append(title,subtitle);
  const headerMenu=make("details","event-chat-menu"),headerDots=make("summary","pc-entry-dots","•••"),headerChoices=make("div","event-chat-menu-items");headerDots.setAttribute("aria-label","Discussion options");headerMenu.append(headerDots,headerChoices);
  header.append(heading,headerMenu);
  const top=make("div","event-chat-compose"),status=make("p","event-chat-status");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const form=make("form","event-chat-form"),reply=make("div","event-chat-reply"),replyLabel=make("span");reply.append(replyLabel,button("Cancel",()=>clearReply()));reply.hidden=true;
  const field=make("textarea");field.rows=3;field.maxLength=2000;field.placeholder="Add a note, question or feedback…";field.setAttribute("aria-label","Event message");
- const post=make("button","","Post");post.type="submit";const formActions=make("div","event-chat-form-actions");formActions.append(post);form.append(reply,field,formActions);
+ const post=make("button");post.type="submit";post.title="Post message";post.setAttribute("aria-label","Post message");post.append(icon("M22 2 7 17","M22 2 15 22 11 13 2 9z"));const formActions=make("div","event-chat-form-actions");formActions.append(post);form.append(reply,field,formActions);
  const order=make("div","event-chat-order","All messages · Newest first"),list=make("div","event-chat-messages"),older=button("Load older messages",()=>void load(true));
  older.hidden=true;list.setAttribute("role","region");list.setAttribute("aria-label","Event discussion messages");top.append(status,form);dialog.append(header,top,order,list,older);dialog.hidden=true;dialog.tabIndex=-1;
  document.getElementById("event-layout").append(dialog);
@@ -99,7 +101,7 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor,n
   const scroll=list.scrollTop;list.replaceChildren();
   if(!rows.length)list.append(make("p","event-chat-empty",open?"No messages yet. Ask a question or share a comment about this event.":"No messages in this discussion."));
   for(const m of rows){
-   const article=make("article","event-chat-message"),head=make("div","event-chat-message-head"),who=make("div"),name=make("strong","",m.name||"Member");who.append(name,make("div","event-chat-meta",date(m.created_at)+(m.edited_at?" · Edited":"")));head.append(who);
+   const article=make("article","event-chat-message"),head=make("div","event-chat-message-head"),who=make("div","event-chat-identity"),name=make("strong","",m.name||"Member"),avatar=make("span","event-chat-avatar",initials(m.name||"Member"));avatar.setAttribute("aria-hidden","true");who.append(name,make("div","event-chat-meta",date(m.created_at)+(m.edited_at?" · Edited":"")));head.append(avatar,who);
    if(m.pinned)head.append(make("span","event-chat-meta","Pinned"));
    const menu=make("details","event-chat-menu"),dots=make("summary","pc-entry-dots","•••"),choices=make("div","event-chat-menu-items");dots.setAttribute("aria-label","Message options");menu.append(dots,choices);
    if(open){
@@ -113,7 +115,7 @@ window.createBasecampEventChat=function({client,getUnit,getGeneration,getActor,n
    article.append(head);
    if(m.reply_to){const previous=rows.find(r=>r.id===m.reply_to);article.append(make("div","event-chat-quoted",previous?"Reply to "+previous.name+": "+previous.body.slice(0,120):"Reply to an earlier message"));}
    article.append(make("p","event-chat-body",m.body));
-   if(open){const foot=make("div","event-chat-reactions");const react=actionButton((m.liked?"Liked":"Like")+(m.likes?" ("+m.likes+")":""),()=>void change("like",{p_message_id:m.id,p_value:!m.liked}));react.setAttribute("aria-pressed",String(!!m.liked));foot.append(react);article.append(foot);}
+   if(open){const foot=make("div","event-chat-reactions");const count=Number(m.likes)||0,react=actionButton("",()=>void change("like",{p_message_id:m.id,p_value:!m.liked}));react.append(icon("M7 10v10M7 10H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h3m0-10 4-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2.4l-1.3 7A2 2 0 0 1 17.7 20H7"),make("span","",String(count)));react.title=m.liked?"Unlike message":"Like message";react.setAttribute("aria-label","Like message, "+count+(count===1?" like":" likes"));react.setAttribute("aria-pressed",String(!!m.liked));foot.append(react);article.append(foot);}
    list.append(article);
   }
   list.scrollTop=scroll;older.hidden=!more;older.disabled=busy||reading;
