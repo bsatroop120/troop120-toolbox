@@ -113,6 +113,22 @@
     history.pushState(state(),"");
    }
   }
+  // Resource detail is held only in the current in-memory history route,
+  // like other detailed routes. Reload intentionally resumes the parent.
+  function recordFolder(detail,replace=false){
+   if(index<0||replaying||returning)return;
+   const args=routes[index].args.slice(0,8);
+   while(args.length<8)args.push(null);
+   args.push(detail);
+   if(replace&&routes[index].args[8]){
+    routes[index]={key:JSON.stringify(args),args};
+    history.replaceState(state(),"");
+   }else record(args);
+  }
+  function backFolder(){
+   if(index<=0||!routes[index]?.args[8])return false;
+   history.back();return true;
+  }
   win.addEventListener("popstate",event=>{
    if(!marker)return;
    const target=event.state;
@@ -132,8 +148,9 @@
     replayArgs=null;
    }
   });
-  return {record,clear,forgetResume,bindResume,pageState};
+  return {record,recordFolder,backFolder,clear,forgetResume,bindResume,pageState};
  }
  if(typeof module!=="undefined"&&module.exports)module.exports=create;
  else root.createBasecampBrowserHistory=create;
 })(typeof window!=="undefined"?window:null);
+
