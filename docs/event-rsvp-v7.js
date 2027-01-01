@@ -67,7 +67,8 @@ window.createBasecampRSVP=function({client,el,getUnit,getGeneration,eventWhen}){
   const card=node("section","rsvp-roster-card");card.dataset.group=type;card.append(node("h4","",title+" ("+rows.length+")"));
   if(!rows.length){card.append(node("p","small","No responses"));return card;}
   for(const group of rules.roleGroups(rows)){
-   const section=node("div","rsvp-roster-section");section.append(node("h5","rsvp-roster-subheading",group.label));
+   const section=node("div","rsvp-roster-section"),heading=node("h5","rsvp-roster-subheading");
+   heading.append(node("span","rsvp-roster-label",group.label),node("span","rsvp-roster-group-count"," ("+group.rows.length+")"));section.append(heading);
    if(group.rows.length)section.append(node("div","rsvp-roster-name",rules.rosterNames(group.rows)));
    if(!group.rows.length)section.append(node("div","rsvp-roster-name rsvp-roster-none","None"));
    card.append(section);

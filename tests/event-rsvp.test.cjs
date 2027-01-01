@@ -42,3 +42,44 @@ test("Roster names are comma-separated without role labels or trailing commas",(
  assert.equal(rules.rosterNames([{name:"Scout A",kind:"Scout"}]),"Scout A");
  assert.equal(rules.rosterNames([]),"");
 });
+
+test("RSVP group counts follow the rendered response groups and refresh after a response changes",async()=>{
+ const makeNode=tag=>({
+  tag,className:"",textContent:"",dataset:{},children:[],handlers:{},
+  append(...children){this.children.push(...children);},
+  replaceChildren(){this.children=[];},
+  addEventListener(type,handler){this.handlers[type]=handler;},
+  setAttribute(){},showModal(){this.open=true;}
+ });
+ const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,makeNode(id));return nodes.get(id);};
+ const document={createElement:makeNode,querySelectorAll:()=>[]};
+ const sandbox={window:{},document};
+ vm.runInNewContext(fs.readFileSync("docs/"+activeAsset("event-rsvp","js"),"utf8"),sandbox);
+ const adult={name:"Adult A",kind:"Adult Leader",status:"going",personal:true,editable:true,member_id:"adult",version:1};
+ const roster=[adult,{name:"Scout A",kind:"Scout",status:"going"},{name:"Scout B",kind:"Scout",status:"not-going"},{name:"Scout C",kind:"Scout",status:null}];
+ const guests=[{name:"Guest A",status:"going"}];
+ const state={enabled:true,accepting:true,roster,external_members:guests};
+ const client={rpc:async(name,args)=>{
+  if(name==="get_toolbox_rsvp")return {data:state};
+  if(name==="save_toolbox_rsvp"){adult.status=args.p_status;return {data:state};}
+  if(name==="list_toolbox_rsvp_events")return {data:{events:[]}};
+  throw Error("Unexpected RPC: "+name);
+ }};
+ const controller=sandbox.window.createBasecampRSVP({client,el,getUnit:()=>"fixture-unit",getGeneration:()=>1,eventWhen:()=>""});
+ const find=(parent,predicate)=>parent.children.flatMap(child=>[...(predicate(child)?[child]:[]),...find(child,predicate)]);
+ const headings=type=>{
+  const card=find(el("rsvp-body"),n=>n.dataset.group===type)[0];
+  return find(card,n=>n.className==="rsvp-roster-subheading").map(n=>n.children.map(c=>c.textContent).join(""));
+ };
+ const summary=()=>find(el("rsvp-body"),n=>n.className==="rsvp-counts")[0].textContent;
+ controller.button({source:"band",title:"Fixture trip",starts_at:"2027-01-01"}).handlers.click();
+ await new Promise(setImmediate);
+ assert.deepEqual(headings("going"),["Adults (1)","Scouts (1)","External Members (1)"]);
+ assert.deepEqual(headings("not-going"),["Adults (0)","Scouts (1)"]);
+ assert.equal(summary(),"Attending: 1 Scouts · 1 Adult Leaders · 0 Parents / Adults · 1 External Members");
+ find(el("rsvp-body"),n=>n.className==="rsvp-choice secondary"&&n.dataset.choice==="not-going")[0].handlers.click();
+ await new Promise(setImmediate);
+ assert.deepEqual(headings("going"),["Adults (0)","Scouts (1)","External Members (1)"]);
+ assert.deepEqual(headings("not-going"),["Adults (1)","Scouts (1)"]);
+ assert.equal(summary(),"Attending: 1 Scouts · 0 Adult Leaders · 0 Parents / Adults · 1 External Members");
+});
