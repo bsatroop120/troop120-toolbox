@@ -95,6 +95,7 @@
   }
   for(const [id,tab,title] of defs){
     const aside=$(id);if(!aside)continue;
+    if(tab==="advancement"&&window.BasecampPortfolio)continue;
     const heading=make("h2","mobile-card-heading",title);heading.tabIndex=-1;
     const back=make("button","mobile-card-back");back.type="button";
     const backLabel=make("span","","Back to "+title);back.append(icon("back"),backLabel);

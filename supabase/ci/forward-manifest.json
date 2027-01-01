@@ -8102,5 +8102,27 @@
     ],
     "test": "supabase/tests/20261231232000b_historian_calendar_validation.sql",
     "git_blob": "46657092d9913300bfa9d7fc85cb94f42ad475b1"
+  },
+  {
+    "version": "20270101110000",
+    "path": "supabase/migrations/20270101110000_scout_portfolio.sql",
+    "requires": [
+      "function:public.can_read_toolbox_advancement(p_unit_id uuid, p_scout_id uuid)",
+      "function:toolbox_private.plc_attendance_sheet_eligible(p_verified boolean, p_cancelled boolean, p_roster jsonb)",
+      "function:toolbox_private.annual_catalog_for_unit(p_unit_id uuid)",
+      "table:public.members",
+      "table:public.toolbox_attendance",
+      "table:public.toolbox_attendance_types",
+      "table:public.toolbox_scoutbook_calendar_events",
+      "table:public.toolbox_google_calendar_events",
+      "table:toolbox_private.annual_calendar_history",
+      "table:toolbox_private.annual_google_calendar_history",
+      "table:toolbox_private.annual_calendar_event_types"
+    ],
+    "creates": [
+      "function:public.get_toolbox_scout_portfolio_attendance("
+    ],
+    "test": "supabase/tests/20270101110000b_scout_portfolio.sql",
+    "git_blob": "cc82617c54ffe1a191dc5a663ef85be34b20d3b3"
   }
 ]

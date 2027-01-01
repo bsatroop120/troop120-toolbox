@@ -149,7 +149,11 @@
     replayArgs=null;
    }
   });
-  return {record,recordFolder,backFolder,clear,forgetResume,bindResume,pageState};
+  function backAdvancement(){
+   if(index<=0||routes[index-1]?.args[0]!=="advancement-panel")return false;
+   history.back();return true;
+  }
+  return {record,backAdvancement,recordFolder,backFolder,clear,forgetResume,bindResume,pageState};
  }
  if(typeof module!=="undefined"&&module.exports)module.exports=create;
  else root.createBasecampBrowserHistory=create;

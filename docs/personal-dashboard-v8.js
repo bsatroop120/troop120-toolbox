@@ -199,6 +199,8 @@ window.createBasecampPersonalDashboard=function({client,el,getUnit,getActor,getG
    if(!await verify(chosen.id)){if(valid(call))notice.textContent="Personal access is not currently available. Refresh or contact an administrator.";return;}
    if(!valid(call))return;authorized=true;if(mode==="family")pageState?.set("family-scout",chosen.id);notice.remove();
    if(mode==="scout"&&canOpen("my-scouts-panel"))head.append(action("Open My Scouting Trail",()=>navigate("my-scouts-panel",null,target.id)));
+   const advancementLink=route("My Advancement","advancement-panel","rank-overview");
+   if(advancementLink)head.append(advancementLink);
    const grid=node("div","personal-dashboard-grid"),[rank,rankBody]=panel("Rank advancement"),[badges,badgeBody]=panel("Merit badges"),[reports,reportBody]=panel("Leadership reports"),[activity,eventBody]=panel("Upcoming activities & preparation");
    slots={rank:rankBody,badges:badgeBody,reports:reportBody,events:eventBody};
    for(const b of Object.values(slots))status(b,"Loading…");

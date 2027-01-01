@@ -126,25 +126,29 @@ window.BasecampAnnualPDF=(()=>{
    return {canvas,fontSize:9*low};
  }
  // Minimal PDF 1.4 container around a high-resolution, locally painted
- // JPEG. Exactly one Page, a fixed MediaBox and no executable PDF content.
+ // Single calendar or paginated portfolio. Each Letter page is an inert JPEG.
  function encode(canvas){
-   const jpeg=Uint8Array.from(atob(canvas.toDataURL("image/jpeg",.96).split(",")[1]),c=>c.charCodeAt(0));
+   const pages=Array.isArray(canvas)?canvas:[canvas],count=pages.length*3+3;
    const encoder=new TextEncoder(),chunks=[],offsets=[0];let length=0;
    function add(s){const b=typeof s==="string"?encoder.encode(s):s;chunks.push(b);length+=b.length;}
    function obj(n,content){offsets[n]=length;add(n+" 0 obj\n"+content+"\nendobj\n");}
    add("%PDF-1.4\n");
    obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
-   obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-   obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
-   offsets[4]=length;
-   add("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+canvas.width+" /Height "+canvas.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n");
-   add(jpeg);add("\nendstream\nendobj\n");
-   const stream="q\n612 0 0 792 0 0 cm\n/Im0 Do\nQ\n";
-   obj(5,"<< /Length "+encoder.encode(stream).length+" >>\nstream\n"+stream+"endstream");
+   obj(2,"<< /Type /Pages /Kids ["+pages.map((_,i)=>(3+3*i)+" 0 R").join(" ")+"] /Count "+pages.length+" >>");
+   pages.forEach((page,i)=>{
+    const id=3+i*3;
+    const jpeg=Uint8Array.from(atob(page.toDataURL("image/jpeg",.96).split(",")[1]),c=>c.charCodeAt(0));
+    obj(id,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 "+(id+1)+" 0 R >> >> /Contents "+(id+2)+" 0 R >>");
+    offsets[id+1]=length;
+    add((id+1)+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+page.width+" /Height "+page.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+jpeg.length+" >>\nstream\n");
+    add(jpeg);add("\nendstream\nendobj\n");
+    const stream="q\n612 0 0 792 0 0 cm\n/Im0 Do\nQ\n";
+    obj(id+2,"<< /Length "+encoder.encode(stream).length+" >>\nstream\n"+stream+"endstream");
+   });
    const xref=length;
-   add("xref\n0 6\n0000000000 65535 f \n");
-   for(let n=1;n<=5;n++)add(String(offsets[n]).padStart(10,"0")+" 00000 n \n");
-   add("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+   add("xref\n0 "+count+"\n0000000000 65535 f \n");
+   for(let n=1;n<count;n++)add(String(offsets[n]).padStart(10,"0")+" 00000 n \n");
+   add("trailer\n<< /Size "+count+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
    return new Blob(chunks,{type:"application/pdf"});
  }
  function download(canvas,year){
