@@ -62,7 +62,7 @@ Deno.test("existing-document save attaches before touching Drive and never creat
  s.row={...s.row,version:0,state:"pending",file_id:null,pending_operation:null,pending_metadata:null,pending_base_revision:null,google_revision:null};
  let docMeta:any={id:docId,name:"Prepared Doc",mimeType:dm,parents:[yearId],capabilities:{canEdit:true,canRename:true}};
  let doc:any={documentId:docId,revisionId:"original",body:{content:[{endIndex:12}]},namedRanges:{}};
- let attached=false,placed=false,level=2,denyDocs=false;
+ let attached=false,placed=false,level=2,denyDocs=false,reservationError:string|null=null;
  const res=(data:unknown,status=200)=>Response.json(data,{status});
  const fetcher=async(url:string,opts:RequestInit={})=>{
   const u=new URL(url),method=opts.method||"GET",body=opts.body&&u.hostname!=="oauth2.googleapis.com"?JSON.parse(String(opts.body)):null;
@@ -72,7 +72,7 @@ Deno.test("existing-document save attaches before touching Drive and never creat
    if(u.pathname.endsWith("/toolbox_historian_archive"))return res(s.row?[s.row]:[]);
    if(u.pathname.endsWith("/profiles"))return res([{display_name:"Fictional Historian"}]);
    if(u.pathname.endsWith("/list_toolbox_historian_attendance"))return res([]);
-   if(u.pathname.endsWith("/reserve_toolbox_historian_operation")){s.row.pending_operation=op;return res(s.row);}
+   if(u.pathname.endsWith("/reserve_toolbox_historian_operation")){if(reservationError)return res({code:"P0001",message:reservationError},400);s.row.pending_operation=op;return res(s.row);}
    if(u.pathname.endsWith("/stage_toolbox_historian_operation")){s.row.pending_metadata=body.p_metadata;s.row.pending_base_revision=body.p_base_revision;return res(true);}
    if(u.pathname.endsWith("/attach_toolbox_historian_document")){attached=true;s.row.file_id=body.p_file_id;return res(true);}
    if(u.pathname.endsWith("/finish_toolbox_historian_operation")){Object.assign(s.row,body.p_metadata,{pending_operation:null,version:1,google_revision:body.p_google_revision,state:"ready"});return res(s.row);}
@@ -97,7 +97,9 @@ Deno.test("existing-document save attaches before touching Drive and never creat
  const input={action:"historian-save",unit_id:unit,record_id:rid,operation_id:op,expected_version:0,history:{...meta,title:"Edited Report Title",original_event_name:"Test Camp",document_id:docId,calendar_event_key:null,attendance_id:null,status:"draft",narrative:["Visit"],google_revision:null},from_date:"",to_date:""};
  const invoke=()=>historianOperation({input,actor,api:"https://api.fixture.invalid",headers:{},fetcher,authorize:async()=>level,authorizeSync:async()=>false,getAccount:async()=>account});
  level=1;let denied=false;try{await invoke();}catch{denied=true;}assert(denied&&!attached);
- level=2;denyDocs=true;let blocked=false;try{await invoke();}catch(e){blocked=e instanceof Error&&e.message.includes("Enable the Google Docs API");}assert(blocked&&!attached&&!s.row.pending_operation,"Docs denial reserved a record");denyDocs=false;const result=await invoke() as any;assert(attached&&placed&&result.document_id===docId&&result.version===1&&docMeta.name==="Test Camp"&&result.title==="Edited Report Title");
+ level=2;denyDocs=true;let blocked=false;try{await invoke();}catch(e){blocked=e instanceof Error&&e.message.includes("Enable the Google Docs API");}assert(blocked&&!attached&&!s.row.pending_operation,"Docs denial reserved a record");denyDocs=false;
+ for(const [message,expected] of [["Select a past, non-canceled event from this unit","no longer eligible"],["A history record already references this calendar event","already has a history record"]]){reservationError=message;let rejected=false;try{await invoke();}catch(e){rejected=e instanceof Error&&e.message.includes(expected)&&e.message.includes("No history record was reserved");}assert(rejected&&!attached&&!s.row.pending_operation,"Calendar rejection was not actionable or touched Drive");}
+ reservationError=null;const result=await invoke() as any;assert(attached&&placed&&result.document_id===docId&&result.version===1&&docMeta.name==="Test Camp"&&result.title==="Edited Report Title");
 });
 
 Deno.test("recover a first-save reservation before any revision was staged without touching Drive",async()=>{const f=fixture();f.state.row.version=0;f.state.row.pending_base_revision=null;f.state.namedRanges={};const result=await f.invoke("historian-recover") as any;assert(result.needs_content&&!f.state.row.pending_operation);assert(!f.state.requests.some(r=>r.url.includes("googleapis.com")&&r.method!=="GET"&&!r.url.includes("oauth2")));});

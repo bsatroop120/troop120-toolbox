@@ -13,7 +13,7 @@ const {chromium}=require('playwright');
    const f=window.testSetup;f.events[9].cancelled=true;
    const actor='act',unit='unit',client={from:()=>{const chain={select:()=>chain,eq:()=>chain,order:()=>chain,range:async()=>({data:[{title:"Fixture album",album_url:"https://photos.app.goo.gl/fixture",event_month:"2025-02",created_at:"2025-02-01"}]})};return chain;},rpc:async(name)=>name==='get_toolbox_annual_calendar_retention'?{data:1}:name==='get_toolbox_annual_calendar_classified_year'?{data:{events:f.events},error:null}:{data:{can_edit:true,unit_edit:true},error:null},functions:{invoke:async(_name,{body})=>{
     if(body.action==='historian-list')return {data:{level:f.level,records:f.records,write_ready:f.write,available_documents:f.records.length?[]:[{id:"precreatedDoc000",name:"Prepared doc"}],create_ready:false}};
-    if(body.action==='historian-save'){f.saves.push(body);if(f.failOnce){f.failOnce=false;return {error:new Error('Connection interrupted')};}const r={...body.history,id:body.record_id,version:body.expected_version+1,google_revision:'mock-rev'};f.records=[r];return {data:r};}
+    if(body.action==='historian-save'){f.saves.push(body);if(f.rejectOnce){f.rejectOnce=false;return {error:{context:{status:409,json:async()=>({error:"This calendar event is no longer eligible. No history record was reserved by this attempt."})}}};}if(f.failOnce){f.failOnce=false;return {error:new Error('Connection interrupted')};}const r={...body.history,id:body.record_id,version:body.expected_version+1,google_revision:'mock-rev'};f.records=[r];return {data:r};}
     if(body.action==='historian-sync-deferred'){f.sync=(f.sync||0)+1;f.records=f.records.map(r=>({...r,attendance_dirty:false}));return {data:{synchronized:1,deferred:false}};}
     if(body.action==='historian-recover'){f.recover=(f.recover||0)+1;f.records=f.records.map(r=>({...r,pending:false,pending_kind:null}));return {data:{recovered:true}};}
     if(body.action==='historian-attendance-options')return {data:{id:'att-1',event_date:'2025-02-09',title:'Event 8',attendees:[{member_type:'youth',display_name:'Fictional Scout'}],adult_attendance_recorded:false,guest_attendance_recorded:false}};
@@ -48,6 +48,9 @@ const {chromium}=require('playwright');
   await page.getByLabel('New tag').fill('Camping');await page.getByRole('button',{name:'Add Tag'}).click();
   await page.waitForTimeout(3600);assert.equal(await page.evaluate(()=>window.testSetup.saves.length),0);
   assert.equal(await page.getByRole('button',{name:'Save',exact:true}).count(),2);
+  await page.evaluate(()=>{window.testSetup.rejectOnce=true;});await page.getByRole('button',{name:'Save',exact:true}).first().click();
+  await page.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('no longer eligible'));
+  assert.equal(await page.getByLabel('Event Name').isDisabled(),false);assert.equal(await page.getByLabel('Event Name').inputValue(),'History fixture');
   await page.evaluate(()=>{window.testSetup.failOnce=true;});await page.getByRole('button',{name:'Save',exact:true}).first().click();
   await page.waitForFunction(()=>document.querySelector('[role=status]').textContent.includes('remain'));
   assert.equal(await page.getByLabel('Event Name').isDisabled(),true);await page.getByRole('button',{name:'Save',exact:true}).last().click();
