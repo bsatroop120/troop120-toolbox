@@ -1151,7 +1151,8 @@ const basecampReleaseHistory=[
   ["2026-12-31",false,"Troop History saves","History entries can now be saved for retained Annual Calendar events. Clearer save messages protect unsaved editor content.","historian-calendar-validation-1"],
   ["2027-01-01",false,"My Advancement","Open a rank workbook directly from your progress row, check outstanding merit badge requirements and review attendance by activity type. Print or download your Scout portfolio for a conference.","scout-portfolio-1"],
   ["2027-01-01",false,"Advancement overview refinements","Rank progress tiles and report buttons are easier to scan. Your existing account photo appears on your own overview when available; initials remain the fallback.","scout-portfolio-2"],
-  ["2027-01-01",false,"Patrol attendance reports","Patrol members and linked parents can see their patrol’s meeting and activity attendance, sort Scouts and print reports. Recorded attendance now counts eligible unmarked Scouts as absent consistently across reports and the Leaderboard.","patrol-attendance-1"]
+  ["2027-01-01",false,"Patrol attendance reports","Patrol members and linked parents can see their patrol’s meeting and activity attendance, sort Scouts and print reports. Recorded attendance now counts eligible unmarked Scouts as absent consistently across reports and the Leaderboard.","patrol-attendance-1"],
+  ["2027-01-01",false,"Patrol attendance details","Select an event in the patrol meeting or activity report to see its historical attended and absent Scouts. Sort events, filter activity types and return to your previous selections.","patrol-attendance-2"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

@@ -625,17 +625,16 @@
       if(!addition.children.length&&!cardPage)return;
       addition.dataset.administrationExtension=builtin[0];
       if(builtin[0]==="patrols"){
-        const home=target.querySelector("#patrol-home-grid"),native=target.querySelector("#patrol-tools-grid");
+        const home=target.querySelector("#patrol-configured-resources"),native=target.querySelector("#patrol-tools-grid");
         if(!home||!native)return;
         for(const box of [...addition.children]){
           if(box.dataset.builtinSection==="patrol-tools"){
             for(const control of [...box.querySelector(".resource-center-grid").children]){
               control.dataset.administrationExtension="patrols";
-              const configured=item.sections.flatMap(s=>s.buttons).find(b=>b.id===control.dataset.administrationDestination);
-              (configured?.kind==="tool"&&configured.target==="patrol-roster"?target.querySelector("#patrol-information-grid"):native).append(control);
+              native.append(control);
             }
           }else{
-            box.className="av-card av-purple";box.dataset.administrationExtension="patrols";home.append(box);
+            box.className="av-stack";box.dataset.administrationExtension="patrols";home.append(box);
           }
         }
         return;

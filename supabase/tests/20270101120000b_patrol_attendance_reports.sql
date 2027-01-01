@@ -43,7 +43,7 @@ begin
  if jsonb_array_length(r->'members')<>2 or jsonb_array_length(r->'rows')<>3 or jsonb_array_length(r->'history')<>1
  or (r->'history'->0->>'total')::int<>3 or (r->'history'->0->>'attended')::int<>2
  or not exists(select from jsonb_array_elements(r->'rows') e where e->>'status'='absent')
- or r::text like '%PRIVATE NOTES%' or r::text like '%Former Scout%'
+ or r::text like '%PRIVATE NOTES%' or (r->'members')::text like '%Former Scout%' or (r->'rows')::text like '%Former Scout%'
  then raise exception 'Incorrect patrol projection: %',r;end if;
  begin perform public.get_toolbox_patrol_attendance_report(u,q,today-10,today);raise exception 'Other patrol access allowed';exception when insufficient_privilege then null;end;
  begin perform public.get_toolbox_patrol_attendance_report(current_setting('patrol_test.other')::uuid,p,today-10,today);raise exception 'Cross-unit access allowed';exception when insufficient_privilege then null;end;
