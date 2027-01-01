@@ -42,15 +42,20 @@
 #advancement-panel .av-screen svg{width:19px;height:19px;flex:none}
 .av-top,.av-block,.av-portfolio,.av-card,.av-history,.av-body>.av-metric,.av-body>.av-metrics>.av-metric{border:1px solid var(--av-line);border-radius:12px;padding:14px;background:var(--av-tint)}
 .av-block,.av-portfolio{background:var(--av-paper)}
-.av-strip{flex-wrap:nowrap;gap:clamp(3px,1vw,14px);border-top:1px solid var(--av-line);padding-top:10px}
+.av-strip{align-items:stretch;flex-wrap:nowrap;gap:clamp(3px,1vw,14px);border-top:1px solid var(--av-line);padding-top:10px}
 #main #workspace #advancement-panel[data-portfolio] :is(button.av-tile,.av-back,.av-tool,.av-link,.av-workbook-back,.av-resource,#advancement-configured-resources>.resource-center-card){
  font:inherit;line-height:1.32;text-transform:none;letter-spacing:normal;font-weight:600;cursor:pointer;min-width:0;width:auto;max-width:100%;min-height:32px;height:auto;box-shadow:none;
  background:var(--av-paper);color:var(--av-ink);border:1px solid var(--av-line);border-radius:99px;padding:6px 12px;display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
 #main #workspace #advancement-panel[data-portfolio] button.av-tool{border-radius:8px;padding:6px 8px}
 #main #workspace #advancement-panel[data-portfolio] button.av-link{background:none;border:none;min-height:0;padding:0;color:var(--av-link);text-decoration:underline;text-underline-offset:2px;border-radius:0;text-align:left;justify-self:start}
-#main #workspace #advancement-panel[data-portfolio] button.av-tile{display:grid;flex:1 1 0;grid-template-columns:minmax(0,1fr);padding:6px;gap:4px;border-radius:8px;min-height:64px;text-align:center}
+#main #workspace #advancement-panel[data-portfolio] button.av-tile{display:grid;flex:1 1 0;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 5px;align-items:end;padding:6px;gap:4px;border-radius:8px;min-height:64px;text-align:center}
 .av-tile span{font-size:12px;text-decoration:underline;color:var(--av-link)}
 .av-tile strong{font-size:16px}
+.av-abbreviation{display:none}
+@media(max-width:580px){
+ .av-many .av-tile span:first-child{display:none}
+ .av-many .av-abbreviation{display:block}
+}
 #advancement-panel progress.av-meter{display:block;width:100%;max-width:none;height:5px;min-height:0;border:0;border-radius:10px;overflow:hidden;appearance:none;background:var(--av-line);accent-color:var(--av-accent)}
 .av-meter::-webkit-progress-bar{background:var(--av-line)}
 .av-meter::-webkit-progress-value{background:var(--av-accent)}

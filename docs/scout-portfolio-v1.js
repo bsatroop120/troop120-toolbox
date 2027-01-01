@@ -213,7 +213,7 @@ window.BasecampPortfolio=(()=>{
   let data,library={},printing=false,parts=[],attendanceBox,unitLabel=el("access-loading-unit")?.textContent||"";
   const live=()=>context.current()&&holder.contains(screen);
   const date=stamp=>stamp?new Date(stamp).toLocaleDateString("en-US",{timeZone:"America/New_York",dateStyle:"medium"}):"Unavailable";
-  const source="Scoutbook import · "+date(m?.uploaded)+(m?.stale?" (previous report)":"")+(m?.mbUploaded?" · Merit badges · "+date(m.mbUploaded):"");
+  const source="Last Scoutbook import · "+date(m?.uploaded)+(m?.stale?" (previous report)":"")+(m?.mbUploaded?" · Merit badges · "+date(m.mbUploaded):"");
   const signoff=["summary","meetings","activities"].includes(view)?"Attendance · BASE C.A.M.P.":source;
   const header=node("div","av-person"),identity=node("div","av-identity");
   const avatar=node("span","av-avatar",scout.display_name.split(/\s+/).map(s=>s[0]).slice(0,2).join("").toUpperCase());
@@ -261,10 +261,13 @@ window.BasecampPortfolio=(()=>{
   function landing(){
    if(m?.highest==="Eagle")top.append(metric("Eagle Scout earned "+m.rankData.get("Eagle").earned.label,"All ranks completed · 100%"));
    else{
-    const strip=node("div","av-strip");
+    const strip=node("div","av-strip");strip.classList.toggle("av-many",remaining.length>4);
     for(const r of remaining){
      const n=m?rankPercent(m,r):null,b=button("",()=>go(r),"av-tile");
-     b.append(node("span","",r),node("strong","",pct(n)));
+     const name=node("span","",r);
+     b.setAttribute("aria-label",r+" workbook · "+(n===null?"Progress unavailable":pct(n)));
+     const short={Scout:"S",Tenderfoot:"TF","Second Class":"SC","First Class":"FC",Star:"Star",Life:"Life",Eagle:"Eagle"};
+     b.append(name,node("span","av-abbreviation",short[r]),node("strong","",pct(n)));
      if(n!==null)b.append(bar(n,r));
      b.title="Open "+r+" workbook";strip.append(b);
     }
@@ -390,6 +393,7 @@ window.BasecampPortfolio=(()=>{
    return res.error?null:res.data;
   }catch{return null;}};
   const catalog=async()=>{
+   if(!active.length)return {};
    const current=await getCatalog().catch(()=>null);
    const needHistory=active.some(b=>b.remainingReports?.length&&!editions.select(current,[],b,b.id,SB.key));
    const history=needHistory?await getHistoricalCatalog().catch(()=>null):[];

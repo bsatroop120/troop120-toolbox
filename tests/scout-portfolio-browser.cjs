@@ -49,7 +49,9 @@ async function run(){
    assert.equal(await page.locator(".av-resource").count(),10);
    for(const width of [1280,360]){
     await page.setViewportSize({width,height:800});
-    assert.equal(await page.locator(".av-strip").evaluate(strip=>new Set([...strip.children].map(t=>t.offsetTop)).size===1&&strip.scrollWidth<=strip.clientWidth+1),true);
+    const bounds=await page.locator(".av-strip").evaluate(strip=>({tops:[...strip.children].map(t=>t.offsetTop),width:strip.clientWidth,scroll:strip.scrollWidth}));
+    assert.equal(new Set(bounds.tops).size,1,JSON.stringify(bounds));
+    assert.ok(bounds.scroll<=bounds.width+1,JSON.stringify(bounds));
    }
    await click("Troop Activity Attendance");await ready();
    await click("Unit type");
