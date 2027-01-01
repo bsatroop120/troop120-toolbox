@@ -230,6 +230,7 @@ async function runPagesEditor(){
 }
 
 async function run(){
+  await require("./google-folder-browser.cjs")();
   await runPagesEditor();
   const browser=await chromium.launch({headless:true});
   try{

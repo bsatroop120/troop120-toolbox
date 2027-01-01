@@ -1944,3 +1944,43 @@
 #main #administration-workspace .administration-google-detail :where(.directory-header,.directory-toolbar){flex-wrap:wrap;gap:var(--bc-admin-toolbar-gap,.5rem);min-width:0}
 #main #administration-workspace .administration-google-detail :where(.directory-header,.directory-toolbar)>button:not([hidden]){width:auto;min-width:0;max-width:100%;min-height:var(--bc-admin-action-height,32px);padding:var(--bc-admin-action-padding,5px 10px);font-size:var(--bc-admin-action-font,13px);white-space:normal}
 @media(max-width:720px){#main #administration-workspace .administration-google-detail :where(.directory-header,.directory-toolbar)>button:not([hidden]){min-height:44px}}
+
+/* Only saved Drive folder resources use the inline tree. Packing Lists and
+   direct document viewers retain their existing styles and navigation. */
+.google-destination-page.google-folder-browser {
+ margin-block-start: 1.75rem;
+ max-width: none;
+ scroll-margin-top: .75rem;
+}
+.google-folder-browser .google-folder-tree,
+.google-folder-browser .google-tree-branch,
+.google-folder-browser .google-tree-children {
+ display: grid; justify-items: start; gap: .35rem;
+ min-width: 0; max-width: 100%;
+}
+.google-folder-browser .google-tree-branch { width: 100%; }
+.google-folder-browser .google-tree-children {
+ box-sizing: border-box; width: 100%; padding-inline-start: .65rem;
+ margin-inline-start: .35rem; border-inline-start: 1px solid var(--theme-border, currentColor);
+}
+.google-folder-browser .google-tree-children[hidden] { display: none; }
+.google-folder-browser button:is(.google-tree-folder-button,.google-tree-document-button) {
+ width: fit-content; max-width: 100%; min-height: 28px;
+ justify-content: flex-start; text-align: start; gap: .4rem;
+ padding: 3px 9px; border-radius: .4rem;
+}
+.google-folder-browser button.google-tree-document-button {
+ background: transparent; border-color: transparent;
+ color: inherit; font-weight: normal;
+}
+.google-folder-browser .google-tree-folder { color: #b88b33; }
+.google-folder-browser .google-tree-document-button .google-tree-file { color: #6287ab; }
+.google-folder-browser svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
+.google-folder-browser .google-tree-chevron { width: .8rem; }
+.google-folder-browser [aria-expanded="true"] .google-tree-chevron { transform: rotate(90deg); }
+[data-drive-folder-selected] { outline: 2px solid var(--theme-primary,#56765d) !important; outline-offset: 2px; }
+.dashboard-document-card:has([data-drive-folder-selected]) { outline: 2px solid var(--theme-primary,#56765d); }
+@media (max-width: 700px), (pointer: coarse) {
+ .google-folder-browser button:is(.google-tree-folder-button,.google-tree-document-button) { min-height: 44px; }
+ .google-folder-browser .google-tree-children { padding-inline-start: .35rem; margin-inline-start: .15rem; }
+}

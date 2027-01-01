@@ -202,7 +202,7 @@ async function start() {
       && (button?.native||!document.querySelector('[data-leadership-card="'+tool+'"]')?.hasAttribute("data-administration-hidden"))
   );
   const googleDestinationViewer=window.createBasecampGoogleDestinationViewer({
-    dialog:el("administration-resource-dialog"),container:el("administration-resource-content"),client,getUnit:()=>mealUnit,getGeneration:()=>generation
+    dialog:el("administration-resource-dialog"),container:el("administration-resource-content"),client,getUnit:()=>mealUnit,getGeneration:()=>generation,recordFolder:browserHistory.recordFolder,backFolder:browserHistory.backFolder
   });
   el("administration-resource-dialog").addEventListener("close",()=>{if(el("administration-resource-dialog").querySelector(".structured-document-page"))window.BasecampStructuredDocumentViewer?.close();});
   const isGuideButton=button=>resourceLegacyUnit&&window.BasecampLearningLinks.isGuideButton(button);
@@ -255,7 +255,7 @@ async function start() {
     },
     listPacking:async()=>[],
     listPlacements:()=>resources.listConfiguredPlacements(),
-    openGoogle:(button,isCurrent)=>googleDestinationViewer.open(button,isCurrent),
+    openGoogle:(button,isCurrent,restore)=>googleDestinationViewer.open(button,isCurrent,restore),
     manageDocuments:(title,resume)=>{
       const unit=adminUnit,ticket=generation;
       if(!unit||unit!==mealUnit||!canDelegate("resources"))return false;
@@ -705,7 +705,7 @@ async function start() {
   }
   const subpageParents={"packing-panel":{panel:"resource-center-panel",label:"Troop Desk"}};
   let activeSubpageParent=null;
-  function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null,subpageParent=null){
+  function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null,subpageParent=null,folderDetail=null){
     if(id==="leadership-permissions-panel"){id="roles-permissions-panel";tool=null;mode="admin";}
     if(id==="custom-navigation-panel"&&!administrationLayout.canOpenMemberPage(tool))return;
     if(id==="custom-navigation-panel"&&administrationLayout.isGuideRoute(tool)){void learningCenter.open();return;}
@@ -719,7 +719,7 @@ async function start() {
     if(id==="system-health-panel"&&!systemHealthUnit)return;
     if(!systemHealth.canLeave(id))return;
     const routeGeneration=generation;
-    if(!resourceDraft&&!administrationLayout.canLeave(()=>{if(routeGeneration===generation)openPanel(id,tool,mode,patrolId,resourceDraft,packingListId,scoutTarget);}))return;
+    if(!resourceDraft&&!administrationLayout.canLeave(()=>{if(routeGeneration===generation)openPanel(id,tool,mode,patrolId,resourceDraft,packingListId,scoutTarget,subpageParent,folderDetail);}))return;
     if(mode==="admin"&&(!adminUnit||!unitAdminRoute(id)))return;
     if(!siteAdminMode&&mode==="admin"&&id==="resource-admin-panel"&&tool&&tool!=="leadership-resources")return;
     if(id==="roles-permissions-panel"&&(!adminUnit||!rolePermissionState))return;
@@ -766,6 +766,7 @@ async function start() {
     if(!historian.canLeave(id==="leadership-reports-panel"?tool:null))return;
     if(id!=="posts-chats-panel"&&communicationTab!==null&&(!postsChats.canSwitch()||!managedChat.canSwitch()))return;
     pageState.leave();
+    googleDestinationViewer.resetFolder();
     // Restore a mounted admin photo panel before switching to another route,
     // including the ordinary member Pictures & Albums view.
     el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
@@ -921,7 +922,8 @@ async function start() {
     const routeTool=id==="leadership-reports-panel"&&(!tool||Array.isArray(tool))?"home":typeof tool==="string"||Number.isInteger(tool)?tool:tool?.event?.event_key||tool?.event?.id||tool?.mealPlanId||null;
     const routeKey=JSON.stringify([id,mode==="admin"?"admin":"troop",patrolId,routeTool,packingListId,scoutTarget]);
     pageState.enter(routeKey,pane,administrationHome?el("administration-workspace"):el(id));
-    browserHistory.record([id,tool,id==="dashboard-panel"?"troop":mode,patrolId,null,packingListId,scoutTarget,subpageParent]);
+    browserHistory.record([id,tool,id==="dashboard-panel"?"troop":mode,patrolId,null,packingListId,scoutTarget,subpageParent,...(folderDetail?[folderDetail]:[])]);
+    if(folderDetail)administrationLayout.restoreFolder(folderDetail);
     return true;
   }
   for(const b of el("packing-navigation").querySelectorAll("[data-packing-category]"))b.addEventListener("click",()=>openPanel("packing-panel",b.dataset.packingCategory,"troop"));
@@ -1001,7 +1003,7 @@ async function start() {
   function showLeadershipSection(section,fromPanel=false,adminMode=false){
     if(!allowedPanels.has("leadership-reports-panel")||el("leadership-reports-panel").hidden||(!fromPanel&&(!el("admin-navigation").hidden||!leadershipReports.canLeave()||!plcMinutes.canLeave()||!attendance.canLeave()||!quartermaster.canLeave()||!historian.canLeave(section))))return;
     if(!leadershipSectionAllowed(section))section="home";
-    if(!fromPanel)pageState.leave();
+    if(!fromPanel){pageState.leave();googleDestinationViewer.resetFolder();}
     syncLeadershipSectionAccess();
     resetWorkspaceContentScroll();
     el("leadership-center").hidden=section!=="home";

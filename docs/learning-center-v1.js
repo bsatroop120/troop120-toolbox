@@ -249,7 +249,7 @@
    closeAccount();body.replaceChildren(node("p","","Loading guides…"));dialog.showModal();close.focus();
    try{
     const load=()=>root.fetch("./learning-center-v1.md?v=13").then(r=>{if(!r.ok)throw Error();return r.text();});
-    const cache=getCache(),library=cache?cache.read("learning:library:v8",load):load().then(value=>({value}));
+    const cache=getCache(),library=cache?cache.read("learning:library:v9",load):load().then(value=>({value}));
     const [entry,resolved]=await Promise.all([library,scope.resolve()]);
     const markdown=entry.value;
     if(!current())return false;
@@ -290,3 +290,4 @@
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  else {root.createBasecampLearningCenter=create;root.BasecampLearningLinks={isGuideButton,isGuidePage};}
 })(typeof window!=="undefined"?window:globalThis);
+

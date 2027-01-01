@@ -204,6 +204,7 @@ window.createBasecampDashboard=function({isGuideButton=()=>false,client,el,icon,
     if(guides){filename.textContent="Learning Center";updated.textContent="Search guides and help topics";}
     filename.setAttribute("aria-live","polite");details.append(filename,updated);body.append(details);
     const openButton=node("button","dashboard-card-open");openButton.type="button";openButton.setAttribute("aria-label","Open "+button.label);openButton.disabled=newest;
+    if(folder&&!newest)openButton.dataset.dashboardDriveFolder=button.id;
     openButton.addEventListener("click",async()=>{
      if(!valid())return;
      if(!newest){void openAssignment(button);return;}
