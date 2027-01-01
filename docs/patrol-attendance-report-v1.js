@@ -27,12 +27,12 @@ window.createBasecampPatrolAttendance=function({client,el,icon,getUnit,getGenera
   close();const request=serial,unit=getUnit(),generation=getGeneration();
   const view=typeof tool==="string"&&tool.startsWith("attendance:")?tool.slice(11):"home";
   const isHome=!titles[view],key="patrol-attendance:"+patrol+":"+view;
-  const state={period:"last-12",sort:"name",type:"",scout:"",...(!isHome?pageState?.get(key):{})};
+  const state={period:"last-12",sort:"name",type:"",scout:"",event:"",eventSort:"date",eventDir:-1,...(!isHome?pageState?.get(key):{})};
   let data=null;
   const live=()=>request===serial&&unit===getUnit()&&generation===getGeneration()&&!panel.hidden;
   const active=()=>request===serial&&unit===getUnit()&&generation===getGeneration();
   const save=()=>pageState?.set(key,{...state});
-  function change(prop,value){state[prop]=value;if(prop==="period")state.type="";save();if(prop==="period")void open(patrol,label,tool);else render();}
+  function change(prop,value){state[prop]=value;if(prop==="period"||prop==="type")state.event="";save();if(prop==="period")void open(patrol,label,tool);else render();}
   if(isHome){
    for(const [id,title] of Object.entries(titles)){
     const b=button("",()=>go(id,patrol),"av-resource"),i=node("span","av-icon");i.append(icon(id==="summary"?"calendar":id==="meetings"?"people":"tent"));b.append(i,node("span","",title));links.append(b);
@@ -72,31 +72,63 @@ window.createBasecampPatrolAttendance=function({client,el,icon,getUnit,getGenera
    if(!data){report.append(node("p","","Loading attendance…"));return;}
    const selected=r=>view==="summary"||r.meeting===(view==="meetings");
    const historical=data.history.filter(selected),individual=data.rows.filter(selected);
-   const types=new Map();for(const r of [...historical,...individual])if(!r.meeting)types.set(r.type,r.name||r.code);
+   const types=new Map();for(const r of historical)if(!r.meeting)types.set(r.type,r.name||r.code);
+   // A saved filter may disappear when the period or configured types change.
+   if(state.type&&!types.has(state.type)){state.type="";state.event="";save();}
    if(view==="activities")picker("Activity Type",[["","All Activity Types"],...[...types].sort((a,b)=>a[1].localeCompare(b[1]))],state.type,v=>change("type",v));
    picker("Scout",[["","All Scouts"],...data.members.map(m=>[m.id,m.name])],state.scout,v=>change("scout",v));
    const filtered=r=>view!=="activities"||!state.type||r.type===state.type;
    const hist=historical.filter(filtered),rows=individual.filter(filtered),shown=data.members.filter(m=>!state.scout||m.id===state.scout);
    const totals=node("div","av-metrics av-gold");if(view!=="activities")totals.append(metric("Troop Meetings",tally(hist.filter(r=>r.meeting),true)));if(view!=="meetings")totals.append(metric("Troop Activities",tally(hist.filter(r=>!r.meeting),true)));report.append(totals);
-   const sections=[], add=(heading,headers,body,empty="No recorded attendance.")=>{
+   const sections=[], add=(heading,headers,body,empty="No recorded attendance.",options={})=>{
     sections.push({heading,headers,rows:body,empty});
     const block=node("section","av-block"),wrap=node("div","av-table"),table=node("table","patrol-detail-table"),thead=node("thead"),tr=node("tr"),tbody=node("tbody");
     block.append(node("h3","",heading));
     if(!body.length){block.append(node("p","",empty));report.append(block);return;}
-    for(const h of headers){const th=node("th","",h);th.scope="col";tr.append(th);}thead.append(tr);table.append(thead,tbody);
-    for(const row of body){const tr=node("tr");for(const cell of row)tr.append(node("td","",cell));tbody.append(tr);}
+    for(const [i,h] of headers.entries()){const th=node("th","",h);th.scope="col";
+     if(options.sort){const key=options.sort[i];const selected=state.eventSort===key;th.setAttribute("aria-sort",selected?(state.eventDir===1?"ascending":"descending"):"none");th.replaceChildren(button(h+(selected?(state.eventDir===1?" ↑":" ↓"):" ↕"),()=>{state.eventDir=selected?-state.eventDir:(key==="date"?-1:1);state.eventSort=key;save();render();},"av-link"));}
+     tr.append(th);}thead.append(tr);table.append(thead,tbody);
+    for(const [index,row] of body.entries()){const tr=node("tr"),item=options.items?.[index];if(item&&options.events&&item.sheet_id===state.event)tr.className="patrol-event-selected";
+    for(const [i,cell] of row.entries()){const td=node("td","",cell);
+     if(options.events&&i===1){const b=button(cell,()=>change("event",item.sheet_id),"av-link");b.setAttribute("aria-pressed",String(item.sheet_id===state.event));td.replaceChildren(b);}
+     if(options.types&&i===0){const b=button(cell,()=>change("type",item[0]),"av-link");b.setAttribute("aria-pressed",String(item[0]===state.type));td.replaceChildren(b);}
+     tr.append(td);}tbody.append(tr);}
     wrap.append(table);block.append(wrap);report.append(block);
    };
    add("Patrol Attendance",["Category","Attended","Total","Rate"],[...(view!=="activities"?[["Troop Meetings",tally(hist.filter(r=>r.meeting),true)]]:[]),...(view!=="meetings"?[["Troop Activities",tally(hist.filter(r=>!r.meeting),true)]]:[])].map(([name,t])=>[name,t.count,t.total,percent(t)]));
-   if(view!=="meetings")add("Activity Breakdown",["Activity Type","Attended","Total","Rate"],[...types].filter(([id])=>!state.type||id===state.type).sort((a,b)=>a[1].localeCompare(b[1])).map(([id,name])=>{const t=tally(hist.filter(r=>!r.meeting&&r.type===id),true);return [name,t.count,t.total,percent(t)];}));
+   if(view!=="meetings"){
+    const items=[...types].sort((a,b)=>a[1].localeCompare(b[1]));
+    add("Activity Breakdown",["Activity Type","Attended","Total","Rate"],items.map(([id,name])=>{const t=tally(historical.filter(r=>!r.meeting&&r.type===id),true);return [name,t.count,t.total,percent(t)];}),"No recorded activities.",{items,types:view==="activities"});
+   }
    const scouts=shown.map(m=>{const own=rows.filter(r=>r.member_id===m.id);return {m,meeting:tally(own.filter(r=>r.meeting)),activity:tally(own.filter(r=>!r.meeting)),total:tally(own)};});
    const sortOptions=[["name","Scout name"],["high","Highest attendance"],["low","Lowest attendance"]];
    picker("Sort Scouts",sortOptions,state.sort,v=>change("sort",v));
    scouts.sort((a,b)=>{const ar=rate(a.total),br=rate(b.total);return (state.sort==="name"?0:ar===null?Number(br!==null):br===null?-1:state.sort==="high"?br-ar:ar-br)||a.m.name.localeCompare(b.m.name);});
    add("Scout Attendance",["Scout",...(view!=="activities"?["Troop Meetings"]:[]),...(view!=="meetings"?["Troop Activities"]:[])],scouts.map(s=>[s.m.name,...(view!=="activities"?[format(s.meeting)]:[]),...(view!=="meetings"?[format(s.activity)]:[])]),"No Scouts in this patrol.");
-   add("Historical Patrol Events",["Date","Event","Attended","Total","Rate"],hist.map(r=>[periods.formatDay(r.date),r.title,r.attended,r.total,percent(tally([r],true))]));
-   const nameMap=new Map(shown.map(m=>[m.id,m.name]));
-   add("Individual Event Attendance",["Date","Event","Scout","Status"],rows.filter(r=>nameMap.has(r.member_id)).map(r=>[periods.formatDay(r.date),r.title,nameMap.get(r.member_id),r.status==="present"?"Present":"Absent"]));
+   if(view!=="summary"){
+    // Choose the newest eligible event, irrespective of the table's sort order.
+    const newest=(a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title)||String(a.sheet_id).localeCompare(String(b.sheet_id));
+    const chosen=hist.find(r=>r.sheet_id===state.event)||[...hist].sort(newest)[0];
+    state.event=chosen?.sheet_id||"";save();
+    const order={date:r=>r.date,event:r=>r.title,attended:r=>Number(r.attended),total:r=>Number(r.total),rate:r=>rate(tally([r],true))};
+    const value=order[state.eventSort]||order.date;
+    hist.sort((a,b)=>{const av=value(a),bv=value(b);return state.eventDir*(typeof av==="number"?av-bv:String(av).localeCompare(String(bv)))||newest(a,b);});
+    add("Historical Patrol Attendance",["Date","Event","Attended","Total","Rate"],hist.map(r=>[periods.formatDay(r.date),r.title,r.attended,r.total,percent(tally([r],true))]),"No recorded patrol events.",{items:hist,events:true,sort:["date","event","attended","total","rate"]});
+    if(chosen){
+     const detail=node("section","av-block"),groups=node("div","patrol-event-lists");
+     detail.append(node("h3","","Event Details — "+chosen.title),node("p","",periods.formatDay(chosen.date)+" · "+format(tally([chosen],true))),groups);
+     for(const [heading,names,total] of [["Attended",chosen.attended_scouts,chosen.attended],["Absent",chosen.absent_scouts,chosen.total-chosen.attended]]){
+      const group=node("div","av-stack"),nameList=Array.isArray(names)?names:[],list=node("ul");
+      group.append(node("strong","",heading+" ("+total+")"));
+      if(!nameList.length)group.append(node("p","",total?"Names unavailable":"None"));
+      else{for(const name of nameList)list.append(node("li","",name));group.append(list);}
+      groups.append(group);
+     }
+     report.append(detail);
+     // Print and PDF include the selected historical event, using the same scoped lists.
+     sections.push({heading:"Event Details — "+chosen.title,headers:["Attended ("+chosen.attended+")","Absent ("+(chosen.total-chosen.attended)+")"],rows:Array.from({length:Math.max(1,chosen.attended_scouts?.length||0,chosen.absent_scouts?.length||0)},(_,i)=>[chosen.attended_scouts?.[i]||(i===0?(chosen.attended?"Names unavailable":"None"):""),chosen.absent_scouts?.[i]||(i===0?(chosen.total-chosen.attended?"Names unavailable":"None"):"")]),empty:"No details."});
+    }
+   }
    report.append(node("p","patrol-attendance-source",source+" Scouts’ individual history follows them when they change patrols. Missing roster entries are not assumed eligible."));
    function output(download){if(live())window.BasecampPortfolioOutput.render({title:label+" — "+titles[view],intro:periods.periodLabels[state.period],sections,source},download);}
   }

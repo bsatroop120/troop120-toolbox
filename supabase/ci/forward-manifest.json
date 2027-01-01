@@ -8158,5 +8158,23 @@
     ],
     "test": "supabase/tests/20270101120000b_patrol_attendance_reports.sql",
     "git_blob": "522f3c65f0fb7f42cb1c94406c27a0dbfef92d3b"
+  },
+  {
+    "version": "20270101150000",
+    "path": "supabase/migrations/20270101150000_patrol_event_details.sql",
+    "requires": [
+      "function:public.get_toolbox_patrol_attendance_report(p_unit_id uuid, p_patrol_id uuid, p_first date, p_last date)",
+      "function:toolbox_private.attendance_opportunities(p_unit_id uuid, p_first date, p_last date)",
+      "function:toolbox_private.can_read_meal_patrol(p_unit_id uuid, p_patrol_id uuid)",
+      "function:toolbox_private.annual_catalog_for_unit(p_unit_id uuid)",
+      "table:public.members",
+      "table:public.patrol_members"
+    ],
+    "creates": [],
+    "alters": [
+      "function:public.get_toolbox_patrol_attendance_report(p_unit_id uuid, p_patrol_id uuid, p_first date, p_last date)"
+    ],
+    "test": "supabase/tests/20270101150000b_patrol_event_details.sql",
+    "git_blob": "5cd87faa2651ceaa1579c90b7f4a72c00ad63efb"
   }
 ]

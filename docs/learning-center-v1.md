@@ -120,7 +120,7 @@ Open **My Advancement**. If you manage multiple Scouts, check the Scout selector
 
 **Attendance Summary** starts with the last 12 months. Change the period in a report or select a type in **Troop Activity Attendance** to filter the details. Once attendance is recorded, eligible Scouts on the saved roster who are not marked present count as absent. Excused and ineligible entries, canceled events and events without recorded attendance are excluded. Missing roster members are not assumed eligible.
 
-On a patrol page, **Attendance** shows the whole patrol’s last 12 months. Open the summary, meeting or activity report to change the period, sort Scouts, filter events, print or save a PDF. Patrol rates count historical eligible opportunities when saved assignments exist; individual history follows each Scout. All patrol Scouts and their linked parents can view the same read-only reports.
+On a patrol page, **Attendance** shows the whole patrol’s last 12 months. Open the summary, meeting or activity report to change the period, sort Scouts, filter events, print or save a PDF. Patrol rates count historical eligible opportunities when saved assignments exist; individual history follows each Scout. All patrol Scouts and their linked parents can view the same read-only reports. In a meeting or activity report, click a historical event to see its patrol-only attended and absent lists, including former members when recorded. Click an activity type to filter the events; the newest event is selected by default.
 
 Use **Complete Scout Portfolio** to print or download a PDF for a conference. Check the import dates for the latest available Scoutbook information. Keep the downloaded report private. Your unit manages **Sites & Resources**.
 

@@ -156,3 +156,9 @@
 #patrol-center-panel .patrol-detail-table td:nth-last-child(-n+2),#patrol-center-panel .patrol-detail-table th:nth-last-child(-n+2){white-space:nowrap}
 #patrol-center-panel .patrol-attendance-source{color:var(--av-muted);font-size:12px}
 #patrol-center-panel.av-full{display:block!important}
+
+#patrol-center-panel #patrol-configured-resources:empty{display:none}
+#patrol-center-panel #patrol-configured-resources h3{font-size:13px}
+#patrol-center-panel .patrol-event-selected{background:var(--av-tint);outline:1px solid var(--av-line);outline-offset:-1px}
+#patrol-center-panel .patrol-event-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+#patrol-center-panel .patrol-event-lists ul{margin:0;padding-left:20px}
