@@ -391,7 +391,9 @@ function renderRankOverview(targets){
   clearFields();
   const scout=targets[0],unit=getUnit(),ticket=getGeneration(),call=seq;
   const current=()=>valid(call,unit,ticket)&&isRankOverview(rank)&&selected===scout.scout_id;
-  window.BasecampPortfolio.mount({holder,scout,client,unit,current,view,go,icon,back,
+  const accountPhoto=el("google-avatar");
+  const ownPhoto=getOwnScoutId?.()===scout.scout_id&&accountPhoto&&!accountPhoto.hidden?accountPhoto.getAttribute("src"):null;
+  window.BasecampPortfolio.mount({holder,scout,client,unit,current,view,go,icon,back,ownPhoto,
     official:officialFor(scout.scout_id),workbooks:badgeRows,rankPercent,catalog,
     getCatalog,getHistoricalCatalog,getStudy,pageState,el,selector});
 }

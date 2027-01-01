@@ -213,11 +213,18 @@ window.BasecampPortfolio=(()=>{
   let data,library={},printing=false,parts=[],attendanceBox,unitLabel=el("access-loading-unit")?.textContent||"";
   const live=()=>context.current()&&holder.contains(screen);
   const date=stamp=>stamp?new Date(stamp).toLocaleDateString("en-US",{timeZone:"America/New_York",dateStyle:"medium"}):"Unavailable";
-  const source="Last Scoutbook import · "+date(m?.uploaded)+(m?.stale?" (previous report)":"")+(m?.mbUploaded?" · Merit badges · "+date(m.mbUploaded):"");
+  const source="Advancement source: Scoutbook · Last Scoutbook import · "+date(m?.uploaded)+(m?.stale?" (previous report)":"")+(m?.mbUploaded?" · Merit badges · "+date(m.mbUploaded):"");
   const signoff=["summary","meetings","activities"].includes(view)?"Attendance · BASE C.A.M.P.":source;
   const header=node("div","av-person"),identity=node("div","av-identity");
   const avatar=node("span","av-avatar",scout.display_name.split(/\s+/).map(s=>s[0]).slice(0,2).join("").toUpperCase());
   avatar.setAttribute("aria-hidden","true");
+  // The header exposes only the authenticated account’s existing Google picture.
+  // Never reuse it for a different Scout selected by a parent or leader.
+  if(context.ownPhoto){
+   const img=node("img");img.alt="";img.referrerPolicy="no-referrer";
+   img.addEventListener("load",()=>{if(live())avatar.replaceChildren(img);},{once:true});
+   img.src=context.ownPhoto;
+  }
   const status=node("div","av-current",m?.highest?(m.highest==="Scout"?"Scout":m.highest+" Scout"):m?"No rank earned":"Rank unavailable");
   if(m?.next)status.append(" · Next Rank: ",button(m.next,()=>go(m.next)));
   identity.append(node("strong","av-name",scout.display_name),status);
@@ -264,11 +271,15 @@ window.BasecampPortfolio=(()=>{
     const strip=node("div","av-strip");strip.classList.toggle("av-many",remaining.length>4);
     for(const r of remaining){
      const n=m?rankPercent(m,r):null,b=button("",()=>go(r),"av-tile");
-     const name=node("span","",r);
+     const name=node("span","av-rank-label");
      b.setAttribute("aria-label",r+" workbook · "+(n===null?"Progress unavailable":pct(n)));
-     const short={Scout:"S",Tenderfoot:"TF","Second Class":"SC","First Class":"FC",Star:"Star",Life:"Life",Eagle:"Eagle"};
-     b.append(name,node("span","av-abbreviation",short[r]),node("strong","",pct(n)));
-     if(n!==null)b.append(bar(n,r));
+     const short={Scout:"Scout",Tenderfoot:"TF","Second Class":"SC","First Class":"FC",Star:"Star",Life:"Life",Eagle:"Eagle"};
+     const narrow={Scout:"S",Tenderfoot:"TF","Second Class":"SC","First Class":"FC",Star:"St",Life:"L",Eagle:"E"};
+     name.append(node("span","av-full-name",r),node("span","av-abbreviation",short[r]),node("span","av-narrow",narrow[r]));
+     b.append(name,node("strong","",pct(n)));
+     const meter=n!==null?bar(n,r):node("span","av-meter");
+     if(n===null)meter.setAttribute("aria-hidden","true");
+     b.append(meter);
      b.title="Open "+r+" workbook";strip.append(b);
     }
     top.append(strip);
@@ -277,17 +288,19 @@ window.BasecampPortfolio=(()=>{
    for(const [title,tone,items] of groups){
     const card=node("section","av-card av-"+tone),h=node("h3","",title);
     card.append(h);grid.append(card);
-    if(tone==="green")card.append(metric("Highest rank earned",m?.highest||(m?"None recorded":"Unavailable")));
+    const summary=node("div","av-card-summary");
+    if(tone==="green")summary.append(metric("Highest rank earned",m?.highest||(m?"None recorded":"Unavailable")));
     if(tone==="blue"){
      const count=SB.groups.length,n=m?ratio(m.required,count):null;
-     card.append(metrics(["In progress",m?active.length:"—"],["Earned",m?.earned??"—"]),
+     summary.append(metrics(["In progress",m?active.length:"—"],["Earned",m?.earned??"—"]),
       metric("Eagle-required badges",m?m.required+" of "+count+" · "+pct(n):"Unavailable",n));
     }
-    if(tone==="gold"){attendanceBox=node("div","av-stack");card.append(attendanceBox);draws(undefined);}
+    if(tone==="gold"){attendanceBox=node("div","av-stack");summary.append(attendanceBox);draws(undefined);}
     if(tone==="purple"){
      const nav=el("advancement-resource-links");h.dataset.advancementResourcesHeading="";h.textContent=nav.getAttribute("aria-label")||title;card.append(nav);
      continue;
     }
+    card.append(summary);
     const stack=node("div","av-stack av-links");
     for(const [id,symbol] of items){
      const b=button("",()=>go("av/"+id),"av-resource");
@@ -387,7 +400,7 @@ window.BasecampPortfolio=(()=>{
    if(view==="progress")body.append(node("small","","Progress is estimated from recorded requirements and qualifying earned badge slots. Notes do not award credit."));
   }
   if(home)landing();
-  screen.append(node("small","av-source",home?source+" · Attendance · BASE C.A.M.P.":signoff));
+  screen.append(node("small","av-source",home?source+" · Attendance source: BASE C.A.M.P.":signoff));
   const read=async()=>{try{
    const res=await client.rpc("get_toolbox_scout_portfolio_attendance",{p_unit_id:unit,p_scout_id:scout.scout_id});
    return res.error?null:res.data;
@@ -419,7 +432,7 @@ window.BasecampPortfolio=(()=>{
     }
     const title=home?"Scout Advancement Portfolio":titles[view];
     const intro=[scout.display_name,unitLabel,periods.formatDay(today),status.textContent].filter(Boolean).join("  ·  ");
-    window.BasecampPortfolioOutput.render({title,intro,sections,source:home?source+" · Attendance · BASE C.A.M.P.":signoff},download);
+    window.BasecampPortfolioOutput.render({title,intro,sections,source:home?source+" · Attendance source: BASE C.A.M.P.":signoff},download);
    }catch{if(live())el("advancement-status").textContent="Unable to prepare this report. Please try again.";}
    finally{printing=false;print.disabled=pdf.disabled=false;}
   }

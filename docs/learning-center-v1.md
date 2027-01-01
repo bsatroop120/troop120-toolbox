@@ -118,7 +118,7 @@ Open **My Advancement**. If you manage multiple Scouts, check the Scout selector
 
 **Merit Badges in Progress** opens individual workbooks. **Outstanding Requirements** shows one badge at a time, starting with the oldest known start date. Badges with missing start dates follow in alphabetical order. **Eagle Merit Badge Progress** groups alternatives for a single required slot. You can still work on other badges in that group.
 
-**Attendance Summary** starts with the last 12 months. Change the period in a report or select a type in **Troop Activity Attendance** to filter the details. Only explicitly marked present and absent records count. Unmarked and excused entries do not affect your percentage.
+**Attendance Summary** starts with the last 12 months. Change the period in a report or select a type in **Troop Activity Attendance** to filter the details. Only explicitly marked present and absent records count. For troop meetings, the sheet must also meet the Leaderboard’s verification or complete-roster rule. Unmarked, excused and missing entries do not affect your percentage.
 
 Use **Complete Scout Portfolio** to print or download a PDF for a conference. Check the import dates for the latest available Scoutbook information. Keep the downloaded report private. Your unit manages **Sites & Resources**.
 

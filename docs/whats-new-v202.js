@@ -1149,7 +1149,8 @@ const basecampReleaseHistory=[
   ["2026-12-31",false,"Dedicated Drive document pages","Open a file on its own page, expand the reader with compact controls, then return to the same folder. Mobile full screen stays inside the app.","drive-reader-page"],
   ["2026-12-31",false,"Troop History and Trip Planner","The Historian’s archive is now Troop History. Find Trip Planner under PLC & Leadership → Program Planning by default; existing administrator-configured locations are retained.","troop-history-navigation-1"],
   ["2026-12-31",false,"Troop History saves","History entries can now be saved for retained Annual Calendar events. Clearer save messages protect unsaved editor content.","historian-calendar-validation-1"],
-  ["2027-01-01",false,"My Advancement","Open a rank workbook directly from your progress row, check outstanding merit badge requirements and review attendance by activity type. Print or download your Scout portfolio for a conference.","scout-portfolio-1"]
+  ["2027-01-01",false,"My Advancement","Open a rank workbook directly from your progress row, check outstanding merit badge requirements and review attendance by activity type. Print or download your Scout portfolio for a conference.","scout-portfolio-1"],
+  ["2027-01-01",false,"Advancement overview refinements","Rank progress tiles and report buttons are easier to scan. Your existing account photo appears on your own overview when available; initials remain the fallback.","scout-portfolio-2"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");
