@@ -35,11 +35,12 @@ window.BasecampScoutbookOverlay=(()=>{
    const id=key(row.badge_name);if(!id)continue;
    let b=badges.get(id);if(b?.earned)continue;
    if(!b){b={id,title:title(id),earned:null,percent:null};badges.set(id,b);}
+   if(/^\d{4}-\d{2}-\d{2}$/.test(row.started_on||""))b.started=row.started_on;
    (b.remainingReports??=[]).push({year:row.edition_year,remaining:row.remaining,stale:raw.mb_current_report===false});
   }
   const earned=[...badges.values()].filter(b=>b.earned),required=groups.filter(g=>g.some(id=>badges.get(id)?.earned)).length;
   const highest=ranks.reduce((last,r,i)=>rankData.get(r).earned?i:last,-1),next=ranks[highest+1]||null;
-  return {rankData,badges,earned:earned.length,required,next,highest:highest<0?null:ranks[highest],reported:raw.current_rank,source:raw.generated||"Scoutbook export",stale:raw.current_report===false};
+  return {uploaded:raw.source_uploaded_at,mbUploaded:raw.mb_source_uploaded_at,rankData,badges,earned:earned.length,required,next,highest:highest<0?null:ranks[highest],reported:raw.current_rank,source:raw.generated||"Scoutbook export",stale:raw.current_report===false};
  }
  function element(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
  function completion(d){
@@ -197,5 +198,5 @@ function requirementIndicator(state){
   const a=element("a","small","Scouting America: 2026 Eagle merit badge update");a.href="https://www.scouting.org/program-updates/citizenship-in-society-merit-badge-discontinuance/";a.target="_blank";a.rel="noopener noreferrer";box.append(a);return box;
  }
  function eagle(id){return groups.some(g=>g.includes(id));}
- return {model,key,title,completion,badgeStatus,badgeRemaining,editionMatches,requirementStates,requirementIndicator,rankBadgeCredit,rankBadgeText,rankRequirementRows,rankProgress,rankSummary,badgeSummary,eagle};
+ return {ranks,groups,model,key,title,completion,badgeStatus,badgeRemaining,editionMatches,requirementStates,requirementIndicator,rankBadgeCredit,rankBadgeText,rankRequirementRows,rankProgress,rankSummary,badgeSummary,eagle};
 })();

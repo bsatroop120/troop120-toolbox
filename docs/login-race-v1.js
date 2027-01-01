@@ -169,5 +169,5 @@ function create({client,el,getUnit,getActor,getGeneration,getCache=()=>null}){
  return {start,refreshWeek,close,reset};
 }
 if(typeof module!=="undefined"&&module.exports)module.exports={formatDay,lanePercent,historyNote,racePosition,attendanceNote,monthKey,previousMonth,shiftMonths,periodRequest,periodDescription};
-else root.createBasecampLoginRace=create;
+else {root.BasecampPeriods={periodRequest,periodLabels,easternToday,formatDay};root.createBasecampLoginRace=create;}
 })(typeof globalThis!=="undefined"?globalThis:this);

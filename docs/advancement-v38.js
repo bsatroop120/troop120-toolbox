@@ -1,5 +1,5 @@
 "use strict";
-window.createBasecampAdvancement=function({client,el,message,getUnit,getGeneration,getActor,getOwnScoutId,pageState,getCache=()=>null}){
+window.createBasecampAdvancement=function({client,el,message,icon,navigate,goBack,getUnit,getGeneration,getActor,getOwnScoutId,pageState,getCache=()=>null}){
 const catalog={"Scout":[["1a","Oath, Law, motto and slogan","What does each of the Oath, Law, motto and slogan mean to you? Practice saying them without notes."],["1b","Scout spirit","Think of everyday examples of putting Scouting values into action. What did you do?"],["1c","Sign, salute and handshake","Practice all three greetings. Which situations call for each one?"],["1d","First Class badge symbolism","Look at the badge closely. What do its symbols represent and why do they matter?"],["1e","Outdoor ethics","Practice recalling the Outdoor Code and the seven Leave No Trace principles. How do their purposes differ?"],["1f","Pledge of Allegiance","Practice the pledge from memory. What does the promise mean to you?"],["2a","Youth-led troop","After a troop meeting, identify who leads the activities and how Scouts make decisions."],["2b","Advancement process","How does a Scout learn a skill, get it checked, receive a review and earn recognition?"],["2c","Ranks","List the ranks in order and describe how you move from one rank to the next."],["2d","Merit badges","How would you choose a merit badge, find a counselor and complete the badge?"],["3a","Patrol method","How does working in a small patrol help the troop? What patrol types do we use?"],["3b","Patrol identity","Describe your patrol's name, emblem, flag and yell. How do they build teamwork?"],["4a","Three basic knots","Practice the square knot, two half-hitches and taut-line hitch. Where would each be useful?"],["4b","Rope care","Compare whipping and fusing rope ends. Which method fits the rope material?"],["5","Pocketknife responsibility","Prepare to discuss safe knife handling, storage and responsibility."],["6a","Parent safety exercises","With your parent or guardian, work through the designated youth safety guide. Note completion only, not private details."],["6b","Safety videos","With parent or guardian permission, watch the designated Personal Safety Awareness videos. Record completion only."]],"Tenderfoot":[["1a","Camping equipment","Prepare for an overnight trip. What will you bring, and how will you pack and carry it?"],["1b","Overnight camping","Record the campout date and how you helped set up the tent you slept in."],["1c","Outdoor ethics","Think back to an outing. Which actions showed respect for the outdoors?"],["2a","Meal preparation","What camp meal did you help prepare? Why should cooking and cleanup be shared?"],["2b","Dishwashing","Practice camp dishwashing. How will you keep cooking, serving and eating equipment clean?"],["2c","Patrol meals","What benefits come from sitting down and sharing meals as a patrol?"],["3a","Square knot","Choose a practical task that uses a square knot and practice demonstrating it."],["3b","Two half-hitches","Choose a practical task that uses two half-hitches and practice demonstrating it."],["3c","Taut-line hitch","Practice using a taut-line hitch on an adjustable line, such as a tent guyline."],["3d","Tool care and use","Prepare to demonstrate safe maintenance, sharpening and handling of a knife, saw and ax. When is each useful?"],["4a","Basic first aid","Review first-aid practice for cuts, blisters, minor burns, stings, ticks, snakebite, nosebleeds, cold and sun injuries, and choking."],["4b","Hazardous plants","Which hazardous plants might you encounter locally? Review identification and exposure care."],["4c","Injury prevention","Make a prevention checklist for the injuries and plant hazards in 4a and 4b."],["4d","Personal first-aid kit","List the supplies in your personal first-aid kit and what each is for."],["5a","Buddy system","When did you use the buddy system on an outing? Why is it helpful at home and outdoors?"],["5b","Lost outdoors","Imagine being separated from your group. What would you do to stay safe until help arrives?"],["5c","Hiking safety","Compare safe hiking habits on roads and trails, in daylight and after dark."],["5d","Durable surfaces","What surfaces resist damage from footsteps? Recall examples from your own outing."],["6a","Fitness starting measurements","Record baseline results: 60-second pushups, 60-second situps or curl-ups, back-saver sit-and-reach, and one-mile time."],["6b","Fitness practice plan","Plan how to improve all four fitness activities. Track your practice for 30 days."],["6c","Fitness improvement","Retest the four activities after 30 days and compare each result with your starting measurement."],["7a","Flag handling","Practice flag display, raising, lowering and folding. Which steps do you need to review?"],["7b","Service","Log one hour of approved service and reflect on its connection to the motto and slogan."],["8","Teaching EDGE","How do the EDGE teaching steps work? Practice teaching someone the square knot."],["9","Scout spirit","Prepare to discuss duty to God and examples of four Scout Law points in daily life. Keep personal details private."]],"Second Class":[["1a","Outdoor activity log","Track five qualifying activities: three outdoors, including two overnight trips. Note dates and shelter setup; regular meetings do not count."],["1b","Leave No Trace","Practice recalling all seven Leave No Trace principles. Where have you put them into practice?"],["1c","Campsite selection","What site did you recommend on a campout? Consider terrain, drainage, hazards and tent placement."],["2a","Appropriate fire use","When would a campfire be useful, and when would restrictions or conditions make it unsuitable?"],["2b","Firewood preparation","Practice identifying and preparing tinder, kindling and fuel with appropriate tools under supervision."],["2c","Building and extinguishing fires","Record supervised practice at an approved location: low-impact fire setup, safe extinguishing and cleanup. Follow fire restrictions."],["2d","Camp stove operation","Compare lightweight and propane stoves. Prepare for a supervised setup and safety demonstration."],["2e","Camp cooking and nutrition","Record a hot camp breakfast or lunch you planned and cooked. Consider nutrition, transport and safe food preparation."],["2f","Sheet bend","Practice a sheet bend. What kind of rope-joining task calls for it?"],["2g","Bowline","Practice a bowline. What practical task needs a fixed loop?"],["3a","Compass and map symbols","Practice orienting a map with a compass. Identify five symbols and what they mean."],["3b","Navigation outing","Log your approved map-and-compass outing: a five-mile hike or ten-mile bicycle ride."],["3c","Hiking hazards","What hazards could affect your navigation outing? How can you reduce the risk?"],["3d","Natural navigation","Practice finding directions using natural clues in daylight and at night, without electronic tools."],["4","Wildlife identification","Make a list of ten local wild animals you identified, with observation dates or evidence."],["5a","Swimming safety","Review the precautions for a safe, supervised swim before discussing them with a leader."],["5b","Beginner swim test","Record the date and result of your official beginner swimming test, conducted under appropriate supervision."],["5c","Reach and throw rescues","Prepare for supervised practice with reaching and throwing rescue equipment. What methods did you demonstrate?"],["5d","Rescue precautions","Why are shore-based rescues preferred? What risks come with direct contact during a rescue?"],["6a","First-aid scenarios","Review practice scenarios for eye injuries, animal bites, punctures, serious burns, temperature illness, dehydration, shock and hyperventilation."],["6b","Urgent first aid","Review emergency-response practice for breathing emergencies, stroke, major bleeding and swallowed poisons."],["6c","Outdoor injury prevention","For the situations in 6a and 6b, identify precautions you could take before and during an outing."],["6d","Emergency response","Compare emergencies at home and in remote areas. What information should you be ready to give responders?"],["6e","Road accident response","Consider scene safety and how to summon help when encountering a road accident."],["7a","Activity log","After Tenderfoot 6c, keep a four-week log: 30 minutes of activity on five days each week."],["7b","Fitness reflection","Review your activity log. What went well, what was difficult, and what is your plan to stay active?"],["7c","Substance safety education","Record the health-education program you attended. Prepare to discuss addiction risks and connections to Scouting values with family and a leader."],["8a","Flag ceremony","Record the flag ceremony you took part in, including date, occasion and role."],["8b","Flag respect","What does respectful treatment of the U.S. flag look like in everyday situations?"],["8c","Earning plan","With a parent or guardian, choose an item and savings goal. Record your earning plan, adjustments and results without private financial details."],["8d","Price comparison","Compare prices for your chosen item at three or more places. What did you decide to do with your earnings?"],["8e","Service","Log two hours of approved service. How did helping others reflect the Scout Oath?"],["9a","Personal safety principles","Review Recognize, Respond and Report. What do these safety principles mean? Keep personal disclosures out of the workbook."],["9b","Responding to bullying","Prepare to explain bullying and safe ways to respond or get help for yourself or someone else."],["10","Scout spirit","Prepare to discuss duty to God and four different Scout Law points from those used for Tenderfoot. Keep personal details private."]],"First Class":[["1a","Outdoor activity log","Track ten qualifying activities: six outdoors, including three overnight trips. Record shelter setup and dates, excluding regular meetings."],["1b","Camping impacts","How can camping affect wildlife, land and other visitors? Connect your examples to outdoor ethics."],["2a","Camp menu","Draft a camp menu covering breakfast, lunch and dinner, with at least two cooked meals. Consider nutrition and activity level."],["2b","Food budget and quantities","Prepare a shopping list and budget for that menu, feeding at least three youth. Record ingredient quantities."],["2c","Cooking equipment","List the cookware, utensils and serving equipment your planned menu needs."],["2d","Food and waste safety","Review safe handling and storage of perishables, plus disposal of rubbish and wastewater."],["2e","Patrol cook leadership","Record your camp cook assignment, meals prepared, how you guided assistants and how cleanup was managed."],["3a","Lashing uses","Which camp projects are suitable for lashings, and which would require another approach?"],["3b","Timber and clove hitches","Practice timber and clove hitches. Record what you used them for during practice."],["3c","Three lashings","Practice joining poles with square, shear and diagonal lashings. Identify which needs more practice."],["3d","Camp structure","Describe the useful camp gadget or structure you built using lashings."],["4a","Orienteering course","Record your map-and-compass orienteering course of at least one mile, including height or width measurements."],["4b","GPS navigation","On an outing, practice GPS navigation from your current location to a chosen destination. Record your route exercise without private locations."],["5a","Native plants","List ten native plants you identified locally, including where or when you observed them in general terms."],["5b","Weather forecasting","Compare two ways of getting a forecast. How could the forecast change your plans?"],["5c","Severe weather signs","Identify three or more natural warning signs of dangerous weather. What hazards and safe responses go with them?"],["5d","Extreme weather planning","Consider local extreme weather, how to assess risk ahead of time and when to change or cancel an outdoor plan."],["6a","Swimmer test","Record the date and result of the official swimmer test under appropriate supervision."],["6b","Boating safety","Review safety preparations for a supervised boating outing, including equipment and group procedures."],["6c","Boat and paddle parts","Practice identifying boat components and the parts of a paddle or oar."],["6d","Watercraft positioning","Compare appropriate body position in different boats. How does balance affect safety?"],["6e","Line rescue","Record supervised line-rescue practice in both tender and rescuer roles, with a practice victim and helper."],["7a","Bandaging","Review bandaging demonstrations for the ankle, head, upper arm and collarbone."],["7b","Moving an injured person","Practice supervised simulated casualty movement alone and with a partner, including smoke-room evacuation and a 25-yard ankle-injury transport."],["7c","Heart attack and CPR","Review five common heart attack warning signs and prepare to discuss CPR procedures with a qualified leader."],["7d","Utility hazards","Identify common utility services, their possible hazards and appropriate emergency responses. Avoid recording private home details."],["7e","Household emergency planning","Draft a general household emergency plan for fires, severe storms and loss of power or water. Keep addresses and contact details private."],["7f","Emergency drinking water","Compare emergency sources of drinking water and methods of making it safe to drink."],["8a","Activity log","After Second Class 7a, log another four weeks of activity: 30 minutes on five days each week."],["8b","Fitness goals","Reflect on your activity results and choose a realistic continuing fitness goal."],["9a","Citizenship discussion","Record your leader-approved citizenship discussion. What did you learn about constitutional rights and civic responsibilities?"],["9b","Community environmental issue","Choose a local environmental concern to investigate and share with your patrol or troop. What improvements are possible?"],["9c","Waste reduction","Compare waste from two similar outings. What changes did you make to reduce, reuse or recycle?"],["9d","Service","Log three hours of approved service separate from earlier rank service projects. Connect it to the Scout Law."],["10","Scouting invitation","Record how you invited a prospective or inactive Scout to participate and how you reported your effort to a leader. Omit names or contact details."],["11","Scout spirit","Prepare to discuss duty to God and four Scout Law points not used for the earlier ranks. Keep personal details private."]],"Star":[["1","Active participation","Track four months of participation after First Class."],["2","Scout spirit","Prepare examples of living the Oath and Law; keep personal reflections private."],["3","Merit badges","Review six earned badges, including four Eagle-required badges."],["4","Service","Log six approved service hours as a First Class Scout."],["5","Leadership","Record four months in an eligible position or approved leadership project."],["6a","Parent safety exercises","Complete the designated parent-guide exercises; note completion only."],["6b","Safety videos","Complete the designated videos with guardian permission; record completion only."],["7","Scoutmaster conference","Note your conference date."],["8","Board of review","Record your Star review date."]],"Life":[["1","Active participation","Track six months of participation after Star."],["2","Scout spirit","Prepare examples of living Scouting values; omit private details."],["3","Merit badges","Review eleven earned badges, including seven Eagle-required badges."],["4","Service and conservation","Log six approved service hours, including three conservation hours, as a Star Scout."],["5","Leadership","Record six months in an eligible role or approved leadership project."],["6","Teaching EDGE","Choose one approved skill set and record your teaching practice."],["7","Scoutmaster conference","Note your conference date."],["8","Board of review","Record your Life review date."]],"Eagle":[["1","Active participation","Track six months of participation after Life."],["2","Scout spirit and references","Prepare reflections and arrange application references outside Basecamp."],["3","Merit badges","Review the current 21-badge requirement and applicable Eagle-required categories."],["4","Leadership","Document six months of qualifying leadership as a Life Scout."],["5","Eagle service project","Track proposal approvals, project leadership and the official workbook."],["6","Scoutmaster conference","Record the conference date; prepare application attachments separately."],["7","Board of review","Record your Eagle review date."]]};
 const pages={"Scout":8,"Tenderfoot":10,"Second Class":12,"First Class":15,"Star":19,"Life":21,"Eagle":23};
 const holder=el("advancement-workbooks"),selector=el("advancement-scout"),retry=el("advancement-retry"),reload=el("advancement-reload");
@@ -35,7 +35,19 @@ const isReference=next=>["Star","Life","Eagle"].includes(next);
 const isRankOverview=next=>next==="rank-overview";
 const isMerit=next=>next==="mb-overview"||isBadge(next);
 const officialAll="https://www.scouting.org/skills/merit-badges/all/";
-const scopeTargets=()=>staff?scouts.filter(s=>s.scout_id===selected):scouts;
+const scopeTargets=()=>scouts.filter(s=>s.scout_id===selected);
+let view="home";
+const supports=token=>typeof token==="string"&&(token.startsWith("av/")&&Object.hasOwn(window.BasecampPortfolio.titles,token.slice(3))||/^mb:[a-z0-9-]{1,100}$/.test(token));
+function go(token){if(active&&canLeave())navigate(token,selected);}
+function back(){if(canLeave()&&!goBack())go("rank-overview");}
+function restoreControls(){
+  const choice=el("advancement-review-choice");
+  if(holder.contains(choice))el("advancement-workbook-content").querySelector(".advancement-heading").append(choice);
+  const links=el("advancement-resource-links");
+  if(holder.contains(links))el("advancement-navigation").append(links);
+}
+el("advancement-panel").dataset.portfolio="true";
+el("advancement-navigation").dataset.legacyAdvancement="true";
 function rankPercent(official,name){
   const {done,total}=SB.rankProgress(official,name);
   return official?.rankData.get(name)?.earned?100:total?Math.round(100*done/total):null;
@@ -210,8 +222,10 @@ function controls(){
   retry.hidden=!paused;
   retry.disabled=writing||loading;
 }
-function clearFields(){fields=[];groups=[];holder.replaceChildren();titleAction.replaceChildren();}
+function clearFields(){restoreControls();fields=[];groups=[];holder.replaceChildren();titleAction.replaceChildren();}
 function reset(){
+  window.BasecampPortfolio.close();
+  el("advancement-panel").querySelector(".av-workbook-back")?.remove();
   if(guidelinesDialog.open)guidelinesDialog.close();
   showResources(false);
   seq++;active=false;clearTimeout(timer);timer=null;writing=false;loading=false;paused=false;scouts=[];staff=false;selected="";reviewNote="";
@@ -219,10 +233,17 @@ function reset(){
 }
 function showRank(next){
   rank=next;
+  const panel=el("advancement-panel");
+  panel.dataset.portfolioView=isRankOverview(rank)?view:"workbook";
+  panel.querySelector(".av-workbook-back")?.remove();
+  if(!isRankOverview(rank)){
+    const button=textNode("button","secondary av-workbook-back","← Back");
+    button.type="button";button.addEventListener("click",back);panel.prepend(button);
+  }
   const merit=isMerit(rank),overview=isRankOverview(rank);
   el("advancement-rank-note").hidden=merit||overview; const rankNote=el("advancement-rank-note"); if(!rankNote.dataset.workbookHtml)rankNote.dataset.workbookHtml=rankNote.innerHTML; rankNote.innerHTML=isReference(rank)?'Rank requirements at a glance. <a id="advancement-source" target="_blank" rel="noopener noreferrer">Read the official requirement wording</a>. Scoutbook remains the official advancement record.':rankNote.dataset.workbookHtml;el("advancement-mb-note").hidden=!merit;
   el("advancement-eagle-update").hidden=rank!=="Eagle";
-  el("advancement-rank-title").textContent=overview?(desktopButtons.length?"Rank Overview":"My Advancement — Overview"):rank==="mb-overview"?"Merit Badges — Overview":isBadge(rank)?(allBadgeTitles().get(rank.slice(3))||"Merit Badge"):rank;
+  el("advancement-rank-title").textContent=overview?window.BasecampPortfolio.titles[view]:rank==="mb-overview"?"Merit Badges — Overview":isBadge(rank)?(allBadgeTitles().get(rank.slice(3))||officialFor(selected)?.badges.get(rank.slice(3))?.title||"Merit Badge"):rank;
   if(!merit&&!overview)el("advancement-source").href="https://www.scouting.org/wp-content/uploads/2026/02/3321625-Scouts-BSA-Requirements.pdf#page="+pages[rank];
   markNavigation();
 }
@@ -368,40 +389,11 @@ async function readBadges(targets,call,unit,ticket){
 }
 function renderRankOverview(targets){
   clearFields();
-  for(const scout of targets){
-    const section=textNode("section","advancement-workbook rank-overview");
-    section.append(textNode("h3","",scout.display_name));
-    const official=officialFor(scout.scout_id);
-    if(official?.highest){
-      const current=textNode("div","rank-overview-current");
-      current.append(textNode("span","small","Highest rank recorded"),textNode("strong","",official.highest));
-      if(official.next)current.append(textNode("span","small","Next rank: "+official.next));
-      section.append(current);
-    }
-    if(!official)section.append(textNode("p","small","No published Scoutbook advancement data is available for this Scout."));
-    else if(official.reported&&official.reported!==official.highest)section.append(textNode("p","sb-caution","Reported current rank differs from rank dates. Verify in Scoutbook."));
-    for(const name of Object.keys(catalog)){
-      const row=textNode("div","mb-overview-row rank-overview-row");
-      const identity=textNode("div","rank-overview-identity");const patch=textNode("span","rank-overview-patch");patch.setAttribute("aria-hidden","true");patch.style.setProperty("--patch-position",(Object.keys(catalog).indexOf(name)*100/6)+"%");const title=textNode("div","mb-row-title rank-overview-title");title.append(textNode("strong","",name));identity.append(patch,title);
-      const recorded=official?.rankData.get(name);
-      const {done,total}=SB.rankProgress(official,name);
-      const earned=recorded?.earned||null;
-      const percent=rankPercent(official,name);
-      if(earned)title.append(SB.completion(earned));
-      else if(total){title.append(textNode("span","small",done+" of "+total+(isReference(name)?" completion items":" dated requirements")));if(isReference(name))title.append(textNode("span","small",SB.rankBadgeText(official,name)));}
-      else title.append(textNode("span","small","No requirement rows reported"));
-      const meter=textNode("div","rank-overview-meter");
-      meter.append(textNode("strong","rank-overview-percent"+(earned?" rank-overview-complete":""),percent===null?"Not reported":percent+"%"));
-      if(percent!==null){
-        const bar=textNode("progress","sb-progress");bar.max=100;bar.value=percent;
-        bar.setAttribute("aria-label",name+" "+percent+" percent complete");meter.append(bar);
-      }
-      const open=mbButton("Open",()=>void changeRank(name));open.setAttribute("aria-label","Open "+name+" requirements");
-      row.append(identity,meter,open);section.append(row);
-    }
-    section.append(textNode("p","small rank-overview-source",official?official.source+(official.stale?" · Previous published report":"")+" · Percentages reflect recorded Scoutbook completion dates; earned ranks display 100%. Star, Life and Eagle estimates count earned merit badge slots instead of counting requirement 3 twice. Star uses 14 completion items (4 Eagle-required, 2 other badges, 8 other requirement items); Life uses 18 (7, 4, 7); Eagle uses 27 (13, 8, 6). Personal notes and unfinished merit badges do not count. These estimates are not the official Scoutbook percentage.":"Percentages will appear after the Scout's report is published. Personal notes are not counted as completed requirements."));
-    holder.append(section);
-  }
+  const scout=targets[0],unit=getUnit(),ticket=getGeneration(),call=seq;
+  const current=()=>valid(call,unit,ticket)&&isRankOverview(rank)&&selected===scout.scout_id;
+  window.BasecampPortfolio.mount({holder,scout,client,unit,current,view,go,icon,back,
+    official:officialFor(scout.scout_id),workbooks:badgeRows,rankPercent,catalog,
+    getCatalog,getHistoricalCatalog,getStudy,pageState,el,selector});
 }
 function renderCatalogBrowser(section,scout,available){
   if(!Array.isArray(available)||!available.length)return;
@@ -513,7 +505,7 @@ function renderMerit(workbooks,answers,targets){
     const completedLabel=textNode("label","mb-completed-toggle");completedLabel.append(completedToggle,document.createTextNode(" Show Completed Requirements"));
     completedToggle.addEventListener("change",()=>{for(const row of section.querySelectorAll('.mb-requirement[data-completed="true"]'))row.hidden=!completedToggle.checked;});
     section.append(completedLabel);
-    if(scout.can_edit===true&&!reportedPartial(scout.scout_id,w.badge_key)){
+    if(scout.can_edit===true&&!record?.earned&&!reportedPartial(scout.scout_id,w.badge_key)){
       if(visible.length===1)titleAction.append(mbTrash(scout,w));
       else{
         // Multiple linked Scouts can share a badge title; keep the remove
@@ -560,7 +552,7 @@ async function loadMerit(targets,call,unit,ticket){
     renderOverview(targets,available);updateSummary();if(targets.some(s=>s.can_edit===true)&&!available)status("Merit badge catalog not available; saved workbooks remain available.",true);return;
   }
   const badgeId=SB.key(rank.slice(3));
-  const selected=()=>activeBadgeRows().filter(w=>SB.key(w.badge_key)===badgeId);
+  const selected=()=>badgeRows.filter(w=>SB.key(w.badge_key)===badgeId&&targets.some(s=>s.scout_id===w.scout_id));
   let selectedRows=selected();
   const partials=targets.filter(s=>reportedPartial(s.scout_id,badgeId));
   if(!selectedRows.length&&!partials.length){showRank("mb-overview");await loadMerit(targets,call,unit,ticket);return;}
@@ -658,14 +650,15 @@ async function loadMerit(targets,call,unit,ticket){
 function applyScope(data){
   staff=data.staff===true;
   scouts=Array.isArray(data.scouts)?data.scouts:[];
-  el("advancement-review-choice").hidden=!staff;
-  if(staff){
+  const switchable=staff||scouts.length>1;
+  el("advancement-review-choice").hidden=!switchable;
+  if(switchable){
     const editable=scouts.filter(s=>s.can_edit===true);
     const ordered=scouts.slice().sort((a,b)=>a.display_name.localeCompare(b.display_name));
     selector.replaceChildren(new Option("Select Scout",""),...ordered.map(s=>new Option(s.display_name,s.scout_id)));
-    selected=scouts.some(s=>s.scout_id===selected)?selected:!mobileMode&&editable.length===1?editable[0].scout_id:"";
+    selected=scouts.some(s=>s.scout_id===selected)?selected:!staff?ordered[0].scout_id:!mobileMode&&editable.length===1?editable[0].scout_id:"";
     selector.value=selected;
-  }else selected="";
+  }else selected=scouts[0]?.scout_id||"";
 }
 async function checkReviewReason(unit,scout){
   // Diagnostic only: a family relationship never overrides the server's can_edit.
@@ -715,15 +708,16 @@ async function loadRank(){
 }
 async function open(next="rank-overview",preserve="",restoreView=false){
   const saved=restoreView?pageState?.get("advancement-view"):null;
-  // Badge detail IDs require the currently authorized catalog; restore the
-  // overview instead. Scout selection is revalidated by loadRank.
-  if(saved){next=Object.hasOwn(catalog,saved.rank)||saved.rank==="rank-overview"||saved.rank==="mb-overview"?saved.rank:isBadge(saved.rank)?"mb-overview":next;preserve=saved.selected||"";}
-  reset();active=true;showRank(next);selected=preserve;
+  // Revalidate the selection against the current server scope on every route.
+  view=next.startsWith("av/")?next.slice(3):"home";
+  if(next.startsWith("av/"))next="rank-overview";
+  reset();active=true;selected=preserve||saved?.selected||"";showRank(next);
   const unit=getUnit(),ticket=getGeneration();if(!unit)return;const work=loadRank(),call=seq;await work;
-  if(valid(call,unit,ticket)&&saved?.resources)openDesktopResources();
+
 }
 async function changeRank(next){
   if(!active||loading||(mobileMode&&staff&&!selected)||(!Object.hasOwn(catalog,next)&&!isRankOverview(next)&&next!=="mb-overview"&&(!isBadge(next)||!allBadgeTitles().has(next.slice(3))))||(!resourcesOpen&&next===rank)||!canLeave())return;
+  if(navigate){go(next);return;}
   if(resourcesOpen)showResources(false);
   showRank(next);pageState?.set("advancement-view",{rank,selected,resources:false});await loadRank();
 }
@@ -758,9 +752,12 @@ for(const button of desktopButtons)button.addEventListener("click",()=>{
 el("mb-guidelines-close").addEventListener("click",()=>guidelinesDialog.close());
 el("mb-guidelines-close-bottom").addEventListener("click",()=>guidelinesDialog.close());
 el("advancement-badge-navigation").addEventListener("click",e=>{const b=e.target.closest("button[data-mb-view]");if(b&&!b.disabled)void changeRank(b.dataset.mbView);});
-selector.addEventListener("change",()=>{if(!staff||!canLeave()){selector.value=selected;return;}selected=selector.value;pageState?.set("advancement-view",{rank,selected,resources:resourcesOpen});void loadRank();});
+selector.addEventListener("change",()=>{if(!canLeave()){selector.value=selected;return;}
+  const target=selector.value;
+  if(!scouts.some(s=>s.scout_id===target)){selector.value=selected;return;}
+  navigate(isRankOverview(rank)?"av/"+view:rank,target);});
 retry.addEventListener("click",()=>{if(active&&scopeTargets().some(s=>s.can_edit===true)){paused=false;void flush();}});
-reload.addEventListener("click",()=>{if(writing)return;if(dirty()&&!window.confirm("Discard unsaved changes? Copy any notes you want to keep before reloading."))return;getCache()?.invalidatePrefix("advancement:official:");void open(rank,selected);});
+reload.addEventListener("click",()=>{if(writing)return;if(dirty()&&!window.confirm("Discard unsaved changes? Copy any notes you want to keep before reloading."))return;getCache()?.invalidatePrefix("advancement:official:");void open(isRankOverview(rank)?"av/"+view:rank,selected);});
 window.addEventListener("beforeunload",e=>{if(active&&(writing||dirty())){e.preventDefault();e.returnValue="";}});
-reset();return{open,changeRank,reset,canLeave};
+reset();return{open,changeRank,reset,canLeave,supports};
 };

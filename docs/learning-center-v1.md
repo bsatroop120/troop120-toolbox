@@ -114,7 +114,15 @@ If your troop provides a subscription, use the calendar subscription control nea
 
 ### Choose your next requirement
 
-Open **My Advancement** and choose a rank. Review completed and remaining requirements. Pick one to practice and use the notes area to record what you did, when you did it and what you still need to demonstrate. Wait for the save confirmation before leaving.
+Open **My Advancement**. If you manage multiple Scouts, check the Scout selector. Choose a remaining rank tile to open its workbook. **Rank Progress** hides completed ranks until you check **Show Completed Ranks**. **Outstanding Requirements** starts with the next rank. **Rank History** shows recorded dates.
+
+**Merit Badges in Progress** opens individual workbooks. **Outstanding Requirements** shows one badge at a time, starting with the oldest known start date. Badges with missing start dates follow in alphabetical order. **Eagle Merit Badge Progress** groups alternatives for a single required slot. You can still work on other badges in that group.
+
+**Attendance Summary** starts with the last 12 months. Change the period in a report or select a type in **Troop Activity Attendance** to filter the details. Only explicitly marked present and absent records count. Unmarked and excused entries do not affect your percentage.
+
+Use **Complete Scout Portfolio** to print or download a PDF for a conference. Check the import dates for the latest available Scoutbook information. Keep the downloaded report private. Your unit manages **Sites & Resources**.
+
+Open a rank workbook. Review completed and remaining requirements. Pick one to practice and use the notes area to record what you did, when you did it and what you still need to demonstrate. Wait for the save confirmation before leaving.
 
 ### Use a merit badge workbook
 

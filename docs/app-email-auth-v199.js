@@ -337,7 +337,9 @@ async function start() {
   const quartermaster=window.createBasecampQuartermaster({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,admin:false,manage:()=>openPanel("quartermaster-admin-panel")});
   const quartermasterAdmin=window.createBasecampQuartermaster({client,el,message,getUnit:()=>adminUnit||leadershipUnit,getGeneration:()=>generation,admin:true});
   el("qma-back").addEventListener("click",()=>{if(!quartermasterAdmin.handleBack())openPanel("leadership-reports-panel","quartermaster","troop");});
-  const advancement=window.createBasecampAdvancement({client,el,message,getUnit:()=>leadershipUnit,getGeneration:()=>generation,getActor:()=>currentUser,getOwnScoutId:()=>ownScoutId,pageState,getCache:dashboardCache});
+  const advancement=window.createBasecampAdvancement({client,el,message,icon,
+    navigate:(view,scout)=>openPanel("advancement-panel",view,"troop",null,null,null,scout),
+    goBack:browserHistory.backAdvancement,getUnit:()=>leadershipUnit,getGeneration:()=>generation,getActor:()=>currentUser,getOwnScoutId:()=>ownScoutId,pageState,getCache:dashboardCache});
   let eagleUnit=null,eagleLoad=0,eagleRows=[];
   let eagleCanManage=false,eagleAdminLoad=0,eagleAdminRows=[],eagleAdminReady=false,eagleAdminBusy=false,eagleEditing=null;
   let announcementUnit=null,announcementCanView=false,announcementCanManage=false,announcementCanRemove=false,announcementReady=false,announcementBusy=false,announcementLoad=0,announcementRows=[],announcementEdit=null,announcementExpiryTimer=null,announcementLoginReady=false,announcementRichReady=false;
@@ -806,7 +808,7 @@ async function start() {
     el("troop-desk-packing").hidden=!allowedPanels.has("packing-panel");
     el("packing-reader").hidden=!packingPanel||packingHome;
     if(packingHome)void resources.openAdditionalArea("packing-lists");
-    if(id==="advancement-panel")void advancement.open(["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview"].includes(tool)?tool:"rank-overview",scoutTarget||"",(tool==null||Array.isArray(tool))&&!scoutTarget);else advancement.reset();
+    if(id==="advancement-panel")void advancement.open(advancement.supports?.(tool)||["rank-overview","Scout","Tenderfoot","Second Class","First Class","Star","Life","Eagle","mb-overview"].includes(tool)?tool:"rank-overview",scoutTarget||"",(tool==null||Array.isArray(tool))&&!scoutTarget);else advancement.reset();
     el("leadership-navigation").hidden=true;
     if(id!=="trip-planner-panel"&&id!=="trip-drive-admin-panel")tripPlanner.close();
     if(id!=="leadership-reports-panel"){historian.close();historyAttendanceEvent=null;advancementPlanning.close();leadershipReports.close();plcAgendas.close();meetingPlans.close();plcMinutes.close();attendance.close();quartermaster.reset();}

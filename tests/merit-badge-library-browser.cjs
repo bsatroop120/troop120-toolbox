@@ -44,4 +44,4 @@ async function run(engine,width){
  assert.equal(await page.locator("#mb-answer-wb-1").inputValue(),"Old saved note");
  }finally{await browser.close();}
 }
-(async()=>{await run(chromium,1100);await run(chromium,390);await run(webkit,390);console.log("PASS: library-backed requirements, stable note IDs, completion locks, staff read-only and review preview on desktop and mobile.");})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{await run(chromium,1100);await run(chromium,390);await run(webkit,390);await require("./scout-portfolio-browser.cjs")();console.log("PASS: library-backed requirements, stable note IDs, completion locks, staff read-only and review preview on desktop and mobile.");})().catch(e=>{console.error(e);process.exitCode=1;});
