@@ -8079,5 +8079,28 @@
     ],
     "test": "supabase/tests/20261231220000b_troop_history_trip_planner_navigation.sql",
     "git_blob": "e8eb107136d669c1afd1a586384cedcb028436e0"
+  },
+  {
+    "version": "20261231232000",
+    "path": "supabase/migrations/20261231232000_historian_calendar_validation.sql",
+    "requires": [
+      "function:toolbox_private.check_historian_calendar_link()",
+      "function:toolbox_private.trip_details_catalog(p_unit_id uuid)",
+      "function:toolbox_private.rsvp_setup_visible(p_unit_id uuid, p_source text)",
+      "function:toolbox_private.annual_scouting_year(p_at timestamp with time zone)",
+      "function:toolbox_private.annual_retention_years(p_unit_id uuid)",
+      "table:public.toolbox_historian_archive",
+      "table:public.toolbox_scoutbook_calendar_events",
+      "table:public.toolbox_google_calendar_events",
+      "table:toolbox_private.annual_calendar_snapshots",
+      "table:toolbox_private.annual_calendar_history",
+      "table:toolbox_private.annual_google_calendar_history"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.check_historian_calendar_link()"
+    ],
+    "test": "supabase/tests/20261231232000b_historian_calendar_validation.sql",
+    "git_blob": "46657092d9913300bfa9d7fc85cb94f42ad475b1"
   }
 ]

@@ -19,7 +19,16 @@ export async function historianOperation({input,actor,api,headers,fetcher,author
  const unit=input.unit_id,sync=input.action==="historian-sync-attendance",level=sync?0:await authorize();if(sync){if(!uuid(input.record_id)||!await authorizeSync(input.record_id))fail(403,"Attendance editing required");}else if(level<1)fail(403,"Historian access required");
  const table=api+"/rest/v1/toolbox_historian_archive",base={unit_id:"eq."+unit};
  const get=async(path:string,query:Record<string,string>):Promise<any[]>=>{const r=await fetcher(path+"?"+new URLSearchParams(query),{headers});if(!r.ok)fail(503,"Historian archive unavailable");const data=await r.json();if(!Array.isArray(data))fail(503,"Invalid archive response");return data;};
- const rpc=async(name:string,body:Record<string,unknown>)=>{const r=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(body)});if(!r.ok){if(r.status===400||r.status===409)fail(409,"History record or settings changed; reopen or recover the previous save");fail(503,"History operation could not be confirmed");}return r.json();};
+ const rpc=async(name:string,body:Record<string,unknown>)=>{const r=await fetcher(api+"/rest/v1/rpc/"+name,{method:"POST",headers,body:JSON.stringify(body)});if(!r.ok){if(r.status===400||r.status===409){
+   // Only forward known, safe validation messages. A rejected INSERT is atomic;
+   // the editor may unlock its draft instead of treating it as an uncertain write.
+   if(name==="reserve_toolbox_historian_operation"){
+    const error=await r.json().catch(()=>null);
+    if(error?.code==="P0001"&&error?.message==="Select a past, non-canceled event from this unit")fail(409,"This calendar event is no longer eligible. Refresh Troop History and select a completed, non-canceled event. No history record was reserved by this attempt.");
+    if(error?.code==="P0001"&&error?.message==="A history record already references this calendar event")fail(409,"This event already has a history record. Open the existing entry in Troop History. No history record was reserved by this attempt.");
+   }
+   fail(409,"History record or settings changed; reopen or recover the previous save");
+  }fail(503,"History operation could not be confirmed");}return r.json();};
  const snapshot=async(id:string)=>rpc("get_historian_attendance_snapshot",{p_unit_id:unit,p_id:id});
  const findAttendance=async(title:string,from:string,to:string,id:any)=>{if(id){if(!uuid(id))fail(400,"Invalid attendance association");const a=await snapshot(id);if(!a)fail(409,"Attendance record is unavailable for this unit");return a;}if(!title)return null;const list=await rpc("list_toolbox_historian_attendance",{p_unit_id:unit,p_from:from,p_to:to});const norm=(v:string)=>String(v||"").normalize("NFKC").trim().toLowerCase();const matches=Array.isArray(list)?list.filter(a=>norm(a.title)===norm(title)):[];return matches.length===1?await snapshot(matches[0].id):null;};
  const root= (await get(api+"/rest/v1/toolbox_google_feature_folders",{...base,feature_code:"eq.historian",select:"folder_id,resource_key,shared_drive"}))[0];
