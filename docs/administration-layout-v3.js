@@ -249,6 +249,7 @@
     if (!topActions) editor.append(controls);
     editor.append(workspace, footer, status, dialog);
     let revision = 0, serial = 0, loaded = false, busy = false;
+    let loadScope=null;
     let membersReady=false;
     let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [];
     let catalogWarning="",editSession=0,catalogRequest=0,legacyHidden=[],managedNative=[];
@@ -1582,10 +1583,17 @@
       return true;
     }
     async function load() {
-      reset();
-      const unit = getUnit(), generation = getGeneration(), request = serial;
-      if (!unit) return;
-      const matches = () => request === serial && unit === getUnit() && generation === getGeneration();
+      const unit=getUnit(),generation=getGeneration(),actor=getActor();
+      const scope=unit&&actor?JSON.stringify([unit,generation,actor]):null;
+      // Sign-in loads the member layout first, then requests the editor data
+      // once administrator access is known. A same-scope refresh must not clear
+      // the active directory: doing so hides managed native cards without
+      // rebuilding their configured replacements.
+      if(scope&&scope===loadScope){serial++;memberRequest++;}
+      else {reset();loadScope=scope;}
+      const request=serial;
+      if(!unit)return;
+      const matches=()=>request===serial&&unit===getUnit()&&generation===getGeneration()&&actor===getActor();
       const read = edit => readLayout(unit,edit);
       try {
         const [result, edit] = await Promise.all([
@@ -1597,10 +1605,12 @@
           suppressed = result.data.suppressed || [];
           managedNative=result.data.managedNative||[];
           renderMembers();updateOpenPage();
+        }else if(matches()){
+          membersReady=false;members=[];activeDestination=null;renderMembers();updateOpenPage();
         }
         if (!edit) return;
         const [manager, resources, imported, sections] = edit;
-        if (!matches() || getAdminUnit()!==unit || manager.error || !Array.isArray(manager.data?.items)) return;
+        if (!matches() || getAdminUnit()!==unit || manager.error || !Array.isArray(manager.data?.items) || (loaded&&(busy||dirty()||dialog.open))) return;
         legacyHidden=manager.data.legacyHidden||[];
         baseline=withBuiltins(manager.data.items,[],Array.isArray(sections)?sections:[]);
         draft=structuredClone(baseline);
@@ -1702,6 +1712,7 @@
       }
     }
     function reset() {
+      loadScope=null;
       serial++;editSession++;catalogRequest++;memberRequest++;
       loaded=busy=false;
       selected=defaultSelection;
