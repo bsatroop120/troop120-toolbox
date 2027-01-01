@@ -136,7 +136,8 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
      {id:"00000000-0000-4000-8000-000000000202",label:"Fixture section",display:"both",buttons:[
        {id:"00000000-0000-4000-8000-000000000203",label:"Fixture checklist",display:"nav",icon:"list",kind:"checklist",target:"00000000-0000-4000-8000-000000000204"},
        {id:"00000000-0000-4000-8000-000000000205",label:"Page only fixture",display:"page",icon:"list",kind:"checklist",target:"00000000-0000-4000-8000-000000000206"}]}]}]};
-   window.mobileLayoutTest=window.createBasecampAdministrationLayout({client:{rpc:async()=>({data:fixture})},getUnit:()=>"fixture-unit",getAdminUnit:()=>null,getGeneration:()=>1,getActor:()=>"fixture-user",tools:{},icon:()=>document.createElement("span"),editor:el("administration-layout"),nav:el("navigation"),panel:el("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:id=>{window.openedFixture=id;}});
+   window.mobileLayoutFixture=fixture;window.mobileLayoutAdmin=false;window.mobileLayoutTools={};
+   window.mobileLayoutTest=window.createBasecampAdministrationLayout({client:{rpc:async()=>({data:window.mobileLayoutFixture})},getUnit:()=>"fixture-unit",getAdminUnit:()=>window.mobileLayoutAdmin?"fixture-unit":null,getGeneration:()=>1,getActor:()=>"fixture-user",tools:window.mobileLayoutTools,icon:()=>document.createElement("span"),editor:el("administration-layout"),nav:el("navigation"),panel:el("custom-navigation-panel"),enter:()=>true,listResources:async()=>[],openResource:id=>{window.openedFixture=id;}});
    await window.mobileLayoutTest.load();
   });
   await page.setViewportSize({width:390,height:844});
@@ -152,6 +153,39 @@ const fixture=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<l
   assert.equal(await page.evaluate(()=>window.openedFixture),"00000000-0000-4000-8000-000000000204");
   assert.equal(await nestedMenu.isVisible(),false);
   await page.evaluate(()=>window.mobileLayoutTest.reset());
+  // Regression: the second sign-in layout read (after administrator access
+  // resolves) must not blank an already open managed PLC or Troop Desk page.
+  const reloadRegression=await page.evaluate(async()=>{
+   const el=id=>document.getElementById(id);
+   const button=(key,label)=>({id:"fixture-"+key,label,kind:"tool",native:key,target:key,icon:"file",display:"page"});
+   const item=(anchor,label,sections)=>({id:"fixture-"+anchor,anchor,label,icon:"list",roles:["everyone"],hidden:false,sections:sections.map(([builtin,title,buttons])=>({id:"fixture-"+anchor+"-"+builtin,builtin,label:title,display:"both",hidden:false,buttons}))});
+   const layout={revision:1,managedNative:["plc-minutes","reports","attendance","historian","trip-planner","trip-archive"],items:[
+    item("leadership","PLC & Leadership",[
+     ["plc","Patrol Leaders’ Council",[button("plc-minutes","PLC Minutes"),button("reports","Reports")]],
+     ["operations","Troop Operations",[button("attendance","Attendance"),button("historian","Historian")]],
+     ["planning","Program Planning",[button("trip-planner","Trip Planner")]]]),
+    item("desk","Troop Desk",[["information","Troop Information",[button("trip-archive","Troop History")]]])
+   ]};
+   const tools=Object.fromEntries(layout.managedNative.map(key=>[key,{label:key,allowed:()=>true,open:()=>true}]));
+   window.mobileLayoutFixture=layout;Object.assign(window.mobileLayoutTools,tools);
+   const manager=window.mobileLayoutTest;
+   const labels=(id,anchor)=>Array.from(el(id).querySelectorAll('[data-administration-extension="'+anchor+'"]'),card=>card.textContent);
+   el("dashboard-panel").hidden=true;el("leadership-reports-panel").hidden=false;el("leadership-center").hidden=false;
+   await manager.load();manager.renderExtension("leadership-reports-panel","home");
+   const before=labels("leadership-center","leadership");
+   window.mobileLayoutAdmin=true;
+   await manager.load();const after=labels("leadership-center","leadership");
+   manager.closeMember();el("leadership-reports-panel").hidden=true;el("resource-center-panel").hidden=false;
+   manager.renderExtension("resource-center-panel",null);
+   const deskBefore=labels("resource-center-panel","desk");await manager.load();const deskAfter=labels("resource-center-panel","desk");
+   window.mobileLayoutAdmin=false;manager.reset();el("resource-center-panel").hidden=true;el("dashboard-panel").hidden=false;
+   return {before,after,deskBefore,deskAfter};
+  });
+  const expectedLeadership=["PLC Minutes","Reports","Attendance","Historian","Trip Planner"];
+  assert.deepEqual(reloadRegression.before,expectedLeadership);
+  assert.deepEqual(reloadRegression.after,expectedLeadership,"Admin navigation reload must preserve all managed leadership cards");
+  assert.deepEqual(reloadRegression.deskBefore,["Troop History"]);
+  assert.deepEqual(reloadRegression.deskAfter,["Troop History"],"Admin navigation reload must preserve managed Troop Desk cards");
   // Simulate old mobile markup, saved BAND tile, and event links generated at runtime.
   await page.evaluate(()=>{
    const add=(parent,id,cls,href)=>{const a=document.createElement("a");a.id=id;a.className=cls;a.href=href;a.textContent="Open BAND";document.getElementById(parent).append(a);return a;};
