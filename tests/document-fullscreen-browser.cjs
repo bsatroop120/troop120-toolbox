@@ -59,6 +59,8 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
     await assertActionsContained(panel,controls);
     await panel.evaluate(n=>{if(!n.classList.contains("document-fullscreen"))throw Error("Not expanded");});
     assert.equal(await button.getAttribute("aria-pressed"),"true");
+    assert.equal(await panel.evaluate(n=>n.classList.contains("document-fullscreen-mobile")),mobile);
+    if(mobile)assert.equal(await page.evaluate(()=>getComputedStyle(document.body).overflowY),"hidden");
     const box=await panel.boundingBox(),f=await frame.boundingBox();
     assert.ok(Math.abs(box.x)<2&&Math.abs(box.y)<2&&Math.abs(box.width-viewport.width)<3&&Math.abs(box.height-viewport.height)<3,JSON.stringify({viewport,box}));
     assert.ok(f.height>viewport.height*.4&&f.width>viewport.width*.85,JSON.stringify({viewport,f}));
@@ -102,6 +104,37 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
    await page.locator('.google-destination-page .document-fullscreen-button').click();await page.evaluate(()=>window.qaGoogle.reset(true));assert.equal(await page.locator('[inert]').count(),0);
    await page.evaluate(()=>{document.querySelector('#qa-source button').focus();window.qaGoogle.open({kind:'google-document',id:'test',structured:true,label:'Structured Google document',target:'https://docs.google.com/document/d/abcdefghijklmnopqrstuv/edit'},()=>true);});
    await verify('.google-destination-page');await page.evaluate(()=>window.qaGoogle.reset(true));
+   if(mobile){
+    // The mobile PDF renderer produces a scrollable canvas stack, not an
+    // iframe. Verify both native fullscreen and the distinct Packing Lists path.
+    await page.evaluate(()=>{
+     document.querySelector('#qa-source button').focus();
+     window.qaGoogle.open({kind:'google-document',label:'PDF test',target:'https://docs.google.com/document/d/abcdefghijklmnopqrstuv/edit'},()=>true);
+     const panel=document.querySelector('.google-destination-page'),frame=panel.querySelector('iframe');
+     frame.hidden=true;
+     const pdf=document.createElement('div');pdf.className='integrated-pdf-pages';
+     pdf.innerHTML='<div class="integrated-pdf-navigation"><span><button type="button" class="secondary" aria-label="Zoom in">+</button></span></div><div class="pdf-pan"><div class="pdf-sheet-stack"><canvas width="612" height="792"></canvas><canvas width="612" height="792"></canvas></div></div>';
+     frame.after(pdf);
+     document.documentElement.dataset.basecampPdfControls="true";
+     pdf.querySelector('button').addEventListener('click',()=>{pdf.querySelector('.pdf-sheet-stack').style.width='150%';});
+     delete document.fullscreenEnabled;
+    });
+    const pdfPanel=page.locator('.google-destination-page'),full=pdfPanel.locator('.document-fullscreen-button');
+    await full.click();
+    await page.waitForFunction(()=>document.fullscreenElement===document.querySelector('.google-destination-page'));
+    const native=await pdfPanel.evaluate(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,overflow:getComputedStyle(n).overflowY,backdrop:getComputedStyle(n,'::backdrop').backgroundColor,pdf:n.querySelector('.integrated-pdf-pages').getBoundingClientRect().width};});
+    assert.ok(Math.abs(native.x)<2&&Math.abs(native.y)<2&&Math.abs(native.w-native.vw)<3&&Math.abs(native.h-native.vh)<3,JSON.stringify(native));
+    assert.ok(native.pdf>native.w*.97&&native.overflow==="auto",JSON.stringify(native));
+    assert.notEqual(native.backdrop,"rgba(0, 0, 0, 0)");
+    await pdfPanel.getByRole("button",{name:"Zoom in"}).click();
+    assert.ok(await pdfPanel.locator(".pdf-pan").evaluate(n=>n.scrollWidth>n.clientWidth),"PDF zoom keeps horizontal panning");
+    assert.ok(await pdfPanel.evaluate(n=>{n.scrollTop=100;return n.scrollTop>0;}),"PDF keeps vertical scrolling");
+    await full.click();await page.waitForFunction(()=>!document.fullscreenElement);
+    await page.evaluate(()=>{window.qaGoogle.reset(true);Object.defineProperty(document,"fullscreenEnabled",{configurable:true,value:false});document.querySelector('#qa-source button').focus();window.qaGoogle.open({kind:'google-document',legacyFolder:true,label:'Packing document',target:'https://docs.google.com/document/d/abcdefghijklmnopqrstuv/edit'},()=>true);});
+    await page.locator('.google-destination-page .document-fullscreen-button').click();
+    assert.equal(await page.locator('.google-destination-page').evaluate(n=>n.classList.contains('document-fullscreen-mobile')),false,"Packing Lists remains on the legacy fullscreen layout");
+    await page.evaluate(()=>window.qaGoogle.reset(true));
+   }
    await page.close();
   }
   console.log("Document full screen: desktop, mobile portrait, mobile landscape, Word, exit, Escape and access lifecycle passed.");
