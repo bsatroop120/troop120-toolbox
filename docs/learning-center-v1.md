@@ -118,7 +118,9 @@ Open **My Advancement**. If you manage multiple Scouts, check the Scout selector
 
 **Merit Badges in Progress** opens individual workbooks. **Outstanding Requirements** shows one badge at a time, starting with the oldest known start date. Badges with missing start dates follow in alphabetical order. **Eagle Merit Badge Progress** groups alternatives for a single required slot. You can still work on other badges in that group.
 
-**Attendance Summary** starts with the last 12 months. Change the period in a report or select a type in **Troop Activity Attendance** to filter the details. Only explicitly marked present and absent records count. For troop meetings, the sheet must also meet the Leaderboard’s verification or complete-roster rule. Unmarked, excused and missing entries do not affect your percentage.
+**Attendance Summary** starts with the last 12 months. Change the period in a report or select a type in **Troop Activity Attendance** to filter the details. Once attendance is recorded, eligible Scouts on the saved roster who are not marked present count as absent. Excused and ineligible entries, canceled events and events without recorded attendance are excluded. Missing roster members are not assumed eligible.
+
+On a patrol page, **Attendance** shows the whole patrol’s last 12 months. Open the summary, meeting or activity report to change the period, sort Scouts, filter events, print or save a PDF. Patrol rates count historical eligible opportunities when saved assignments exist; individual history follows each Scout. All patrol Scouts and their linked parents can view the same read-only reports.
 
 Use **Complete Scout Portfolio** to print or download a PDF for a conference. Check the import dates for the latest available Scoutbook information. Keep the downloaded report private. Your unit manages **Sites & Resources**.
 
@@ -411,3 +413,4 @@ Check the Scoutbook report date. Notes help you prepare for a review. A leader m
 ### How do I report a problem?
 
 Choose **Report a Problem** in Help & Support. Describe the page, the action you took, what you expected and what happened. Include your device and browser. Review the recipients before sending. Leave out passwords, codes and personal information.
+

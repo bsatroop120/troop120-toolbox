@@ -100,7 +100,8 @@
 <link rel="stylesheet" href="./advancement-planning-v1.css">
 <script defer src="./merit-badge-editions-v1.js?v=study-1"></script>
 <script defer src="./scout-portfolio-output-v1.js"></script>
-<script defer src="./scout-portfolio-v1.js?v=scout-portfolio-2"></script>
+<script defer src="./scout-portfolio-v1.js?v=patrol-attendance-1"></script>
+<script defer src="./patrol-attendance-report-v1.js"></script>
 <script defer src="./advancement-v38.js?v=scout-portfolio-2"></script>
 <script defer src="./venmo-v3.js"></script>
 <script defer src="./personal-themes-v1.js?v=pdf-navigation-1"></script>
@@ -123,7 +124,7 @@
 <link rel="stylesheet" href="./patrol-navigation-v3.css?v=denim-linen-1">
 <script defer src="./patrol-navigation-v1.js"></script>
 <link rel="stylesheet" href="./whats-new-v2.css">
-<script defer src="./whats-new-v202.js?v=scout-portfolio-2"></script>
+<script defer src="./whats-new-v202.js?v=patrol-attendance-1"></script>
 <script defer src="./presence-v2.js"></script>
 <script defer src="./scoutbook-upload-v6.js?v=dashboard-cache-1"></script>
 <script defer src="./scoutbook-mb-upload-v3.js?v=dashboard-cache-1"></script>
@@ -181,21 +182,21 @@
 <script defer src="./administration-workspace-v1.js?v=pdf-navigation-1"></script>
 <script defer src="./administration-visibility-v1.js?v=page-extensions-1"></script>
 <script defer src="./google-destination-viewer-v1.js?v=drive-reader-page-1"></script>
-<script defer src="./administration-layout-v3.js?v=preserve-active-navigation-1"></script>
+<script defer src="./administration-layout-v3.js?v=patrol-attendance-1"></script>
 <link rel="stylesheet" href="./leadership-permissions-v3.css?v=permission-clarity-1">
 <script defer src="./leadership-permissions-v5.js?v=historian-permissions-1"></script>
 <script defer src="./adult-position-permissions-v5.js?v=historian-permissions-1"></script>
 <script defer src="./unit-admin-roles-v1.js?v=merit-badge-catalog-1"></script>
 <script defer src="./merit-badge-library-v2.js?v=study-1"></script>
-<script defer src="./login-race-v1.js?v=dashboard-cache-1-portfolio-1"></script>
+<script defer src="./login-race-v1.js?v=dashboard-cache-1-patrol-attendance-1"></script>
 <link rel="stylesheet" href="./learning-center-v1.css?v=learning-library-1">
-<script defer src="./learning-center-v1.js?v=scout-portfolio-2"></script>
+<script defer src="./learning-center-v1.js?v=patrol-attendance-1"></script>
 <script defer src="./adult-trip-details-v1.js?v=adult-contact-email-1"></script>
 <script defer src="./browser-history-v1.js?v=scout-portfolio-1"></script>
 <link rel="stylesheet" href="./scoutbook-subscription-v1.css">
 <script defer src="./scoutbook-subscription-v1.js"></script>
 <script defer src="./roles-permissions-editor-v1.js?v=historian-permissions-1"></script>
-<script defer src="./app-email-auth-v199.js?v=scout-portfolio-1"></script>
+<script defer src="./app-email-auth-v199.js?v=patrol-attendance-1"></script>
 <script defer src="./host-mobile-qr-v1.js"></script>
 <script defer src="./qr-generator-v1.js"></script>
 <script defer src="./portable-mobile-qr-v1.js"></script>
@@ -238,7 +239,7 @@
 <link rel="stylesheet" href="./patrol-patches-v1.css?v=all-areas-2">
 <link rel="stylesheet" href="./print-layout-v1.css?v=output-icons-1">
 <link rel="stylesheet" href="./section-resource-buttons-v1.css?v=responsive-resource-layout-2">
-<link rel="stylesheet" href="./scout-portfolio-v1.css?v=scout-portfolio-2">
+<link rel="stylesheet" href="./scout-portfolio-v1.css?v=patrol-attendance-1">
 </head>
 <body>
 <section id="access-loading" class="access-loading" aria-label="Loading BASE C.A.M.P." data-stage="8" hidden>
@@ -1246,9 +1247,9 @@
 </form>
 </section>
 <section id="all-patrols-panel" hidden><h2>All Patrols</h2><p id="all-patrols-summary" role="status"></p><div id="all-patrols-grid" class="all-patrols-grid"></div></section>
-<section id="patrol-center-panel" hidden><h2 id="patrol-center-title">Patrol</h2><div class="resource-center-grid"><button type="button" class="resource-center-card" data-patrol-target="patrol-menu-planning"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM8 7h8M8 12h8M8 17h5"/></svg><span class="resource-center-name">Menu Planning</span></button>
-<button type="button" class="resource-center-card" data-patrol-target="patrol-roster-nav"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8M17 4a4 4 0 0 1 0 8m2 3a4 4 0 0 1 3 4v2"/></svg><span class="resource-center-name">Patrol Roster</span></button>
-<button type="button" class="resource-center-card" data-patrol-target="patrol-chuck-box-nav"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 7v5h6V7"/></svg><span class="resource-center-name">Chuck Box Checklist</span></button></div></section>
+<section id="patrol-center-panel" data-patrol-portfolio hidden><h2 id="patrol-center-title">Patrol</h2>
+<div id="patrol-home-grid" class="patrol-grid av-screen"><section class="av-card av-green patrol-information"><h3>Patrol Information</h3><div class="resource-center-grid" id="patrol-information-grid"><button type="button" class="resource-center-card" data-patrol-target="patrol-roster-nav"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8M17 4a4 4 0 0 1 0 8m2 3a4 4 0 0 1 3 4v2"/></svg><span class="resource-center-name">Patrol Roster</span></button></div></section><section class="av-card av-blue patrol-tools"><h3>Planning &amp; Preparation</h3><div class="resource-center-grid" id="patrol-tools-grid"><button type="button" class="resource-center-card" data-patrol-target="patrol-menu-planning"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4zM8 7h8M8 12h8M8 17h5"/></svg><span class="resource-center-name">Menu Planning</span></button><button type="button" class="resource-center-card" data-patrol-target="patrol-chuck-box-nav"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v14H3zM3 7l3-4h12l3 4M9 7v5h6V7"/></svg><span class="resource-center-name">Chuck Box Checklist</span></button></div></section><section class="av-card av-gold" id="patrol-attendance-card"><h3>Attendance</h3><div id="patrol-attendance-summary" class="av-stack" aria-live="polite"></div><div class="av-stack av-links" id="patrol-attendance-links"></div></section></div>
+<div id="patrol-attendance-report" class="av-screen" hidden></div></section>
 <section id="meal-planning-panel" hidden>
 <button type="button" class="patrol-center-back" hidden><span aria-hidden="true">←</span> <span class="patrol-back-label">Back to Patrol</span></button>
 <div id="meal-patch-header" class="meal-panel-topline patrol-subpage-header"><h2 class="meal-panel-title">Menu Planning</h2><button id="meal-back" class="secondary" type="button">← Saved Meal Plans</button><p id="meal-preview-note" class="small">Beta — approved accounts only. Use minimum necessary information.</p></div>
