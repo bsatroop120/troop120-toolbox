@@ -1589,16 +1589,18 @@
       // once administrator access is known. A same-scope refresh must not clear
       // the active directory: doing so hides managed native cards without
       // rebuilding their configured replacements.
-      if(scope&&scope===loadScope){serial++;memberRequest++;}
-      else {reset();loadScope=scope;}
+      if(scope&&scope===loadScope){
+        serial++;memberRequest++;
+        if(getAdminUnit()!==unit&&loaded)clearEditor();
+      }else {reset();loadScope=scope;}
       const request=serial;
       if(!unit)return;
       const matches=()=>request===serial&&unit===getUnit()&&generation===getGeneration()&&actor===getActor();
       const read = edit => readLayout(unit,edit);
       try {
         const [result, edit] = await Promise.all([
-          read(false),
-          getAdminUnit()===unit ? Promise.all([read(true),listResources().catch(()=>null),listPacking().catch(()=>null),listPlacements().catch(()=>null)]) : null
+          read(false).catch(()=>({error:true})),
+          getAdminUnit()===unit ? Promise.all([read(true).catch(()=>({error:true})),listResources().catch(()=>null),listPacking().catch(()=>null),listPlacements().catch(()=>null)]) : null
         ]);
         if (matches() && !result.error && Array.isArray(result.data?.items)) {
           membersReady=true;members = result.data.items;
@@ -1610,7 +1612,11 @@
         }
         if (!edit) return;
         const [manager, resources, imported, sections] = edit;
-        if (!matches() || getAdminUnit()!==unit || manager.error || !Array.isArray(manager.data?.items) || (loaded&&(busy||dirty()||dialog.open))) return;
+        if(!matches())return;
+        if(getAdminUnit()!==unit||manager.error||!Array.isArray(manager.data?.items)){
+          clearEditor();return;
+        }
+        if(loaded&&(busy||dirty()||dialog.open))return;
         legacyHidden=manager.data.legacyHidden||[];
         baseline=withBuiltins(manager.data.items,[],Array.isArray(sections)?sections:[]);
         draft=structuredClone(baseline);
@@ -1711,20 +1717,24 @@
         if (matches()) { busy=false; render(); }
       }
     }
+    function clearEditor(){
+      editSession++;catalogRequest++;
+      loaded=busy=false;selected=defaultSelection;
+      filter.value="";navSaved=navDraft=null;navSaving=false;navOrderStatus.textContent="";
+      draft=baseline=resourceOptions=packingOptions=placements=[];
+      pendingResources.clear();pendingUploads.clear();catalogWarning="";legacyHidden=[];
+      status.textContent="";
+      if(dialog.open)dialog.close();
+      render();
+    }
     function reset() {
       loadScope=null;
-      serial++;editSession++;catalogRequest++;memberRequest++;
-      loaded=busy=false;
-      selected=defaultSelection;
-      filter.value="";navSaved=navDraft=null;navSaving=false;navOrderStatus.textContent="";
+      serial++;memberRequest++;
+      clearEditor();
       for(const group of doc.querySelectorAll("[data-administration-empty-group]"))group.removeAttribute("data-administration-empty-group");
-      membersReady=false;draft=baseline=members=resourceOptions=packingOptions=placements=suppressed=[];
-      pendingResources.clear();pendingUploads.clear();catalogWarning="";legacyHidden=[];managedNative=[];
-      status.textContent="";
-      if (dialog.open) dialog.close();
+      membersReady=false;members=suppressed=[];managedNative=[];
       closeMember();
       renderMembers();
-      render();
     }
     editor.addEventListener("administration-selection-reset", () => {
       selected=defaultSelection;
