@@ -513,14 +513,14 @@ async function advancementWorkspace(engine,mobile){
   assert.equal(await nav.isVisible(),false);
   assert.equal(await page.locator(".av-tile").count(),7);
   assert.equal(await page.locator(".av-tile strong").first().textContent(),"—");
-  assert.deepEqual(await page.locator(".av-card h3").allTextContents(),["Rank Advancement","Merit Badges","Attendance","Sites & Resources"]);
+  assert.deepEqual(await page.locator("#advancement-panel .av-card h3").allTextContents(),["Rank Advancement","Merit Badges","Attendance","Sites & Resources"]);
   assert.equal(await page.locator("#advancement-resource-links .advancement-resources-empty").isVisible(),true);
   assert.equal(await page.locator("#scout-study-guide-nav,#scout-study-guide-content").count(),0);
-  await page.locator(".av-blue").getByText("Merit Badges in Progress",{exact:true}).click();
+  await page.locator("#advancement-panel .av-blue").getByText("Merit Badges in Progress",{exact:true}).click();
   await page.getByRole("button",{name:"Merit Badge Catalog & Guidelines"}).click();
   await page.waitForFunction(()=>document.querySelector("#advancement-workbooks").textContent.includes("Camping"));
   assert.match(await page.locator("#advancement-rank-title").textContent(),/Merit Badges/);
-  await page.click(".av-workbook-back");await page.waitForSelector(".av-purple");
+  await page.click(".av-workbook-back");await page.waitForSelector("#advancement-panel .av-purple");
   // Exercise the current Navigation & Resources member projection on both layouts.
   await page.addScriptTag({path:"docs/"+activeAsset("administration-layout")});
   await page.evaluate(async()=>{
@@ -533,7 +533,7 @@ async function advancementWorkspace(engine,mobile){
    window.hideFixtureResources=async()=>{hidden=true;await editor.load();};
    await editor.load();
   });
-  const resourceTab=page.locator(".av-purple h3");
+  const resourceTab=page.locator("#advancement-panel .av-purple h3");
   await page.waitForFunction(()=>document.getElementById("advancement-resource-links").getAttribute("aria-label")==="Troop Study Links");
   assert.match(await resourceTab.textContent(),/Troop Study Links/);
   assert.equal(await page.locator("#advancement-configured-resources .resource-center-card").count(),1);
