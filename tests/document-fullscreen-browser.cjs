@@ -106,7 +106,7 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
    await verify('.google-destination-page');await page.evaluate(()=>window.qaGoogle.reset(true));
    if(mobile){
     // The mobile PDF renderer produces a scrollable canvas stack, not an
-    // iframe. Verify both native fullscreen and the distinct Packing Lists path.
+    // iframe. Verify in-app fullscreen even when Android offers native fullscreen.
     await page.evaluate(()=>{
      document.querySelector('#qa-source button').focus();
      window.qaGoogle.open({kind:'google-document',label:'PDF test',target:'https://docs.google.com/document/d/abcdefghijklmnopqrstuv/edit'},()=>true);
@@ -117,19 +117,27 @@ const views=[["leadership-meetings-content","meeting-plan"],["leadership-plc-con
      frame.after(pdf);
      document.documentElement.dataset.basecampPdfControls="true";
      pdf.querySelector('button').addEventListener('click',()=>{pdf.querySelector('.pdf-sheet-stack').style.width='150%';});
-     delete document.fullscreenEnabled;
+     Object.defineProperty(document,"fullscreenEnabled",{configurable:true,value:true});
+     window.nativeAttempts=0;
+     panel.requestFullscreen=()=>{window.nativeAttempts++;return Promise.resolve();};
     });
     const pdfPanel=page.locator('.google-destination-page'),full=pdfPanel.locator('.document-fullscreen-button');
     await full.click();
-    await page.waitForFunction(()=>document.fullscreenElement===document.querySelector('.google-destination-page'));
+    assert.equal(await page.evaluate(()=>window.nativeAttempts),0);
+    assert.equal(await page.evaluate(()=>document.fullscreenElement),null);
+    assert.equal(await pdfPanel.locator('.resource-back-button').isVisible(),false);
+    assert.equal(await pdfPanel.locator('h2').isVisible(),false);
+    assert.equal(await pdfPanel.evaluate(n=>!n.showPopover||n.matches(':popover-open')),true);
     const native=await pdfPanel.evaluate(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,overflow:getComputedStyle(n).overflowY,backdrop:getComputedStyle(n,'::backdrop').backgroundColor,pdf:n.querySelector('.integrated-pdf-pages').getBoundingClientRect().width};});
     assert.ok(Math.abs(native.x)<2&&Math.abs(native.y)<2&&Math.abs(native.w-native.vw)<3&&Math.abs(native.h-native.vh)<3,JSON.stringify(native));
     assert.ok(native.pdf>native.w*.97&&native.overflow==="auto",JSON.stringify(native));
-    assert.notEqual(native.backdrop,"rgba(0, 0, 0, 0)");
+    assert.equal(await full.isVisible(),true);
     await pdfPanel.getByRole("button",{name:"Zoom in"}).click();
     assert.ok(await pdfPanel.locator(".pdf-pan").evaluate(n=>n.scrollWidth>n.clientWidth),"PDF zoom keeps horizontal panning");
     assert.ok(await pdfPanel.evaluate(n=>{n.scrollTop=100;return n.scrollTop>0;}),"PDF keeps vertical scrolling");
-    await full.click();await page.waitForFunction(()=>!document.fullscreenElement);
+    await full.click();
+    assert.equal(await pdfPanel.evaluate(n=>n.hasAttribute("popover")),false);
+    assert.equal(await pdfPanel.locator('.resource-back-button').isVisible(),true);
     await page.evaluate(()=>{window.qaGoogle.reset(true);Object.defineProperty(document,"fullscreenEnabled",{configurable:true,value:false});document.querySelector('#qa-source button').focus();window.qaGoogle.open({kind:'google-document',legacyFolder:true,label:'Packing document',target:'https://docs.google.com/document/d/abcdefghijklmnopqrstuv/edit'},()=>true);});
     await page.locator('.google-destination-page .document-fullscreen-button').click();
     assert.equal(await page.locator('.google-destination-page').evaluate(n=>n.classList.contains('document-fullscreen-mobile')),false,"Packing Lists remains on the legacy fullscreen layout");

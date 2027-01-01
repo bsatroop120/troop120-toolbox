@@ -116,11 +116,11 @@
    active=null;
    activePdfCleanup?.(); activePdfCleanup=null; if(previewUrl)URL.revokeObjectURL(previewUrl);
    root.BasecampDocumentFullscreen?.close(page);page.remove();
-   source?.classList.remove("google-destination-source");
+   source?.classList.remove("google-destination-source","drive-reader-origin");
    if(treeMode)for(const control of selected||[])control.removeAttribute("data-drive-folder-selected");
    if(restore){
     workspace.scrollTop=scrollTop;
-    if(treeMode&&!root.matchMedia("(min-width:901px)").matches)root.scrollTo(0,scrollY);
+    if((treeMode||page.classList.contains?.("drive-reader-page"))&&!root.matchMedia("(min-width:901px)").matches)root.scrollTo(0,scrollY);
     if(trigger?.getClientRects().length)trigger.focus({preventScroll:true});
    }
   }
@@ -144,9 +144,10 @@
    const treeMode=button.kind==="google-folder"&&source.id!=="packing-panel"&&!button.eventKey&&!button.legacyFolder;
    const page=make("section","","google-destination-page"+(treeMode?" google-folder-browser":""));
    if(source.id==="packing-panel"||button.legacyFolder||button.eventKey)page.setAttribute("data-packing-document","");
+   const newest=button.dashboardResourceTarget&&!button.legacyFolder&&source.id!=="packing-panel"&&!button.eventKey;
    const validRoute=()=>unit===getUnit()&&generation===getGeneration()&&isCurrent();
    const valid=()=>ticket===serial&&!source.hidden&&page.isConnected&&validRoute();
-   active={page,source,trigger,scrollTop:workspace.scrollTop,scrollY:root.scrollY||0,validRoute,previewUrl:null,treeMode,buttonId:button.id};
+   active={page,source,trigger,scrollTop:workspace.scrollTop,scrollY:root.scrollY||0,validRoute,previewUrl:null,treeMode,buttonId:button.id,newest};
    const header=make("header","","google-destination-header");
    const heading=make("h2",button.label||"Google Drive file");
    heading.tabIndex=-1;
@@ -171,14 +172,30 @@
    }
    source.append(page);
    page.append(backButton,header,body);
-   if(!treeMode){workspace.scrollTop=0;heading.focus();}
+   function dedicated(title){
+    // Switch content panels before mounting the authorized iframe/PDF.
+    workspace.append(page);
+    source.classList.remove("google-destination-source");
+    source.classList.add("drive-reader-origin");
+    page.classList.add("drive-reader-page");
+    page.setAttribute("aria-label",title);
+    heading.textContent=title;
+    workspace.scrollTop=0;
+    backButton.focus({preventScroll:true});
+    if(root.matchMedia("(max-width:900px)").matches)root.scrollTo(0,0);
+   }
+   if(newest){
+    dedicated(button.label);
+    goBack=()=>{if(!backFolder())reset(true);};
+    recordFolder({id:button.id,target:button.dashboardResourceTarget,path:button.dashboardFolderPath||[],document:fileUrlLinks(button.target).id||button.dashboardFileId,fromDashboard:true},false);
+   }else if(!treeMode){workspace.scrollTop=0;heading.focus();}
    else {page.scrollIntoView({block:"start"});heading.focus({preventScroll:true});}
    function error(message){if(valid())body.replaceChildren(make("p",message,"small"));}
    function previewDocument(title,links,docId,folderPath,back){
     if(!valid())return;
     body.replaceChildren();
     const titleBar=make("div","","google-destination-header");
-    if(title!==button.label)titleBar.append(make("h3",title));
+    if(!treeMode&&title!==button.label)titleBar.append(make("h3",title));
     const actions=make("div","","google-destination-actions");
     if(back&&!treeMode)actions.append(action("Back to folder",()=>{
      activePdfCleanup?.();activePdfCleanup=null;root.BasecampDocumentFullscreen?.close(page);back();
@@ -202,7 +219,7 @@
     if(!links){error("This Google Drive file link is unavailable or unsupported.");return;}
     body.replaceChildren();
     const titleBar=make("div","","google-destination-header");
-    if(title!==button.label)titleBar.append(make("h3",title));
+    if(!treeMode&&title!==button.label)titleBar.append(make("h3",title));
     const documentActions=make("div","","google-destination-actions");
     if(back&&!treeMode)documentActions.append(action("Back to folder",()=>{activePdfCleanup?.();activePdfCleanup=null;if(active?.previewUrl){URL.revokeObjectURL(active.previewUrl);active.previewUrl=null;}root.BasecampDocumentFullscreen?.close(page);back();}));
     if(links.print){
@@ -272,7 +289,9 @@
     const showTree=position=>{
      if(!valid())return;
      activePdfCleanup?.();activePdfCleanup=null;root.BasecampDocumentFullscreen?.close(page);
-     source.classList.remove("google-destination-source");
+     source.classList.remove("drive-reader-origin");
+     source.append(page);page.classList.remove("drive-reader-page");
+     heading.textContent=button.label;page.setAttribute("aria-label",button.label);
      page.classList.add("google-folder-browser");
      selectedDocument=null;body.replaceChildren(tree);refresh.hidden=false;backButton.lastChild.textContent=" "+(sourceName?"Back to "+sourceName:"Back");
      restoreScroll(position);heading.focus({preventScroll:true});
@@ -284,12 +303,11 @@
      if(record)save();
      expanded=path.slice();
      selectedDocument=file.id;
-     source.classList.add("google-destination-source");
+     dedicated(file.name);
      refresh.hidden=true;page.classList.remove("google-folder-browser");
      backButton.lastChild.textContent=" Back";
      preview(file.name,links,()=>showTree(position),{documentId:links.id,folderPath:path});
      goBack=()=>{if(!backFolder()){expanded=previousPath;showTree(position);goBack=closeTree;}};
-     page.scrollIntoView({block:"start"});
      if(record)recordFolder(detail(),false);
     };
     const closeTree=()=>{if(!backFolder())reset(true);};
@@ -437,7 +455,7 @@
    if(open({kind:"google-document",label:label||"Google Drive file",target:link.href},()=>true))event.preventDefault();
    else if(modal===dialog&&!dialog.open)dialog.showModal();
   });
-  return {open,reset,resetFolder:()=>{if(active?.treeMode)reset();}};
+  return {open,reset,resetFolder:()=>{if(active?.treeMode||active?.newest)reset();}};
  }
  root.BasecampGoogleDestinationLinks={docLinks,fileLinks,fileUrlLinks,folderEntry};
  root.createBasecampGoogleDestinationViewer=create;

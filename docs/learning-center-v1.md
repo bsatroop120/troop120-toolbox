@@ -212,7 +212,7 @@ Open **Troop Desk** and choose the section that matches your task. Look under **
 
 ### Work with documents
 
-Choose the resource button. In the structured reader, use the contents or search for a keyword. Expand with **Full screen** where supported. For a Google Drive folder resource, the collection opens below the page’s resource buttons. Select a folder to expand its contents; selecting another folder at the same level closes the previous one. Folders and documents are ordered newest first when dates are available. Open a document, then use **Back** to return to the same expanded folders and scroll position. Packing Lists keeps its existing navigation.
+Choose the resource button. In the structured reader, use the contents or search for a keyword. Expand with **Full screen** where supported. For a Google Drive folder resource, the collection opens below the page’s resource buttons. Select a folder to expand its contents; selecting another folder at the same level closes the previous one. Folders and documents are ordered newest first when dates are available. Select a document to open its own page. **Full screen** expands the reader across the available display. On mobile it stays inside the app. **Exit full screen** returns to the document page. Use **Back** to return to the same expanded folders and scroll position. Packing Lists keeps its existing navigation.
 
 ### When a link fails
 

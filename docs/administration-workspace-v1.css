@@ -1984,3 +1984,12 @@
  .google-folder-browser button:is(.google-tree-folder-button,.google-tree-document-button) { min-height: 44px; }
  .google-folder-browser .google-tree-children { padding-inline-start: .35rem; margin-inline-start: .15rem; }
 }
+
+/* Folder content stays in the originating panel. Its reader is a separate
+   workspace page so resource grids and Dashboard sizing cannot constrain it. */
+#workspace>.panel>.drive-reader-origin { display:none!important; }
+#workspace>.panel>.google-destination-page.drive-reader-page {
+ width:100%;max-width:none;min-width:0;margin:0;box-sizing:border-box;
+}
+.drive-reader-page>.google-destination-header h2 { font-size:1.1rem;line-height:1.3; }
+.drive-reader-page .google-destination-body { width:100%;min-width:0; }

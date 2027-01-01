@@ -60,6 +60,9 @@ async function run(){
     assert.equal(await doc.count(),0);
     await y26.click();await dec.click();await doc.click();
     assert.equal(await browserPage.locator("iframe").count(),1);
+    assert.equal(await page.locator("#workspace > .panel > .drive-reader-page").count(),1);
+    assert.equal(await page.locator("#dashboard-panel").isVisible(),false);
+    assert.equal(await browserPage.getByRole("heading",{name:"December 2026 agenda"}).count(),1);
     assert.equal(await page.getByRole("button",{name:"Agenda",exact:true}).isVisible(),false);
     await browserPage.getByRole("button",{name:"Back",exact:true}).click();
     await doc.waitFor();

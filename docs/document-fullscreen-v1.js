@@ -19,10 +19,11 @@
  }
  function close(){
   if(!active)return;
-  const {view:v,observer,inerted,attrs}=active;
+  const {view:v,observer,inerted,attrs,ownsPopover}=active;
   active=null;
   observer.disconnect();
-  v.section.classList.remove("document-fullscreen","document-fullscreen-mobile");
+  if(ownsPopover){if(v.section.matches(":popover-open"))v.section.hidePopover();v.section.removeAttribute("popover");}
+  v.section.classList.remove("document-fullscreen","document-fullscreen-mobile","document-edge-reader");
   for(const [name,value] of attrs)if(value===null)v.section.removeAttribute(name);else v.section.setAttribute(name,value);
   for(const node of inerted)node.removeAttribute("inert");
   update(v,false);
@@ -54,15 +55,24 @@
   v.section.classList.add("document-fullscreen");
   // Keep packing viewers on their existing fullscreen path. Apply the
   // mobile viewport correction only to document readers.
-  const mobile=document.body.classList.contains("mobile-basecamp")||window.matchMedia("(max-width:1024px) and (pointer:coarse)").matches;
-  if(mobile&&v.section.matches("#leadership-meetings-content,#leadership-plc-content,.structured-document-page,.google-destination-page")&&!v.section.closest("#packing-panel,.event-resource-packing-list,[data-packing-document]")){
-   v.section.classList.add("document-fullscreen-mobile");
+  const mobile=document.body.classList.contains("mobile-basecamp")||window.matchMedia("(pointer:coarse), (max-width:700px)").matches;
+  if(v.section.matches("#leadership-meetings-content,#leadership-plc-content,.structured-document-page,.google-destination-page")&&!v.section.closest("#packing-panel,.event-resource-packing-list,[data-packing-document]")){
+   v.section.classList.add("document-edge-reader");
+   if(mobile){
+    v.section.classList.add("document-fullscreen-mobile");
+    // Put the same authorized reader in the browser's top layer without
+    // moving its iframe, changing Android display mode or reloading the PDF.
+    if(v.section.showPopover&&!v.section.hasAttribute("popover")){
+     v.section.setAttribute("popover","manual");
+     try{v.section.showPopover();state.ownsPopover=true;}catch{v.section.removeAttribute("popover");}
+    }
+   }
   }
   update(v,true);
   v.button.focus({preventScroll:true});
   // Native fullscreen when permitted; CSS provides the same expanded reading area
   // in installed mobile apps, iOS, and browsers that decline the fullscreen request.
-  if(document.fullscreenEnabled&&v.section.requestFullscreen){
+  if(!v.section.classList.contains("document-fullscreen-mobile")&&document.fullscreenEnabled&&v.section.requestFullscreen){
    try{
     Promise.resolve(v.section.requestFullscreen()).then(()=>{
      if(active===state)state.native=document.fullscreenElement===v.section;

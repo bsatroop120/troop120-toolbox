@@ -1145,7 +1145,8 @@ const basecampReleaseHistory=[
   ["2026-12-31",false,"Integrated PDF reading","Google Docs now open in a seamless PDF view that preserves the original layout. HTML remains optional. Unit administrators can enable a sticky toolbar with page navigation, zoom and fit options.","integrated-pdf-viewer"],
   ["2026-12-31",false,"Refreshed Event Chat","Event discussions have a softer header, member initials, rounded messages, and compact post and like icons. The composer stays at the top with newest messages first.","modern-event-chat-1"],
   ["2026-12-31",false,"Simpler Google Drive folders","Browse compact expandable Google Drive folders below resource buttons, with newer documents first. Back returns to the expanded folder after reading a document. Packing Lists is unchanged.","drive-folder-browser"],
-  ["2026-12-31",false,"Mobile document full screen","Full screen document readers now fill the available mobile display with less surrounding space while retaining print, download, scrolling and zoom. Packing Lists is unchanged.","mobile-fullscreen-2"]
+  ["2026-12-31",false,"Mobile document full screen","Full screen document readers now fill the available mobile display with less surrounding space while retaining print, download, scrolling and zoom. Packing Lists is unchanged.","mobile-fullscreen-2"],
+  ["2026-12-31",false,"Dedicated Drive document pages","Open a file on its own page, expand the reader with compact controls, then return to the same folder. Mobile full screen stays inside the app.","drive-reader-page"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

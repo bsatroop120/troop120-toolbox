@@ -1768,7 +1768,7 @@
       const current=members.flatMap(item=>item.sections.flatMap(group=>group.buttons)).find(candidate=>candidate.id===button.id);
       if(!current||current.kind!=="google-folder")return false;
       const packing=members.some(item=>item.anchor==="packing"&&item.sections.some(group=>group.buttons.some(candidate=>candidate.id===current.id)));
-      return openGoogle({...current,legacyFolder:packing,kind:"google-document",target:links.original,dashboardFolderPath:file.folder_path,label:typeof file.name==="string"?file.name:current.label},live);
+      return openGoogle({...current,legacyFolder:packing,dashboardResourceTarget:current.target,dashboardFileId:file.id,kind:"google-document",target:links.original,dashboardFolderPath:file.folder_path,label:typeof file.name==="string"?file.name:current.label},live);
     }
     return {isGuideRoute:id=>members.some(item=>item.id===id&&isGuidePage(item)),canOpenMemberPage,showMemberPage,assignmentAvailable,openAssignment,restoreFolder,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers,canLeave};
   }
