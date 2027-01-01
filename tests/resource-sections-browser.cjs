@@ -486,7 +486,7 @@ async function advancementWorkspace(engine,mobile){
    return route.abort();
   });
   await page.setContent(source.replace(/<head>/i,'<head><base href="https://fixture.invalid/">'));
-  for(const family of ["styles","advancement-nav","mobile-shell","mobile-section-cards"])await page.addStyleTag({path:"docs/"+activeAsset(family,"css")});
+  for(const family of ["styles","advancement-nav","mobile-shell","mobile-section-cards","section-resource-buttons","scout-portfolio"])await page.addStyleTag({path:"docs/"+activeAsset(family,"css")});
   await page.evaluate(mobile=>{
    const $=id=>document.getElementById(id);
    document.documentElement.dataset.mobilePreview=String(mobile);
@@ -496,47 +496,31 @@ async function advancementWorkspace(engine,mobile){
    if(!$("mobile-bottom-nav")){const bar=document.createElement("nav");bar.id="mobile-bottom-nav";document.body.append(bar);}
    const scout={scout_id:"scout-1",display_name:"Test Scout",can_edit:true};
    const badge={id:"badge-1",scout_id:scout.scout_id,badge_key:"camping",title:"Camping",edition:"camping-2025",effective_from:"2025-01-01",version:1};
-   window.fixture={client:{async rpc(name){
+   window.fixture={icon:()=>{const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.append(document.createElementNS(svg.namespaceURI,"path"));return svg;},
+    navigate:(next,scoutId)=>window.adv.open(next,scoutId),goBack:()=>false,client:{async rpc(name){
+    if(name==="get_toolbox_scout_portfolio_attendance")return {data:{rows:[],types:[]}};
     if(name==="get_toolbox_advancement_access")return {data:{staff:false,scouts:[scout]},error:null};
     if(name==="get_toolbox_scoutbook_advancement")return {data:null,error:null};
     if(name==="get_toolbox_merit_badge_library")return {data:[{...badge,id:"camping"}],error:null};
     throw Error("Unexpected RPC: "+name);
    },from(table){let rows=table==="toolbox_merit_badge_workbooks"?[badge]:[];return {select(){return this;},eq(){return this;},limit(){return this;},then(resolve){return Promise.resolve({data:rows,error:null}).then(resolve);}};}},el:$,message:(id,value)=>{$(id).textContent=value;},getUnit:()=>"fixture-unit",getGeneration:()=>1,getOwnScoutId:()=>scout.scout_id,getActor:()=>scout.scout_id};
   },mobile);
-  for(const family of ["scoutbook-overlay","merit-badge-editions","advancement"])await page.addScriptTag({path:"docs/"+activeAsset(family)});
+  for(const family of ["scoutbook-overlay","merit-badge-editions","login-race","annual-calendar-model","scout-portfolio-output","scout-portfolio","advancement"])await page.addScriptTag({path:"docs/"+activeAsset(family)});
   await page.evaluate(async()=>{window.adv=window.createBasecampAdvancement(window.fixture);await adv.open("rank-overview");});
   const header=page.locator("#advancement-desktop-header"),nav=page.locator("#advancement-navigation");
-  if(mobile){
-   assert.equal(await header.isVisible(),false);
-   assert.equal(await nav.evaluate(e=>e.parentElement.id),"workspace");
-   await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
-   assert.equal(await nav.locator(".mobile-card-groups .mobile-card-group").count(),3);
-   await page.waitForFunction(()=>{const imgs=[...document.querySelectorAll("#advancement-navigation .mobile-card-group img")];return imgs.length===2&&imgs.every(img=>img.complete&&img.naturalWidth>0);});
-   assert.deepEqual(await nav.locator(".mobile-card-group img").evaluateAll(imgs=>imgs.map(img=>img.getAttribute("src"))),["./rank-emblems/rank-advancement.webp","./rank-emblems/merit-badges.webp"]);
-  }else{
-   assert.equal(await nav.evaluate(e=>e.parentElement.id),"advancement-panel");
-   const buttons=header.locator("button[data-advancement-view]");
-   assert.equal(await buttons.count(),3);assert.equal(await header.isVisible(),true);
-   assert.equal(await nav.isVisible(),false);
-   assert.equal(await buttons.nth(0).locator("img").getAttribute("src"),"./rank-emblems/rank-advancement.webp");
-   assert.equal(await buttons.nth(1).locator("img").getAttribute("src"),"./rank-emblems/merit-badges.webp");
-   assert.equal(await page.locator(".rank-overview-row").count(),7);
-   await buttons.nth(1).click();
-   await page.waitForFunction(()=>document.querySelector("#advancement-section-buttons button[data-advancement-view='badges']").getAttribute("aria-pressed")==="true"&&!document.querySelector("#advancement-section-buttons button[data-advancement-view='badges']").disabled);
-   assert.match(await page.locator("#advancement-rank-title").textContent(),/Merit Badges/);
-   assert.match(await page.locator("#advancement-workbooks").textContent(),/Camping/);
-   await buttons.nth(2).click();
-   assert.equal(await nav.isVisible(),true);
-   assert.equal(await page.locator("#advancement-workbook-content").isVisible(),false);
-   assert.equal(await nav.locator('nav[aria-label="Rank advancement"]').isVisible(),false);
-   assert.equal(await nav.locator("#advancement-badge-navigation").isVisible(),false);
-   assert.equal(await page.locator("#scout-study-guide-nav").count(),0);
-   assert.equal(await page.locator("#advancement-resource-links .advancement-resources-empty").isVisible(),true);
-   await buttons.nth(0).click();
-   await page.waitForFunction(()=>document.querySelectorAll(".rank-overview-row").length===7&&!document.querySelector("#advancement-section-buttons button").disabled);
-   assert.equal(await nav.isVisible(),false);
-   assert.equal(await page.locator("#scout-study-guide-content").count(),0);
-  }
+  if(mobile)await page.addScriptTag({path:"docs/"+activeAsset("mobile-section-cards")});
+  assert.equal(await header.isVisible(),false);
+  assert.equal(await nav.isVisible(),false);
+  assert.equal(await page.locator(".av-tile").count(),7);
+  assert.equal(await page.locator(".av-tile strong").first().textContent(),"—");
+  assert.deepEqual(await page.locator(".av-card h3").allTextContents(),["Rank Advancement","Merit Badges","Attendance","Sites & Resources"]);
+  assert.equal(await page.locator("#advancement-resource-links .advancement-resources-empty").isVisible(),true);
+  assert.equal(await page.locator("#scout-study-guide-nav,#scout-study-guide-content").count(),0);
+  await page.locator(".av-blue").getByText("Merit Badges in Progress",{exact:true}).click();
+  await page.getByRole("button",{name:"Merit Badge Catalog & Guidelines"}).click();
+  await page.waitForFunction(()=>document.querySelector("#advancement-workbooks").textContent.includes("Camping"));
+  assert.match(await page.locator("#advancement-rank-title").textContent(),/Merit Badges/);
+  await page.click(".av-workbook-back");await page.waitForSelector(".av-purple");
   // Exercise the current Navigation & Resources member projection on both layouts.
   await page.addScriptTag({path:"docs/"+activeAsset("administration-layout")});
   await page.evaluate(async()=>{
@@ -549,15 +533,13 @@ async function advancementWorkspace(engine,mobile){
    window.hideFixtureResources=async()=>{hidden=true;await editor.load();};
    await editor.load();
   });
-  const resourceTab=mobile?nav.locator('[data-mobile-builtin-group="resources"]'):header.locator('[data-advancement-view="resources"]');
+  const resourceTab=page.locator(".av-purple h3");
   await page.waitForFunction(()=>document.getElementById("advancement-resource-links").getAttribute("aria-label")==="Troop Study Links");
   assert.match(await resourceTab.textContent(),/Troop Study Links/);
-  await resourceTab.click();
   assert.equal(await page.locator("#advancement-configured-resources .resource-center-card").count(),1);
   assert.equal(await page.locator("#advancement-configured-resources .resource-center-card").isVisible(),true);
   assert.equal(await page.locator(".advancement-resources-empty").isVisible(),false);
   await page.evaluate(()=>clearFixtureResources());
-  await resourceTab.click();
   assert.equal(await page.locator("#advancement-configured-resources > *").count(),0);
   assert.equal(await page.locator(".advancement-resources-empty").isVisible(),true);
   await page.evaluate(()=>hideFixtureResources());

@@ -285,7 +285,7 @@ window.BasecampPortfolio=(()=>{
     }
     if(tone==="gold"){attendanceBox=node("div","av-stack");card.append(attendanceBox);draws(undefined);}
     if(tone==="purple"){
-     const nav=el("advancement-resource-links");h.textContent=nav.getAttribute("aria-label")||title;card.append(nav);
+     const nav=el("advancement-resource-links");h.dataset.advancementResourcesHeading="";h.textContent=nav.getAttribute("aria-label")||title;card.append(nav);
      continue;
     }
     const stack=node("div","av-stack av-links");
