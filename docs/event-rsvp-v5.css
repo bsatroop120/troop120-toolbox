@@ -43,7 +43,9 @@
 .rsvp-source-settings{border:1px solid #dce4da;border-radius:7px;margin:12px 0;padding:9px 12px}.rsvp-source-settings p{margin:5px 0 0}.rsvp-source-settings .status:empty{display:none}.rsvp-source-settings .band-meeting-toggle{margin:0}
 
 /* Keep adults and Scouts together within each response card. */
-.rsvp-roster-card .rsvp-roster-subheading{font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:2px;margin:2px 0 3px;line-height:1.3;color:#202b26}
+.rsvp-roster-card .rsvp-roster-subheading{font-size:12px;font-weight:650;text-decoration:none;margin:2px 0 3px;line-height:1.3;color:#202b26}
+.rsvp-roster-label{text-decoration:underline;text-underline-offset:2px}
+.rsvp-roster-group-count{color:inherit;opacity:.87;font-size:calc(1em - .5px);font-weight:400;text-decoration:none}
 .rsvp-roster-section+.rsvp-roster-section{margin-top:10px}
 .rsvp-roster-none{color:#65756a;font-style:italic}
 
