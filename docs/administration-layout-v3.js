@@ -152,7 +152,7 @@
   const nativeCatalog=[
     ["patrols","patrol-tools","patrol-menu","Menu Planning","list",'[data-patrol-target="patrol-menu-planning"]'],
     ["patrols","patrol-tools","patrol-roster","Patrol Roster","people",'[data-patrol-target="patrol-roster-nav"]'],
-    ["desk","information","trip-archive","Trip Details Archive","file","#trip-archive-open"],
+    ["desk","information","trip-archive","Troop History","file","#trip-archive-open"],
     ["desk","information","annual-calendar","Annual Calendar","calendar",'[data-resource-target="resources-annual-calendar-nav"]'],
     ["desk","information","eagles-nest","Eagles Nest","award",'[data-resource-target="resources-eagles-nav"]'],
     ["desk","planning","packing-lists","Packing Lists","pack","#troop-desk-packing"],
@@ -164,6 +164,7 @@
     ["leadership","operations","attendance","Attendance","people",'[data-leadership-card="attendance"]'],
     ["leadership","operations","quartermaster","Quartermaster","pack",'[data-leadership-card="quartermaster"]'],
     ["leadership","operations","historian","Historian","book",'[data-leadership-card="historian"]'],
+    ["leadership","planning","trip-planner","Trip Planner","pack","#leadership-trip-planner"],
     ["leadership","planning","advancement-planning","Advancement Planning","award",'[data-leadership-card="advancement-planning"]'],
     ["leadership","planning","themed-modules","Themed Modules","book",'#leadership-center a.resource-center-card[href*="program-features"]']
   ];
@@ -320,6 +321,8 @@
         }
       }
       const existing=new Set(result.flatMap(item=>item.sections.flatMap(section=>section.buttons.map(button=>button.native))).filter(Boolean));
+      // A configured Trip Planner shortcut already owns its placement; do not seed another.
+      if(result.some(item=>item.sections.some(section=>section.buttons.some(button=>button.kind==="tool"&&button.target==="trip-planner"&&locationOf(button)!=="dashboard"))))existing.add("trip-planner");
       for(const [anchor,slot,key,label,glyph] of [...nativeCatalog].reverse()){
         if(existing.has(key)||!tools[key])continue;
         const section=result.find(item=>item.anchor===anchor)?.sections.find(section=>section.builtin===slot);

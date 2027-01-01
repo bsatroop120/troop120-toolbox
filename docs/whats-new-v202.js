@@ -1146,7 +1146,8 @@ const basecampReleaseHistory=[
   ["2026-12-31",false,"Refreshed Event Chat","Event discussions have a softer header, member initials, rounded messages, and compact post and like icons. The composer stays at the top with newest messages first.","modern-event-chat-1"],
   ["2026-12-31",false,"Simpler Google Drive folders","Browse compact expandable Google Drive folders below resource buttons, with newer documents first. Back returns to the expanded folder after reading a document. Packing Lists is unchanged.","drive-folder-browser"],
   ["2026-12-31",false,"Mobile document full screen","Full screen document readers now fill the available mobile display with less surrounding space while retaining print, download, scrolling and zoom. Packing Lists is unchanged.","mobile-fullscreen-2"],
-  ["2026-12-31",false,"Dedicated Drive document pages","Open a file on its own page, expand the reader with compact controls, then return to the same folder. Mobile full screen stays inside the app.","drive-reader-page"]
+  ["2026-12-31",false,"Dedicated Drive document pages","Open a file on its own page, expand the reader with compact controls, then return to the same folder. Mobile full screen stays inside the app.","drive-reader-page"],
+  ["2026-12-31",false,"Troop History and Trip Planner","The Historian’s archive is now Troop History. Find Trip Planner under PLC & Leadership → Program Planning by default; existing administrator-configured locations are retained.","troop-history-navigation-1"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");

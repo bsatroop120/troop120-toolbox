@@ -221,7 +221,7 @@ async function start() {
     tools:{
       "annual-calendar":administrationTool("Annual Calendar","annual-calendar-panel",null,button=>annualReleaseAvailable&&(button?.native||!el("resources-annual-calendar-nav").hasAttribute("data-administration-hidden"))),
       "eagles-nest":administrationTool("Eagles Nest","eagles-panel",null,button=>button?.native||!el("resources-eagles-nav").hasAttribute("data-administration-hidden")),
-      "trip-planner":administrationTool("Trip Planner","trip-planner-panel"),
+      "trip-planner":{label:"Trip Planner",allowed:()=>allowedPanels.has("trip-planner-panel"),open:({item}={})=>{const target=item&&!item.anchor?{panel:"custom-navigation-panel",tool:item.id,label:item.label}:item?.anchor==="desk"?{panel:"resource-center-panel",label:item.label}:null;return openPanel("trip-planner-panel",null,"troop",null,null,null,null,target)===true;}},
       "electronic-use-policy":administrationTool("Electronic Use Policy","electronic-policy-panel"),
       "camping-gear":administrationTool("Camping Gear","resource-library-panel","camping-gear"),
       "trail-to-eagle":administrationTool("Trail to Eagle","eagle-resources-panel"),
@@ -237,7 +237,7 @@ async function start() {
       "meeting-plans":leadershipDestination("Meeting Plans","meetings"),
       "advancement-planning":leadershipDestination("Advancement Planning","advancement-planning"),
       "themed-modules":{label:"Themed Modules",allowed:()=>allowedPanels.has("leadership-reports-panel"),open:()=>{window.open("https://troopleader.scouting.org/program-features/","_blank","noopener,noreferrer");return true;}},
-      "trip-archive":{label:"Trip Details Archive",allowed:()=>allowedPanels.has("resource-center-panel")&&!el("trip-archive-open").hidden,open:()=>{el("trip-archive-open").click();return true;}},
+      "trip-archive":{label:"Troop History",allowed:()=>allowedPanels.has("resource-center-panel")&&!el("trip-archive-open").hidden,open:()=>{el("trip-archive-open").click();return true;}},
       "certificate-builder":{label:"Troop Certificate Builder",allowed:()=>allowedPanels.has("resource-center-panel")&&resourceLegacyUnit,open:()=>{window.open("https://bsatroop120.github.io/scout-certificate/","_blank","noopener,noreferrer");return true;}},
       "patrol-menu":{label:"Menu Planning",allowed:()=>!!activePatrolId&&allowedPanels.has("patrol-center-panel")&&!el("patrol-center-panel").hidden,open:()=>{el("patrol-menu-planning").click();return true;}},
       "patrol-roster":{label:"Patrol Roster",allowed:()=>!!activePatrolId&&allowedPanels.has("patrol-center-panel")&&!el("patrol-center-panel").hidden,open:()=>{el("patrol-roster-nav").click();return true;}},
@@ -703,7 +703,7 @@ async function start() {
     const panel=el("workspace").querySelector(":scope > .panel");
     if(panel){panel.scrollTop=0;panel.scrollLeft=0;}
   }
-  const subpageParents={"packing-panel":{panel:"resource-center-panel",label:"Troop Desk"}};
+  const subpageParents={"packing-panel":{panel:"resource-center-panel",label:"Troop Desk"},"trip-planner-panel":{panel:"leadership-reports-panel",label:"PLC & Leadership"}};
   let activeSubpageParent=null;
   function openPanel(id,tool=null,mode=null,patrolId=null,resourceDraft=null,packingListId=null,scoutTarget=null,subpageParent=null,folderDetail=null){
     if(id==="leadership-permissions-panel"){id="roles-permissions-panel";tool=null;mode="admin";}
@@ -745,7 +745,7 @@ async function start() {
     const packingPanel=id==="packing-panel",packingCategory=packingPanel&&typeof tool==="string"?tool:null;
     const packingHome=packingPanel&&packingCategory===null;
     const parent=subpageParents[id];
-    if(parent&&!subpageParent)subpageParent=!el("packing-panel").hidden&&activeSubpageParent?activeSubpageParent:parent;
+    if(parent&&!subpageParent)subpageParent=!el(id).hidden&&activeSubpageParent?activeSubpageParent:parent;
     if(packingPanel&&!packingHome)return;
     if(packingHome&&(packingListId||patrolId))return;
     const patrolChecklist=false;
@@ -753,7 +753,7 @@ async function start() {
     const googleAdminPanel=!!adminUnit&&mode==="admin"&&(["electronic-policy-panel","parent-handbook-panel","eagle-resources-admin-panel","trip-drive-admin-panel","google-calendar-admin-panel"].includes(id)||(id==="resource-admin-panel"&&["camping-gear","eagle-source"].includes(tool))||(id==="leadership-reports-panel"&&["plc","meetings"].includes(tool)));
     const resourceAdminPanel=!!adminUnit&&!googleAdminPanel&&(id==="resource-admin-panel"||(mode==="admin"&&id==="venmo-panel"));
     const newParentsPanel=(id==="welcome-panel"||id==="parent-handbook-panel"||id==="orientation-panel"||id==="first-campout-panel")&&!resourceAdminPanel&&mode!=="admin";
-    const resourcesPanel=!resourceAdminPanel&&!newParentsPanel&&mode!=="admin"&&(id==="resource-center-panel"||id==="annual-calendar-panel"||id==="eagles-panel"||id==="trip-planner-panel"||id==="electronic-policy-panel"||id==="eagle-resources-panel"||id==="resource-library-panel"||id==="venmo-panel");
+    const resourcesPanel=!resourceAdminPanel&&!newParentsPanel&&mode!=="admin"&&(id==="resource-center-panel"||id==="annual-calendar-panel"||id==="eagles-panel"||id==="electronic-policy-panel"||id==="eagle-resources-panel"||id==="resource-library-panel"||id==="venmo-panel");
     if(id==="resource-library-panel"&&!resources.hasCategory(tool))return;
     if(id==="resource-admin-panel"&&!resources.isAdminScope(tool))return;
     if(patrolPanel&&!patrolNavRows.some(p=>p.id===patrolId))return;
@@ -772,7 +772,7 @@ async function start() {
     el("administration-workspace").dispatchEvent(new CustomEvent("administration-route-changing"));
     administrationLayout.closeMember();
     activeSubpageParent=parent?subpageParent:null;
-    if(parent){el("packing-parent-back").textContent="Back to "+subpageParent.label;}
+    if(parent){el(id==="trip-planner-panel"?"trip-planner-parent-back":"packing-parent-back").textContent="Back to "+subpageParent.label;}
     if(id==="annual-calendar-panel"){
       annualCalendarBackPanel=annualCalendarReturnTarget(tool,annualCalendarBackPanel,!el("event-details-panel").hidden||!el("annual-calendar-panel").hidden,!el("dashboard-panel").hidden);
       el("annual-calendar-back-label").textContent="Back to "+annualCalendarBackLabels[annualCalendarBackPanel];
@@ -816,7 +816,8 @@ async function start() {
     refreshPatrolAreaPatch();
     if(id!=="all-patrols-panel")el("all-patrols-grid").replaceChildren();
     el("resources-navigation").hidden=true;
-    for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back):not(#packing-parent-back)"))back.hidden=!resourcesPanel||id==="resource-center-panel"||back.parentElement.id!==id;
+    for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back):not(#packing-parent-back):not(#trip-planner-parent-back)"))back.hidden=!resourcesPanel||id==="resource-center-panel"||back.parentElement.id!==id;
+    el("trip-planner-parent-back").hidden=id!=="trip-planner-panel"||!!tool?.eventKey;
     el("new-parents-navigation").hidden=!newParentsPanel;
     el("campout-packing-link").hidden=!allowedPanels.has("packing-panel");
     for(const [button,panel] of [["welcome-nav","welcome-panel"],["parent-handbook-nav","parent-handbook-panel"],["orientation-nav","orientation-panel"],["first-campout-nav","first-campout-panel"]]){if(newParentsPanel&&id===panel)el(button).setAttribute("aria-current","page");else el(button).removeAttribute("aria-current");}
@@ -904,7 +905,7 @@ async function start() {
     }
     for(const navId of ["navigation","admin-navigation","account-navigation"]){
       for(const b of el(navId).querySelectorAll("button")){
-        if(navId==="admin-navigation"?window.BasecampAdminNavigation.selected(b,id,tool,annualReleaseAvailable):packingPanel&&subpageParent?.panel==="custom-navigation-panel"&&b.dataset.administrationNavItem===subpageParent.tool?true:b.dataset.navKey==="resources"?resourcesPanel||packingPanel&&!patrolChecklist&&subpageParent?.panel==="resource-center-panel":b.dataset.navKey==="new-scouts-parents"?newParentsPanel:b.dataset.navKey==="packing"?packingPanel&&!patrolChecklist:b.dataset.patrolId?patrolPanel&&b.dataset.patrolId===activePatrolId:(b.dataset.panel===id||packingPanel&&!patrolChecklist&&b.dataset.panel===subpageParent?.panel)&&(id!=="planned-panel"||b.dataset.tool===tool?.[0]))b.setAttribute("aria-current","page");
+        if(navId==="admin-navigation"?window.BasecampAdminNavigation.selected(b,id,tool,annualReleaseAvailable):(packingPanel||id==="trip-planner-panel")&&subpageParent?.panel==="custom-navigation-panel"&&b.dataset.administrationNavItem===subpageParent.tool?true:b.dataset.navKey==="resources"?resourcesPanel||(packingPanel&&!patrolChecklist||id==="trip-planner-panel")&&subpageParent?.panel==="resource-center-panel":b.dataset.navKey==="new-scouts-parents"?newParentsPanel:b.dataset.navKey==="packing"?packingPanel&&!patrolChecklist:b.dataset.patrolId?patrolPanel&&b.dataset.patrolId===activePatrolId:(b.dataset.panel===id||(packingPanel&&!patrolChecklist||id==="trip-planner-panel")&&b.dataset.panel===subpageParent?.panel)&&(id!=="planned-panel"||b.dataset.tool===tool?.[0]))b.setAttribute("aria-current","page");
         else b.removeAttribute("aria-current");
       }
     }
@@ -931,11 +932,13 @@ async function start() {
   el("packing-parent-back").addEventListener("click",()=>{const p=activeSubpageParent||subpageParents["packing-panel"];openPanel(p.panel,p.tool||null,"troop");});
   el("troop-desk-packing").addEventListener("click",()=>openPanel("packing-panel",null,"troop"));
   el("packing-center-back").addEventListener("click",()=>{const p=activeSubpageParent;if(p?.panel==="event-details-panel")openPanel(p.panel,p.tool,"troop");else openPanel("packing-panel",null,"troop",null,null,null,null,p);});
-  for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back):not(#annual-calendar-back):not(#packing-center-back):not(#packing-parent-back)"))back.addEventListener("click",()=>el("resources-center-nav").click());
+  for(const back of document.querySelectorAll(".resource-back-button:not(#leadership-center-back):not(#annual-calendar-back):not(#packing-center-back):not(#packing-parent-back):not(#trip-planner-parent-back)"))back.addEventListener("click",()=>el("resources-center-nav").click());
   el("annual-calendar-back").addEventListener("click",()=>{if(!el("annual-calendar-panel").hidden)openPanel(annualCalendarBackPanel,null,"troop");});
   for(const card of el("resource-center-panel").querySelectorAll("[data-resource-target]"))card.addEventListener("click",()=>{if(!el("resource-center-panel").hidden&&allowedPanels.has("resource-center-panel"))el(card.dataset.resourceTarget).click();});
   el("resources-eagles-nav").addEventListener("click",()=>openPanel("eagles-panel",null,"troop"));
   el("resources-trip-nav").addEventListener("click",()=>openPanel("trip-planner-panel",null,"troop"));
+  el("leadership-trip-planner").addEventListener("click",()=>el("resources-trip-nav").click());
+  el("trip-planner-parent-back").addEventListener("click",()=>{const p=activeSubpageParent||subpageParents["trip-planner-panel"];openPanel(p.panel,p.tool||null,"troop");});
   el("resources-annual-calendar-nav").addEventListener("click",()=>openPanel("annual-calendar-panel",{annualBack:"resource-center-panel"},"troop"));
   el("band-home-annual-calendar").addEventListener("click",()=>{if(annualReleaseAvailable&&!el("overview-panel").hidden)openPanel("annual-calendar-panel",{annualBack:"overview-panel"},"troop");});
   el("resource-admin-library-nav").addEventListener("click",()=>openPanel("resource-admin-panel",null,"admin"));
@@ -4459,7 +4462,7 @@ async function start() {
     for(const tool of troopTools)addPlanned(tool,"navigation");
     if(tripAllowed)allowedPanels.add("trip-planner-panel");
     el("resources-trip-nav").hidden=!tripAllowed;
-    el("resource-center-panel").querySelector('[data-resource-target="resources-trip-nav"]').hidden=!tripAllowed;
+    el("leadership-trip-planner").hidden=!tripAllowed;
     const patrolNavigationReady=loadPatrolNavigation(ticket);
     bandUnit=unit.id;bandCanRefresh=ownRoles.includes("admin")&&member.member_type==="adult"&&unit.slug==="troop-120";
     nextOuting.open();
