@@ -382,7 +382,7 @@
         if(button.kind==="tool")result=tools[button.target].open({item,section,button:current});
         else if(button.kind==="packing-list")result=openPacking(button.target);
         else if(referenceKinds.has(button.kind))result=openResource(button.target,!!current.structured);
-        else if(isGoogleDestination(button))result=openGoogle(current,()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&members.some(entry=>entry.id===item.id&&entry.sections.some(group=>group.id===section.id&&group.buttons.some(b=>b.id===button.id&&b.kind===button.kind&&b.target===button.target))));
+        else if(isGoogleDestination(button))result=openGoogle(item.anchor==="packing"?{...current,legacyFolder:true}:current,()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&assignmentAvailable(current));
         else {const url=safeDestinationUrl(button.kind,button.target);if(!url)return;root.open(url,"_blank","noopener,noreferrer");result=true;}
         const complete=success=>{if(success!==false&&unit===getUnit()&&generation===getGeneration()&&actor===getActor())activate(item,section,button);};
         if(result&&typeof result.then==="function")void result.then(complete).catch(()=>{});
@@ -547,7 +547,7 @@
       if(activeDestination&&!members.some(item=>item.id===activeDestination.item&&item.sections.some(section=>section.id===activeDestination.section&&section.buttons.some(button=>button.id===activeDestination.button&&destinationAvailable(button)))))activeDestination=null;
       if(activePage&&!panel.hidden){
         const item=members.find(entry=>entry.id===activePage);
-        if(item){panel.replaceChildren(memberPage(item));for(const link of doc.querySelectorAll('[data-administration-nav-item="'+item.id+'"]'))link.setAttribute("aria-current","page");}
+        if(item){const openFolder=panel.querySelector(":scope > .google-destination-page[data-drive-folder-browser]");panel.replaceChildren(memberPage(item),...(openFolder?[openFolder]:[]));for(const link of doc.querySelectorAll('[data-administration-nav-item="'+item.id+'"]'))link.setAttribute("aria-current","page");}
         else {activePage=null;panel.replaceChildren(make("p","This page is no longer available."));}
       }
       for(const block of doc.querySelectorAll("[data-administration-extension]"))block.remove();
@@ -1739,11 +1739,24 @@
       if(current.kind==="tool")return tools[current.target]?.open?.()??false;
       if(current.kind==="packing-list")return openPacking(current.target);
       if(referenceKinds.has(current.kind))return openResource(current.target,!!current.structured);
-      if(isGoogleDestination(current))return openGoogle(current,live);
+      if(isGoogleDestination(current)){
+        const item=members.find(entry=>entry.sections.some(group=>group.buttons.some(candidate=>candidate.id===current.id)));
+        return openGoogle(item?.anchor==="packing"?{...current,legacyFolder:true}:current,live);
+      }
       const url=safeDestinationUrl(current.kind,current.target);
       if(!url)return false;
       root.open(url,"_blank","noopener,noreferrer");
       return true;
+    }
+    function restoreFolder(detail){
+      const item=members.find(entry=>entry.sections.some(group=>group.buttons.some(candidate=>candidate.id===detail.id)));
+      const section=item?.sections.find(group=>group.buttons.some(candidate=>candidate.id===detail.id));
+      const button=section?.buttons.find(candidate=>candidate.id===detail.id);
+      if(!button||item.anchor==="packing"||button.kind!=="google-folder"||button.target!==detail.target||!assignmentAvailable(button))return false;
+      const unit=getUnit(),generation=getGeneration(),actor=getActor();
+      const opened=openGoogle(button,()=>unit===getUnit()&&generation===getGeneration()&&actor===getActor()&&assignmentAvailable(button),detail);
+      if(opened)activate(item,section,button);
+      return opened;
     }
     async function openDashboardFile(button,file){
       const links=root.BasecampGoogleDestinationLinks?.fileLinks(file);
@@ -1756,8 +1769,9 @@
       if(!current||current.kind!=="google-folder")return false;
       return openGoogle({...current,kind:"google-document",target:links.original,dashboardFolderPath:file.folder_path,label:typeof file.name==="string"?file.name:current.label},live);
     }
-    return {isGuideRoute:id=>members.some(item=>item.id===id&&isGuidePage(item)),canOpenMemberPage,showMemberPage,assignmentAvailable,openAssignment,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers,canLeave};
+    return {isGuideRoute:id=>members.some(item=>item.id===id&&isGuidePage(item)),canOpenMemberPage,showMemberPage,assignmentAvailable,openAssignment,restoreFolder,openDashboardFile,load, reset, closeMember, renderExtension, repositionBranches, refreshMembers,canLeave};
   }
 
   root.createBasecampAdministrationLayout = create;
 })(window);
+
