@@ -8,8 +8,9 @@ test("Resource Center routes all remaining resource entries and retires Uniform 
  const nav=html.match(/<aside id="resources-navigation"[\s\S]*?<\/aside>/)[0];
  assert.match(nav,/<nav><button type="button" id="resources-center-nav"/);
  const panel=html.match(/<section id="resource-center-panel"[\s\S]*?<\/section>/)[0];
- const required=["resources-annual-calendar-nav","resources-eagles-nav","resources-trip-nav","resources-road-eagle-nav","resources-venmo-nav"];
+ const required=["resources-annual-calendar-nav","resources-eagles-nav","resources-road-eagle-nav","resources-venmo-nav"];
  for(const target of required){assert.ok(nav.includes('id="'+target+'"'));assert.ok(panel.includes('data-resource-target="'+target+'"'));}
+ assert.ok(nav.includes('id="resources-trip-nav"')&&!panel.includes('data-resource-target="resources-trip-nav"'),"Trip Planner route remains but card moves to PLC & Leadership");
  for(const target of ["resources-policy-nav","resources-camping-nav"]){assert.ok(nav.includes('id="'+target+'"'),"Preserve underlying destination");assert.ok(!panel.includes('data-resource-target="'+target+'"'),"Retired native card cannot reappear");}
  for(const match of panel.matchAll(/data-resource-target="([^"]+)"/g))assert.ok(nav.includes('id="'+match[1]+'"'),"Missing submenu destination "+match[1]);
  assert.ok(app.includes('allowedPanels.has("resource-center-panel")')&&app.includes('el(card.dataset.resourceTarget).click()'));
@@ -172,3 +173,17 @@ test("Retired native shortcuts are not seeded; shared destinations and Dashboard
  assert.equal(api.locationOf(dashboard),"dashboard");
 });
 
+
+test("Troop History and Trip Planner preserve destination keys and default placement",()=>{
+ const html=read("index.html"),app=read(activeAsset("app-email-auth","js")),layout=read(activeAsset("administration-layout","js"));
+ const desk=html.match(/<section id="resource-center-panel"[\s\S]*?<\/section>/)[0];
+ const program=html.match(/data-resource-builtin-section="program-planning"[\s\S]*?<\/div><\/div>/)[0];
+ assert.match(desk,/id="trip-archive-open"[^>]*><span[^>]*>Troop History<\/span>/);
+ assert.match(html,/id="trip-archive-heading">Troop History<\/h2>/);
+ assert.match(program,/id="leadership-trip-planner"[^>]*>[\s\S]*?Trip Planner/);
+ assert.equal((html.match(/id="leadership-trip-planner"/g)||[]).length,1);
+ assert.match(layout,/\["desk","information","trip-archive","Troop History"/);
+ assert.match(layout,/\["leadership","planning","trip-planner","Trip Planner"/);
+ assert.match(app,/el\("leadership-trip-planner"\)\.hidden=!tripAllowed/);
+ assert.match(app,/el\("leadership-trip-planner"\)\.addEventListener\("click",\(\)=>el\("resources-trip-nav"\)\.click\(\)\)/);
+});

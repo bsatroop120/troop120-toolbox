@@ -61,7 +61,8 @@
   if(id==="event-details-panel")return ["annual-calendar-panel","dashboard-panel","overview-panel"].includes(tool?.back)?tool.back:"overview-panel";
   if(id==="leadership-reports-panel")return "leadership:"+ (leadershipSections.has(tool)?tool:"home");
   if(["patrol-center-panel","patrol-roster-panel","meal-planning-panel"].includes(id))return "dashboard-panel";
-  if(["resource-library-panel","trip-planner-panel"].includes(id))return "resource-center-panel";
+  if(id==="trip-planner-panel")return args[7]?.panel==="resource-center-panel"?"resource-center-panel":"leadership:home";
+  if(id==="resource-library-panel")return "resource-center-panel";
   return staticPanels.has(id)?id:"dashboard-panel";
  }
  function decode(value){

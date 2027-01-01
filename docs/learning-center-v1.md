@@ -25,7 +25,7 @@ Open **New Scouts & Parents** together. Review the orientation, find the meeting
 
 ### Find a tool
 
-On a computer, start with the left navigation. On a phone, open the navigation menu. Select a page, then choose a section or a labeled button. Your troop can change labels, order and visibility. Some tools appear only for assigned positions.
+On a computer, start with the left navigation. On a phone, open the navigation menu. Select a page, then choose a section or a labeled button. By default, **Trip Planner** is under **PLC & Leadership → Program Planning**, and **Troop History** (the Historian’s records) is under **Troop Desk → Troop Information**. Your troop can change labels, order and visibility. Some tools appear only for assigned positions.
 
 The profile menu holds personal settings and the Learning Center. **Quick Access** on the Dashboard gives you shortcuts to frequently used tools.
 
