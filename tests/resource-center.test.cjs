@@ -92,7 +92,7 @@ test("Google Drive File recognizes full Google file URLs and rejects unsafe or f
  for(const bad of ["https://drive.google.com/drive/folders/"+id,"http://docs.google.com/document/d/"+id,"https://docs.google.com.invalid/document/d/"+id,"https://user@docs.google.com/document/d/"+id,"https://docs.google.com/spreadsheets/d/"+id+"/edit?gid=1#gid=2","https://drive.google.com/open?id="+id+"&id=another-file-id","https://docs.google.com/document/d/"+id+"/edit?resourcekey=a&resourcekey=b"])assert.equal(fileUrlLinks(bad),null,bad);
 });
 
-test("Google folder viewer navigates nested paths, previews documents and ignores stale responses",async()=>{
+test("Packing Lists legacy Google folder viewer navigates nested paths, previews documents and ignores stale responses",async()=>{
  class Element{
   constructor(tag){this.tagName=tag;this.children=[];this.textContent="";this.attrs={};this.hidden=false;this.isConnected=true;this.classList={add(){},remove(){}};}
   append(...nodes){this.children.push(...nodes);}
@@ -108,6 +108,7 @@ test("Google folder viewer navigates nested paths, previews documents and ignore
   remove(){this.isConnected=false;}
  }
  const source=new Element("section"),workspace=new Element("main"),container=new Element("div"),dialog=new Element("dialog");
+ source.id="packing-panel"; // The original navigation is deliberately retained here.
  workspace.append(source);
  const document={activeElement:new Element("button"),createElement:t=>new Element(t),createTextNode:t=>t,querySelector:()=>workspace,addEventListener(){}};
  container.ownerDocument=document;
@@ -170,3 +171,4 @@ test("Retired native shortcuts are not seeded; shared destinations and Dashboard
  assert.equal(api.fits({display:"nav"},dashboard),true);
  assert.equal(api.locationOf(dashboard),"dashboard");
 });
+
