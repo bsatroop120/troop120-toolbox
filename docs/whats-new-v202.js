@@ -1157,7 +1157,7 @@ const basecampReleaseHistory=[
   ["2027-01-01",false,"Patrol resources and icons","Patrol pages use consistent operation icons and administrators can add Sites & Resources buttons for all patrols or selected patrols.","patrol-resources"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
-  const dialog=el("whats-new-dialog"),list=el("whats-new-history"),planned=el("whats-next"),plannedToggle=el("whats-next-toggle");
+  const dialog=el("whats-new-dialog"),list=el("whats-new-history");
   let returnFocus=null;
   const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   function render(){
@@ -1186,7 +1186,7 @@ window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   function open(fromMenu=false){
     if(!canOpen()||dialog.open)return;
     returnFocus=fromMenu==="header"?el("header-whats-new"):fromMenu?el("account-toggle"):el("profile-whats-new");
-    closeAccount();planned.open=false;render();dialog.showModal();el("whats-new-body").scrollTop=0;el("whats-new-close").focus();
+    closeAccount();render();dialog.showModal();el("whats-new-body").scrollTop=0;el("whats-new-close").focus();
   }
   function addMenu(){
     if(!canOpen())return;
@@ -1200,14 +1200,12 @@ window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
     el("header-whats-new").hidden=false;
   }
   function reset(){
-    returnFocus=null;planned.open=false;el("profile-whats-new").hidden=true;el("header-whats-new").hidden=true;if(dialog.open)dialog.close();list.replaceChildren();
+    returnFocus=null;el("profile-whats-new").hidden=true;el("header-whats-new").hidden=true;if(dialog.open)dialog.close();list.replaceChildren();
   }
   for(const id of ["whats-new-close","whats-new-done"])el(id).addEventListener("click",()=>dialog.close());
   el("profile-whats-new").addEventListener("click",()=>open());
   el("header-whats-new").addEventListener("click",()=>open("header"));
-  dialog.addEventListener("click",event=>{if(planned.open&&!planned.contains(event.target))planned.open=false;});
-  dialog.addEventListener("keydown",event=>{if(planned.open&&event.key==="Escape"){event.preventDefault();event.stopPropagation();planned.open=false;plannedToggle.focus();}});
-  dialog.addEventListener("close",()=>{planned.open=false;const target=returnFocus;returnFocus=null;if(target?.isConnected&&!target.hidden)target.focus();});
+  dialog.addEventListener("close",()=>{const target=returnFocus;returnFocus=null;if(target?.isConnected&&!target.hidden)target.focus();});
   return {addMenu,reset};
 };
 
