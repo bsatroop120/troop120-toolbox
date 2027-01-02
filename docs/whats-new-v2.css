@@ -30,26 +30,4 @@
 #profile-panel .profile-whats-new-actions button{width:auto;min-height:38px;margin:0;padding:8px 13px;font-size:13px}
 @media(max-width:550px){#whats-new-dialog{width:calc(100% - 16px);max-height:calc(100dvh - 20px)}.whats-new-header{padding:16px}.whats-new-body{padding:14px 16px}.whats-new-footer{padding:10px 16px}#whats-new-title{font-size:25px}.whats-new-entry{padding:8px 9px}.whats-new-milestone{padding:11px}.whats-new-milestone h4{font-size:16px}}
 
-/* The roadmap is a compact disclosure inside the existing native dialog. */
-#whats-new-dialog .whats-new-summary{position:relative;display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;gap:12px}
 #whats-new-dialog .whats-new-summary-dates{display:flex;flex-direction:column;gap:4px;min-width:0}
-#whats-next{flex:none;max-width:47%;margin:0}
-#whats-next-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:38px;box-sizing:border-box;padding:8px 13px;border:1px solid var(--theme-border,#c7d6cb);border-radius:7px;background:var(--theme-surface,#edf3ec);color:#173b32;font-size:13px;font-weight:750;line-height:1.3;list-style:none;cursor:pointer;white-space:nowrap}
-#whats-next-toggle::-webkit-details-marker{display:none}
-#whats-next-toggle::after{content:"";width:7px;height:7px;flex:none;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 1px 4px}
-#whats-next[open]>#whats-next-toggle::after{transform:rotate(225deg);margin:4px 1px 0}
-#whats-next-toggle:focus-visible,#whats-next-plans:focus-visible{outline:2px solid #b99a54;outline-offset:2px}
-#whats-next-plans{position:absolute;top:calc(100% - 6px);right:0;z-index:8;width:min(100%,500px);box-sizing:border-box;max-height:min(54vh,440px);max-height:min(54dvh,440px);overflow:auto;overscroll-behavior:contain;padding:16px 18px;background:#fff;color:#202b26;border:1px solid var(--theme-border,#c7d6cb);border-top:3px solid #b99a54;border-radius:9px;box-shadow:0 8px 26px #10251e33}
-#whats-next:not([open])>#whats-next-plans{display:none}
-#whats-next-plans h3{margin:0 0 6px;font-size:18px;line-height:1.3;color:#173b32}
-#whats-next-plans h4{margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--theme-border,#dfe7dc);font-size:13px;line-height:1.4;color:#173b32}
-#whats-next-plans .whats-next-intro{margin:0;font-size:12px;line-height:1.5;color:#52615a}
-#whats-next-plans ul{margin:0 0 12px;padding-left:18px;display:grid;gap:8px;list-style:disc}
-#whats-next-plans li{font-size:13px;line-height:1.5;overflow-wrap:anywhere;color:inherit}
-#whats-next-plans li strong{color:inherit;font-size:inherit}
-:root[data-basecamp-appearance="dark"] #whats-next-toggle{background:var(--night-surface);color:var(--night-text);border-color:var(--night-border)}
-:root[data-basecamp-appearance="dark"] #whats-next-plans{background:var(--night-panel);color:var(--night-text);border-color:var(--night-border);border-top-color:#b99a54;box-shadow:0 8px 26px #0006}
-:root[data-basecamp-appearance="dark"] #whats-next-plans :is(h3,h4){color:var(--night-text)}
-:root[data-basecamp-appearance="dark"] #whats-next-plans .whats-next-intro{color:var(--night-muted)}
-@media(max-width:550px){#whats-new-dialog .whats-new-summary{gap:8px}#whats-next-toggle{min-height:44px;padding:8px 10px;gap:9px}#whats-next-plans{width:100%;padding:14px;max-height:min(52dvh,410px)}}
-@media(max-height:440px){#whats-next-plans{max-height:none;position:static;width:100%;box-shadow:none;margin-top:8px}#whats-new-dialog .whats-new-summary{flex-wrap:wrap}#whats-next[open]{max-width:none;width:100%}}
