@@ -8236,6 +8236,6 @@
       "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
     ],
     "test": "supabase/tests/20270101230000b_patrol_resource_visibility.sql",
-    "git_blob": "d77a6aee09ef046192aada8c5b6aa96cbfe7862e"
+    "git_blob": "0221f6dfd12920784c3b50e3e35ca5abfe531efd"
   }
 ]

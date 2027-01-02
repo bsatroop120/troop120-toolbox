@@ -250,8 +250,10 @@ begin
     where b ? 'native' or (b->>'kind'='tool' and b->>'target'='trip-planner' and coalesce(b->>'display','page')<>'dashboard');
   if p_edit then
     legacy_hidden:=coalesce((select to_jsonb(hidden) from toolbox_private.admin_navigation_visibility where unit_id=p_unit_id),'[]'::jsonb);
-    return jsonb_build_object('revision',coalesce(saved.revision,0),'items',coalesce(saved.items,'[]'),
-      'patrols',coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'active',p.active) order by lower(p.name),p.id) from public.patrols p where p.unit_id=p_unit_id),'[]'::jsonb))
+    return jsonb_build_object('revision',coalesce(saved.revision,0),'items',coalesce(saved.items,'[]'))
+      ||case when exists(select 1 from public.patrols p where p.unit_id=p_unit_id) then
+        jsonb_build_object('patrols',(select jsonb_agg(jsonb_build_object('id',p.id,'name',p.name,'active',p.active) order by lower(p.name),p.id) from public.patrols p where p.unit_id=p_unit_id))
+        else '{}'::jsonb end
       ||case when jsonb_array_length(legacy_hidden)>0 then jsonb_build_object('legacyHidden',legacy_hidden) else '{}'::jsonb end;
   end if;
   for item in select value from jsonb_array_elements(saved.items) loop
