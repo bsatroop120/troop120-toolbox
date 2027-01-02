@@ -39,7 +39,7 @@ begin
  perform set_config('request.jwt.claim.sub',current_setting('patrol_resource.a'),true);
  r:=public.get_toolbox_admin_navigation_layout(u,false);
  if r::text not like '%Selected Guide%' or r::text not like '%All Guide%' or r?'patrols' then raise exception 'Authorized Scout scope missing';end if;
- begin perform public.save_toolbox_admin_navigation_layout(u,1,items);raise exception 'Scout write allowed';exception when insufficient_privilege then null;end;
+ begin perform public.save_toolbox_admin_navigation_layout(u,1,items);raise exception 'Scout write allowed';exception when insufficient_privilege then null;when raise_exception then if sqlerrm<>'Unit administration permission required' then raise;end if;end;
  perform set_config('request.jwt.claim.sub',current_setting('patrol_resource.b'),true);
  r:=public.get_toolbox_admin_navigation_layout(u,false);
  if r::text like '%Selected Guide%' or r::text like '%example.invalid/selected%' or r::text not like '%All Guide%' then raise exception 'Other patrol received selected destination';end if;

@@ -1107,9 +1107,7 @@ async function start() {
     const countCall=++patrolCountSeq,unit=mealUnit,ticket=generation;
     // The RPC is the authority; never derive access from visible roster rows.
     const model=window.BasecampPatrolNavigation.model(rows,patrolNavRoles,patrolNavMemberType,ownPatrolId);
-    const changed=JSON.stringify(patrolNavRows.map(p=>p.id))!==JSON.stringify(model.patrols.map(p=>p.id));
     patrolNavRows=model.patrols;
-    if(changed)void administrationLayout.refreshMembers();
     const group=el("navigation").querySelector('[data-nav-key="menus"]');
     if(!group)return;
     group.replaceChildren();group.hidden=!patrolNavRows.length&&!failed&&!model.staff;
@@ -1181,11 +1179,13 @@ async function start() {
       // Live access is still checked on resume, but unchanged navigation
       // need not be rebuilt while its count cache is fresh.
       if(signature!==patrolAccessSignature||Date.now()-patrolRenderedAt>=300000){
+        const changed=signature!==patrolAccessSignature;
         setPatrolNavigation(data.patrols);patrolAccessSignature=signature;patrolRenderedAt=Date.now();
+        if(changed)void administrationLayout.refreshMembers();
       }
     }catch(error){if(seq===patrolNavLoad&&ticket===generation&&unit===mealUnit){
       if(patrolAccessSignature!==null&&temporaryAccessFailure(error))return;
-      patrolNavRoles=[];allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");setPatrolNavigation([],true);}}
+      patrolNavRoles=[];allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");setPatrolNavigation([],true);void administrationLayout.refreshMembers();}}
   }
   let resumeAccessCheck=null;
   function resumeNavigationAccess(){
