@@ -176,3 +176,6 @@
 #main#main #workspace #patrol-center-panel #patrol-home-grid .resource-center-card>svg{box-sizing:border-box!important;display:block!important;width:32px!important;height:32px!important;padding:6px!important;background:var(--av-tint)!important;color:var(--av-accent)!important;border-radius:7px!important;flex:none!important}
 #main#main #workspace #patrol-center-panel #patrol-home-grid .resource-center-card .resource-center-name{color:var(--av-ink)!important;font-size:13px!important;font-weight:600!important;text-align:left!important;white-space:normal!important}
 #main#main #workspace #patrol-center-panel #patrol-home-grid .resource-center-card:is([hidden],[data-administration-native-managed],[data-administration-hidden],[data-administration-generic-suppressed]){display:none!important}
+
+/* Custom patrol columns use the shared resource palette and existing card dimensions. */
+#patrol-center-panel #patrol-home-grid .av-card[data-resource-tone]{--av-tint:var(--resource-tint);--av-line:var(--resource-edge);--av-accent:var(--resource-icon);--av-paper:var(--resource-surface);--av-ink:var(--resource-ink)}

@@ -419,4 +419,4 @@ Administrators can review the verified BSA ID and effective Join Date in Member 
 
 ### Patrol resource buttons
 
-In Administration → Navigation & Resources → Patrols, use Sites & Resources to add a link or resource. Patrol Visibility defaults to Select All, including future patrols. Deselect individual patrols to target only the remaining selected patrols. Selected-patrol buttons appear on patrol pages only; existing resource and destination permissions still apply.
+In Administration → Navigation & Resources → Patrols, use Sites & Resources to add a link or resource, or Add Section to create another patrol column. Patrol Visibility on custom sections and resource buttons defaults to Select All, including future patrols. Deselect individual patrols to target only the remaining selected patrols. Selected-patrol sections and buttons appear on patrol pages only. A button in a selected-patrol section is visible only when both settings permit it. Existing audience and destination permissions still apply.

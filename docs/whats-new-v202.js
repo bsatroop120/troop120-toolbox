@@ -1154,7 +1154,8 @@ const basecampReleaseHistory=[
   ["2027-01-01",false,"Patrol attendance reports","Patrol members and linked parents can see their patrol’s meeting and activity attendance, sort Scouts and print reports. Recorded attendance now counts eligible unmarked Scouts as absent consistently across reports and the Leaderboard.","patrol-attendance-1"],
   ["2027-01-01",false,"Patrol attendance details","Select an event in the patrol meeting or activity report to see its historical attended and absent Scouts. Sort events, filter activity types and return to your previous selections.","patrol-attendance-2"],
   ["2027-01-01",false,"Attendance eligibility and member join dates","Member details show verified BSA IDs and join dates from Scoutbook. Administrators can override a troop join date; attendance excludes earlier events and patrol summaries show clear percentages.","member-join-dates-1"],
-  ["2027-01-01",false,"Patrol resources and icons","Patrol pages use consistent operation icons and administrators can add Sites & Resources buttons for all patrols or selected patrols.","patrol-resources"]
+  ["2027-01-01",false,"Patrol resources and icons","Patrol pages use consistent operation icons and administrators can add Sites & Resources buttons for all patrols or selected patrols.","patrol-resources"],
+  ["2027-01-01",false,"Custom patrol sections","Administrators can add separate patrol resource columns and select which patrols can see each section. Button visibility continues to apply within each section.","patrol-sections"]
 ];
 window.createBasecampWhatsNew=function({el,icon,canOpen,closeAccount}){
   const dialog=el("whats-new-dialog"),list=el("whats-new-history");
