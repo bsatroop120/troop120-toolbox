@@ -21,6 +21,8 @@ module.exports=async function(browser){
  const home=page.locator("#patrol-home-grid"),report=page.locator("#patrol-attendance-report");
  assert.match(await home.innerText(),/33.3%/);assert.match(await home.innerText(),/75%/);assert.doesNotMatch(await home.innerText(),/1 of 3|3 of 4/);
  assert.equal(await home.locator(".av-resource").count(),3);
+ const styles=await home.locator("#patrol-tools-grid .resource-center-card:not([hidden])").first().evaluate(b=>({bg:getComputedStyle(b).backgroundColor,icon:getComputedStyle(b.querySelector("svg")).color,iconBg:getComputedStyle(b.querySelector("svg")).backgroundColor,width:b.querySelector("svg").getBoundingClientRect().width}));
+ assert.notEqual(styles.icon,styles.iconBg,"Patrol operation icons contrast with their tinted background");assert.equal(styles.width,32);
  for(const width of [1280,768,390,320]){
   await page.setViewportSize({width,height:820});assert.ok(await home.evaluate(n=>n.scrollWidth<=n.clientWidth+2),"Patrol home overflow at "+width);
  }

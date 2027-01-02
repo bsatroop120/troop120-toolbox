@@ -170,3 +170,9 @@
 #manage-dialog .member-join-controls input{width:auto;max-width:100%;min-width:0}
 #manage-dialog .member-join-details button{width:auto;min-height:30px;padding:4px 9px;font-size:12px}
 @media(max-width:520px){#manage-dialog .member-identity-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Patrol operations and configured resources use the same neutral, tinted-icon buttons as attendance. */
+#main#main #workspace #patrol-center-panel #patrol-home-grid .resource-center-card:not([hidden]){display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-height:52px!important;padding:8px 10px!important;gap:9px!important;border-radius:8px!important;background:var(--av-paper)!important;color:var(--av-ink)!important;border:1px solid var(--av-line)!important;box-shadow:none!important;text-decoration:none!important}
+#main#main #workspace #patrol-center-panel #patrol-home-grid .resource-center-card>svg{box-sizing:border-box!important;display:block!important;width:32px!important;height:32px!important;padding:6px!important;background:var(--av-tint)!important;color:var(--av-accent)!important;border-radius:7px!important;flex:none!important}
+#main#main #workspace #patrol-center-panel #patrol-home-grid .resource-center-card .resource-center-name{color:var(--av-ink)!important;font-size:13px!important;font-weight:600!important;text-align:left!important;white-space:normal!important}
+#main#main #workspace #patrol-center-panel #patrol-home-grid .resource-center-card:is([hidden],[data-administration-native-managed],[data-administration-hidden],[data-administration-generic-suppressed]){display:none!important}

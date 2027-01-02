@@ -1,6 +1,6 @@
 "use strict";
 (function (root) {
-  const icons = ["home","calendar","image","people","pack","list","award","book","settings","file","video","link","checklist","star"];
+  const icons = ["home","calendar","image","people","pack","list","award","book","settings","file","video","link","checklist","star","menu"];
   const audiences = [["everyone","Everyone"],["scout","Scouts"],["parent","Parents / Guardians"],["leader","Adult Leaders"],["admin","Administrators"]];
   const kinds = [
     ["tool","Existing BASE C.A.M.P. Tool"],["resource","Resource page"],["structured-document","Structured Document"],["uploaded-documents","Uploaded documents"],
@@ -35,7 +35,8 @@
     ? "Everyone" : entry.roles.map(role=>audiences.find(([value])=>value===role)?.[1]||"Configured audience").join(", ");
   const countLabel = (count, noun) => count+" "+noun+(count===1?"":"s");
   const audienceAllows=(entry,audience)=>!entry.hidden&&(!entry.roles||audience==="everyone"||entry.roles.includes("everyone")||entry.roles.includes(audience));
-  const fits=(section,button)=>["page","nav"].every(surface=>!onSurface(button,surface)||onSurface(section,surface));
+  const patrolAllows=(button,patrol)=>!Array.isArray(button.patrolIds)||!!patrol&&button.patrolIds.includes(patrol);
+  const fits=(section,button)=>(!Array.isArray(button.patrolIds)||onSurface(section,"page"))&&["page","nav"].every(surface=>!onSurface(button,surface)||onSurface(section,surface));
   function visibleGroups(item,surface,audience="everyone",canOpen=()=>true){
     if(!audienceAllows(item,audience))return [];
     return item.sections.filter(section=>audienceAllows(section,audience)&&onSurface(section,surface)).map(section=>({
@@ -57,7 +58,7 @@
     destination.buttons.splice(index,0,button);
     return true;
   }
-  root.BasecampNavigationPlacement={locationOf,onSurface,fits,visibleGroups,relocateButton};
+  root.BasecampNavigationPlacement={locationOf,onSurface,fits,visibleGroups,relocateButton,patrolAllows};
   const urlLabels={"google-document":"Google Drive file URL","google-folder":"Google Drive folder URL",website:"Website URL",video:"Video URL"};
   const validId=value=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
   function safeDestinationUrl(kind,value){
@@ -104,7 +105,8 @@
       ["quick-access","Quick Access","#dashboard-quick-customize","article"]
     ],
     patrols: [
-      ["patrol-tools","Patrol Tools","#patrol-tools-grid",null,["Menu Planning","Patrol Roster"]]
+      ["patrol-tools","Patrol Operations","#patrol-tools-grid",null,["Menu Planning","Patrol Roster"]],
+      ["patrol-sites","Sites & Resources","#patrol-configured-resources"]
     ],
     packing: [
       ["directory","Packing List Directory"]
@@ -150,7 +152,7 @@
   const legacyAreas={"troop-desk":"desk","packing-lists":"packing","plc-leadership":"leadership","advancement":"advancement","new-scouts-parents":"new"};
   // Existing protected hosts, kept separate from destination attachment selectors.
   const nativeCatalog=[
-    ["patrols","patrol-tools","patrol-menu","Menu Planning","list",'[data-patrol-target="patrol-menu-planning"]'],
+    ["patrols","patrol-tools","patrol-menu","Menu Planning","menu",'[data-patrol-target="patrol-menu-planning"]'],
     ["patrols","patrol-tools","patrol-roster","Patrol Roster","people",'[data-patrol-target="patrol-roster-nav"]'],
     ["desk","information","trip-archive","Troop History","file","#trip-archive-open"],
     ["desk","information","annual-calendar","Annual Calendar","calendar",'[data-resource-target="resources-annual-calendar-nav"]'],
@@ -179,7 +181,7 @@
   };
 
   function create({isGuidePage=()=>false,isGuideButton=()=>false,openGuides=()=>false,client, getCache=()=>null, getUnit, getAdminUnit, getGeneration, tools, icon, editor, nav, panel,
-                   enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null, readNavOrder=null, writeNavOrder=null, afterNavRender=()=>{}}) {
+                   enter, listResources, openResource, openGoogle=()=>false, listPacking=async()=>[], listPlacements=async()=>[], openPacking=()=>{}, manageDocuments=null, getActor=()=>null, readNavOrder=null, writeNavOrder=null, afterNavRender=()=>{}, getPatrol=()=>null}) {
     const doc = editor.ownerDocument;
     editor.classList.add("administration-visual-editor");
     const make = (tag, label, className) => {
@@ -251,7 +253,7 @@
     let revision = 0, serial = 0, loaded = false, busy = false;
     let loadScope=null;
     let membersReady=false;
-    let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [];
+    let selected = defaultSelection, baseline = [], draft = [], members = [], resourceOptions = [], packingOptions=[], placements=[], suppressed = [], patrolOptions=[];
     let catalogWarning="",editSession=0,catalogRequest=0,legacyHidden=[],managedNative=[];
     let navSaved=null,navDraft=null,navSaving=false;
     const navKeys={upcoming:"overview-panel",pictures:"pictures",patrols:"menus",leadership:"leadership-reports",advancement:"advancement",desk:"resources",new:"new-scouts-parents",family:"my-scouts-panel"};
@@ -312,6 +314,7 @@
         if(!["editable","extendable"].includes(mode))continue;
         let item=result.find(entry=>entry.anchor===anchor);
         if(!item){const prior=previous.find(entry=>entry.anchor===anchor);item=fresh(label,{...(prior?{id:prior.id}:{}),anchor,icon:glyph,roles:["everyone"],sections:[]});result.push(item);}
+        if(anchor==="patrols"){const slot=item.sections.find(section=>section.builtin==="patrol-tools");if(slot?.label==="Patrol Tools")slot.label="Patrol Operations";for(const section of item.sections)for(const button of section.buttons)if(button.native==="patrol-menu"&&button.icon==="list")button.icon="menu";}
         if(anchor==="advancement"){const slot=item.sections.find(section=>section.builtin==="playbook");if(slot?.label==="Playbook")slot.label="Sites & Resources";}
         const legacy=availablePlacements.filter(p=>legacyAreas[p.area]===anchor&&p.key?.startsWith("custom-")&&validId(p.key.slice(7))).map(p=>["resource-"+p.key.slice(7),p.title.slice(p.title.indexOf(" - ")+3)]);
         for(const [builtin,title] of [...protectedSections[anchor],...legacy]){
@@ -380,7 +383,7 @@
         const unit=getUnit(),generation=getGeneration(),actor=getActor();
         // Recheck the latest server-filtered layout and current tool permission on activation.
         const current=members.find(entry=>entry.id===item.id)?.sections.find(entry=>entry.id===section.id)?.buttons.find(entry=>entry.id===button.id);
-        if(!current||current.kind!==button.kind||current.target!==button.target||!destinationAvailable(current))return;
+        if(!current||current.kind!==button.kind||current.target!==button.target||!destinationAvailable(current)||!patrolAllows(current,getPatrol()))return;
         if(isGuideButton(current))return openGuides();
         let result;
         if(button.kind==="tool")result=tools[button.target].open({item,section,button:current});
@@ -417,7 +420,7 @@
       const content=make("div","","administration-navigation-page");
       if(resourcePage(item))content.classList.add("resource-page-grid");
       content.append(make("h2",item.label));
-      for(const {section,buttons} of visibleGroups(item,"page",audience,button=>(item.anchor!=="packing"||button.target!=="packing-lists")&&(preview?previewAvailable(button,audience):destinationAvailable(button)))){
+      for(const {section,buttons} of visibleGroups(item,"page",audience,button=>(item.anchor!=="packing"||button.target!=="packing-lists")&&(item.anchor!=="patrols"||preview||patrolAllows(button,getPatrol()))&&(preview?previewAvailable(button,audience):destinationAvailable(button)))){
         const box=make("section","",grouped?"troop-desk-group":"administration-group");
         const heading=make("h3",section.label,grouped?"troop-desk-group-title":undefined);
         if(resourcePage(item))box.dataset.resourceTone=sectionTone(item,section);
@@ -433,7 +436,7 @@
           if(!control)continue;
           if(grouped){
             control.className="resource-center-card";
-            control.replaceChildren(icon(button.icon),make("span",button.label,"resource-center-name"));
+            control.replaceChildren(icon(button.native==="patrol-menu"&&button.icon==="list"?"menu":button.icon),make("span",button.label,"resource-center-name"));
           }
           grid.append(control);
         }
@@ -453,7 +456,7 @@
       return toggle;
     }
     function sidebarTree(item,preview=false,audience="everyone"){
-      const groups=visibleGroups(item,"nav",audience,preview?button=>previewAvailable(button,audience):destinationAvailable);
+      const groups=visibleGroups(item,"nav",audience,button=>!Array.isArray(button.patrolIds)&&(preview?previewAvailable(button,audience):destinationAvailable(button)));
       if(!groups.length)return null;
       const branch=make("div","","administration-nav-branch");
       const children=make("div","","administration-nav-sections");
@@ -634,7 +637,9 @@
               native.append(control);
             }
           }else{
-            box.className="av-stack";box.dataset.administrationExtension="patrols";home.append(box);
+            if(box.dataset.builtinSection==="patrol-sites"){
+              for(const control of [...box.querySelector(".resource-center-grid").children]){control.dataset.administrationExtension="patrols";home.append(control);}
+            }else{box.className="av-stack";box.dataset.administrationExtension="patrols";home.append(box);}
           }
         }
         return;
@@ -1015,6 +1020,18 @@
         children.append(buttons);
         box.append(children);
         body.append(box);
+        if(item.anchor==="patrols"&&section.builtin==="patrol-tools"){
+          const attendance=make("section","","administration-group administration-custom-section");
+          attendance.setAttribute("aria-label","Section: Attendance");
+          const head=make("div","","administration-section-row administration-layout-row");
+          head.append(make("strong","Attendance","administration-entry-title"));attendance.append(head);
+          const children=make("div","","administration-section-children"),buttons=make("div","","administration-section-buttons");
+          for(const [title,glyph] of [["Attendance Summary","calendar"],["Troop Meeting Attendance","people"],["Troop Activity Attendance","tent"]]){
+            const row=make("div","","administration-layout-row administration-button-row");
+            row.append(icon(glyph),make("span",title));buttons.append(row);
+          }
+          children.append(buttons);attendance.append(children);body.append(attendance);
+        }
       }
       body.append(addSection);
       restoreFocus();
@@ -1090,7 +1107,7 @@
       const kind=choose([...newKinds.map(key=>kinds.find(([value])=>value===key)),...kinds.filter(([key])=>key===currentKind&&!newKinds.includes(key))],currentKind);
       const destination = make("div", "", "administration-destination-editor");
       const display=choose(type==="Button"&&entry?.display==="dashboard"?[...displayLocations,["dashboard","Dashboard Only"]]:displayLocations,locationOf(entry));
-      const eligibleSections=type==="Button"?(entry?(entry.native?.startsWith("patrol-")?[item]:draft):[item]).filter(page=>entry?.target!=="packing-lists"||page.anchor!=="packing").flatMap(page=>page.sections.filter(section=>!colorOnly(section)).map(section=>({page,section}))):[];
+      const eligibleSections=type==="Button"?(entry?((entry.native?.startsWith("patrol-")||Array.isArray(entry.patrolIds))?[item]:draft):[item]).filter(page=>entry?.target!=="packing-lists"||page.anchor!=="packing").flatMap(page=>page.sections.filter(section=>!colorOnly(section)).map(section=>({page,section}))):[];
       const sectionForPlacement=()=>eligibleSections.find(candidate=>candidate.section.id===placement.value)?.section;
       const originalSectionId=type==="Button"?item.sections.find(section=>section.buttons===entries)?.id:null;
       const placement = type === "Button"
@@ -1300,6 +1317,7 @@
         target.setAttribute("aria-describedby",errorId);
         updateSummary();
       }
+      let patrolVisibility=null,patrolSelection=null;
       let hint,dashboardToggle=null,dashboardPosition=null,newestChoice=null,filenameToggle=null,subfoldersToggle=null,exclusions=null;
       form.noValidate=true;
       form.classList.toggle("administration-button-editor",type==="Button");
@@ -1327,6 +1345,25 @@
       }
       if (type === "Button") {
         form.append(field("Destination type",kind), destination, field("Icon",glyph));
+        if(!entry?.native){
+          patrolVisibility=make("fieldset","","administration-patrol-visibility");
+          patrolVisibility.append(make("legend","Patrol Visibility"));
+          const all=make("input");all.type="checkbox";all.checked=!Array.isArray(entry?.patrolIds);
+          const list=make("div","","administration-patrol-options");
+          const checks=patrolOptions.map(p=>{
+            const input=make("input");input.type="checkbox";input.checked=all.checked||entry.patrolIds.includes(p.id);
+            list.append(field(p.name+(p.active===false?" (inactive)":""),input));
+            return {id:p.id,input};
+          });
+          const sync=()=>{all.indeterminate=!all.checked&&checks.some(p=>p.input.checked);};
+          all.addEventListener("change",()=>{for(const p of checks)p.input.checked=all.checked;sync();});
+          for(const p of checks)p.input.addEventListener("change",()=>{all.checked=checks.length>0&&checks.every(p=>p.input.checked);sync();});
+          sync();patrolVisibility.append(field("Select All",all),list);
+          if(!checks.length)patrolVisibility.append(make("small","No patrols configured."));
+          const update=()=>{patrolVisibility.hidden=eligibleSections.find(p=>p.section.id===placement.value)?.page.anchor!=="patrols";};
+          placement.addEventListener("change",update);update();form.append(patrolVisibility);
+          patrolSelection=()=>patrolVisibility.hidden||all.checked?null:checks.filter(p=>p.input.checked).map(p=>p.id);
+        }
         if(entry?.native)kind.disabled=true;
         kind.addEventListener("change",()=>{
           if(kind.value==="structured-document"&&!values.has(kind.value)&&entry&&
@@ -1449,6 +1486,12 @@
         if(colorOnly(entry))Object.assign(attributes,{label:entry.label,hidden:entry.hidden,roles:entry.roles||["everyone"],display:"both"});
         if (type !== "Section") attributes.icon=glyph.value;
         if(type==="Button"){
+          const selectedPatrols=patrolSelection?.();
+          if(Array.isArray(selectedPatrols)){
+            if(!selectedPatrols.length){showError("Select at least one patrol or Select All.");return;}
+            if(display.value!=="page"||dashboardToggle.checked){showError("Selected-patrol buttons must use Page Only and cannot appear on the Dashboard.");return;}
+            attributes.patrolIds=selectedPatrols;
+          }
           if(display.value==="dashboard"&&!dashboardToggle.checked){showError("Choose a page or navigation location, or remove this Dashboard-only button.",display);return;}
           if(creating&&(!finishResource||!finishResource()))return;
           let confirmed=false;
@@ -1531,6 +1574,7 @@
         }
         const rowEntry = {...(entry||fresh(attributes.label,type==="Nav Item"?{sections:[]}:type==="Section"?{buttons:[]}:{})),...attributes};
         if(type==="Button"){
+          if(!Array.isArray(attributes.patrolIds))delete rowEntry.patrolIds;
           if(kind.value==="structured-document")rowEntry.structured=true;
           else delete rowEntry.structured;
           if(!dashboardToggle.checked||kind.value!=="google-folder"||!newestChoice.checked){
@@ -1635,6 +1679,7 @@
         }
         if(loaded&&(busy||dirty()||dialog.open))return;
         legacyHidden=manager.data.legacyHidden||[];
+        patrolOptions=Array.isArray(manager.data.patrols)?manager.data.patrols:[];
         baseline=withBuiltins(manager.data.items,[],Array.isArray(sections)?sections:[]);
         draft=structuredClone(baseline);
         revision=manager.data.revision;
@@ -1738,7 +1783,7 @@
       editSession++;catalogRequest++;
       loaded=busy=false;selected=defaultSelection;
       filter.value="";navSaved=navDraft=null;navSaving=false;navOrderStatus.textContent="";
-      draft=baseline=resourceOptions=packingOptions=placements=[];
+      draft=baseline=resourceOptions=packingOptions=placements=patrolOptions=[];
       pendingResources.clear();pendingUploads.clear();catalogWarning="";legacyHidden=[];
       status.textContent="";
       if(dialog.open)dialog.close();

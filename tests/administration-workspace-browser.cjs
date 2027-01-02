@@ -567,7 +567,7 @@ async function run(){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Combined rows fit the viewport");
       assert.equal(await page.locator(".administration-custom-header").getByRole("button",{name:"Add Section",exact:true}).isVisible(),true);
       await picker.getByRole("button",{name:/^Patrols/}).click();
-      const patrolTools=page.locator(".administration-detail-body .administration-group").filter({hasText:"Patrol Tools"});
+      const patrolTools=page.locator(".administration-detail-body .administration-group").filter({hasText:"Patrol Operations"});
       assert.deepEqual(await patrolTools.locator(".administration-layout-row > span").allTextContents(),["Menu Planning","Patrol Roster"],"Both protected patrol tools appear as separate built-in rows");
       assert.deepEqual(await patrolTools.getByRole("button").allTextContents(),["+Add Button"],"Built-in patrol tools remain read-only and their section accepts new buttons");
       await picker.getByRole("button",{name:/New Scouts & Parents/}).click();
