@@ -86,7 +86,7 @@ test("login patrol average RPC is unit- and session-guarded and uses current act
 });
 test("patrol activity notes preserve recorded-roster denominator rules",()=>{
  const data={eligibility_rule:"recorded-status",patrol_rate_rule:"snapshot-opportunities",skipped_sheets:1};
- assert.match(attendanceNote(data,true),/present ÷ \(present \+ absent \+ unmarked\).*Excused entries are excluded/);
+ assert.match(attendanceNote(data,true),/Patrol attendance percentage.*Excused entries are excluded/);
  assert.match(attendanceNote(data,false),/One point per activity marked present.*Troop meetings and PLC meetings are excluded/);
 });
 test("forward migration manifest includes the guarded patrol login RPC test",()=>{

@@ -148,13 +148,13 @@ window.BasecampPortfolio=(()=>{
    const period=window.BasecampPeriods.periodLabels[state.period];
    const statRow=(name,rows)=>{
     const {count,total,value}=stats(rows);
-    return [name,count,total-count,total,meter(value)];
+    return [name,total?count+" of "+total+" events":"No records",meter(value)];
    };
    const missing=att?"No recorded attendance in this period.":"Attendance unavailable.";
-   if(summary)sections.push(block("Attendance · "+period,["Type","Attended","Absent","Total","Rate"],att?.rows.length?
+   if(summary)sections.push(block("Attendance · "+period,["Type","Events Attended","Rate"],att?.rows.length?
     [statRow("Troop Meetings",att.meetings),statRow("Troop Activities",att.activities),statRow("Combined",att.rows)]:[],missing));
    else{
-    if(activity)sections.push(block("Attendance by Activity Type",["Activity type","Attended","Absent","Total","Rate"],
+    if(activity)sections.push(block("Attendance by Activity Type",["Activity type","Events Attended","Rate"],
      [...(att?.types||[])].map(([key,t])=>statRow({text:t.name,filter:key},t.rows)),missing));
     const list=att?.[view]||[];
     sections.push(block((activity?"Activity Details":"Meeting Details")+" · "+period,["Date",activity?"Activity":"Meeting",...(activity?["Type"]:[]),"Status"],
@@ -193,7 +193,7 @@ window.BasecampPortfolio=(()=>{
  function participation(name,rows){
   if(!rows)return metric(name,"Unavailable");
   const {count,total,value}=stats(rows);
-  return metric(name,total?pct(value)+" · "+count+" of "+total:"No records",value);
+  return metric(name,total?count+" of "+total+" events — "+pct(value):"No records",value);
  }
  function picker(name,items,value,change){
   const select=node("select","av-picker");select.setAttribute("aria-label",name);

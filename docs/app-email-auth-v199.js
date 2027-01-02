@@ -3952,9 +3952,36 @@ async function start() {
     const canManageAdminRoles=isAdmin&&directoryAdminProtectionAvailable&&!protection.self;
     const box=document.createElement("section");
     box.className="manage-card member-tools";
-    const heading=document.createElement("h3");heading.textContent="Member details";box.append(heading);
+    const identity=document.createElement("div");identity.className="member-identity-grid";
+    const left=document.createElement("div"),join=document.createElement("div");join.className="member-join-details small";
+    const heading=document.createElement("h3");heading.textContent="Member details";left.append(heading);identity.append(left,join);box.append(identity);
     const ids=document.createElement("div");ids.className="small";
-    for(const [caption,value] of [["Member UID",member.id],["Account UID",protection.profileId||"Not linked"]]){const p=document.createElement("p");p.textContent=caption+": "+value;ids.append(p);}box.append(ids);
+    for(const [caption,value] of [["Member UID",member.id],["Account UID",protection.profileId||"Not linked"]]){const p=document.createElement("p");p.textContent=caption+": "+value;ids.append(p);}left.append(ids);
+    const joinUnit=adminUnit,joinValid=()=>ticket===generation&&joinUnit===adminUnit&&box.isConnected&&el("manage-dialog").open;
+    const dateLabel=value=>value?window.BasecampPeriods.formatDay(value):"Not available";
+    const joinLine=(label,value)=>{const p=document.createElement("div"),b=document.createElement("strong");b.textContent=label+": ";p.append(b,value);return p;};
+    join.append(joinLine("BSA ID","Loading…"),joinLine("Join Date","Loading…"));
+    if(canDelegate("members"))void (async()=>{
+      try{
+        const {data,error}=await client.rpc("get_toolbox_member_join_details",{p_unit_id:joinUnit,p_member_id:member.id});
+        if(!joinValid())return;
+        if(error||!data)throw Error("Unavailable");
+        join.replaceChildren(joinLine("BSA ID",data.bsa_id||"Not available"));
+        const date=joinLine("Join Date",dateLabel(data.effective_joined_on));join.append(date);
+        if(data.manual_joined_on&&data.imported_joined_on&&data.manual_joined_on!==data.imported_joined_on){
+          const info=document.createElement("span");info.textContent=" ⓘ";info.title="Manual troop join date used for attendance. Scoutbook: "+dateLabel(data.imported_joined_on);info.tabIndex=0;info.setAttribute("aria-label",info.title);date.append(info);
+          const note=document.createElement("div");note.className="member-join-note";note.textContent="Scoutbook: "+dateLabel(data.imported_joined_on);join.append(note);
+        }
+        if(!adminLoaded)return;
+        const edit=document.createElement("button");edit.type="button";edit.className="secondary member-join-edit";edit.textContent="Edit join date";
+        const form=document.createElement("div");form.className="member-join-controls";form.hidden=true;
+        const input=document.createElement("input");input.type="date";input.min="1900-01-01";input.max=window.BasecampPeriods.easternToday();input.value=data.manual_joined_on||data.effective_joined_on||"";input.setAttribute("aria-label","Manual troop join date");
+        const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Save";save.onclick=()=>{if(joinValid()&&input.value&&input.checkValidity())void changeMember("set_toolbox_member_join_date",{p_joined_on:input.value},member,"Use this troop join date for attendance?","Join date updated.",ticket);};
+        form.append(input,save);
+        if(data.manual_joined_on){const clear=document.createElement("button");clear.type="button";clear.className="secondary";clear.textContent="Use Scoutbook date";clear.onclick=()=>{if(joinValid())void changeMember("set_toolbox_member_join_date",{p_joined_on:null},member,"Clear the manual join date override?","Join date override cleared.",ticket);};form.append(clear);}
+        edit.onclick=()=>{form.hidden=!form.hidden;edit.setAttribute("aria-expanded",String(!form.hidden));if(!form.hidden)input.focus();};edit.setAttribute("aria-expanded","false");join.append(edit,form);
+      }catch{if(joinValid())join.replaceChildren(joinLine("BSA ID","Unavailable"),joinLine("Join Date","Unavailable"));}
+    })();else join.replaceChildren(joinLine("BSA ID","Not available"),joinLine("Join Date","Not available"));
     const roleBox=document.createElement("section");
     roleBox.className="manage-card member-tools member-role-editor";
     const rolePanel=document.createElement("div");rolePanel.className="member-role-panel";rolePanel.append(roleBox,memberRoleReference());
