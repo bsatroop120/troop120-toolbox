@@ -32,11 +32,12 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
     const openManage=row=>managed.push(row.member.id);
     const renderInactiveAdultsTestFn=eval(inactiveCode+"\nrenderInactiveAdults;");
     window.confirm=text=>{confirms.push(text);return confirmResult};
-    const client={rpc:async(fn,args)=>{calls.push({fn,args});return fail?{error:{message:"Denied"}}:{error:null}}};
+    window.BasecampPeriods={formatDay:s=>s,easternToday:()=>"2026-12-31"};
+    const client={rpc:async(fn,args)=>{if(fn==="get_toolbox_member_join_details")return {data:{bsa_id:"9999912345",effective_joined_on:"2026-10-01",manual_joined_on:"2026-10-01",imported_joined_on:"2025-05-01"},error:null};calls.push({fn,args});return fail?{error:{message:"Denied"}}:{error:null}}};
     const loadAdmin=async()=>{el("manage-dialog").close();el("manage-content").replaceChildren();return true;};
     const member={id:"fictional-member",display_name:"Fictional Adult",member_type:"adult",active:true};
     const buildRolePanel=eval(code+"\nmemberTools;");
-    window.__roleTest={calls,confirms,managed,setConfirm:v=>{confirmResult=v},setFail:v=>{fail=v},renderInactiveAdults(){renderInactiveAdultsTestFn([{name:"Fictional Inactive Adult",email:"adult@example.invalid",profileId:"fictional-account",roles:["leader","parent"],member:{id:"inactive-adult",display_name:"Fictional Inactive Adult",member_type:"adult",active:false}}],el("inactive-adult-directory"));},mount(roles=["leader"],self=false,site=true){
+    window.__roleTest={calls,confirms,managed,setConfirm:v=>{confirmResult=v},setFail:v=>{fail=v},mountDetails(){siteAdminMode=true;fail=false;calls.length=0;const tools=buildRolePanel(member,["leader"],{self:false,permanent:false,profileId:"fictional-account"},1);el("manage-content").replaceChildren(tools.settings);if(!el("manage-dialog").open)el("manage-dialog").showModal();},renderInactiveAdults(){renderInactiveAdultsTestFn([{name:"Fictional Inactive Adult",email:"adult@example.invalid",profileId:"fictional-account",roles:["leader","parent"],member:{id:"inactive-adult",display_name:"Fictional Inactive Adult",member_type:"adult",active:false}}],el("inactive-adult-directory"));},mount(roles=["leader"],self=false,site=true){
        siteAdminMode=site;const tools=buildRolePanel(member,roles,{self,permanent:false,profileId:"fictional-account"},1);
        el("manage-content").replaceChildren(tools.roles);if(!el("manage-dialog").open)el("manage-dialog").showModal();
        return tools.roleDraft.hasPending();
@@ -98,7 +99,19 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   assert.equal(await panel.locator("select").count(),0);
   assert.ok((await panel.textContent()).includes("Site Admin must manage this administrator"));
   await page.evaluate(()=>window.__roleTest.mount(["leader"],false,false));assert.equal(await panel.locator('option[value="admin"],option[value="unit_admin"]').count(),0);
+  await page.evaluate(()=>window.__roleTest.mountDetails());
+  const details=page.locator(".member-join-details");
+  await details.getByText("Scoutbook: 2025-05-01",{exact:true}).waitFor();
+  assert.match(await details.innerText(),/BSA ID: 9999912345/);
+  assert.match(await details.innerText(),/Join Date: 2026-10-01/);
+  assert.ok(await details.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await details.getByRole("button",{name:"Edit join date"}).click();
+  assert.equal(await details.getByLabel("Manual troop join date").inputValue(),"2026-10-01");
+  await details.getByRole("button",{name:"Use Scoutbook date"}).click();
+  await page.waitForFunction(()=>window.__roleTest.calls.length===1);
+  assert.deepEqual(await page.evaluate(()=>window.__roleTest.calls[0]),{fn:"set_toolbox_member_join_date",args:{p_unit_id:"fictional-unit",p_member_id:"fictional-member",p_joined_on:null}});
   await page.close();
  }
 console.log("PASS: inactive adult disclosure and Manage control; compact role definitions and responsive Save alignment; staging, cancellation, authorized RPC, failure and protected accounts.");
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+
