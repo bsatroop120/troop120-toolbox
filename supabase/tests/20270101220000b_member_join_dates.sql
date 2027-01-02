@@ -12,7 +12,7 @@ begin
  insert into public.patrols(unit_id,name) values(u,'Fictional Join Patrol') returning id into p;
  insert into public.patrol_members(unit_id,patrol_id,member_id) values(u,p,s);
  insert into toolbox_private.scoutbook_verified_matches(unit_id,bsa_id,scout_id) values(u,'9999912345',s);
- csv:='Generated: fixture'||chr(10)||'Scouts BSA Individual Advancement Record'||chr(10)||'Fictional Join Scout'||chr(10)||'Other,Value,Date Joined Scouts BSA:,10/1/2025,Rank,Scout,Extra'||chr(10)||'BSA ID:,9999912345,Other,Value,Extra'||chr(10)||'Scout,,1/1/2026';
+ csv:='Generated: fixture'||chr(10)||'Scouts BSA Individual Advancement Record'||chr(10)||'Fictional Join Scout'||chr(10)||'Birthdate:,1/1/2012,Date Joined Scouts BSA:,10/1/2025,Current rank (highest rank earned):,Scout,'||chr(10)||'BSA ID:,9999912345,Current leadership position,,'||chr(10)||'Scout,,1/1/2026';
  select snapshot into strict snap from toolbox_private.parse_scoutbook_advancement(csv);
  if snap->>'scoutbook_joined_on' is distinct from '2025-10-01' then raise exception 'Join date not parsed';end if;
  if exists(select from toolbox_private.parse_scoutbook_advancement(replace(csv,'10/1/2025','2/30/2025')) where snapshot?'scoutbook_joined_on') then raise exception 'Invalid date accepted';end if;
