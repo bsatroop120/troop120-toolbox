@@ -5,7 +5,7 @@ const browser=await chromium.launch({headless:true});
 try{
 const page=await browser.newPage({viewport:{width:1440,height:900}});
 const errors=[];page.on("pageerror",err=>errors.push(err.message));
-await page.setContent('<main id="main"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout"></div></section><section id="custom-navigation-panel" hidden></section><section id="patrol-center-panel"><div id="patrol-tools-grid"></div><div id="patrol-configured-resources"></div></section><section id="resource-center-panel"><h2>Troop Desk</h2><div class="troop-desk-group" data-resource-builtin-section="troop-information"><h3 class="troop-desk-group-title">Troop Information</h3><div class="resource-center-grid"><button data-resource-target="resources-annual-calendar-nav">Annual Calendar</button><button data-resource-target="resources-eagles-nav">Eagles Nest</button></div></div><div class="troop-desk-group" data-resource-builtin-section="planning-preparation"><h3 class="troop-desk-group-title">Planning &amp; Preparation</h3><div class="resource-center-grid"></div></div><div class="troop-desk-group" data-resource-builtin-section="troop-services"><h3 class="troop-desk-group-title">Troop Services</h3><div class="resource-center-grid"></div></div></section></main>');
+await page.setContent('<main id="main"><nav id="navigation"></nav><section id="administration-workspace"><div class="administration-heading-actions"></div><div id="administration-layout"></div></section><section id="custom-navigation-panel" hidden></section><section id="patrol-center-panel"><div id="patrol-home-grid"><div id="patrol-tools-grid"></div><div id="patrol-configured-resources"></div></div></section><section id="resource-center-panel"><h2>Troop Desk</h2><div class="troop-desk-group" data-resource-builtin-section="troop-information"><h3 class="troop-desk-group-title">Troop Information</h3><div class="resource-center-grid"><button data-resource-target="resources-annual-calendar-nav">Annual Calendar</button><button data-resource-target="resources-eagles-nav">Eagles Nest</button></div></div><div class="troop-desk-group" data-resource-builtin-section="planning-preparation"><h3 class="troop-desk-group-title">Planning &amp; Preparation</h3><div class="resource-center-grid"></div></div><div class="troop-desk-group" data-resource-builtin-section="troop-services"><h3 class="troop-desk-group-title">Troop Services</h3><div class="resource-center-grid"></div></div></section></main>');
 await page.addStyleTag({content:fs.readFileSync("docs/administration-workspace-v1.css","utf8")});
 await page.addScriptTag({content:fs.readFileSync("docs/administration-layout-v3.js","utf8")});
 await page.evaluate(async()=>{
@@ -14,7 +14,7 @@ await page.evaluate(async()=>{
  let layout={revision:0,items:[]}; window.patrolId="30000000-0000-4000-8000-000000000001";window.patrolB="30000000-0000-4000-8000-000000000002";window.writes=[];window.navWrites=[];window.opened=[];
  const client={async rpc(name,args){
    if(name==="get_toolbox_admin_navigation_layout"){
-    if(args.p_edit)return {data:{...structuredClone(layout),legacyHidden:["eagles-nest"],patrols:[{id:window.patrolId,name:"Alpha Patrol",active:true},{id:window.patrolB,name:"Beta Patrol",active:true}]}};
+    if(args.p_edit)return {data:{...structuredClone(layout),legacyHidden:["eagles-nest"],patrols:[{id:"30000000-0000-4000-8000-000000000001",name:"Alpha Patrol",active:true},{id:window.patrolB,name:"Beta Patrol",active:true}]}};
     const items=structuredClone(layout.items),managedNative=items.flatMap(i=>i.sections.flatMap(s=>s.buttons.map(b=>b.native))).filter(Boolean);
     for(const item of items){item.sections=item.sections.filter(s=>!s.hidden);for(const s of item.sections)s.buttons=s.buttons.filter(b=>!b.hidden);}
     return {data:{items,managedNative}};
@@ -101,6 +101,28 @@ button=await page.evaluate(()=>window.writes.at(-1).p_items.find(i=>i.anchor==="
 assert.equal(Object.hasOwn(button,"patrolIds"),false,"All remains dynamic for future patrols");
 await page.evaluate(()=>{window.editor.closeMember();window.editor.renderExtension("patrol-center-panel",null);});
 assert.equal(await page.locator("#patrol-configured-resources").getByText("Patrol Guide",{exact:true}).count(),1);
+await admin.getByRole("button",{name:"Add Section",exact:true}).click();
+await dialog.getByRole("textbox",{name:"Section name"}).fill("Patrol Library");
+assert.equal(await dialog.getByRole("checkbox",{name:"Select All",exact:true}).isChecked(),true);
+await dialog.getByRole("checkbox",{name:"Beta Patrol",exact:true}).uncheck();
+await dialog.getByRole("button",{name:"Save Section",exact:true}).click();
+await dialog.waitFor({state:"hidden"});
+const library=admin.getByRole("region",{name:"Section: Patrol Library",exact:true});
+assert.equal(await library.count(),1);
+await page.evaluate(()=>{window.editor.closeMember();window.editor.renderExtension("patrol-center-panel",null);});
+assert.equal(await page.locator("#patrol-home-grid > .av-card").getByRole("heading",{name:"Patrol Library"}).count(),0);
+await page.evaluate(()=>{window.patrolId="30000000-0000-4000-8000-000000000001";window.editor.closeMember();window.editor.renderExtension("patrol-center-panel",null);});
+assert.equal(await page.locator("#patrol-home-grid > .av-card").getByRole("heading",{name:"Patrol Library"}).count(),1);
+await library.getByRole("button",{name:"Add Button",exact:true}).click();
+await dialog.getByRole("textbox",{name:"Button label"}).fill("Library Guide");
+await dialog.getByRole("combobox",{name:"Destination type"}).selectOption("website");
+await dialog.getByRole("textbox",{name:"Website URL"}).fill("https://example.invalid/library");
+await dialog.getByRole("button",{name:"Save Button",exact:true}).click();
+await dialog.waitFor({state:"hidden"});
+await page.evaluate(()=>{window.editor.closeMember();window.editor.renderExtension("patrol-center-panel",null);});
+assert.equal(await page.locator("#patrol-home-grid > .av-card").getByText("Library Guide",{exact:true}).count(),1);
+await page.evaluate(()=>{window.patrolId=window.patrolB;window.editor.closeMember();window.editor.renderExtension("patrol-center-panel",null);});
+assert.equal(await page.locator("#patrol-home-grid").getByText("Library Guide",{exact:true}).count(),0);
 await page.setViewportSize({width:1440,height:900});
 assert.deepEqual(errors,[]);
 console.log("PASS: protected native relocation, hidden state, destination protection, actual route, independent nav-order save.");

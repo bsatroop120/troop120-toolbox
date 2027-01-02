@@ -36,12 +36,12 @@
   const countLabel = (count, noun) => count+" "+noun+(count===1?"":"s");
   const audienceAllows=(entry,audience)=>!entry.hidden&&(!entry.roles||audience==="everyone"||entry.roles.includes("everyone")||entry.roles.includes(audience));
   const patrolAllows=(button,patrol)=>!Array.isArray(button.patrolIds)||!!patrol&&button.patrolIds.includes(patrol);
-  const fits=(section,button)=>(!Array.isArray(button.patrolIds)||onSurface(section,"page"))&&["page","nav"].every(surface=>!onSurface(button,surface)||onSurface(section,surface));
-  function visibleGroups(item,surface,audience="everyone",canOpen=()=>true){
+  const fits=(section,button)=>(!Array.isArray(section.patrolIds)||locationOf(button)==="page"&&!button.native&&!button.dashboard)&&(!Array.isArray(button.patrolIds)||onSurface(section,"page"))&&["page","nav"].every(surface=>!onSurface(button,surface)||onSurface(section,surface));
+  function visibleGroups(item,surface,audience="everyone",canOpen=()=>true,canSeeSection=()=>true){
     if(!audienceAllows(item,audience))return [];
-    return item.sections.filter(section=>audienceAllows(section,audience)&&onSurface(section,surface)).map(section=>({
+    return item.sections.filter(section=>audienceAllows(section,audience)&&onSurface(section,surface)&&canSeeSection(section)&&(!Array.isArray(section.patrolIds)||surface==="page")).map(section=>({
       section,buttons:section.buttons.filter(button=>audienceAllows(button,audience)&&onSurface(button,surface)&&canOpen(button))
-    })).filter(group=>group.buttons.length);
+    })).filter(group=>group.buttons.length||(item.anchor==="patrols"&&surface==="page"&&!group.section.builtin));
   }
   // Move by stable identity, preserving the entry and its destination/permissions.
   function relocateButton(item,id,sectionId,beforeId=null) {
@@ -382,8 +382,9 @@
       const perform=()=>{
         const unit=getUnit(),generation=getGeneration(),actor=getActor();
         // Recheck the latest server-filtered layout and current tool permission on activation.
-        const current=members.find(entry=>entry.id===item.id)?.sections.find(entry=>entry.id===section.id)?.buttons.find(entry=>entry.id===button.id);
-        if(!current||current.kind!==button.kind||current.target!==button.target||!destinationAvailable(current)||!patrolAllows(current,getPatrol()))return;
+        const currentSection=members.find(entry=>entry.id===item.id)?.sections.find(entry=>entry.id===section.id);
+        const current=currentSection?.buttons.find(entry=>entry.id===button.id);
+        if(!current||current.kind!==button.kind||current.target!==button.target||!destinationAvailable(current)||!patrolAllows(current,getPatrol())||!patrolAllows(currentSection,getPatrol()))return;
         if(isGuideButton(current))return openGuides();
         let result;
         if(button.kind==="tool")result=tools[button.target].open({item,section,button:current});
@@ -420,10 +421,10 @@
       const content=make("div","","administration-navigation-page");
       if(resourcePage(item))content.classList.add("resource-page-grid");
       content.append(make("h2",item.label));
-      for(const {section,buttons} of visibleGroups(item,"page",audience,button=>(item.anchor!=="packing"||button.target!=="packing-lists")&&(item.anchor!=="patrols"||preview||patrolAllows(button,getPatrol()))&&(preview?previewAvailable(button,audience):destinationAvailable(button)))){
+      for(const {section,buttons} of visibleGroups(item,"page",audience,button=>(item.anchor!=="packing"||button.target!=="packing-lists")&&(item.anchor!=="patrols"||preview||patrolAllows(button,getPatrol()))&&(preview?previewAvailable(button,audience):destinationAvailable(button)),section=>item.anchor!=="patrols"||preview||patrolAllows(section,getPatrol()))){
         const box=make("section","",grouped?"troop-desk-group":"administration-group");
         const heading=make("h3",section.label,grouped?"troop-desk-group-title":undefined);
-        if(resourcePage(item))box.dataset.resourceTone=sectionTone(item,section);
+        if(resourcePage(item)||item.anchor==="patrols")box.dataset.resourceTone=sectionTone(item,section);
         if(section.builtin)box.dataset.builtinSection=section.builtin;
         box.append(heading);
         const grid=grouped?make("div","","resource-center-grid"):box;
@@ -440,7 +441,7 @@
           }
           grid.append(control);
         }
-        if(grouped){if(grid.children.length){box.append(grid);content.append(box);}}
+        if(grouped){if(grid.children.length||(item.anchor==="patrols"&&!section.builtin)){box.append(grid);content.append(box);}}
         else if(box.children.length>1)content.append(box);
       }
       return content;
@@ -628,7 +629,7 @@
       if(!addition.children.length&&!cardPage)return;
       addition.dataset.administrationExtension=builtin[0];
       if(builtin[0]==="patrols"){
-        const home=target.querySelector("#patrol-configured-resources"),native=target.querySelector("#patrol-tools-grid");
+        const home=target.querySelector("#patrol-configured-resources"),native=target.querySelector("#patrol-tools-grid"),columns=target.querySelector("#patrol-home-grid");
         if(!home||!native)return;
         for(const box of [...addition.children]){
           if(box.dataset.builtinSection==="patrol-tools"){
@@ -639,7 +640,7 @@
           }else{
             if(box.dataset.builtinSection==="patrol-sites"){
               for(const control of [...box.querySelector(".resource-center-grid").children]){control.dataset.administrationExtension="patrols";home.append(control);}
-            }else{box.className="av-stack";box.dataset.administrationExtension="patrols";home.append(box);}
+            }else if(columns){box.className="av-card";box.dataset.administrationExtension="patrols";columns.append(box);}
           }
         }
         return;
@@ -998,7 +999,7 @@
       for(const section of item.sections){
         const box=make("section","","administration-group administration-custom-section");
         box.dataset.sectionBackgroundScope=item.anchor||"custom";
-        if(resourcePage(item))box.dataset.resourceTone=sectionTone(item,section);
+        if(resourcePage(item)||item.anchor==="patrols")box.dataset.resourceTone=sectionTone(item,section);
         box.setAttribute("aria-label","Section: "+section.label);
         box.append(row(item.sections,section,item.sections.indexOf(section),()=>editEntry("Section",item.sections,section)));
         const children=make("div","","administration-section-children");
@@ -1343,9 +1344,8 @@
         display.addEventListener("change",explain);placement?.addEventListener("change",explain);explain();
         if(type!=="Button")form.append(field("Display Location",display),hint);
       }
-      if (type === "Button") {
-        form.append(field("Destination type",kind), destination, field("Icon",glyph));
-        if(!entry?.native){
+      if(type==="Button")form.append(field("Destination type",kind), destination, field("Icon",glyph));
+        if(type==="Button"&&!entry?.native||type==="Section"&&!entry?.builtin&&current()?.anchor==="patrols"){
           patrolVisibility=make("fieldset","","administration-patrol-visibility");
           patrolVisibility.append(make("legend","Patrol Visibility"));
           const all=make("input");all.type="checkbox";all.checked=!Array.isArray(entry?.patrolIds);
@@ -1360,10 +1360,11 @@
           for(const p of checks)p.input.addEventListener("change",()=>{all.checked=checks.length>0&&checks.every(p=>p.input.checked);sync();});
           sync();patrolVisibility.append(field("Select All",all),list);
           if(!checks.length)patrolVisibility.append(make("small","No patrols configured."));
-          const update=()=>{patrolVisibility.hidden=eligibleSections.find(p=>p.section.id===placement.value)?.page.anchor!=="patrols";};
-          placement.addEventListener("change",update);update();form.append(patrolVisibility);
+          const update=()=>{patrolVisibility.hidden=type==="Button"&&eligibleSections.find(p=>p.section.id===placement.value)?.page.anchor!=="patrols";};
+          placement?.addEventListener("change",update);update();form.append(patrolVisibility);
           patrolSelection=()=>patrolVisibility.hidden||all.checked?null:checks.filter(p=>p.input.checked).map(p=>p.id);
         }
+      if (type === "Button") {
         if(entry?.native)kind.disabled=true;
         kind.addEventListener("change",()=>{
           if(kind.value==="structured-document"&&!values.has(kind.value)&&entry&&
@@ -1485,13 +1486,17 @@
         if(type!=="Nav Item")attributes.display=entry?.builtin?"both":display.value;
         if(colorOnly(entry))Object.assign(attributes,{label:entry.label,hidden:entry.hidden,roles:entry.roles||["everyone"],display:"both"});
         if (type !== "Section") attributes.icon=glyph.value;
-        if(type==="Button"){
+        {
           const selectedPatrols=patrolSelection?.();
           if(Array.isArray(selectedPatrols)){
             if(!selectedPatrols.length){showError("Select at least one patrol or Select All.");return;}
-            if(display.value!=="page"||dashboardToggle.checked){showError("Selected-patrol buttons must use Page Only and cannot appear on the Dashboard.");return;}
+            if(display.value!=="page"||dashboardToggle?.checked){showError("Selected-patrol entries must use Page Only and cannot appear on the Dashboard.");return;}
+            if(type==="Section"&&entry?.buttons.some(b=>b.native||b.dashboard)){showError("Move built-in tools or Dashboard buttons to another section before limiting patrol visibility.");return;}
             attributes.patrolIds=selectedPatrols;
           }
+        }
+        if(type==="Button"){
+          if(Array.isArray(sectionForPlacement()?.patrolIds)&&(dashboardToggle.checked||entry?.native||display.value!=="page")){showError("Selected-patrol sections can contain page-only resource buttons, not Dashboard or built-in buttons.");return;}
           if(display.value==="dashboard"&&!dashboardToggle.checked){showError("Choose a page or navigation location, or remove this Dashboard-only button.",display);return;}
           if(creating&&(!finishResource||!finishResource()))return;
           let confirmed=false;
@@ -1573,8 +1578,8 @@
           if(staged)pendingResources.set(staged.id,staged);
         }
         const rowEntry = {...(entry||fresh(attributes.label,type==="Nav Item"?{sections:[]}:type==="Section"?{buttons:[]}:{})),...attributes};
+        if(!Array.isArray(attributes.patrolIds))delete rowEntry.patrolIds;
         if(type==="Button"){
-          if(!Array.isArray(attributes.patrolIds))delete rowEntry.patrolIds;
           if(kind.value==="structured-document")rowEntry.structured=true;
           else delete rowEntry.structured;
           if(!dashboardToggle.checked||kind.value!=="google-folder"||!newestChoice.checked){
@@ -1603,7 +1608,10 @@
             if(!page)throw Error("Save the Nav Item first.");
             const index=page.sections.findIndex(section=>section.id===rowEntry.id);
             const nextEntry={...structuredClone(rowEntry),buttons:index<0?[]:page.sections[index].buttons};
-            for(const button of nextEntry.buttons)if(!fits(nextEntry,button))button.display=locationOf(nextEntry);
+            for(const button of nextEntry.buttons){
+              if(Array.isArray(nextEntry.patrolIds)&&(button.native||button.dashboard))throw Error("Move built-in tools or Dashboard buttons to another section before limiting patrol visibility.");
+              if(!fits(nextEntry,button))button.display=locationOf(nextEntry);
+            }
             if(index<0)page.sections.push(nextEntry);else page.sections[index]=nextEntry;
           }else{
             const index=next.findIndex(page=>page.id===rowEntry.id);
@@ -1812,7 +1820,7 @@
       const nav=members.find(item=>item.sections.some(group=>group.buttons.some(candidate=>candidate.id===button.id)));
       const section=nav?.sections.find(group=>group.buttons.some(candidate=>candidate.id===button.id));
       const current=section?.buttons.find(candidate=>candidate.id===button.id);
-      return !!current&&!nav.hidden&&!section.hidden&&!current.hidden&&current.kind===button.kind&&current.target===button.target&&destinationAvailable(current);
+      return !!current&&!nav.hidden&&!section.hidden&&!current.hidden&&current.kind===button.kind&&current.target===button.target&&destinationAvailable(current)&&patrolAllows(section,getPatrol())&&patrolAllows(current,getPatrol());
     }
     async function openAssignment(button){
       const unit=getUnit(),generation=getGeneration(),actor=getActor();
