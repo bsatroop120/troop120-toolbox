@@ -1993,3 +1993,10 @@
 }
 .drive-reader-page>.google-destination-header h2 { font-size:1.1rem;line-height:1.3; }
 .drive-reader-page .google-destination-body { width:100%;min-width:0; }
+
+/* Patrol visibility: keep the standard compact checkbox footprint and responsive layout. */
+#main #administration-layout dialog .administration-patrol-visibility{min-width:0;margin:0;padding:0;border:0}
+#main #administration-layout dialog .administration-patrol-visibility legend{font-size:13px;font-weight:650;margin:0 0 5px;padding:0}
+#main #administration-layout dialog .administration-patrol-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 12px;margin-top:4px}
+#main #administration-layout dialog .administration-patrol-visibility .administration-dialog-checkbox{display:flex;align-items:center;gap:7px;min-width:0;margin:0;padding:3px 0;font-size:13px;font-weight:400;overflow-wrap:anywhere}
+#main #administration-layout dialog .administration-patrol-visibility[hidden]{display:none!important}

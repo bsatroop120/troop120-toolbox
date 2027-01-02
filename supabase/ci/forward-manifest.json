@@ -8217,5 +8217,25 @@
     ],
     "test": "supabase/tests/20270101220000b_member_join_dates.sql",
     "git_blob": "73b11f0eb8df8cd08cefc9fc8e3a06bf4a46f549"
+  },
+  {
+    "version": "20270101230000",
+    "path": "supabase/migrations/20270101230000_patrol_resource_visibility.sql",
+    "requires": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)",
+      "table:toolbox_private.admin_navigation_layout",
+      "table:public.patrols",
+      "function:toolbox_private.can_read_meal_patrol(p_unit_id uuid, p_patrol_id uuid)"
+    ],
+    "creates": [],
+    "alters": [
+      "function:toolbox_private.admin_layout_entry_valid(p_entry jsonb, p_allowed text[])",
+      "function:toolbox_private.validate_admin_layout(p_unit_id uuid, p_items jsonb)",
+      "function:toolbox_private.get_admin_layout(p_unit_id uuid, p_edit boolean)"
+    ],
+    "test": "supabase/tests/20270101230000b_patrol_resource_visibility.sql",
+    "git_blob": "0221f6dfd12920784c3b50e3e35ca5abfe531efd"
   }
 ]

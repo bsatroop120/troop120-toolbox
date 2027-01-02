@@ -416,3 +416,7 @@ Choose **Report a Problem** in Help & Support. Describe the page, the action you
 
 
 Administrators can review the verified BSA ID and effective Join Date in Member details. Scoutbook’s Date Joined Scouts BSA is the default; Edit join date allows a troop-specific override for transfers. A differing Scoutbook date is shown for reference. Use Scoutbook date clears the override. Future uploads preserve manual dates.
+
+### Patrol resource buttons
+
+In Administration → Navigation & Resources → Patrols, use Sites & Resources to add a link or resource. Patrol Visibility defaults to Select All, including future patrols. Deselect individual patrols to target only the remaining selected patrols. Selected-patrol buttons appear on patrol pages only; existing resource and destination permissions still apply.

@@ -208,7 +208,7 @@ async function start() {
   const isGuideButton=button=>resourceLegacyUnit&&window.BasecampLearningLinks.isGuideButton(button);
   const administrationLayout=window.createBasecampAdministrationLayout({
     isGuideButton,isGuidePage:item=>resourceLegacyUnit&&window.BasecampLearningLinks.isGuidePage(item),openGuides:()=>learningCenter.open(),
-    client, icon, getCache:dashboardCache, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
+    client, icon, getPatrol:()=>activePatrolId, getCache:dashboardCache, getUnit:()=>mealUnit, getAdminUnit:()=>canDelegate("resources")?adminUnit:null, getActor:()=>currentUser,
     readNavOrder:async()=>{if(!canDelegate("settings"))return null;const {data,error}=await client.from("toolbox_navigation_order").select("item_order").eq("unit_id",mealUnit).maybeSingle();if(error)throw error;return data?.item_order||appearanceDefaults;},
     writeNavOrder:async order=>{const unit=mealUnit,ticket=generation;if(!unit||unit!==adminUnit||!canDelegate("settings"))throw Error("Settings permission required");const {error}=await client.rpc("save_toolbox_navigation_order",{p_unit_id:unit,p_item_order:order});if(error)throw error;if(ticket!==generation||unit!==mealUnit)throw Error("Unit changed");appearanceSaved=order.slice();appearanceReady=true;appearanceLoadSerial++;appearanceLoading=false;applyAppearanceOrder();},
     afterNavRender:()=>{if(appearanceReady)applyAppearanceOrder();},
@@ -480,6 +480,9 @@ async function start() {
     pack:"M6 7h12l2 14H4z M9 7V5a3 3 0 0 1 6 0v2 M8 13h8v5H8z",
     meeting:"M3 4h18v12H9l-6 5z M7 8h10 M7 12h6",
     list:"M5 3h14v18H5z M9 7h6 M9 11h6 M9 15h6",
+    file:"M5 3h10l4 4v14H5z M15 3v5h4 M8 12h8 M8 16h8",
+    checklist:"M5 3h14v18H5z M8 8l1 1 2-2 M13 8h3 M8 12l1 1 2-2 M13 12h3 M8 16l1 1 2-2 M13 16h3",
+    link:"M10 13l4-4 M9 16l-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0 M15 8l2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0",
     folder:"M3 7V5h6l2 2h10v12H3z",
     tent:"M2 21L12 3l10 18z M8 21l4-8 4 8",
     award:"M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12 M8 14l-2 7 6-3 6 3-2-7",
@@ -1176,11 +1179,13 @@ async function start() {
       // Live access is still checked on resume, but unchanged navigation
       // need not be rebuilt while its count cache is fresh.
       if(signature!==patrolAccessSignature||Date.now()-patrolRenderedAt>=300000){
+        const changed=signature!==patrolAccessSignature;
         setPatrolNavigation(data.patrols);patrolAccessSignature=signature;patrolRenderedAt=Date.now();
+        if(changed)void administrationLayout.refreshMembers();
       }
     }catch(error){if(seq===patrolNavLoad&&ticket===generation&&unit===mealUnit){
       if(patrolAccessSignature!==null&&temporaryAccessFailure(error))return;
-      patrolNavRoles=[];allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");setPatrolNavigation([],true);}}
+      patrolNavRoles=[];allowedPanels.delete("all-patrols-panel");if(!el("all-patrols-panel").hidden)openPanel("dashboard-panel",null,"troop");setPatrolNavigation([],true);void administrationLayout.refreshMembers();}}
   }
   let resumeAccessCheck=null;
   function resumeNavigationAccess(){
