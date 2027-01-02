@@ -8176,5 +8176,46 @@
     ],
     "test": "supabase/tests/20270101150000b_patrol_event_details.sql",
     "git_blob": "5cd87faa2651ceaa1579c90b7f4a72c00ad63efb"
+  },
+  {
+    "version": "20270101220000",
+    "path": "supabase/migrations/20270101220000_member_join_dates.sql",
+    "requires": [
+      "function:toolbox_private.parse_scoutbook_advancement(p_csv text)",
+      "function:toolbox_private.attendance_opportunities(p_unit_id uuid, p_first date, p_last date)",
+      "function:toolbox_private.scoutbook_csv_records(",
+      "function:toolbox_private.can_manage_unit_permission(",
+      "function:toolbox_private.lock_unit_permission(",
+      "table:public.members",
+      "table:public.toolbox_scoutbook_reports",
+      "table:public.toolbox_scoutbook_advancement",
+      "table:toolbox_private.scoutbook_verified_matches",
+      "table:public.audit_logs",
+      "table:public.toolbox_attendance",
+      "table:public.toolbox_attendance_types",
+      "table:public.patrol_members",
+      "table:public.patrols",
+      "table:public.toolbox_scoutbook_calendar_events",
+      "table:public.toolbox_google_calendar_events",
+      "table:toolbox_private.annual_calendar_history",
+      "table:toolbox_private.annual_google_calendar_history",
+      "table:toolbox_private.annual_calendar_event_types"
+    ],
+    "creates": [
+      "table:toolbox_private.member_join_dates",
+      "column:toolbox_private.member_join_dates.",
+      "constraint:toolbox_private.member_join_dates.",
+      "index:toolbox_private.member_join_dates_",
+      "function:toolbox_private.capture_member_join_date(",
+      "trigger:public.toolbox_scoutbook_advancement.capture_member_join_date",
+      "function:public.get_toolbox_member_join_details(",
+      "function:public.set_toolbox_member_join_date("
+    ],
+    "alters": [
+      "function:toolbox_private.parse_scoutbook_advancement(p_csv text)",
+      "function:toolbox_private.attendance_opportunities(p_unit_id uuid, p_first date, p_last date)"
+    ],
+    "test": "supabase/tests/20270101220000b_member_join_dates.sql",
+    "git_blob": "73b11f0eb8df8cd08cefc9fc8e3a06bf4a46f549"
   }
 ]

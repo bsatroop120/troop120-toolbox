@@ -19,7 +19,7 @@ module.exports=async function(browser){
   window.patrolController=controller;return controller.open("patrol","Test Patrol",null);
  });
  const home=page.locator("#patrol-home-grid"),report=page.locator("#patrol-attendance-report");
- assert.match(await home.innerText(),/33.3% · 1 of 3/);assert.match(await home.innerText(),/75% · 3 of 4/);
+ assert.match(await home.innerText(),/33.3%/);assert.match(await home.innerText(),/75%/);assert.doesNotMatch(await home.innerText(),/1 of 3|3 of 4/);
  assert.equal(await home.locator(".av-resource").count(),3);
  for(const width of [1280,768,390,320]){
   await page.setViewportSize({width,height:820});assert.ok(await home.evaluate(n=>n.scrollWidth<=n.clientWidth+2),"Patrol home overflow at "+width);
@@ -28,7 +28,7 @@ module.exports=async function(browser){
  await report.getByText("Historical Patrol Attendance",{exact:true}).waitFor();
  assert.match(await report.innerText(),/Unit Hike/);assert.match(await report.innerText(),/Beta/);
  assert.equal(await report.getByText("Individual Event Attendance").count(),0);
- assert.match(await report.locator(".patrol-event-selected").innerText(),/Hike/);
+ assert.match(await report.locator(".patrol-event-selected").innerText(),/Hike.*2 of 2 Scouts/s);
  await report.getByRole("button",{name:"Historical Overnight",exact:true}).click();
  assert.match(await report.locator(".patrol-event-lists").innerText(),/Former/);
  assert.equal(await report.getByRole("button",{name:"Historical Overnight",exact:true}).getAttribute("aria-pressed"),"true");
