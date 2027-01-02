@@ -106,7 +106,7 @@ const css=linkedAssets(html).filter(p=>p.endsWith(".css")).map(p=>fs.readFileSyn
   assert.match(await details.innerText(),/Join Date: 2026-10-01/);
   assert.ok(await details.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   await details.getByRole("button",{name:"Edit join date"}).click();
-  assert.equal(await details.getByLabel("Manual troop join date").inputValue(),"2026-10-01");
+  assert.equal(await details.getByLabel("Manual troop join date",{exact:true}).inputValue(),"2026-10-01");
   await details.getByRole("button",{name:"Use Scoutbook date"}).click();
   await page.waitForFunction(()=>window.__roleTest.calls.length===1);
   assert.deepEqual(await page.evaluate(()=>window.__roleTest.calls[0]),{fn:"set_toolbox_member_join_date",args:{p_unit_id:"fictional-unit",p_member_id:"fictional-member",p_joined_on:null}});
